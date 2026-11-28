@@ -820,7 +820,7 @@ private fun MainScaffoldContent(
                     onOpenCourses = { navController.navigate(Routes.COURSES) { launchSingleTop = true } },
                     onOpenShoe = { id -> navController.navigate(Routes.sneaker(id)) },
                     onOpenItems = { navController.switchTab(Screen.Bag) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.SHOWN) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                 )
             }
             composable(Routes.MYSTERY_BOX) {
@@ -1155,7 +1155,7 @@ private fun MainScaffoldContent(
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
                     onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.SHOWN) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                     nicknameSaved = nicknameSaved,
                     onNicknameNoticeShown = { entry.savedStateHandle[Routes.NICKNAME_SAVED] = false },
                 )

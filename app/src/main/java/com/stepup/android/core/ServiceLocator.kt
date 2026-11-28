@@ -76,6 +76,15 @@ object ServiceLocator {
     /** 러너 레벨(서버 0121) — 내 정보 카드 · 레벨이 올랐다는 알림 · 신발 화면의 하루 에너지 글 · 크루 명단 배지 */
     lateinit var runnerLevel: com.stepup.android.data.repo.RunnerLevelRepository
         private set
+
+    /** 스댕이 키우기 = 출석(서버 0129) */
+    lateinit var pup: com.stepup.android.data.repo.PupRepository
+        private set
+
+    /** 기기 검사 — 스댕이 서버 대신 */
+    fun usePupForTest(repository: com.stepup.android.data.repo.PupRepository) {
+        pup = repository
+    }
     lateinit var sneakerRepository: SneakerRepository
         private set
 
@@ -384,6 +393,9 @@ object ServiceLocator {
             store = userPrefs.runnerSeenStore,
             owner = { sessionHolder.recordingOwner() },
         )
+        // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
+        val pupApi = com.stepup.android.data.remote.PupApi(server)
+        pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
         inviteApi = com.stepup.android.data.remote.InviteApi(server)
         accessApi = com.stepup.android.data.remote.AccessApi(server)
         val stepsApi = EventApi(server)
@@ -408,6 +420,8 @@ object ServiceLocator {
                     shoeRules.refreshBoxes()
                     // 러너 레벨(0121) — 러닝을 올린 뒤의 동기화에서도 다시 읽어 레벨이 올랐으면 한 번 알린다
                     runCatching { runnerLevel.refresh() }
+                    // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
+                    runCatching { pup.refresh() }
                     // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
                     economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, BuildConfig.VERSION_NAME)
                 }
@@ -577,6 +591,7 @@ object ServiceLocator {
                 crewRepository.resetForAccount()
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
+                pup.forgetAccount()
             }
         }
         crewCards = com.stepup.android.data.repo.CrewCardRepository(

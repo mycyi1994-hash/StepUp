@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, ui/screens/pup/PupScreen.kt) -->
+<!-- 스댕이 키우기 = 출석 이벤트(2026-11-28, 서버 0129 — ui/screens/pup/PupScreen.kt) -->
 <resources>
     <string name="pup_title">スデンイを育てる</string>
     <string name="pup_soon">もうすぐ公開</string>
-    <string name="pup_stages">段階を見る</string>
-    <string name="pup_next_stage">%1$sまで</string>
     <string name="pup_last_stage">最終段階</string>
     <string name="pup_food">ごはん</string>
-    <string name="pup_walk">散歩</string>
-    <string name="pup_pet">なでる</string>
-    <string name="pup_week_stamps">今週のスタンプ</string>
-    <string name="pup_week_days">月,火,水,木,金,土,日</string>
-    <string name="pup_deco">きせかえ</string>
     <string name="pup_feed">ごはんをあげる</string>
+    <string name="pup_stage_0">最初のごはんを待っています</string>
     <string name="pup_stage_1">生まれたての子犬</string>
     <string name="pup_stage_2">目が開いた赤ちゃん</string>
     <string name="pup_stage_3">もぞもぞ</string>
@@ -20,4 +14,38 @@
     <string name="pup_stage_5">少年わんこ</string>
     <string name="pup_stage_6">ランナーわんこ</string>
     <string name="pup_stage_7">大人のスデンイ</string>
+    <string name="pup_season">シーズン %1$d</string>
+    <string name="pup_badges">育てきったスデンイ %1$d匹</string>
+    <string name="pup_to_next">%1$sまであと%2$d回</string>
+    <string name="pup_grown_body">育てきりました！明日ごはんをあげると新しいスデンイが来ます。</string>
+    <string name="pup_today">今日の出席</string>
+    <string name="pup_snack">おやつ</string>
+    <string name="pup_given">あげました</string>
+    <string name="pup_not_yet">まだです</string>
+    <string name="pup_snack_ready">あげられます</string>
+    <string name="pup_snack_how">目標歩数を達成すると</string>
+    <string name="pup_rule">1日1回ごはんをあげると出席です。目標歩数を達成した日はおやつでもっと早く育ちます。</string>
+    <string name="pup_rewards_title">段階ごとの報酬</string>
+    <string name="pup_reward_box">ボックス</string>
+    <string name="pup_reward_gift">上級ボックス</string>
+    <string name="pup_reward_got">受け取り済み</string>
+    <string name="pup_reward_at">成長 %1$d</string>
+    <string name="pup_account_new">登録から24時間後に段階報酬を受け取れます。それまでに達した段階の分もその時に受け取れます。</string>
+    <string name="pup_action_snack">おやつをあげる</string>
+    <string name="pup_action_wait_goal">目標達成でおやつ</string>
+    <string name="pup_action_done">また明日</string>
+    <string name="pup_action_grown">明日新しいスデンイに会えます</string>
+    <string name="pup_fed_meal">ごはんをあげました · 成長 +1</string>
+    <string name="pup_fed_snack">おやつをあげました · 成長 +1</string>
+    <string name="pup_stage_up">%1$sになりました！</string>
+    <string name="pup_got_reward">%1$sを受け取りました</string>
+    <string name="pup_completed">育てきりました！バッジを獲得</string>
+    <string name="pup_sign_in">ログインするとスデンイを育てられます</string>
+    <string name="pup_failed">読み込めませんでした</string>
+    <string name="pup_retry">再試行</string>
+    <string name="pup_feed_failed">ごはんをあげられませんでした。もう一度押してください。</string>
+    <string name="pup_entry_meal">今日のごはんをあげましょう</string>
+    <string name="pup_entry_snack">おやつをあげられます</string>
+    <string name="pup_entry_done">今日の出席完了</string>
+    <string name="pup_entry_grown">育てきりました</string>
 </resources>

@@ -29,18 +29,23 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.EmojiEvents
 import androidx.compose.material.icons.rounded.Pets
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -57,24 +62,35 @@ import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
 import com.stepup.android.R
+import com.stepup.android.core.ServiceLocator
+import com.stepup.android.data.remote.PupCall
+import com.stepup.android.domain.PupAction
+import com.stepup.android.domain.PupFed
+import com.stepup.android.domain.PupRewardKind
+import com.stepup.android.domain.PupState
+import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.PrimaryButton
+import com.stepup.android.ui.components.StepUpSpinner
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 
 /*
- * 스댕이 키우기 — v12 디자인 시제품(2026-11-26)의 화면만 옮긴 미리보기다. 사용자 "스댕이 키우기는 일단 그냥 두고 디자인만 대충 살려놔 · 기획 줄게".
+ * 스댕이 키우기 = 출석 이벤트(서버 0129, 2026-11-28 — 사용자 "스댕이 키우기는 출석체크 이벤트", 고른 안은 모두 추천안).
  *
- * 규칙(밥 · 산책 · 쓰다듬기 · 도장 · 꾸미기 · 레벨)은 아직 없다 — 서버도 앱도 아무것도 세지 않는다. 그래서 숫자를 지어내지 않고
- * (시안의 "640 / 1,000" · "밥 1그릇" 같은 예시를 그대로 쓰지 않는다) 단계 이름과 모양만 보인다. 누르면 "곧 열려요".
- * 강아지를 누르면 쓰다듬는 움직임만 한 번 돈다(아무것도 남지 않는다).
+ * 하루 한 번 밥 주기 = 출석(성장 1) · 그날 목표 걸음을 채우면 간식(성장 1 더) · 성장 30 이면 7단계(다 키움 → 배지, 다음 날 새 시즌) ·
+ * 단계마다 상자 · 아이템(SUP 를 바로 주지 않는다). 숫자는 모두 서버 값(PupState) — 앱은 셈하지 않는다.
+ * 서버에 0129 가 없거나 꺼져 있으면 "곧 열려요"(입구는 테스트 판에만).
  *
- * 그림: 방은 시제품 캡처에서 잘라 낸 `pup_room_<단계>`(어두운 테마는 `_d` — 앱 테마는 앱 설정이라 drawable-night 를 쓰지 않는다), 강아지는 `assets/pup/lv<단계>/` 의 json(Lottie, 1080 정사각,
- * 발 위치 540 · 900). 기획이 오면 이 파일을 다시 쓴다. 테스트 판(debug · qa)에서만 입구를 연다(`PupFeature.SHOWN`).
+ * 그림: 방은 시제품 캡처에서 잘라 낸 `pup_room_<단계>`(어두운 테마는 `_d` — 앱 테마는 앱 설정이라 drawable-night 를 쓰지 않는다),
+ * 강아지는 `assets/pup/lv<단계>/` 의 json(Lottie, 1080 정사각, 발 위치 540 · 900). 밥을 주면 쓰다듬기 움직임이 한 번 돈다.
  */
 object PupFeature {
-    /** 입구(러닝 홈 한 줄 · 내 정보 줄)를 보이는가 — 기획 전에는 테스트 판에서만 */
-    val SHOWN: Boolean get() = com.stepup.android.BuildConfig.TEST_TOOLS
+    /** 테스트 판은 서버를 보기 전에도 입구를 연다(미리보기) */
+    val TEST: Boolean get() = com.stepup.android.BuildConfig.TEST_TOOLS
+
+    /** 입구(러닝 홈 한 줄 · 내 정보 줄)를 보이는가 — 서버가 켠 것을 읽었거나 테스트 판 */
+    fun shown(state: com.stepup.android.domain.PupState?): Boolean = TEST || state?.on == true
 }
 
 /** 일곱 단계 — 시제품의 이름 · 방 · 바탕색 · 강아지 크기(방 그림 높이에 대한 비율) · 발 위치 */
@@ -115,22 +131,84 @@ private const val LOTTIE_SIZE = 1080f
 private const val LOTTIE_FOOT_X = 540f
 private const val LOTTIE_FOOT_Y = 900f
 
+private sealed interface PupLoad {
+    data object Loading : PupLoad
+    data object SignIn : PupLoad
+    data object Failed : PupLoad
+    data class Ready(val state: PupState) : PupLoad
+}
+
 @Composable
 fun PupScreen(onBack: () -> Unit) {
-    var index by rememberSaveable { mutableIntStateOf(0) }
-    val stage = Stages[index]
+    val repo = ServiceLocator.pup
+    val known by repo.state.collectAsStateWithLifecycle()
+    val missing by repo.missing.collectAsStateWithLifecycle()
+    var load by remember { mutableStateOf<PupLoad>(known?.let { PupLoad.Ready(it) } ?: PupLoad.Loading) }
+    var busy by remember { mutableStateOf(false) }
+    var reload by remember { mutableIntStateOf(0) }
+    var pets by remember { mutableIntStateOf(0) }
+    val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+    LaunchedEffect(reload) {
+        load = when (val r = repo.refresh()) {
+            is PupCall.Ok -> PupLoad.Ready(r.value)
+            PupCall.Missing -> PupLoad.Ready(PupState.OFF)
+            PupCall.SignIn -> PupLoad.SignIn
+            PupCall.Failed -> known?.let { PupLoad.Ready(it) } ?: PupLoad.Failed
+        }
+    }
+    val state = (load as? PupLoad.Ready)?.state ?: (if (missing) PupState.OFF else null)
+    val shownStage = (state?.stage ?: 1).coerceIn(1, Stages.size)
+    val stage = Stages[shownStage - 1]
     val dark = StepUpColors.dark
     val page = if (dark) stage.night else stage.light
     val card = if (dark) Color.White.copy(alpha = .08f) else Color.White
     val c = StepUpUi.colors
-    val context = LocalContext.current
-    val soon = stringResource(R.string.pup_soon)
-    val showSoon = { Toast.makeText(context, soon, Toast.LENGTH_SHORT).show() }
+
+    // 밥 주기 뒤 알림 한 줄 — 밥 · 간식, 단계가 올랐으면 그 이름, 받은 보상, 다 키웠으면 배지
+    val mealText = stringResource(R.string.pup_fed_meal)
+    val snackText = stringResource(R.string.pup_fed_snack)
+    val failedText = stringResource(R.string.pup_feed_failed)
+    val completedText = stringResource(R.string.pup_completed)
+    val stageUpFormat = stringResource(R.string.pup_stage_up)
+    val gotFormat = stringResource(R.string.pup_got_reward)
+    val stageNames = Stages.map { stringResource(it.name) }
+    val rewardNames = rewardNames()
+    val feed: () -> Unit = {
+        if (!busy) {
+            busy = true
+            scope.launch {
+                try {
+                    when (val r = repo.feed()) {
+                        is PupCall.Ok -> {
+                            val f = r.value
+                            load = PupLoad.Ready(f.state)
+                            if (f.fed != null) {
+                                pets++
+                                val lines = buildList {
+                                    add(if (f.fed == PupFed.Snack) snackText else mealText)
+                                    if (f.completed) add(completedText)
+                                    else if (f.stageUp) stageNames.getOrNull(f.state.stage - 1)?.let { add(String.format(stageUpFormat, it)) }
+                                    f.newRewards.mapNotNull { rw -> rw.kind?.let { rewardNames(it) } }.forEach { add(String.format(gotFormat, it)) }
+                                }
+                                Toast.makeText(context, lines.joinToString("\n"), Toast.LENGTH_LONG).show()
+                            }
+                        }
+                        PupCall.Missing -> load = PupLoad.Ready(PupState.OFF)
+                        PupCall.SignIn -> load = PupLoad.SignIn
+                        PupCall.Failed -> Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show()
+                    }
+                } finally {
+                    busy = false
+                }
+            }
+        }
+    }
 
     Column(Modifier.fillMaxSize().background(page).testTag("pup-screen")) {
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
             Box(Modifier.fillMaxWidth()) {
-                PupRoom(stage)
+                PupRoom(stage, pets)
                 Row(
                     Modifier.statusBarsPadding().padding(horizontal = 8.dp).height(52.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -145,82 +223,208 @@ fun PupScreen(onBack: () -> Unit) {
                 }
             }
             Column(Modifier.padding(horizontal = StepUpUi.Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                PupCard(card) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Lv.${stage.level}", color = c.secondaryLabel, fontSize = 15.sp, fontWeight = FontWeight.Medium)
-                        Spacer(Modifier.width(8.dp))
-                        Text(stringResource(stage.name), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-                            modifier = Modifier.weight(1f).testTag("pup-stage-name"))
-                        Row(
-                            Modifier.clip(RoundedCornerShape(10.dp)).feedbackClickable { index = (index + 1) % Stages.size }
-                                .padding(horizontal = 4.dp, vertical = 6.dp).testTag("pup-next-stage"),
-                            verticalAlignment = Alignment.CenterVertically,
-                        ) {
-                            Text(stringResource(R.string.pup_stages), color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold)
-                            Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.accentText, modifier = Modifier.size(20.dp))
+                when {
+                    load == PupLoad.Loading && state == null -> PupCard(card) {
+                        Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { StepUpSpinner() }
+                    }
+                    load == PupLoad.SignIn -> PupCard(card) {
+                        Text(stringResource(R.string.pup_sign_in), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("pup-sign-in"))
+                    }
+                    load == PupLoad.Failed -> PupCard(card) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Text(stringResource(R.string.pup_failed), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f).testTag("pup-failed"))
+                            Text(stringResource(R.string.pup_retry), color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                modifier = Modifier.clip(RoundedCornerShape(12.dp)).feedbackClickable { load = PupLoad.Loading; reload++ }
+                                    .padding(horizontal = 8.dp, vertical = 10.dp).testTag("pup-retry"))
                         }
                     }
-                    Spacer(Modifier.height(10.dp))
-                    val next = Stages.getOrNull(index + 1)
-                    Text(
-                        if (next != null) stringResource(R.string.pup_next_stage, stringResource(next.name)) else stringResource(R.string.pup_last_stage),
-                        color = c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                    )
-                    Spacer(Modifier.height(10.dp))
-                    PupBar(0f)
-                }
-                PupCard(card) {
-                    Row(Modifier.fillMaxWidth()) {
-                        PupStat(R.string.pup_food, Modifier.weight(1.6f))
-                        PupStat(R.string.pup_walk, Modifier.weight(1f))
-                        PupStat(R.string.pup_pet, Modifier.weight(1f))
+                    state != null && !state.on -> PupCard(card) {
+                        Text(stringResource(R.string.pup_soon), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.testTag("pup-closed"))
+                        Spacer(Modifier.height(6.dp))
+                        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 14.sp)
                     }
-                }
-                PupCard(card) {
-                    Text(stringResource(R.string.pup_week_stamps), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    Spacer(Modifier.height(14.dp))
-                    val days = stringResource(R.string.pup_week_days).split(",")
-                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                        days.forEach { day ->
-                            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(36.dp)) {
-                                Icon(Icons.Rounded.Pets, null, tint = c.separator, modifier = Modifier.size(24.dp))
-                                Spacer(Modifier.height(6.dp))
-                                Text(day, color = c.secondaryLabel, fontSize = 13.sp)
-                            }
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
-                    Spacer(Modifier.height(14.dp))
-                    Row(
-                        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).feedbackClickable(onClick = showSoon).testTag("pup-deco"),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Column(Modifier.weight(1f)) {
-                            Text(stringResource(R.string.pup_deco), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                            Text(stringResource(R.string.pup_soon), color = c.secondaryLabel, fontSize = 13.sp)
-                        }
-                        (if (dark) listOf(R.drawable.pup_deco_1_d, R.drawable.pup_deco_2_d, R.drawable.pup_deco_3_d) else listOf(R.drawable.pup_deco_1, R.drawable.pup_deco_2, R.drawable.pup_deco_3)).forEach {
-                            Spacer(Modifier.width(8.dp))
-                            Image(painterResource(it), null, Modifier.size(52.dp).clip(RoundedCornerShape(14.dp)).alpha(.85f))
-                        }
+                    state != null -> {
+                        PupGrowthCard(state, card)
+                        PupTodayCard(state, card)
+                        PupRewardsCard(state, card, rewardNames)
                     }
                 }
                 Spacer(Modifier.height(8.dp))
             }
         }
+        val action = state?.action ?: PupAction.Closed
         Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding()) {
-            PrimaryButton(stringResource(R.string.pup_feed), showSoon, arrow = false, modifier = Modifier.fillMaxWidth().testTag("pup-feed"))
+            PrimaryButton(
+                stringResource(
+                    when (action) {
+                        PupAction.Meal -> R.string.pup_feed
+                        PupAction.Snack -> R.string.pup_action_snack
+                        PupAction.WaitGoal -> R.string.pup_action_wait_goal
+                        PupAction.DoneToday -> R.string.pup_action_done
+                        PupAction.Grown -> R.string.pup_action_grown
+                        PupAction.Closed -> R.string.pup_soon
+                    },
+                ),
+                feed, arrow = false,
+                state = when {
+                    busy -> ButtonState.Loading
+                    action == PupAction.Meal || action == PupAction.Snack -> ButtonState.Idle
+                    else -> ButtonState.Disabled
+                },
+                modifier = Modifier.fillMaxWidth().testTag("pup-feed"),
+            )
+        }
+    }
+}
+
+/** 단계 · 시즌 · 다음 단계까지 · 막대 · 배지 */
+@Composable
+private fun PupGrowthCard(state: PupState, card: Color) {
+    val c = StepUpUi.colors
+    PupCard(card) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            if (state.stage > 0) {
+                Text("Lv.${state.stage}", color = c.secondaryLabel, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                Spacer(Modifier.width(8.dp))
+            }
+            Text(
+                stringResource(Stages.getOrNull(state.stage - 1)?.name ?: R.string.pup_stage_0),
+                color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                modifier = Modifier.weight(1f).testTag("pup-stage-name"),
+            )
+            Text(stringResource(R.string.pup_season, state.season), color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(c.fill).padding(horizontal = 10.dp, vertical = 5.dp)
+                    .testTag("pup-season"))
+        }
+        Spacer(Modifier.height(10.dp))
+        val next = state.toNext
+        val nextName = Stages.getOrNull(state.stage)?.name
+        Text(
+            when {
+                state.grown -> stringResource(R.string.pup_grown_body)
+                next != null && nextName != null -> stringResource(R.string.pup_to_next, stringResource(nextName), next)
+                else -> stringResource(R.string.pup_last_stage)
+            },
+            color = c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("pup-next"),
+        )
+        Spacer(Modifier.height(10.dp))
+        PupBar(state.stageFraction)
+        if (state.seasonsDone > 0) {
+            Spacer(Modifier.height(12.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("pup-badges")) {
+                Icon(Icons.Rounded.EmojiEvents, null, tint = c.accentText, modifier = Modifier.size(18.dp))
+                Spacer(Modifier.width(6.dp))
+                Text(stringResource(R.string.pup_badges, state.seasonsDone), color = c.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
+}
+
+/** 오늘 출석 — 밥 · 간식 */
+@Composable
+private fun PupTodayCard(state: PupState, card: Color) {
+    val c = StepUpUi.colors
+    PupCard(card) {
+        Text(stringResource(R.string.pup_today), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(12.dp))
+        Row(Modifier.fillMaxWidth()) {
+            PupCheck(stringResource(R.string.pup_food), state.fedToday,
+                stringResource(if (state.fedToday) R.string.pup_given else R.string.pup_not_yet), Modifier.weight(1f).testTag("pup-today-meal"))
+            PupCheck(
+                stringResource(R.string.pup_snack), state.snackToday,
+                stringResource(
+                    when {
+                        state.snackToday -> R.string.pup_given
+                        state.snackReady -> R.string.pup_snack_ready
+                        state.grown -> R.string.pup_entry_grown
+                        else -> R.string.pup_snack_how
+                    },
+                ),
+                Modifier.weight(1f).testTag("pup-today-snack"),
+            )
+        }
+        Spacer(Modifier.height(12.dp))
+        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 13.sp)
+        if (state.accountNew) {
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(R.string.pup_account_new), color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("pup-account-new"))
+        }
+    }
+}
+
+@Composable
+private fun PupCheck(label: String, done: Boolean, status: String, modifier: Modifier) {
+    val c = StepUpUi.colors
+    Row(modifier.padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier.size(36.dp).clip(RoundedCornerShape(18.dp)).background(if (done) c.primary else c.fill),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(if (done) Icons.Rounded.Check else Icons.Rounded.Pets, null, tint = if (done) Color.White else c.secondaryLabel,
+                modifier = Modifier.size(20.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Column {
+            Text(label, color = c.label, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+            Text(status, color = if (done) c.accentText else c.secondaryLabel, fontSize = 13.sp)
+        }
+    }
+}
+
+/** 단계 보상 — 단계 이름 · 보상 · 받음 / 필요한 성장(보상이 없는 단계는 줄이 없다) */
+@Composable
+private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupRewardKind) -> String) {
+    val c = StepUpUi.colors
+    val rows = state.rewards.filter { it.kind != null }
+    if (rows.isEmpty()) return
+    PupCard(card) {
+        Text(stringResource(R.string.pup_rewards_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.height(6.dp))
+        rows.forEach { r ->
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("pup-reward-${r.stage}"), verticalAlignment = Alignment.CenterVertically) {
+                Text("Lv.${r.stage}", color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.Medium, modifier = Modifier.width(40.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(Stages.getOrNull(r.stage - 1)?.name?.let { stringResource(it) }.orEmpty(), color = c.label, fontSize = 15.sp,
+                        fontWeight = FontWeight.SemiBold)
+                    Text(r.kind?.let { rewardNames(it) }.orEmpty(), color = c.secondaryLabel, fontSize = 13.sp)
+                }
+                if (r.got) {
+                    Icon(Icons.Rounded.Check, null, tint = c.accentText, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(4.dp))
+                    Text(stringResource(R.string.pup_reward_got), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                } else {
+                    Text(stringResource(R.string.pup_reward_at, r.at), color = c.secondaryLabel, fontSize = 13.sp)
+                }
+            }
+        }
+    }
+}
+
+/** 보상 이름 — 아이템은 가방과 같은 이름, 상자는 일반 · 상급(밥 주기 뒤 알림에서도 쓰게 글을 미리 읽어 둔다) */
+@Composable
+private fun rewardNames(): (PupRewardKind) -> String {
+    val box = stringResource(R.string.pup_reward_box)
+    val gift = stringResource(R.string.pup_reward_gift)
+    val items = com.stepup.android.domain.ItemKind.entries.associateWith { com.stepup.android.ui.screens.items.itemName(it) }
+    return { kind ->
+        when (kind) {
+            is PupRewardKind.Box -> if (kind.gift) gift else box
+            is PupRewardKind.Item -> items[kind.kind].orEmpty()
         }
     }
 }
 
 /** 방 그림 위에 강아지(Lottie) — 가만히 있을 때 숨쉬기, 누르면 쓰다듬기 한 번 */
 @Composable
-private fun PupRoom(stage: PupStage) {
+private fun PupRoom(stage: PupStage, pets: Int = 0) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(720f / CROP_H)) {
         Image(painterResource(if (StepUpColors.dark) stage.roomNight else stage.room), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         var touches by remember(stage.level) { mutableIntStateOf(0) }
+        // 밥을 주면 쓰다듬기 한 번
+        LaunchedEffect(pets) { if (pets > 0) touches++ }
         val idle by rememberLottieComposition(LottieCompositionSpec.Asset("pup/lv${stage.level}/idle_loop.json"))
         val touch by rememberLottieComposition(LottieCompositionSpec.Asset("pup/lv${stage.level}/touch.json"))
         val touching = touches > 0
@@ -251,18 +455,6 @@ private fun PupCard(color: Color, content: @Composable () -> Unit) {
 }
 
 @Composable
-private fun PupStat(@StringRes label: Int, modifier: Modifier) {
-    val c = StepUpUi.colors
-    Column(modifier.padding(end = 12.dp)) {
-        Text(stringResource(label), color = c.secondaryLabel, fontSize = 14.sp, fontWeight = FontWeight.Medium)
-        Spacer(Modifier.height(6.dp))
-        Text("—", color = c.label, fontSize = 22.sp, fontWeight = FontWeight.Bold)
-        Spacer(Modifier.height(10.dp))
-        PupBar(0f)
-    }
-}
-
-@Composable
 private fun PupBar(fraction: Float) {
     val c = StepUpUi.colors
     Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
@@ -270,10 +462,22 @@ private fun PupBar(fraction: Float) {
     }
 }
 
-/** 러닝 홈 · 내 정보의 한 줄 — "스댕이 키우기 · 곧 열려요 ›" */
+/** 러닝 홈 · 내 정보의 한 줄 — "스댕이 키우기 · 오늘 밥을 주세요 ›"(서버 값을 아직 모르면 이름만) */
 @Composable
 fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
+    val state by ServiceLocator.pup.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { ServiceLocator.pup.refresh() } }
+    val status = state?.let { s ->
+        when (s.action) {
+            PupAction.Meal -> R.string.pup_entry_meal
+            PupAction.Snack -> R.string.pup_entry_snack
+            PupAction.WaitGoal, PupAction.DoneToday -> R.string.pup_entry_done
+            PupAction.Grown -> R.string.pup_entry_grown
+            PupAction.Closed -> R.string.pup_soon
+        }
+    } ?: if (PupFeature.TEST) R.string.pup_soon else null
+    val todo = state?.action == PupAction.Meal || state?.action == PupAction.Snack
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).feedbackClickable(onClick = onClick)
             .padding(horizontal = 4.dp, vertical = 12.dp).testTag("pup-entry"),
@@ -283,7 +487,12 @@ fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Spacer(Modifier.width(10.dp))
         Text(stringResource(R.string.pup_title), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(8.dp))
-        Text(stringResource(R.string.pup_soon), color = c.secondaryLabel, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(status?.let { stringResource(it) }.orEmpty(), color = if (todo) c.accentText else c.secondaryLabel, fontSize = 14.sp,
+            fontWeight = if (todo) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f).testTag("pup-entry-status"))
+        if (todo) {
+            Box(Modifier.size(8.dp).clip(RoundedCornerShape(4.dp)).background(c.primary))
+            Spacer(Modifier.width(6.dp))
+        }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
     }
 }

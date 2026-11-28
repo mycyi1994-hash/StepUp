@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, ui/screens/pup/PupScreen.kt) -->
+<!-- 스댕이 키우기 = 출석 이벤트(2026-11-28, 서버 0129 — ui/screens/pup/PupScreen.kt) -->
 <resources>
     <string name="pup_title">Raise Sdaengi</string>
     <string name="pup_soon">Opens soon</string>
-    <string name="pup_stages">Stages</string>
-    <string name="pup_next_stage">Next: %1$s</string>
     <string name="pup_last_stage">Final stage</string>
-    <string name="pup_food">Food</string>
-    <string name="pup_walk">Walk</string>
-    <string name="pup_pet">Pet</string>
-    <string name="pup_week_stamps">This week\'s stamps</string>
-    <string name="pup_week_days">M,T,W,T,F,S,S</string>
-    <string name="pup_deco">Dress up</string>
+    <string name="pup_food">Meal</string>
     <string name="pup_feed">Feed</string>
+    <string name="pup_stage_0">Waiting for the first meal</string>
     <string name="pup_stage_1">Newborn pup</string>
     <string name="pup_stage_2">Eyes open</string>
     <string name="pup_stage_3">Wiggly</string>
@@ -20,4 +14,38 @@
     <string name="pup_stage_5">Teen pup</string>
     <string name="pup_stage_6">Runner pup</string>
     <string name="pup_stage_7">Grown-up Sdaengi</string>
+    <string name="pup_season">Season %1$d</string>
+    <string name="pup_badges">%1$d pups raised</string>
+    <string name="pup_to_next">%2$d more to %1$s</string>
+    <string name="pup_grown_body">All grown up! Feed tomorrow to meet a new pup.</string>
+    <string name="pup_today">Today</string>
+    <string name="pup_snack">Snack</string>
+    <string name="pup_given">Given</string>
+    <string name="pup_not_yet">Not yet</string>
+    <string name="pup_snack_ready">Ready</string>
+    <string name="pup_snack_how">Reach your step goal</string>
+    <string name="pup_rule">Feed once a day to check in. On days you reach your step goal, a snack helps it grow faster.</string>
+    <string name="pup_rewards_title">Stage rewards</string>
+    <string name="pup_reward_box">Box</string>
+    <string name="pup_reward_gift">Premium box</string>
+    <string name="pup_reward_got">Received</string>
+    <string name="pup_reward_at">Growth %1$d</string>
+    <string name="pup_account_new">Stage rewards start 24 hours after you sign up. Stages reached before then are paid out together.</string>
+    <string name="pup_action_snack">Give a snack</string>
+    <string name="pup_action_wait_goal">Reach your goal for a snack</string>
+    <string name="pup_action_done">Come back tomorrow</string>
+    <string name="pup_action_grown">Meet a new pup tomorrow</string>
+    <string name="pup_fed_meal">Fed · growth +1</string>
+    <string name="pup_fed_snack">Snack given · growth +1</string>
+    <string name="pup_stage_up">Now: %1$s!</string>
+    <string name="pup_got_reward">Received: %1$s</string>
+    <string name="pup_completed">All grown up! Badge earned</string>
+    <string name="pup_sign_in">Sign in to raise Sdaengi</string>
+    <string name="pup_failed">Couldn\'t load</string>
+    <string name="pup_retry">Retry</string>
+    <string name="pup_feed_failed">Couldn\'t feed. Please try again.</string>
+    <string name="pup_entry_meal">Feed today</string>
+    <string name="pup_entry_snack">Snack ready</string>
+    <string name="pup_entry_done">Checked in today</string>
+    <string name="pup_entry_grown">All grown up</string>
 </resources>

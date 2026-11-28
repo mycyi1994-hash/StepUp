@@ -14323,6 +14323,85 @@ begin
   perform pg_temp.ok(not has_function_privilege('anon', 'public.step_box_claim()', 'execute'), '걸음 상자: 로그인 안 한 사람은 부를 수 없다 (0128)');
 end $$;
 
+-- 스댕이 키우기 = 출석(0129) — 하루 밥 한 번 · 목표를 채우면 간식 · 단계 보상 한 번씩 · 다 키우면 배지와 새 시즌 · 새 계정은 24시간 뒤 보상
+do $$
+declare v_u uuid := 'a1290000-0000-0000-0000-000000000001'; v_n uuid := 'a1290000-0000-0000-0000-000000000002';
+  v_day date := economy.game_day(now()); j jsonb; v_free0 int; v_gift0 int; v_drink0 int;
+begin
+  insert into auth.users (id, email) values (v_u, 'u129_1@test.invalid'), (v_n, 'u129_2@test.invalid') on conflict do nothing;
+  insert into public.profiles (id) values (v_u), (v_n) on conflict do nothing;
+  update public.profiles set created_at = now() - interval '3 days' where id = v_u;
+  update public.profiles set created_at = now() - interval '1 hour' where id = v_n;
+  delete from economy.goal_days where user_id in (v_u, v_n) and day = v_day;
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  j := public.pup_me();
+  perform pg_temp.ok((j ->> 'stage')::int = 0 and not (j ->> 'fed_today')::boolean and (j ->> 'next_at')::int = 1,
+    format('스댕이: 처음엔 알 · 오늘 밥 안 줌 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j ->> 'fed' = 'MEAL' and (j ->> 'points')::int = 1 and (j ->> 'stage')::int = 1 and (j ->> 'fed_today')::boolean,
+    format('스댕이: 첫 밥 — 성장 1 · 단계 1 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'goal' and (j ->> 'points')::int = 1,
+    format('스댕이: 같은 날 두 번째는 목표 전이면 없음 (%s) (0129)', j));
+  insert into economy.goal_days (user_id, day, goal, met_at) values (v_u, v_day, 6000, now())
+  on conflict (user_id, day) do update set met_at = now();
+  perform pg_temp.ok((public.pup_me() ->> 'snack_ready')::boolean, '스댕이: 목표를 채우면 간식 준비 (0129)');
+  j := public.pup_feed();
+  perform pg_temp.ok(j ->> 'fed' = 'SNACK' and (j ->> 'points')::int = 2 and not (j ->> 'snack_ready')::boolean,
+    format('스댕이: 간식 — 성장 2 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'done', format('스댕이: 밥 · 간식 뒤엔 내일 (%s) (0129)', j));
+  -- 다음 날 밥 → 단계 2 · 에너지 드링크
+  v_drink0 := coalesce((select qty from public.user_items where user_id = v_u and kind = 'ENERGY_DRINK'), 0);
+  update economy.pup_state set last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 2 and jsonb_array_length(j -> 'new_rewards') = 1
+      and coalesce((select qty from public.user_items where user_id = v_u and kind = 'ENERGY_DRINK'), 0) = v_drink0 + 1,
+    format('스댕이: 단계 2 에 에너지 드링크 하나 (%s) (0129)', j));
+  -- 하루 더 → 단계 3 · 일반 상자
+  v_free0 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0);
+  update economy.pup_state set points = 6, last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 3
+      and coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0) = v_free0 + 1,
+    format('스댕이: 단계 3 에 일반 상자 하나 (%s) (0129)', j));
+  -- 마지막 날 → 다 키움 · 배지 · 남은 단계 보상(상급 상자 포함) 한 번씩
+  v_gift0 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'GIFT'), 0);
+  update economy.pup_state set points = 29, last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'grown')::boolean and (j ->> 'completed')::boolean and (j ->> 'seasons_done')::int = 1 and (j ->> 'stage')::int = 7
+      and coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'GIFT'), 0) = v_gift0 + 1
+      and (select count(*) from economy.pup_rewards where user_id = v_u and season = 1) = 6,
+    format('스댕이: 다 키우면 배지 · 상급 상자 · 단계 보상 여섯 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'grown', format('스댕이: 다 자란 날엔 간식 없음 (%s) (0129)', j));
+  -- 다음 날 → 새 시즌
+  update economy.pup_state set last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'season')::int = 2 and (j ->> 'points')::int = 1 and (j ->> 'seasons_done')::int = 1
+      and not exists (select 1 from jsonb_array_elements(j -> 'rewards') r where (r ->> 'got')::boolean),
+    format('스댕이: 다음 날 새 시즌 — 처음부터 · 배지는 남음 (%s) (0129)', j));
+  -- 새 계정 — 자라지만 보상은 24시간 뒤, 그때 밀린 단계 보상을 한 번에
+  perform set_config('request.jwt.claim.sub', v_n::text, false);
+  update economy.pup_state set points = 0 where user_id = v_n;
+  insert into economy.pup_state (user_id, points, last_meal) values (v_n, 2, v_day - 1) on conflict (user_id) do update set points = 2, last_meal = v_day - 1;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 2 and jsonb_array_length(j -> 'new_rewards') = 0 and (j ->> 'account_new')::boolean,
+    format('스댕이: 새 계정은 단계에 닿아도 보상 없음 (%s) (0129)', j));
+  update public.profiles set created_at = now() - interval '2 days' where id = v_n;
+  j := public.pup_feed();
+  perform pg_temp.ok(jsonb_array_length(j -> 'new_rewards') = 1 and (select count(*) from economy.pup_rewards where user_id = v_n) = 1
+      and (j -> 'rewards' -> 1 ->> 'got')::boolean,
+    format('스댕이: 24시간 뒤 밀린 단계 보상 (%s) (0129)', j));
+  update public.economy_settings set value = '"OFF"' where key = 'pup_rule';
+  perform pg_temp.ok(public.pup_feed() = '{"on": false}'::jsonb and public.pup_me() = '{"on": false}'::jsonb, '스댕이: 끄면 없음 (0129)');
+  update public.economy_settings set value = '"ON"' where key = 'pup_rule';
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.pup_feed()', 'execute')
+      and not has_function_privilege('authenticated', 'economy.pup_grant_due(uuid, int, int)', 'execute'),
+    '스댕이: 로그인 안 한 사람 · 앱이 내부 함수를 부를 수 없다 (0129)');
+end $$;
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'

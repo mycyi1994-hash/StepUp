@@ -1,18 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, ui/screens/pup/PupScreen.kt) -->
+<!-- 스댕이 키우기 = 출석 이벤트(2026-11-28, 서버 0129 — ui/screens/pup/PupScreen.kt) -->
 <resources>
     <string name="pup_title">스댕이 키우기</string>
     <string name="pup_soon">곧 열려요</string>
-    <string name="pup_stages">단계 보기</string>
-    <string name="pup_next_stage">%1$s까지</string>
     <string name="pup_last_stage">마지막 단계</string>
     <string name="pup_food">밥</string>
-    <string name="pup_walk">산책</string>
-    <string name="pup_pet">쓰다듬기</string>
-    <string name="pup_week_stamps">이번 주 도장</string>
-    <string name="pup_week_days">월,화,수,목,금,토,일</string>
-    <string name="pup_deco">꾸미기</string>
     <string name="pup_feed">밥 주기</string>
+    <string name="pup_stage_0">첫 밥을 기다려요</string>
     <string name="pup_stage_1">갓난 강아지</string>
     <string name="pup_stage_2">눈 뜬 아기</string>
     <string name="pup_stage_3">꼬물이</string>
@@ -20,4 +14,38 @@
     <string name="pup_stage_5">청소년 강아지</string>
     <string name="pup_stage_6">러너 강아지</string>
     <string name="pup_stage_7">다 큰 스댕이</string>
+    <string name="pup_season">시즌 %1$d</string>
+    <string name="pup_badges">다 키운 스댕이 %1$d마리</string>
+    <string name="pup_to_next">%1$s까지 %2$d번 더</string>
+    <string name="pup_grown_body">다 키웠어요! 내일 밥을 주면 새 스댕이가 와요.</string>
+    <string name="pup_today">오늘 출석</string>
+    <string name="pup_snack">간식</string>
+    <string name="pup_given">줬어요</string>
+    <string name="pup_not_yet">아직이에요</string>
+    <string name="pup_snack_ready">줄 수 있어요</string>
+    <string name="pup_snack_how">목표 걸음을 채우면</string>
+    <string name="pup_rule">하루 한 번 밥을 주면 출석이에요. 목표 걸음을 채운 날엔 간식으로 더 빨리 자라요.</string>
+    <string name="pup_rewards_title">단계 보상</string>
+    <string name="pup_reward_box">일반 상자</string>
+    <string name="pup_reward_gift">상급 상자</string>
+    <string name="pup_reward_got">받음</string>
+    <string name="pup_reward_at">성장 %1$d</string>
+    <string name="pup_account_new">가입하고 24시간 뒤부터 단계 보상을 받아요. 그 전에 닿은 단계도 그때 함께 받아요.</string>
+    <string name="pup_action_snack">간식 주기</string>
+    <string name="pup_action_wait_goal">목표 걸음을 채우면 간식</string>
+    <string name="pup_action_done">내일 또 와요</string>
+    <string name="pup_action_grown">내일 새 스댕이를 만나요</string>
+    <string name="pup_fed_meal">밥을 줬어요 · 성장 +1</string>
+    <string name="pup_fed_snack">간식을 줬어요 · 성장 +1</string>
+    <string name="pup_stage_up">%1$s 단계가 됐어요!</string>
+    <string name="pup_got_reward">%1$s 받았어요</string>
+    <string name="pup_completed">다 키웠어요! 배지를 받았어요</string>
+    <string name="pup_sign_in">로그인하면 스댕이를 키울 수 있어요</string>
+    <string name="pup_failed">불러오지 못했어요</string>
+    <string name="pup_retry">다시 시도</string>
+    <string name="pup_feed_failed">밥을 주지 못했어요. 다시 눌러 주세요.</string>
+    <string name="pup_entry_meal">오늘 밥을 주세요</string>
+    <string name="pup_entry_snack">간식을 줄 수 있어요</string>
+    <string name="pup_entry_done">오늘 출석 완료</string>
+    <string name="pup_entry_grown">다 키웠어요</string>
 </resources>
