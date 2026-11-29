@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.walk
 
+import kotlinx.coroutines.flow.first
 import com.stepup.android.domain.DietRoutine
 import com.stepup.android.domain.DietSegment
 import com.stepup.android.domain.DietSegmentKind
@@ -1217,6 +1218,25 @@ fun RunScreen(
                         },
                     )
                 }.copy(note = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null)
+                // 리뷰 요청 팝업(2026-11-29) — 서버가 적립을 확인한 러닝 · 러닝 3번 이상 · 30일에 한 번. 축하 연출 뒤에
+                val reviewReady = reward.settle == Settle.DONE && finishConfirmed(session, lastServerPoints, lastUpload)
+                var reviewOpen by androidx.compose.runtime.saveable.rememberSaveable(session.lastStartedAt) { mutableStateOf(false) }
+                LaunchedEffect(session.lastStartedAt, reviewReady) {
+                    if (!reviewReady) return@LaunchedEffect
+                    kotlinx.coroutines.delay(2_500)
+                    val prefs = com.stepup.android.core.ServiceLocator.userPrefs
+                    val today = com.stepup.android.ui.screens.review.reviewToday()
+                    val runs = runCatching {
+                        com.stepup.android.core.ServiceLocator.stepRepository.observeSessionCount().first()
+                    }.getOrNull() ?: 0
+                    if (com.stepup.android.domain.ReviewPrompt.afterRun(prefs.reviewState().shownDay, today, runs, confirmed = true)) {
+                        prefs.setReviewShown(today)
+                        reviewOpen = true
+                    }
+                }
+                if (reviewOpen) {
+                    com.stepup.android.ui.screens.review.ReviewPromptDialog(com.stepup.android.ui.screens.review.ReviewPlace.RESULT) { reviewOpen = false }
+                }
                 RunResultContent(
                     ui = ui,
                     onBack = done,

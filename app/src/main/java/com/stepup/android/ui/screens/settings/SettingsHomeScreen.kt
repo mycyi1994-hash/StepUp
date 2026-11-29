@@ -129,6 +129,11 @@ fun SettingsHomeScreen(
                     modifier = Modifier.testTag("settings-support"))
                 BlueNavRow(stringResource(R.string.pn_settings_row), onClick = onOpenUpdates,
                     modifier = Modifier.testTag("settings-updates"))
+                // StepUp 평가하기 — 누르면 Play 스토어의 이 앱(리뷰 쓰는 곳). 언제든 스스로(2026-11-29)
+                val rateContext = androidx.compose.ui.platform.LocalContext.current
+                BlueNavRow(stringResource(R.string.review_settings_row),
+                    onClick = { com.stepup.android.ui.screens.review.openStoreReview(rateContext) },
+                    modifier = Modifier.testTag("settings-rate"))
             }
         }
         // SET29 — 예전 설정 목록에만 있던 길(덜 쓰는 기능은 안쪽으로, 지우지 않는다)

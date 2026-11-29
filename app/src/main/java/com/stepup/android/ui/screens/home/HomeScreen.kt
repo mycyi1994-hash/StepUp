@@ -225,6 +225,26 @@ fun HomeScreen(
         }
     }
 
+    // 리뷰 요청 팝업(2026-11-29) — 러닝 0번도: 처음 연 날에서 7일 · 서로 다른 3일 넘게 열었으면 · 30일에 한 번 · 러닝 중 아님 ·
+    // 연 직후가 아니게 4초 뒤 · 업데이트 소식 창이 뜰 판이면 이번엔 건너뛴다(창 둘이 겹치지 않게)
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val prefs = com.stepup.android.core.ServiceLocator.userPrefs
+        val today = com.stepup.android.ui.screens.review.reviewToday()
+        runCatching { prefs.noteReviewOpenDay(today) }
+        delay(4_000)
+        if (prefs.patchNotesSeen() != com.stepup.android.BuildConfig.VERSION_NAME) return@LaunchedEffect
+        val st = prefs.reviewState()
+        if (com.stepup.android.domain.ReviewPrompt.onHome(st.shownDay, today, st.firstDay, st.openDays,
+                running = com.stepup.android.service.WalkSessionService.state.value.isActive)) {
+            prefs.setReviewShown(today)
+            reviewOpen = true
+        }
+    }
+    if (reviewOpen) {
+        com.stepup.android.ui.screens.review.ReviewPromptDialog(com.stepup.android.ui.screens.review.ReviewPlace.HOME) { reviewOpen = false }
+    }
+
     if (goalSheet) {
         // 목표 바꾸기 — 설정과 같은 시트(바꾼 목표는 오늘 달렸으면 내일부터). 닫으면 서버 상태(내일 목표)를 다시 읽는다
         com.stepup.android.ui.screens.settings.DailyGoalSheet(onDismiss = { goalSheet = false; viewModel.refreshDaily(force = true) })

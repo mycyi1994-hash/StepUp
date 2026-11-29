@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 리뷰 요청 팝업(2026-11-29 — ui/screens/review/ReviewPromptDialog.kt, 규칙 domain/ReviewPrompt.kt) -->
+<resources>
+    <string name="review_chip">잠깐만요!</string>
+    <string name="review_title_run">오늘도 잘 달렸어요!</string>
+    <string name="review_body_run">StepUp 과 함께한 오늘 러닝,\nPlay 스토어에 한마디 남겨 주시면\n스댕이가 꼬리 흔들며 더 힘낼게요 🐾</string>
+    <string name="review_title_home">StepUp 을 응원해 주세요!</string>
+    <string name="review_body_home">여러분의 한마디가 스댕이에게\n제일 큰 간식이에요.\nPlay 스토어에 리뷰를 남겨 주세요 ⭐</string>
+    <string name="review_go">별점 남기러 가기</string>
+    <string name="review_later">다음에 할게요</string>
+    <string name="review_settings_row">StepUp 평가하기</string>
+</resources>
