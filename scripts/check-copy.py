@@ -21,6 +21,8 @@ BANNED = {
 
 # 이 이름들은 그대로 둔다 — 까닭은 줄 끝에
 ALLOW = {
+    # 러닝 홈 스댕이 배너 · 팝업의 "준비 중" — 사용자 결정(2026-11-29 "누르면 팝업창 뜨면서 준비중")
+    "pup_soon_chip", "pup_banner_cd",
     # 개인정보 · 계정 삭제 안내: 어디에 보관되는지 사실대로 적어야 한다
     "set_stored_body", "set_delete_heading", "privacy_data_body",
     # 데모 모드 안에서만 보인다(설정의 데모 줄은 이미 켠 사람에게만 보인다)

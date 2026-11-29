@@ -1,5 +1,14 @@
 # StepUp — 작업 메모
 
+## 최신 — 러닝 홈 v14: 달리는 스댕이 장면 · 신발 카드 안 제목 · 스댕이 배너 → "준비 중" 팝업 (2026-11-29)
+
+사용자 시안(러닝 홈 한 장) + 자료 zip("디자인이 이런 느낌 · 스댕이 키우기 누르면 팝업창 뜨면서 준비중 · 문구도 귀엽게").
+- 러닝 홈(`HomeScreen.kt` `HomeContent`): 제목 · GPS → 가운데 오늘 걸음(`CenteredSteps` — 보상 막대 · 하루 전체 걸음은 오늘의 활동 시트에) →
+  달리는 스댕이 장면(`PupScene` — `home_pup_track`, 어두운 테마 `home_pup_night`, 둥근 알파 마스크로 바탕에 녹임) → 지금 신은 신발(제목은 카드 안) →
+  스댕이 키우기 배너(`ui/screens/pup/PupSoon.kt` `PupBanner` — `pup_banner_day` · `pup_banner_night`) → 러닝 시작.
+- 배너를 누르면 `PupSoonDialog`(방석 위 스댕이 `pup_soon_cushion` · 준비 중 칩 · 귀여운 글 · "기다릴게요!"), 글 `pup_soon.xml`(4개 언어).
+  **`PupFeature.OPEN = false`** — 열 때 true 로 바꾸면 배너 · 내 정보 줄이 예전처럼 스댕이 화면(서버 0129)으로 간다. 자료 중 공원 · 방 그림 · 체크리스트 배너는 아직 안 씀.
+
 ## 최신 — 능력치 대격변(경제 5판) · 행운 만듦, 꺼 둔 채 · 신발 카드 · 모든 능력치 줄 (2026-11-29, 서버 0130)
 
 [docs/stat-overhaul-v5-build-2026-11-29.md](docs/stat-overhaul-v5-build-2026-11-29.md) — 사용자 "신발 카드랑 스텟 표시부터 수정 · 대격변 패치까지". 값은 설계 문서 · `stats_v5_fit.txt` 그대로.
