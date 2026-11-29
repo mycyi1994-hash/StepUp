@@ -179,6 +179,8 @@ fun SneakerDetailScreen(
     var repairOpen by rememberSaveable(sneakerId) { mutableStateOf(false) }
     // 스탯 포인트 시트(0059) — 서버가 받았다고 답한 뒤에만 완료. 화면을 나가면 지운다(같은 초안은 다시 보내도 한 번만 적힌다)
     var pointsPhase by remember(sneakerId) { mutableStateOf<PointsPhase?>(null) }
+    // 능력치 대격변(0130)을 켠 뒤면 넷으로 나누는 시트(행운 포함) — 지금 시트 대신
+    var v5Points by remember(sneakerId) { mutableStateOf<V5Basis?>(null) }
     // 포인트 미리보기(서버 0119 — 내 지난 14일 러닝으로 "1포인트 = 하루 약 +N SUP" · 추천). 시트가 열릴 때 · 나눈 값이 바뀌었을 때
     // 다시 받는다(읽기만). 못 받으면(0119 전 서버 · 연결 끊김) 그 칸만 없고 나누기는 그대로 된다
     var pointsPreview by remember(sneakerId) { mutableStateOf<com.stepup.android.domain.PointsPreview?>(null) }
@@ -231,9 +233,14 @@ fun SneakerDetailScreen(
     val pointsActions = PointsActions(
         onOpen = {
             val shoe = (state as? ShoeDetailState.Ready)?.shoe
-            // 포인트 1 의 폭 · 착화감 상한은 서버 규칙(경제 4판)
-            val basis = shoe?.let { pointsBasisOf(it, com.stepup.android.data.repo.shoeRulesNow()) }
-            if (basis != null && !care.busy) pointsPhase = startPoints(basis)
+            val v5 = shoe?.let { com.stepup.android.domain.StatV5Live.state.value?.shoe(it.id) }?.let { V5Basis.of(shoe, it) }
+            if (v5 != null) {
+                if (!care.busy) v5Points = v5
+            } else {
+                // 포인트 1 의 폭 · 착화감 상한은 서버 규칙(경제 4판)
+                val basis = shoe?.let { pointsBasisOf(it, com.stepup.android.data.repo.shoeRulesNow()) }
+                if (basis != null && !care.busy) pointsPhase = startPoints(basis)
+            }
         },
         onAdd = { stat -> pointsPhase = pointsPhase?.add(stat) },
         onRemove = { stat -> pointsPhase = pointsPhase?.remove(stat) },
@@ -284,6 +291,14 @@ fun SneakerDetailScreen(
         // 처음 포인트가 생긴 사람 — 포인트 ⓘ 에 "나눈 포인트는 되돌릴 수 없어요"를 함께(한 번 나누면 더 보이지 않는다)
         firstPoints = (owned as? OwnedLoad.Ready)?.shoes?.let(::firstPointsOf) ?: false,
     )
+    val v5Shoe = (state as? ShoeDetailState.Ready)?.shoe
+    val v5Open = v5Points
+    if (v5Open != null && v5Shoe != null) {
+        ShoePointsSheetV5(v5Shoe, v5Open) {
+            v5Points = null
+            viewModel.reloadOwned()
+        }
+    }
 }
 
 /**

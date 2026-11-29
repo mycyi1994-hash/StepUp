@@ -178,6 +178,7 @@ fun RunRecordContent(
                     )
                     RewardReasonLine(s)
                     RewardLuckLine(s)
+                    RunLuckV5Lines(s.startedAt, signed = s.uploadState == com.stepup.android.data.local.UploadState.SIGNED.name)
                     when (delete) {
                         DeleteState.Failed -> RunNotice(
                             stringResource(R.string.run_rec_delete_failed_title), Modifier.padding(top = 12.dp),

@@ -1,5 +1,16 @@
 # StepUp — 작업 메모
 
+## 최신 — 능력치 대격변(경제 5판) · 행운 만듦, 꺼 둔 채 · 신발 카드 · 모든 능력치 줄 (2026-11-29, 서버 0130)
+
+[docs/stat-overhaul-v5-build-2026-11-29.md](docs/stat-overhaul-v5-build-2026-11-29.md) — 사용자 "신발 카드랑 스텟 표시부터 수정 · 대격변 패치까지". 값은 설계 문서 · `stats_v5_fit.txt` 그대로.
+- **꺼 둔 채로 올라간다**(`stat_rule` "V4" — 지금 셈 그대로). 켜기 `select economy.stat_v5_switch();`(에너지 상한 16.5 · 모든 신발 포인트 되돌림) · 끄기 `economy.stat_v5_off()` — 새 앱이 나간 뒤 · 공지 뒤(사용자 몫).
+- **`record_session` 의 셈은 이제 `economy.record_session_v4`(0123 본문을 옮긴 것)에서 고친다** — `public.record_session` 은 그것을 부르고 5판이면 `economy.v5_after_session` 이
+  착화감 · 행운 · 손상을 원장 줄 하나(`v5:<러닝>`)로 더한다. 다시 올리면 0130 이 다시 옮긴다(5판을 켠 채 다시 올려도 된다 — 0116 표 검사는 5판이면 건너뜀).
+- 5판: 굽이(τ = 만렙 포인트 20%) · 효율 부작용 없음 · 착화감 = SUP +% × 상태 · 행운(출발 · 줍기 · 보상 · 크루 늘 발동, 굴림은 `luck_u` — 다시 굴릴 수 없음) · 닳은 뒤 13% · 0% 출발 손상.
+- 앱: `domain/StatV5.kt`(`StatV5Live`) · `ServiceLocator.statV5` · 신발 줄 `ShoeStatRows`(행운 · 착화감 +% · 손상) · `ShoePointsSheetV5`(넷) · 출발 전 손상이면 수리로 · 기록 상세 `RunLuckV5Lines`.
+- 같은 날: 러닝 홈 신발 그림은 카드 안(`HomeShoeCard`) · 내구도만 보이던 곳(러닝 홈 · 신발 격자 · 출발 전 확인 · 신발 고르기)에 모든 능력치(`ui/screens/items/ShoeStatRows.kt`).
+- 남은 것: 에픽 이상 경험치 · 강화 효과(설계 13장) · 성장 · 그림자 모드 · 크루 대기실 행운 미리보기.
+
 ## 최신 — 스댕이 키우기 = 출석 이벤트 · 디자인 점검 24곳 (2026-11-28, 서버 0129)
 
 [docs/pup-attendance-2026-11-28.md](docs/pup-attendance-2026-11-28.md) — 사용자 "스댕이 키우기는 출석체크 이벤트" → 추천안 넷: 하루 한 번 **밥 주기 = 출석**(성장 1) ·

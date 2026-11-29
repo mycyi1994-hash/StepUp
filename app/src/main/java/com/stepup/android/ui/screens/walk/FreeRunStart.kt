@@ -36,6 +36,7 @@ import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.derivedStateOf
@@ -333,7 +334,24 @@ internal fun FreeRunShoeCheckContent(
                 val rules = rememberShoeRules()
                 val wornOut = shoe != null && onRepair != null && com.stepup.android.ui.screens.items.repairable(shoe) &&
                     runCheckLine(shoe, rules, energySteps).let { it == ShoeCheckLine.WornOut || it == ShoeCheckLine.WornNoEnergy }
-                if (wornOut && shoe != null && onRepair != null) {
+                // 능력치 대격변(0130) — 손상된 신발은 100% 수리 전까지 적립이 없다: 출발을 막고 수리로. 0% 로 출발하면 손상될 수 있다고 한 줄
+                val v5State = com.stepup.android.domain.StatV5Live.state.collectAsState().value
+                val v5Shoe = shoe?.let { v5State?.shoe(it.id) }
+                if (v5Shoe?.damaged == true || (wornOut && v5Shoe != null)) {
+                    Text(
+                        stringResource(if (v5Shoe?.damaged == true) R.string.v5_damaged_line else R.string.v5_worn_warn),
+                        color = c.live, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("run-shoe-check-v5-warn"),
+                    )
+                }
+                if (v5Shoe?.damaged == true && shoe != null) {
+                    com.stepup.android.ui.components.PrimaryButton(
+                        stringResource(R.string.care_repair), { onRepair?.invoke(shoe.id) },
+                        state = if (wearing || onRepair == null) com.stepup.android.ui.components.ButtonState.Disabled
+                            else com.stepup.android.ui.components.ButtonState.Idle,
+                        modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-repair-primary"),
+                    )
+                } else if (wornOut && shoe != null && onRepair != null) {
                     com.stepup.android.ui.components.PrimaryButton(
                         stringResource(R.string.care_repair), { onRepair(shoe.id) },
                         state = if (wearing) com.stepup.android.ui.components.ButtonState.Disabled else com.stepup.android.ui.components.ButtonState.Idle,

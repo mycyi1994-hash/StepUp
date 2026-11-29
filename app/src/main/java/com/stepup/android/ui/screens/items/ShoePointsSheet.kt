@@ -507,7 +507,7 @@ private fun PointInfoLines(basis: PointsBasis, stat: PointStat, firstPoints: Boo
 
 /** ± 동그라미 — 누를 수 있는 넓이 48dp, 누를 수 없으면 흐리게 */
 @Composable
-private fun StepButton(
+internal fun StepButton(
     icon: androidx.compose.ui.graphics.vector.ImageVector,
     description: String,
     enabled: Boolean,

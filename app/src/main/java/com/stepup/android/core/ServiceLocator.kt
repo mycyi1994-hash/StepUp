@@ -81,6 +81,10 @@ object ServiceLocator {
     lateinit var pup: com.stepup.android.data.repo.PupRepository
         private set
 
+    /** 능력치 대격변(서버 0130) — 5판이면 신발 화면에 행운 · 넷으로 나누기 · 손상 */
+    lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
+        private set
+
     /** 기기 검사 — 스댕이 서버 대신 */
     fun usePupForTest(repository: com.stepup.android.data.repo.PupRepository) {
         pup = repository
@@ -396,6 +400,13 @@ object ServiceLocator {
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
         val pupApi = com.stepup.android.data.remote.PupApi(server)
         pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
+        val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
+        statV5 = com.stepup.android.data.repo.StatV5Repository(
+            fetch = { statV5Api.me() },
+            fetchRun = { startedAt -> statV5Api.runLuck(startedAt) },
+            localIdOf = { serverId -> database.sneakerDao().byServerId(serverId)?.id ?: serverId },
+        )
         inviteApi = com.stepup.android.data.remote.InviteApi(server)
         accessApi = com.stepup.android.data.remote.AccessApi(server)
         val stepsApi = EventApi(server)
@@ -422,6 +433,8 @@ object ServiceLocator {
                     runCatching { runnerLevel.refresh() }
                     // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
                     runCatching { pup.refresh() }
+                    // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
+                    runCatching { statV5.refresh() }
                     // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
                     economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, BuildConfig.VERSION_NAME)
                 }
@@ -592,6 +605,7 @@ object ServiceLocator {
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
                 pup.forgetAccount()
+                statV5.forgetAccount()
             }
         }
         crewCards = com.stepup.android.data.repo.CrewCardRepository(

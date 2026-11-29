@@ -221,6 +221,20 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
             },
         ) { it.trim().toIntOrNull() }
 
+    /** 5판(0130) 포인트 나누기 — 넷(효율 · 착화감 · 내구도 · 행운)의 합계. 5판이 꺼져 있으면 행운은 0 만 받는다 */
+    suspend fun setPointsV5(id: Long, efficiency: Int, comfort: Int, durability: Int, luck: Int, request: String? = null): ServerResult<Int> =
+        rpc(
+            "sneaker_points_set_v5",
+            jsonBody {
+                put("p_id", id)
+                put("p_efficiency", efficiency)
+                put("p_comfort", comfort)
+                put("p_durability", durability)
+                put("p_luck", luck)
+                request?.let { put("p_request", it) }
+            },
+        ) { it.trim().toIntOrNull() }
+
     /** 부스터 구매. 남은 잔고를 돌려준다. */
     suspend fun boostBuy(kind: String, request: String? = null): ServerResult<Double> =
         rpc("boost_buy", jsonBody { put("p_kind", kind); request?.let { put("p_request", it) } }) { it.trim().toDoubleOrNull() }

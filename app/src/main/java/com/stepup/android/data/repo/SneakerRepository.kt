@@ -175,6 +175,19 @@ class SneakerRepository(
         )
     }
 
+    /** 5판(0130) — 넷으로 나눈다. 같은 초안은 같은 요청 번호 */
+    suspend fun setPointsV5OnServerChecked(id: Long, efficiency: Int, comfort: Int, durability: Int, luck: Int): Pair<EconomyOutcome, Boolean> {
+        val api = economy ?: return EconomyOutcome.SignInRequired to false
+        val local = sneakerDao.byId(id) ?: return EconomyOutcome.Rejected("없는 신발입니다") to false
+        if (local.origin.isBlank()) return EconomyOutcome.SignInRequired to false
+        return afterWriteChecked(
+            payOnce("POINTS5:$id:$efficiency/$comfort/$durability/$luck") { key ->
+                api.setPointsV5(local.serverId.takeIf { it != 0L } ?: id, efficiency, comfort, durability, luck, key).toEconomyOutcome()
+            },
+            afterRejection = true,
+        )
+    }
+
     /** 서버에 포인트 미리보기 함수가 없다(0119 전) — 앱이 켜져 있는 동안 다시 묻지 않는다 */
     @Volatile private var pointsPreviewMissing = false
 
