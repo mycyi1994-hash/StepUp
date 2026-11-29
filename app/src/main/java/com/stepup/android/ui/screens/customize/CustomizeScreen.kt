@@ -1047,13 +1047,11 @@ private fun WornShoeCard(
 private fun shoeMeta(shoe: Sneaker): String =
     if (shoe.equipped) stringResource(R.string.my_shoes_wearing) + " · " + shoe.tier.label() else shoe.tier.label()
 
-/** 격자 한 칸(13차 S-345) — 카드(등급 테두리) · Lv · 이름 · 내구도 막대 + 남은 분 */
+/** 격자 한 칸(13차 S-345) — 카드(등급 테두리) · Lv · 이름 · 효율 · 착화감 · 내구도(남은 분) */
 @Composable
 private fun GridShoe(shoe: Sneaker, rules: com.stepup.android.domain.ShoeRules, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val c = StepUpUi.colors
-    val pct = com.stepup.android.ui.screens.items.durabilityPercent(shoe)
     val worn = com.stepup.android.ui.screens.items.durabilityWornOut(shoe)
-    val minutes = com.stepup.android.ui.screens.items.durabilityEarnMinutes(shoe, rules)
     val name = shoe.shoeName()
     Column(
         modifier.clip(RoundedCornerShape(12.dp)).feedbackClickable(role = Role.Button, onClick = onClick)
@@ -1080,19 +1078,8 @@ private fun GridShoe(shoe: Sneaker, rules: com.stepup.android.domain.ShoeRules, 
         Spacer(Modifier.height(6.dp))
         Text(name, color = c.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f)) { DurabilityBar(pct, height = 4.dp) }
-            Spacer(Modifier.width(4.dp))
-            Text(
-                if (worn) stringResource(R.string.v13_shoe_worn) else minutes?.let { stringResource(R.string.v4s_minutes, it.toString()) } ?: "$pct%",
-                color = when {
-                    worn -> c.live
-                    pct < 30 -> Color(0xFFFF7A1A)
-                    else -> c.secondaryLabel
-                },
-                fontSize = 11.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            )
-        }
+        // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "내구도만 보이는 곳이 많은데 모든 스탯이 다 보여야 함")
+        com.stepup.android.ui.screens.items.ShoeStatRows(shoe, rules, compact = true)
     }
 }
 

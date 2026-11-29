@@ -400,16 +400,8 @@ private fun V13ShoePick(shoes: List<Sneaker>, current: Long?, wearing: Boolean, 
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        val f = durabilityPercent(item) / 100f
-                        androidx.compose.foundation.layout.Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
-                            if (f > 0f) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(f).height(6.dp)
-                                .clip(RoundedCornerShape(3.dp)).background(c.secondaryLabel))
-                        }
-                        Spacer(Modifier.width(12.dp))
-                        Text(com.stepup.android.ui.screens.items.durabilityText(item, rules), color = c.label, fontSize = 15.sp,
-                            fontWeight = FontWeight.Bold, maxLines = 1)
-                    }
+                    // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "모든 스탯이 다 보여야 함")
+                    com.stepup.android.ui.screens.items.ShoeStatRows(item, rules, compact = true)
                 }
             }
         }
@@ -462,6 +454,11 @@ private fun CheckShoeFacts(shoe: Sneaker, onRepair: (() -> Unit)? = null, energy
     val worn = line == ShoeCheckLine.WornOut || line == ShoeCheckLine.WornNoEnergy
     val urgent = worn || line is ShoeCheckLine.Low
     val durabilityLabel = stringResource(R.string.run_free_check_durability)
+    // 효율 · 착화감(2026-11-29 — 내구도만 보이던 자리에 모든 능력치). 내구도는 아래 칸이 그대로(수리 · 까닭 줄)
+    com.stepup.android.ui.screens.items.ShoeStatRows(
+        shoe, rules, Modifier.padding(bottom = 12.dp),
+        only = setOf(com.stepup.android.ui.screens.customize.BarStat.EFFICIENCY, com.stepup.android.ui.screens.customize.BarStat.COMFORT),
+    )
     Column(
         Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             contentDescription = "$durabilityLabel $points%"

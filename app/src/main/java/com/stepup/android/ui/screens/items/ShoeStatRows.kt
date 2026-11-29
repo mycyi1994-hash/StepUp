@@ -1,0 +1,116 @@
+package com.stepup.android.ui.screens.items
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.material3.Text
+import com.stepup.android.R
+import com.stepup.android.domain.ShoeRules
+import com.stepup.android.domain.Sneaker
+import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.screens.customize.BarStat
+import com.stepup.android.ui.screens.customize.StatUnit
+import com.stepup.android.ui.screens.customize.statBars
+
+/*
+ * 신발 능력치 줄 — 효율 · 착화감 · 내구도(2026-11-29 사용자 "내구도만 보이는 곳이 많은데 모든 스탯이 다 보여야 함").
+ * 값 · 막대는 신발 상세와 같은 셈(statBars — 효율 · 착화감은 지수, 막대 끝은 그 등급에서 가장 잘 뽑힌 새 신발 · 내구도는 분).
+ * 러닝 홈 카드 · 출발 전 신발 확인은 [ShoeStatRows], 신발 탭 격자 칸처럼 좁은 곳은 [ShoeStatRows] `compact`.
+ * 행운은 아직 서버에 없는 능력치라 넣지 않는다(대격변 — 서버가 행운 값을 줄 때 여기에 한 줄 더한다).
+ */
+
+internal val EfficiencyBarColor = Color(0xFF3D74FA)
+internal val ComfortBarColor = Color(0xFF8B5CF6)
+private val LowOrange = Color(0xFFFF7A1A)
+
+@Composable
+fun ShoeStatRows(
+    shoe: Sneaker,
+    rules: ShoeRules,
+    modifier: Modifier = Modifier,
+    /** 좁은 칸(격자) — 글자 작게, 내구도는 남은 분만 */
+    compact: Boolean = false,
+    /** 내구도 줄 오른쪽 끝(수리 칩 등) — 넓은 모양에서만 */
+    durabilityTrailing: (@Composable () -> Unit)? = null,
+    /** 보일 능력치 — 내구도 칸을 따로 그리는 화면(출발 전 신발 확인)은 효율 · 착화감만 */
+    only: Set<BarStat> = BarStat.entries.toSet(),
+) {
+    val c = StepUpUi.colors
+    val bars = statBars(shoe, rules).filter { it.stat in only }
+    val urgent = repairUrgent(shoe, rules)
+    Column(modifier.fillMaxWidth().testTag("shoe-stats-${shoe.id}"), verticalArrangement = Arrangement.spacedBy(if (compact) 3.dp else 10.dp)) {
+        bars.forEach { bar ->
+            val label = stringResource(
+                when (bar.stat) {
+                    BarStat.EFFICIENCY -> R.string.my_shoes_stat_efficiency
+                    BarStat.COMFORT -> R.string.sdv_stat_comfort
+                    BarStat.DURABILITY -> R.string.sdv_stat_durability
+                },
+            )
+            val isDurability = bar.stat == BarStat.DURABILITY
+            val value = when {
+                isDurability && durabilityWornOut(shoe) -> stringResource(R.string.v13_shoe_worn)
+                // 좁은 칸은 남은 분만("29분") — "29 / 29분"은 칸을 넘는다
+                isDurability && compact -> durabilityEarnMinutes(shoe, rules)?.let { stringResource(R.string.v4s_minutes, it.toString()) }
+                    ?: "${durabilityPercent(shoe)}%"
+                bar.unit == StatUnit.MINUTES -> stringResource(R.string.v4s_minutes, bar.value)
+                else -> bar.value
+            }
+            val color = when (bar.stat) {
+                BarStat.EFFICIENCY -> EfficiencyBarColor
+                BarStat.COMFORT -> ComfortBarColor
+                BarStat.DURABILITY -> if (urgent || durabilityPercent(shoe) < 30) LowOrange else c.secondaryLabel.copy(alpha = .85f)
+            }
+            val valueColor = if (isDurability && (urgent || durabilityWornOut(shoe))) c.live else c.label
+            val tag = "shoe-stat-${bar.stat.name.lowercase()}"
+            if (compact) {
+                Row(Modifier.fillMaxWidth().testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+                    Text(label, color = c.secondaryLabel, fontSize = 10.sp, maxLines = 1, softWrap = false, modifier = Modifier.width(34.dp))
+                    Box(Modifier.weight(1f)) { StatBarLine(bar.fraction, color, 3.dp) }
+                    Spacer(Modifier.width(4.dp))
+                    Text(value, color = valueColor, fontSize = 10.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Clip)
+                }
+            } else {
+                Column(Modifier.fillMaxWidth().testTag(tag)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(label, color = c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                        Text(value, color = valueColor, fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("$tag-value"))
+                        if (isDurability && durabilityTrailing != null) {
+                            Spacer(Modifier.width(8.dp))
+                            durabilityTrailing()
+                        }
+                    }
+                    Spacer(Modifier.height(6.dp))
+                    StatBarLine(bar.fraction, color, 5.dp)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun StatBarLine(fraction: Float, color: Color, height: Dp) {
+    val c = StepUpUi.colors
+    Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(c.fill)) {
+        if (fraction > 0f) Box(Modifier.fillMaxWidth(fraction.coerceIn(0f, 1f)).height(height).clip(CircleShape).background(color))
+    }
+}
