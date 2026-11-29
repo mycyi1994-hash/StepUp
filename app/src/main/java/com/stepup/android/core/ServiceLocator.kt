@@ -66,6 +66,8 @@ object ServiceLocator {
 
     /** 하루 걸음 올리기(체인 하루 걸음 기록, 2026-11-18) */
     lateinit var dailyStepsUploader: com.stepup.android.data.repo.DailyStepsUploader
+    /** 하루 걸음 상자(서버 0128) 받기 — 걸음 일꾼 · 동기화가 하루 걸음을 올린 뒤 부른다 */
+    lateinit var stepBoxClaim: suspend () -> ServerResult<com.stepup.android.data.remote.StepBox>
 
     /** 경제 4판(서버 0116) 규칙 · 상자 현황 — 신발 · 수리 · 강화 · 출발 전 점검 · 뽑기가 함께 본다 */
     lateinit var shoeRules: com.stepup.android.data.repo.ShoeRulesRepository
@@ -74,6 +76,19 @@ object ServiceLocator {
     /** 러너 레벨(서버 0121) — 내 정보 카드 · 레벨이 올랐다는 알림 · 신발 화면의 하루 에너지 글 · 크루 명단 배지 */
     lateinit var runnerLevel: com.stepup.android.data.repo.RunnerLevelRepository
         private set
+
+    /** 스댕이 키우기 = 출석(서버 0129) */
+    lateinit var pup: com.stepup.android.data.repo.PupRepository
+        private set
+
+    /** 능력치 대격변(서버 0130) — 5판이면 신발 화면에 행운 · 넷으로 나누기 · 손상 */
+    lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
+        private set
+
+    /** 기기 검사 — 스댕이 서버 대신 */
+    fun usePupForTest(repository: com.stepup.android.data.repo.PupRepository) {
+        pup = repository
+    }
     lateinit var sneakerRepository: SneakerRepository
         private set
 
@@ -382,6 +397,16 @@ object ServiceLocator {
             store = userPrefs.runnerSeenStore,
             owner = { sessionHolder.recordingOwner() },
         )
+        // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
+        val pupApi = com.stepup.android.data.remote.PupApi(server)
+        pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
+        val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
+        statV5 = com.stepup.android.data.repo.StatV5Repository(
+            fetch = { statV5Api.me() },
+            fetchRun = { startedAt -> statV5Api.runLuck(startedAt) },
+            localIdOf = { serverId -> database.sneakerDao().byServerId(serverId)?.id ?: serverId },
+        )
         inviteApi = com.stepup.android.data.remote.InviteApi(server)
         accessApi = com.stepup.android.data.remote.AccessApi(server)
         val stepsApi = EventApi(server)
@@ -390,6 +415,7 @@ object ServiceLocator {
             send = { days -> stepsApi.syncSteps(days) },
             account = { runCatching { sessionHolder.recordingOwner() }.getOrNull() },
         )
+        stepBoxClaim = { stepsApi.stepBoxClaim() }
         economySync = com.stepup.android.data.repo.EconomySync(
             api = economyApi,
             market = MarketApi(server),
@@ -399,10 +425,16 @@ object ServiceLocator {
             afterCheckIn = {
                 if (economyApi.isConfigured) {
                     dailyStepsUploader.upload()
+                    // 하루 걸음 상자(0128) — 올린 하루 걸음이 기준을 넘었으면 받고, 처음이면 알린다
+                    runCatching { com.stepup.android.sensor.DailyStepsWorker.claimStepBox(app) }
                     shoeRules.refresh()
                     shoeRules.refreshBoxes()
                     // 러너 레벨(0121) — 러닝을 올린 뒤의 동기화에서도 다시 읽어 레벨이 올랐으면 한 번 알린다
                     runCatching { runnerLevel.refresh() }
+                    // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
+                    runCatching { pup.refresh() }
+                    // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
+                    runCatching { statV5.refresh() }
                     // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
                     economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, BuildConfig.VERSION_NAME)
                 }
@@ -572,6 +604,8 @@ object ServiceLocator {
                 crewRepository.resetForAccount()
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
+                pup.forgetAccount()
+                statV5.forgetAccount()
             }
         }
         crewCards = com.stepup.android.data.repo.CrewCardRepository(

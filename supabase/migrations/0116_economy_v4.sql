@@ -260,7 +260,13 @@ alter table public.market_sneakers add constraint market_sneakers_points_check c
   dur_base > 0 and dur_max = economy.dur_max_of(dur_base, rarity, pts_dur) and dur_now >= 0 and dur_now <= dur_max
   and pts_eff >= 0 and pts_comfort >= 0 and pts_dur >= 0
   and pts_eff + pts_comfort + pts_dur <= economy.points_total_of(origin, rarity, level)) not valid;
-alter table public.market_sneakers validate constraint market_sneakers_points_check;
+-- 5판(0130)을 켠 뒤 다시 올릴 때는 여기서 검사하지 않는다 — 최대 내구도 · 행운 포인트가 5판 식이라 4판 식에 맞지 않는다(0130 이 다시 건다)
+do $$
+begin
+  if not exists (select 1 from public.economy_settings where key = 'stat_rule' and value = '"V5"') then
+    alter table public.market_sneakers validate constraint market_sneakers_points_check;
+  end if;
+end $$;
 
 -- ── 뽑기 — 같은 씨앗 · 같은 등급 · 같은 모델(draw_verify 그대로), 능력치는 가운데가 자주 ────────
 create or replace function economy.draw_create(

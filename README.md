@@ -37,7 +37,7 @@ that behaviour to a token economy that GIWA can settle.
 | **Category** | Consumer / SocialFi / Move-to-Earn |
 | **Platform** | Native Android (Kotlin + Jetpack Compose) |
 | **Chain** | GIWA (target settlement layer for SUP and sneaker NFTs) |
-| **Status** | Working app, installable APK, **60+ screens shipped**. On-chain settlement is the next milestone — see the [roadmap](#-roadmap). |
+| **Status** | A server-settled app (Google sign-in · crews · items · on-chain activity records) running as an access-code closed beta. Next: store build 1.22 and open beta — see the [roadmap](#-roadmap). |
 | **Scale today** | 81 Kotlin source files · 666 localized strings × 4 languages · 44 sneaker NFT designs · 100 achievements · 60 runner levels |
 
 ### The problem
@@ -359,24 +359,25 @@ fingerprint matches this keystore.
 
 ## 🗺 Roadmap
 
-- [x] Volt design system + 5 tabs + 60 screens
-- [x] Foreground run session with step sensor + GPS
-- [x] Sneaker NFT collection — 4 factions × 11 variants (44 designs)
-- [x] Runner XP level system from cumulative kilometres (60 levels)
-- [x] Community boards, crews, party runs, ranking, comments and replies
-- [x] Course system — create, select, share, distance-scaled completion rewards
-- [x] Localization — Korean / English / Chinese / Japanese, in-app language setting
-- [x] **Contracts written and tested** — `SUPToken` (ERC-20), `SneakerNFT` (ERC-721), `RewardDistributor`, `CourseRegistry` — see [`contracts/`](contracts/)
-- [x] **Deployed on GIWA Sepolia** (chain ID 91342) — 4 contracts live since 2026-07-31, reward pool funded with 50,000,000 SUP ([addresses](#-contracts))
-- [ ] Source-verify the deployed contracts on the GIWA explorer
-- [ ] Real Google sign-in and account sync (today's sign-in is a local demo)
-- [ ] Backend for community, ranking and course sharing (currently local + seeded)
-- [ ] **Wallet + on-chain SUP withdrawal** — the app still settles entirely on-device
-- [ ] Sneaker NFT marketplace (trade / rent)
-- [ ] Health Connect integration
-- [ ] Anti-cheat — GPS plausibility, cadence sanity, server-side run proof
+**Full version (scope · exit criteria · open decisions): [docs/ROADMAP.md](docs/ROADMAP.md)** (Korean). Dates are proposals; each milestone ends when its exit criteria are met.
+One rule sets the order — **prove people stay first, then put the token on top.**
 
-The full path from here to a Play Store release — architecture, design decisions, phases and exit criteria — is in **[docs/LAUNCH-PLAN.md](docs/LAUNCH-PLAN.md)**.
+| | Milestone | What | When |
+|---|---|---|---|
+| ✅ M1 | Complete client | Running · sneakers · courses · community · 4 languages | 2026-07 |
+| ✅ M2 | Testnet contracts | GIWA Sepolia — SUP · reward distributor · sneakers (v2 role split · v3 vault mint) | 2026-07 – 09 |
+| ✅ M3 | Server is the source of truth | Google sign-in · server-judged settlement (`record_session`) · anti-cheat (speed · copied routes · new-account floor) · account deletion | 2026-09 – 10 |
+| ✅ M4 | Running together | Crews · lobbies · shared crew stamina · flash runs (together · remote) · crew chat · story map · weekly leaderboard | 2026-10 – 11 |
+| ✅ M5 | Economy v4 · ops tools | 6 sneaker tiers · XP upgrades · runner level · items · boxes · operator console · reward events · pup check-in | 2026-11 |
+| ✅ M6 | On-chain records · launch prep | 15 EAS activity schemas (pseudonymous, auditable later) · store build without crypto · access-code beta · three security reviews | 2026-10 – 11 |
+| ⏳ **M7** | **Store 1.22 · beta hardening** | Ship server 0128 · 0129 and the new build to a Play test track · crash-free sessions 99.5% · false VOID < 2% · 1-hour run battery < 10% | **2026-12** |
+| **M8** | **Open beta · public launch** | Legal opinion · location-service filing → drop access codes · referrals back on · Play production · appeal channel | **2027-01 – 02** |
+| **M9** | **Economy v5 · device attestation** | Four stats + luck · no single-stat dominance · daily energy 20 → 60 min · Play Integrity | **2027-Q1** |
+| **M10** | **Reasons to stay** | Voice coach · AI coaching · crew seasons · pup seasons · Health Connect · reopen the market | **2027-Q1 – Q2** |
+| **M11** | **On-chain v2 · mainnet** | 6-tier sneaker contract v4 · external audit · multisig · points → SUP policy · withdrawals where allowed · GIWA mainnet | **2027-Q2 – Q3** |
+| **M12** | **Decentralize · expand** | Threshold multi-attester · overseas launch · iOS decision · races · partners | **2027-H2** |
+
+The launch design underneath (architecture, decision records, launch-gate metrics) is in **[docs/LAUNCH-PLAN.md](docs/LAUNCH-PLAN.md)**.
 
 ---
 

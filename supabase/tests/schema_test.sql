@@ -14291,6 +14291,253 @@ begin
   perform pg_temp.ok((j ->> 'goal_paid')::numeric = 0, format('채운 날 · 보너스 없음은 goal_paid 0 (%s) (0123)', j ->> 'goal_paid'));
 end $$;
 
+-- 하루 걸음 상자(0128) — 그날 하루 걸음이 기준을 넘으면 일반 상자 하나, 하루 한 번 · 새 계정은 24시간 뒤 · 끄면 없음
+do $$
+declare v_u uuid := 'a1280000-0000-0000-0000-000000000001'; v_n uuid := 'a1280000-0000-0000-0000-000000000002';
+  v_epoch bigint := economy.game_day(now()) - date '1970-01-01'; j jsonb; j2 jsonb; v_free0 int; v_free1 int;
+begin
+  insert into auth.users (id, email) values (v_u, 'u128_1@test.invalid'), (v_n, 'u128_2@test.invalid') on conflict do nothing;
+  insert into public.profiles (id) values (v_u), (v_n) on conflict do nothing;
+  update public.profiles set created_at = now() - interval '3 days' where id = v_u;
+  update public.profiles set created_at = now() - interval '1 hour' where id = v_n;
+  insert into public.daily_steps (user_id, epoch_day, steps, goal, updated_at) values (v_u, v_epoch, 5000, 6000, now()), (v_n, v_epoch, 9000, 6000, now())
+  on conflict (user_id, epoch_day) do update set steps = excluded.steps;
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  j := public.step_box_claim();
+  perform pg_temp.ok((j ->> 'got')::boolean = false and (j ->> 'need')::int = 6000, format('걸음 상자: 기준 아래면 없음 (%s) (0128)', j));
+  update public.daily_steps set steps = 6500 where user_id = v_u and epoch_day = v_epoch;
+  v_free0 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0);
+  j := public.step_box_claim();
+  j2 := public.step_box_claim();
+  v_free1 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0);
+  perform pg_temp.ok((j ->> 'new')::boolean and not (j2 ->> 'new')::boolean and (j2 ->> 'got')::boolean and v_free1 = v_free0 + 1,
+    format('걸음 상자: 기준을 넘으면 상자 하나 · 두 번 불러도 하나 (%s → %s) (0128)', v_free0, v_free1));
+  perform set_config('request.jwt.claim.sub', v_n::text, false);
+  j := public.step_box_claim();
+  perform pg_temp.ok(not (j ->> 'got')::boolean and (j ->> 'account_new')::boolean, format('걸음 상자: 가입 24시간 전에는 없음 (%s) (0128)', j));
+  update public.economy_settings set value = '"OFF"' where key = 'step_box_rule';
+  j := public.step_box_claim();
+  perform pg_temp.ok(j = '{"on": false}'::jsonb, '걸음 상자: 끄면 없음 (0128)');
+  update public.economy_settings set value = '"ON"' where key = 'step_box_rule';
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.step_box_claim()', 'execute'), '걸음 상자: 로그인 안 한 사람은 부를 수 없다 (0128)');
+end $$;
+
+-- 스댕이 키우기 = 출석(0129) — 하루 밥 한 번 · 목표를 채우면 간식 · 단계 보상 한 번씩 · 다 키우면 배지와 새 시즌 · 새 계정은 24시간 뒤 보상
+do $$
+declare v_u uuid := 'a1290000-0000-0000-0000-000000000001'; v_n uuid := 'a1290000-0000-0000-0000-000000000002';
+  v_day date := economy.game_day(now()); j jsonb; v_free0 int; v_gift0 int; v_drink0 int;
+begin
+  insert into auth.users (id, email) values (v_u, 'u129_1@test.invalid'), (v_n, 'u129_2@test.invalid') on conflict do nothing;
+  insert into public.profiles (id) values (v_u), (v_n) on conflict do nothing;
+  update public.profiles set created_at = now() - interval '3 days' where id = v_u;
+  update public.profiles set created_at = now() - interval '1 hour' where id = v_n;
+  delete from economy.goal_days where user_id in (v_u, v_n) and day = v_day;
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  j := public.pup_me();
+  perform pg_temp.ok((j ->> 'stage')::int = 0 and not (j ->> 'fed_today')::boolean and (j ->> 'next_at')::int = 1,
+    format('스댕이: 처음엔 알 · 오늘 밥 안 줌 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j ->> 'fed' = 'MEAL' and (j ->> 'points')::int = 1 and (j ->> 'stage')::int = 1 and (j ->> 'fed_today')::boolean,
+    format('스댕이: 첫 밥 — 성장 1 · 단계 1 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'goal' and (j ->> 'points')::int = 1,
+    format('스댕이: 같은 날 두 번째는 목표 전이면 없음 (%s) (0129)', j));
+  insert into economy.goal_days (user_id, day, goal, met_at) values (v_u, v_day, 6000, now())
+  on conflict (user_id, day) do update set met_at = now();
+  perform pg_temp.ok((public.pup_me() ->> 'snack_ready')::boolean, '스댕이: 목표를 채우면 간식 준비 (0129)');
+  j := public.pup_feed();
+  perform pg_temp.ok(j ->> 'fed' = 'SNACK' and (j ->> 'points')::int = 2 and not (j ->> 'snack_ready')::boolean,
+    format('스댕이: 간식 — 성장 2 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'done', format('스댕이: 밥 · 간식 뒤엔 내일 (%s) (0129)', j));
+  -- 다음 날 밥 → 단계 2 · 에너지 드링크
+  v_drink0 := coalesce((select qty from public.user_items where user_id = v_u and kind = 'ENERGY_DRINK'), 0);
+  update economy.pup_state set last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 2 and jsonb_array_length(j -> 'new_rewards') = 1
+      and coalesce((select qty from public.user_items where user_id = v_u and kind = 'ENERGY_DRINK'), 0) = v_drink0 + 1,
+    format('스댕이: 단계 2 에 에너지 드링크 하나 (%s) (0129)', j));
+  -- 하루 더 → 단계 3 · 일반 상자
+  v_free0 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0);
+  update economy.pup_state set points = 6, last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 3
+      and coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'FREE'), 0) = v_free0 + 1,
+    format('스댕이: 단계 3 에 일반 상자 하나 (%s) (0129)', j));
+  -- 마지막 날 → 다 키움 · 배지 · 남은 단계 보상(상급 상자 포함) 한 번씩
+  v_gift0 := coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'GIFT'), 0);
+  update economy.pup_state set points = 29, last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'grown')::boolean and (j ->> 'completed')::boolean and (j ->> 'seasons_done')::int = 1 and (j ->> 'stage')::int = 7
+      and coalesce((select granted from public.draw_grants where user_id = v_u and kind = 'GIFT'), 0) = v_gift0 + 1
+      and (select count(*) from economy.pup_rewards where user_id = v_u and season = 1) = 6,
+    format('스댕이: 다 키우면 배지 · 상급 상자 · 단계 보상 여섯 (%s) (0129)', j));
+  j := public.pup_feed();
+  perform pg_temp.ok(j -> 'fed' = 'null'::jsonb and j ->> 'reason' = 'grown', format('스댕이: 다 자란 날엔 간식 없음 (%s) (0129)', j));
+  -- 다음 날 → 새 시즌
+  update economy.pup_state set last_meal = v_day - 1, last_snack = v_day - 1 where user_id = v_u;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'season')::int = 2 and (j ->> 'points')::int = 1 and (j ->> 'seasons_done')::int = 1
+      and not exists (select 1 from jsonb_array_elements(j -> 'rewards') r where (r ->> 'got')::boolean),
+    format('스댕이: 다음 날 새 시즌 — 처음부터 · 배지는 남음 (%s) (0129)', j));
+  -- 새 계정 — 자라지만 보상은 24시간 뒤, 그때 밀린 단계 보상을 한 번에
+  perform set_config('request.jwt.claim.sub', v_n::text, false);
+  update economy.pup_state set points = 0 where user_id = v_n;
+  insert into economy.pup_state (user_id, points, last_meal) values (v_n, 2, v_day - 1) on conflict (user_id) do update set points = 2, last_meal = v_day - 1;
+  j := public.pup_feed();
+  perform pg_temp.ok((j ->> 'stage')::int = 2 and jsonb_array_length(j -> 'new_rewards') = 0 and (j ->> 'account_new')::boolean,
+    format('스댕이: 새 계정은 단계에 닿아도 보상 없음 (%s) (0129)', j));
+  update public.profiles set created_at = now() - interval '2 days' where id = v_n;
+  j := public.pup_feed();
+  perform pg_temp.ok(jsonb_array_length(j -> 'new_rewards') = 1 and (select count(*) from economy.pup_rewards where user_id = v_n) = 1
+      and (j -> 'rewards' -> 1 ->> 'got')::boolean,
+    format('스댕이: 24시간 뒤 밀린 단계 보상 (%s) (0129)', j));
+  update public.economy_settings set value = '"OFF"' where key = 'pup_rule';
+  perform pg_temp.ok(public.pup_feed() = '{"on": false}'::jsonb and public.pup_me() = '{"on": false}'::jsonb, '스댕이: 끄면 없음 (0129)');
+  update public.economy_settings set value = '"ON"' where key = 'pup_rule';
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.pup_feed()', 'execute')
+      and not has_function_privilege('authenticated', 'economy.pup_grant_due(uuid, int, int)', 'execute'),
+    '스댕이: 로그인 안 한 사람 · 앱이 내부 함수를 부를 수 없다 (0129)');
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  능력치 대격변 · 행운(0130) — docs/stat-overhaul-v5-build-2026-11-29.md. 꺼 둔 채로는 지금 셈 그대로 · 켜면 5판
+-- ════════════════════════════════════════════════════════════════════
+\echo '── 능력치 대격변 · 행운(0130) ──────────────────────────────────'
+do $$
+declare v_u uuid := 'a1300000-0000-0000-0000-000000000001'; v bigint; m public.market_sneakers; e record; r record; j jsonb;
+  v_d0 timestamptz := economy.game_day_start(economy.game_day(now()) - 1); v_at timestamptz; v_tau numeric; v_eff numeric;
+  v_pts int; w public.walk_sessions; v_bal numeric; v_lam0 numeric;
+begin
+  perform pg_temp.ok(not economy.stat_v5_on(), '대격변은 꺼 둔 채로 올라간다 (0130)');
+  perform pg_temp.ok(not exists (select 1 from public.market_sneakers where luck_base is null or comfort_v5 is null),
+    '모든 신발에 행운 · 5판 착화감이 들어 있다 (0130)');
+  perform pg_temp.ok(not exists (select 1 from public.market_sneakers x, lateral economy.v5_luck_range(x.rarity) g
+                                  where x.luck_base not between g.lo and g.hi),
+    '행운은 등급 범위 안 — 일반 0 ~ 8 · 피니시 20 ~ 40 (0130)');
+  -- 꺼져 있으면 4판 셈 그대로
+  insert into auth.users (id, email) values (v_u, 'u130_1@test.invalid') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  perform public.economy_bootstrap();
+  update public.profiles set created_at = now() - interval '40 days' where id = v_u;
+  select id into v from public.market_sneakers where owner_id = v_u and equipped;
+  update public.market_sneakers set rarity = 'RARE', level = 20, efficiency_bps = 4000, pts_eff = 10, pts_comfort = 0, pts_dur = 0, pts_respec = false where id = v;
+  update public.market_sneakers set dur_now = dur_max where id = v;
+  select * into m from public.market_sneakers where id = v;
+  e := economy.shoe_effective(m);
+  perform pg_temp.ok(e.efficiency_bps = round(14000 * (1 + economy.point_rate_of('RARE') * 10 / 10000.0)) - 10000 and economy.wear_mult(m) > 1,
+    format('꺼져 있으면 효율 포인트는 4판 그대로 — 효율 %s bps · 닳음 × %s (0130)', e.efficiency_bps, economy.wear_mult(m)));
+  begin
+    perform public.sneaker_points_set_v5(v, 10, 0, 0, 1, null);
+    perform pg_temp.ok(false, '꺼져 있으면 행운 포인트를 나눌 수 없다 (0130)');
+  exception when sqlstate '22023' then
+    perform pg_temp.ok(true, '꺼져 있으면 행운 포인트를 나눌 수 없다 (0130)');
+  end;
+
+  -- 켜기
+  perform set_config('request.jwt.claim.sub', '', false);
+  j := economy.stat_v5_switch();
+  perform pg_temp.ok(economy.stat_v5_on() and economy.fx('runner_energy_cap', 0) = 16.5 and (j ->> 'shoes_reset')::int > 0
+      and not exists (select 1 from public.market_sneakers where origin not in ('IMPORT', 'MINT') and (pts_eff + pts_comfort + pts_dur + pts_luck > 0 or not pts_respec))
+      and not exists (select 1 from public.market_sneakers where dur_max <> economy.dur_max_of(dur_base, rarity, pts_dur)),
+    format('켜면 5판 · 하루 에너지 상한 16.5 · 모든 신발 포인트 되돌림(다시 나누기) · 최대 내구도 5판 식 (%s) (0130)', j));
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  select * into m from public.market_sneakers where id = v;
+  v_tau := 0.2 * economy.points_total_of('DRAW', 'RARE', economy.max_level('RARE'));
+  perform pg_temp.ok(economy.v5_curve(0, 'RARE') = 0 and abs(economy.v5_curve(round(v_tau)::int, 'RARE') - (1 - exp(-round(v_tau) / v_tau))) < 0.000001,
+    format('굽이 — 0 이면 0 · τ(%s) 포인트면 1 − 1/e (0130)', round(v_tau, 1)));
+  e := economy.shoe_effective(m);
+  perform pg_temp.ok(e.efficiency_bps = round(14000 * 0.864) - 10000 and economy.wear_mult(m) = 1 and economy.energy_mult(m) = 1,
+    format('5판: 포인트 0 효율 = 뽑은 효율 × K(레어 0.864) → %s bps · 효율이 닳음 · 에너지를 올리지 않는다 (0130)', e.efficiency_bps));
+  -- 포인트 넷 — 행운도
+  v_pts := economy.points_total_of(m.origin, m.rarity, m.level);
+  v_lam0 := economy.v5_lambda(m);
+  perform public.sneaker_points_set_v5(v, v_pts / 4, v_pts / 4, v_pts / 4, v_pts / 4, null);
+  select * into m from public.market_sneakers where id = v;
+  e := economy.shoe_effective(m);
+  v_eff := 1.4 * 0.864 * (1 + 0.217 * (1 - exp(-(v_pts / 4) / v_tau)));
+  perform pg_temp.ok(m.pts_luck = v_pts / 4 and abs((10000 + e.efficiency_bps) / 10000.0 - v_eff) < 0.0002
+      and economy.v5_lambda(m) > v_lam0 and economy.v5_comfort(m) > m.comfort_v5
+      and m.dur_max = round(m.dur_base * (1 + 0.217 * economy.v5_curve(v_pts / 4, 'RARE'))) and e.points_free = v_pts - 4 * (v_pts / 4),
+    format('포인트 넷 — 효율 × %s · 행운 %s → %s · 착화감 %s → %s · 최대 내구도 %s (0130)', round(v_eff, 4), round(v_lam0 * 100, 1),
+           round(economy.v5_lambda(m) * 100, 1), m.comfort_v5, round(economy.v5_comfort(m), 4), m.dur_max));
+  -- 같은 신발로 포인트만 바꿔도 가득 수리비는 같다
+  declare v_full1 numeric; v_full2 numeric;
+  begin
+    v_full1 := m.dur_max * economy.repair_unit_of(m);
+    update public.market_sneakers set pts_eff = v_pts, pts_comfort = 0, pts_dur = 0, pts_luck = 0, dur_max = economy.dur_max_of(dur_base, rarity, 0),
+           dur_now = economy.dur_max_of(dur_base, rarity, 0) where id = v;
+    select * into m from public.market_sneakers where id = v;
+    v_full2 := m.dur_max * economy.repair_unit_of(m);
+    perform pg_temp.ok(abs(v_full1 - v_full2) < v_full1 * 0.005,
+      format('5판도 가득 수리비는 포인트를 어디에 넣든 같다 — %s · %s (0130)', round(v_full1, 2), round(v_full2, 2)));
+    update public.market_sneakers set pts_eff = v_pts / 4, pts_comfort = v_pts / 4, pts_dur = v_pts / 4, pts_luck = v_pts / 4 where id = v;
+    update public.market_sneakers set dur_now = dur_max where id = v;
+    select * into m from public.market_sneakers where id = v;
+  end;
+
+  -- 러닝: 착화감은 더한 줄 하나 · 결과는 run_luck · 같은 러닝을 다시 올려도 두 번 주지 않는다
+  v_at := v_d0 + interval '9 hours';
+  v_bal := economy.balance_of(v_u);
+  select * into r from public.record_session(v_at, v_at + interval '1800 seconds', 4500, 1800, pg_temp.track(v_at, 1800, 0.000025), 0, 1, '', false);
+  select * into w from public.walk_sessions where id = r.session_id;
+  j := public.run_luck((select w2.started_at from public.walk_sessions w2 where w2.id = r.session_id));
+  perform pg_temp.ok(r.verdict = 'CLEAN' and (j ->> 'comfort')::numeric > 0 and (j ->> 'extra')::numeric >= (j ->> 'comfort')::numeric
+      and abs(r.balance - v_bal - w.points_awarded) < 0.0001 and r.points_awarded = w.points_awarded and j ? 'luck'
+      and exists (select 1 from public.sup_ledger l where l.user_id = v_u and l.ref = 'v5:' || r.session_id),
+    format('5판 러닝 — %s SUP(착화감 · 행운 %s) · 잔고가 맞는다 (%s) (0130)', r.points_awarded, j ->> 'extra', j));
+  select * into r from public.record_session(v_at, v_at + interval '1800 seconds', 4500, 1800, pg_temp.track(v_at, 1800, 0.000025), 0, 1, '', false);
+  perform pg_temp.ok((select count(*) from public.sup_ledger l where l.user_id = v_u and l.ref = 'v5:' || w.id) = 1
+      and (select count(*) from economy.v5_sessions x where x.user_id = v_u) = 1,
+    '같은 러닝을 다시 올려도 5판 몫은 한 번 (0130)');
+  perform pg_temp.ok((select coalesce(x.carry, 0) >= 0 and x.find_seq >= 0 from economy.luck_state x where x.user_id = v_u),
+    '줍기 상태가 남는다 (0130)');
+
+  -- 손상된 신발 — 적립 0, 100% 로 채우면 풀린다
+  update public.market_sneakers set damaged_at = now() where id = v;
+  delete from public.energy_days where user_id = v_u;
+  v_at := v_d0 + interval '12 hours';
+  select * into r from public.record_session(v_at, v_at + interval '900 seconds', 2200, 900, pg_temp.track(v_at, 900, 0.000025), 0, 1, '', false);
+  perform pg_temp.ok(r.points_awarded = 0 and r.verdict_reason like '%손상된 신발%' and (public.run_luck((select w2.started_at from public.walk_sessions w2 where w2.id = r.session_id)) ->> 'damaged_shoe')::boolean
+      and (public.run_luck((select w2.started_at from public.walk_sessions w2 where w2.id = r.session_id)) ->> 'extra')::numeric < 0,
+    format('손상된 신발로 달리면 적립 0 (%s · %s) (0130)', r.points_awarded, r.verdict_reason));
+  update public.market_sneakers set dur_now = dur_max where id = v;
+  perform pg_temp.ok((select damaged_at is null from public.market_sneakers where id = v), '100% 로 채우면 손상이 풀린다 (0130)');
+
+  -- 0% 로 출발 — 손상 굴림은 레벨이 높을수록 · 행운이 높을수록 낮다
+  j := public.luck_odds(v);
+  perform pg_temp.ok((j ->> 'damage_mult')::numeric < 1 and (j ->> 'find')::numeric > (j ->> 'reward')::numeric
+      and abs((j -> 'tiers' ->> 0)::numeric + (j -> 'tiers' ->> 1)::numeric + (j -> 'tiers' ->> 2)::numeric - 1) < 0.0001,
+    format('확률 고지 — 출발 · 줍기 · 보상 · 등급 비율 합 1 (%s) (0130)', j));
+  j := public.my_sneakers_v5();
+  perform pg_temp.ok(j ->> 'rule' = 'V5' and jsonb_array_length(j -> 'shoes') >= 1 and (j -> 'shoes' -> 0) ? 'luck'
+      and (j -> 'shoes' -> 0) ? 'comfort_pct' and (j -> 'shoes' -> 0) ? 'efficiency_mult',
+    '앱은 my_sneakers_v5 로 행운 · 착화감 · 배수를 읽는다 (0130)');
+
+  -- 예전 앱(셋)은 행운을 그대로 두고 나눈다
+  update public.market_sneakers set pts_respec = true where id = v;
+  perform public.sneaker_points_set(v, 0, 0, 0, null);
+  perform pg_temp.ok((select pts_luck = v_pts / 4 and pts_eff = 0 from public.market_sneakers where id = v), '예전 앱의 포인트 나누기는 행운을 건드리지 않는다 (0130)');
+
+  -- 권한
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.stat_v5_switch()', 'execute')
+      and not has_function_privilege('authenticated', 'economy.v5_after_session(bigint, jsonb)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.record_session_v4(timestamptz, timestamptz, int, int, text, int, int, text, boolean, bigint)', 'execute')
+      and has_function_privilege('authenticated', 'public.record_session(timestamptz, timestamptz, int, int, text, int, int, text, boolean, bigint)', 'execute')
+      and not has_function_privilege('anon', 'public.my_sneakers_v5()', 'execute'),
+    '앱은 켜기 · 내부 셈 · 본문을 부를 수 없다 (0130)');
+
+  -- 끄기 — 4판으로 · 행운 포인트 되돌림
+  j := economy.stat_v5_off();
+  perform pg_temp.ok(not economy.stat_v5_on() and economy.fx('runner_energy_cap', 0) = 10
+      and not exists (select 1 from public.market_sneakers where pts_luck > 0 or damaged_at is not null)
+      and not exists (select 1 from public.market_sneakers where dur_max <> economy.dur_max_of(dur_base, rarity, pts_dur)),
+    format('끄면 4판 · 에너지 상한 10 · 행운 포인트 되돌림 (%s) (0130)', j));
+end $$;
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
