@@ -1,5 +1,24 @@
 # StepUp — 작업 메모
 
+## 최신 — 대격변 마저: 시험 계정에만 켜기 · 성장 · 에픽 이상 효과 ①~⑤ · 경험치 병 (2026-11-29, 서버 0131)
+
+[docs/stat-overhaul-v5-build-2026-11-29.md](docs/stat-overhaul-v5-build-2026-11-29.md) 5장 — 사용자 "테스트 apk 로 써봐야하니까 다 해야지".
+- **시험 계정에만**: `select economy.stat_v5_tester('이메일', true);`(되돌리기 false) — 테스트 APK 도 운영 서버라 전체 스위치는 예전 앱 사용자까지 바꾼다.
+  5판인지는 `economy.stat_v5_for(사람)`(전체 스위치 또는 `economy.stat_v5_users`) — 0130 의 갈래 · 포인트 검사 · 최대 내구도(`dur_max_for`)는 신발 주인 기준.
+- 성장(러닝마다 그 신발에 경험치) · 에픽 이상 줍기는 경험치(만렙이면 병 `xp_bottle_pour`) · ① ~ ⑤(② 는 강화 본문의 대성공 두 값만 `v5_crit_*` 로 바꿔 끼움 — 강화를 다시 고치면 0131 이 다시 바꾼다) ·
+  레벨에 들어선 때의 행운 `luck_at_level` · 표 밖 포인트 `pts_bonus` · 확률 표 `luck_odds` effects · 크루 미리보기 `crew_luck_preview`.
+- 앱: `LuckOddsSheet` · `XpBottle.kt` · 포인트 시트 보너스 · 한계 돌파 줄 · 러닝 기록 성장 줄 · 크루 대기실 행운 줄. 글 `stat_v5_more.xml`(4개 언어).
+- 줍기는 러닝을 받은 뒤 서버가 굴린다 — 달리는 중 연출은 없다(끝난 뒤 기록에 주운 것 이름).
+
+## 최신 — 러닝 홈 v14: 달리는 스댕이 장면 · 신발 카드 안 제목 · 스댕이 배너 → "준비 중" 팝업 (2026-11-29)
+
+사용자 시안(러닝 홈 한 장) + 자료 zip("디자인이 이런 느낌 · 스댕이 키우기 누르면 팝업창 뜨면서 준비중 · 문구도 귀엽게").
+- 러닝 홈(`HomeScreen.kt` `HomeContent`): 제목 · GPS → 가운데 오늘 걸음(`CenteredSteps` — 보상 막대 · 하루 전체 걸음은 오늘의 활동 시트에) →
+  달리는 스댕이 장면(`PupScene` — `home_pup_track`, 어두운 테마 `home_pup_night`, 둥근 알파 마스크로 바탕에 녹임) → 지금 신은 신발(제목은 카드 안) →
+  스댕이 키우기 배너(`ui/screens/pup/PupSoon.kt` `PupBanner` — `pup_banner_day` · `pup_banner_night`) → 러닝 시작.
+- 배너를 누르면 `PupSoonDialog`(방석 위 스댕이 `pup_soon_cushion` · 준비 중 칩 · 귀여운 글 · "기다릴게요!"), 글 `pup_soon.xml`(4개 언어).
+  **`PupFeature.OPEN = false`** — 열 때 true 로 바꾸면 배너 · 내 정보 줄이 예전처럼 스댕이 화면(서버 0129)으로 간다. 자료 중 공원 · 방 그림 · 체크리스트 배너는 아직 안 씀.
+
 ## 최신 — 능력치 대격변(경제 5판) · 행운 만듦, 꺼 둔 채 · 신발 카드 · 모든 능력치 줄 (2026-11-29, 서버 0130)
 
 [docs/stat-overhaul-v5-build-2026-11-29.md](docs/stat-overhaul-v5-build-2026-11-29.md) — 사용자 "신발 카드랑 스텟 표시부터 수정 · 대격변 패치까지". 값은 설계 문서 · `stats_v5_fit.txt` 그대로.

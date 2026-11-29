@@ -89,12 +89,13 @@ internal fun HomeShoeSection(
 ) {
     val c = StepUpUi.colors
     Column(modifier.fillMaxWidth().testTag("home-shoe")) {
-        Text(
-            stringResource(R.string.v12_home_shoe_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(12.dp))
+        // 제목은 카드 안 위(v14 시안 2026-11-29) — 신발이 없을 때만 카드 밖에
         if (shoe == null) {
+            Text(
+                stringResource(R.string.v12_home_shoe_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(12.dp))
             Row(
                 Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(c.card)
                     .stepUpRim(RoundedCornerShape(22.dp), RimKind.Surface)
@@ -122,6 +123,11 @@ private fun ShoeCard(shoe: Sneaker, runItem: HomeRunItem?, onOpenShoe: () -> Uni
         Modifier.fillMaxWidth().clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
             .padding(horizontal = 22.dp, vertical = 20.dp),
     ) {
+        Text(
+            stringResource(R.string.v12_home_shoe_title), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(Modifier.height(8.dp))
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Column(
                 Modifier.weight(1f).clip(RoundedCornerShape(12.dp))

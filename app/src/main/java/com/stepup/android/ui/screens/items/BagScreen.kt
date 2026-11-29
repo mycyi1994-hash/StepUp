@@ -305,6 +305,8 @@ internal fun BagList(
                 }
             }
             current?.event?.let { event -> EventLine(event.mult, event.endsAtMillis) }
+            // 경험치 병(대격변 0131) — 5판이고 병이 있을 때만
+            XpBottleCard(Modifier.padding(horizontal = StepUpUi.TitleGutter).padding(top = 8.dp))
             if (current != null && current.total == 0) {
                 Text(stringResource(R.string.v13_bag_empty), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
                     modifier = Modifier.padding(horizontal = StepUpUi.TitleGutter).padding(top = 4.dp).testTag("bag-empty"))

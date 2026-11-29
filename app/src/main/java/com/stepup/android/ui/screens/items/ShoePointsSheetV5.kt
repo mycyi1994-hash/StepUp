@@ -20,6 +20,9 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import com.stepup.android.ui.experience.feedbackClickable
+import androidx.compose.foundation.layout.padding
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -108,6 +111,7 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
     var draft by remember(basis.shoeId) { mutableStateOf(basis.saved) }
     var phase by remember(basis.shoeId) { mutableStateOf(V5Phase.Editing) }
     var error by remember(basis.shoeId) { mutableStateOf<Int?>(null) }
+    var showOdds by remember(basis.shoeId) { mutableStateOf(false) }
     val sending = phase == V5Phase.Sending
     RunSheet(
         onDismiss = { if (!sending) onClose() },
@@ -134,6 +138,15 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
                 Spacer(Modifier.width(10.dp))
                 Text("${basis.free(draft)}", style = runTextStyle(22.sp, t.cyan, FontWeight.ExtraBold), modifier = Modifier.testTag("points-free-value"))
             }
+            // 표 밖 포인트(③ 보너스 · ④ · ⑤) · 피니시 한계 돌파 — 서버 값
+            if (basis.v5.pointsBonus > 0) {
+                Text(stringResource(R.string.v5_bonus_line, basis.v5.pointsBonus), style = runTextStyle(14.sp, t.cyan, FontWeight.SemiBold),
+                    modifier = Modifier.testTag("points-bonus"))
+            }
+            if (basis.v5.limitNeed != null) {
+                Text(stringResource(R.string.v5_limit_line, basis.v5.limitCount, basis.v5.limitCap), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
+                    modifier = Modifier.testTag("points-limit"))
+            }
             V5Stat.entries.forEach { stat ->
                 V5Row(basis, draft, stat, editable = phase == V5Phase.Editing,
                     onAdd = { draft = draft.with(stat, draft[stat] + 1) },
@@ -143,6 +156,14 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
                 stringResource(if (phase == V5Phase.Editing) R.string.v5_points_curve else R.string.points_confirm_body),
                 style = runTextStyle(14.sp, t.label, FontWeight.Medium), modifier = Modifier.testTag("points-note"),
             )
+            if (phase == V5Phase.Editing) {
+                Text(
+                    stringResource(R.string.v5_odds_open), style = runTextStyle(14.sp, t.cyan, FontWeight.Bold),
+                    modifier = Modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(10.dp))
+                        .feedbackClickable(role = androidx.compose.ui.semantics.Role.Button, onClick = { showOdds = true })
+                        .padding(vertical = 6.dp).testTag("points-odds"),
+                )
+            }
             error?.let {
                 Text(stringResource(it), style = runTextStyle(14.sp, t.dangerText, FontWeight.SemiBold),
                     modifier = Modifier.testTag("points-error").semantics { liveRegion = LiveRegionMode.Polite })
@@ -188,6 +209,12 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
             }
         }
     }
+    V5OddsHost(showOdds, basis.shoeId) { showOdds = false }
+}
+
+@Composable
+private fun V5OddsHost(show: Boolean, shoeId: Long, onClose: () -> Unit) {
+    if (show) LuckOddsSheet(shoeId, onClose)
 }
 
 @Composable

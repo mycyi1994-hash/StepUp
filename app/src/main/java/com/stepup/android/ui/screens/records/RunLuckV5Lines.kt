@@ -45,7 +45,16 @@ fun RunLuckV5Lines(startedAtMillis: Long, signed: Boolean) {
         r.startBuff?.let {
             add(stringResource(when (it) { "ENERGY" -> R.string.v5_buff_energy; "WEAR" -> R.string.v5_buff_wear; else -> R.string.v5_buff_luck }))
         }
-        if (r.finds.isNotEmpty()) add(stringResource(R.string.v5_run_luck_finds, r.finds.size))
+        if (r.xpMult > 1) add(stringResource(R.string.v5_run_xp_mult, r.xpMult))
+        if (r.xp > 0) add(stringResource(R.string.v5_run_xp, "%,d".format(r.xp)))
+        if (r.levels > 0) add(stringResource(R.string.v5_run_levels, r.levels))
+        if (r.bottle > 0) add(stringResource(R.string.v5_run_bottle, "%,d".format(r.bottle)))
+        if (r.limitPoints > 0) add(stringResource(R.string.v5_run_limit, r.limitPoints))
+        if (r.finds.isNotEmpty()) {
+            // 주운 것 — 이름까지(달리는 중에는 서버가 아직 모른다 — 끝난 뒤 서버가 굴린 값)
+            add(stringResource(R.string.v5_run_luck_finds, r.finds.size) + " · " +
+                r.finds.map { com.stepup.android.ui.screens.items.lootName(it) }.joinToString(" · "))
+        }
         if (r.boxes > 0) add(stringResource(R.string.v5_run_luck_boxes, r.boxes))
         if (r.damaged) add(stringResource(R.string.v5_run_luck_damaged))
     }

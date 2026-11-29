@@ -1,6 +1,9 @@
 package com.stepup.android.data.repo
 
 import com.stepup.android.data.remote.PupCall
+import com.stepup.android.domain.BottlePour
+import com.stepup.android.domain.CrewLuckPreview
+import com.stepup.android.domain.LuckOdds
 import com.stepup.android.domain.RunLuckResult
 import com.stepup.android.domain.StatV5Live
 import com.stepup.android.domain.StatV5State
@@ -18,6 +21,11 @@ class StatV5Repository(
     private val fetch: suspend () -> PupCall<StatV5State>,
     private val fetchRun: suspend (Long) -> PupCall<RunLuckResult>,
     private val localIdOf: suspend (Long) -> Long,
+    /** 폰의 신발 번호 → 서버 번호(확률 표 · 병 붓기) */
+    private val serverIdOf: suspend (Long) -> Long = { it },
+    private val fetchOdds: suspend (Long) -> PupCall<LuckOdds> = { PupCall.Missing },
+    private val pour: suspend (Long) -> PupCall<BottlePour> = { PupCall.Missing },
+    private val fetchCrew: suspend (Long) -> PupCall<CrewLuckPreview?> = { PupCall.Missing },
 ) {
     private val _missing = MutableStateFlow(false)
     val missing: StateFlow<Boolean> = _missing.asStateFlow()
@@ -48,6 +56,24 @@ class StatV5Repository(
     suspend fun runLuck(startedAtMillis: Long): RunLuckResult? {
         if (_missing.value || StatV5Live.state.value?.on != true) return null
         return (fetchRun(startedAtMillis) as? PupCall.Ok)?.value?.takeIf { !it.isEmpty }
+    }
+
+    /** 신발 하나의 행운 확률 표 — 5판이 아니거나 못 읽으면 null */
+    suspend fun odds(localId: Long): LuckOdds? {
+        if (_missing.value || StatV5Live.state.value?.on != true) return null
+        return (fetchOdds(serverIdOf(localId)) as? PupCall.Ok)?.value
+    }
+
+    /** 경험치 병을 그 신발에 붓고 다시 읽는다 — 못 보냈으면 null */
+    suspend fun pourBottle(localId: Long): BottlePour? {
+        val r = (pour(serverIdOf(localId)) as? PupCall.Ok)?.value ?: return null
+        if (r.ok) refresh()
+        return r
+    }
+
+    suspend fun crewPreview(partyId: Long): CrewLuckPreview? {
+        if (_missing.value || StatV5Live.state.value?.on != true) return null
+        return (fetchCrew(partyId) as? PupCall.Ok)?.value
     }
 
     fun forgetAccount() {

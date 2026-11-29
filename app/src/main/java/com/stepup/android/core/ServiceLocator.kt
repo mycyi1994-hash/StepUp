@@ -406,6 +406,10 @@ object ServiceLocator {
             fetch = { statV5Api.me() },
             fetchRun = { startedAt -> statV5Api.runLuck(startedAt) },
             localIdOf = { serverId -> database.sneakerDao().byServerId(serverId)?.id ?: serverId },
+            serverIdOf = { localId -> database.sneakerDao().byId(localId)?.serverId?.takeIf { it != 0L } ?: localId },
+            fetchOdds = { serverId -> statV5Api.luckOdds(serverId) },
+            pour = { serverId -> statV5Api.pourBottle(serverId) },
+            fetchCrew = { partyId -> statV5Api.crewLuckPreview(partyId) },
         )
         inviteApi = com.stepup.android.data.remote.InviteApi(server)
         accessApi = com.stepup.android.data.remote.AccessApi(server)

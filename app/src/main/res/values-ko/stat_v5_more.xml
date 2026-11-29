@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 대격변 마저(서버 0131) — 확률 표 · 효과 · 경험치 병 · 크루 행운 미리보기 · 러닝 성장 -->
+<resources>
+    <string name="v5_odds_title">행운 확률</string>
+    <string name="v5_odds_open">행운 확률 보기</string>
+    <string name="v5_odds_luck">지금 행운 %1$s</string>
+    <string name="v5_odds_start">출발 행운 %1$s</string>
+    <string name="v5_odds_find">줍기(에너지 %1$d 쓸 때마다) %2$s</string>
+    <string name="v5_odds_reward">보상 행운 %1$s</string>
+    <string name="v5_odds_tiers">줍는 크기 — 소 %1$s · 중 %2$s · 대 %3$s</string>
+    <string name="v5_odds_damage">0%%로 출발했을 때 손상 확률 × %1$s</string>
+    <string name="v5_odds_daily">하루 %1$d번까지 주워요</string>
+    <string name="v5_odds_loot_head">줍는 것</string>
+    <string name="v5_odds_effects_head">이 신발의 특별 효과</string>
+    <string name="v5_eff_crit">강화 대성공 %1$s — 경험치 × %2$s</string>
+    <string name="v5_eff_xp_run">경험치 러닝 %1$s — 이번 러닝 경험치 × %2$s</string>
+    <string name="v5_eff_bonus">보너스 포인트 %1$s — 레벨이 오르면 + %2$s</string>
+    <string name="v5_eff_awaken">잠재 각성 %1$s — 5레벨마다 가장 낮은 능력치 + %2$s</string>
+    <string name="v5_eff_limit">한계 돌파 %1$s — 만렙 뒤 달린 만큼 포인트 + 1 (%2$d / %3$d)</string>
+    <string name="v5_loot_xp">경험치 %1$s</string>
+    <string name="v5_loot_shard1">상자 조각 1개</string>
+    <string name="v5_loot_shard2">상자 조각 2개</string>
+    <string name="v5_loot_box">일반 상자</string>
+    <string name="v5_tier_s">소</string>
+    <string name="v5_tier_m">중</string>
+    <string name="v5_tier_l">대</string>
+    <string name="v5_bonus_line">보너스 포인트 + %1$d</string>
+    <string name="v5_limit_line">한계 돌파 %1$d / %2$d</string>
+    <string name="v5_run_xp">신발 경험치 + %1$s</string>
+    <string name="v5_run_xp_mult">경험치 러닝 × %1$d!</string>
+    <string name="v5_run_levels">레벨 + %1$d</string>
+    <string name="v5_run_bottle">경험치 병 + %1$s</string>
+    <string name="v5_run_limit">한계 돌파 포인트 + %1$d</string>
+    <string name="v5_bottle_title">경험치 병</string>
+    <string name="v5_bottle_body">만렙 신발이 주운 경험치 %1$s — 다른 신발에 부을 수 있어요</string>
+    <string name="v5_bottle_pour">붓기</string>
+    <string name="v5_bottle_pick">어느 신발에 부을까요?</string>
+    <string name="v5_bottle_done">경험치 %1$s 을(를) 부었어요</string>
+    <string name="v5_bottle_failed">붓지 못했어요. 다시 시도해 주세요</string>
+    <string name="v5_bottle_none">부을 수 있는 신발이 없어요(만렙 신발은 안 돼요)</string>
+    <string name="v5_crew_luck">크루 행운 · %1$d명 · 효율 + %2$s%% · 끝나면 최대 %3$s SUP</string>
+</resources>

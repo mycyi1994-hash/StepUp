@@ -46,6 +46,9 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -243,6 +246,8 @@ internal fun CrewLobbyContent(
                             modifier = Modifier.padding(top = 6.dp).testTag("party-lobby-together"),
                         )
                     }
+                    // 크루 행운(대격변 0131) — 5판일 때만, 지금 준비한 사람의 행운 합으로 미리(올린 뒤 함께 달린 사람으로 다시 센다)
+                    party.partyId?.let { CrewLuckLine(it) }
                 }
                 Spacer(Modifier.height(10.dp))
                 LobbyNotices(party, doneToday, crewToday, room, shoeFailed, courseFailed, onReconnect)
@@ -1545,4 +1550,26 @@ private fun CrewLobbyResult(resultPoints: Double?) {
 private fun awayNames(away: List<PartyMember>): String {
     val names = away.take(2).joinToString(", ") { it.name }
     return if (away.size > 2) stringResource(R.string.fxc_away_more, names, away.size - 2) else names
+}
+
+
+/** 크루 행운 미리보기 한 줄 — 10초마다 다시 묻는다. 5판이 아니거나 못 읽으면 그리지 않는다 */
+@Composable
+private fun CrewLuckLine(partyId: Long) {
+    val on = com.stepup.android.domain.StatV5Live.state.collectAsState().value?.on == true
+    if (!on) return
+    var preview by remember(partyId) { mutableStateOf<com.stepup.android.domain.CrewLuckPreview?>(null) }
+    LaunchedEffect(partyId) {
+        while (true) {
+            preview = runCatching { com.stepup.android.core.ServiceLocator.statV5.crewPreview(partyId) }.getOrNull() ?: preview
+            kotlinx.coroutines.delay(10_000)
+        }
+    }
+    val p = preview ?: return
+    Text(
+        stringResource(R.string.v5_crew_luck, p.people, String.format(java.util.Locale.US, "%.1f", p.buffPct),
+            String.format(java.util.Locale.US, "%.1f", p.flatMax)),
+        style = navyText(13.sp, LobbyInk.Sub, FontWeight.Medium, 1.4f), maxLines = 2, overflow = TextOverflow.Ellipsis,
+        modifier = Modifier.padding(top = 4.dp).testTag("party-lobby-luck"),
+    )
 }
