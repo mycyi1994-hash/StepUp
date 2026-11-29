@@ -262,8 +262,13 @@ alter table public.market_sneakers add constraint market_sneakers_points_check c
   and pts_eff + pts_comfort + pts_dur <= economy.points_total_of(origin, rarity, level)) not valid;
 -- 5판(0130)을 켠 뒤 다시 올릴 때는 여기서 검사하지 않는다 — 최대 내구도 · 행운 포인트가 5판 식이라 4판 식에 맞지 않는다(0130 이 다시 건다)
 do $$
+declare v_testers boolean := false;
 begin
-  if not exists (select 1 from public.economy_settings where key = 'stat_rule' and value = '"V5"') then
+  -- 0131 의 시험 계정(5판)이 있으면 그 신발도 4판 식에 맞지 않는다 — 표가 없을 수 있어 동적으로 묻는다
+  if to_regclass('economy.stat_v5_users') is not null then
+    execute 'select exists (select 1 from economy.stat_v5_users)' into v_testers;
+  end if;
+  if not exists (select 1 from public.economy_settings where key = 'stat_rule' and value = '"V5"') and not v_testers then
     alter table public.market_sneakers validate constraint market_sneakers_points_check;
   end if;
 end $$;

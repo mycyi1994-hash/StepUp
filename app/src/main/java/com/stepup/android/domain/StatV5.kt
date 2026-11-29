@@ -25,6 +25,8 @@ data class StatV5State(
     val wornRate: Double = 0.13,
     val shoes: Map<Long, ShoeV5> = emptyMap(),
     val luck: LuckState? = null,
+    /** 경험치 병 — 만렙 신발이 주운 경험치(내 다른 신발에 붓는다, 0131) */
+    val bottleXp: Long = 0,
 ) {
     val on: Boolean get() = rule == "V5"
 
@@ -41,6 +43,7 @@ data class StatV5State(
             luck = (o["luck_state"] as? JsonObject)?.let {
                 LuckState(pity = it.int("pity") ?: 0, shards = it.int("shards") ?: 0, afterglow = it.bool("afterglow"))
             },
+            bottleXp = o.long("bottle_xp") ?: 0,
         )
     }
 }
@@ -65,6 +68,16 @@ data class ShoeV5(
     /** 등급의 한계(굽이 끝) · τ(포인트) — 미리보기 */
     val b: Double,
     val tauPoints: Double,
+    /** 0131 — 레벨에 들어선 때의 행운(② · ③ · ④ 는 이 값으로) · 표 밖 포인트 · 달린 걸음 하나의 경험치 · 잠재 각성 수 · 한계 돌파 */
+    val luckEntry: Double = luck,
+    val pointsBonus: Int = 0,
+    val xpPerStep: Double = 0.0,
+    val awakenings: Int = 0,
+    val limitCount: Int = 0,
+    val limitCap: Int = 16,
+    val limitXp: Long = 0,
+    /** 피니시만 — 한계 돌파 통 하나(만렙 바로 아래 통) */
+    val limitNeed: Long? = null,
 ) {
     /** 포인트 [pts] 의 굽이 0 ~ 1 — 서버 economy.v5_curve 와 같은 식 */
     fun curve(pts: Int): Double = if (pts <= 0 || tauPoints <= 0.0) 0.0 else 1 - exp(-pts / tauPoints)
@@ -92,12 +105,81 @@ data class ShoeV5(
                 damaged = o.bool("damaged"),
                 b = o.num("b") ?: 0.0,
                 tauPoints = o.num("tau_points") ?: 0.0,
+                luckEntry = o.num("luck_entry") ?: (o.num("luck") ?: 0.0),
+                pointsBonus = o.int("points_bonus") ?: 0,
+                xpPerStep = o.num("xp_per_step") ?: 0.0,
+                awakenings = o.int("awakenings") ?: 0,
+                limitCount = o.int("limit_count") ?: 0,
+                limitCap = o.int("limit_cap") ?: 16,
+                limitXp = o.long("limit_xp") ?: 0,
+                limitNeed = o.long("limit_need"),
             )
         }
     }
 }
 
 data class LuckState(val pity: Int, val shards: Int, val afterglow: Boolean)
+
+/** 행운 확률 표(서버 `luck_odds` — 꾸준함 · 흐름 · 게이지 전의 기본 값) */
+data class LuckOdds(
+    val luck: Double,
+    val start: Double,
+    val find: Double,
+    val reward: Double,
+    /** 줍기 소 · 중 · 대 비율 */
+    val tiers: List<Double>,
+    /** 소 · 중 · 대마다 줍는 것과 비율 — "XP300" · "SHARD1" · "BOX" · 아이템 종류 */
+    val loot: Map<String, List<Pair<String, Double>>>,
+    val damageMult: Double,
+    val findDailyCap: Int,
+    val effects: List<LuckEffect>,
+) {
+    companion object {
+        fun parse(body: String): LuckOdds? = runCatching {
+            val o = Json.parseToJsonElement(body) as JsonObject
+            LuckOdds(
+                luck = o.num("luck") ?: 0.0,
+                start = o.num("start") ?: 0.0,
+                find = o.num("find") ?: 0.0,
+                reward = o.num("reward") ?: 0.0,
+                tiers = (o["tiers"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.toDoubleOrNull() }.orEmpty(),
+                loot = (o["loot"] as? JsonObject)?.mapValues { (_, v) ->
+                    (v as? JsonObject)?.entries?.mapNotNull { (k, p) -> (p as? JsonPrimitive)?.content?.toDoubleOrNull()?.let { k to it } }.orEmpty()
+                }.orEmpty(),
+                damageMult = o.num("damage_mult") ?: 1.0,
+                findDailyCap = o.int("find_daily_cap") ?: 0,
+                effects = (o["effects"] as? JsonArray)?.mapNotNull { e ->
+                    val x = e as? JsonObject ?: return@mapNotNull null
+                    LuckEffect(x.str("kind") ?: return@mapNotNull null, x.num("chance") ?: 0.0, x.num("size") ?: 0.0, x.int("count"), x.int("cap"))
+                }.orEmpty(),
+            )
+        }.getOrNull()
+    }
+}
+
+/** 에픽 이상 효과 하나(13장) — CRIT · XP_RUN · BONUS_POINT · AWAKEN · LIMIT */
+data class LuckEffect(val kind: String, val chance: Double, val size: Double, val count: Int? = null, val cap: Int? = null)
+
+/** 크루 대기실 행운 미리보기(서버 `crew_luck_preview`) — 지금 준비한 사람의 행운 합으로(올린 뒤 함께 달린 사람으로 다시 센다) */
+data class CrewLuckPreview(val people: Int, val luckSum: Double, val buffPct: Double, val flatMax: Double) {
+    companion object {
+        fun parse(body: String): CrewLuckPreview? = runCatching {
+            val o = Json.parseToJsonElement(body) as JsonObject
+            if (!o.bool("on")) return@runCatching null
+            CrewLuckPreview(o.int("people") ?: 0, o.num("luck_sum") ?: 0.0, o.num("buff_pct") ?: 0.0, o.num("flat_max") ?: 0.0)
+        }.getOrNull()
+    }
+}
+
+/** 경험치 병 붓기의 답 */
+data class BottlePour(val ok: Boolean, val code: String?, val poured: Long, val left: Long, val levels: Int) {
+    companion object {
+        fun parse(body: String): BottlePour? = runCatching {
+            val o = Json.parseToJsonElement(body) as JsonObject
+            BottlePour(o.bool("ok"), o.str("code"), o.long("poured") ?: 0, o.long("left") ?: 0, o.int("levels") ?: 0)
+        }.getOrNull()
+    }
+}
 
 /** 러닝 하나의 5판 결과(서버 `run_luck`) — 서버가 기록한 뒤의 값만 */
 data class RunLuckResult(
@@ -113,8 +195,15 @@ data class RunLuckResult(
     val damaged: Boolean,
     /** 손상된 신발로 달려 적립이 없었다 */
     val damagedShoe: Boolean,
+    /** 0131 성장 — 신발에 든 경험치(달리기 + 줍기 − 병) · ① 배수 · 오른 레벨 · 병으로 간 경험치 · 한계 돌파 포인트 */
+    val xp: Long = 0,
+    val xpMult: Int = 1,
+    val levels: Int = 0,
+    val bottle: Long = 0,
+    val limitPoints: Int = 0,
 ) {
-    val isEmpty: Boolean get() = extra == 0.0 && finds.isEmpty() && boxes == 0 && !damaged && !damagedShoe && startBuff == null
+    val isEmpty: Boolean get() = extra == 0.0 && finds.isEmpty() && boxes == 0 && !damaged && !damagedShoe && startBuff == null &&
+        xp == 0L && bottle == 0L && limitPoints == 0
 
     companion object {
         fun parse(body: String): RunLuckResult? = runCatching {
@@ -129,6 +218,11 @@ data class RunLuckResult(
                 startBuff = o.str("start_buff"),
                 damaged = o.bool("damaged"),
                 damagedShoe = o.bool("damaged_shoe"),
+                xp = o.long("xp") ?: 0,
+                xpMult = o.int("xp_mult") ?: 1,
+                levels = o.int("levels") ?: 0,
+                bottle = o.long("bottle") ?: 0,
+                limitPoints = o.int("limit_points") ?: 0,
             )
         }.getOrNull()
     }

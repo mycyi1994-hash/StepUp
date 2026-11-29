@@ -49,4 +49,23 @@ class StatV5Test {
         assertEquals(1.6, r.rewardSup, 1e-9)
         assertEquals(1, r.finds.size)
     }
+
+    @Test fun `0131 — 성장 결과 · 확률 표 · 크루 미리보기 · 병`() {
+        val r = RunLuckResult.parse("""{"xp":1697,"xp_mult":3,"levels":1,"bottle":0,"limit_points":1,"extra":0}""")!!
+        assertFalse(r.isEmpty)
+        assertEquals(1697L, r.xp)
+        assertEquals(3, r.xpMult)
+        val o = LuckOdds.parse("""{"luck":35,"start":0.08,"find":0.16,"reward":0.04,"tiers":[0.63,0.29,0.08],
+            "loot":{"S":{"XP300":1.0},"L":{"XP3100":0.6,"BOX":0.1}},"damage_mult":0.82,"find_daily_cap":6,
+            "effects":[{"kind":"CRIT","chance":0.128,"size":6},{"kind":"LIMIT","chance":0.67,"size":1,"count":1,"cap":16}]}""")!!
+        assertEquals(2, o.effects.size)
+        assertEquals(16, o.effects[1].cap)
+        assertEquals("XP300", o.loot.getValue("S").first().first)
+        assertNull(CrewLuckPreview.parse("""{"on":false}"""))
+        assertEquals(3, CrewLuckPreview.parse("""{"on":true,"people":3,"luck_sum":60,"buff_pct":5.2,"flat_max":4.1}""")!!.people)
+        val st = StatV5State.parse("""{"rule":"V5","bottle_xp":5000,"shoes":[{"id":1,"points_bonus":2,"limit_need":2500000,"limit_count":1}]}""")!!
+        assertEquals(5000L, st.bottleXp)
+        assertEquals(2, st.shoe(1)!!.pointsBonus)
+        assertEquals(2_500_000L, st.shoe(1)!!.limitNeed)
+    }
 }

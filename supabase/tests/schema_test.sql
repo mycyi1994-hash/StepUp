@@ -14538,6 +14538,125 @@ begin
     format('끄면 4판 · 에너지 상한 10 · 행운 포인트 되돌림 (%s) (0130)', j));
 end $$;
 
+-- ════════════════════════════════════════════════════════════════════
+--  대격변 마저(0131) — 시험 계정에만 켜기 · 성장 · ①~⑤ · 줍기 경험치 · 경험치 병 · 확률 · 크루 미리보기
+-- ════════════════════════════════════════════════════════════════════
+\echo '── 대격변 마저(0131) ──────────────────────────────────────────'
+do $$
+declare v_u uuid := 'a1310000-0000-0000-0000-000000000001'; v_o uuid := 'a1310000-0000-0000-0000-000000000002';
+  v bigint; v2 bigint; m public.market_sneakers; r record; j jsonb; w public.walk_sessions;
+  v_d0 timestamptz := economy.game_day_start(economy.game_day(now()) - 1); v_at timestamptz; v_xp0 bigint; v_lv0 int; v_need bigint;
+begin
+  insert into auth.users (id, email) values (v_u, 'u131_1@test.invalid'), (v_o, 'u131_2@test.invalid') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_o::text, false);
+  perform public.economy_bootstrap();
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  perform public.economy_bootstrap();
+  update public.profiles set created_at = now() - interval '40 days' where id in (v_u, v_o);
+  select id into v from public.market_sneakers where owner_id = v_u and equipped;
+  update public.market_sneakers set rarity = 'EPIC', level = 5, efficiency_bps = economy.stat_efficiency('EPIC', 0.5), pts_eff = 0, pts_comfort = 0,
+         pts_dur = 0, pts_respec = false, forge_xp = 0 where id = v;
+  update public.market_sneakers set dur_now = dur_max where id = v;
+
+  -- 시험 계정 하나만
+  perform set_config('request.jwt.claim.sub', '', false);
+  perform pg_temp.ok(not economy.stat_v5_on(), '전체 스위치는 꺼져 있다 (0131)');
+  j := economy.stat_v5_tester('u131_1@test.invalid', true);
+  perform pg_temp.ok((j ->> 'v5')::boolean and economy.stat_v5_for(v_u) and not economy.stat_v5_for(v_o) and not economy.stat_v5_on()
+      and economy.energy_max(v_u) >= economy.energy_max(v_o),
+    format('시험 계정만 5판 — 다른 사람 · 전체는 그대로 (%s) (0131)', j));
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  perform pg_temp.ok(public.my_sneakers_v5() ->> 'rule' = 'V5', '시험 계정의 앱은 V5 를 읽는다 (0131)');
+  perform set_config('request.jwt.claim.sub', v_o::text, false);
+  perform pg_temp.ok(public.my_sneakers_v5() ->> 'rule' = 'V4', '다른 사람의 앱은 V4 그대로 (0131)');
+  select * into m from public.market_sneakers where owner_id = v_o and equipped;
+  perform pg_temp.ok(economy.wear_mult(m) >= 1 and (economy.shoe_effective(m)).efficiency_bps = round((10000 + m.efficiency_bps) * (1 + economy.point_rate_of(m.rarity) * m.pts_eff / 10000.0)) - 10000,
+    '다른 사람의 신발 셈은 4판 그대로 (0131)');
+
+  -- ② 강화 대성공 — 견적의 배수가 등급 값(에픽 × 3)
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  perform pg_temp.ok(economy.v5_crit_mult(v_u, v) = 3 and economy.v5_crit_chance(v_u, v) >= 0.10 and economy.v5_crit_mult(v_o, v) = economy.fx('forge_xp_crit_mult', 2),
+    format('강화 대성공 — 시험 계정 에픽 × %s · 확률 %s (0131)', economy.v5_crit_mult(v_u, v), round(economy.v5_crit_chance(v_u, v), 3)));
+  perform pg_temp.ok(position('v5_crit_mult' in pg_get_functiondef('public.forge_xp_add(uuid, bigint, bigint[], text)'::regprocedure)) > 0
+      and position('v5_crit_mult' in pg_get_functiondef('economy.forge_xp_quote_for(uuid, bigint, bigint[])'::regprocedure)) > 0,
+    '강화 넣기 · 견적이 같은 대성공 값을 쓴다 (0131)');
+
+  -- 성장 — 달린 만큼 경험치
+  select level, forge_xp into v_lv0, v_xp0 from public.market_sneakers where id = v;
+  v_at := v_d0 + interval '8 hours';
+  select * into r from public.record_session(v_at, v_at + interval '1800 seconds', 4000, 1800, pg_temp.track(v_at, 1800, 0.000025), 0, 1, '', false);
+  select * into w from public.walk_sessions where id = r.session_id;
+  j := public.run_luck(w.started_at);
+  select * into m from public.market_sneakers where id = v;
+  perform pg_temp.ok(r.verdict = 'CLEAN' and (j ->> 'xp_run')::bigint >= floor(w.rewarded_steps * 0.166 * 3.1) * 0.99
+      and (m.level > v_lv0 or m.forge_xp > v_xp0),
+    format('성장 — 적립 걸음 %s × 0.166 × 3.1 = 경험치 %s(① × %s) · Lv%s → Lv%s (0131)', w.rewarded_steps, j ->> 'xp_run', j ->> 'xp_mult', v_lv0, m.level));
+
+  -- ③ 보너스 포인트 — 레벨이 오를 때(확률을 끝까지 올려 본다)
+  update public.economy_settings set value = '1' where key = 'v5_bonus_point_chance';
+  update public.market_sneakers set luck_at_level = 1 where id = v;
+  select * into m from public.market_sneakers where id = v;
+  update public.market_sneakers set level = m.level + 1 where id = v;
+  perform pg_temp.ok((select pts_bonus = m.pts_bonus + 1 and luck_at_level is not null from public.market_sneakers where id = v)
+      and (economy.shoe_effective((select x from public.market_sneakers x where x.id = v))).points_total
+          = economy.points_total_of('DRAW', 'EPIC', m.level + 1) + m.pts_bonus + 1,
+    '③ 보너스 포인트 — 에픽은 + 1 · 받은 포인트 합에 든다 (0131)');
+  update public.economy_settings set value = '0.30' where key = 'v5_bonus_point_chance';
+
+  -- ④ 잠재 각성 — 레드라인 5레벨
+  update public.economy_settings set value = '1' where key = 'v5_awaken_chance';
+  update public.market_sneakers set rarity = 'REDLINE', level = 4, pts_eff = 0, pts_comfort = 0, pts_dur = 0, pts_luck = 0, pts_bonus = 0,
+         efficiency_bps = economy.stat_efficiency('REDLINE', 0), dur_base = economy.stat_durability('REDLINE', 0.9),
+         comfort_v5 = (economy.v5_comfort_range('REDLINE')).hi where id = v;
+  update public.market_sneakers set dur_now = dur_max, luck_at_level = 1 where id = v;
+  update public.market_sneakers set level = 5 where id = v;
+  perform pg_temp.ok(exists (select 1 from economy.v5_awakenings a where a.sneaker_id = v and a.level = 5 and a.stat = 'EFFICIENCY')
+      and (select efficiency_bps from public.market_sneakers where id = v) > economy.stat_efficiency('REDLINE', 0),
+    '④ 잠재 각성 — 가장 낮은 효율이 범위의 10% 오른다 · 기록이 남는다 (0131)');
+  update public.economy_settings set value = '0.40' where key = 'v5_awaken_chance';
+
+  -- ⑤ 한계 돌파 — 피니시 만렙 뒤 달린 경험치
+  update public.economy_settings set value = '[1, 0]' where key = 'v5_limit_chance';
+  update public.market_sneakers set rarity = 'FINISH', level = economy.max_level('FINISH'), pts_bonus = 0, limit_count = 0, forge_xp = 0 where id = v;
+  update public.market_sneakers set dur_now = dur_max, limit_xp = economy.forge_need('FINISH', economy.max_level('FINISH') - 1) - 1 where id = v;
+  delete from public.energy_days where user_id = v_u;
+  select pts_bonus into v_lv0 from public.market_sneakers where id = v;
+  v_at := v_d0 + interval '13 hours';
+  select * into r from public.record_session(v_at, v_at + interval '900 seconds', 2000, 900, pg_temp.track(v_at, 900, 0.000025), 0, 1, '', false);
+  j := public.run_luck((select started_at from public.walk_sessions where id = r.session_id));
+  perform pg_temp.ok((j ->> 'limit_points')::int = 1 and (select limit_count = 1 and pts_bonus = v_lv0 + 1 from public.market_sneakers where id = v),
+    format('⑤ 한계 돌파 — 만렙 뒤 달린 경험치가 통 하나를 채우면 포인트 + 1 (%s) (0131)', j));
+  update public.economy_settings set value = '[0.5, 0.5]' where key = 'v5_limit_chance';
+
+  -- 경험치 병 — 만렙 신발이 주운 경험치를 다른 신발에
+  insert into economy.xp_bottles (user_id, xp) values (v_u, 5000) on conflict (user_id) do update set xp = 5000;
+  v2 := pg_temp.shoe(v_u, 'RARE', 1);
+  j := public.xp_bottle_pour(v2);
+  perform pg_temp.ok((j ->> 'ok')::boolean and (j ->> 'poured')::bigint > 0
+      and (select level > 1 or forge_xp > 0 from public.market_sneakers where id = v2)
+      and (select xp from economy.xp_bottles where user_id = v_u) = (j ->> 'left')::bigint,
+    format('경험치 병 붓기 (%s) (0131)', j));
+  perform pg_temp.ok(public.xp_bottle_pour(v) ->> 'code' in ('max_level', 'empty'), '만렙 신발에는 붓지 않는다 (0131)');
+
+  -- 확률 표 · 크루 미리보기
+  j := public.luck_odds(v);
+  perform pg_temp.ok(jsonb_array_length(j -> 'effects') = 5 and j -> 'loot' -> 'L' ? 'XP3100',
+    format('확률 표 — 피니시 효과 다섯 · 줍기는 경험치 (%s) (0131)', j -> 'effects'));
+  perform pg_temp.ok(public.crew_luck_preview(-1) ->> 'on' = 'false', '크루 미리보기 — 내 방이 아니면 없음 (0131)');
+
+  -- 되돌리기 · 권한
+  perform set_config('request.jwt.claim.sub', '', false);
+  j := economy.stat_v5_tester('u131_1@test.invalid', false);
+  perform pg_temp.ok(not (j ->> 'v5')::boolean and not economy.stat_v5_for(v_u)
+      and not exists (select 1 from public.market_sneakers where owner_id = v_u and (pts_luck > 0 or dur_max <> economy.dur_max_for(owner_id, dur_base, rarity, pts_dur))),
+    '시험 계정 되돌리기 — 4판 · 행운 포인트 0 · 최대 내구도 4판 식 (0131)');
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.stat_v5_tester(text, boolean)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.v5_reset_shoes(uuid)', 'execute')
+      and has_function_privilege('authenticated', 'public.xp_bottle_pour(bigint)', 'execute')
+      and not has_function_privilege('anon', 'public.crew_luck_preview(bigint)', 'execute'),
+    '앱은 시험 계정 켜기 · 내부 셈을 부를 수 없다 (0131)');
+end $$;
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
