@@ -24,3 +24,16 @@ data class GroupRunState(val active: Boolean, val paused: Boolean, val inGroup: 
         val NONE = GroupRunState(active = false, paused = false, inGroup = false)
     }
 }
+
+/**
+ * 저장소가 화면 밖에서 읽는 앱 상태(안드로이드 ServiceLocator · WalkSessionService 를 바로 보던 자리 — 공용 코드). 앱이 켜질 때 채운다.
+ */
+object RepoHooks {
+    /** 지금 러닝이 켜져 있는가 — 신발을 바꾸지 않는다(서버는 올릴 때 신은 신발로 매긴다). 모르면 false */
+    @kotlin.concurrent.Volatile
+    var runActive: () -> Boolean = { false }
+
+    /** 지금의 신발 규칙 저장소(경제 4판) — 앱이 만들면 넣는다. 없으면 [shoeRulesNow] 가 서버 0116 과 같은 기본값 */
+    @kotlin.concurrent.Volatile
+    var shoeRules: ShoeRulesRepository? = null
+}

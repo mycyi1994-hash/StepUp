@@ -57,7 +57,7 @@ import com.stepup.android.ui.components.runTone
 
 /** 이름 — 값 한 줄. [strong] 이면 값이 시안색 */
 @Composable
-private fun SheetLine(label: String, value: String, strong: Boolean = false, tag: String? = null) {
+fun SheetLine(label: String, value: String, strong: Boolean = false, tag: String? = null) {
     val t = runTone()
     Row(
         Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}
@@ -83,7 +83,7 @@ private fun SheetTotal(label: String, value: String, tag: String) {
 }
 
 @Composable
-private fun SheetBody(text: String, modifier: Modifier = Modifier, center: Boolean = false, strong: Boolean = false) {
+fun SheetBody(text: String, modifier: Modifier = Modifier, center: Boolean = false, strong: Boolean = false) {
     val t = runTone()
     Text(
         text, style = runTextStyle(if (strong) 17.sp else 15.sp, if (strong) t.text else t.label, if (strong) FontWeight.Bold else FontWeight.Medium, 1.5f),
@@ -109,7 +109,7 @@ private fun SheetBoxRow(label: String, value: String, tag: String? = null) {
 }
 
 @Composable
-private fun SheetGroupLabel(text: String) {
+fun SheetGroupLabel(text: String) {
     val t = runTone()
     Text(text, style = runTextStyle(18.sp, t.text, FontWeight.Bold), modifier = Modifier.padding(top = 4.dp))
 }
@@ -124,7 +124,7 @@ private fun RulesLink(onRules: () -> Unit) {
 
 /** 아래 두 행동 — 주 행동(흰 버튼) · 보조 행동(글자) */
 @Composable
-private fun ColumnScope.SheetActions(
+fun ColumnScope.SheetActions(
     primary: String,
     onPrimary: () -> Unit,
     primaryTag: String,
@@ -171,9 +171,38 @@ fun FreeChancesSheet(status: DrawStatus, canDraw: Boolean, onDraw: () -> Unit, o
 /**
  * DRAW04 — 상급 뽑기 기회: 첫 연결 선물 · 러닝으로 받은 기회(남은 수) → 남은 상급 뽑기, 다음 1회까지(서버 거리).
  * DRAW30 — 오늘 러닝 지급 한도면 진행 막대 대신 알림. 이미 가진 기회는 그대로 쓸 수 있다(뽑기 버튼은 남는다).
+ * 선물로 받은 상급 뽑기(0112)가 있으면 그 줄을 더한다. 스토어 판([web3] = false)은 선물 줄 · 합계만 — 지갑 · 러닝 · 일시 중단 안내는 없다.
  */
 @Composable
-fun PremiumChancesSheet(status: DrawStatus, canDraw: Boolean, onDraw: () -> Unit, onRules: () -> Unit, onClose: () -> Unit) {
+fun PremiumChancesSheet(
+    status: DrawStatus,
+    canDraw: Boolean,
+    onDraw: () -> Unit,
+    onRules: () -> Unit,
+    onClose: () -> Unit,
+    web3: Boolean = com.stepup.android.core.AppBuild.WEB3,
+) {
+    if (!web3) {
+        DrawSheetFrame(
+            title = stringResource(Res.string.dv2_premium_sheet_title), subtitle = stringResource(Res.string.update_reward_sheet_sub),
+            onDismiss = onClose, modifier = Modifier.testTag("draw-sheet-premium"),
+            actions = {
+                SheetActions(
+                    stringResource(Res.string.dv2_action_premium), onDraw, "draw-sheet-draw",
+                    stringResource(Res.string.dv2_close), onClose, primaryEnabled = canDraw, primaryIcon = true,
+                )
+            },
+        ) {
+            SheetLine(stringResource(Res.string.update_reward_line), count(status.rewardLeft.coerceAtLeast(0)), tag = "draw-sheet-reward")
+            RunDivider()
+            SheetTotal(
+                stringResource(Res.string.dv2_premium_now), count(status.shownLeft(com.stepup.android.domain.DrawKind.PREMIUM, web3 = false)),
+                "draw-sheet-premium-total",
+            )
+            RulesLink(onRules)
+        }
+        return
+    }
     DrawSheetFrame(
         title = stringResource(Res.string.dv2_premium_sheet_title),
         subtitle = if (status.walletLinked && status.runStepMeters > 0) {
@@ -191,6 +220,9 @@ fun PremiumChancesSheet(status: DrawStatus, canDraw: Boolean, onDraw: () -> Unit
     ) {
         SheetLine(stringResource(Res.string.dv2_link_gift), count(status.giftLeft))
         SheetLine(stringResource(Res.string.dv2_run_earned), count(status.runLeft))
+        if (status.rewardLeft > 0) {
+            SheetLine(stringResource(Res.string.update_reward_line), count(status.rewardLeft), tag = "draw-sheet-reward")
+        }
         RunDivider()
         SheetTotal(stringResource(Res.string.dv2_premium_now), count(status.premiumLeft), "draw-sheet-premium-total")
         if (status.walletLinked) {
@@ -227,9 +259,17 @@ private fun RunProgress(status: DrawStatus) {
     }
 }
 
-/** DRAW05 — 기회 받는 방법. 숫자는 서버가 준 것만(가입 선물이 없던 계정 · 이미 연결한 계정은 그 줄을 뺀다) */
+/**
+ * DRAW05 — 기회 받는 방법. 숫자는 서버가 준 것만(가입 선물이 없던 계정 · 이미 연결한 계정은 그 줄을 뺀다).
+ * 상급 칸이 보이는 동안([premiumShown])은 상급 확률도 보인다 — 스토어 판은 선물로 받은 상급 뽑기가 있을 때만(지갑 · 러닝 줄 없이).
+ */
 @Composable
-fun RulesSheet(status: DrawStatus, onClose: () -> Unit) {
+fun RulesSheet(
+    status: DrawStatus,
+    onClose: () -> Unit,
+    web3: Boolean = com.stepup.android.core.AppBuild.WEB3,
+    premiumShown: Boolean = web3,
+) {
     val step = DrawDistance.stepKm(status.runStepMeters)
     // 등급별 확률 — 뽑기가 쓰는 서버 표 그대로(0077). 읽지 못하면 줄을 두지 않는다(앱이 확률을 지어내지 않는다)
     val odds by androidx.compose.runtime.produceState<com.stepup.android.domain.DrawOdds?>(null) {
@@ -242,15 +282,21 @@ fun RulesSheet(status: DrawStatus, onClose: () -> Unit) {
         actions = { SheetActions(stringResource(Res.string.dv2_ok), onClose, "draw-sheet-ok") },
     ) {
         SheetGroupLabel(stringResource(Res.string.dv2_free))
-        if (status.signupGranted > 0) SheetLine(stringResource(Res.string.dv2_rules_signup), count(status.signupGranted))
+        // 경제 4판(0116) — 받아 둔 기회(draw_grants FREE)는 가입 선물만이 아니다(러닝 상자 · 산 상자 · 선물이 함께 쌓인다).
+        // 처음 받은 수를 "처음 가입"으로 적지 않고, 받는 곳은 상자 받는 곳에서 보인다
         if (status.dailyTotal > 0) SheetLine(stringResource(Res.string.dv2_rules_daily), count(status.dailyTotal))
+        SheetBody(stringResource(Res.string.boxes_rules_note), modifier = Modifier.padding(top = 2.dp))
         odds?.free?.let { OddsLines(it, "draw-odds-free") }
-        // 상급(지갑 연결 혜택)은 블록체인 기능이 있는 판에만
-        if (com.stepup.android.core.AppBuild.WEB3) {
+        // 상급(지갑 연결 혜택)은 블록체인 기능이 있는 판에 — 스토어 판은 선물로 받은 상급 뽑기가 있어 상급 칸이 보일 때만(0112)
+        if (web3 || premiumShown) {
             RunDivider()
             SheetGroupLabel(stringResource(Res.string.dv2_premium))
-            if (status.giftOnLink > 0) SheetLine(stringResource(Res.string.dv2_rules_first_link), count(status.giftOnLink))
-            if (status.runStepMeters > 0) SheetLine(stringResource(Res.string.dv2_rules_run, step), stringResource(Res.string.dv2_plus_one))
+            if (web3) {
+                if (status.giftOnLink > 0) SheetLine(stringResource(Res.string.dv2_rules_first_link), count(status.giftOnLink))
+                if (status.runStepMeters > 0) SheetLine(stringResource(Res.string.dv2_rules_run, step), stringResource(Res.string.dv2_plus_one))
+            } else {
+                SheetBody(stringResource(Res.string.update_reward_rules_note), modifier = Modifier.padding(top = 4.dp))
+            }
             SheetBody(stringResource(Res.string.dv2_rules_note), modifier = Modifier.padding(top = 4.dp))
             odds?.premium?.takeIf { it.isNotEmpty() }?.let { OddsLines(it, "draw-odds-premium") }
         }
@@ -324,11 +370,17 @@ fun WalletLinkedSheet(gift: Int, canDraw: Boolean, onDraw: () -> Unit, onClose: 
 
 /** DRAW16 — 무료 기회를 모두 썼다. 갱신 시각 · 소멸을 지어내지 않는다. "상급 뽑기 보기"는 같은 화면의 상급 패널로 */
 @Composable
-fun FreeEmptySheet(status: DrawStatus, onSeePremium: () -> Unit, onClose: () -> Unit) {
+fun FreeEmptySheet(
+    status: DrawStatus,
+    onSeePremium: () -> Unit,
+    onClose: () -> Unit,
+    /** 상급 칸이 보이는가 — 스토어 판은 선물로 받은 상급 뽑기가 있을 때만(0112) */
+    premiumShown: Boolean = com.stepup.android.core.AppBuild.WEB3,
+) {
     DrawSheetFrame(
         title = stringResource(Res.string.dv2_free_empty_title), onDismiss = onClose, modifier = Modifier.testTag("draw-sheet-free-empty"),
         actions = {
-            if (com.stepup.android.core.AppBuild.WEB3) {
+            if (premiumShown) {
                 SheetActions(
                     stringResource(Res.string.dv2_ok), onClose, "draw-sheet-ok",
                     stringResource(Res.string.dv2_see_premium), onSeePremium, secondaryTag = "draw-sheet-see-premium",

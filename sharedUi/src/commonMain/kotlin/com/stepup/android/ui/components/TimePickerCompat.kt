@@ -26,7 +26,8 @@ import org.jetbrains.compose.resources.stringResource
 fun rememberTimePicker(onPicked: (hour: Int, minute: Int) -> Unit): (hour: Int, minute: Int) -> Unit {
     var open by remember { mutableStateOf<Pair<Int, Int>?>(null) }
     val picked by rememberUpdatedState(onPicked)
-    open?.let { (h, m) ->
+    // 잠금 화면 덮개가 덮인 동안은 그리지 않는다(LockCover — 고르던 시각은 그대로 두어 잠금을 풀면 다시 뜬다)
+    if (!LockCover.hidesWindows()) open?.let { (h, m) ->
         val state = rememberTimePickerState(initialHour = h, initialMinute = m, is24Hour = is24HourClock())
         AlertDialog(
             onDismissRequest = { open = null },

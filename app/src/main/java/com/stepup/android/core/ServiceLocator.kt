@@ -66,7 +66,32 @@ object ServiceLocator {
     lateinit var runSettlementRepository: com.stepup.android.data.repo.RunSettlementRepository
         private set
     lateinit var stepRepository: StepRepository
+
+    /** 하루 걸음 올리기(체인 하루 걸음 기록, 2026-11-18) */
+    lateinit var dailyStepsUploader: com.stepup.android.data.repo.DailyStepsUploader
+    /** 하루 걸음 상자(서버 0128) 받기 — 걸음 일꾼 · 동기화가 하루 걸음을 올린 뒤 부른다 */
+    lateinit var stepBoxClaim: suspend () -> ServerResult<com.stepup.android.data.remote.StepBox>
+
+    /** 경제 4판(서버 0116) 규칙 · 상자 현황 — 신발 · 수리 · 강화 · 출발 전 점검 · 뽑기가 함께 본다 */
+    lateinit var shoeRules: com.stepup.android.data.repo.ShoeRulesRepository
         private set
+
+    /** 러너 레벨(서버 0121) — 내 정보 카드 · 레벨이 올랐다는 알림 · 신발 화면의 하루 에너지 글 · 크루 명단 배지 */
+    lateinit var runnerLevel: com.stepup.android.data.repo.RunnerLevelRepository
+        private set
+
+    /** 스댕이 키우기 = 출석(서버 0129) */
+    lateinit var pup: com.stepup.android.data.repo.PupRepository
+        private set
+
+    /** 능력치 대격변(서버 0130) — 5판이면 신발 화면에 행운 · 넷으로 나누기 · 손상 */
+    lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
+        private set
+
+    /** 기기 검사 — 스댕이 서버 대신 */
+    fun usePupForTest(repository: com.stepup.android.data.repo.PupRepository) {
+        pup = repository
+    }
     lateinit var sneakerRepository: SneakerRepository
         private set
 
@@ -238,7 +263,11 @@ object ServiceLocator {
             appContext.filesDir, com.stepup.android.data.prefs.UserPrefs.AVATAR_FILE, commit = { userPrefs.useCustomAvatar() },
         )
         com.stepup.android.data.repo.ProfileEditor(
-            saveNickname = { userPrefs.setNickname(it) },
+            // 폰에 적고 서버 이름(크루장 · 명단)도 바꾼다 — 서버에 못 닿으면 다음 동기화가 한다
+            saveNickname = {
+                userPrefs.setNickname(it)
+                runCatching { economySync.pushNickname() }
+            },
             saveAvatarId = { userPrefs.setAvatarId(it) },
             savePhotoFile = { open: Any ->
                 @Suppress("UNCHECKED_CAST")
@@ -251,6 +280,9 @@ object ServiceLocator {
     lateinit var claimRepository: ClaimRepository
     /** 과속으로 멈춘 러닝의 패널티 신고 — 올리기 일꾼이 러닝보다 먼저 보낸다 */
     lateinit var overspeedReporter: com.stepup.android.data.repo.OverspeedReporter
+
+    /** 아이템(서버 0106) — 가방 · 바로 쓰기 · 출발 때 고른 아이템 */
+    lateinit var itemsRepository: com.stepup.android.data.repo.ItemsRepository
 
     /** 순위표 — 유일하게 남의 기록이 필요한 화면이라 서버가 계산해 준다 */
     lateinit var rankingRepository: RankingRepository
@@ -323,6 +355,9 @@ object ServiceLocator {
      * 검사가 저장소를 바꾸면(use…ForTest) 다시 부른다.
      */
     fun connectAppServices() {
+        // 저장소가 화면 밖에서 읽는 앱 상태(공용 sharedData — ServiceLocator 를 보지 못한다)
+        com.stepup.android.data.repo.RepoHooks.shoeRules = shoeRules
+        com.stepup.android.data.repo.RepoHooks.runActive = { com.stepup.android.service.WalkSessionService.state.value.isActive }
         // 빌드 판 값 — 공용 화면은 BuildConfig 대신 AppBuild 를 본다(WEB3 · 지갑 주소 연결 · 시험 도구 · 판 이름)
         AppBuild.WEB3 = com.stepup.android.BuildConfig.WEB3
         AppBuild.WALLET_LINK = com.stepup.android.BuildConfig.WALLET_LINK
@@ -337,6 +372,30 @@ object ServiceLocator {
         com.stepup.android.ui.components.MapTiles.disk =
             com.stepup.android.ui.components.AndroidTileDisk(java.io.File(appContext.cacheDir, "tiles"))
         val s = AppServices
+        s.shoeRules = shoeRules
+        s.runnerLevel = runnerLevel
+        s.pup = pup
+        s.statV5 = statV5
+        s.itemsRepository = itemsRepository
+        s.dailyStepsUploader = dailyStepsUploader
+        s.stepBoxClaim = stepBoxClaim
+        s.sendRuns = { com.stepup.android.sync.SessionUploadWorker.schedule(appContext) }
+        s.networkBack = NetworkWatch.back
+        s.openUpdate = { AppUpdate.open(appContext) }
+        s.openStoreReview = { AppUpdate.openStoreListing(appContext) }
+        s.freshInstall = {
+            runCatching {
+                val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+                info.firstInstallTime == info.lastUpdateTime
+            }.getOrDefault(false)
+        }
+        s.shoeAlertsAvailable = { com.stepup.android.service.ShoeDurabilityAlerts.canAlert(appContext) }
+        s.onStepTrackingStarted = {
+            com.stepup.android.sensor.DailyStepsWorker.schedule(appContext)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching { com.stepup.android.sensor.DailyStepsWorker.sync(appContext) }
+            }
+        }
         s.userPrefs = userPrefs
         s.rewardRepository = rewardRepository
         s.sneakerRepository = sneakerRepository
@@ -393,6 +452,8 @@ object ServiceLocator {
             runCatching { java.io.File(appContext.filesDir, "crew_drafts").deleteRecursively() }
             runCatching { crewChat.clearAll() }
             AndroidAccess.forget(appContext)
+            // 프로필 사진 파일 — 다음 계정에 앞 계정의 사진이 보이지 않게
+            runCatching { java.io.File(appContext.filesDir, com.stepup.android.data.prefs.UserPrefs.AVATAR_FILE).delete() }
         }
     }
 
@@ -412,6 +473,8 @@ object ServiceLocator {
             // Unknown schemas must remain intact. Never erase records to make an
             // unsupported upgrade or downgrade appear successful.
             .build()
+        // 요청마다 보내는 이 앱의 판(서버 0120) — 서버 · 로그인보다 먼저
+        com.stepup.android.data.remote.AppVersionHeader.versionCode = BuildConfig.VERSION_CODE
         userPrefs = UserPrefs(app)
         googleSignIn = GoogleSignIn(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         sessionHolder = SessionHolder(
@@ -419,6 +482,8 @@ object ServiceLocator {
             store = PrefsAuthSessionStore(userPrefs),
         )
         server = StepUpServer(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sessionHolder)
+        // 접속 코드 문에 막힌 요청 — 권한을 다시 묻는다(코드를 넣었으면 문이 열리고 로그인 뒤 일을 다시 한다)
+        server.onAccessRequired = { AccessGate.onServerBlocked() }
         Analytics.init(app)
         pushRegistrar = PushRegistrar(
             PushApi(server),
@@ -427,14 +492,83 @@ object ServiceLocator {
         )
         territoryApi = TerritoryApi(server)
         economyApi = com.stepup.android.data.remote.EconomyApi(server)
+        val dailyRewardsApi = com.stepup.android.data.remote.DailyRewardsApi(server)
+        shoeRules = com.stepup.android.data.repo.ShoeRulesRepository(
+            fetchRules = { economyApi.shoeRules() },
+            fetchBoxes = { economyApi.boxStatus() },
+            // 오늘의 보상(0118) — 같은 box_status 글로 상자 현황 · 홈 막대를 읽고 폰에도 남긴다(계정마다)
+            fetchBoxesRaw = { dailyRewardsApi.boxStatusRaw() },
+            store = userPrefs.dailyRewardsStore,
+            owner = { sessionHolder.recordingOwner() },
+            // 오늘 목표를 채웠는데 보너스가 없으면(러닝을 기록할 때 서버가 주는 단계가 실패했다) 그날을 한 번 청구한다 — 받으면 잔고를 다시 맞춘다
+            claimGoalDay = { day -> economyApi.goalClaimDay(day) is ServerResult.Ok },
+            onGoalPaid = { refreshEconomyInBackground() },
+        )
+        // 하루 러닝 목표의 범위 · 기본값 — 서버 규칙(shoe_rules_v4 "goal"). 예전 판에서 올라온 설치는 목표 규칙을 한 번 옮기고
+        // 남긴 오늘의 보상을 되살린다(앱을 켜자마자 막대를 그리게 — 한국 날짜가 지났으면 "—")
+        userPrefs.goalRule = { shoeRules.now.goal }
+        economyScope.launch {
+            runCatching { userPrefs.migrateGoalRule() }
+            runCatching { shoeRules.restore() }
+        }
+        // 러너 레벨(0121) — 서버에 함수가 없으면 칸을 숨긴다. 알린 레벨은 계정마다 폰에 남긴다
+        val runnerLevelApi = com.stepup.android.data.remote.RunnerLevelApi(server)
+        runnerLevel = com.stepup.android.data.repo.RunnerLevelRepository(
+            fetchMe = { runnerLevelApi.me() },
+            fetchBadges = { ids -> runnerLevelApi.badges(ids) },
+            store = userPrefs.runnerSeenStore,
+            owner = { sessionHolder.recordingOwner() },
+        )
+        // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
+        val pupApi = com.stepup.android.data.remote.PupApi(server)
+        pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
+        val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
+        statV5 = com.stepup.android.data.repo.StatV5Repository(
+            fetch = { statV5Api.me() },
+            fetchRun = { startedAt -> statV5Api.runLuck(startedAt) },
+            localIdOf = { serverId -> database.sneakerDao().byServerId(serverId)?.id ?: serverId },
+            serverIdOf = { localId -> database.sneakerDao().byId(localId)?.serverId?.takeIf { it != 0L } ?: localId },
+            fetchOdds = { serverId -> statV5Api.luckOdds(serverId) },
+            pour = { serverId -> statV5Api.pourBottle(serverId) },
+            fetchCrew = { partyId -> statV5Api.crewLuckPreview(partyId) },
+        )
         inviteApi = com.stepup.android.data.remote.InviteApi(server)
         accessApi = com.stepup.android.data.remote.AccessApi(server)
+        val stepsApi = EventApi(server)
+        dailyStepsUploader = com.stepup.android.data.repo.DailyStepsUploader(
+            readDay = { day -> database.stepDao().byDay(day)?.let { it.steps to it.goal } },
+            send = { days -> stepsApi.syncSteps(days) },
+            account = { runCatching { sessionHolder.recordingOwner() }.getOrNull() },
+        )
+        stepBoxClaim = { stepsApi.stepBoxClaim() }
         economySync = com.stepup.android.data.repo.EconomySync(
             api = economyApi,
             market = MarketApi(server),
             db = database,
             prefs = userPrefs,
             sessions = sessionHolder,
+            afterCheckIn = {
+                if (economyApi.isConfigured) {
+                    dailyStepsUploader.upload()
+                    // 하루 걸음 상자(0128) — 올린 하루 걸음이 기준을 넘었으면 받고, 처음이면 알린다
+                    runCatching { com.stepup.android.sensor.DailyStepsWorker.claimStepBox(app) }
+                    shoeRules.refresh()
+                    shoeRules.refreshBoxes()
+                    // 러너 레벨(0121) — 러닝을 올린 뒤의 동기화에서도 다시 읽어 레벨이 올랐으면 한 번 알린다
+                    runCatching { runnerLevel.refresh() }
+                    // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
+                    runCatching { pup.refresh() }
+                    // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
+                    runCatching { statV5.refresh() }
+                    // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
+                    economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, BuildConfig.VERSION_NAME)
+                }
+            },
+            // 신발마다 강화 경험치 통(0118 my_shoe_xp) — 신발 카드 · 상세의 "다음 레벨까지 N%"
+            shoeXp = com.stepup.android.data.remote.ShoeXpApi(server),
+            // 서버에 적힌 목표(0118 box_status) — 이 폰에서 바꾼 목표가 닿지 않았을 때가 아니면 폰이 서버 목표를 따른다
+            serverGoal = { shoeRules.refreshGoal() },
         )
         // 서버 주소가 있는 빌드는 언제나 서버 경제다. 없는 빌드(로컬 개발)만 예전처럼 폰 안에서 계산한다.
         val serverEconomy = economyApi.isConfigured
@@ -446,16 +580,32 @@ object ServiceLocator {
                 // AI 코칭 자동 분석(켠 사람만) — 따로 돌아 올리기 · 잔고 맞추기를 늦추거나 막지 않는다
                 coachAfterUpload()
                 if (serverEconomy) {
-                    // 러닝은 시작한 날(한국 시각)의 목표에 든다 — 자정을 넘긴 러닝 · 자정 뒤에 올린 러닝도 그날 보너스를 받게
-                    // 서버가 받는 최근 7일부터 오늘까지, 오래된 날부터(뒷날의 연속 일수가 앞날을 센다) 청구한다(0068).
-                    // 아직 올리지 못한 이 계정의 러닝이 있으면 그날 뒤는 미룬다 — 짧은 연속 일수로 굳지 않게(EconomyApi.goalDays)
-                    val pending = runCatching {
-                        database.walkSessionDao().pendingUploads(GOAL_PENDING_SCAN, sessionHolder.recordingOwner()).map { it.startedAt }
-                    }.getOrDefault(emptyList())
-                    for (day in com.stepup.android.data.remote.EconomyApi.goalDays(signedStartedAt, pending)) {
-                        economyApi.goalClaimDay(day)
+                    // 오늘의 보상(0118)이면 목표 보너스는 서버가 러닝을 기록할 때 준다. 그 단계가 실패했을 때만 남지 않게 확인받은 러닝이
+                    // 시작한 날을 한 번 더 청구한다 — 이미 받은 날(23505) · 못 채운 날(23514)은 서버가 거절할 뿐이다
+                    val serverPays = shoeRules.daily.value?.rule == com.stepup.android.domain.DailyRewards.RULE_REWARD_STEPS
+                    if (serverPays) {
+                        for (day in com.stepup.android.domain.DailyGoalSync.signedRunDays(signedStartedAt)) {
+                            economyApi.goalClaimDay(day)
+                        }
+                    } else {
+                        // 러닝은 시작한 날(한국 시각)의 목표에 든다 — 자정을 넘긴 러닝 · 자정 뒤에 올린 러닝도 그날 보너스를 받게
+                        // 서버가 받는 최근 7일부터 오늘까지, 오래된 날부터(뒷날의 연속 일수가 앞날을 센다) 청구한다(0068).
+                        // 아직 올리지 못한 이 계정의 러닝이 있으면 그날 뒤는 미룬다 — 짧은 연속 일수로 굳지 않게(EconomyApi.goalDays)
+                        val pending = runCatching {
+                            database.walkSessionDao().pendingUploads(GOAL_PENDING_SCAN, sessionHolder.recordingOwner()).map { it.startedAt }
+                        }.getOrDefault(emptyList())
+                        for (day in com.stepup.android.data.remote.EconomyApi.goalDays(signedStartedAt, pending)) {
+                            economyApi.goalClaimDay(day)
+                        }
                     }
                     economySync.refresh()
+                    // 새로 받은 보상(러닝 상자 · 목표 보너스 …)을 한 번 알린다 — 앱이 앞에 있으면 홈의 한 줄, 뒤에 있으면 알림
+                    runCatching {
+                        shoeRules.refreshForNews()?.let { news ->
+                            if (com.stepup.android.service.CrewStartAlert.appInForeground) shoeRules.showNews(news)
+                            else com.stepup.android.push.GoalReminderWorker.showRewards(app, news)
+                        }
+                    }
                 }
             },
             // 다시 로그인해야 올릴 수 있다 — 러닝 결과가 "다시 로그인"을 보이게
@@ -471,9 +621,20 @@ object ServiceLocator {
             read = { userPrefs.pendingOverspeedStops() },
             acknowledge = { startedAt -> userPrefs.takePendingOverspeedStop(startedAt) },
             currentOwner = { sessionHolder.recordingOwner() },
-            report = { startedAt, stoppedAt, userId -> server.reportOverspeedStop(startedAt, stoppedAt, userId) },
+            report = { stop, userId -> server.reportOverspeedStop(stop.startedAt, stop.stoppedAt, userId, stop.sneakerId) },
             configured = { server.isConfigured },
             onReported = { if (serverEconomy) economySync.refresh() },
+        )
+        val itemsApi = com.stepup.android.data.remote.ItemsApi(server)
+        itemsRepository = com.stepup.android.data.repo.ItemsRepository(
+            bagCall = { itemsApi.bag() },
+            useCall = { kind, request, sneaker -> itemsApi.use(kind, request, sneaker) },
+            bindCall = { startedAt, kinds, userId -> itemsApi.bindToRun(startedAt, kinds, userId) },
+            addPending = { row -> userPrefs.addPendingRunItems(row) },
+            readPending = { userPrefs.pendingRunItems() },
+            takePending = { startedAt -> userPrefs.takePendingRunItems(startedAt) },
+            configured = { server.isConfigured },
+            onChanged = { if (serverEconomy) economySync.refresh() },
         )
         rankingRepository = RankingRepository(server)
         leaderboards = com.stepup.android.data.repo.ServerLeaderboardSource(com.stepup.android.data.remote.LeaderboardApi(server))
@@ -503,20 +664,32 @@ object ServiceLocator {
             prefs = userPrefs,
             tracker = stepTracker,
             rewardRepository = rewardRepository,
-            pushGoal = { goal -> if (serverEconomy) economyApi.setDailyGoal(goal) },
+            // 서버가 적은 목표를 돌려준다(0118 — 4,000 ~ 20,000 · 500 단위로 맞춘다). 닿지 못했으면 null(폰 값 그대로)
+            pushGoal = { goal -> if (serverEconomy) (economyApi.setDailyGoal(goal) as? ServerResult.Ok)?.value else null },
             owner = recordingOwnerFlow(),
-            runActive = { com.stepup.android.service.WalkSessionService.state.value.isActive },
+            uploadSteps = { if (serverEconomy && sessionHolder.isSignedIn()) dailyStepsUploader.upload() },
+            // 서버 경제에서는 목표 보너스 · 연속을 폰 만보기 걸음으로 정하지 않는다(서버가 러닝 걸음으로)
+            localGoal = !serverEconomy,
+            serverDaily = if (serverEconomy) shoeRules.daily else kotlinx.coroutines.flow.flowOf(null),
+            // 하루 에너지의 정본은 서버 — 받기 전에는 폰 기본값(10)을 숫자로 보이지 않는다
+            serverEnergy = serverEconomy,
         )
         sneakerRepository = SneakerRepository(
             database, rewardRepository,
             economy = economyApi.takeIf { serverEconomy },
             sync = economySync.takeIf { serverEconomy },
             prefs = userPrefs,
+            // 포인트 미리보기(0119) — 서버에 없으면 포인트 시트가 그 칸만 숨긴다
+            pointsPreviewApi = com.stepup.android.data.remote.ShoePointsPreviewApi(server).takeIf { serverEconomy },
         )
         forgeRepository = com.stepup.android.data.repo.ForgeRepository(
             server = economyApi.takeIf { serverEconomy },
             pendingStore = com.stepup.android.data.repo.PrefsForgePendingStore(userPrefs),
             resync = { economySync.refresh() },
+            // 경험치 강화(0118) — 서버에 없으면 ForgeRepository 가 예전 강화로 돈다
+            xp = com.stepup.android.data.remote.ForgeXpApi(server).takeIf { serverEconomy },
+            // 넣은 뒤의 통을 폰 사본에 바로(my_shoe_xp 를 못 읽어도 경험치 줄이 맞게)
+            onXpDone = { r -> database.sneakerDao().setForgeXp(r.targetId, r.after.xp, r.after.need) },
         )
         avatarRepository = AvatarRepository(userPrefs, sneakerRepository)
         boostRepository = BoostRepository(
@@ -567,7 +740,13 @@ object ServiceLocator {
         // 계정이 바뀌면(다시 로그인 · 계정 삭제 · 새 로그인) 앞 계정의 대기실 · 가입 표시를 지운다 — 옛 방을 새 계정으로
         // 계속 묻거나, 앞 계정이 가입한 크루를 내 크루처럼 보이지 않게
         economyScope.launch {
-            recordingOwnerFlow().drop(1).collect { crewRepository.resetForAccount() }
+            recordingOwnerFlow().drop(1).collect {
+                crewRepository.resetForAccount()
+                // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
+                runnerLevel.forgetAccount()
+                pup.forgetAccount()
+                statV5.forgetAccount()
+            }
         }
         crewCards = com.stepup.android.data.repo.CrewCardRepository(
             api = crewApi,
@@ -599,19 +778,21 @@ object ServiceLocator {
             // 홈이 접근 종료를 알면 같은 크루의 채팅 캐시도 지운다(대화 · 보내던 메시지 · 사진)
             onEnded = { crewId -> crewChat.forget(crewId) },
         )
-        // 크루 러닝 상태 알림(0071) — 달리는 동안 5초마다 공용 체력을 정산하고, 마지막 한 사람이 되면 러닝을 멈춘다
+        // 크루 러닝 상태 알림(0071) — 달리는 동안 5초마다 공용 체력을 정산한다. 마지막 한 사람이 되면 크게 알리고(소리 · 진동 · 알림)
+        // 서버가 적립하는 데까지(1분) 기록한 뒤 러닝을 멈춘다. 끝난 러닝의 "끝냄"은 닿을 때까지 — 인터넷이 다시 되면 바로 다시 보낸다
         crewRun.startBeats(
             scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.IO),
             context = app,
             party = crewRepository.party,
             run = com.stepup.android.service.WalkSessionService.state,
-            onCrewPool = { startedAt, live ->
-                com.stepup.android.service.WalkSessionService.setCrewPool(
-                    startedAt, live.pool?.remaining, live.pool?.total,
-                    live.earning == com.stepup.android.domain.CrewEarning.POOL_EMPTY,
-                )
+            onCrewPool = { startedAt, live, empty ->
+                com.stepup.android.service.WalkSessionService.setCrewPool(startedAt, live.pool?.remaining, live.pool?.total, empty)
             },
             stopRun = { com.stepup.android.service.WalkSessionService.stop(app) },
+            onAlone = { leftSec -> com.stepup.android.service.CrewRunAlerts.alone(app, leftSec) },
+            onAloneSaved = { com.stepup.android.service.CrewRunAlerts.aloneSaved(app) },
+            onAloneCleared = { com.stepup.android.service.CrewRunAlerts.clear(app) },
+            networkBack = NetworkWatch.back,
         )
         communityRepository = CommunityRepository(
             api = CommunityApi(server),

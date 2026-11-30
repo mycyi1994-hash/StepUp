@@ -23,7 +23,7 @@ import androidx.room.RoomDatabaseConstructor
         NotificationEntity::class,
         NewsItemEntity::class,
     ],
-    version = 19,
+    version = 23,
     exportSchema = true,
 )
 @ConstructedBy(AppDatabaseConstructor::class)

@@ -35,7 +35,12 @@ class UserPrefs(
      * 새 폰에 백업을 복원하면 옛 설정 파일(세션 포함)이 같이 오는데, 그때는 새 설치라
      * 처음 설치 시각과 마지막 업데이트 시각이 같다 — 그 세션은 버리고 다시 로그인하게 한다.
      */
-    private val legacySessionAdoptable: () -> Boolean,
+    private val legacySessionAdoptable: () -> Boolean = { false },
+    /**
+     * 예전 판에서 올라온 설치인가 — 하루 목표를 고른 적 없는 기존 사용자는 예전 기본값(8,000)을 그대로 두고, 새 설치만 6,000 이다
+     * (2026-11-19 오늘의 보상, docs/forge-xp-daily-spec-2026-11-19.md 3.2).
+     */
+    private val existingInstall: () -> Boolean = { false },
 ) {
 
     private object Keys {
@@ -61,6 +66,16 @@ class UserPrefs(
         val ENERGY_CAP_LEVEL = intPreferencesKey("energy_cap_level")
         val RUNNER_UID = stringPreferencesKey("runner_uid")
         val NICKNAME = stringPreferencesKey("nickname")
+        val NICKNAME_SYNCED = stringPreferencesKey("nickname_synced")
+        /** 업데이트 소식 창을 마지막으로 보인 앱 판(versionName) — 2026-11-26 */
+        val PATCH_NOTES_SEEN = stringPreferencesKey("patch_notes_seen")
+        /** 배터리 「제한 없음」 안내를 한 번 보였다(13차 — 처음 러닝 전에 한 번) */
+        val BATTERY_HINT_SEEN = androidx.datastore.preferences.core.booleanPreferencesKey("battery_hint_seen")
+        /** 리뷰 요청 팝업(2026-11-29) — 마지막으로 띄운 날 · 처음 연 날 · 연 날 수 · 마지막으로 연 날(모두 epoch day) */
+        val REVIEW_SHOWN_DAY = longPreferencesKey("review_shown_day")
+        val REVIEW_FIRST_DAY = longPreferencesKey("review_first_day")
+        val REVIEW_OPEN_DAYS = intPreferencesKey("review_open_days")
+        val REVIEW_LAST_OPEN_DAY = longPreferencesKey("review_last_open_day")
 
         // ── 핫글 ──
         /** 이번 주 핫글 목록 (순서 있는 글 id) */
@@ -97,8 +112,10 @@ class UserPrefs(
         val PENDING_COURSE_RUNS = stringPreferencesKey("pending_course_runs")
         /** 과속으로 멈춘 뒤 러닝 금지가 끝나는 때(벽시계 ms) */
         val RUN_BAN_UNTIL = longPreferencesKey("run_ban_until")
-        /** 서버에 아직 알리지 않은 과속 정지 — 줄마다 "시작\t멈춤\t기록 주인" */
+        /** 서버에 아직 알리지 않은 과속 정지 — 줄마다 "시작\t멈춤\t기록 주인[\t출발 신발]"(OverspeedStop) */
         val PENDING_OVERSPEED = stringPreferencesKey("pending_overspeed_stops")
+        /** 출발 때 고른 아이템 — 서버에 묶기 전(0106, 보내는 곳: RunItemsReporter) */
+        val PENDING_RUN_ITEMS = stringPreferencesKey("pending_run_items")
         /** 러닝 챌린지(10분 · 1km · 3km) 지난 도전 — GoalAttempt 줄들, 이 폰에만 */
         val GOAL_ATTEMPTS = stringPreferencesKey("goal_attempts")
         val SHOE_NICKNAMES = stringPreferencesKey("shoe_nicknames")
@@ -118,6 +135,10 @@ class UserPrefs(
         val ACCOUNT_LIFETIME_KM = doublePreferencesKey("account_lifetime_km")
         val FREE_DRAWS_LEFT = intPreferencesKey("free_draws_left")
         val BONUS_DRAWS_LEFT = intPreferencesKey("bonus_draws_left")
+        /** 서버 draw_grants 에서 쓴 뽑기 기회의 합(무료 · 보너스 · 러닝) — 업적 "신발 N회 뽑기"(2026-11-04) */
+        val DRAW_GRANTS_USED = intPreferencesKey("draw_grants_used")
+        /** 서버가 적은 이 계정의 성공한 신발 강화 수(0110 my_forge_successes) — 업적 "강화 N회 성공" */
+        val FORGE_SUCCESSES = intPreferencesKey("forge_successes")
         val LEGACY_ECONOMY_IMPORTED = stringPreferencesKey("legacy_economy_imported")
         /** 폰의 서버 경제 사본(잔고 · 신발 · 부스터 · 받은 도전)이 어느 계정 것인가 */
         val ECONOMY_OWNER = stringPreferencesKey("economy_owner")
@@ -142,9 +163,118 @@ class UserPrefs(
         val NOTIFY_PARTY = booleanPreferencesKey("notify_party_invite")
         val NOTIFY_EVENT = booleanPreferencesKey("notify_event_news")
         val DEMO_OUTFIT = stringPreferencesKey("demo_outfit")
+
+        // ── 오늘의 보상(서버 0118, 2026-11-19) ──
+        /** 목표 규칙 판 — 2 = 러닝 걸음 목표(4,000 ~ 20,000). 없으면 아직 옮기지 않았다 */
+        val GOAL_RULE = intPreferencesKey("goal_rule")
+        /** 기존 사용자에게 한 번 — "목표가 러닝 걸음 기준으로 바뀌었어요 · 다시 고르기" */
+        val GOAL_RULE_NOTICE = booleanPreferencesKey("goal_rule_notice")
+        /** 마지막으로 받은 box_status 글 — "계정\n받은 시각\n글" */
+        val DAILY_REWARDS = stringPreferencesKey("daily_rewards")
+        /** 이 폰에서 바꾼 목표가 아직 서버에 닿지 않았다 — "계정(로그인 전이면 빈 글자)\n목표" */
+        val GOAL_UNSENT = stringPreferencesKey("goal_unsent")
     }
 
-    val dailyGoal: Flow<Int> = store.data.map { it[Keys.DAILY_GOAL] ?: DEFAULT_GOAL }
+    /**
+     * 하루 러닝 목표 — 4,000 ~ 20,000 · 500 단위로 맞춰 읽는다(예전 앱은 3,000 · 3,500 을 고를 수 있었다 — 서버도 4,000 으로 올린다).
+     * 고른 적이 없으면 새 설치는 6,000, 예전 판에서 올라온 설치는 예전 기본값 8,000(서버에 이미 그 값으로 적혀 있다).
+     */
+    val dailyGoal: Flow<Int> = store.data.map { goalIn(it) }
+
+    /**
+     * 목표의 범위 · 기본값 · 단위 — 서버 규칙(shoe_rules_v4 "goal", ShoeRules.goal). 앱이 켜질 때 ServiceLocator 가 이어 준다.
+     * 서버 규칙을 아직 못 읽었으면 [com.stepup.android.domain.GoalRule.FALLBACK](4,000 ~ 20,000 · 기본 6,000 · 500 단위)
+     */
+    @kotlin.concurrent.Volatile
+    var goalRule: () -> com.stepup.android.domain.GoalRule = { com.stepup.android.domain.GoalRule.FALLBACK }
+
+    private fun goalIn(prefs: Preferences): Int =
+        goalOf(
+            prefs[Keys.DAILY_GOAL], legacyDefault = prefs[Keys.GOAL_RULE] == null && wasInstalledBefore(prefs),
+            rule = runCatching { goalRule() }.getOrDefault(com.stepup.android.domain.GoalRule.FALLBACK),
+        )
+
+    /** 이 설치가 업데이트로 올라왔는가 — 한 번만 묻는다(설정이 바뀔 때마다 패키지 관리자를 부르지 않게) */
+    private val updatedFromOlder: Boolean by lazy { runCatching { existingInstall() }.getOrDefault(false) }
+
+    /**
+     * 예전 판의 흔적 — 고른 목표 · 연속 달성 기록이 있거나 이 설치가 업데이트로 올라왔다. 걸음 기준점은 보지 않는다(새 설치도 옮기기 전에
+     * 적을 수 있다)
+     */
+    private fun wasInstalledBefore(prefs: Preferences): Boolean =
+        prefs[Keys.DAILY_GOAL] != null || prefs[Keys.STREAK] != null || prefs[Keys.LAST_GOAL_MET_DAY] != null || updatedFromOlder
+
+    /**
+     * 목표 규칙을 한 번 옮긴다(앱을 켤 때) — 예전 판에서 올라온 설치는 지금 보이는 목표를 적어 두고(고른 적 없으면 8,000) "목표가 러닝 걸음
+     * 기준으로 바뀌었어요"를 한 번 보이게 한다. 새 설치는 표시만 적는다(기본 6,000).
+     */
+    suspend fun migrateGoalRule() {
+        store.edit {
+            if (it[Keys.GOAL_RULE] != null) return@edit
+            if (wasInstalledBefore(it)) {
+                it[Keys.DAILY_GOAL] = goalIn(it)
+                it[Keys.GOAL_RULE_NOTICE] = true
+            }
+            it[Keys.GOAL_RULE] = GOAL_RULE_VERSION
+        }
+    }
+
+    /** "목표가 러닝 걸음 기준으로 바뀌었어요" 를 아직 보이지 않았다(기존 사용자에게 한 번) */
+    val goalRuleNotice: Flow<Boolean> = store.data.map { it[Keys.GOAL_RULE_NOTICE] == true }
+
+    suspend fun dismissGoalRuleNotice() {
+        store.edit { it.remove(Keys.GOAL_RULE_NOTICE) }
+    }
+
+    // ── 오늘의 보상 — 마지막으로 받은 box_status 글 · 본 것(계정마다) ──
+
+    /** [owner] 의 마지막 box_status 글과 받은 시각 — 다른 계정 것이면 null */
+    suspend fun dailyRewardsSaved(owner: String): com.stepup.android.data.repo.SavedBoxStatus? {
+        val raw = store.data.first()[Keys.DAILY_REWARDS] ?: return null
+        val parts = raw.split('\n', limit = 3)
+        if (parts.size < 3 || parts[0] != owner) return null
+        val at = parts[1].toLongOrNull() ?: return null
+        return com.stepup.android.data.repo.SavedBoxStatus(parts[2], at)
+    }
+
+    suspend fun setDailyRewardsSaved(owner: String, raw: String, fetchedAt: Long) {
+        store.edit { it[Keys.DAILY_REWARDS] = "$owner\n$fetchedAt\n$raw" }
+    }
+
+    private fun dailyRewardsSeenKey(owner: String) = longPreferencesKey("daily_rewards_seen:$owner")
+
+    /** [owner] 가 마지막으로 본 받은 시각(벽시계 ms) — 이 폰에서 처음이면 null */
+    suspend fun dailyRewardsSeen(owner: String): Long? = store.data.first()[dailyRewardsSeenKey(owner)]
+
+    suspend fun setDailyRewardsSeen(owner: String, at: Long) {
+        store.edit { it[dailyRewardsSeenKey(owner)] = at }
+    }
+
+    /** 오늘의 보상 사본을 남기는 곳 — ShoeRulesRepository 가 쓴다 */
+    val dailyRewardsStore: com.stepup.android.data.repo.DailyRewardsStore = object : com.stepup.android.data.repo.DailyRewardsStore {
+        override suspend fun read(owner: String) = dailyRewardsSaved(owner)
+        override suspend fun write(owner: String, raw: String, fetchedAt: Long) = setDailyRewardsSaved(owner, raw, fetchedAt)
+        override suspend fun seenAt(owner: String) = dailyRewardsSeen(owner)
+        override suspend fun setSeenAt(owner: String, at: Long) = setDailyRewardsSeen(owner, at)
+    }
+
+    // ── 러너 레벨(서버 0121) — 마지막으로 알린 레벨 · 받은 상자 · 하루 에너지(계정마다) ──
+
+    private fun runnerSeenKey(owner: String) = stringPreferencesKey("runner_seen:$owner")
+
+    /** [owner] 에게 마지막으로 알린 러너 레벨 — 이 폰에서 처음이면 null */
+    suspend fun runnerSeen(owner: String): com.stepup.android.domain.RunnerSeen? =
+        com.stepup.android.domain.RunnerSeen.decode(store.data.first()[runnerSeenKey(owner)])
+
+    suspend fun setRunnerSeen(owner: String, seen: com.stepup.android.domain.RunnerSeen) {
+        store.edit { it[runnerSeenKey(owner)] = seen.encode() }
+    }
+
+    /** 러너 레벨 알림의 본 값을 남기는 곳 — RunnerLevelRepository 가 쓴다 */
+    val runnerSeenStore: com.stepup.android.data.repo.RunnerSeenStore = object : com.stepup.android.data.repo.RunnerSeenStore {
+        override suspend fun read(owner: String) = runnerSeen(owner)
+        override suspend fun write(owner: String, seen: com.stepup.android.domain.RunnerSeen) = setRunnerSeen(owner, seen)
+    }
 
     // ── 러너 캐릭터 ──────────────────────────────────────────
 
@@ -347,7 +477,8 @@ class UserPrefs(
 
     private fun crewDraftKey(owner: String, key: String) = stringPreferencesKey("crew_draft:$owner:$key")
     private val crewRegionKey = stringPreferencesKey("crew_region")
-    private val crewRadiusKey = intPreferencesKey("crew_radius")
+    // v2(2026-11-03) — 기본이 전국으로 바뀌어 예전 값(기본 3km)은 읽지 않는다
+    private val crewRadiusKey = intPreferencesKey("crew_radius_v2")
     private val crewSortKey = stringPreferencesKey("crew_sort")
 
     fun crewDraft(owner: String, key: String): Flow<com.stepup.android.domain.CrewDraft?> =
@@ -371,7 +502,7 @@ class UserPrefs(
         }
     }
 
-    val crewRadius: Flow<Int> = store.data.map { prefs -> prefs[crewRadiusKey] ?: 3 }
+    val crewRadius: Flow<Int> = store.data.map { prefs -> prefs[crewRadiusKey] ?: com.stepup.android.domain.CrewRules.NATIONWIDE }
 
     suspend fun setCrewRadius(km: Int) {
         store.edit { it[crewRadiusKey] = km }
@@ -464,6 +595,47 @@ class UserPrefs(
         store.edit { it[Keys.NICKNAME] = cleaned }
     }
 
+    /** 서버에 마지막으로 적은 이름 — "계정:이름". 다르면 다음 동기화 때 다시 적는다(0084) */
+    suspend fun nicknameSynced(): String? = store.data.map { it[Keys.NICKNAME_SYNCED] }.first()
+
+    /** 업데이트 소식 창을 마지막으로 보인 판 — 없으면 null */
+    suspend fun patchNotesSeen(): String? = store.data.map { it[Keys.PATCH_NOTES_SEEN] }.first()
+
+    suspend fun setPatchNotesSeen(version: String) {
+        store.edit { it[Keys.PATCH_NOTES_SEEN] = version }
+    }
+
+    /** 리뷰 요청 팝업 — 오늘 앱을 연 것을 센다(하루 한 번) */
+    suspend fun noteReviewOpenDay(today: Long) {
+        store.edit {
+            if (it[Keys.REVIEW_FIRST_DAY] == null) it[Keys.REVIEW_FIRST_DAY] = today
+            if (it[Keys.REVIEW_LAST_OPEN_DAY] != today) {
+                it[Keys.REVIEW_LAST_OPEN_DAY] = today
+                it[Keys.REVIEW_OPEN_DAYS] = (it[Keys.REVIEW_OPEN_DAYS] ?: 0) + 1
+            }
+        }
+    }
+
+    data class ReviewState(val shownDay: Long?, val firstDay: Long?, val openDays: Int)
+
+    suspend fun reviewState(): ReviewState = store.data.map {
+        ReviewState(it[Keys.REVIEW_SHOWN_DAY], it[Keys.REVIEW_FIRST_DAY], it[Keys.REVIEW_OPEN_DAYS] ?: 0)
+    }.first()
+
+    suspend fun setReviewShown(today: Long) {
+        store.edit { it[Keys.REVIEW_SHOWN_DAY] = today }
+    }
+
+    suspend fun batteryHintSeen(): Boolean = store.data.map { it[Keys.BATTERY_HINT_SEEN] ?: false }.first()
+
+    suspend fun setBatteryHintSeen() {
+        store.edit { it[Keys.BATTERY_HINT_SEEN] = true }
+    }
+
+    suspend fun setNicknameSynced(mark: String?) {
+        store.edit { if (mark == null) it.remove(Keys.NICKNAME_SYNCED) else it[Keys.NICKNAME_SYNCED] = mark }
+    }
+
     suspend fun setAvatarId(id: Int) {
         store.edit { it[Keys.AVATAR_ID] = id }
     }
@@ -476,6 +648,14 @@ class UserPrefs(
     suspend fun useCustomAvatar() {
         store.edit {
             it[Keys.AVATAR_ID] = AVATAR_CUSTOM
+            it[Keys.AVATAR_REV] = (it[Keys.AVATAR_REV] ?: 0) + 1
+        }
+    }
+
+    /** 로그아웃 — 기본 아바타로 돌리고 리비전을 올린다(화면이 지운 사진 파일을 다시 읽지 않게) */
+    suspend fun clearAvatar() {
+        store.edit {
+            it.remove(Keys.AVATAR_ID)
             it[Keys.AVATAR_REV] = (it[Keys.AVATAR_REV] ?: 0) + 1
         }
     }
@@ -666,10 +846,10 @@ class UserPrefs(
     }
 
     /** 서버에 알릴 과속 정지를 적어 둔다(보내는 곳: OverspeedReporter). 같은 러닝은 한 줄 */
-    suspend fun addPendingOverspeedStop(startedAt: Long, stoppedAt: Long, owner: String) {
+    suspend fun addPendingOverspeedStop(startedAt: Long, stoppedAt: Long, owner: String, sneakerId: Long = 0) {
         store.edit {
             val rows = OverspeedStop.decodeAll(it[Keys.PENDING_OVERSPEED]).associateBy { row -> row.startedAt }.toMutableMap()
-            rows[startedAt] = OverspeedStop(startedAt, stoppedAt, owner)
+            rows[startedAt] = OverspeedStop(startedAt, stoppedAt, owner, sneakerId.coerceAtLeast(0))
             it[Keys.PENDING_OVERSPEED] = OverspeedStop.encodeAll(rows.values.sortedBy { row -> row.startedAt })
         }
     }
@@ -683,6 +863,27 @@ class UserPrefs(
         store.edit {
             val rows = OverspeedStop.decodeAll(it[Keys.PENDING_OVERSPEED]).filter { row -> row.startedAt != startedAt }
             if (rows.isEmpty()) it.remove(Keys.PENDING_OVERSPEED) else it[Keys.PENDING_OVERSPEED] = OverspeedStop.encodeAll(rows)
+        }
+    }
+
+    /** 출발 때 고른 아이템을 적어 둔다(보내는 곳: RunItemsReporter — 러닝보다 먼저). 같은 러닝은 한 줄 */
+    suspend fun addPendingRunItems(row: RunItemBinding) {
+        store.edit {
+            val rows = RunItemBinding.decodeAll(it[Keys.PENDING_RUN_ITEMS]).associateBy { r -> r.startedAt }.toMutableMap()
+            rows[row.startedAt] = row
+            it[Keys.PENDING_RUN_ITEMS] = RunItemBinding.encodeAll(rows.values.sortedBy { r -> r.startedAt })
+        }
+    }
+
+    /** 아직 서버에 묶지 않은 러닝 아이템 */
+    suspend fun pendingRunItems(): List<RunItemBinding> =
+        RunItemBinding.decodeAll(store.data.first()[Keys.PENDING_RUN_ITEMS])
+
+    /** 서버가 받았다(또는 받을 수 없다고 답했다) — 목록에서 뺀다 */
+    suspend fun takePendingRunItems(startedAt: Long) {
+        store.edit {
+            val rows = RunItemBinding.decodeAll(it[Keys.PENDING_RUN_ITEMS]).filter { r -> r.startedAt != startedAt }
+            if (rows.isEmpty()) it.remove(Keys.PENDING_RUN_ITEMS) else it[Keys.PENDING_RUN_ITEMS] = RunItemBinding.encodeAll(rows)
         }
     }
 
@@ -959,6 +1160,12 @@ class UserPrefs(
     }
 
     /**
+     * 서버가 준 하루 에너지(my_economy)를 이 폰에 받아 두었는가 — 첫 동기화 전(새 계정) · 계정을 지운 뒤에는 false.
+     * 그동안 [energy] 는 폰 기본값(10)이라, 서버 경제에서는 화면이 그 숫자를 보이지 않는다(새 계정의 실제 값은 러너 레벨 Lv1 5.5 — 0121)
+     */
+    val serverEnergyKnown: Flow<Boolean> = store.data.map { it[Keys.SERVER_ENERGY_MAX] != null }
+
+    /**
      * 에너지가 다시 차는 "오늘". 서버 경제에서는 서버의 하루(한국 시간 자정)를 따른다 —
      * 폰의 자정으로 채우면 해외에서는 서버에 없는 에너지가 가득 찬 것처럼 보인다.
      */
@@ -967,7 +1174,35 @@ class UserPrefs(
         else todayIn().toEpochDays().toLong()
 
     suspend fun setDailyGoal(goal: Int) {
+        val rule = runCatching { goalRule() }.getOrDefault(com.stepup.android.domain.GoalRule.FALLBACK)
+        store.edit { it[Keys.DAILY_GOAL] = goalOf(goal, legacyDefault = false, rule = rule) }
+    }
+
+    /** 서버가 적은 목표를 그대로 적는다 — 서버 값이 정본이다(목표 바꾸기 · 동기화). 읽을 때 지금 규칙으로 맞춘다 */
+    suspend fun setDailyGoalFromServer(goal: Int) {
+        if (goal <= 0) return
         store.edit { it[Keys.DAILY_GOAL] = goal }
+    }
+
+    /**
+     * 목표를 바꿨는데 아직 서버에 닿지 않았다고 적는다(바꿀 때 보내기 전에) — 동기화(EconomySync)가 이 표시가 있을 때만 폰 목표를 보낸다.
+     * 지금 계정(경제 사본의 주인, 로그인 전이면 빈 글자)과 함께 적는다. 적은 표시를 돌려준다 — 보내고 나서 그 표시 그대로일 때만 지운다
+     */
+    suspend fun markGoalUnsent(goal: Int): String {
+        var mark = ""
+        store.edit {
+            mark = com.stepup.android.domain.DailyGoalSync.unsentMark(it[Keys.ECONOMY_OWNER], goal)
+            it[Keys.GOAL_UNSENT] = mark
+        }
+        return mark
+    }
+
+    /** 아직 서버에 닿지 않은 목표 표시 — 없으면 null */
+    suspend fun goalUnsentMark(): String? = store.data.first()[Keys.GOAL_UNSENT]
+
+    /** 표시를 지운다 — [ifMark] 를 주면 그 표시 그대로일 때만(그 사이 또 바꿨으면 남긴다) */
+    suspend fun clearGoalUnsent(ifMark: String? = null) {
+        store.edit { if (ifMark == null || it[Keys.GOAL_UNSENT] == ifMark) it.remove(Keys.GOAL_UNSENT) }
     }
 
     suspend fun setSneakerLevel(level: Int) {
@@ -1011,13 +1246,21 @@ class UserPrefs(
     // 에너지 · 뽑기 횟수는 서버가 정한다. 폰은 마지막으로 받아 온 값을 보여 줄 뿐이다.
 
     /** @param today 서버의 오늘(my_economy.game_day, 한국 시간) */
-    suspend fun setServerEconomy(today: Long, energyLeft: Double, energyMax: Double, freeDraws: Int, bonusDraws: Int) {
+    suspend fun setServerEconomy(
+        today: Long, energyLeft: Double, energyMax: Double, freeDraws: Int, bonusDraws: Int,
+        /** 서버가 적은 쓴 뽑기 기회의 합. null 이면 그대로 둔다 */
+        drawGrantsUsed: Int? = null,
+        /** 서버가 센 성공한 강화 수. null 이면 그대로 둔다(서버에 0110 이 없거나 못 받았다) */
+        forgeSuccesses: Int? = null,
+    ) {
         store.edit {
             it[Keys.ENERGY] = energyLeft.coerceAtLeast(0.0)
             it[Keys.ENERGY_DAY] = today
             it[Keys.SERVER_ENERGY_MAX] = energyMax
             it[Keys.FREE_DRAWS_LEFT] = freeDraws.coerceAtLeast(0)
             it[Keys.BONUS_DRAWS_LEFT] = bonusDraws.coerceAtLeast(0)
+            if (drawGrantsUsed != null) it[Keys.DRAW_GRANTS_USED] = drawGrantsUsed.coerceAtLeast(0)
+            if (forgeSuccesses != null) it[Keys.FORGE_SUCCESSES] = forgeSuccesses.coerceAtLeast(0)
         }
     }
 
@@ -1028,6 +1271,8 @@ class UserPrefs(
             it.remove(Keys.ACCOUNT_LIFETIME_KM)
             it.remove(Keys.FREE_DRAWS_LEFT)
             it.remove(Keys.BONUS_DRAWS_LEFT)
+            it.remove(Keys.DRAW_GRANTS_USED)
+            it.remove(Keys.FORGE_SUCCESSES)
             it.remove(Keys.ENERGY)
             it.remove(Keys.ENERGY_DAY)
         }
@@ -1042,6 +1287,18 @@ class UserPrefs(
 
     /** 남은 무료 뽑기 (서버 draw_grants FREE) */
     val freeDrawsLeft: Flow<Int> = store.data.map { it[Keys.FREE_DRAWS_LEFT] ?: 0 }
+
+    /**
+     * 서버가 적은 쓴 뽑기 기회의 합(draw_grants used — 무료 · 보너스 · 러닝). 서버가 뽑기를 처리할 때만 오른다.
+     * 매일 무료 몫(draw_daily)은 앱이 읽을 수 없어 여기 없다 — 업적은 뽑아 받은 신발 수와 함께 본다([com.stepup.android.domain.AchievementBook.drawCount]).
+     */
+    val drawGrantsUsed: Flow<Int> = store.data.map { it[Keys.DRAW_GRANTS_USED] ?: 0 }
+
+    /**
+     * 서버가 센 이 계정의 성공한 신발 강화 수(0110 my_forge_successes) — 강화(0054)는 원장에 줄을 남기지 않아 업적이 이 값으로 센다.
+     * 경제 사본과 함께 적고 지운다(계정이 바뀌면 지워진다 — 업적은 사본이 지금 계정 것일 때만 믿는다)
+     */
+    val forgeSuccesses: Flow<Int> = store.data.map { it[Keys.FORGE_SUCCESSES] ?: 0 }
 
     /** 남은 보너스 뽑기 — 지갑 연결로 받은 것. 지갑 페이지에서 뽑는다 */
     val bonusDrawsLeft: Flow<Int> = store.data.map { it[Keys.BONUS_DRAWS_LEFT] ?: 0 }
@@ -1192,9 +1449,30 @@ class UserPrefs(
     }
 
     companion object {
-        const val DEFAULT_GOAL = 8000
-        const val MIN_GOAL = 3000
+        /**
+         * 새 설치의 하루 러닝 목표 · 범위 · 단위 — 서버 규칙을 못 읽었을 때의 값(GoalRule.FALLBACK 과 같다). 화면 · 저장은 서버 규칙
+         * ([goalRule] — ShoeRules.goal)을 따른다
+         */
+        const val DEFAULT_GOAL = 6000
+
+        /** 예전 판의 기본 목표 — 고른 적 없이 올라온 기존 사용자 */
+        const val LEGACY_DEFAULT_GOAL = 8000
+        const val MIN_GOAL = 4000
         const val MAX_GOAL = 20000
+        const val GOAL_STEP = 500
+
+        /** 목표 규칙 판(오늘의 보상, 서버 0118) */
+        const val GOAL_RULE_VERSION = 2
+
+        /**
+         * 저장된 목표를 [rule] 범위로 — 서버 profile_set_daily_goal 과 같은 맞춤(가까운 단위, 범위 밖은 끝값, GoalRule.fit).
+         * 없으면 [legacyDefault] 면 8,000(예전 기본값), 아니면 규칙의 기본값(6,000).
+         */
+        fun goalOf(
+            stored: Int?,
+            legacyDefault: Boolean,
+            rule: com.stepup.android.domain.GoalRule = com.stepup.android.domain.GoalRule.FALLBACK,
+        ): Int = rule.fit(stored ?: if (legacyDefault) LEGACY_DEFAULT_GOAL else rule.default)
 
         /** 쉼표로 이어 붙인 id 문자열을 목록으로. 비었거나 깨진 값은 건너뛴다. */
         private fun String?.toIdList(): List<Long> =
@@ -1349,18 +1627,44 @@ object ChatNoticeDraftCodec {
 }
 
 /** 서버에 알릴 과속 정지 한 건 — 러닝 시작 · 멈춘 때(벽시계 ms)와 그 러닝을 기록한 계정 */
-data class OverspeedStop(val startedAt: Long, val stoppedAt: Long, val owner: String) {
+/** 출발 때 고른 아이템(서버 0106 run_items_use) — 러닝 시작 시각 · 기록한 계정 · 종류들 */
+data class RunItemBinding(val startedAt: Long, val owner: String, val kinds: List<String>) {
     companion object {
-        fun encodeAll(rows: List<OverspeedStop>): String =
-            rows.joinToString("\n") { "${it.startedAt}\t${it.stoppedAt}\t${it.owner}" }
+        fun encodeAll(rows: List<RunItemBinding>): String =
+            rows.joinToString("\n") { "${it.startedAt}\t${it.owner}\t${it.kinds.joinToString(",")}" }
 
-        fun decodeAll(raw: String?): List<OverspeedStop> =
+        fun decodeAll(raw: String?): List<RunItemBinding> =
             raw.orEmpty().lineSequence().mapNotNull { line ->
                 val parts = line.split('\t')
                 if (parts.size != 3) return@mapNotNull null
+                val at = parts[0].toLongOrNull() ?: return@mapNotNull null
+                val kinds = parts[2].split(',').filter { it.matches(Regex("[A-Z][A-Z_]{2,30}")) }
+                if (kinds.isEmpty()) null else RunItemBinding(at, parts[1], kinds)
+            }.toList()
+    }
+}
+
+/**
+ * 서버에 알릴 과속 정지 한 줄. [sneakerId] 는 출발 때 신은 서버 신발(0 = 모름 — 예전에 적은 줄 · 서버 신발이 아님) —
+ * 서버가 그 신발에 패널티를 준다(0110, 신고가 닿을 때 신은 신발이 아니라).
+ */
+data class OverspeedStop(val startedAt: Long, val stoppedAt: Long, val owner: String, val sneakerId: Long = 0) {
+    companion object {
+        /** 줄마다 "시작\t멈춤\t기록 주인" — 신발을 알면 끝에 "\t신발" */
+        fun encodeAll(rows: List<OverspeedStop>): String =
+            rows.joinToString("\n") {
+                "${it.startedAt}\t${it.stoppedAt}\t${it.owner}" + if (it.sneakerId > 0) "\t${it.sneakerId}" else ""
+            }
+
+        /** 예전 세 칸 줄(신발 없음)도 읽는다 */
+        fun decodeAll(raw: String?): List<OverspeedStop> =
+            raw.orEmpty().lineSequence().mapNotNull { line ->
+                val parts = line.split('\t')
+                if (parts.size != 3 && parts.size != 4) return@mapNotNull null
                 val started = parts[0].toLongOrNull() ?: return@mapNotNull null
                 val stopped = parts[1].toLongOrNull() ?: return@mapNotNull null
-                if (parts[2].isBlank()) null else OverspeedStop(started, stopped, parts[2])
+                val shoe = if (parts.size == 4) parts[3].toLongOrNull()?.coerceAtLeast(0) ?: 0L else 0L
+                if (parts[2].isBlank()) null else OverspeedStop(started, stopped, parts[2], shoe)
             }.toList()
     }
 }

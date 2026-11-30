@@ -27,12 +27,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Warning
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
@@ -47,6 +49,7 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
@@ -75,6 +78,8 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.progressBarRangeInfo
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -101,9 +106,8 @@ import com.stepup.android.ui.components.label
 import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.experience.LocalMotion
 import com.stepup.android.ui.experience.feedbackClickable
-import com.stepup.android.ui.screens.items.LOW_DURABILITY_WARN_MIN
-import com.stepup.android.ui.screens.items.durabilityEarnMinutes
 import com.stepup.android.ui.screens.items.durabilityPercent
+import com.stepup.android.ui.screens.items.rememberShoeRules
 import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.theme.StepUpFonts
 import kotlinx.coroutines.async
@@ -166,13 +170,28 @@ fun FreeRunShoeCheck(
     onWear: (Long, (Boolean) -> Unit) -> Unit,
     onStart: () -> Unit,
     onCancel: () -> Unit,
+    /** 다 닳은 신발의 "수리" — 이 신발의 수리 시트를 연다(null 이면 줄을 두지 않는다) */
+    onRepair: ((Long) -> Unit)? = null,
+    /** 이번 러닝에 고를 수 있는 아이템(가진 것만, 서버 0106) — 비어 있으면 줄을 두지 않는다 */
+    runItems: List<com.stepup.android.domain.BagItem> = emptyList(),
+    pickedItems: Set<com.stepup.android.domain.ItemKind> = emptySet(),
+    onPickItem: (com.stepup.android.domain.ItemKind) -> Unit = {},
+    /** 아이템 없이도 이미 켜진 적립 배수(보상 이벤트 · 24시간 부스터) — 이보다 크지 않은 배수 아이템은 고르지 못한다 */
+    coveredRewardMult: Double = 1.0,
+    /** 오늘 적립 한도(에너지)를 다 썼다 — 이 러닝은 적립이 없다는 한 줄(출발은 그대로 된다) */
+    energyUsedUp: Boolean = false,
+    /** 오늘 남은 에너지로 이 신발이 적립할 걸음([todayEarnableSteps]) — 모르면 null(신발 줄이 적립 분을 약속하지 않는다) */
+    energySteps: Int? = null,
 ) {
-    Dialog(
-        onDismissRequest = onCancel,
-        properties = com.stepup.android.ui.components.clearDialogProperties(dismissOnClickOutside = false),
-    ) {
-        // 창이 깔아 주는 회색 대신 시안의 뒷면(#020B16 · 73%)을 직접 그린다(clearDialogProperties — 창 그늘 없음)
-        FreeRunShoeCheckContent(shoe, onStart, onCancel, shoes = shoes, wearing = wearing, onWear = onWear)
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
+    if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
+    // 13차(2026-11-26 S-399) — 가운데 팝업 대신 아래에서 올라오는 시트(지도 판 위로). 닫기는 손잡이 · X
+    com.stepup.android.ui.components.RunSheet(onDismiss = onCancel, closeTag = "run-shoe-check-close") {
+        FreeRunShoeCheckContent(
+            shoe, onStart, onCancel, shoes = shoes, wearing = wearing, onWear = onWear, onRepair = onRepair,
+            runItems = runItems, pickedItems = pickedItems, onPickItem = onPickItem,
+            coveredRewardMult = coveredRewardMult, energyUsedUp = energyUsedUp, energySteps = energySteps,
+        )
     }
 }
 
@@ -186,19 +205,22 @@ fun FreeRunShoeCheckContent(
     shoes: List<Sneaker> = emptyList(),
     wearing: Boolean = false,
     onWear: (Long, (Boolean) -> Unit) -> Unit = { _, _ -> },
+    onRepair: ((Long) -> Unit)? = null,
+    runItems: List<com.stepup.android.domain.BagItem> = emptyList(),
+    pickedItems: Set<com.stepup.android.domain.ItemKind> = emptySet(),
+    onPickItem: (com.stepup.android.domain.ItemKind) -> Unit = {},
+    coveredRewardMult: Double = 1.0,
+    energyUsedUp: Boolean = false,
+    energySteps: Int? = null,
 ) {
-    val reduced = LocalMotion.current.reduced
-    // 신발 고르기를 열었나 — 같은 카드 안에서 목록으로 바뀐다. 뒤로 가기는 점검으로 돌아온다
+    // 신발 교체(S-400) · 아이템 고르기(S-401)는 같은 시트 안에서 바뀐다. 뒤로 가기는 확인으로 돌아온다
     var picking by rememberSaveable { mutableStateOf(false) }
+    var itemsOpen by rememberSaveable { mutableStateOf(false) }
     var pickFailed by remember { mutableStateOf(false) }
     val canChange = shoes.isNotEmpty()
-    com.stepup.android.ui.components.SystemBackHandler(enabled = picking) { picking = false }
-    val shown = remember { Animatable(if (reduced) 1f else 0f) }
-    LaunchedEffect(Unit) {
-        // 카운트다운 전에 StepUP! 그림을 뒤에서 풀어 둔다(전환 중에 풀지 않게)
-        prewarmRunStartWordmark()
-        shown.animateTo(1f, tween(250, easing = FreeRunStartMotion.ExitEnter))
-    }
+    com.stepup.android.ui.components.SystemBackHandler(enabled = picking || itemsOpen) { picking = false; itemsOpen = false }
+    // StepUP! 그림을 뒤에서 풀어 둔다(전환 중에 풀지 않게)
+    LaunchedEffect(Unit) { prewarmRunStartWordmark() }
     // 출발은 한 번만 — 연타 · 겹친 누름에도 시작 요청은 하나다
     var fired by remember { mutableStateOf(false) }
     val start = {
@@ -207,89 +229,205 @@ fun FreeRunShoeCheckContent(
             onStart()
         }
     }
-    BoxWithConstraints(modifier.fillMaxSize().testTag("run-shoe-check"), contentAlignment = Alignment.Center) {
-        val compact = maxWidth < 380.dp
-        // 뒷면 — 누르면 아무 일도 없다(점검은 버튼으로만 닫는다). 아래 러닝 화면을 누르지 않게 막는다
-        Box(
-            Modifier.matchParentSize().graphicsLayer { alpha = shown.value }.background(CheckBackdrop)
-                .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } },
-        )
-        Box(
-            Modifier.safeDrawingPadding().padding(if (compact) 16.dp else 22.dp)
-                .widthIn(max = 316.dp).fillMaxWidth().heightIn(max = maxHeight)
-                .graphicsLayer {
-                    alpha = shown.value
-                    val s = if (reduced) 1f else 0.96f + 0.04f * shown.value
-                    scaleX = s
-                    scaleY = s
-                }
-                .clip(CheckShape).background(CheckFace, CheckShape).border(1.dp, CheckEdge, CheckShape),
-        ) {
-            val side = if (compact) 19.dp else 22.dp
-            Column(
-                Modifier.verticalScroll(rememberScrollState())
-                    .padding(start = side, end = side, top = 27.dp, bottom = 21.dp),
-            ) {
-                if (picking) {
-                    ShoePickList(
-                        shoes = shoes, current = shoe?.id, wearing = wearing, failed = pickFailed,
-                        onPick = { id ->
-                            if (id == shoe?.id) {
-                                picking = false
-                            } else {
-                                pickFailed = false
-                                onWear(id) { worn -> if (worn) picking = false else pickFailed = true }
-                            }
-                        },
-                        onBack = { picking = false },
-                    )
-                } else {
-                    Text(
-                        stringResource(Res.string.run_free_check_title),
-                        style = checkText(if (compact) 24.sp else 25.sp, Color.White, FontWeight.Bold, 1.33f, (-0.036).em),
-                        modifier = Modifier.padding(end = 36.dp).semantics { heading() }.testTag("run-shoe-check-title"),
-                    )
-                    if (shoe != null) {
-                        CheckShoe(shoe, onClick = if (canChange) ({ picking = true }) else null)
-                        CheckShoeFacts(shoe)
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(modifier.fillMaxWidth().testTag("run-shoe-check")) {
+        when {
+            picking -> V13ShoePick(
+                shoes = shoes, current = shoe?.id, wearing = wearing, failed = pickFailed,
+                onPick = { id ->
+                    if (id == shoe?.id) {
+                        picking = false
                     } else {
-                        CheckNoShoe()
+                        pickFailed = false
+                        onWear(id) { worn -> if (worn) picking = false else pickFailed = true }
                     }
-                    // 이 신발로 출발(주 버튼) — 아래 돌아가기 · 신발 교체
-                    Box(
-                        Modifier.padding(top = 29.dp).fillMaxWidth().heightIn(min = 54.dp).clip(CheckButtonShape)
-                            .background(if (wearing) CheckMeterTrack else StartAccent, CheckButtonShape)
-                            .feedbackClickable(enabled = !wearing, onClick = start).padding(horizontal = 12.dp, vertical = 8.dp)
-                            .testTag("run-shoe-check-go"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(if (shoe != null) Res.string.run_free_check_go else Res.string.home_start_run),
-                            style = checkText(16.sp, Color.White, FontWeight.SemiBold), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                },
+            )
+            itemsOpen -> {
+                Text(stringResource(Res.string.run_items_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.semantics { heading() })
+                RunItemPicker(runItems, pickedItems, onPickItem, enabled = !wearing, coveredRewardMult = coveredRewardMult)
+                Spacer(Modifier.height(20.dp))
+                com.stepup.android.ui.components.PrimaryButton(
+                    stringResource(Res.string.v13_items_done), { itemsOpen = false }, arrow = false,
+                    modifier = Modifier.fillMaxWidth().testTag("run-items-done"),
+                )
+            }
+            else -> {
+                Text(
+                    stringResource(Res.string.v13_check_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.padding(end = 40.dp).semantics { heading() }.testTag("run-shoe-check-title"),
+                )
+                Spacer(Modifier.height(16.dp))
+                if (shoe != null) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        com.stepup.android.ui.components.V12ShoeCard(
+                            shoe, Modifier.width(104.dp).testTag("run-shoe-check-card"), hero = false, mini = true,
+                            onClick = if (canChange) ({ picking = true }) else null,
                         )
-                    }
-                    Row(Modifier.fillMaxWidth().padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        CheckSecondaryButton(stringResource(Res.string.run_free_check_back), onCancel, "run-shoe-check-back", Modifier.weight(1f))
-                        if (canChange) {
-                            CheckSecondaryButton(
-                                stringResource(Res.string.run_free_check_change), { picking = true }, "run-shoe-check-change", Modifier.weight(1f),
-                                outlined = true,
+                        Spacer(Modifier.width(16.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text(stringResource(Res.string.v13_check_shoe_caption), color = c.secondaryLabel, fontSize = 14.sp)
+                            Text(shoe.shoeName(), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2,
+                                overflow = TextOverflow.Ellipsis, modifier = Modifier.testTag("run-shoe-check-name"))
+                            Text(
+                                stringResource(Res.string.run_free_check_grade_level, shoe.tier.label(), shoe.level),
+                                color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("run-shoe-check-grade"),
                             )
+                            if (canChange) {
+                                Spacer(Modifier.height(10.dp))
+                                Text(
+                                    stringResource(Res.string.v13_check_change) + " ›", color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).feedbackClickable(enabled = !wearing) { picking = true }
+                                        .padding(vertical = 6.dp).testTag("run-shoe-check-change"),
+                                )
+                            }
                         }
                     }
+                    Spacer(Modifier.height(18.dp))
+                    CheckShoeFacts(shoe, onRepair = onRepair?.let { repair -> { repair(shoe.id) } }.takeIf { !wearing }, energySteps = energySteps)
+                } else {
+                    CheckNoShoe()
                 }
-            }
-            val closeLabel = stringResource(Res.string.run_free_check_close)
-            Box(
-                Modifier.align(Alignment.TopEnd).padding(top = 12.dp, end = 12.dp).size(44.dp)
-                    .clip(RoundedCornerShape(22.dp)).feedbackClickable(onClick = onCancel)
-                    .semantics { contentDescription = closeLabel }.testTag("run-shoe-check-close"),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(Icons.Filled.Close, contentDescription = null, tint = CheckClose, modifier = Modifier.size(20.dp))
+                // 오늘 적립 한도를 다 썼다 — 출발은 그대로 된다
+                if (energyUsedUp) CheckEnergyUsedUp()
+                // 이번 러닝에 쓸 아이템(0106) — 한 줄, 누르면 고르기(S-401)
+                if (runItems.isNotEmpty()) {
+                    androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().padding(top = 14.dp).height(1.dp).background(c.separator))
+                    val picked = runItems.filter { it.kind in pickedItems }
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(10.dp))
+                            .feedbackClickable(enabled = !wearing) { itemsOpen = true }.testTag("run-items-row"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(Res.string.v13_check_items), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f))
+                        picked.firstOrNull()?.let { item ->
+                            androidx.compose.foundation.Image(
+                                org.jetbrains.compose.resources.painterResource(com.stepup.android.ui.screens.items.itemArt(item.kind)),
+                                contentDescription = null, modifier = Modifier.size(32.dp),
+                            )
+                            Spacer(Modifier.width(6.dp))
+                        }
+                        Text(
+                            when {
+                                picked.isEmpty() -> stringResource(Res.string.v13_check_items_none)
+                                picked.size == 1 -> com.stepup.android.ui.screens.items.itemName(picked.first().kind)
+                                else -> com.stepup.android.ui.screens.items.itemName(picked.first().kind) + " +" + (picked.size - 1)
+                            },
+                            color = if (picked.isEmpty()) c.secondaryLabel else c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                        )
+                        Icon(androidx.compose.material.icons.Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(22.dp))
+                    }
+                }
+                Spacer(Modifier.height(16.dp))
+                // 13차 S-424 · S-425 — 다 닳은 신발이면 주 버튼은 수리하기(값은 수리 창이 서버 견적으로), 아래 "그대로 출발"(출발은 막지 않는다)
+                val rules = rememberShoeRules()
+                val wornOut = shoe != null && onRepair != null && com.stepup.android.ui.screens.items.repairable(shoe) &&
+                    runCheckLine(shoe, rules, energySteps).let { it == ShoeCheckLine.WornOut || it == ShoeCheckLine.WornNoEnergy }
+                // 능력치 대격변(0130) — 손상된 신발은 100% 수리 전까지 적립이 없다: 출발을 막고 수리로. 0% 로 출발하면 손상될 수 있다고 한 줄
+                val v5State = com.stepup.android.domain.StatV5Live.state.collectAsState().value
+                val v5Shoe = shoe?.let { v5State?.shoe(it.id) }
+                if (v5Shoe?.damaged == true || (wornOut && v5Shoe != null)) {
+                    Text(
+                        stringResource(if (v5Shoe?.damaged == true) Res.string.v5_damaged_line else Res.string.v5_worn_warn),
+                        color = c.live, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("run-shoe-check-v5-warn"),
+                    )
+                }
+                if (v5Shoe?.damaged == true && shoe != null) {
+                    com.stepup.android.ui.components.PrimaryButton(
+                        stringResource(Res.string.care_repair), { onRepair?.invoke(shoe.id) },
+                        state = if (wearing || onRepair == null) com.stepup.android.ui.components.ButtonState.Disabled
+                            else com.stepup.android.ui.components.ButtonState.Idle,
+                        modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-repair-primary"),
+                    )
+                } else if (wornOut && shoe != null && onRepair != null) {
+                    com.stepup.android.ui.components.PrimaryButton(
+                        stringResource(Res.string.care_repair), { onRepair(shoe.id) },
+                        state = if (wearing) com.stepup.android.ui.components.ButtonState.Disabled else com.stepup.android.ui.components.ButtonState.Idle,
+                        modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-repair-primary"),
+                    )
+                    Text(
+                        stringResource(Res.string.v13_check_go_anyway), color = c.secondaryLabel, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
+                            .feedbackClickable(enabled = !wearing, role = androidx.compose.ui.semantics.Role.Button, onClick = start)
+                            .padding(vertical = 12.dp).testTag("run-shoe-check-go"),
+                    )
+                } else {
+                    com.stepup.android.ui.components.PrimaryButton(
+                        stringResource(if (shoe != null) Res.string.run_free_check_go else Res.string.home_start_run), start,
+                        state = if (wearing) com.stepup.android.ui.components.ButtonState.Disabled else com.stepup.android.ui.components.ButtonState.Idle,
+                        modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-go"),
+                    )
+                }
             }
         }
     }
+}
+
+/**
+ * 신발 교체(13차 S-400) — 내 신발 줄(작은 카드 · 이름 · 내구도 막대 · 남은 / 가득 분), 신고 있는 신발은 "✓ 착용 중".
+ * 줄을 눌러 고르고 아래 "○○로 교체"로 신는다(예전 1초 꾹 누르기 대신 — 고른 뒤 한 번 더 누르니 스치듯 바뀌지 않는다).
+ */
+@Composable
+private fun V13ShoePick(shoes: List<Sneaker>, current: Long?, wearing: Boolean, failed: Boolean, onPick: (Long) -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val rules = rememberShoeRules()
+    var chosen by rememberSaveable { mutableStateOf(current) }
+    Text(stringResource(Res.string.run_shoe_pick_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+        modifier = Modifier.padding(end = 40.dp).semantics { heading() }.testTag("run-shoe-pick-title"))
+    if (failed) {
+        Text(stringResource(Res.string.run_shoe_pick_failed), color = c.live, fontSize = 13.sp,
+            modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("run-shoe-pick-hint"))
+    }
+    Spacer(Modifier.height(12.dp))
+    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
+        shoes.forEach { item ->
+            val on = item.id == chosen
+            Row(
+                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                    .feedbackClickable(enabled = !wearing, role = androidx.compose.ui.semantics.Role.RadioButton) { chosen = item.id }
+                    .semantics { selected = on }
+                    .padding(vertical = 10.dp).testTag("run-shoe-pick-${item.id}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                androidx.compose.foundation.layout.Box(
+                    if (on) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier.padding(4.dp),
+                ) {
+                    com.stepup.android.ui.components.V12ShoeCard(item, Modifier.width(76.dp), hero = false, mini = true)
+                }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(item.shoeName(), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                        if (item.id == current) {
+                            Text("✓ " + stringResource(Res.string.run_shoe_pick_wearing), color = c.accentText, fontSize = 13.sp,
+                                fontWeight = FontWeight.Bold)
+                        }
+                    }
+                    Spacer(Modifier.height(10.dp))
+                    // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "모든 스탯이 다 보여야 함")
+                    com.stepup.android.ui.screens.items.ShoeStatRows(item, rules, compact = true)
+                }
+            }
+        }
+    }
+    Spacer(Modifier.height(16.dp))
+    val target = shoes.firstOrNull { it.id == chosen }
+    val changing = target != null && target.id != current
+    com.stepup.android.ui.components.PrimaryButton(
+        if (changing) stringResource(Res.string.v13_check_change_to, withRo(target!!.shoeName())) else stringResource(Res.string.v13_items_done),
+        { chosen?.let(onPick) },
+        state = when {
+            wearing -> com.stepup.android.ui.components.ButtonState.Loading
+            else -> com.stepup.android.ui.components.ButtonState.Idle
+        },
+        modifier = Modifier.fillMaxWidth().testTag("run-shoe-pick-confirm"),
+    )
 }
 
 /** 신발 그림 — 카드 안쪽 여백까지 조금 넓혀(좌우 12dp) 그림자 위에 놓는다. 그림의 보이는 부분만 맞춘다 */
@@ -315,60 +453,95 @@ private fun CheckShoe(shoe: Sneaker, onClick: (() -> Unit)?) {
     }
 }
 
-/** 이름 줄(등급 · 레벨) · 남은 내구도 막대 · 준비 줄 */
+/** 이름 줄(등급 · 레벨) · 남은 내구도 막대 · 준비 줄. 다 닳았으면 경고 줄 아래 "수리하기"([onRepair]) — 주 버튼은 그대로 하나다 */
 @Composable
-private fun CheckShoeFacts(shoe: Sneaker) {
+private fun CheckShoeFacts(shoe: Sneaker, onRepair: (() -> Unit)? = null, energySteps: Int? = null) {
+    // 13차(S-399) — 내구도 줄("18 / 31분" + 수리) · 막대 · 한 줄("18분 뒤부터 보상 30%" — 신발 수명과 오늘 에너지 가운데 먼저 끝나는 쪽, runCheckLine)
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val rules = rememberShoeRules()
     val points = durabilityPercent(shoe)
-    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Text(stringResource(Res.string.run_free_check_equipped), style = checkText(17.sp, Color.White, FontWeight.SemiBold),
-            modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.width(10.dp))
-        Text(
-            stringResource(Res.string.run_free_check_grade_level, shoe.tier.label(), shoe.level),
-            style = checkText(12.sp, CheckSubtle, FontWeight.Medium), maxLines = 1,
-            modifier = Modifier.testTag("run-shoe-check-grade"),
-        )
-    }
+    val line = runCheckLine(shoe, rules, energySteps)
+    val worn = line == ShoeCheckLine.WornOut || line == ShoeCheckLine.WornNoEnergy
+    val urgent = worn || line is ShoeCheckLine.Low
     val durabilityLabel = stringResource(Res.string.run_free_check_durability)
+    // 효율 · 착화감(2026-11-29 — 내구도만 보이던 자리에 모든 능력치). 내구도는 아래 칸이 그대로(수리 · 까닭 줄)
+    com.stepup.android.ui.screens.items.ShoeStatRows(
+        shoe, rules, Modifier.padding(bottom = 12.dp),
+        only = setOf(com.stepup.android.ui.screens.customize.BarStat.EFFICIENCY, com.stepup.android.ui.screens.customize.BarStat.COMFORT),
+    )
     Column(
-        Modifier.fillMaxWidth().padding(top = 26.dp).semantics(mergeDescendants = true) {
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
             contentDescription = "$durabilityLabel $points%"
             progressBarRangeInfo = ProgressBarRangeInfo(points / 100f, 0f..1f)
         }.testTag("run-shoe-check-durability"),
     ) {
-        Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(durabilityLabel, style = checkText(13.sp, CheckLabel), modifier = Modifier.weight(1f))
-            Text("$points%", style = TextStyle(fontFamily = StepUpFonts.numbers, fontWeight = FontWeight.SemiBold, fontSize = 22.sp,
-                color = CheckValue, lineHeight = 1.em, fontFeatureSettings = "tnum"),
-                modifier = Modifier.testTag("run-shoe-check-durability-value"))
+        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.sdv_stat_durability), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f))
+            Text(com.stepup.android.ui.screens.items.durabilityText(shoe, rules), color = if (urgent) c.live else c.label, fontSize = 16.sp,
+                fontWeight = FontWeight.Bold, modifier = Modifier.testTag("run-shoe-check-durability-value"))
+            if (onRepair != null && com.stepup.android.ui.screens.items.repairable(shoe)) {
+                Spacer(Modifier.width(8.dp))
+                androidx.compose.foundation.layout.Box(Modifier.testTag("run-shoe-check-repair")) {
+                    com.stepup.android.ui.screens.items.V12RepairChip(urgent, true, onRepair)
+                }
+            }
         }
-        Box(Modifier.fillMaxWidth().height(7.dp).clip(RoundedCornerShape(8.dp)).background(CheckMeterTrack)) {
-            Box(Modifier.fillMaxWidth(points / 100f).height(7.dp).clip(RoundedCornerShape(8.dp)).background(CheckMeterFill))
+        Spacer(Modifier.height(8.dp))
+        androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
+            if (points > 0) androidx.compose.foundation.layout.Box(Modifier.fillMaxWidth(points / 100f).height(6.dp).clip(RoundedCornerShape(3.dp))
+                .background(if (urgent) Color(0xFFFF7A1A) else c.secondaryLabel))
         }
     }
-    // 내구도가 다 닳았거나 곧 닳으면 출발 전에 알린다 — 다 닳은 뒤의 걸음은 적립하지 않는다(서버 0066). 예전엔 0% 에서도
-    // "달릴 준비가 됐어요"라, 보상 0 의 까닭을 결과에서도 몰랐다(2026-10-17 점검)
-    val worn = (shoe.server?.durabilityFactor ?: 1.0) <= 0.0
-    val earnMinutes = durabilityEarnMinutes(shoe)?.takeIf { it < LOW_DURABILITY_WARN_MIN }
-    if (worn || earnMinutes != null) {
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp).testTag("run-shoe-check-low-durability"), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.Warning, contentDescription = null, tint = CheckWarnIcon, modifier = Modifier.padding(top = 2.dp).size(15.dp))
-            Spacer(Modifier.width(7.dp))
-            Text(
-                if (worn || earnMinutes == null) {
-                    stringResource(Res.string.run_free_check_low_durability_none)
-                } else {
-                    stringResource(Res.string.run_free_check_low_durability_minutes, earnMinutes.coerceAtLeast(1))
-                },
-                style = checkText(12.sp, CheckWarnText),
-            )
-        }
-    } else {
-        Row(Modifier.fillMaxWidth().padding(top = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = CheckReadyIcon, modifier = Modifier.size(15.dp))
-            Spacer(Modifier.width(7.dp))
-            Text(stringResource(Res.string.run_free_check_ready), style = checkText(12.sp, CheckReadyText))
-        }
+    Text(
+        shoeCheckLineText(line, rules), color = if (urgent) c.live else c.secondaryLabel, fontSize = 14.sp,
+        modifier = Modifier.padding(top = 10.dp).testTag(if (urgent) "run-shoe-check-low-durability" else "run-shoe-check-earn"),
+    )
+}
+
+/** 이 앱이 배터리 최적화(절전) 대상인가 — 그러면 폰에 따라(삼성 · 샤오미 등) 화면이 꺼진 뒤 위치 · 걸음이 늦게 오거나 끊긴다. iOS 는 없다(false) */
+expect fun batteryRestricted(): Boolean
+
+/**
+ * 배터리 안내(2026-11-26 테스터 "화면을 띄운 상태에서 껐더니 측정이 안 됐다 · 백그라운드 설정 문제 같다") — 절전 대상이면
+ * "화면을 꺼도 끊기지 않게 배터리 사용을 「제한 없음」으로" 한 줄과 "설정 열기"(앱 정보 › 배터리). 앱으로 돌아오면 다시 읽어,
+ * 바꿨으면 줄이 사라진다. 출발을 막지 않는다. 예외 요청 권한(REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)은 쓰지 않는다(Play 정책).
+ */
+/**
+ * 배터리 안내(13차 — 처음 한 번, 출발 전 신발 확인 앞에서). 이 앱이 절전 대상일 때만 뜬다: "화면을 꺼도 기록이 끊기지 않게 배터리 사용을
+ * 「제한 없음」으로" + "설정 열기"(앱 정보) · "다음에". 어느 쪽이든 다시 띄우지 않는다. 출발을 막지 않는다 — 닫으면 [onDone] 으로 이어진다.
+ * 예외 요청 권한(REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)은 쓰지 않는다(Play 정책).
+ */
+@Composable
+fun BatteryOnceSheet(onDone: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    com.stepup.android.ui.components.RunSheet(onDismiss = onDone, modifier = Modifier.testTag("run-battery-sheet")) {
+        Text(stringResource(Res.string.v13_battery_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(end = 40.dp).semantics { heading() })
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(Res.string.run_battery_hint), color = c.secondaryLabel, fontSize = 15.sp)
+        Spacer(Modifier.height(20.dp))
+        com.stepup.android.ui.components.PrimaryButton(
+            stringResource(Res.string.run_battery_open), {
+                com.stepup.android.core.ExternalIntents.openAppSettings()
+                onDone()
+            }, arrow = false, modifier = Modifier.fillMaxWidth().testTag("run-battery-open"),
+        )
+        Text(
+            stringResource(Res.string.v13_battery_later), color = c.secondaryLabel, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 6.dp).clip(RoundedCornerShape(10.dp))
+                .feedbackClickable(onClick = onDone).padding(horizontal = 16.dp, vertical = 12.dp).testTag("run-battery-later"),
+        )
+    }
+}
+
+/** 오늘 적립 한도를 다 썼다 — 이 러닝은 적립이 없다(기록은 남는다). 경고 줄과 같은 모양, 버튼은 더하지 않는다 */
+@Composable
+private fun CheckEnergyUsedUp() {
+    Row(Modifier.fillMaxWidth().padding(top = 14.dp).testTag("run-shoe-check-energy-empty"), verticalAlignment = Alignment.Top) {
+        Icon(Icons.Outlined.Warning, contentDescription = null, tint = CheckWarnIcon, modifier = Modifier.padding(top = 2.dp).size(15.dp))
+        Spacer(Modifier.width(7.dp))
+        Text(stringResource(Res.string.run_check_energy_empty), style = checkText(12.sp, CheckWarnText))
     }
 }
 
@@ -401,6 +574,82 @@ private fun CheckSecondaryButton(text: String, onClick: () -> Unit, tag: String,
  * 다 차면 진동과 함께 그 신발을 신는다(신발 탭과 같은 착용 — 서버가 바뀐 것을 확인한 뒤 점검으로 돌아온다).
  * 짧게 누르면 아무것도 바뀌지 않고 "1초 꾹 눌러 골라요"가 한 번 흔들린다.
  */
+/**
+ * 출발 전 아이템 고르기(2026-11-17 사용자 "출발 전에 고르기 · 같은 종류는 겹쳐서 못 쓴다", 서버 0106).
+ * 작은 칸 셋까지 — 그림 · 이름 · 보유 개수, 고른 칸은 파란 테두리 + 체크. 아래 한 줄에 고른 것의 효과를 모아 보인다.
+ */
+@Composable
+private fun RunItemPicker(
+    items: List<com.stepup.android.domain.BagItem>,
+    picked: Set<com.stepup.android.domain.ItemKind>,
+    onPick: (com.stepup.android.domain.ItemKind) -> Unit,
+    enabled: Boolean,
+    coveredRewardMult: Double = 1.0,
+) {
+    // 이미 켜진 배수(보상 이벤트 · 24시간 부스터)와 같거나 작은 배수 아이템 — 서버는 큰 것 하나만 쓰므로 고르면 아이템만 사라진다
+    fun covered(item: com.stepup.android.domain.BagItem): Boolean =
+        item.kind.group == "REWARD" && coveredRewardMult > 1.0 && (item.value ?: 1.0) <= coveredRewardMult
+    Column(Modifier.padding(top = 18.dp).fillMaxWidth().testTag("run-items")) {
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                stringResource(Res.string.run_items_title), style = checkText(15.sp, Color.White, FontWeight.Bold),
+                modifier = Modifier.weight(1f).semantics { heading() },
+            )
+            Text(stringResource(Res.string.run_items_hint), style = checkText(12.sp, CheckBack, FontWeight.Normal))
+        }
+        Row(Modifier.padding(top = 10.dp).fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            items.take(3).forEach { item ->
+                val blocked = covered(item)
+                val on = item.kind in picked && !blocked
+                val shape = RoundedCornerShape(16.dp)
+                Column(
+                    Modifier.weight(1f).clip(shape)
+                        .alpha(if (blocked) 0.42f else 1f)
+                        .background(if (on) Color(0xFF1A2A52) else Color(0xFF0D1426), shape)
+                        .border(if (on) 2.dp else 1.dp, if (on) Color(0xFF6C9BFF) else CheckEdge, shape)
+                        .feedbackClickable(enabled = enabled && !blocked, role = androidx.compose.ui.semantics.Role.Checkbox) { onPick(item.kind) }
+                        .semantics { selected = on }
+                        .padding(vertical = 8.dp, horizontal = 4.dp)
+                        .testTag("run-item-${item.kind.id}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    androidx.compose.foundation.Image(
+                        org.jetbrains.compose.resources.painterResource(com.stepup.android.ui.screens.items.itemArt(item.kind)),
+                        contentDescription = null, modifier = Modifier.size(52.dp),
+                    )
+                    Text(
+                        com.stepup.android.ui.screens.items.itemName(item.kind),
+                        style = checkText(11.5.sp, Color.White, FontWeight.SemiBold), maxLines = 2,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                    )
+                    Text(
+                        stringResource(Res.string.run_items_owned, item.qty),
+                        style = checkText(11.sp, if (on) Color(0xFFADC8FF) else CheckBack, FontWeight.Normal),
+                    )
+                }
+            }
+        }
+        if (items.take(3).any(::covered)) {
+            Text(
+                stringResource(Res.string.run_items_covered, com.stepup.android.ui.screens.items.formatValue(coveredRewardMult)),
+                style = checkText(12.sp, CheckBack, FontWeight.Normal),
+                modifier = Modifier.padding(top = 8.dp).testTag("run-items-covered"),
+            )
+        }
+        val usable = picked.filter { kind -> items.none { it.kind == kind && covered(it) } }
+        if (usable.isNotEmpty()) {
+            // map 은 인라인이라 그 안에서 문구(컴포저블)를 읽을 수 있다 — 모은 뒤 잇는다
+            val effects = usable.sortedBy { it.ordinal }.map { kind ->
+                com.stepup.android.ui.screens.items.effectText(kind, items.firstOrNull { it.kind == kind }?.value)
+            }
+            Text(
+                effects.joinToString(" · ") + " — " + stringResource(Res.string.run_items_note),
+                style = checkText(12.sp, CheckReadyText, FontWeight.Normal), modifier = Modifier.padding(top = 8.dp),
+            )
+        }
+    }
+}
+
 @Composable
 private fun ShoePickList(
     shoes: List<Sneaker>,
@@ -544,7 +793,8 @@ private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints 
  *
  * - 시각은 앱이 화면에 있을 때만 흐른다. 멈췄다 돌아오면 그 자리부터 잇는다(백그라운드에서 러닝 서비스를 켜지 않는다 —
  *   안드로이드 12+ 가 막는다). 화면을 돌려도 시각 · 시작 요청을 기억해 다시 세거나 두 번 시작하지 않는다.
- * - 러닝 기록은 REVEAL 진입(3,760ms)에서 한 번만 [onStartSession] 으로 시작한다. 러닝이 실제로 켜진 것을 본 뒤에 지도를 펼친다.
+ * - 러닝 기록은 이 화면이 뜨는 순간(시작을 누른 순간) 한 번만 [onStartSession] 으로 시작한다(2026-11-26 — 예전엔 3·2·1 뒤 펼침에서).
+ *   연출은 StepUP! 부터([FreeRunStartMotion.QUICK_START_AT]) 보이고, 러닝이 실제로 켜진 것을 본 뒤에 지도를 펼친다.
  *   시작이 거절되면(끝나지 않은 러닝 · 저장 공간) · 오래 켜지지 않으면 [onFailed] — 기존 안내로 돌아간다.
  * - 기록 전 시스템 뒤로 가기는 [onCancel](아무것도 시작하지 않는다). 시작을 요청한 뒤로는 달리는 중으로 본다 —
  *   뒤로 가기는 기존 러닝 화면의 규칙(일시정지)을 따른다.
@@ -563,7 +813,7 @@ fun FreeRunStartSequence(
     val motion = LocalMotion.current
     // 시작할 때의 모션 설정으로 끝까지 — 도중에 바뀌어도 한 흐름이다
     val reduced = rememberSaveable { motion.reduced }
-    var clock by rememberSaveable { mutableLongStateOf(0L) }
+    var clock by rememberSaveable { mutableLongStateOf(FreeRunStartMotion.QUICK_START_AT) }
     var requestedAt by rememberSaveable { mutableLongStateOf(-1L) }
     var refusalsAtRequest by rememberSaveable { mutableIntStateOf(0) }
     var revealAt by rememberSaveable { mutableLongStateOf(-1L) }
@@ -579,6 +829,16 @@ fun FreeRunStartSequence(
             finished()
             return@LaunchedEffect
         }
+        // 누른 순간 기록을 켠다 — 이 화면은 "이 신발로 출발"을 누른 바로 뒤라 앱이 앞에 있다(러닝 서비스를 켤 수 있다).
+        // 그 뒤로 화면을 끄거나 다른 앱으로 넘어가도 기록은 이어진다. 연출은 앱이 보일 때만 나아간다
+        if (requestedAt < 0) {
+            requestedAt = clock
+            refusalsAtRequest = refusals
+            if (!start()) {
+                failed()
+                return@LaunchedEffect
+            }
+        }
         var last = withFrameNanos { it }
         while (true) {
             val now = withFrameNanos { it }
@@ -587,16 +847,8 @@ fun FreeRunStartSequence(
             if (!lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)) continue
             clock += step
             when {
-                requestedAt < 0 -> if (clock >= FreeRunStartMotion.REVEAL_AT) {
-                    requestedAt = clock
-                    refusalsAtRequest = refusals
-                    if (!start()) {
-                        failed()
-                        return@LaunchedEffect
-                    }
-                }
                 revealAt < 0 -> when {
-                    active -> revealAt = clock
+                    active && clock >= FreeRunStartMotion.REVEAL_AT -> revealAt = clock
                     refusals != refusalsAtRequest || clock - requestedAt >= FreeRunStartMotion.START_TIMEOUT_MS -> {
                         failed()
                         return@LaunchedEffect
@@ -703,8 +955,10 @@ fun FreeRunStartStage(
                 )
             }
         }
-        // 숫자 · 원호 묶음 — 원호는 3 부터 로고 교차까지 한 번 이어 돈다(숫자마다 다시 돌지 않는다)
-        Box(
+        // 숫자 · 원호 묶음 — 원호는 3 부터 로고 교차까지 한 번 이어 돈다(숫자마다 다시 돌지 않는다). 다 빠진 뒤로는 그리지 않는다 —
+        // 누르자마자 시작(2026-11-26)은 StepUP! 부터 보여, 투명한 숫자를 화면 읽기가 "0"으로 읽지 않게
+        val countGone by remember { derivedStateOf { clock() >= FreeRunStartMotion.LAUNCH_AT + FreeRunStartMotion.LAUNCH_MS } }
+        if (!countGone) Box(
             Modifier.align(Alignment.Center).size(diameter).graphicsLayer {
                 val look = FreeRunStartMotion.countExit(clock() - FreeRunStartMotion.LAUNCH_AT, reduced)
                 alpha = look.alpha
@@ -796,4 +1050,15 @@ suspend fun prefetchRunMapTiles(here: GeoPoint, widthPx: Int, heightPx: Int, den
     for (chunk in wanted.chunked(4)) {
         coroutineScope { chunk.map { (tx, ty) -> async { MapTiles.load(plan.zoom, tx, ty) } }.awaitAll() }
     }
+}
+
+/** 한국어 "로 / 으로" — 받침이 없거나 ㄹ 받침이면 "로". 한국어 화면에서만 붙인다(다른 언어는 문자열이 문장을 짠다) */
+@Composable
+private fun withRo(word: String): String {
+    val korean = androidx.compose.ui.text.intl.Locale.current?.language == "ko"
+    if (!korean) return word
+    val last = word.trim().lastOrNull() ?: return word
+    if (last !in '가'..'힣') return word + "(으)로"
+    val jong = (last - '가') % 28
+    return word + if (jong == 0 || jong == 8) "로" else "으로"
 }

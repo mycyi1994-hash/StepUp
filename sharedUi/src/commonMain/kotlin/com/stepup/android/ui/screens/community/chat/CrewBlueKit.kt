@@ -129,7 +129,8 @@ class BlueInk(
 private val DarkBlueInk = BlueInk(
     canvas = Color(0xFF070B14), canvasTop = Color(0xFF070B14), card = Color(0xFF0E1424), cardTop = Color(0xFF0E1424),
     sheet = Color(0xFF0E1424), text = Color.White, secondary = Color(0xFF969CAA), info = Color(0xFF6E9BFF),
-    divider = Color(0x17FFFFFF), edge = Color(0x17FFFFFF), edgeStrong = Color(0xFF2F6BFF), tabMark = Color(0xFF6E9BFF),
+    // edge: 흰 테두리(2026-11-07, 예전 0x17FFFFFF)
+    divider = Color(0x17FFFFFF), edge = Color(0x24FFFFFF), edgeStrong = Color(0xFF2F6BFF), tabMark = Color(0xFF6E9BFF),
     warn = Color(0xFFFF453A), choice = Color(0xFF0E1424), choiceText = Color(0xFF969CAA), choiceOn = Color(0xFF2F6BFF),
     choiceOnText = Color.White, level = Color(0xFF202736), levelText = Color(0xFF6E9BFF), track = Color(0xFF222A3D),
     bar = Color(0xFF2F6BFF), avatar = Color(0xFF202736), avatarText = Color(0xFF969CAA), secondaryButton = Color(0xFF202736),
@@ -187,21 +188,19 @@ fun BlueTopBar(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val ink = blueInk()
-    Box(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 6.dp)) {
-        BlueBackButton(onBack, Modifier.align(Alignment.CenterStart))
-        Column(
-            Modifier.align(Alignment.Center).padding(horizontal = 64.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
+    // v12 시제품(2026-11-26) — "← 제목"(왼쪽 정렬)
+    Row(modifier.fillMaxWidth().heightIn(min = 60.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BlueBackButton(onBack)
+        Column(Modifier.weight(1f)) {
             Text(
-                title, style = blueText(19.sp, ink.text, FontWeight.Bold, 1.25f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() },
+                title, style = blueText(20.sp, ink.text, FontWeight.ExtraBold, 1.25f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.semantics { heading() },
             )
             if (subtitle != null) {
-                Text(subtitle, style = blueText(13.sp, ink.secondary, FontWeight.Medium, 1.3f), maxLines = 1, textAlign = TextAlign.Center)
+                Text(subtitle, style = blueText(13.sp, ink.secondary, FontWeight.Medium, 1.3f), maxLines = 1)
             }
         }
-        Box(Modifier.align(Alignment.CenterEnd)) {
+        Box {
             when {
                 trailing != null -> trailing()
                 onMore != null -> BlueMoreButton(onMore, Modifier.testTag("crew-more"))

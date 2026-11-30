@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 리뷰 요청 팝업(2026-11-29 — ui/screens/review/ReviewPromptDialog.kt, 규칙 domain/ReviewPrompt.kt) -->
+<resources>
+    <string name="review_chip">Hold on!</string>
+    <string name="review_title_run">Great run today!</string>
+    <string name="review_body_run">How was today\'s run with StepUp?\nLeave a few words on the Play Store\nand Sdaengi will wag its tail and cheer harder 🐾</string>
+    <string name="review_title_home">Cheer StepUp on!</string>
+    <string name="review_body_home">Your words are Sdaengi\'s\nfavorite treat.\nPlease leave a review on the Play Store ⭐</string>
+    <string name="review_go">Leave a rating</string>
+    <string name="review_later">Maybe later</string>
+    <string name="review_settings_row">Rate StepUp</string>
+</resources>

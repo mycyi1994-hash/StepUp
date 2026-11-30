@@ -65,6 +65,15 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(-
 .social:hover{background:#ffffff14;color:#fff}
 .social svg{width:16px;height:16px;fill:currentColor}
 /* 사전 등록 — 어느 화면에서나 보이는 머리 줄의 단 하나의 행동(예전 "출시 준비 중" 자리) */
+/* 11.11 워킹데이 띠(11/7~11/11) — 머리 줄 바로 아래 가운데, 모든 화면에서 보인다 */
+.event-chip{position:absolute;top:78px;left:0;right:0;margin:0 auto;width:max-content;z-index:19;display:inline-flex;align-items:center;gap:8px;max-width:calc(100% - 32px);padding:6px 14px 6px 6px;border-radius:999px;background:#2A1206eb;border:1px solid #FFD76E66;color:#F8EBD3;font-size:13px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;text-decoration:none;box-shadow:0 10px 26px -10px #000c;animation:h-in .8s ease .5s both;transition:background .2s}
+.event-chip:hover{background:#3A1A0A}
+.event-chip-tag{flex:none;padding:3px 9px;border-radius:999px;background:#3DDC84;color:#04210F;font-weight:800;font-size:12px}
+.event-chip span:nth-child(2){overflow:hidden;text-overflow:ellipsis}
+.event-chip-go{flex:none;color:#FFD76E}
+@media(max-width:480px){.event-chip{top:68px;font-size:12px}}
+/* 넓은 화면은 머리 줄 버튼들 앞에 나란히 — 아래 사전 등록 띠에 겹치지 않게 */
+@media(min-width:900px){.event-chip{position:static;margin:0 4px 0 0;width:auto;animation:none;box-shadow:none}}
 .pill-join{border-color:transparent;background:var(--blue);color:#fff;font-weight:800}
 .pill-join:hover{background:var(--blue-hover)}
 .waitlist-joined .pill-join{border-color:#ffffff2e;background:transparent;color:var(--text-2);font-weight:600}
@@ -153,6 +162,18 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(-
 .waitlist-done .waitlist-kicker{color:#087f5b}
 .waitlist-done-email{margin:0;color:#191f28;font-size:17px;font-weight:700;line-height:1.5;overflow-wrap:anywhere}
 .waitlist-done-next{margin:0;color:#4e5968;font-size:15px;line-height:1.6;word-break:keep-all}
+.waitlist-done-next[hidden]{display:none}
+.waitlist-event{display:flex;flex-direction:column;gap:10px;margin-top:6px;padding:18px;border-radius:16px;background:#2A1206;color:#F8EBD3}
+.waitlist-event[hidden]{display:none}
+.waitlist-event-tag{align-self:flex-start;margin:0;padding:3px 10px;border-radius:999px;background:#FFD76E;color:#2A1206;font-size:12px;font-weight:800}
+.waitlist-event h3{margin:0;color:#fff;font-size:20px;font-weight:800;line-height:1.35;letter-spacing:-.02em;word-break:keep-all;text-wrap:balance}
+.waitlist-event ul{display:flex;flex-direction:column;margin:0;padding:0;list-style:none}
+.waitlist-event li{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-top:1px solid #F8EBD326;font-size:15px;line-height:1.4;word-break:keep-all}
+.waitlist-event li b{flex:none;color:#FFD76E;font-weight:800}
+.waitlist-event-go,.waitlist-event-sub{display:flex;align-items:center;justify-content:center;min-height:52px;border-radius:13px;font-size:16px;font-weight:800;text-decoration:none}
+.waitlist-event-go{background:#FFD76E;color:#2A1206}
+.waitlist-event-sub{border:1px solid #F8EBD366;color:#F8EBD3}
+.waitlist-event-end{margin:0;color:#F8EBD3b3;font-size:13px;text-align:center}
 .waitlist-optional{display:flex;flex-direction:column;gap:16px}
 .waitlist-optional-title{margin:6px 0 0;font-size:20px;letter-spacing:-.04em;word-break:keep-all}
 .waitlist-ref-note{margin:8px 0 0;color:#8b95a1;font-size:13px;line-height:1.55;word-break:keep-all}
@@ -438,6 +459,8 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(-
 .h2-xl{margin:0;font-weight:900;font-size:clamp(34px,min(4.4vw,7.5vh),64px);line-height:1.1;letter-spacing:-.05em;word-break:keep-all}
 .site-footer{width:min(1200px,100%);flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:13px;color:#7F8CA3}
 .footer-links{display:flex;gap:20px}
+.footer-operator{display:inline-flex;align-items:center;gap:10px}
+.grabit-logo{height:16px;width:auto;opacity:.7}
 
 /* ── 첫 방문 로더 ─────────────────────────────────────── */
 .loader{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s ease}
@@ -535,6 +558,51 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(-
   .page-film .film-copy h1{font-size:22px}
   .page-film .film-copy p{display:none}
 }
+/* 앱 받기(2026-11-16 안드로이드 출시) — 넓은 화면은 영상 양옆 세로 카드, 900px 아래는 영상 밑 버튼 한 줄.
+   좁은 화면에서 .film-row 는 display:contents 라 영상 칸이 예전처럼 .film-card 의 바로 아래 칸으로 남는다 */
+.waitlist-banner .waitlist-open{display:none}
+/* 사전 등록 마감 — 폼은 숨기고 안내 · 앱 받기 · 게임만 */
+.waitlist-is-closed .waitlist-form>:not(.waitlist-closed-note):not(.waitlist-kicker){display:none}
+.waitlist-closed-note{display:flex;flex-direction:column;gap:12px;padding:6px 0 4px}
+.waitlist-closed-note[hidden]{display:none}
+.waitlist-closed-note h3{margin:0;font-size:28px;font-weight:900;letter-spacing:-.04em;color:inherit}
+.waitlist-closed-note p{margin:0 0 6px;font-size:15px;line-height:1.5;opacity:.8}
+.waitlist-closed-note a.waitlist-submit{display:flex;align-items:center;justify-content:center;text-decoration:none}
+.waitlist-closed-note .banner-game{justify-content:center;width:100%;box-sizing:border-box}
+/* 출시 이벤트(타워 게임) — 흰 띠 오른쪽의 큰 버튼 */
+.banner-game{flex:none;display:inline-flex;align-items:center;gap:10px;min-height:56px;padding:12px 22px 12px 14px;border-radius:14px;background:linear-gradient(100deg,#FF4F8B,#FF9F1C);color:#fff;font-size:17px;font-weight:900;letter-spacing:-.02em;text-decoration:none;white-space:nowrap;box-shadow:0 10px 24px -10px #FF4F8Bcc;transition:transform .2s,box-shadow .2s;animation:game-glow 2.4s ease-in-out infinite}
+.banner-game:hover{transform:translateY(-2px) scale(1.02);box-shadow:0 14px 30px -10px #FF4F8B}
+.banner-game:focus-visible{outline:3px solid #76b1ff;outline-offset:3px}
+.banner-game-tag{padding:4px 9px;border-radius:999px;background:#fff;color:#E5306E;font-size:12px;font-weight:900}
+.banner-game-go{font-size:18px}
+@keyframes game-glow{0%,100%{box-shadow:0 10px 24px -10px #FF4F8Bcc}50%{box-shadow:0 10px 34px -6px #FF9F1Ccc}}
+@media(max-width:740px){.banner-game{width:100%;justify-content:center;min-height:50px;font-size:16px}}
+@media(max-height:500px){.page-film .banner-game{width:auto;min-height:36px;padding:6px 12px 6px 8px;font-size:13px}.page-film .banner-game-tag{font-size:10px;padding:2px 7px}}
+.film-row{min-height:0;display:grid;grid-template-columns:minmax(150px,190px) minmax(0,1fr) minmax(150px,190px);gap:16px}
+.dl-side{position:relative;isolation:isolate;overflow:hidden;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:8px;padding:22px 14px 20px;border-radius:16px;border:1px solid #ffffff24;background:#07142b;color:#fff;text-align:center;text-decoration:none;transition:transform .25s,border-color .25s,box-shadow .25s}
+.dl-side::after{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(180deg,#05102499 0%,#0510244d 30%,#061633e6 62%,#0a2a6e 100%)}
+.dl-bg{position:absolute;inset:0;z-index:-2;width:100%;height:100%;object-fit:cover;transition:transform .6s}
+.dl-side:hover{transform:translateY(-4px);border-color:#3d74fa;box-shadow:0 18px 40px -18px #1166ffaa}
+.dl-side:hover .dl-bg{transform:scale(1.06)}
+.dl-icon{width:68px;height:68px;flex:none;border-radius:18px;margin:auto 0 6px;box-shadow:0 10px 30px -6px #1166ff99,0 0 0 1px #ffffff33}
+.dl-shoe{width:100%;max-width:200px;height:auto;aspect-ratio:650/506;object-fit:contain;flex:none;margin:auto 0 -4px;transform:rotate(-12deg);filter:drop-shadow(0 16px 22px #000a);transition:transform .4s}
+.dl-side:hover .dl-shoe{transform:rotate(-16deg) translateY(-6px)}
+.dl-kicker{font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:13px;letter-spacing:.16em;color:#7fb2ff}
+.dl-head{font-size:clamp(18px,1.55vw,22px);font-weight:900;line-height:1.25;letter-spacing:-.03em;word-break:keep-all;text-wrap:balance}
+.dl-cta{margin-top:10px;display:inline-flex;align-items:center;gap:6px;padding:11px 16px;border-radius:999px;background:#1166ff;font-size:15px;font-weight:800;white-space:nowrap;box-shadow:0 8px 20px -8px #1166ff}
+.dl-tri{width:14px;height:14px}
+.dl-side:hover .dl-cta{background:#0955d4}
+.dl-store{font-size:11px;font-weight:600;opacity:.55;letter-spacing:.04em}
+.dl-mobile{display:none}
+@media(max-width:899px){
+  .film-row{display:contents}
+  .dl-side{display:none}
+  .dl-mobile{flex-shrink:0;display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;padding:12px 16px;border-radius:14px;background:#1166ff;color:#fff;font-size:16px;font-weight:800;text-decoration:none}
+  .dl-mobile .gp-icon{width:22px;height:22px;flex:none}
+}
+@media(min-width:741px) and (max-width:899px) and (min-height:501px){.film-card{display:flex;flex-direction:column;justify-content:safe center;gap:18px}.film-media{flex:0 1 auto;aspect-ratio:16/9;min-height:120px}.film-caption{flex-shrink:0}}
+@media(max-width:899px) and (max-height:500px){.dl-mobile{min-height:40px;padding:8px 14px;font-size:14px}}
+@media(prefers-reduced-motion:reduce){.banner-game{animation:none}.dl-side:hover,.dl-side:hover .dl-bg,.dl-side:hover .dl-shoe{transform:none}.dl-side:hover .dl-shoe{transform:rotate(-12deg)}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition-duration:.01ms!important}}
 
 /* 스크립트가 오기 전에 누른 버튼 — 눌린 것을 보이고, 준비되면 그 행동을 이어서 한다(index.html 머리 스크립트, 2차 QA 느린 3G) */

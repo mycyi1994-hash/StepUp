@@ -1,5 +1,9 @@
 package com.stepup.android.ui.screens.walk
 
+import kotlinx.datetime.toLocalDateTime
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
 import com.stepup.android.ui.components.pressable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.semantics.role
@@ -23,7 +27,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -36,13 +39,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
@@ -56,9 +56,9 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.stepup.android.domain.tier
+import com.stepup.android.ui.screens.items.shoeName
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -103,11 +103,11 @@ import com.stepup.android.ui.components.MapTone
 import com.stepup.android.ui.components.RunMapPlaceholder
 import com.stepup.android.ui.components.RunSheet
 import com.stepup.android.ui.components.RunSheetText
-import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 자유 러닝 — 2026-10-14 v2 전달본(사용자가 고른 4번 모습, 보상 UI 없음).
@@ -131,8 +131,8 @@ enum class FreeBand { None, Overspeed, LocationOff, MeasureInvalid, SpeedError, 
  * 위치를 찾는 동안에도 띠가 없다 — 지도 앱처럼 잡히는 대로 내 점이 뜬다(2026-10-17 "그 글도 없애고").
  * 30초 넘게 서 있으면([still], RunStill) "멈춰 있어요" 띠와 일시정지 알약 — 신호 약함 · 대략 위치보다 앞선다(지금 할 수 있는 일이라서).
  * 과속이 이어지는 동안([overspeed], RunOverspeed)은 "N초 뒤 러닝이 멈춰요" 띠가 가장 앞선다 — 30초를 채우면 러닝이 멈추고 패널티가 있다.
- * 신발 내구도를 다 썼으면([shoeWorn]) "이제 걸음은 보상이 없어요" 띠 — 남은 러닝 내내 이어지므로 다른 문제 띠보다 뒤에 둔다
- * (2026-10-19 "내구도 다 소모하면 따로 안내").
+ * 신발 내구도를 다 썼으면([shoeWorn]) "이제부터 N%만 적립돼요"(서버 0119 — 그 전 규칙이면 "이제 걸음은 보상이 없어요") 띠 —
+ * 남은 러닝 내내 이어지므로 다른 문제 띠보다 뒤에 둔다(2026-10-19 "내구도 다 소모하면 따로 안내").
  */
 fun freeBand(
     active: Boolean,
@@ -371,6 +371,9 @@ fun FreeRunLive(
     /** 위치가 잡혀 있다(GPS 연결됨) · 지금 자리 근처 장소 이름 */
     gpsOk: Boolean = false,
     place: String? = null,
+    /** v12 시제품 — 아래 판의 신발 칸(신은 신발 · 내구도 분)과 걸음 줄. 없으면 두지 않는다 */
+    shoe: com.stepup.android.domain.Sneaker? = null,
+    steps: Int? = null,
 ) {
     val live = mode == FreeLiveMode.Live
     var locked by rememberSaveable { mutableStateOf(false) }
@@ -380,7 +383,7 @@ fun FreeRunLive(
     val title = when (mode) {
         FreeLiveMode.Idle -> stringResource(Res.string.runflow_free)
         FreeLiveMode.Saving -> stringResource(Res.string.run_saving_title)
-        FreeLiveMode.Live -> stringResource(if (paused) Res.string.run_paused_title else Res.string.run_free_chip_running)
+        FreeLiveMode.Live -> stringResource(if (paused) Res.string.run_paused_title else Res.string.v13_run_recording)
         FreeLiveMode.Failed, FreeLiveMode.DiscardFailed -> stringResource(Res.string.run_paused_title)
     }
     val titleTag = when {
@@ -403,6 +406,7 @@ fun FreeRunLive(
                 onBack = onBack, onDetails = onDetails, onExpandMap = onExpandMap,
                 paused = paused, onPrimary = onPrimary, onLock = { locked = true },
                 onHoldEnd = onHoldEnd, onHint = { tip = it }, onHolding = { holding -> tip = null; heldTip = holding },
+                shoe = shoe, steps = steps, locked = locked, onUnlock = { locked = false },
             )
         } else FreeRunScaffold(
             rootTag = if (mode == FreeLiveMode.Saving) "run-saving" else "run-live",
@@ -478,7 +482,8 @@ fun FreeRunLive(
         if (bubble != null && live) {
             HoldBubble(bubble, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 100.dp).testTag("run-hold-tip"))
         }
-        if (locked) LockOverlay(onUnlock = { locked = false })
+        // 달리는 중(지도 판)은 판 안에서 잠근다(13차 S-386 — 주 버튼이 "길게 눌러 해제"), 그 밖의 화면만 예전 덮개
+        if (locked && !live) LockOverlay(onUnlock = { locked = false })
     }
 }
 
@@ -507,9 +512,15 @@ private fun FreeRunMapLive(
     onHoldEnd: () -> Unit,
     onHint: (String) -> Unit,
     onHolding: (Boolean) -> Unit,
+    shoe: com.stepup.android.domain.Sneaker? = null,
+    steps: Int? = null,
+    locked: Boolean = false,
+    onUnlock: () -> Unit = {},
 ) {
     val c = StepUpUi.colors
     val t = runTone()
+    if (locked) com.stepup.android.ui.components.SystemBackHandler { }
+    Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(c.background).testTag("run-live")) {
         Box(Modifier.fillMaxWidth().weight(1f).background(c.mapBackground)) {
             CompositionLocalProvider(LocalMapTone provides MapTone(t.mapFilter, t.mapShade, t.mapRoads)) {
@@ -521,16 +532,19 @@ private fun FreeRunMapLive(
                         com.stepup.android.ui.components.BackButton(onBack, modifier = Modifier.testTag("run-back"))
                         Spacer(Modifier.width(8.dp))
                     }
-                    Column(
-                        Modifier.clip(RoundedCornerShape(16.dp)).background(c.card.copy(alpha = .94f)).padding(horizontal = 14.dp, vertical = 8.dp),
+                    // 13차(S-362) — 상태 알약 "● 기록 중"(빨간 점) · "● 일시정지"(회색) · 잠그면 "● 기록 중 · 잠김"
+                    Row(
+                        Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(c.card.copy(alpha = .94f))
+                            .stepUpRim(RoundedCornerShape(50), RimKind.Surface).padding(horizontal = 14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
+                        Box(Modifier.size(8.dp).clip(CircleShape).background(if (paused) c.tertiaryLabel else c.live))
+                        Spacer(Modifier.width(7.dp))
                         Text(
-                            title, style = StepUpUi.type.rowTitle.copy(fontWeight = FontWeight.ExtraBold), color = c.label, maxLines = 1,
+                            if (locked) title + " · " + stringResource(Res.string.v13_run_locked) else title,
+                            style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold), color = c.label, maxLines = 1,
                             modifier = Modifier.semantics { heading() }.then(if (titleTag != null) Modifier.testTag(titleTag) else Modifier),
                         )
-                        if (place != null) {
-                            Text(place, style = StepUpUi.type.caption, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        }
                     }
                     Spacer(Modifier.weight(1f))
                     when {
@@ -543,44 +557,192 @@ private fun FreeRunMapLive(
                     top()
                 }
             }
+            // 러닝 정보(목표 · 코스 · 저장하지 않고 종료) · 지도 크게 — 13차 시안에는 없지만 기능이라 지도 오른쪽 아래에 작게 둔다
             Column(
                 Modifier.align(Alignment.BottomEnd).padding(14.dp),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                if (onDetails != null) {
+                if (onDetails != null && !locked) {
                     CircleIconButton(Icons.Rounded.MoreHoriz, stringResource(Res.string.run_details), onDetails,
                         modifier = Modifier.testTag("run-details-open"))
                 }
-                if (onExpandMap != null) {
+                if (onExpandMap != null && !locked) {
                     CircleIconButton(Icons.Outlined.Map, stringResource(Res.string.run_map_short), onExpandMap,
                         modifier = Modifier.testTag("run-map-expand"))
                 }
             }
         }
-        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 24.dp).padding(top = 16.dp, bottom = 12.dp)) {
-            val km = (numbers.distance as? FreeDistance.Km)?.let { com.stepup.android.domain.formatFixed((it.km).toDouble(), 2) } ?: "—"
+        // v12 시제품(2026-11-26) — 지도 아래 판: 큰 거리 · 걸음 · 시간 · 페이스 · 속도 · 신발 칸 · 큰 일시정지 · "길게 눌러 종료 · 잠금"
+        Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(horizontal = 22.dp).padding(top = 14.dp, bottom = 10.dp)) {
+            val km = (numbers.distance as? FreeDistance.Km)?.let { "${com.stepup.android.domain.formatFixed((it.km).toDouble(), 2)}" } ?: "—"
             val pace = numbers.paceSec?.let { formatPacePrime(it) } ?: "—"
-            val speed = numbers.speedKmh?.let { com.stepup.android.domain.formatFixed((it).toDouble(), 1) } ?: "—"
-            Row(Modifier.fillMaxWidth()) {
-                LiveCell(stringResource(Res.string.run_label_distance), km, "km", LiveTags.distance, Modifier.weight(1f))
-                LiveCell(stringResource(Res.string.stat_time), numbers.time, null, LiveTags.time, Modifier.weight(1f))
+            val speed = numbers.speedKmh?.let { "${com.stepup.android.domain.formatFixed((it).toDouble(), 1)}" } ?: "—"
+            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}) {
+                Text(
+                    km, style = StepUpUi.type.numberHero.copy(fontSize = 84.sp, lineHeight = 84.sp), color = c.label, maxLines = 1, softWrap = false,
+                    modifier = Modifier.alignByBaseline().testTag(LiveTags.distance),
+                )
+                Spacer(Modifier.width(6.dp))
+                Text("km", style = StepUpUi.type.navTitle.copy(fontSize = 22.sp, fontWeight = FontWeight.Medium), color = c.secondaryLabel,
+                    modifier = Modifier.alignByBaseline())
+            }
+            if (steps != null) {
+                Text(stringResource(Res.string.v13_run_earn_steps, "${com.stepup.android.domain.formatGrouped((steps).toLong())}"), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
+                    modifier = Modifier.testTag("run-steps-line"))
             }
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth()) {
+                LiveCell(stringResource(Res.string.stat_time), numbers.time, null, LiveTags.time, Modifier.weight(1f))
                 LiveCell(stringResource(if (numbers.average) Res.string.run_label_pace else Res.string.run_pace), pace, "/km", LiveTags.pace, Modifier.weight(1f))
                 LiveCell(stringResource(if (numbers.average) Res.string.run_label_speed else Res.string.run_current_speed), speed, stringResource(Res.string.run_speed_unit), LiveTags.speed, Modifier.weight(1f))
             }
-            Spacer(Modifier.height(16.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                LivePill(
-                    if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
-                    stringResource(if (paused) Res.string.run_resume_short else Res.string.run_pause),
-                    primary = true, onClick = onPrimary, modifier = Modifier.weight(1f).testTag("run-primary-action"),
-                )
-                HoldEndPill(onHoldEnd, onHint, onHolding, Modifier.weight(1f))
-                LivePill(Icons.Outlined.Lock, stringResource(Res.string.run_lock), primary = false, onClick = onLock,
-                    modifier = Modifier.weight(1f).testTag("run-lock"))
+            if (shoe != null) {
+                Spacer(Modifier.height(12.dp))
+                RunShoeStrip(shoe, numbers.durability)
             }
+            Spacer(Modifier.height(14.dp))
+            if (locked) {
+                // 자리만 — 위 덮개 위에 "길게 눌러 해제"를 같은 자리에 그린다
+                Spacer(Modifier.height(58.dp + 50.dp))
+            } else {
+            LivePrimaryPill(
+                if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                stringResource(if (paused) Res.string.v13_run_resume else Res.string.run_pause),
+                onPrimary, Modifier.fillMaxWidth().testTag("run-primary-action"),
+            )
+            Spacer(Modifier.height(6.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(28.dp, Alignment.CenterHorizontally),
+                verticalAlignment = Alignment.CenterVertically) {
+                // 멈춘 동안은 "■ 종료"(여전히 1초 길게 — 실수로 끝내지 않게) · 잠금 없음
+                HoldEndPill(onHoldEnd, onHint, onHolding, Modifier, compact = true, label = if (paused) stringResource(Res.string.v13_run_end) else null)
+                if (!paused) Row(
+                    Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp)).feedbackClickable(onClick = onLock)
+                        .padding(horizontal = 8.dp).testTag("run-lock"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(Icons.Outlined.Lock, null, tint = c.label, modifier = Modifier.size(16.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(Res.string.v12_run_lock), style = LiveActionLabel, color = c.label)
+                }
+            }
+            }
+        }
+    }
+    // 잠긴 동안 — 판 위 누름을 모두 막는다(아래 "길게 눌러 해제"만 받는다 — 같은 자리에 다시 그린다)
+    if (locked) {
+        Box(Modifier.fillMaxSize().pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent().changes.forEach { it.consume() } } }
+            .testTag("run-locked"))
+        LiveHoldPill(
+            stringResource(Res.string.v13_run_unlock_hold), onUnlock,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 22.dp).padding(bottom = 60.dp).fillMaxWidth()
+                .testTag("run-unlock"),
+        )
+    }
+    }
+}
+
+/** 길게 눌러 푸는 블루 알약(13차 S-386) — 1초 누르는 동안 흰 막이 차오르고, 다 차면 [onDone]. 짧게 누르면 아무 일도 없다 */
+@Composable
+private fun LiveHoldPill(label: String, onDone: () -> Unit, modifier: Modifier) {
+    val c = StepUpUi.colors
+    val progress = remember { androidx.compose.animation.core.Animatable(0f) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
+    val done by androidx.compose.runtime.rememberUpdatedState(onDone)
+    Row(
+        modifier.height(58.dp).clip(RoundedCornerShape(29.dp)).background(c.primary)
+            .drawBehind { drawRect(Color.White.copy(alpha = .28f), size = size.copy(width = size.width * progress.value)) }
+            .pointerInput(Unit) {
+                detectTapGestures(onPress = {
+                    val job = scope.launch {
+                        progress.animateTo(1f, androidx.compose.animation.core.tween(1_000, easing = androidx.compose.animation.core.LinearEasing))
+                        done()
+                    }
+                    tryAwaitRelease()
+                    job.cancel()
+                    scope.launch { progress.animateTo(0f, androidx.compose.animation.core.tween(160)) }
+                })
+            }
+            .semantics {
+                contentDescription = label
+                role = androidx.compose.ui.semantics.Role.Button
+                onLongClick(label = label) { done(); true }
+            }
+            .padding(start = 22.dp, end = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = StepUpUi.type.button, color = c.onPrimary, modifier = Modifier.weight(1f))
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(Icons.Outlined.Lock, null, tint = c.primary, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** 큰 주 버튼(일시정지 · 다시 달리기) — 블루 알약 58 · 왼쪽 글 · 오른쪽 흰 원 안 아이콘(v12 시제품) */
+@Composable
+private fun LivePrimaryPill(icon: ImageVector, label: String, onClick: () -> Unit, modifier: Modifier) {
+    val c = StepUpUi.colors
+    Row(
+        modifier.height(58.dp).pressable(onClick = onClick).clip(RoundedCornerShape(29.dp)).background(c.primary)
+            .stepUpRim(RoundedCornerShape(29.dp), RimKind.Primary).padding(start = 22.dp, end = 8.dp)
+            .semantics { contentDescription = label; role = androidx.compose.ui.semantics.Role.Button },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, style = StepUpUi.type.button, color = c.onPrimary, modifier = Modifier.weight(1f))
+        Box(Modifier.size(42.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
+            Icon(icon, null, tint = c.primary, modifier = Modifier.size(22.dp))
+        }
+    }
+}
+
+/**
+ * 신발 칸(v12 시제품) — 작은 남색 카드 · 이름 · "내구도" · 남은 / 가득 분 · 막대. [percent] 는 지금 남은 비율(달리는 중 미리 줄인 값 · 결과는 그 뒤 값),
+ * 모르면 신발의 저장 값. [onRepair] 가 있으면 오른쪽 "수리"
+ */
+@Composable
+fun RunShoeStrip(shoe: com.stepup.android.domain.Sneaker, percent: Int?, modifier: Modifier = Modifier, onRepair: (() -> Unit)? = null) {
+    val c = StepUpUi.colors
+    val rules = com.stepup.android.ui.screens.items.rememberShoeRules()
+    val pct = (percent ?: com.stepup.android.ui.screens.items.durabilityPercent(shoe)).coerceIn(0, 100)
+    val full = com.stepup.android.ui.screens.items.wholeMinutes(shoe, com.stepup.android.ui.screens.items.durabilityMax(shoe), rules)
+    val left = if (shoe.server?.hasDurabilityMax == true) {
+        com.stepup.android.ui.screens.items.wholeMinutes(shoe, com.stepup.android.ui.screens.items.durabilityMax(shoe) * pct / 100, rules)
+    } else null
+    val low = pct <= 20
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface).padding(10.dp).testTag("run-shoe-strip"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(width = 48.dp, height = 60.dp).clip(RoundedCornerShape(8.dp))
+                .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0A1633))))
+                .border(1.5.dp, com.stepup.android.ui.components.v12TierRim(shoe.tier), RoundedCornerShape(8.dp)),
+            contentAlignment = Alignment.Center,
+        ) {
+            com.stepup.android.ui.components.ShoeArtThumbnail(shoe, Modifier.fillMaxWidth().padding(3.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(shoe.shoeName(), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp),
+                color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Spacer(Modifier.height(4.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.sdv_stat_durability), style = StepUpUi.type.caption, color = c.secondaryLabel, modifier = Modifier.weight(1f))
+                Text(
+                    if (left != null) stringResource(Res.string.v4s_minutes, "$left / $full") else "$pct%",
+                    style = StepUpUi.type.rowTitle.copy(fontSize = 14.sp), color = if (low) c.live else c.label,
+                    modifier = Modifier.testTag("run-shoe-strip-durability"),
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
+                if (pct > 0) Box(Modifier.fillMaxWidth(pct / 100f).height(5.dp).clip(RoundedCornerShape(3.dp))
+                    .background(if (low) Color(0xFFFF7A1A) else c.secondaryLabel.copy(alpha = .8f)))
+            }
+        }
+        if (onRepair != null) {
+            Spacer(Modifier.width(10.dp))
+            com.stepup.android.ui.screens.items.V12RepairChip(low, true, onRepair)
         }
     }
 }
@@ -590,7 +752,8 @@ private fun FreeRunMapLive(
 private fun MapChip(text: String, dot: Color, tag: String) {
     val c = StepUpUi.colors
     Row(
-        Modifier.clip(RoundedCornerShape(50)).background(c.card.copy(alpha = .94f)).padding(horizontal = 12.dp, vertical = 8.dp)
+        Modifier.clip(RoundedCornerShape(50)).background(c.card.copy(alpha = .94f)).stepUpRim(RoundedCornerShape(50), RimKind.Surface)
+            .padding(horizontal = 12.dp, vertical = 8.dp)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }.testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -608,7 +771,7 @@ private fun LiveCell(label: String, value: String, unit: String?, tag: String, m
         Text(label, style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel, maxLines = 1)
         Row(verticalAlignment = Alignment.Bottom) {
             Text(
-                value, style = StepUpUi.type.numberStat.copy(fontSize = 38.sp, lineHeight = 40.sp), color = c.label, maxLines = 1, softWrap = false,
+                value, style = StepUpUi.type.numberStat.copy(fontSize = 28.sp, lineHeight = 32.sp), color = c.label, maxLines = 1, softWrap = false,
                 modifier = Modifier.alignByBaseline().testTag(tag),
             )
             if (unit != null) {
@@ -628,7 +791,8 @@ private fun LivePill(icon: ImageVector, label: String, primary: Boolean, onClick
     val c = StepUpUi.colors
     Column(
         modifier.heightIn(min = 64.dp).pressable(onClick = onClick).clip(LiveActionShape)
-            .background(if (primary) c.primary else c.card).then(if (primary) Modifier else Modifier.border(1.dp, c.separator, LiveActionShape))
+            .background(if (primary) c.primary else c.card)
+            .stepUpRim(LiveActionShape, if (primary) RimKind.Primary else RimKind.Surface)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -641,24 +805,28 @@ private fun LivePill(icon: ImageVector, label: String, primary: Boolean, onClick
 
 /** 정지 — 1초 길게 누르면 마친다. 누르는 동안 버튼이 왼쪽부터 빨갛게 차고 살짝 작아진다. 짧게 누르면 말풍선 안내 */
 @Composable
-private fun HoldEndPill(onEnd: () -> Unit, onHint: (String) -> Unit, onHolding: (Boolean) -> Unit, modifier: Modifier) {
+private fun HoldEndPill(
+    onEnd: () -> Unit, onHint: (String) -> Unit, onHolding: (Boolean) -> Unit, modifier: Modifier, compact: Boolean = false,
+    /** 글자 단추의 글 — 없으면 "길게 눌러 종료"(멈춘 동안은 "종료" — 13차 S-365, 누르는 법은 그대로 1초 길게) */
+    label: String? = null,
+) {
     val c = StepUpUi.colors
     val hint = stringResource(Res.string.run_hold_end_hint)
-    val label = stringResource(Res.string.run_stop)
+    val stopLabel = stringResource(Res.string.run_stop)
     val scope = rememberCoroutineScope()
     val progress = remember { androidx.compose.animation.core.Animatable(0f) }
     var done by remember { mutableStateOf(false) }
     val end by androidx.compose.runtime.rememberUpdatedState(onEnd)
     val shape = LiveActionShape
     Box(
-        modifier.heightIn(min = 64.dp)
+        modifier.heightIn(min = if (compact) 44.dp else 64.dp)
             .graphicsLayer { val k = 1f - 0.04f * progress.value; scaleX = k; scaleY = k }
-            .clip(shape).background(c.card).border(1.dp, c.separator, shape)
+            .clip(shape).then(if (compact) Modifier else Modifier.background(c.card).stepUpRim(shape, RimKind.Surface))
             .semantics {
                 role = androidx.compose.ui.semantics.Role.Button
-                contentDescription = label
+                contentDescription = stopLabel
                 onClick(label = hint) { onHint(hint); true }
-                onLongClick(label = label) { if (!done) { done = true; end() }; true }
+                onLongClick(label = stopLabel) { if (!done) { done = true; end() }; true }
             }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
@@ -682,10 +850,17 @@ private fun HoldEndPill(onEnd: () -> Unit, onHint: (String) -> Unit, onHolding: 
         Box(Modifier.matchParentSize().drawBehind {
             drawRect(c.live.copy(alpha = .28f), size = size.copy(width = size.width * progress.value))
         })
-        Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (compact) {
+            // v12 시제품 — "■ 길게 눌러 종료" 글자 단추(누르는 동안 뒤가 빨갛게 찬다)
+            Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(11.dp).background(c.label, RoundedCornerShape(2.dp)))
+                Spacer(Modifier.width(6.dp))
+                Text(label ?: stringResource(Res.string.run_hold_end), style = LiveActionLabel, color = c.label, maxLines = 1)
+            }
+        } else Column(Modifier.padding(horizontal = 6.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Box(Modifier.padding(3.dp).size(16.dp).border(2.dp, c.label, RoundedCornerShape(3.dp)))
             Spacer(Modifier.height(4.dp))
-            Text(label, style = LiveActionLabel, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(stopLabel, style = LiveActionLabel, color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
@@ -773,7 +948,8 @@ private fun LiveStatus(
         FreeBand.Weak -> FreeStatusLine(stringResource(Res.string.run_free_gps_weak), "run-gps-weak", FreeLineKind.Warn)
         FreeBand.Approx -> FreeStatusLine(stringResource(Res.string.run_gps_approx), "run-location-approx", FreeLineKind.Warn,
             action = stringResource(Res.string.run_free_settings), onAction = onBandAction)
-        FreeBand.Worn -> FreeStatusLine(stringResource(Res.string.run_shoe_worn_band), "run-shoe-worn", FreeLineKind.Warn, onClick = onBandTap)
+        // 닳은 뒤에도 적립하는 규칙(서버 0119)이면 "이제부터 N%만 적립돼요", 아니면 예전 글(shoeWornBandText)
+        FreeBand.Worn -> FreeStatusLine(shoeWornBandText(), "run-shoe-worn", FreeLineKind.Warn, onClick = onBandTap)
     }
 }
 
@@ -787,7 +963,10 @@ fun liveTop(
     overspeedLeft: Int = 0,
 ): (@Composable () -> Unit)? = if (band == FreeBand.None || band == FreeBand.Paused) null else {
     {
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(StepUpUi.colors.card.copy(alpha = .94f)).padding(vertical = 4.dp)) {
+        Box(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(StepUpUi.colors.card.copy(alpha = .94f))
+                .stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface).padding(vertical = 4.dp),
+        ) {
             LiveStatus(band, noLocation, gpsOk = false, place = null, onBandTap = onBandTap, onBandAction = onBandAction, overspeedLeft = overspeedLeft)
         }
     }
@@ -914,11 +1093,17 @@ fun FreeRunResult(
     onDeleteBack: () -> Unit = {},
     /** 과속이 30초 이어져 앱이 멈춘 러닝 — 패널티 안내(내구도 절반 · 10분 러닝 금지) */
     penalty: String? = null,
-    /** 이 러닝에서 신발 내구도를 다 썼다 — 그 뒤 걸음은 보상에 들지 않았다는 안내 */
+    /** 이 러닝에서 신발 내구도를 다 썼다 — 그 뒤 걸음은 일부만 적립된다는 안내(예전 규칙이면 보상에 들지 않았다는 안내) */
     shoeNote: String? = null,
+    /** [shoeNote] 아래 "수리하기" 글자 단추 — 신고 있는 신발의 수리 시트를 연다(null 이면 두지 않는다) */
+    onShoeRepair: (() -> Unit)? = null,
     /** 시작 시각(ms) · 시작 자리 근처 장소 — 위 한 줄 */
     startedAt: Long = 0L,
     place: String? = null,
+    /** 서버가 확인한 보상의 운 한 줄(경제 4판 — "운 ×1.12 · 오늘 운이 좋았어요"). 확인 전 · 모르면 null */
+    luckNote: String? = null,
+    /** 신은 신발(v12 시제품 — "신은 신발" 칸 · 내구도 · 수리) */
+    shoe: com.stepup.android.domain.Sneaker? = null,
 ) {
     val c = StepUpUi.colors
     var more by rememberSaveable { mutableStateOf(false) }
@@ -963,7 +1148,27 @@ fun FreeRunResult(
         notes = {
             if (deleteFailed) ResultNote(stringResource(Res.string.run_free_delete_failed), stringResource(Res.string.run_free_try_again), "run-delete-failed")
             if (penalty != null) ResultNote(penalty, null, "run-result-overspeed")
-            if (shoeNote != null) ResultNote(shoeNote, null, "run-result-shoe-worn")
+            if (luckNote != null) ResultInfoNote(luckNote, "run-result-luck")
+            // v12 시제품 — "신은 신발" 칸(내구도 · 수리)
+            if (shoe != null) {
+                Text(stringResource(Res.string.v12_run_shoe_worn), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = c.label,
+                    modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp))
+                RunShoeStrip(shoe, numbers.durability, Modifier.padding(horizontal = 16.dp), onRepair = onShoeRepair)
+            }
+            if (shoeNote != null) {
+                ResultNote(shoeNote, null, "run-result-shoe-worn")
+                // 다 쓴 신발을 바로 고치는 길 — 글자 단추 하나(신발 칸이 있으면 그 칸의 "수리")
+                if (onShoeRepair != null && shoe == null) {
+                    Box(
+                        Modifier.padding(horizontal = 20.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
+                            .feedbackClickable(onClick = onShoeRepair).padding(horizontal = 6.dp).testTag("run-result-shoe-repair"),
+                        contentAlignment = Alignment.CenterStart,
+                    ) {
+                        Text(stringResource(Res.string.care_repair), style = StepUpUi.type.smallButton, color = StepUpUi.colors.accentText,
+                            maxLines = 1)
+                    }
+                }
+            }
         },
         controls = {
             BottomActionBar {
@@ -973,15 +1178,21 @@ fun FreeRunResult(
                     FreeRunButton(stringResource(Res.string.run_free_retry), onRetryDelete, Modifier.weight(.58f).testTag("run-delete-retry"),
                         busy = deleting)
                 } else {
-                    FreeRunButton(stringResource(Res.string.run_share_record), onShare, Modifier.weight(.38f).testTag("run-result-share"),
-                        kind = FreeButtonKind.Secondary, icon = Icons.Outlined.IosShare)
-                    FreeRunButton(stringResource(Res.string.finish_done), onDone, Modifier.weight(.62f).testTag("run-result-done"))
+                    // v12 시제품 — 주 버튼 하나 "처음 화면으로". 기록 공유는 ⋯ 안으로
+                    com.stepup.android.ui.components.PrimaryButton(
+                        stringResource(Res.string.runflow_result_home), onDone, modifier = Modifier.weight(1f).testTag("run-result-done"),
+                    )
                 }
             }
         },
     )
     if (more && !deleteFailed) {
         RunSheet(onDismiss = { more = false }, modifier = Modifier.testTag("run-result-more-sheet")) {
+            FreeRunButton(stringResource(Res.string.run_share_record), {
+                more = false
+                onShare()
+            }, Modifier.fillMaxWidth().testTag("run-result-share"), kind = FreeButtonKind.Secondary, icon = Icons.Outlined.IosShare)
+            Spacer(Modifier.height(10.dp))
             FreeRunButton(stringResource(Res.string.run_open_records), {
                 more = false
                 onRecords()
@@ -1010,6 +1221,21 @@ private fun ResultNote(title: String, body: String?, tag: String) {
             Text(title, style = StepUpUi.type.rowTitle.copy(fontSize = 14.5.sp), color = c.live)
             if (body != null) Text(body, style = StepUpUi.type.caption.copy(fontSize = 12.5.sp), color = c.live.copy(alpha = .85f))
         }
+    }
+}
+
+/** 알림이 아닌 한 줄(보상의 운) — 오류 면(빨강) 대신 묶음 면 · 파란 그림 */
+@Composable
+private fun ResultInfoNote(text: String, tag: String) {
+    val c = StepUpUi.colors
+    Row(
+        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(c.fill)
+            .padding(horizontal = 16.dp, vertical = 13.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = c.accentText, modifier = Modifier.size(20.dp))
+        Spacer(Modifier.width(12.dp))
+        Text(text, style = StepUpUi.type.rowTitle.copy(fontSize = 14.5.sp), color = c.label, modifier = Modifier.weight(1f))
     }
 }
 

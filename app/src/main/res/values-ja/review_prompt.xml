@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 리뷰 요청 팝업(2026-11-29 — ui/screens/review/ReviewPromptDialog.kt, 규칙 domain/ReviewPrompt.kt) -->
+<resources>
+    <string name="review_chip">ちょっと待って!</string>
+    <string name="review_title_run">今日もよく走りました!</string>
+    <string name="review_body_run">StepUp と走った今日のラン、\nPlay ストアにひとこと残してくれたら\nスデンイがしっぽを振ってもっと頑張ります 🐾</string>
+    <string name="review_title_home">StepUp を応援してください!</string>
+    <string name="review_body_home">みなさんのひとことは\nスデンイにとって一番のおやつです。\nPlay ストアにレビューを残してください ⭐</string>
+    <string name="review_go">評価しに行く</string>
+    <string name="review_later">また今度</string>
+    <string name="review_settings_row">StepUp を評価する</string>
+</resources>

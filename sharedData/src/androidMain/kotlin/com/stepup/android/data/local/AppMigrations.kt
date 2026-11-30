@@ -196,9 +196,51 @@ object AppMigrations {
         }
     }
 
+    /**
+     * 출발 때 신은 신발(서버 번호)과 서버가 적은 판정 까닭(서버 0089). 그 전의 러닝은 모르므로 0 · 빈 글자 —
+     * 서버는 신발 번호가 없으면 예전처럼 올릴 때 신은 신발을 쓰고, 기록 상세는 까닭을 지어내지 않는다.
+     */
+    val MIGRATION_19_20 = object : Migration(19, 20) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE walk_sessions ADD COLUMN sneakerServerId INTEGER NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE walk_sessions ADD COLUMN verdictReason TEXT NOT NULL DEFAULT ''")
+        }
+    }
+
+    /**
+     * 신발을 팔 수 있게 되는 거리(2026-11-17) — 무료 뽑기 신발은 그 신발로 잠금 거리를 달려야 판다. 예전 줄은 0 ·
+     * 0 으로 두고 다음 동기화가 서버 값으로 채운다(그 전에는 까닭을 숫자 없이 말한다).
+     */
+    val MIGRATION_20_21 = object : Migration(20, 21) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE sneakers ADD COLUMN kmRun REAL NOT NULL DEFAULT 0")
+            db.execSQL("ALTER TABLE sneakers ADD COLUMN lockKm REAL NOT NULL DEFAULT 0")
+        }
+    }
+
+    /**
+     * 러닝 보상의 운(경제 4판, 서버 0116 reward_luck). 그 전의 러닝은 모르므로 비운다(null) — 결과 · 기록 상세가 운을 짓지 않는다.
+     */
+    val MIGRATION_21_22 = object : Migration(21, 22) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE walk_sessions ADD COLUMN rewardLuck REAL")
+        }
+    }
+
+    /**
+     * 강화 경험치 통(2026-11-19, 서버 0118 my_shoe_xp). 예전 줄은 비운다(null) — 다음 동기화가 서버 값으로 채우고, 그 전에는
+     * 경험치 줄을 보이지 않는다(퍼센트를 짓지 않는다). 만렙 신발은 통 크기가 계속 null 이다.
+     */
+    val MIGRATION_22_23 = object : Migration(22, 23) {
+        override fun migrate(db: SupportSQLiteDatabase) {
+            db.execSQL("ALTER TABLE sneakers ADD COLUMN forgeXp INTEGER")
+            db.execSQL("ALTER TABLE sneakers ADD COLUMN forgeNeed INTEGER")
+        }
+    }
+
     val MIGRATIONS = arrayOf(
         MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
         MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-        MIGRATION_18_19,
+        MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
     )
 }

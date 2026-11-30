@@ -1,9 +1,6 @@
 package com.stepup.android.ui.screens.community
 
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.toInstant
-import androidx.compose.ui.text.intl.Locale
-import com.stepup.android.domain.plusDaysKx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -23,6 +20,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -42,6 +40,7 @@ import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stepup.ui.res.*
+import com.stepup.android.domain.PostLimits
 import com.stepup.android.domain.PostCategory
 import com.stepup.android.ui.components.BottomActionBar
 import com.stepup.android.ui.components.ButtonState
@@ -59,6 +58,7 @@ import com.stepup.android.ui.components.rememberCurrentLocation
  * 숫자는 조절 버튼으로만 바꿔 범위를 벗어나지 않는다(거리 0.5 ~ 50km · 출발 5분 ~ 24시간 · 정원 2 ~ 200명, 서버 규칙 그대로).
  * 번개러닝은 달리는 방식(같이 뛰기 · 원격 뛰기, 0076)을 고른다 — 원격 뛰기는 만나는 곳 없이 같은 시각에 각자의 자리에서.
  * 함께 뛰기 탭의 "함께 뛰기 만들기 → 누구나"로 오면 번개러닝으로 열린다([startFlash]).
+ * 크루 없이([crewId] 비어 있음) 열리면 분류 탭 없이 번개러닝만 쓴다(2026-11-07) — 자유 · 꿀팁은 크루 게시판(CrewBoardScreen)에서.
  */
 @Composable
 fun PostComposeScreen(
@@ -68,13 +68,18 @@ fun PostComposeScreen(
     onBack: () -> Unit = {},
     viewModel: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory),
 ) {
-    var category by rememberSaveable { mutableStateOf(if (startFlash) PostCategory.FLASH.id else PostCategory.FREE.id) }
+    // 크루 밖(전체 게시판)에서는 번개러닝만 쓴다(2026-11-07) — 자유 · 꿀팁 글은 크루 게시판에서. 분류 탭은 크루 글쓰기에만
+    val inCrew = crewId.isNotBlank()
+    var category by rememberSaveable { mutableStateOf(if (startFlash || !inCrew) PostCategory.FLASH.id else PostCategory.FREE.id) }
     var remote by rememberSaveable { mutableStateOf(false) }
     var title by rememberSaveable { mutableStateOf("") }
     var body by rememberSaveable { mutableStateOf("") }
     var place by rememberSaveable { mutableStateOf("") }
     var distance by rememberSaveable { mutableDoubleStateOf(1.0) }
-    var startsIn by rememberSaveable { mutableIntStateOf(60) }
+    // 고른 출발 시각 그 자체(epoch ms) — 올릴 때 그대로 보낸다(#4). "N분 뒤"는 보여 주기만
+    var meetAt by rememberSaveable { mutableLongStateOf(FlashMeetTime.initial(com.stepup.android.domain.epochMillis())) }
+    // 고른 시각이 너무 가까워 가장 이른 시각(5분 뒤)으로 맞췄다 — 칸 아래에 알린다
+    var meetClamped by rememberSaveable { mutableStateOf(false) }
     var capacity by rememberSaveable { mutableIntStateOf(6) }
     // 글쓰기 화면마다 한 요청 키 — 응답을 못 받고 다시 올려도 서버(0062)가 같은 글 번호를 돌려준다(번개 모임이 둘이 되지 않게)
     var clientKey by rememberSaveable { mutableStateOf(com.stepup.android.domain.randomUuid()) }
@@ -83,7 +88,7 @@ fun PostComposeScreen(
     val pick by rememberSaveable { mutableIntStateOf(kotlin.random.Random.nextInt(FLASH_TITLE_TEMPLATES)) }
     val template = templates[pick % templates.size]
 
-    val selected = PostCategory.of(category)
+    val selected = if (inCrew) PostCategory.of(category) else PostCategory.FLASH
     val flash = selected == PostCategory.FLASH
     androidx.compose.runtime.LaunchedEffect(flash) {
         if (flash && title.isBlank()) title = template
@@ -100,17 +105,18 @@ fun PostComposeScreen(
     BoardNoticeToast(viewModel)
 
     Column(Modifier.fillMaxSize().imePadding().testTag("post-compose")) {
-        Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp)) {
-            com.stepup.android.ui.components.BackButton(onBack, modifier = Modifier.align(Alignment.CenterStart))
-            Text(stringResource(if (flash) Res.string.d26_flash_header else Res.string.post_write), style = StepUpUi.type.navTitle, color = c.label,
-                modifier = Modifier.align(Alignment.Center).semantics { heading() })
-        }
-        val categories = PostCategory.entries
-        StepUpTabs(
-            categories.map { it.label() }, categories.indexOf(selected), { category = categories[it].id },
-            Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp),
-            tags = categories.map { "post-cat-${it.id.lowercase()}" },
+        // v12 "← 제목"(왼쪽 정렬, 2026-11-28 디자인 점검 — 예전 원 뒤로 · 가운데 제목)
+        com.stepup.android.ui.components.NavHeader(
+            stringResource(if (flash) Res.string.d26_flash_header else Res.string.post_write), onBack = onBack,
         )
+        if (inCrew) {
+            val categories = PostCategory.entries
+            StepUpTabs(
+                categories.map { it.label() }, categories.indexOf(selected), { category = categories[it].id },
+                Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp),
+                tags = categories.map { "post-cat-${it.id.lowercase()}" },
+            )
+        }
         Column(
             Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = 14.dp).testTag("form-content"),
             verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -119,13 +125,13 @@ fun PostComposeScreen(
                 Text(crewName, style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel, modifier = Modifier.padding(horizontal = StepUpUi.TitleGutter))
             }
             FormField(
-                stringResource(Res.string.post_field_title), title, { title = it },
+                stringResource(Res.string.post_field_title), title, { title = PostLimits.cap(it, PostLimits.TITLE) },
                 Modifier.padding(horizontal = StepUpUi.Gutter).testTag("post-title"),
                 placeholder = if (flash) template else stringResource(Res.string.post_field_title_hint),
             )
             if (!flash) {
                 FormField(
-                    stringResource(Res.string.post_field_body), body, { body = it },
+                    stringResource(Res.string.post_field_body), body, { body = PostLimits.cap(it, PostLimits.BODY) },
                     Modifier.padding(horizontal = StepUpUi.Gutter), placeholder = stringResource(Res.string.post_field_body_hint),
                     minLines = 8, minHeight = 240.dp,
                 )
@@ -149,11 +155,15 @@ fun PostComposeScreen(
                     )
                 } else {
                     FormField(
-                        stringResource(Res.string.post_field_place), place, { place = it },
+                        stringResource(Res.string.post_field_place), place, { place = PostLimits.cap(it, PostLimits.PLACE) },
                         Modifier.padding(horizontal = StepUpUi.Gutter), placeholder = stringResource(Res.string.post_field_place_hint),
                     )
                 }
-                FlashTimeField(startsIn, onMinutes = { startsIn = it }, modifier = Modifier.padding(horizontal = StepUpUi.Gutter))
+                FlashTimeField(
+                    meetAt, clamped = meetClamped,
+                    onPick = { pick -> meetAt = pick.atMillis; meetClamped = pick.clamped },
+                    modifier = Modifier.padding(horizontal = StepUpUi.Gutter),
+                )
                 Spacer(Modifier.height(4.dp))
                 GroupedList(
                     rows = listOf(
@@ -170,7 +180,7 @@ fun PostComposeScreen(
                     ),
                 )
                 FormField(
-                    stringResource(Res.string.d26_flash_note) + " · " + stringResource(Res.string.d26_flash_optional), body, { body = it },
+                    stringResource(Res.string.d26_flash_note) + " · " + stringResource(Res.string.d26_flash_optional), body, { body = PostLimits.cap(it, PostLimits.BODY) },
                     Modifier.padding(horizontal = StepUpUi.Gutter), placeholder = stringResource(Res.string.d26_flash_note_hint),
                     minLines = 3, minHeight = 96.dp,
                 )
@@ -188,6 +198,15 @@ fun PostComposeScreen(
             PrimaryButton(
                 stringResource(Res.string.post_submit),
                 onClick = {
+                    // 화면을 오래 열어 두어 출발이 5분 안으로 들어왔다 — 가장 이른 시각으로 맞추고 알린 뒤 다시 누르게 한다
+                    if (flash) {
+                        val checked = FlashMeetTime.beforeSubmit(meetAt, com.stepup.android.domain.epochMillis())
+                        if (checked.clamped) {
+                            meetAt = checked.atMillis
+                            meetClamped = true
+                            return@PrimaryButton
+                        }
+                    }
                     viewModel.writePost(
                         category = selected,
                         title = if (flash) title.ifBlank { template } else title,
@@ -195,7 +214,7 @@ fun PostComposeScreen(
                         crewId = crewId,
                         place = if (flash && remote) "" else place,
                         distanceKm = if (flash) distance else 0.0,
-                        meetInMinutes = if (flash) startsIn else 0,
+                        meetAtMillis = if (flash) meetAt else 0L,
                         capacity = if (flash) capacity else 0,
                         lat = if (remote) null else here?.lat,
                         lng = if (remote) null else here?.lng,
@@ -219,17 +238,28 @@ fun PostComposeScreen(
     }
 }
 
-/** 출발 시각 칸 — 시각을 고르면 지금부터의 분으로(5분 ~ 24시간). 아래에 "오늘 오후 7:00 · 23분 뒤 출발" */
+/**
+ * 출발 시각 칸 — 고른 시각 그 자체를 보인다(예전에는 "지금부터 N분"을 다시 더해 19:00 이 18:59 로 보였다). 아래에 "오늘 오후 7:00 · 23분 뒤 출발".
+ * 너무 가까운 시각을 고르면 가장 이른 시각(5분 뒤)으로 맞추고 그렇게 알린다 — 말없이 내일로 넘기지 않는다.
+ */
 @Composable
-private fun FlashTimeField(minutes: Int, onMinutes: (Int) -> Unit, modifier: Modifier = Modifier) {
+private fun FlashTimeField(atMillis: Long, clamped: Boolean, onPick: (FlashMeetTime.Pick) -> Unit, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
     val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
-    val at = kotlin.time.Instant.fromEpochMilliseconds(com.stepup.android.domain.epochMillis() + minutes * 60_000L).toLocalDateTime(zone)
+    // "N분 뒤"가 화면을 열어 둔 동안에도 줄어들게
+    val nowMillis by androidx.compose.runtime.produceState(com.stepup.android.domain.epochMillis()) {
+        while (true) {
+            kotlinx.coroutines.delay(15_000L)
+            value = com.stepup.android.domain.epochMillis()
+        }
+    }
+    val at = kotlin.time.Instant.fromEpochMilliseconds(atMillis).toLocalDateTime(zone)
     val is24 = com.stepup.android.ui.components.is24HourClock()
-    val pickTime = com.stepup.android.ui.components.rememberTimePicker { h, m -> onMinutes(minutesUntil(h, m)) }
+    val pickTime = com.stepup.android.ui.components.rememberTimePicker { h, m -> onPick(FlashMeetTime.pick(h, m, com.stepup.android.domain.epochMillis(), zone)) }
     val time = com.stepup.android.domain.PatternFormatter(if (is24) "HH:mm" else "a h:mm", androidx.compose.ui.text.intl.Locale.current.language).format(at)
-    val day = if (at.date == com.stepup.android.domain.todayIn(zone)) stringResource(Res.string.d26_when_today, time)
+    val day = if (at.date == kotlin.time.Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date) stringResource(Res.string.d26_when_today, time)
         else stringResource(Res.string.d26_when_tomorrow, time)
+    val minutes = FlashMeetTime.minutesLeft(atMillis, nowMillis)
     val shape = androidx.compose.foundation.shape.RoundedCornerShape(16.dp)
     Column(modifier.fillMaxWidth()) {
         Text(stringResource(Res.string.d26_flash_time), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel)
@@ -238,6 +268,7 @@ private fun FlashTimeField(minutes: Int, onMinutes: (Int) -> Unit, modifier: Mod
             Modifier.fillMaxWidth().height(56.dp).clip(shape).background(c.card, shape)
                 .border(1.dp, c.separator, shape)
                 .feedbackClickable {
+                    // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
                     pickTime(at.hour, at.minute)
                 }
                 .padding(horizontal = 16.dp).testTag("post-starts"),
@@ -251,23 +282,13 @@ private fun FlashTimeField(minutes: Int, onMinutes: (Int) -> Unit, modifier: Mod
             else stringResource(Res.string.d26_flash_when_hours, day, minutes / 60, minutes % 60),
             style = StepUpUi.type.caption, color = c.accentText, modifier = Modifier.padding(top = 8.dp).testTag("post-starts-line"),
         )
+        if (clamped) {
+            Text(
+                stringResource(Res.string.fxc_flash_time_earliest),
+                style = StepUpUi.type.caption, color = c.secondaryLabel, modifier = Modifier.padding(top = 4.dp).testTag("post-starts-earliest"),
+            )
+        }
     }
-}
-
-/** 고른 시 · 분까지 남은 분 — 이미 지났으면 다음 날, 5분 ~ 24시간으로 자른다(서버 규칙) */
-fun minutesUntil(
-    hour: Int, minute: Int,
-    nowMs: Long = com.stepup.android.domain.epochMillis(),
-    zone: kotlinx.datetime.TimeZone = kotlinx.datetime.TimeZone.currentSystemDefault(),
-): Int {
-    // java.time ZonedDateTime 과 같은 셈 — 그 날의 그 시각(초 0), 5분 안이면 다음 날, 남은 분은 내림
-    val now = kotlin.time.Instant.fromEpochMilliseconds(nowMs).toLocalDateTime(zone)
-    var at = kotlinx.datetime.LocalDateTime(now.date, kotlinx.datetime.LocalTime(hour, minute)).toInstant(zone)
-    if (at.toEpochMilliseconds() < nowMs + 5 * 60_000L) {
-        at = kotlinx.datetime.LocalDateTime(now.date.plusDaysKx(1), kotlinx.datetime.LocalTime(hour, minute)).toInstant(zone)
-    }
-    val diff = ((at.toEpochMilliseconds() - nowMs) / 60_000L).toInt()
-    return diff.coerceIn(5, 24 * 60)
 }
 
 /** 출발까지 — 1시간 안은 5분씩, 그 뒤는 30분씩(5분 ~ 24시간) */

@@ -69,6 +69,8 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     val scope = rememberCoroutineScope()
     var reads by remember { mutableIntStateOf(0) }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
+    // 이은 소셜 계정 — 이 폰의 로그인에 적힌 사용자(구글 로그인의 이메일). 본인 화면이라 가리지 않는다
+    var account by remember { mutableStateOf<String?>(null) }
     var wallet by remember { mutableStateOf(WalletLink.Checking) }
     // 지갑 앱에서 연결하고 돌아오면(2026-10-18 지갑 고르기) 연결 상태를 다시 읽는다
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -78,6 +80,10 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     LaunchedEffect(reads) {
         val now = AppServices.sessionHolder.isSignedIn()
         signedIn = now
+        account = if (now) socialAccountOf(runCatching { AppServices.sessionHolder.currentUser() }.getOrNull())?.let { linked ->
+            if (linked.email != null) com.stepup.android.ui.components.stringNow(Res.string.set_social_google, linked.email)
+            else com.stepup.android.ui.components.stringNow(Res.string.set_social_google_only)
+        } else null
         wallet = when {
             !now -> WalletLink.SignedOut
             else -> when (val status = runCatching { AppServices.economyApi.drawStatus() }.getOrNull()) {
@@ -132,7 +138,7 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     }
 
     ConnectedAccountsContent(
-        signedIn = signedIn, wallet = wallet, step = step, contactOpen = contactOpen,
+        signedIn = signedIn, account = account, wallet = wallet, step = step, contactOpen = contactOpen,
         onBack = onBack, onConnectWallet = onConnectWallet,
         onAskDelete = { step = DeleteStep.Confirm }, onDelete = ::delete,
         logoutOpen = logoutOpen, loggingOut = loggingOut,
@@ -150,10 +156,24 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     )
 }
 
+/** 이은 소셜 계정 — 로그인은 구글뿐이다(SupabaseAuth 의 provider google). [email] 을 모르면 null("Google"만) */
+data class SocialAccount(val email: String?)
+
+/**
+ * 이 폰의 로그인 사용자 → 이은 소셜 계정("Google · user@email"). 익명 계정(구글을 붙이기 전) · 사용자를 모르면 null(설명 줄을 두지 않는다).
+ * 본인 화면이라 이메일을 가리지 않는다.
+ */
+fun socialAccountOf(user: com.stepup.android.data.remote.AuthUser?): SocialAccount? {
+    if (user == null || user.isAnonymous) return null
+    return SocialAccount(user.email?.trim()?.takeIf { it.isNotEmpty() })
+}
+
 @Composable
 fun ConnectedAccountsContent(
     signedIn: Boolean?,
     wallet: WalletLink,
+    /** 이은 소셜 계정("Google · user@email") — 모르면 null */
+    account: String? = null,
     step: DeleteStep = DeleteStep.Closed,
     contactOpen: Boolean = false,
     onBack: () -> Unit = {},
@@ -175,7 +195,7 @@ fun ConnectedAccountsContent(
             // 소셜 계정은 읽기 전용 — 이 휴대폰의 로그인 상태만
             BlueGroup {
                 BlueStatusRow(
-                    stringResource(Res.string.set_social_account), null,
+                    stringResource(Res.string.set_social_account), account.takeIf { signedIn == true },
                     stringResource(
                         when (signedIn) {
                             null -> Res.string.set_checking
@@ -331,11 +351,20 @@ private fun DeleteUnknownSheet(onContact: () -> Unit, onClose: () -> Unit) {
  * 서버 기록은 건드리지 않는다(로그아웃은 같은 계정으로 다시 들어오면 그대로다).
  */
 suspend fun forgetAccountOnPhone() {
-    // 달리는 중이면 먼저 끝낸다 · 앱 파일(크루 초안 · 채팅 사본) — 앱마다 다른 일(AppServices.onForgetAccount)
+    // 달리는 중이면 먼저 끝낸다 · 앱 파일(크루 초안 · 채팅 사본 · 프로필 사진 파일) — 앱마다 다른 일(AppServices.onForgetAccount)
     AppServices.onForgetAccount()
+    // 이 폰의 푸시 주소를 이 계정에서 뗀다 — 로그인이 남아 있을 때(서버가 누구의 주소인지 안다). 잠깐만 기다리고 실패해도 넘어간다
+    runCatching { AppServices.pushRegistrar.unregister() }
     AppServices.sessionHolder.signOut()
     // 앞 계정의 잔고 · 신발 사본도 이 폰에서 지운다
     AppServices.economySync.clearLocal()
+    // 앞 계정의 가방(아이템 개수) · 출발 전에 고르다 만 아이템도 — 다음 계정의 아이템 탭에 앞 계정 것이 보이지 않게
+    runCatching { AppServices.itemsRepository.clear() }
+    // 이 폰의 하루 걸음을 다음 계정에도 처음부터 다시 올리게
+    runCatching { AppServices.dailyStepsUploader.forget() }
+    runCatching { AppServices.shoeRules.forgetAccount() }
+    // 러너 레벨 · 알릴 것도 — 다음 계정의 내 정보에 앞 계정의 레벨이 보이지 않게
+    runCatching { AppServices.runnerLevel.forgetAccount() }
     // 쓰다 둔 동네 이야기와 숨긴 글 목록도 지운다
     AppServices.userPrefs.clearStoryData()
     // 쓰다 둔 크루 만들기 초안 · 크루 채팅의 쓰다 만 공지도 지운다
@@ -344,6 +373,11 @@ suspend fun forgetAccountOnPhone() {
     AppServices.userPrefs.setBodyProfile(com.stepup.android.domain.BodyProfile())
     AppServices.userPrefs.clearGoalAttempts()
     AppServices.userPrefs.clearShoeNicknames()
+    // 프로필 이름도 — 다음 계정의 서버 이름으로 올라가지 않게(서버의 이 계정 이름은 그대로)
+    AppServices.userPrefs.setNickname("")
+    AppServices.userPrefs.setNicknameSynced(null)
+    // 프로필 사진도 — 다음 계정에 앞 계정의 사진이 보이지 않게(사진 파일은 onForgetAccount 가 지운다)
+    AppServices.userPrefs.clearAvatar()
     // 업적 최고값(계정마다)도 이 폰에서 지운다
     AppServices.userPrefs.clearAchievementBest()
     AppServices.userPrefs.setRunExperience(null)

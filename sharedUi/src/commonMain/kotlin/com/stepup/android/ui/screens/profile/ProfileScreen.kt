@@ -1,5 +1,7 @@
 package com.stepup.android.ui.screens.profile
 
+import androidx.compose.runtime.saveable.rememberSaveable
+
 import com.stepup.android.domain.displayName
 import com.stepup.android.domain.minusDaysKx
 import androidx.compose.ui.platform.LocalDensity
@@ -95,6 +97,9 @@ fun ProfileScreen(
     onChangeBackground: () -> Unit = {},
     /** 프로필 수정(v1) — 사진 · 닉네임 편집 화면. 예전의 작은 창을 바꿨다 */
     onOpenProfileEdit: () -> Unit = {},
+    /** v12 시제품 — 목록의 업적 · 스댕이 키우기(테스트 판) */
+    onOpenAchievements: () -> Unit = {},
+    onOpenPup: (() -> Unit)? = null,
     /** 편집 화면에서 닉네임을 실제로 저장하고 돌아왔다 — 짧은 안내를 한 번 보인다 */
     nicknameSaved: Boolean = false,
     onNicknameNoticeShown: () -> Unit = {},
@@ -104,6 +109,10 @@ fun ProfileScreen(
     val records by viewModel.records.collectAsStateWithLifecycle()
     val longest by viewModel.longestMeters.collectAsStateWithLifecycle()
     val latest by viewModel.latest.collectAsStateWithLifecycle()
+    val runnerLevel by viewModel.runnerLevel.collectAsStateWithLifecycle()
+    var runnerInfo by rememberSaveable { mutableStateOf(false) }
+    // 러너 레벨(0121) — 내 정보를 열 때 한 번 다시 읽는다
+    LaunchedEffect(Unit) { viewModel.refreshRunnerLevel() }
     var notice by remember { mutableStateOf<String?>(null) }
     val savedText = stringResource(Res.string.pe_saved_toast)
     // 받은 표시는 바로 지운다(다시 들어와도 한 번만) — 그러면 이 효과가 다시 시작되므로, 안내를 닫는 기다림은 따로 둔다
@@ -138,8 +147,16 @@ fun ProfileScreen(
                 onOpenSettings = onOpenSettings,
                 longestMeters = longest,
                 latest = latest,
+                runnerLevel = runnerLevel,
+                onOpenRunnerLevel = { runnerInfo = true },
+                onOpenAchievements = onOpenAchievements,
+                onOpenPup = onOpenPup,
             )
         }
+    }
+    // 러너 레벨 설명 — 서버 값이 사라지면(로그아웃 · 꺼짐) 시트도 닫힌다
+    runnerLevel?.takeIf { runnerInfo }?.let { level ->
+        RunnerLevelInfoSheet(level, onClose = { runnerInfo = false })
     }
     // PRO12 — 실제로 저장된 뒤 한 번만(2.6초)
     com.stepup.android.ui.components.BlueToast(

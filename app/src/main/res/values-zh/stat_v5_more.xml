@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 대격변 마저(서버 0131) — 확률 표 · 효과 · 경험치 병 · 크루 행운 미리보기 · 러닝 성장 -->
+<resources>
+    <string name="v5_odds_title">幸运概率</string>
+    <string name="v5_odds_open">查看幸运概率</string>
+    <string name="v5_odds_luck">当前幸运 %1$s</string>
+    <string name="v5_odds_start">出发幸运 %1$s</string>
+    <string name="v5_odds_find">拾取(每消耗 %1$d 能量) %2$s</string>
+    <string name="v5_odds_reward">奖励幸运 %1$s</string>
+    <string name="v5_odds_tiers">拾取大小 — 小 %1$s · 中 %2$s · 大 %3$s</string>
+    <string name="v5_odds_damage">以 0%% 出发时的损坏概率 × %1$s</string>
+    <string name="v5_odds_daily">每天最多拾取 %1$d 次</string>
+    <string name="v5_odds_loot_head">可拾取的东西</string>
+    <string name="v5_odds_effects_head">这双鞋的特殊效果</string>
+    <string name="v5_eff_crit">强化大成功 %1$s — 经验 × %2$s</string>
+    <string name="v5_eff_xp_run">经验跑 %1$s — 本次跑步经验 × %2$s</string>
+    <string name="v5_eff_bonus">奖励点数 %1$s — 升级时 + %2$s</string>
+    <string name="v5_eff_awaken">潜能觉醒 %1$s — 每 5 级最低属性 + %2$s</string>
+    <string name="v5_eff_limit">突破极限 %1$s — 满级后跑步累计点数 + 1 (%2$d / %3$d)</string>
+    <string name="v5_loot_xp">经验 %1$s</string>
+    <string name="v5_loot_shard1">宝箱碎片 1 个</string>
+    <string name="v5_loot_shard2">宝箱碎片 2 个</string>
+    <string name="v5_loot_box">普通宝箱</string>
+    <string name="v5_tier_s">小</string>
+    <string name="v5_tier_m">中</string>
+    <string name="v5_tier_l">大</string>
+    <string name="v5_bonus_line">奖励点数 + %1$d</string>
+    <string name="v5_limit_line">突破极限 %1$d / %2$d</string>
+    <string name="v5_run_xp">鞋子经验 + %1$s</string>
+    <string name="v5_run_xp_mult">经验跑 × %1$d!</string>
+    <string name="v5_run_levels">等级 + %1$d</string>
+    <string name="v5_run_bottle">经验瓶 + %1$s</string>
+    <string name="v5_run_limit">突破极限点数 + %1$d</string>
+    <string name="v5_bottle_title">经验瓶</string>
+    <string name="v5_bottle_body">满级鞋子拾取的经验 %1$s — 可以倒入其他鞋子</string>
+    <string name="v5_bottle_pour">倒入</string>
+    <string name="v5_bottle_pick">要倒入哪双鞋?</string>
+    <string name="v5_bottle_done">已倒入 %1$s 经验</string>
+    <string name="v5_bottle_failed">倒入失败，请重试</string>
+    <string name="v5_bottle_none">没有可倒入的鞋子(满级鞋子不行)</string>
+    <string name="v5_crew_luck">跑团幸运 · %1$d 人 · 效率 + %2$s%% · 结束后最多 %3$s SUP</string>
+</resources>

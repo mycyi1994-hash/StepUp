@@ -207,9 +207,10 @@ class RunTone(
 // 모서리 깎은 흰 버튼)는 없앴다. 주 버튼은 블루 알약 + 원 화살표([PrimaryButton]), 보조는 회색 채움 알약([SecondaryButton]).
 val NavyRunTone = RunTone(
     dark = true,
-    screenTop = Color(0xFF070B14), screen = Color(0xFF070B14), screenBottom = Color(0xFF070B14),
+    // 바탕은 앱 바탕과 같은 검정 — 예전 남색(#070B14)은 이 바탕을 쓰는 화면(앱 사용 안내 · 기록 등)만 남색으로 보였다(2026-11-28 디자인 점검)
+    screenTop = Color(0xFF000000), screen = Color(0xFF000000), screenBottom = Color(0xFF000000),
     glow = Color.Transparent,
-    panelTop = Color(0xFF0E1424), panel = Color(0xFF0E1424), panelEdge = Color(0x17FFFFFF),
+    panelTop = Color(0xFF0E1424), panel = Color(0xFF0E1424), panelEdge = Color(0x24FFFFFF), // 흰 테두리(2026-11-07) — 예전 0x17FFFFFF
     inset = Color(0xFF151C2D),
     text = Color.White, label = Color(0xFF969CAA), muted = Color(0xFF6E7586),
     cobalt = Color(0xFF2F6BFF), cobaltText = Color(0xFF6E9BFF), cyan = Color(0xFF6E9BFF),
@@ -234,7 +235,7 @@ val LightRunTone = RunTone(
     dark = false,
     screenTop = Color(0xFFF2F2F7), screen = Color(0xFFF2F2F7), screenBottom = Color(0xFFF2F2F7),
     glow = Color.Transparent,
-    panelTop = Color.White, panel = Color.White, panelEdge = Color(0x293C3C43),
+    panelTop = Color.White, panel = Color.White, panelEdge = Color(0x1A10192C), // 흰 테두리(2026-11-07) — 흰 카드 위는 옅은 남색
     inset = Color(0xFFEFEFF4),
     text = Color.Black, label = Color(0xFF848489), muted = Color(0xFF9C9CA2),
     cobalt = Color(0xFF1F5EFF), cobaltText = Color(0xFF1F5EFF), cyan = Color(0xFF1F5EFF),
@@ -285,6 +286,8 @@ fun runTextStyle(size: TextUnit, color: Color, weight: FontWeight = FontWeight.N
     TextStyle(
         fontFamily = StepUpFonts.sans, fontWeight = weight, fontSize = size, color = color,
         letterSpacing = (if (size.value <= 13f) -0.02 else -0.03).em, lineHeight = height.em,
+        // 한글은 낱말 단위로 줄을 바꾼다(통합안 글자와 같게) — 빠져 있어 "반복해 / 요."처럼 끊겼다(2026-11-28 디자인 점검)
+        lineBreak = KoreanLineBreak,
     )
 
 // ── 바닥 ───────────────────────────────────────────────────────────
@@ -422,27 +425,29 @@ fun RunTopBar(
     title: String? = null,
 ) {
     val t = runTone()
-    Box(
-        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp),
-        contentAlignment = Alignment.Center,
+    // v12 시제품(2026-11-26) — "← 제목": 곧은 화살표(원 없음) · 왼쪽 굵은 제목 · 오른쪽 행동
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        val center = title ?: crumb
-        if (center != null) {
-            Text(
-                center, style = StepUpUi.type.navTitle, color = if (onNavy) Color.White else t.text, maxLines = 1,
-                overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center,
-                modifier = Modifier.padding(horizontal = 64.dp).semantics { heading() }
-                    .then(if (crumb != null && title == null) Modifier.testTag("run-crumb") else Modifier),
-            )
-        }
         if (onBack != null) {
-            CircleIconButton(
-                Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onBack,
-                modifier = Modifier.align(Alignment.CenterStart).testTag(backTag), onPhoto = onNavy, cue = FeedbackCue.Back,
-            )
+            RunBackButton(onBack, tag = backTag, tint = if (onNavy) Color.White else t.text)
+        } else {
+            Spacer(Modifier.width(12.dp))
+        }
+        val center = title ?: crumb
+        Box(Modifier.weight(1f)) {
+            if (center != null) {
+                Text(
+                    center, style = StepUpUi.type.navTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                    color = if (onNavy) Color.White else t.text, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.semantics { heading() }
+                        .then(if (crumb != null && title == null) Modifier.testTag("run-crumb") else Modifier),
+                )
+            }
         }
         if (trailing != null) {
-            Box(Modifier.align(Alignment.CenterEnd).padding(end = 4.dp)) { trailing() }
+            Box(Modifier.padding(end = 4.dp)) { trailing() }
         }
     }
 }
@@ -746,7 +751,7 @@ fun RunMeter(
 
 // ── 패널 ───────────────────────────────────────────────────────────
 
-/** 카드 — 묶음 면(다크 #0E1424 · 라이트 흰색), 모서리 16, 테두리 없음. [selected] 면 2dp 블루 테두리 */
+/** 카드 — 묶음 면(다크 #0E1424 · 라이트 흰색), 모서리 16, 흰 테두리(2026-11-07 — [stepUpRim]). [selected] 면 흰 테두리 대신 2dp 블루 테두리 */
 @Composable
 fun RunCard(
     modifier: Modifier = Modifier,
@@ -761,7 +766,7 @@ fun RunCard(
     Column(
         modifier.fillMaxWidth().clip(shape)
             .background(t.panel, shape)
-            .then(if (selected) Modifier.border(2.dp, t.cobalt, shape) else Modifier)
+            .then(if (selected) Modifier.border(2.dp, t.cobalt, shape) else Modifier.stepUpRim(shape, RimKind.Surface))
             .then(if (onClick != null) Modifier.feedbackClickable(onClick = onClick) else Modifier)
             .then(if (tag != null) Modifier.testTag(tag) else Modifier)
             .padding(padding),
@@ -772,7 +777,8 @@ fun RunCard(
 
 /**
  * 러닝 방법 카드(시안 U01 · U02) — 같은 크기의 가로 줄. 왼쪽 이름 · 작은 설명, 오른쪽 그림 · ">".
- * 카드 전체가 하나의 버튼이다(카드 안에 버튼을 또 두지 않는다). 번지는 빛 · 테두리 없이 묶음 면만.
+ * 카드 전체가 하나의 버튼이다(카드 안에 버튼을 또 두지 않는다). 번지는 빛 없이 묶음 면 + 흰 테두리
+ * (2026-11-07 클라이언트 피드백 「흰색 덧 붙히기」 — 10/25 통합안의 "테두리 없이"를 대신한다). 잠근 · 꺼진 카드는 테두리 없음.
  */
 @Composable
 fun RunModeCard(
@@ -794,6 +800,7 @@ fun RunModeCard(
         modifier.fillMaxWidth().heightIn(min = minHeight)
             .clip(shape)
             .background(t.panel, shape)
+            .stepUpRim(shape, RimKind.Surface, enabled = enabled && !locked)
             .feedbackClickable(enabled = enabled || locked, onClick = onClick)
             .padding(start = 18.dp, end = 10.dp, top = 12.dp, bottom = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -837,6 +844,7 @@ fun RunLinkRow(
     val shape = RoundedCornerShape(RunSpec.CardRadius)
     Row(
         modifier.fillMaxWidth().heightIn(min = 54.dp).clip(shape).background(t.panel, shape)
+            .stepUpRim(shape, RimKind.Surface, enabled = !locked)
             .feedbackClickable(onClick = onClick)
             .padding(start = 16.dp, end = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -879,6 +887,7 @@ fun RunMapFrame(
             Box(
                 Modifier.align(Alignment.TopEnd).padding(8.dp).size(40.dp).clip(CircleShape)
                     .background(t.panel.copy(alpha = 0.9f))
+                    .stepUpRim(CircleShape, RimKind.Control)
                     .feedbackClickable(onClick = onExpand)
                     .semantics { contentDescription = label }
                     .testTag("run-map-expand"),
@@ -1071,6 +1080,8 @@ fun RunSheet(
     closeTag: String = "run-sheet-close",
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover) — 잠금을 풀면 새 시트 상태로 다시 올라온다
+    if (LockCover.hidesWindows()) return
     val t = runTone()
     // confirmValueChange 는 시트 상태(rememberSaveable)의 키다 — 닫을 수 있음(dismissible)이 바뀔 때마다 새 람다를 넘기면
     // 새 시트 상태가 만들어져 시트가 다시 올라온다(지우는 중 · 보내는 중). 한 번 만든 람다가 지금 값을 읽게 한다
@@ -1136,21 +1147,22 @@ fun RunSheetPanel(
 @Composable
 fun RunSheetText(title: String, modifier: Modifier = Modifier, body: String? = null, note: String? = null) {
     val t = runTone()
-    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+    // v12 시제품(2026-11-26) — 시트 · 창의 글은 왼쪽 정렬(제목 24 · 800). 오른쪽 위 닫기(✕)와 겹치지 않게 제목 끝을 비운다
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.Start) {
         Text(
             title, style = TextStyle(
-                fontFamily = StepUpFonts.sans, fontWeight = FontWeight.ExtraBold, fontSize = 22.sp, lineHeight = 1.3.em,
+                fontFamily = StepUpFonts.sans, fontWeight = FontWeight.ExtraBold, fontSize = 24.sp, lineHeight = 1.3.em,
                 letterSpacing = (-0.04).em, color = t.text,
             ),
-            textAlign = TextAlign.Center, modifier = Modifier.semantics { heading() }.padding(horizontal = 28.dp),
+            modifier = Modifier.semantics { heading() }.padding(end = 40.dp),
         )
         if (body != null) {
             Spacer(Modifier.height(8.dp))
-            Text(body, style = runTextStyle(15.sp, t.text, FontWeight.Normal, 1.45f), textAlign = TextAlign.Center)
+            Text(body, style = runTextStyle(15.sp, t.text, FontWeight.Normal, 1.45f))
         }
         if (note != null) {
             Spacer(Modifier.height(4.dp))
-            Text(note, style = runTextStyle(13.5.sp, t.label, FontWeight.Normal, 1.45f), textAlign = TextAlign.Center)
+            Text(note, style = runTextStyle(13.5.sp, t.label, FontWeight.Normal, 1.45f))
         }
     }
 }
@@ -1165,6 +1177,8 @@ fun RunDialog(
     dismissible: Boolean = true,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
+    if (LockCover.hidesWindows()) return
     androidx.compose.ui.window.Dialog(
         onDismissRequest = { if (dismissible) onDismiss() },
         properties = androidx.compose.ui.window.DialogProperties(
@@ -1209,7 +1223,8 @@ fun RunChoiceRow(
     Row(
         modifier.fillMaxWidth().heightIn(min = if (compact) 52.dp else 68.dp).clip(shape)
             .background(t.panel, shape)
-            .border(2.dp, if (selected) t.cobalt else Color.Transparent, shape)
+            // 고르면 2dp 블루, 안 고르면 흰 테두리(두 겹 두지 않는다)
+            .then(if (selected) Modifier.border(2.dp, t.cobalt, shape) else Modifier.stepUpRim(shape, RimKind.Surface))
             .feedbackClickable(role = Role.RadioButton, cue = FeedbackCue.Select, onClick = onSelect)
             .semantics { this.selected = selected }
             .padding(horizontal = 16.dp, vertical = if (compact) 8.dp else 12.dp),
@@ -1331,7 +1346,7 @@ fun RunTextField(
     val shape = RoundedCornerShape(StepUpUi.FieldRadius)
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).clip(shape).background(t.panel, shape)
-            .border(2.dp, if (focused) t.cobalt else Color.Transparent, shape)
+            .then(if (focused) Modifier.border(2.dp, t.cobalt, shape) else Modifier.stepUpRim(shape, RimKind.Surface))
             .padding(start = 16.dp, end = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

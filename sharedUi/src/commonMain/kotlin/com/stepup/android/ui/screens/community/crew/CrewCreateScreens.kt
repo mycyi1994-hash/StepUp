@@ -1,7 +1,10 @@
 package com.stepup.android.ui.screens.community.crew
 
-import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.ui.components.asImageBitmap
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
 import com.stepup.android.ui.components.SystemBackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -499,11 +502,22 @@ private fun CrewIdentityForm(draft: CrewDraft, card: CrewCard?, problem: CrewPro
     // 대표 사진 줄(UI 최종 통합안 create) — 카드 면 · 사진 60 · 이름 · 설명 · 작은 "바꾸기"
     val c = com.stepup.android.ui.components.StepUpUi.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp)).feedbackClickable(role = Role.Button, onClick = onImage).testTag("crew-draft-image")) {
-            CrewDraftImage(draft, 60.dp, 14.dp, card = card)
+            // 이름도 사진도 아직 없으면 이름 첫 글자 대신 사진 아이콘 — 빈 이름의 점 하나만 보였다(2026-11-28 디자인 점검)
+            if (draft.name.isBlank() && card == null && draft.image !is CrewImageChoice.Photo) {
+                Box(Modifier.matchParentSize().background(c.fill), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Outlined.AddPhotoAlternate, null,
+                        tint = c.secondaryLabel, modifier = Modifier.size(28.dp),
+                    )
+                }
+            } else {
+                CrewDraftImage(draft, 60.dp, 14.dp, card = card)
+            }
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(stringResource(Res.string.crew_image_row_title), style = com.stepup.android.ui.components.StepUpUi.type.rowTitle, color = c.label)
@@ -982,13 +996,14 @@ private fun CrewScheduleSheet(initial: CrewSchedule, words: CrewWords, onApply: 
         Spacer(Modifier.height(22.dp))
         CrewFieldLabel(stringResource(Res.string.crew_schedule_time))
         Spacer(Modifier.height(12.dp))
+        val pickSchedule = com.stepup.android.ui.components.rememberTimePicker { hour, minute -> minutes = hour * 60 + minute }
         CrewPickerField(
             if (days != 0) minutes?.let(words::timeLong).orEmpty() else "",
             stringResource(if (days != 0) Res.string.crew_schedule_time_hint else Res.string.crew_schedule_time_days_first),
             {
-                val start = minutes ?: kotlin.time.Instant.fromEpochMilliseconds(com.stepup.android.domain.epochMillis())
-                    .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).hour * 60
-                pickTime(start / 60, start % 60)
+                val start = minutes ?: com.stepup.android.domain.todayHourNow() * 60
+                // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                pickSchedule(start / 60, start % 60)
             },
             Modifier.testTag("crew-schedule-time"),
             enabled = days != 0,

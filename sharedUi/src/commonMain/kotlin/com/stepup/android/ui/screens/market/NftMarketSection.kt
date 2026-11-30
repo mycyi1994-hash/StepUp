@@ -35,6 +35,7 @@ import com.stepup.android.ui.components.GhostButton
 import com.stepup.android.ui.components.GlowCard
 import com.stepup.android.ui.components.SectionHeader
 import com.stepup.android.ui.components.SneakerFrame
+import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.components.quietClickable
 import com.stepup.android.ui.theme.Silver
 import com.stepup.android.ui.theme.Slate
@@ -99,7 +100,7 @@ fun LazyListScope.nftMarketSection(
         return
     }
     if (section == 1) {
-        myMarketSection(board.mine, onCancelListing, onCancelBid)
+        myMarketSection(board.mine, board.ownShoes, onCancelListing, onCancelBid)
         return
     }
 
@@ -117,16 +118,12 @@ fun LazyListScope.nftMarketSection(
     items(board.quotes.size) { index ->
         val quote = board.quotes[index]
         QuoteRowCard(
-            faction = quote.faction,
-            rarity = quote.rarity,
-            variant = quote.variant,
+            key = quote.key,
             supply = quote.supply,
             ask = quote.ask,
             bid = quote.bid,
             lastPrice = quote.lastPrice,
-            modifier = Modifier.quietClickable {
-                onOpenModel(ModelKey(quote.faction, quote.rarity, quote.variant))
-            },
+            modifier = Modifier.quietClickable { onOpenModel(quote.key) },
         )
     }
 
@@ -144,6 +141,7 @@ fun LazyListScope.nftMarketSection(
 /** 내 거래 — 팔려고 내놓은 것 · 걸어 둔 입찰 · 사고판 기록 */
 private fun LazyListScope.myMarketSection(
     mine: com.stepup.android.data.repo.MyMarket?,
+    ownShoes: Map<Long, com.stepup.android.domain.Sneaker>,
     onCancelListing: (Long) -> Unit,
     onCancelBid: (Long) -> Unit,
 ) {
@@ -156,7 +154,7 @@ private fun LazyListScope.myMarketSection(
             Icons.Filled.ReceiptLong) }
     } else {
         item { SectionHeader(title = stringResource(Res.string.market_my_listings)) }
-        items(listed.size) { index -> MyListingRow(listed[index], onCancelListing) }
+        items(listed.size) { index -> MyListingRow(listed[index], ownShoes[listed[index].id], onCancelListing) }
     }
 
     if (bids.isEmpty()) {
@@ -190,12 +188,23 @@ private fun MarketEmptyState(title: org.jetbrains.compose.resources.StringResour
     }
 }
 
+/**
+ * 신발 한 줄 요약. [own] 은 폰에 있는 내 신발(내가 내놓은 매물) — 있으면 신발 탭과 똑같이(도감 모델 그림 · 이름),
+ * 없으면 줄 값으로 같은 규칙에 따라 그린다(모델이 정해지지 않은 줄은 등급만).
+ */
 @Composable
-private fun HoldingSummary(faction: String, rarity: String, variant: Int, meta: String, level: Int = 1) {
+private fun HoldingSummary(
+    key: ModelKey, meta: String, level: Int = 1,
+    own: com.stepup.android.domain.Sneaker? = null,
+) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-        SneakerFrame(previewSneaker(faction, rarity, variant, level), modifier = Modifier.size(72.dp), corner = 14.dp)
+        if (own != null) {
+            SneakerFrame(own, modifier = Modifier.size(72.dp), corner = 14.dp)
+        } else {
+            MarketShoeThumb(key, modifier = Modifier.size(72.dp), level = level)
+        }
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(modelName(faction, rarity, variant), style = MaterialTheme.typography.titleMedium, color = Snow)
+            Text(own?.shoeName() ?: modelName(key), style = MaterialTheme.typography.titleMedium, color = Snow)
             Text(meta, style = MaterialTheme.typography.bodyMedium, color = Silver)
         }
     }
@@ -208,9 +217,9 @@ private fun HoldingAmount(value: Double?, color: androidx.compose.ui.graphics.Co
 }
 
 @Composable
-private fun MyListingRow(row: MySneakerRow, onCancel: (Long) -> Unit) {
+private fun MyListingRow(row: MySneakerRow, own: com.stepup.android.domain.Sneaker?, onCancel: (Long) -> Unit) {
     GlowCard(contentPadding = PaddingValues(20.dp), spacing = 12.dp) {
-        HoldingSummary(row.faction, row.rarity, row.variant, stringResource(Res.string.market_level, row.level) + " · #${row.mintNumber}", row.level)
+        HoldingSummary(ModelKey(row.faction, row.rarity, row.variant), stringResource(Res.string.market_level, row.level) + " · #${row.mintNumber}", row.level, own)
         HoldingAmount(row.listingPrice)
         row.listingId?.let { id ->
             GhostButton(stringResource(Res.string.market_cancel_listing), onClick = { onCancel(id) }, modifier = Modifier.fillMaxWidth())
@@ -221,7 +230,7 @@ private fun MyListingRow(row: MySneakerRow, onCancel: (Long) -> Unit) {
 @Composable
 private fun MyBidRowCard(row: MyBidRow, onCancel: (Long) -> Unit) {
     GlowCard(contentPadding = PaddingValues(20.dp), spacing = 12.dp) {
-        HoldingSummary(row.faction, row.rarity, row.variant, stringResource(Res.string.market_min_level, row.minLevel))
+        HoldingSummary(row.key, stringResource(Res.string.market_min_level, row.minLevel))
         HoldingAmount(row.price)
         Text(stringResource(Res.string.market_bid_locked), style = MaterialTheme.typography.bodyMedium, color = Silver)
         GhostButton(stringResource(Res.string.market_cancel_bid), onClick = { onCancel(row.id) }, modifier = Modifier.fillMaxWidth())
@@ -232,7 +241,7 @@ private fun MyBidRowCard(row: MyBidRow, onCancel: (Long) -> Unit) {
 private fun MyTradeRowCard(row: MyTradeRow) {
     GlowCard(contentPadding = PaddingValues(20.dp), spacing = 12.dp) {
         Text(stringResource(if (row.sold) Res.string.market_trade_sold else Res.string.market_trade_bought), style = MaterialTheme.typography.bodyMedium, color = Silver)
-        Text(modelName(row.faction, row.rarity, row.variant), style = MaterialTheme.typography.titleMedium, color = Snow)
+        Text(modelName(row.key), style = MaterialTheme.typography.titleMedium, color = Snow)
         HoldingAmount(row.price, color = if (row.sold) VoltText else Snow)
         if (row.sold && row.fee > 0) Text(stringResource(Res.string.market_fee_paid, formatSup(row.fee)), style = MaterialTheme.typography.bodyMedium, color = Silver)
     }

@@ -91,12 +91,13 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.stateIn
 
 /**
  * 업적 100종 — 실데이터로 잠금 해제를 판정한다.
- * 걸음·거리·세션은 기록 테이블, 민팅·강화·파티·이벤트는 SUP 원장,
+ * 걸음·거리·세션은 기록 테이블, 뽑기는 원장 · 서버 뽑기 기회 · 신발, 강화·파티·이벤트는 SUP 원장,
  * 도감·레벨은 스니커즈 인벤토리, 글 수는 커뮤니티에서 온다.
  */
 class AchievementsViewModel(
@@ -109,6 +110,8 @@ class AchievementsViewModel(
     /** 지금 계정의 기록 주인(account:… · guest · legacy) — 업적 최고값을 계정마다 둔다 */
     owner: Flow<String>,
     private val prefs: UserPrefs,
+    /** 서버가 센 가장 긴 러닝 목표 연속(오늘의 보상 0118 streak_best) — 모르면 null */
+    serverStreakBest: Flow<Int?> = kotlinx.coroutines.flow.flowOf(null),
 ) : ViewModel() {
 
     // 크루와 글은 서버에만 있다 — 이 화면에서 새로 받아 끝났을 때(Ready)만 그 수를 최고값으로 적는다.
@@ -126,26 +129,39 @@ class AchievementsViewModel(
 
     private val activity = combine(
         stepRepository.observeLifetimeSteps(),
-        // 연속 달성은 가장 길었던 값으로 연다 — 지금 이어진 값은 하루를 놓치면 0 이 된다
+        // 연속 달성은 가장 길었던 값으로 연다 — 지금 이어진 값은 하루를 놓치면 0 이 된다. 러닝 목표 연속은 서버가 센다(0118),
+        // 이 폰이 예전에 하루 전체 걸음으로 센 값은 연 티어가 다시 잠기지 않게만 남긴다
         stepRepository.bestStreak,
+        serverStreakBest,
         rewardDao.observeEarnedTotal(),
-    ) { steps, streak, earned ->
+    ) { steps, localStreak, serverStreak, earned ->
         AchievementMetrics(
             steps = steps,
             km = steps * RewardEconomy.STRIDE_METERS / 1000.0,
-            streak = streak,
+            streak = AchievementBook.streakCount(localStreak, serverStreak),
             supEarned = earned,
         )
     }
 
+    /**
+     * 뽑기 수의 재료 — 서버가 처리한 뽑기만(AchievementBook.drawCount). 지금 뽑기는 모두 무료라 SUP 를 낸 뽑기만 세면 늘 0 이었다(2026-11-04).
+     * 원장의 유료 뽑기(SPEND_DRAW) · 서버 draw_grants 에서 쓴 기회 · 거래소에서 산 횟수(즉시 구매 TRADE_BUY + 구매 입찰 ESCROW_LOCK —
+     * 입찰이 체결되면 따로 줄이 남지 않아 건 입찰을 모두 산 것으로 친다). 폰에서만 하던 예전 민팅(SPEND_MINT)은 서버 뽑기가 아니라 세지 않는다.
+     */
+    private val draws = combine(
+        rewardDao.observeCountByType("SPEND_DRAW"),
+        prefs.drawGrantsUsed,
+        rewardDao.observeCountByTypes(listOf(RewardType.TRADE_BUY, RewardType.ESCROW_LOCK)),
+    ) { paid, grantsUsed, purchases -> Triple(paid, grantsUsed, purchases) }
+
     private val economy = combine(
-        // 서버 경제의 유료 뽑기는 SPEND_DRAW 로 적힌다(예전 폰 경제는 SPEND_MINT)
-        rewardDao.observeCountByTypes(listOf(RewardType.SPEND_MINT, "SPEND_DRAW")),
+        draws,
         rewardDao.observeCountByType(RewardType.SPEND_UPGRADE),
+        prefs.forgeSuccesses,
         rewardDao.observeCountByType(RewardType.EARN_PARTY),
         rewardDao.observeCountByType(RewardType.EARN_EVENT),
-    ) { mints, upgrades, partyRuns, eventClaims ->
-        listOf(mints, upgrades, partyRuns, eventClaims)
+    ) { d, ledgerUpgrades, forgeSuccesses, partyRuns, eventClaims ->
+        EconomyCounts(d.first, d.second, d.third, AchievementBook.upgradeCount(ledgerUpgrades, forgeSuccesses), partyRuns, eventClaims)
     }
 
     private val social = combine(
@@ -162,11 +178,16 @@ class AchievementsViewModel(
         social,
     ) { act, eco, (inventory, crewCount, postCount) ->
         act.copy(
-            mints = eco[0],
-            // 강화(0054)는 재료 신발을 태우고 원장에 줄을 남기지 않는다 — 이 수는 예전 SUP 강화만 센다(앱에 강화 이력이 없다)
-            upgrades = eco[1],
-            partyRuns = eco[2],
-            eventClaims = eco[3],
+            mints = AchievementBook.drawCount(
+                paidDraws = eco.paidDraws,
+                grantsUsed = eco.grantsUsed,
+                drawnShoes = inventory.count { shoe -> shoe.server?.origin?.let { it in AchievementBook.DRAW_ORIGINS } == true },
+                purchases = eco.purchases,
+            ),
+            // 강화(0054)는 원장에 줄을 남기지 않는다 — 서버가 센 성공한 강화 수(0110)와 원장의 예전 SUP 강화 수 중 큰 쪽
+            upgrades = eco.upgrades,
+            partyRuns = eco.partyRuns,
+            eventClaims = eco.eventClaims,
             collectionSlots = inventory.map { it.slotKey }.toSet().size,
             crews = crewCount,
             posts = postCount,
@@ -204,11 +225,27 @@ class AchievementsViewModel(
                     communityRepository = AppServices.communityRepository,
                     owner = AppServices.recordingOwnerFlow(),
                     prefs = AppServices.userPrefs,
+                    // 오늘의 보상 상태는 지금 계정 것만 들고 있다(로그아웃 · 계정 바뀜이면 비운다)
+                    serverStreakBest = if (AppServices.serverEconomyOn) {
+                        AppServices.shoeRules.daily.map { it?.streakBest }
+                    } else {
+                        kotlinx.coroutines.flow.flowOf(null)
+                    },
                 )
             }
         }
     }
 }
+
+/** 원장 · 경제 사본에서 센 수 — 업적 판정 재료 */
+private data class EconomyCounts(
+    val paidDraws: Int,
+    val grantsUsed: Int,
+    val purchases: Int,
+    val upgrades: Int,
+    val partyRuns: Int,
+    val eventClaims: Int,
+)
 
 @Composable
 fun AchievementsScreen(
@@ -313,7 +350,8 @@ private fun AchievementCategory.label(): String = stringResource(
         AchievementCategory.SESSIONS -> Res.string.ach_cat_sessions
         AchievementCategory.STREAK -> Res.string.ach_cat_streak
         AchievementCategory.SUP -> Res.string.ach_cat_sup
-        AchievementCategory.MINT -> Res.string.ach_cat_mint
+        // 두 판 모두 뽑기(2026-11-04) — 세는 것은 서버가 처리한 모든 뽑기(무료 · 상급)다
+        AchievementCategory.MINT -> Res.string.ach_cat_draw_store
         AchievementCategory.COLLECTION -> Res.string.ach_cat_collection
         AchievementCategory.UPGRADE -> Res.string.ach_cat_upgrade
         AchievementCategory.PARTY -> Res.string.ach_cat_party
@@ -334,7 +372,7 @@ private fun Achievement.goalText(): String {
         AchievementCategory.SESSIONS -> stringResource(Res.string.ach_goal_sessions, n)
         AchievementCategory.STREAK -> stringResource(Res.string.ach_goal_streak, n)
         AchievementCategory.SUP -> stringResource(Res.string.ach_goal_sup, n)
-        AchievementCategory.MINT -> stringResource(Res.string.ach_goal_mint, n)
+        AchievementCategory.MINT -> stringResource(Res.string.ach_goal_draw_all, n)
         AchievementCategory.COLLECTION -> stringResource(Res.string.ach_goal_collection, n)
         AchievementCategory.UPGRADE -> stringResource(Res.string.ach_goal_upgrade, n)
         AchievementCategory.PARTY -> stringResource(Res.string.ach_goal_party, n)

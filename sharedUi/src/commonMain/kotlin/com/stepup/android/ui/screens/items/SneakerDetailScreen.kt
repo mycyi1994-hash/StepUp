@@ -26,6 +26,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.ui.graphics.Color
+import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.components.bleedX
+import com.stepup.android.ui.components.RunBackButton
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.material.icons.outlined.Build
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.material.icons.filled.Refresh
@@ -49,6 +57,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
@@ -61,6 +70,9 @@ import androidx.compose.ui.zIndex
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stepup.ui.res.*
+import com.stepup.android.domain.MarketFeature
+import com.stepup.android.domain.SellBlock
+import com.stepup.android.domain.sellBlock
 import com.stepup.android.core.AppServices
 import com.stepup.android.domain.ForgePending
 import com.stepup.android.domain.Sneaker
@@ -100,7 +112,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.outlined.Build
+import com.stepup.android.ui.components.StopBrush
 
 /** 상세 위에 뜨는 시트 — 신발 관리(SD13 · SD14) · 신발 기록(SD15 ~ SD17). 수리 시트는 따로(한 번에 하나) */
 private enum class DetailSheet { None, Manage, Record }
@@ -112,6 +124,12 @@ private enum class DetailSheet { None, Manage, Record }
 data class ShoeCareStatus(val upgradePending: Boolean = false, val repairPending: Boolean = false) {
     val busy: Boolean get() = upgradePending || repairPending
 }
+
+/**
+ * 신고 있는 신발이 닳았고 결과 미확인인 강화 · 수리가 없으면 — 상세의 주 버튼이 "지금 신고 있어요"(누를 수 없음) 대신 수리하기다.
+ * 신고 있다는 표시는 이름 아래 한 줄이 맡는다.
+ */
+fun repairInPrimary(shoe: Sneaker, care: ShoeCareStatus): Boolean = shoe.equipped && repairable(shoe) && !care.busy
 
 /** 저장된 미확인 강화 요청이 이 신발(대상 · 재료)을 붙잡고 있는가 */
 fun ForgePending?.holds(id: Long): Boolean = this != null && (targetId == id || id in materialIds)
@@ -129,9 +147,11 @@ fun ForgePending?.holds(id: Long): Boolean = this != null && (targetId == id || 
 fun SneakerDetailScreen(
     sneakerId: Long,
     onBack: () -> Unit = {},
-    /** 이 신발을 들고 NFT 마켓플레이스의 판매 등록으로 — 등록은 거기서 확정한다 */
-    onSell: (faction: String, rarity: String, variant: Int, localId: Long) -> Unit =
-        { _, _, _, _ -> },
+    /**
+     * 판매하기 — 이 신발이 거래되는 장(도감 모델이면 그 모델 장, [com.stepup.android.data.remote.ModelKey.of])과 이 신발 번호.
+     * 판매 등록은 거기서 확정한다.
+     */
+    onSell: (key: com.stepup.android.data.remote.ModelKey, localId: Long) -> Unit = { _, _ -> },
     /** SD09 · SD10 "보관함으로" — 앱 셸에서는 신발 탭의 최신 목록으로 */
     onOpenOwned: () -> Unit = onBack,
     /** 강화하기 · 강화 결과 확인 — 독립 강화 화면으로. 강화는 거기서만 한다 */
@@ -154,6 +174,23 @@ fun SneakerDetailScreen(
     var repairOpen by rememberSaveable(sneakerId) { mutableStateOf(false) }
     // 스탯 포인트 시트(0059) — 서버가 받았다고 답한 뒤에만 완료. 화면을 나가면 지운다(같은 초안은 다시 보내도 한 번만 적힌다)
     var pointsPhase by remember(sneakerId) { mutableStateOf<PointsPhase?>(null) }
+    // 능력치 대격변(0130)을 켠 뒤면 넷으로 나누는 시트(행운 포함) — 지금 시트 대신
+    var v5Points by remember(sneakerId) { mutableStateOf<V5Basis?>(null) }
+    // 포인트 미리보기(서버 0119 — 내 지난 14일 러닝으로 "1포인트 = 하루 약 +N SUP" · 추천). 시트가 열릴 때 · 나눈 값이 바뀌었을 때
+    // 다시 받는다(읽기만). 못 받으면(0119 전 서버 · 연결 끊김) 그 칸만 없고 나누기는 그대로 된다
+    var pointsPreview by remember(sneakerId) { mutableStateOf<com.stepup.android.domain.PointsPreview?>(null) }
+    val previewBasis = pointsPhase?.basis
+    LaunchedEffect(sneakerId, previewBasis?.total, previewBasis?.saved) {
+        pointsPreview = null
+        val basis = previewBasis ?: return@LaunchedEffect
+        pointsPreview = try {
+            AppServices.sneakerRepository.pointsPreview(basis.shoeId)
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     // 로그인 화면으로 — 돌아온 뒤 자동으로 착용 · 수리 · 강화하지 않는다. 서버 설정이 없는 빌드는 로그인할 수 없다(버튼 없음)
     val signIn: (() -> Unit)? = if (!AppServices.serverEconomyOn) null else ({
@@ -191,8 +228,14 @@ fun SneakerDetailScreen(
     val pointsActions = PointsActions(
         onOpen = {
             val shoe = (state as? ShoeDetailState.Ready)?.shoe
-            val basis = shoe?.let(::pointsBasisOf)
-            if (basis != null && !care.busy) pointsPhase = startPoints(basis)
+            val v5 = shoe?.let { com.stepup.android.domain.StatV5Live.state.value?.shoe(it.id) }?.let { V5Basis.of(shoe, it) }
+            if (v5 != null) {
+                if (!care.busy) v5Points = v5
+            } else {
+                // 포인트 1 의 폭 · 착화감 상한은 서버 규칙(경제 4판)
+                val basis = shoe?.let { pointsBasisOf(it, com.stepup.android.data.repo.shoeRulesNow()) }
+                if (basis != null && !care.busy) pointsPhase = startPoints(basis)
+            }
         },
         onAdd = { stat -> pointsPhase = pointsPhase?.add(stat) },
         onRemove = { stat -> pointsPhase = pointsPhase?.remove(stat) },
@@ -206,6 +249,9 @@ fun SneakerDetailScreen(
             }
         },
         onClose = { if (pointsPhase !is PointsPhase.Sending) pointsPhase = null },
+        // 추천대로 — 초안만 채운다(보내는 것은 "포인트 나누기" 뒤 확인에서)
+        onRecommend = { pointsPhase = pointsPhase?.recommend(pointsPreview) },
+        onRecommendAll = { pointsPhase = pointsPhase?.recommendAll(pointsPreview) },
     )
 
     ShoeDetailContent(
@@ -218,7 +264,7 @@ fun SneakerDetailScreen(
         onWear = { if (!care.busy) viewModel.equip(sneakerId) },
         onResultShown = viewModel::consumeEquipResult,
         onEnhance = { if (!care.repairPending) onUpgrade(sneakerId) },
-        onSell = { shoe -> onSell(shoe.faction.id, shoe.rarity.id, shoe.variant, shoe.id) },
+        onSell = { shoe -> onSell(com.stepup.android.data.remote.ModelKey.of(shoe), shoe.id) },
         care = care,
         repair = if (repairOpen) repairPhase ?: RepairPhase.Loading else null,
         onOpenRepair = {
@@ -236,7 +282,18 @@ fun SneakerDetailScreen(
         onCheckWear = viewModel::reloadOwned,
         points = pointsPhase,
         pointsActions = pointsActions,
+        pointsPreview = pointsPreview,
+        // 처음 포인트가 생긴 사람 — 포인트 ⓘ 에 "나눈 포인트는 되돌릴 수 없어요"를 함께(한 번 나누면 더 보이지 않는다)
+        firstPoints = (owned as? OwnedLoad.Ready)?.shoes?.let(::firstPointsOf) ?: false,
     )
+    val v5Shoe = (state as? ShoeDetailState.Ready)?.shoe
+    val v5Open = v5Points
+    if (v5Open != null && v5Shoe != null) {
+        ShoePointsSheetV5(v5Shoe, v5Open) {
+            v5Points = null
+            viewModel.reloadOwned()
+        }
+    }
 }
 
 /**
@@ -269,6 +326,10 @@ fun ShoeDetailContent(
     /** 스탯 포인트 시트(0059) — 있으면 그 장면으로 띄운다 */
     points: PointsPhase? = null,
     pointsActions: PointsActions = PointsActions(),
+    /** 처음 포인트가 생긴 사람([firstPointsOf]) — 포인트 시트의 ⓘ 가 되돌릴 수 없다는 한 줄을 함께 보인다 */
+    firstPoints: Boolean = false,
+    /** 포인트 미리보기(서버 0119) — 있으면 포인트 시트가 "1포인트 = 하루 약 +N SUP" · 추천대로 나누기를 보인다 */
+    pointsPreview: com.stepup.android.domain.PointsPreview? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(initialSheet?.let(DetailSheet::valueOf) ?: DetailSheet.None) }
     var artAttempt by rememberSaveable { mutableIntStateOf(0) }
@@ -302,12 +363,39 @@ fun ShoeDetailContent(
         DetailButtons(upgradeLabel, upgradeEnabled = false, onUpgrade = {},
             wearLabel = stringResource(Res.string.sdv_checking), wearEnabled = false, wearBusy = true, onWear = {})
     }
-    val wearBar: @Composable ColumnScope.() -> Unit = {
+    val wearBar: @Composable ColumnScope.() -> Unit = wearBar@{
         val worn = shoe?.equipped == true
+        // 신고 있는 신발이 닳았으면 비어 있던 주 버튼 자리("지금 신고 있어요", 누를 수 없음)를 수리하기가 쓴다(2026-11-07 "신발 수리하는거 버튼 앞으로").
+        // 신고 있다는 표시는 이름 아래 한 줄로 남는다(DetailBody)
+        // v12 시제품(2026-11-26) — 수리는 내구도 줄의 "수리" 칩. 주 버튼은 곧 닳는 신발([repairUrgent])일 때만 수리하기가 쓴다
+        val repairPrimary = shoe != null && repairInPrimary(shoe, care) && repairUrgent(shoe, rememberShoeRules()) && !equipping
         WornToast(toast, Modifier.fillMaxWidth().padding(bottom = 10.dp))
         if (toast == null && !worn && wearing == null && !equipping) {
             Text(stringResource(Res.string.care_first_hint), style = runTextStyle(14.sp, runTone().label, androidx.compose.ui.text.font.FontWeight.Medium),
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("shoe-first-hint"))
+        }
+        if (worn && !repairPrimary && !equipping) {
+            // v12 시제품 — 신고 있는 신발은 주 버튼 하나 "강화하기"(신고 있다는 표시는 남색 무대 오른쪽 위 "✓ 착용 중")
+            com.stepup.android.ui.components.PrimaryButton(
+                upgradeLabel, onEnhance,
+                state = if (!care.repairPending) com.stepup.android.ui.components.ButtonState.Idle else com.stepup.android.ui.components.ButtonState.Disabled,
+                modifier = Modifier.fillMaxWidth().testTag("shoe-upgrade-open"),
+            )
+            return@wearBar
+        }
+        if (!worn && !repairPrimary) {
+            // 13차(S-379) — 안 신은 신발은 주 버튼 하나 "이 신발 신기"(강화는 신은 뒤 — 신발 탭의 신은 신발에서)
+            com.stepup.android.ui.components.PrimaryButton(
+                stringResource(if (equipping) Res.string.sdv_wear_busy else Res.string.sdv_wear), onWear,
+                state = when {
+                    equipping -> com.stepup.android.ui.components.ButtonState.Loading
+                    care.busy -> com.stepup.android.ui.components.ButtonState.Disabled
+                    else -> com.stepup.android.ui.components.ButtonState.Idle
+                },
+                arrow = false,
+                modifier = Modifier.fillMaxWidth().testTag("detail-primary-action"),
+            )
+            return@wearBar
         }
         DetailButtons(
             upgradeLabel = upgradeLabel,
@@ -315,18 +403,25 @@ fun ShoeDetailContent(
             onUpgrade = onEnhance,
             wearLabel = when {
                 equipping -> stringResource(Res.string.sdv_wear_busy)
+                repairPrimary -> stringResource(Res.string.care_repair)
                 worn -> stringResource(Res.string.sdv_status_wearing)
                 else -> stringResource(Res.string.sdv_wear)
             },
-            wearEnabled = !equipping && !worn && !care.busy,
+            wearEnabled = repairPrimary || (!equipping && !worn && !care.busy),
             wearBusy = equipping,
-            onWear = onWear,
+            onWear = if (repairPrimary) onOpenRepair else onWear,
+            wearTag = if (repairPrimary) "detail-primary-repair" else "detail-primary-action",
         )
     }
 
+    var renaming by rememberSaveable { mutableStateOf(false) }
     DetailPage(
         title = stringResource(Res.string.sdv_title),
         onBack = onBack,
+        // v12 시제품 — 신발이 있으면 머리는 남색 무대 안("← 신발 상세 · ✓ 착용 중"), 바닥은 카드색
+        showHeader = ready == null,
+        topPadding = if (ready == null) 12.dp else 0.dp,
+        background = if (ready != null) StepUpUi.colors.card else null,
         trailing = {
             if (ready != null) {
                 DarkIconButton(Icons.Filled.MoreHoriz, stringResource(Res.string.sdv_more), onClick = { sheet = DetailSheet.Manage },
@@ -376,11 +471,14 @@ fun ShoeDetailContent(
                     onOpenPoints = pointsActions.onOpen,
                     onSell = { onSell(state.shoe) },
                     onOpenRecord = { sheet = DetailSheet.Record },
+                    onBack = onBack,
+                    onRename = { renaming = true },
                 )
             }
         }
     }
 
+    if (shoe != null && renaming) ShoeRenameSheet(shoe, onDone = { renaming = false })
     if (shoe != null) {
         when (sheet) {
             DetailSheet.Record -> RecordSheet(shoe, zone, onClose = { sheet = DetailSheet.None })
@@ -406,7 +504,8 @@ fun ShoeDetailContent(
             DetailSheet.None -> Unit
         }
         if (points != null && sheet == DetailSheet.None && repair == null) {
-            ShoePointsSheet(shoe = shoe, phase = points, actions = pointsActions, onSignIn = onSignIn)
+            ShoePointsSheet(shoe = shoe, phase = points, actions = pointsActions, onSignIn = onSignIn, firstPoints = firstPoints,
+                preview = pointsPreview)
         }
         if (repair != null && sheet == DetailSheet.None) {
             ShoeRepairSheet(
@@ -451,77 +550,123 @@ private fun DetailBody(
     onOpenPoints: () -> Unit,
     onSell: () -> Unit = {},
     onOpenRecord: () -> Unit = {},
+    onBack: () -> Unit = {},
+    onRename: () -> Unit = {},
 ) {
-    val t = runTone()
     val shoe = state.shoe
     val art by rememberShoeArt(shoe, ShoeArtFull, artAttempt)
     val failed = art == ShoeArtLoad.Failed
-    // 무대는 남는 높이만큼 — 이름 · 네 줄 · 아래 신발 관리의 첫 줄(수리하기)까지 첫 화면에 들도록. 그래도 모자라면 목록이 넘어간다
+    val c = StepUpUi.colors
     val screenHeight = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp().value.toInt() }.dp
-    val stageMaxHeight = (screenHeight - 610.dp).coerceAtLeast(170.dp)
-    Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // 무대 — 기존 등급 무대(무대 면 → 뒤 효과 → 신발 → 앞 효과 → 프레임)
-        Box(
-            Modifier.widthIn(max = stageMaxHeight * GradeArtRatio).fillMaxWidth().aspectRatio(GradeArtRatio)
-                .then(if (art is ShoeArtLoad.Ready) Modifier.testTag("shoe-art") else Modifier),
+    // v12 시제품(2026-11-26) — 위는 남색 무대(머리 · 카드), 아래는 카드색 면(능력치 · 포인트 · 기록 · 판매 · 이름)
+    Column(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.bleedX(StepUpDesign.Gutter)
+                .background(StopBrush.verticalGradient(listOf(Color(0xFF0B193C), Color(0xFF10234E))))
+                .padding(bottom = 40.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            SneakerGradeStage(shoe, Modifier.fillMaxSize(), showShoe = !failed)
-            if (failed) {
-                Box(Modifier.fillMaxSize().testTag("shoe-art-failed")) {
-                    ArtFailed(onRetryArt, Modifier.align(Alignment.Center))
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                RunBackButton(onBack, tag = "shoe-detail-back", tint = Color.White)
+                Text(
+                    stringResource(Res.string.sdv_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                if (shoe.equipped) {
+                    Row(Modifier.padding(end = 12.dp).testTag("shoe-detail-wearing"), verticalAlignment = Alignment.CenterVertically) {
+                        Icon(Icons.Filled.Check, null, tint = Color(0xFF8FB4FF), modifier = Modifier.size(16.dp))
+                        Spacer(Modifier.width(4.dp))
+                        Text(stringResource(Res.string.my_shoes_wearing), color = Color(0xFF8FB4FF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                    }
+                }
+            }
+            Box(
+                Modifier.padding(top = 6.dp).fillMaxWidth(.66f).heightIn(max = (screenHeight * .42f).coerceAtLeast(240.dp))
+                    .then(if (art is ShoeArtLoad.Ready) Modifier.testTag("shoe-art") else Modifier),
+                contentAlignment = Alignment.Center,
+            ) {
+                // 13차 — 이름 바꾸기는 카드(이름)를 누르면 신발 이름 시트(S-111)
+                com.stepup.android.ui.components.V12ShoeCard(
+                    shoe, Modifier.testTag("shoe-name"), onClick = onRename, clickLabel = stringResource(Res.string.v12_rename),
+                )
+                if (failed) {
+                    Box(Modifier.matchParentSize().testTag("shoe-art-failed")) {
+                        ArtFailed(onRetryArt, Modifier.align(Alignment.Center))
+                    }
                 }
             }
         }
-        Spacer(Modifier.height(16.dp))
-        // 이름 → 등급 배지 → No. 번호 한 줄. 이름이 길면 두 줄까지, 배지와 번호는 함께 남는다. 착용 여부로 배지를 바꾸지 않는다
-        ShoeNameWithBadge(
-            name = shoe.shoeName(), tier = shoe.tier,
-            style = androidx.compose.ui.text.TextStyle(
-                color = t.text, fontSize = 26.sp, fontWeight = FontWeight.SemiBold,
-                lineHeight = 1.24.em, letterSpacing = (-0.02).em,
-            ),
-            maxLines = 2,
-            suffix = formatShoeNumber(shoe.mintNumber),
-            suffixStyle = androidx.compose.ui.text.TextStyle(
-                color = t.label, fontSize = 16.sp, fontWeight = FontWeight.Medium, fontFeatureSettings = "tnum",
-            ),
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).semantics { heading() }.testTag("shoe-name"),
-        )
-        Spacer(Modifier.height(12.dp))
-        // SD18 · SD19 — 결과가 안 정해진 강화 · 수리. 아래 값은 마지막으로 확인한 값이다
-        if (care.upgradePending) {
-            RunNotice(
-                stringResource(Res.string.care_pending_upgrade_title), body = stringResource(Res.string.care_pending_upgrade_body),
-                action = stringResource(Res.string.care_check_result), onAction = onShowUpgrade, tag = "shoe-upgrade-pending",
-            )
-            Spacer(Modifier.height(8.dp))
+        Column(
+            Modifier.bleedX(StepUpDesign.Gutter).offset(y = (-24).dp)
+                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(c.card)
+                .padding(horizontal = StepUpDesign.Gutter + 4.dp).padding(top = 24.dp),
+        ) {
+            // SD18 · SD19 — 결과가 안 정해진 강화 · 수리. 아래 값은 마지막으로 확인한 값이다
+            if (care.upgradePending) {
+                RunNotice(
+                    stringResource(Res.string.care_pending_upgrade_title), body = stringResource(Res.string.care_pending_upgrade_body),
+                    action = stringResource(Res.string.care_check_result), onAction = onShowUpgrade, tag = "shoe-upgrade-pending",
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            if (care.repairPending) {
+                RunNotice(
+                    stringResource(Res.string.care_pending_repair_title), body = stringResource(Res.string.care_pending_repair_body),
+                    action = stringResource(Res.string.care_check_result), onAction = onShowRepair, tag = "shoe-repair-pending",
+                )
+                Spacer(Modifier.height(12.dp))
+            }
+            // 13차(S-352) — 능력치 줄 아무 데나 누르면 "능력치" 시트 하나(S-353). 하루 최대 SUP 줄은 뺐다
+            var statsSheet by rememberSaveable { mutableStateOf(false) }
+            V12ShoeStats(shoe, Modifier.testTag("shoe-stat-cells"), onRepair = onShowRepair, repairEnabled = !care.busy,
+                onInfo = { statsSheet = true })
+            if (statsSheet) V13StatsSheet(shoe, onClose = { statsSheet = false })
+            // 아이템칸(처음 빌드에 있었고 12차에서 빠짐 — 13차에서 다시) — 자물쇠 칸 셋 · 곧 열려요
+            Spacer(Modifier.height(18.dp))
+            V13ItemSlotsRow()
+            // 스탯 포인트(0059) — 나눌 포인트 · 다시 나누기 · 다 나눔. 판매 중 · 체인 · 결과 미확인 중에는 흐리게(까닭 한 줄)
+            val entry = pointsEntryOf(shoe)
+            if (entry != PointsEntry.None) {
+                val available = pointsAvailable(shoe)
+                Spacer(Modifier.height(18.dp))
+                V12PointsRow(
+                    title = stringResource(Res.string.points_title),
+                    count = (entry as? PointsEntry.Free)?.free,
+                    action = stringResource(if (entry == PointsEntry.Respec) Res.string.v12_points_respec else Res.string.v12_points_split),
+                    note = when {
+                        care.busy -> stringResource(Res.string.care_busy_note)
+                        !available -> careBlockText(if (shoe.server?.status != "OWNED") CareBlock.LISTED else CareBlock.ON_CHAIN)
+                        entry == PointsEntry.Done -> stringResource(Res.string.v4s_points_manage_done, rememberShoeRules().grade(shoe.rarity).pointsPerLevel)
+                        else -> null
+                    },
+                    enabled = !care.busy && available && (entry is PointsEntry.Free || entry == PointsEntry.Respec),
+                    onClick = onOpenPoints,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
+                V12LinkText(stringResource(Res.string.care_record), true, "shoe-care-record", onOpenRecord)
+                // 거래를 쉬는 동안은 "판매하기 · 거래 쉬는 중" 흐리게 · 화살표 없음(13차 — 둘째 줄 빼기)
+                V12LinkText(
+                    if (!MarketFeature.TRADING) stringResource(Res.string.care_sell) + " · " + stringResource(Res.string.v13_trading_paused)
+                    else stringResource(Res.string.care_sell),
+                    sellRowEnabled(shoe, care.busy), "shoe-care-sell", onSell, chevron = MarketFeature.TRADING,
+                )
+            }
+            // 거래가 열려 있는데 이 신발만 못 파는 까닭(첫 신발 · 무료 뽑기 거리 등)은 한 줄 그대로
+            if (MarketFeature.TRADING) sellRowNote(shoe)?.let {
+                Text(it, color = c.tertiaryLabel, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).testTag("shoe-sell-note"))
+            }
         }
-        if (care.repairPending) {
-            RunNotice(
-                stringResource(Res.string.care_pending_repair_title), body = stringResource(Res.string.care_pending_repair_body),
-                action = stringResource(Res.string.care_check_result), onAction = onShowRepair, tag = "shoe-repair-pending",
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        // 레벨업으로 받은 스탯 포인트(0059)가 남았으면 — 나누기는 시트에서. 판매 중 · 체인 · 결과 미확인 중에는 띄우지 않는다
-        val entry = pointsEntryOf(shoe)
-        if (entry is PointsEntry.Free && pointsAvailable(shoe) && !care.busy && !care.upgradePending) {
-            RunNotice(
-                stringResource(Res.string.points_notice_title, entry.free), body = stringResource(Res.string.points_notice_body),
-                action = stringResource(Res.string.points_open), onAction = onOpenPoints, tag = "shoe-points-notice",
-            )
-            Spacer(Modifier.height(8.dp))
-        }
-        ShoeStatCells(shoe, Modifier.testTag("shoe-stat-cells"))
-        // 신발 관리 — 수리 · 포인트 · 판매 · 기록을 ⋯ 안에만 두지 않고 화면에 바로(사용자 "수리하는 곳을 찾을 수가 없었음")
-        Spacer(Modifier.height(18.dp))
-        CareActions(shoe, busy = care.busy, onRepair = onShowRepair, onPoints = onOpenPoints, onSell = onSell, onRecord = onOpenRecord)
     }
 }
 
-/** 신발 관리 묶음 — 수리하기(남은 내구도) · 스탯 포인트(있을 때) · 판매하기 · 신발 기록. 관리 시트(⋯)와 같은 조건 · 설명 */
+/**
+ * 신발 관리 묶음 — 스탯 포인트(있을 때) · 판매하기 · 신발 기록. 관리 시트(⋯)와 같은 조건 · 설명.
+ * 수리하기는 2026-11-07 부터 내구도 칸에 붙어 있다(여기서는 뺐다 — ⋯ 시트에는 남는다).
+ */
 @Composable
-private fun CareActions(shoe: Sneaker, busy: Boolean, onRepair: () -> Unit, onPoints: () -> Unit, onSell: () -> Unit, onRecord: () -> Unit) {
+private fun CareActions(shoe: Sneaker, busy: Boolean, onPoints: () -> Unit, onSell: () -> Unit, onRecord: () -> Unit) {
     val t = runTone()
     val entry = pointsEntryOf(shoe)
     val available = pointsAvailable(shoe)
@@ -531,13 +676,7 @@ private fun CareActions(shoe: Sneaker, busy: Boolean, onRepair: () -> Unit, onPo
             modifier = Modifier.padding(start = 4.dp, bottom = 8.dp).semantics { heading() },
         )
         Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(t.panel)) {
-            CareActionRow(
-                Icons.Outlined.Build, stringResource(Res.string.care_repair),
-                if (busy) stringResource(Res.string.care_busy_note) else stringResource(Res.string.care_durability_now, formatDurability(shoe)),
-                enabled = !busy, onClick = onRepair, tag = "shoe-care-repair",
-            )
             if (entry != PointsEntry.None) {
-                CareDivider()
                 CareActionRow(
                     Icons.Outlined.Tune, stringResource(Res.string.points_title),
                     when {
@@ -545,21 +684,17 @@ private fun CareActions(shoe: Sneaker, busy: Boolean, onRepair: () -> Unit, onPo
                         !available -> careBlockText(if (shoe.server?.status != "OWNED") CareBlock.LISTED else CareBlock.ON_CHAIN)
                         entry is PointsEntry.Free -> stringResource(Res.string.points_manage_free, entry.free)
                         entry == PointsEntry.Respec -> stringResource(Res.string.points_manage_respec)
-                        else -> stringResource(Res.string.points_manage_done)
+                        else -> stringResource(Res.string.v4s_points_manage_done, rememberShoeRules().grade(shoe.rarity).pointsPerLevel)
                     },
                     enabled = !busy && available && (entry is PointsEntry.Free || entry == PointsEntry.Respec),
                     onClick = onPoints, tag = "shoe-care-points",
                 )
+                CareDivider()
             }
-            CareDivider()
             CareActionRow(
                 Icons.Outlined.Sell, stringResource(Res.string.care_sell),
-                when {
-                    shoe.equipped -> stringResource(Res.string.care_sell_equipped)
-                    busy -> stringResource(Res.string.care_busy_note)
-                    else -> null
-                },
-                enabled = !shoe.equipped && !busy, onClick = onSell, tag = "shoe-care-sell",
+                if (busy && !shoe.equipped && MarketFeature.TRADING) stringResource(Res.string.care_busy_note) else sellRowNote(shoe),
+                enabled = sellRowEnabled(shoe, busy), onClick = onSell, tag = "shoe-care-sell",
             )
             CareDivider()
             CareActionRow(Icons.Outlined.History, stringResource(Res.string.care_record), null, enabled = true, onClick = onRecord, tag = "shoe-care-record")
@@ -607,6 +742,8 @@ private fun DetailButtons(
     wearEnabled: Boolean,
     wearBusy: Boolean,
     onWear: () -> Unit,
+    /** 주 버튼의 테스트 이름 — 신고 있는 신발이 닳아 수리하기가 주 버튼이면 detail-primary-repair */
+    wearTag: String = "detail-primary-action",
 ) {
     val fontScale = LocalDensity.current.fontScale
     BoxWithConstraints(Modifier.fillMaxWidth()) {
@@ -615,7 +752,7 @@ private fun DetailButtons(
             CareBlueButton(upgradeLabel, onUpgrade, m.testTag("shoe-upgrade-open"), enabled = upgradeEnabled)
         }
         val wear = @Composable { m: Modifier ->
-            RunButton(wearLabel, onWear, m.testTag("detail-primary-action"), enabled = wearEnabled, busy = wearBusy)
+            RunButton(wearLabel, onWear, m.testTag(wearTag), enabled = wearEnabled, busy = wearBusy)
         }
         if (stacked) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -764,19 +901,15 @@ private fun ManageSheet(
             CareMenuRow(
                 title = stringResource(Res.string.care_repair),
                 description = if (busy) stringResource(Res.string.care_busy_note)
-                else stringResource(Res.string.care_durability_now, formatDurability(shoe)),
+                else stringResource(Res.string.care_durability_now, durabilityText(shoe)),
                 enabled = !busy,
                 onClick = onRepair,
                 tag = "shoe-manage-repair",
             )
             CareMenuRow(
                 title = stringResource(Res.string.care_sell),
-                description = when {
-                    shoe.equipped -> stringResource(Res.string.care_sell_equipped)
-                    busy -> stringResource(Res.string.care_busy_note)
-                    else -> null
-                },
-                enabled = !shoe.equipped && !busy,
+                description = if (busy && !shoe.equipped && MarketFeature.TRADING) stringResource(Res.string.care_busy_note) else sellRowNote(shoe),
+                enabled = sellRowEnabled(shoe, busy),
                 onClick = onSell,
                 tag = "shoe-manage-sell",
             )
@@ -793,7 +926,7 @@ private fun ManageSheet(
                         )
                         entry is PointsEntry.Free -> stringResource(Res.string.points_manage_free, entry.free)
                         entry == PointsEntry.Respec -> stringResource(Res.string.points_manage_respec)
-                        else -> stringResource(Res.string.points_manage_done)
+                        else -> stringResource(Res.string.v4s_points_manage_done, rememberShoeRules().grade(shoe.rarity).pointsPerLevel)
                     },
                     enabled = !busy && available && (entry is PointsEntry.Free || entry == PointsEntry.Respec),
                     onClick = onPoints,
@@ -844,6 +977,13 @@ private fun EquipErrorSheet(
             note = null
             leftLabel = stringResource(Res.string.common_close)
             right = stringResource(Res.string.sdv_back_to_owned) to onOpenOwned
+        }
+        failure.reason == EquipFailure.RUNNING -> {
+            title = stringResource(Res.string.sdv_error_title)
+            body = stringResource(Res.string.run_equip_blocked)
+            note = null
+            leftLabel = stringResource(Res.string.common_close)
+            right = null
         }
         !failure.confirmed -> {
             title = stringResource(Res.string.care_wear_check_title)
@@ -925,6 +1065,24 @@ fun Sneaker.shoeName(): String =
     // 내가 붙인 이름(2026-10-17)이 있으면 그것 — 이 폰에만 있다(domain/ShoeNickname)
     com.stepup.android.ui.components.LocalShoeNicknames.current[id] ?: modelShoeName()
 
+/**
+ * 판매하기 줄의 설명 — 팔 수 없으면 까닭(신고 있음 · 첫 신발 · 남은 잠금 거리 …, 2026-11-17). 팔 수 있으면 비운다.
+ * 잠긴 무료 뽑기 신발 · 판매 중인 신발도 거래소 장은 열어 시세를 볼 수 있다([sellRowEnabled]).
+ */
+@Composable
+private fun sellRowNote(shoe: Sneaker): String? =
+    if (!MarketFeature.TRADING) stringResource(Res.string.market_trading_paused_short)
+    else shoe.sellBlock?.let { com.stepup.android.ui.screens.market.sellBlockText(it) }
+
+/**
+ * 판매하기 줄을 누를 수 있는가 — 거래를 멈춘 동안은 늘 막는다([MarketFeature.TRADING]). 열려 있을 때는 신고 있음 · 첫 신발처럼
+ * 그 장에 가도 팔 길이 없는 신발만 막는다.
+ */
+private fun sellRowEnabled(shoe: Sneaker, busy: Boolean): Boolean = MarketFeature.TRADING && !busy && when (shoe.sellBlock) {
+    null, SellBlock.Listed, is SellBlock.Locked, SellBlock.Other -> true
+    SellBlock.Equipped, SellBlock.Starter -> false
+}
+
 /** 내가 붙인 이름을 빼고 읽은 원래 이름(모델 이름) */
 @Composable
 fun Sneaker.modelShoeName(): String {
@@ -934,3 +1092,79 @@ fun Sneaker.modelShoeName(): String {
 
 /** 한국어 화면이면 목적격 조사를 붙인다("새벽 강변을") — 다른 언어 문장은 조사가 없다 */
 fun String.withParticle(korean: Boolean): String = if (korean) withObjectParticle(this) else this
+
+/**
+ * 이름 줄 오른쪽의 붉은 "수리하기"(2026-11-24 사용자 시안 — No. 번호 오른쪽). 고칠 내구도가 있을 때만 그린다.
+ * 높이 44 이상 · 누르면 수리 시트. 결과를 기다리는 동안은 흐리게.
+ */
+@Composable
+private fun ShoeRepairPill(onClick: () -> Unit, enabled: Boolean) {
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier.alpha(if (enabled) 1f else 0.5f)
+            .heightIn(min = 44.dp)
+            .clip(shape)
+            .background(Color(0xFFE5383B), shape)
+            .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .testTag("shoe-durability-repair")
+            .padding(horizontal = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.Build, contentDescription = null, tint = Color.White, modifier = Modifier.size(16.dp))
+        Spacer(Modifier.width(6.dp))
+        Text(stringResource(Res.string.care_repair), color = Color.White, fontSize = 15.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+    }
+}
+
+/** 아이템칸 한 줄(13차 S-352) — "아이템칸 🔒 🔒 🔒 … 곧 열려요". 누르면 아직 쓸 수 없다는 짧은 안내 */
+@Composable
+private fun V13ItemSlotsRow() {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val toast = stringResource(Res.string.item_slots_toast)
+    Row(Modifier.fillMaxWidth().heightIn(min = 44.dp).testTag("shoe-item-slots"), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.item_slots_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(12.dp))
+        repeat(3) { index ->
+            Box(
+                Modifier.padding(end = 8.dp).size(36.dp).clip(RoundedCornerShape(10.dp)).background(c.fill)
+                    .feedbackClickable { showToast(toast) }
+                    .testTag("shoe-item-slot-$index"),
+                contentAlignment = Alignment.Center,
+            ) { Icon(androidx.compose.material.icons.Icons.Filled.Lock, null, tint = c.tertiaryLabel, modifier = Modifier.size(16.dp)) }
+        }
+        Spacer(Modifier.weight(1f))
+        Text(stringResource(Res.string.item_slots_soon), color = c.secondaryLabel, fontSize = 14.sp)
+    }
+}
+
+/**
+ * 능력치 시트(13차 S-353) — 효율 · 착화감 · 내구도 · 레벨 뜻을 한 시트에. 앞 셋은 서버 규칙 묶음이 주는 글([statMeaningRes]),
+ * 레벨은 그 신발 등급의 레벨마다 포인트(서버 economy.points_per_level_of — 일반 2 · 레어 3 · 에픽 4 · 레전더리 5 · 레드라인 6 · 피니시 8)
+ */
+@Composable
+private fun V13StatsSheet(shoe: Sneaker, onClose: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val rules = rememberShoeRules()
+    val newMeaning = newStatMeaning(rules)
+    RunSheet(onDismiss = onClose, modifier = Modifier.testTag("shoe-stats-sheet")) {
+        Text(stringResource(Res.string.v13_stats_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+            modifier = Modifier.padding(end = 40.dp).semantics { heading() })
+        Spacer(Modifier.height(10.dp))
+        listOf(
+            stringResource(Res.string.my_shoes_stat_efficiency) to stringResource(statMeaningRes(PointStat.EFFICIENCY, newMeaning)),
+            stringResource(Res.string.sdv_stat_comfort) to stringResource(statMeaningRes(PointStat.COMFORT, newMeaning)),
+            stringResource(Res.string.sdv_stat_durability) to stringResource(statMeaningRes(PointStat.DURABILITY, newMeaning)),
+            stringResource(Res.string.sdv_info_level) to stringResource(Res.string.v13_stats_level, rules.grade(shoe.rarity).pointsPerLevel),
+        ).forEachIndexed { i, (name, body) ->
+            if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
+            Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
+                Text(name, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(4.dp))
+                Text(body, color = c.secondaryLabel, fontSize = 14.sp)
+            }
+        }
+        Spacer(Modifier.height(8.dp))
+        com.stepup.android.ui.components.PrimaryButton(stringResource(Res.string.v13_items_done), onClose, arrow = false,
+            modifier = Modifier.fillMaxWidth().testTag("shoe-stats-sheet-ok"))
+    }
+}

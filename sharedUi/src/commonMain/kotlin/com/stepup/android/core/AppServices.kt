@@ -68,9 +68,36 @@ object AppServices {
     var recordingOwnerFlow: () -> kotlinx.coroutines.flow.Flow<String> = { kotlinx.coroutines.flow.flowOf("") }
 
     lateinit var forgeRepository: com.stepup.android.data.repo.ForgeRepository
+    /** 지금의 신발 규칙(경제 4판, 서버 0116) */
+    lateinit var shoeRules: com.stepup.android.data.repo.ShoeRulesRepository
+    /** 러너 레벨 · 이름 옆 배지 */
+    lateinit var runnerLevel: com.stepup.android.data.repo.RunnerLevelRepository
+    /** 스댕이(펍) */
+    lateinit var pup: com.stepup.android.data.repo.PupRepository
+    /** 대격변 5판 신발 갈래 · 포인트 */
+    lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
+    /** 가방(러닝 아이템) */
+    lateinit var itemsRepository: com.stepup.android.data.repo.ItemsRepository
+    /** 하루 걸음 올리기(체인 하루 걸음 기록) */
+    lateinit var dailyStepsUploader: com.stepup.android.data.repo.DailyStepsUploader
+    /** 걸음 상자 받기 */
+    var stepBoxClaim: suspend () -> com.stepup.android.data.remote.ServerResult<com.stepup.android.data.remote.StepBox> =
+        { com.stepup.android.data.remote.ServerResult.Retry("unavailable") }
+    /** 인터넷이 다시 된 횟수(안드로이드 NetworkWatch.back) — 바뀔 때마다 못 읽은 것을 한 번 더 읽는다 */
+    var networkBack: kotlinx.coroutines.flow.StateFlow<Int> = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** 신발 다 씀 알림을 띄울 수 있는가(안드로이드 ShoeDurabilityAlerts.canAlert — 알림 권한 · 채널) */
+    var shoeAlertsAvailable: () -> Boolean = { true }
+    /** 업데이트하러(서버 0120 강제 업데이트) — 안드로이드: 테스트 APK 는 앱 안 새 빌드 받기, 아니면 Google Play 의 이 앱. iOS: App Store */
+    var openUpdate: () -> Unit = {}
+    /** 처음 설치한 뒤 한 번도 업데이트하지 않았는가(업데이트 소식을 새 설치에는 띄우지 않는다) — 안드로이드 패키지 설치 · 갱신 시각 */
+    var freshInstall: () -> Boolean = { false }
+    /** 스토어의 이 앱 화면(리뷰 쓰는 곳) — 안드로이드 Play 스토어 · iOS App Store */
+    var openStoreReview: () -> Unit = {}
+    /** 걸음 기록을 켠 뒤 — 앱이 꺼진 동안의 걸음을 채운다(안드로이드 DailyStepsWorker — 구글 Play 서비스 기록) */
+    var onStepTrackingStarted: () -> Unit = {}
+    /** 남은 러닝을 서버에 올리기를 다시 건다(안드로이드 SessionUploadWorker.schedule) */
+    var sendRuns: () -> Unit = {}
 
-    /** 이 크루의 대기실(출발 전 · 카운트다운)에 들어가 있으면 그 방 번호 — 크루 러닝을 옮기기 전에는 없다 */
-    var openCrewRoom: (crewId: String) -> Long? = { null }
 
     /** 다시 로그인하러 갈 때 앱이 할 일(달리던 러닝 멈추기 · 로그인 화면으로) */
     var onReturnToSignIn: suspend () -> Unit = {}

@@ -156,8 +156,8 @@
     <string name="community_no_results">No crews match \"%1$s\"</string>
 
     <!-- Crew party run -->
-    <string name="crew_lobby">Party Run Lobby</string>
-    <string name="crew_open_lobby">OPEN LOBBY</string>
+    <string name="crew_lobby">Crew lobby</string>
+    <string name="crew_open_lobby">Open lobby</string>
     <string name="crew_invite_share">Share invite link</string>
     <string name="crew_invite_message">Run with %1$s on StepUp 👟
 %2$s</string>
@@ -176,7 +176,7 @@
     <string name="crew_state_ready">Ready</string>
     <string name="crew_state_waiting">Waiting</string>
     <string name="crew_go">GO!</string>
-    <string name="crew_boost">Party boost +%1$d%%</string>
+    <string name="crew_boost">Run together for up to +%1$d%%</string>
     <string name="crew_boost_hint" formatted="false">Every crewmate adds +10% earnings, up to +50%.</string>
     <string name="crew_running_together">Running together with %1$d runners</string>
     <string name="crew_result_title">Party run complete! 🎉</string>
@@ -346,7 +346,7 @@
     <string name="analytics_title">Analytics</string>
     <string name="analytics_tab_week">Week</string>
     <string name="analytics_tab_quarter">3 months</string>
-    <string name="analytics_goal_days">Goal met</string>
+    <string name="analytics_goal_days">All-day steps goal met</string>
     <string name="analytics_days_of">%1$d / %2$d days</string>
     <string name="analytics_days_count">%1$d days</string>
     <string name="analytics_active_days">Days walked</string>
@@ -369,7 +369,7 @@
     <string name="analytics_all">All time</string>
     <string name="analytics_daily_avg">Daily average</string>
     <string name="analytics_best_day">Best day</string>
-    <string name="analytics_goal_rate">Goal hit rate</string>
+    <string name="analytics_goal_rate">All-day steps goal rate</string>
     <string name="analytics_recent_runs">Recent runs</string>
     <string name="analytics_no_runs">No runs recorded yet</string>
 
@@ -624,7 +624,7 @@
     <string name="ach_goal_sup">Earn %1$s SUP in total</string>
     <string name="ach_goal_mint">Mint %1$s sneakers</string>
     <string name="ach_goal_collection">Collect %1$s album slots</string>
-    <string name="ach_goal_upgrade">Upgrade sneakers %1$s times</string>
+    <string name="ach_goal_upgrade">Level up sneakers %1$s times</string>
     <string name="ach_goal_party">Finish %1$s party runs</string>
     <string name="ach_goal_event">Claim %1$s event rewards</string>
     <string name="ach_goal_crew">Join %1$s crews</string>
@@ -793,7 +793,7 @@ Start running with StepUp.</string>
     <string name="guide4_body">Join flash runs sorted by distance, share tips, and post freely. The ranking card shows where you stand this week.</string>
     <string name="guide4_tip">Tip: the + button writes a new post.</string>
     <string name="guide5_title">Crews &amp; party runs</string>
-    <string name="guide5_body" formatted="false">Join or create a crew, then open the party lobby. When everyone is ready the host starts the run — each member adds +10% boost.</string>
+    <string name="guide5_body" formatted="false">Join or create a crew, then open a lobby. When everyone is ready the host starts the run — each runner who runs with you adds +10%.</string>
     <string name="guide5_tip">Tip: start together and stay within 200m of each other to count toward the group!</string>
     <string name="guide6_title">Events &amp; rewards</string>
     <string name="guide6_body">Weekly step campaigns and invite rewards pay real SUP. Actionable notifications let you claim rewards right from the inbox.</string>
@@ -888,7 +888,7 @@ Start running with StepUp.</string>
     <string name="flash_est_distance">Run distance</string>
     <string name="flash_members">Participants</string>
     <string name="flash_view_members">View members</string>
-    <string name="flash_chat">Party chat</string>
+    <string name="flash_chat">Flash run chat</string>
     <string name="flash_chat_latest">Latest messages</string>
     <string name="flash_enter_chat">Enter chat</string>
     <string name="flash_join_cta">Join the party</string>
@@ -1014,7 +1014,6 @@ Start running with StepUp.</string>
     <string name="market_quote_note">%1$d on the books · %2$d trades in 24h</string>
     <string name="market_place_bid">Place bid</string>
     <string name="market_place_ask">List for sale</string>
-    <string name="market_nothing_to_sell">You have no pair of this model to sell. The pair you are wearing cannot be sold.</string>
     <string name="market_asks_title">Listings</string>
     <string name="market_asks_empty">No listings yet.</string>
     <string name="market_bids_title">Buy orders</string>
@@ -1243,7 +1242,7 @@ Start running with StepUp.</string>
     <string name="challenge_today_sub">Small goals, steady running</string>
     <string name="challenge_tag_daily">Daily</string>
     <string name="challenge_tag_weekly">Weekly</string>
-    <string name="challenge_daily_title">Hit today\'s step goal</string>
+    <string name="challenge_daily_title">Hit today\'s run goal</string>
     <string name="challenge_daily_desc">The bonus is added automatically when you reach it.</string>
     <string name="challenge_daily_streak_note">More with a streak</string>
     <string name="challenge_refer_desc">Invite friends to StepUp. Invite counting is not ready yet, so no progress is shown.</string>
@@ -1313,7 +1312,7 @@ Start running with StepUp.</string>
     <string name="home_goal_suffix"> / %1$s steps</string>
     <string name="home_shortcut_news">News</string>
     <string name="home_energy_can">You can still earn for %1$s steps today</string>
-    <string name="home_energy_empty">Today\'s earning limit is used up</string>
+    <string name="home_energy_empty">Today\'s SUP earning limit is used up (run steps still count toward boxes and your goal)</string>
     <string name="home_start_run">Start run</string>
     <string name="items_vault_title">Shoe vault</string>
     <string name="market_runner_title">Runner Market</string>
@@ -1424,7 +1423,7 @@ Start running with StepUp.</string>
     <string name="course_rank_empty">No records yet. Pick this course and finish it — we check your route and rank you.</string>
     <string name="course_rank_me">%1$s (me)</string>
     <string name="notification_channel_reminder">Goal reminders</string>
-    <string name="reminder_goal_title">%1$d steps left to today\'s goal</string>
+    <string name="reminder_goal_title">%1$d run steps left to today\'s goal</string>
     <string name="reminder_goal_body">How about a quick run to hit your goal?</string>
     <string name="splash_prepare_failed">Could not prepare the app. Please try again.</string>
     <string name="run_location_disabled">Location access off</string>
@@ -1525,7 +1524,7 @@ Start running with StepUp.</string>
     <string name="setup_decrease">Decrease %1$s</string>
     <string name="setup_goal_kicker">First setup · Goal</string>
     <string name="setup_goal_title">Set a target weight and period</string>
-    <string name="setup_goal_subtitle">Your daily step goal is %1$s steps</string>
+    <string name="setup_goal_subtitle">Your daily run goal is %1$s steps</string>
     <string name="setup_goal_weeks">%1$d weeks</string>
     <string name="setup_goal_weekly">about %1$skg a week</string>
     <string name="setup_goal_bmi">target BMI %1$s</string>
@@ -2384,7 +2383,7 @@ Start running with StepUp.</string>
     <string name="crew_discard_confirm">Delete and start over</string>
     <string name="crew_region_near">Near %1$s</string>
     <string name="crew_region_here">Near me</string>
-    <string name="crew_region_choose">Choose area</string>
+    <string name="crew_region_nationwide">All regions</string>
     <string name="crew_sort_near">Nearest</string>
     <string name="crew_sort_recent">Newest</string>
     <string name="crew_sort_active">Most active</string>
@@ -2393,6 +2392,7 @@ Start running with StepUp.</string>
     <string name="crew_range_area_none">My location</string>
     <string name="crew_range_from_here">From there</string>
     <string name="crew_range_km">%1$d km</string>
+    <string name="crew_range_nationwide">Nationwide</string>
     <string name="crew_range_apply">Show this range</string>
     <string name="crew_sort_title">Sort by</string>
     <string name="crew_selected">Selected</string>

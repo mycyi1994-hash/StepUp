@@ -75,6 +75,8 @@ fun AccessCodeScreen(
     onGranted: () -> Unit,
     onSignOut: () -> Unit,
     redeem: suspend (String) -> ServerResult<com.stepup.android.data.remote.AccessRedeemRow> = { com.stepup.android.core.AppServices.accessApi.redeem(it) },
+    /** 로그인한 채로 권한을 묻지 못했다 — "다시 확인" 한 줄을 보인다(AccessGate.failed) */
+    checkFailed: Boolean = false,
     /** iOS — 로그인 화면 뒤판의 Apple 버튼(누르면 모달을 다시 연다) */
     showApple: Boolean = false,
 ) {
@@ -85,6 +87,7 @@ fun AccessCodeScreen(
         if (open) {
             AccessCodeModal(
                 status = status, signedIn = signedIn, redeem = redeem, onGranted = onGranted, onSignOut = onSignOut,
+                checkFailed = checkFailed,
                 onClose = { wasChecking ->
                     open = false
                     // 확인 중에 닫았다 — 서버가 이미 받았을 수 있으니 권한을 다시 묻는다(답에 따라 AccessGate 가 정한다)
@@ -103,6 +106,7 @@ private fun AccessCodeModal(
     onGranted: () -> Unit,
     onSignOut: () -> Unit,
     onClose: (wasChecking: Boolean) -> Unit,
+    checkFailed: Boolean = false,
 ) {
     val c = StepUpUi.colors
     val type = StepUpUi.type
@@ -112,6 +116,8 @@ private fun AccessCodeModal(
     var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf<org.jetbrains.compose.resources.StringResource?>(null) }
     val canEnter = signedIn && !status.revoked
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
+    if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
     Dialog(
         onDismissRequest = { onClose(busy) },
         properties = DialogProperties(
@@ -156,7 +162,7 @@ private fun AccessCodeModal(
                     FormField(
                         label = stringResource(Res.string.access_code_label), value = code,
                         // 확인 중에는 바꾸지 않는다 · 고치면 앞 오류를 지운다
-                        onValueChange = { v -> if (!busy) { code = v.take(40); error = null } },
+                        onValueChange = { v -> if (!busy) { code = pastedAccessCode(v).take(40); error = null } },
                         placeholder = "XXXX-XXXX", keyboardType = KeyboardType.Ascii,
                         modifier = Modifier.fillMaxWidth().testTag("access-code-field"),
                     )
@@ -195,6 +201,16 @@ private fun AccessCodeModal(
                     Spacer(Modifier.height(20.dp))
                 }
                 Spacer(Modifier.height(4.dp))
+                // 권한을 묻지 못했다 — 이미 들어온 사람이 연결 탓에 막히지 않게 조용히 다시 묻는다(주 버튼이 아닌 글자)
+                if (signedIn && checkFailed) {
+                    Box(
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                            .pressable(enabled = !busy, onClick = onGranted).testTag("access-check-again"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(Res.string.access_check_again), style = type.smallButton, color = c.secondaryLabel)
+                    }
+                }
                 Box(
                     Modifier.fillMaxWidth().heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                         .pressable(enabled = !busy, onClick = onSignOut).testTag("access-sign-out"),
@@ -208,6 +224,43 @@ private fun AccessCodeModal(
             }
         }
     }
+}
+
+private val CODE_IN_TEXT = Regex("(?<![A-Za-z0-9])([A-Za-z0-9]{4})-([A-Za-z0-9]{4})(?![A-Za-z0-9])")
+private val BARE_CODE_IN_TEXT = Regex("(?<![A-Za-z0-9])[A-Z0-9]{8}(?![A-Za-z0-9])")
+
+/**
+ * 공유받은 글 통째로 붙여 넣었을 때 코드만 꺼낸다 — 글 안에 XXXX-XXXX(또는 대문자 8자)가 있으면 그것.
+ * 코드 글자(영문 · 숫자 · '-')만 쳤으면 그대로 둔다.
+ */
+fun pastedAccessCode(raw: String): String {
+    val trimmed = raw.trim()
+    if (trimmed.all { it.isLetterOrDigit() && it.code < 128 || it == '-' }) return raw
+    CODE_IN_TEXT.find(raw)?.let { return it.value }
+    return BARE_CODE_IN_TEXT.find(raw)?.value ?: raw
+}
+
+/** 코드 만들기 거절(서버 갈래) → 화면 문구. 모르는 갈래는 "지금은 만들 수 없어요" */
+fun issueErrorText(error: String?): org.jetbrains.compose.resources.StringResource = when (error) {
+    "daily_limit" -> Res.string.beta_codes_limit
+    "weekly_limit" -> Res.string.beta_codes_week_limit
+    else -> Res.string.beta_codes_not_allowed
+}
+
+/**
+ * 다음 코드를 만들 수 있는 때(epoch ms) — 코드를 만들 수 있는 사람이 지금 다 만들었고 서버가 시각을 줄 때만(0113).
+ * 예전 서버 · 한도를 꺼 둔 때(다시 열리지 않는다)는 null.
+ */
+fun betaCodeNextAt(status: com.stepup.android.data.remote.AccessStatusRow?): Long? =
+    status?.takeIf { it.canIssue && it.codesLeft <= 0 }?.let { serverInstantMillis(it.nextAt) }
+
+/**
+ * 서버 시각(timestamptz, epoch ms) — PostgREST 는 "2026-11-17T10:00:00+00:00" 처럼 시차를 붙여 보낸다(점검 2026-11-17 #21 —
+ * 안드로이드 13 이하의 Instant.parse 는 "Z" 만 읽어 날짜가 비었다). 공용 isoOffsetMillis 는 둘 다 읽는다.
+ */
+fun serverInstantMillis(iso: String?): Long? {
+    val text = iso?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    return com.stepup.android.data.remote.isoOffsetMillis(text)
 }
 
 fun errorText(error: String?): org.jetbrains.compose.resources.StringResource = when (error) {

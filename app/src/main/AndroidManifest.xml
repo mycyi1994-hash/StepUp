@@ -34,7 +34,14 @@
 
     <!-- 번개러닝 집결지를 지도 앱으로 열기 위한 패키지 가시성 (Android 11+) -->
     <queries>
-        <!-- WEB3 지갑 앱 찾기(MetaMask · OKX · Rabby)는 블록체인 기능이 있는 테스트 판(src/debug 매니페스트 — debug · qa)에만 -->
+        <!-- 지갑 주소 연결(스토어 판도 WALLET_LINK) — Rabby 는 앱 브라우저로 바로 여는 링크가 없어 앱을 직접 찾아 연다
+             (getLaunchIntentForPackage, Android 11+ 는 이 줄이 없으면 못 찾는다). MetaMask 는 https · OKX 는 okx 링크로 연다.
+             MetaMask · OKX 패키지 찾기는 테스트 판(src/debug 매니페스트 — debug · qa)에만 -->
+        <package android:name="com.debank.rabbymobile" />
+        <!-- 13차 공유 시트 — 깔린 앱만 보낼 곳으로 보이고, 아이콘은 그 앱의 공식 아이콘을 읽는다 -->
+        <package android:name="com.instagram.android" />
+        <package android:name="com.kakao.talk" />
+        <package android:name="com.twitter.android" />
         <intent>
             <action android:name="android.intent.action.VIEW" />
             <data android:scheme="geo" />
@@ -65,7 +72,7 @@
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
-            <!-- 크루 초대 링크 https://stepupcrew.com/c/<크루 id> 를 앱이 바로 연다.
+            <!-- 크루 초대 링크 https://stepupcrew.com/c/<크루 id> · 번개 링크 /f/<글 번호> 를 앱이 바로 연다.
                  autoVerify 는 stepupcrew.com/.well-known/assetlinks.json 에 이 앱의
                  서명이 있어야 통과한다(web/ 에 있다). -->
             <intent-filter android:autoVerify="true">
@@ -76,6 +83,8 @@
                 <data android:host="stepupcrew.com" />
                 <data android:host="www.stepupcrew.com" />
                 <data android:pathPrefix="/c/" />
+                <!-- 번개러닝 공유 링크 https://stepupcrew.com/f/<글 번호> (2026-11-04) -->
+                <data android:pathPrefix="/f/" />
             </intent-filter>
         </activity>
 

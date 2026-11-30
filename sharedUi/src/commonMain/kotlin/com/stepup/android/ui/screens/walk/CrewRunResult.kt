@@ -82,6 +82,8 @@ data class CrewResultUi(
     val basis: String?,
     /** 그 러닝의 대기실 이름 · 코스(서버가 출발 때 적은 값, 0072) — 없으면 null */
     val room: String? = null,
+    /** 크루 체력을 다 쓴 뒤 걸음은 상자 · 목표 보너스에 들지 않는다는 한 줄(서버 까닭이 있을 때만, 0118) — 없으면 null */
+    val rewardStepsNote: String? = null,
 )
 
 @Composable
@@ -162,6 +164,13 @@ fun CrewRunResult(
                     if (ui.note != null) {
                         Spacer(Modifier.height(10.dp))
                         Text(ui.note, style = runTextStyle(13.sp, c.label, FontWeight.Medium, 1.45f), modifier = Modifier.testTag("run-result-note"))
+                    }
+                    if (ui.rewardStepsNote != null) {
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            ui.rewardStepsNote, style = runTextStyle(13.sp, c.label, FontWeight.Medium, 1.45f),
+                            modifier = Modifier.testTag("run-result-reward-steps-note"),
+                        )
                     }
                     Spacer(Modifier.height(12.dp))
                 }
@@ -282,8 +291,9 @@ private fun CrewRewardCard(reward: ResultReward, onOpen: () -> Unit, onReason: (
             Column(Modifier.weight(1f)) {
                 Text(label, style = runTextStyle(13.sp, c.label, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.testTag("run-result-reward-label"))
-                // 금액은 예상 · 반영 완료일 때만 — 지급 제외 · 미지급에 "0 SUP"를 크게 적지 않는다
-                if (reward.settle == Settle.PENDING || reward.settle == Settle.DONE) {
+                // 금액은 예상 · 반영 완료일 때만 — 지급 제외 · 미지급에 "0 SUP"를 크게 적지 않는다.
+                // 금액이 비어 있으면(확인 전의 크루 러닝 — 이 폰은 크루 보상을 셈하지 않는다) 숫자 자리를 두지 않는다
+                if ((reward.settle == Settle.PENDING || reward.settle == Settle.DONE) && reward.amount.isNotBlank()) {
                     Text("${reward.amount} SUP", style = runTextStyle(20.sp, c.text, FontWeight.ExtraBold, 1.2f),
                         modifier = Modifier.testTag("run-result-reward"))
                 }
@@ -352,7 +362,7 @@ private fun CrewRewardSheet(reward: ResultReward, crewLines: List<String>, onClo
         CrewSheetTitle(rewardLabel(reward))
         Spacer(Modifier.height(12.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (reward.settle == Settle.PENDING || reward.settle == Settle.DONE) {
+            if ((reward.settle == Settle.PENDING || reward.settle == Settle.DONE) && reward.amount.isNotBlank()) {
                 Text("${reward.amount} SUP", style = runTextStyle(24.sp, c.text, FontWeight.ExtraBold, 1.2f))
                 Spacer(Modifier.width(10.dp))
             }

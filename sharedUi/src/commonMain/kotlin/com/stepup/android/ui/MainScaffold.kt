@@ -1,6 +1,8 @@
 package com.stepup.android.ui
 
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.coroutines.IO
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
 import androidx.compose.foundation.layout.RowScope
@@ -34,6 +36,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Inventory2
+import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.material.icons.outlined.Settings
 import com.stepup.android.ui.screens.customize.RunnerMarketScreen
 import com.stepup.android.ui.screens.customize.CustomizeScreen
@@ -189,6 +193,8 @@ private fun MainScaffoldContent(
     LaunchedEffect(Unit) {
         if (com.stepup.android.ui.StepPermissions.hasActivityRecognition()) {
             AppServices.stepRepository.startTracking()
+            // 앱이 꺼진 동안의 걸음(구글 Play 서비스 기록)을 오늘 · 지난 날에 채운다 — 걸음 기록을 처음 켜는 것도 여기
+            runCatching { AppServices.onStepTrackingStarted() }
         }
     }
 
@@ -253,7 +259,46 @@ private fun MainScaffoldContent(
         val crewId = pendingCrew ?: return@LaunchedEffect
         // 크루 명함형(2026-09-28) — 크루의 첫 화면은 상세(게시판 · 같이 달리기는 상세 안에서)
         navController.navigate(com.stepup.android.ui.screens.community.crew.CrewRoutes.detail(crewId))
+        // 크루장의 가입 신청 알림(crew/<id>/requests)은 상세 위에 신청 목록까지 연다 — 뒤로 가면 크루 상세
+        if (InviteLinks.pendingCrewRequests) {
+            navController.navigate(com.stepup.android.ui.screens.community.crew.CrewRoutes.requests(crewId))
+        }
         InviteLinks.consume()
+    }
+
+    // 글 · 번개 · 대기실 알림(post/<id> · flash/<id> · room/<크루>/<방>, 서버 0087 · 0088)으로 들어왔으면 그 자리를 연다.
+    // 글은 글 상세(댓글 포함 — 볼 수 없는 글이면 상세가 알린다), 번개는 번개 상세, 대기실은 함께 뛰기 목록에서 방을 고른 것과 같은 길
+    val pendingPush by InviteLinks.pendingPush.collectAsState()
+    LaunchedEffect(pendingPush) {
+        when (val target = pendingPush ?: return@LaunchedEffect) {
+            // 같은 화면에 다른 글 · 다른 방이 열려 있으면 걷고 연다(같은 것이면 그대로 — 점검 2026-11-17 #6)
+            is InviteLinks.PushTarget.Post -> navController.openReplacingSame(
+                Routes.storyDetail(target.postId), Routes.STORY_DETAIL, mapOf("postId" to target.postId),
+            )
+            is InviteLinks.PushTarget.Flash -> navController.openReplacingSame(
+                Routes.flashDetail(target.postId), Routes.FLASH_DETAIL, mapOf("postId" to target.postId),
+            )
+            // 대기실은 열리자마자 그 방에 들어간다 — 이 폰이 이미 그 방에 있을 때만 바로 열고, 아니면 그 크루의 열린 대기실 목록
+            // (보기만 — 방을 골라 눌러야 들어간다). 링크 하나로 남의 방에 들어가 내 대기실에서 나오지 않게(2026-11-22 보안 점검)
+            is InviteLinks.PushTarget.Room -> {
+                val party = AppServices.crewRepository.party.value
+                if (InviteLinks.opensRoomDirectly(target, party.crewId, party.partyId)) {
+                    navController.openReplacingSame(
+                        Routes.room(target.crewId, target.partyId), Routes.LOBBY,
+                        mapOf("crewId" to target.crewId, "party" to target.partyId),
+                    )
+                } else {
+                    navController.openReplacingSame(Routes.crewRooms(target.crewId), Routes.CREW_ROOMS, mapOf("crewId" to target.crewId))
+                }
+            }
+            // 아이템 도착(ITEM_GRANTED) · 보상 이벤트 시작(REWARD_EVENT) — 그 탭으로(0106)
+            InviteLinks.PushTarget.Bag -> navController.switchTab(Screen.Bag)
+            InviteLinks.PushTarget.RunTab -> navController.switchTab(Screen.Run)
+            // 거래소 매물을 돌려받음(MARKET_RECLAIMED) — 신발 탭, 업데이트 보상(UPDATE_REWARD) — 신발 뽑기(0112)
+            InviteLinks.PushTarget.Shoes -> navController.switchTab(Screen.Customize)
+            InviteLinks.PushTarget.Draw -> navController.switchTab(Screen.Draw)
+        }
+        InviteLinks.consumePush()
     }
 
     val backStack by navController.currentBackStackEntryAsState()
@@ -448,6 +493,9 @@ private fun MainScaffoldContent(
                     // 기록 보기 · 코스 찾기(2026-09-29 메인 시안) — 기존 내 러닝 기록 · 코스 목록
                     onOpenRecords = { navController.navigate(Routes.RECORDS) { launchSingleTop = true } },
                     onOpenCourses = { navController.navigate(Routes.COURSES) { launchSingleTop = true } },
+                    onOpenShoe = { id -> navController.navigate(Routes.sneaker(id)) },
+                    onOpenItems = { navController.switchTab(Screen.Bag) },
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                 )
             }
             composable(Routes.MYSTERY_BOX) {
@@ -466,9 +514,15 @@ private fun MainScaffoldContent(
                     AppChromePolicy.immersive = drawImmersive
                     onDispose { AppChromePolicy.immersive = false }
                 }
-                // 지갑 페이지에서 연결하고 오거나 러닝을 마치고 오면 수가 바뀌어 있다 — 돌아올 때마다 다시 읽는다
+                // 상자 현황(경제 4판, 서버 0116 box_status) — 메인의 "상자 받는 곳" 줄. 로그인 전 · 예전 서버면 null(줄이 없다)
+                val boxStatus by AppServices.shoeRules.boxes.collectAsStateWithLifecycle()
+                val boxScope = rememberCoroutineScope()
+                // 지갑 페이지에서 연결하고 오거나 러닝을 마치고 오면 수가 바뀌어 있다 — 돌아올 때마다 다시 읽는다(상자 현황도)
                 androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
                     drawVm.refresh()
+                    if (AppServices.economyApi.isConfigured) {
+                        boxScope.launch { runCatching { AppServices.shoeRules.refreshBoxes() } }
+                    }
                     onPauseOrDispose { }
                 }
                 // 21 — 신발 탭(내 신발)으로. 받은 신발이 있으면 그 신발을 고른 채로(착용은 바꾸지 않는다)
@@ -494,8 +548,16 @@ private fun MainScaffoldContent(
                         },
                     )
                 }
+                // 뽑기 결과의 "재료로 쓰면 ○○ +N%" — 그 신발을 골라 둔 강화 화면으로(결과는 닫는다)
+                androidx.compose.runtime.CompositionLocalProvider(
+                    com.stepup.android.ui.screens.gacha.LocalOpenForgeWith provides { target: Long, material: Long ->
+                        drawVm.closeResult()
+                        navController.navigate(Routes.sneakerUpgrade(target, material)) { launchSingleTop = true }
+                    },
+                ) {
                 com.stepup.android.ui.screens.gacha.MysteryBoxScreen(
                     modifier = Modifier.weight(1f),
+                    boxes = boxStatus,
                     state = drawState,
                     flow = drawFlow,
                     pending = drawPending,
@@ -505,6 +567,7 @@ private fun MainScaffoldContent(
                             // 불러오기 실패 시트의 "내 신발로 돌아가기" — 신발 탭으로(뽑기는 이제 하단 탭이라 뒤로 쌓이지 않는다)
                             onBack = { navController.switchTab(Screen.Customize) },
                             onDraw = drawVm::draw,
+                            onDrawMany = drawVm::drawMany,
                             // 상급 뽑기의 지갑 연결은 웹 지갑 페이지에서 한다(서명 · 2단계 인증). 주소가 없으면 지갑 화면으로.
                             // 돌아와서 서버의 연결 여부가 바뀐 것을 읽었을 때만 연결 완료(08)를 보인다
                             onConnectWallet = {
@@ -529,6 +592,8 @@ private fun MainScaffoldContent(
                                 navController.navigate(Routes.RUN_NOW)
                             },
                             onNoticeDone = drawVm::consumeNotice,
+                            // 상자를 산 뒤(서버 확인) — 뽑기 칸의 남은 수를 다시 읽는다
+                            onBoxesBought = drawVm::refresh,
                             // 22 로그인 전 — 로그인 화면으로. 서버 설정이 없는 빌드는 로그인할 수 없어 누를 수 없는 버튼(null)
                             onSignIn = if (!AppServices.economyApi.isConfigured) null else ({
                                 drawScope.launch {
@@ -544,6 +609,7 @@ private fun MainScaffoldContent(
                         )
                     },
                 )
+                }
                 }
             }
             composable(Screen.Customize.route) { entry ->
@@ -567,7 +633,7 @@ private fun MainScaffoldContent(
                     onOpenMarket = { navController.navigate(Routes.RUNNER_MARKET) },
                     onOpenVault = { navController.navigate(Routes.ITEMS) },
                     onOpenDex = { navController.navigate(Routes.SNEAKER_DEX) },
-                    onOpenMarketModel = { faction, rarity, variant -> navController.navigate(Routes.marketModel(faction, rarity, variant)) },
+                    onOpenMarketModel = { key -> navController.navigate(Routes.marketModel(key)) },
                     onOpenSneaker = { id -> navController.navigate(Routes.sneaker(id)) },
                     onOpenDraw = { navController.switchTab(Screen.Draw) },
                 )
@@ -576,9 +642,7 @@ private fun MainScaffoldContent(
                 RunnerMarketScreen(
                     onBack = { navController.popBackStack() },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
-                    onOpenModel = { faction, rarity, variant ->
-                        navController.navigate(Routes.marketModel(faction, rarity, variant))
-                    },
+                    onOpenModel = { key -> navController.navigate(Routes.marketModel(key)) },
                     onOpenVault = { navController.navigate(Routes.ITEMS) },
                 )
             }
@@ -694,9 +758,7 @@ private fun MainScaffoldContent(
                     onOpenSneaker = { id -> navController.navigate(Routes.sneaker(id)) },
                     onOpenDex = { navController.navigate(Routes.SNEAKER_DEX) },
                     onOpenDraw = { navController.switchTab(Screen.Draw) },
-                    onOpenMarketModel = { faction, rarity, variant ->
-                        navController.navigate(Routes.marketModel(faction, rarity, variant))
-                    },
+                    onOpenMarketModel = { key -> navController.navigate(Routes.marketModel(key)) },
                 )
             }
             composable(
@@ -709,12 +771,17 @@ private fun MainScaffoldContent(
                         type = NavType.LongType
                         defaultValue = 0L
                     },
+                    navArgument("model") {
+                        type = NavType.IntType
+                        defaultValue = 0
+                    },
                 ),
             ) { entry ->
                 MarketModelScreen(
                     faction = entry.savedStateHandle.get<String>("faction").orEmpty(),
                     rarity = entry.savedStateHandle.get<String>("rarity").orEmpty(),
                     variant = entry.savedStateHandle.get<Int>("variant") ?: 0,
+                    modelId = entry.savedStateHandle.get<Int>("model")?.takeIf { it > 0 },
                     sellLocalId = entry.savedStateHandle.get<Long>("sell") ?: 0L,
                     onBack = { navController.popBackStack() },
                 )
@@ -736,6 +803,20 @@ private fun MainScaffoldContent(
                     onOpenHistory = { navController.navigate(Routes.CHALLENGE_HISTORY) },
                 )
             }
+            composable(Screen.Bag.route) {
+                com.stepup.android.ui.screens.items.BagScreen(
+                    // 13차 S-357 — 러닝 아이템 시트의 "러닝 시작": 자유 러닝 시작(출발 전 신발 확인에서 아이템을 고른다)
+                    onStartRun = {
+                        if (!com.stepup.android.core.AppServices.runActive().value) {
+                            com.stepup.android.ui.screens.events.ChallengeRunFocus.clear()
+                            com.stepup.android.domain.RunPlans.set(com.stepup.android.domain.RunPlan.Free)
+                        }
+                        navController.navigate(Routes.RUN_NOW)
+                    },
+                    // 13차 S-439 — 신은 신발이 없으면 "신발 고르기" → 신발 탭
+                    onOpenShoes = { navController.switchTab(Screen.Customize) },
+                )
+            }
             composable(Screen.Profile.route) { entry ->
                 val nicknameSaved by entry.savedStateHandle.getStateFlow(Routes.NICKNAME_SAVED, false).collectAsState()
                 ProfileScreen(
@@ -748,6 +829,8 @@ private fun MainScaffoldContent(
                     onOpenAnalytics = { navController.navigate(Routes.RECORDS) },
                     onOpenSettings = { navController.navigate(Routes.SETTINGS) },
                     onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
+                    onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                     nicknameSaved = nicknameSaved,
                     onNicknameNoticeShown = { entry.savedStateHandle[Routes.NICKNAME_SAVED] = false },
                 )
@@ -773,6 +856,7 @@ private fun MainScaffoldContent(
                     onOpenExperience = { navController.navigate(Routes.SETTINGS_EXPERIENCE) },
                     onOpenConnected = { navController.navigate(Routes.SETTINGS_CONNECTED) },
                     onOpenSupport = { navController.navigate(Routes.SETTINGS_SUPPORT) },
+                    onOpenUpdates = { navController.navigate(Routes.UPDATE_HISTORY) },
                     onOpenInbox = { navController.navigate(Routes.NOTIFICATIONS) },
                     onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
                     onOpenInvite = { navController.navigate(Routes.INVITE) },
@@ -1115,6 +1199,12 @@ private fun MainScaffoldContent(
             composable(Routes.ACHIEVEMENTS) {
                 AchievementsScreen(onBack = { navController.popBackStack() })
             }
+            composable(Routes.UPDATE_HISTORY) {
+                com.stepup.android.ui.screens.settings.UpdateHistoryScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.PUP) {
+                com.stepup.android.ui.screens.pup.PupScreen(onBack = { navController.popBackStack() })
+            }
             // 내 러닝 기록 — 목록(기간 · 스크롤은 상세 · 통계에 다녀와도 그대로) → 통계 · 지난 러닝 상세 → 경로 확대
             composable(Routes.RECORDS) {
                 com.stepup.android.ui.screens.records.RecordsScreen(
@@ -1234,11 +1324,7 @@ private fun MainScaffoldContent(
                 SneakerDetailScreen(
                     sneakerId = entry.savedStateHandle.get<Long>("id") ?: 0L,
                     onBack = { navController.popBackStack() },
-                    onSell = { faction, rarity, variant, localId ->
-                        navController.navigate(
-                            Routes.marketModel(faction, rarity, variant, localId),
-                        )
-                    },
+                    onSell = { key, localId -> navController.navigate(Routes.marketModel(key, localId)) },
                     // 보유 신발 상세 v1 — 조회 실패(14) · 없는 신발(15)에서 "보유 신발로 돌아가기": 신발 탭의 최신 목록으로
                     onOpenOwned = {
                         if (!navController.popBackStack(Screen.Customize.route, inclusive = false)) {
@@ -1251,10 +1337,14 @@ private fun MainScaffoldContent(
             }
             composable(
                 route = Routes.SNEAKER_UPGRADE,
-                arguments = listOf(navArgument("id") { type = NavType.LongType }),
+                arguments = listOf(
+                    navArgument("id") { type = NavType.LongType },
+                    navArgument("material") { type = NavType.LongType; defaultValue = 0L },
+                ),
             ) { entry ->
                 com.stepup.android.ui.screens.items.ShoeUpgradeScreen(
                     sneakerId = entry.savedStateHandle.get<Long>("id") ?: 0L,
+                    material = entry.savedStateHandle.get<Long>("material") ?: 0L,
                     onBack = { navController.popBackStack() },
                     // UP09 · UP18 보유 신발 보기 — 신발 탭의 최신 목록으로
                     onOpenOwned = {
@@ -1435,9 +1525,40 @@ private fun MainScaffoldContent(
     // 알림에서 눌러 들어온 댓글 창. 어느 탭에 있든 여기서 연다.
     FocusedCommentSheetHost()
 
+    // 모임(크루 · 번개) 러닝 출발 — 대기실이 아니라 여기서 맡는다(2026-11-03). 준비를 마친 사람이 채팅 등 다른 화면에 있어도
+    // 진행자가 출발하면 같이 러닝이 켜지고 러닝 화면으로 간다(대기실이 뒤에 있으면 그 위 화면까지 걷는다)
+    com.stepup.android.ui.screens.community.PartyRunStartHost(
+        onLobby = currentRoute == Routes.LOBBY || currentRoute == Routes.FLASH_LOBBY,
+        onRunStarted = {
+            // 모임 러닝은 챌린지 상세에서 시작한 러닝이 아니다
+            com.stepup.android.ui.screens.events.ChallengeRunFocus.clear()
+            com.stepup.android.domain.RunPlans.clear()
+            // 대기실은 걷는다 — 결과에서 뒤로 가면 대기실이 다시 열려(party_open) 새 방이 생기지 않게
+            val lobby = listOf(Routes.LOBBY, Routes.FLASH_LOBBY)
+                .firstOrNull { route -> runCatching { navController.getBackStackEntry(route) }.isSuccess }
+            navController.navigate(Routes.RUN) {
+                launchSingleTop = true
+                if (lobby != null) popUpTo(lobby) { inclusive = true }
+            }
+        },
+    )
+
+    // 업데이트 소식(2026-11-26 v12 S-337) — 업데이트한 뒤 처음 러닝 홈에서 한 번(판마다). 첫 사용 안내 · 멈춘 러닝 · 가야 할 화면이 먼저
+    com.stepup.android.ui.screens.settings.UpdateNewsHost(
+        allowed = currentRoute == Screen.Run.route && !(startTour && !firstGuideClosed) && pendingRun == null &&
+            pendingCrew == null && pendingChat == null && pendingPush == null,
+        onOpenHistory = { navController.navigate(Routes.UPDATE_HISTORY) { launchSingleTop = true } },
+    )
+
+    // 러너 레벨이 올랐다(서버 0121) — 탭 첫 화면에서만 한 번. 첫 사용 안내 · 멈춘 러닝 되살리기가 먼저고, 달리는 동안은 가리지 않는다
+    com.stepup.android.ui.screens.profile.RunnerLevelNoticeHost(
+        allowed = currentRoute in setOf(Screen.Run.route, Screen.Customize.route, Screen.Community.route, Screen.Bag.route, Screen.Profile.route) &&
+            !(startTour && !firstGuideClosed) && pendingRun == null,
+    )
+
     // 첫 사용 안내(시안 02) — 러닝 홈에서만, 먼저 처리할 목적지(초대 링크 · 로그인 뒤 다시 열 초대)나 멈춘 러닝이 없을 때.
     // 목적지가 있으면 그 화면을 먼저 보이고 안내는 다음에 러닝 홈에 올 때로 미룬다. 사람이 고른 뒤에만 "봤음"을 적는다.
-    val destinationPending = pendingCrew != null || pendingChat != null || reopenInvite?.let { it.requestedAt < scaffoldOpenedAt } == true
+    val destinationPending = pendingCrew != null || pendingChat != null || pendingPush != null || reopenInvite?.let { it.requestedAt < scaffoldOpenedAt } == true
     if (com.stepup.android.domain.FirstGuideRules.shouldShow(
             pending = startTour && !firstGuideClosed,
             onHome = currentRoute == Screen.Run.route,

@@ -1,7 +1,6 @@
 package com.stepup.android.ui.screens.profile
 
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.coroutines.IO
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -28,6 +27,9 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Pets
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -56,6 +58,7 @@ import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.guide.GuideTour
 import com.stepup.android.ui.guide.guideTarget
+import com.stepup.android.ui.components.StopBrush
 
 /**
  * 내 정보 첫 화면 — UI 최종 통합안(2026-10-25) `me`. 머리(로고 · 설정 원 버튼)와 아래 탭은 앱 셸의 것을 쓴다.
@@ -63,7 +66,8 @@ import com.stepup.android.ui.guide.guideTarget
  * 사진(내 사진이 없으면 지금 신은 신발 — 기본 사람 아이콘 · 이니셜을 쓰지 않는다) · 이름 · Lv → 지금까지 달린 거리(큰 숫자) →
  * 기록한 러닝 · 운동 시간 · 최장 거리 → 묶음 목록(지갑 · 프로필 편집 · 기록 보기 · 설정). 챌린지 줄은 2026-10-17 사용자 결정으로 뺐다.
  *
- * 러너 레벨은 계정의 누적 거리(서버 profiles.lifetime_km)로 센 `state.runner.level` 이다. 거리 · 횟수는 저장된 러닝 세션의 합 — 읽는 중엔 "—",
+ * 러너 레벨은 서버의 러너 레벨(0121 `runner_me` — 러닝 걸음, [RunnerLevelCard])을 받았으면 그 값, 아니면 예전처럼 계정의 누적 거리
+ * (서버 profiles.lifetime_km)로 센 `state.runner.level` 이다. 거리 · 횟수는 저장된 러닝 세션의 합 — 읽는 중엔 "—",
  * 못 읽으면 실패 안내와 다시 시도(0 으로 보이지 않는다).
  */
 @Composable
@@ -78,12 +82,21 @@ fun ProfileHome(
     longestMeters: Double? = null,
     /** 가장 최근 러닝 — 없으면 줄을 두지 않는다 */
     latest: com.stepup.android.data.local.WalkSessionEntity? = null,
+    /** 러너 레벨(서버 0121) — 서버가 주지 않으면 null(카드를 두지 않고 머리 줄은 예전 레벨) */
+    runnerLevel: com.stepup.android.domain.RunnerLevel? = null,
+    onOpenRunnerLevel: () -> Unit = {},
+    onOpenAchievements: () -> Unit = {},
+    onOpenPup: (() -> Unit)? = null,
 ) {
     val c = StepUpUi.colors
     Column(Modifier.fillMaxWidth()) {
         Spacer(Modifier.height(8.dp))
-        ProfileRow(state, onEditProfile)
+        ProfileRow(state, onEditProfile, runnerLevel?.level)
         Spacer(Modifier.height(14.dp))
+        if (runnerLevel != null) {
+            RunnerLevelCard(runnerLevel, onOpenRunnerLevel)
+            Spacer(Modifier.height(14.dp))
+        }
         RecordBlock(records, state, longestMeters, onRetryRecords)
         if (latest != null) {
             Spacer(Modifier.height(18.dp))
@@ -92,7 +105,10 @@ fun ProfileHome(
         Spacer(Modifier.height(14.dp))
         val edit = stringResource(Res.string.profile_row_edit)
         GroupedList(
-            rows = listOf(
+            rows = listOfNotNull<@Composable () -> Unit>(
+                onOpenPup?.let { open -> {
+                    NavListRow(Icons.Outlined.Pets, stringResource(Res.string.pup_title), open, modifier = Modifier.testTag("profile-pup"))
+                } },
                 {
                     NavListRow(
                         Icons.Outlined.AccountBalanceWallet, stringResource(Res.string.me_path_wallet), onOpenWallet,
@@ -105,6 +121,10 @@ fun ProfileHome(
                 {
                     NavListRow(Icons.Outlined.BarChart, stringResource(Res.string.profile_row_records), onOpenRecords,
                         modifier = Modifier.testTag("profile-records"))
+                },
+                {
+                    NavListRow(Icons.Outlined.EmojiEvents, stringResource(Res.string.v12_achievements), onOpenAchievements,
+                        modifier = Modifier.testTag("profile-achievements"))
                 },
                 {
                     NavListRow(Icons.Outlined.Settings, stringResource(Res.string.profile_tab_settings), onOpenSettings,
@@ -123,9 +143,12 @@ sealed interface RunRecordState {
     data object Failed : RunRecordState
 }
 
-/** 사진(56) · 이름(21 · 아주 굵게) · "Lv.N · 오늘도 좋은 하루예요". 사진을 누르면 프로필 편집 */
+/**
+ * 사진(56) · 이름(21 · 아주 굵게) · "Lv.N · 오늘도 좋은 하루예요". 사진을 누르면 프로필 편집.
+ * [serverLevel] 은 서버의 러너 레벨(0121 — 걸음) — 받았으면 아래 카드와 같은 레벨을, 아니면 예전 레벨(누적 거리)을 보인다
+ */
 @Composable
-private fun ProfileRow(state: ProfileViewModel.UiState, onEditProfile: () -> Unit) {
+private fun ProfileRow(state: ProfileViewModel.UiState, onEditProfile: () -> Unit, serverLevel: Int? = null) {
     val c = StepUpUi.colors
     val edit = stringResource(Res.string.profile_row_edit)
     Row(
@@ -133,24 +156,25 @@ private fun ProfileRow(state: ProfileViewModel.UiState, onEditProfile: () -> Uni
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ProfileAvatar(
-            state, size = 56.dp,
+            state, size = 68.dp,
             modifier = Modifier.clip(CircleShape).feedbackClickable(onClick = onEditProfile)
                 .semantics { contentDescription = edit }.guideTarget(GuideTour.Targets.PROFILE_AVATAR),
         )
         Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
+        // v12 시제품(2026-11-26) — 이름 옆 회색 "Lv.N"(읽기 전엔 비운다 — 1 로 보이지 않게)
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             Text(
                 state.nickname.ifBlank { stringResource(Res.string.me_default_name) },
-                style = StepUpUi.type.navTitle.copy(fontSize = 21.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = (-0.035).em),
+                style = StepUpUi.type.navTitle.copy(fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold, letterSpacing = (-0.035).em),
                 color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.semantics { heading() }.testTag("profile-name"),
+                modifier = Modifier.weight(1f, fill = false).semantics { heading() }.testTag("profile-name"),
             )
-            // 러너 레벨 — 읽기 전엔 비운다(1 로 보이지 않게)
             if (state.loaded) {
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    stringResource(Res.string.profile_level_line, state.runner.level),
-                    style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.padding(top = 4.dp).testTag("profile-level"),
+                    "Lv.${serverLevel ?: state.runner.level}",
+                    style = StepUpUi.type.rowSubtitle.copy(fontSize = 17.sp), color = c.secondaryLabel, maxLines = 1,
+                    modifier = Modifier.testTag("profile-level"),
                 )
             }
         }
@@ -208,18 +232,7 @@ private fun RecordBlock(records: RunRecordState, state: ProfileViewModel.UiState
         }
         val ready = records as? RunRecordState.Ready
         DistanceFrame(ready?.meters?.div(1000))
-        Spacer(Modifier.height(18.dp))
-        StatRow(
-            listOf(
-                StatItem(stringResource(Res.string.profile_stat_runs), ready?.let { "${com.stepup.android.domain.formatGrouped((it.runs).toLong())}" } ?: "—",
-                    if (ready != null) stringResource(Res.string.pf_runs_unit) else null, tag = "profile-runs"),
-                StatItem(stringResource(Res.string.profile_stat_time), if (state.loaded) hoursMinutes(state.totalDurationSec) else "—",
-                    tag = "profile-time"),
-                StatItem(stringResource(Res.string.profile_stat_longest), longestMeters?.let { "${com.stepup.android.domain.formatFixed((it / 1000).toDouble(), 1)}" } ?: "—",
-                    if (longestMeters != null) "km" else null, tag = "profile-longest"),
-            ),
-            numberStyle = StepUpUi.type.numberStat.copy(fontSize = 30.sp),
-        )
+        // 기록한 러닝 · 운동 시간 · 최장 거리 줄은 뺐다(v12 시제품 — 내 러닝 기록 · 통계에 그대로 있다)
         when {
             records is RunRecordState.Loading -> Row(
                 Modifier.fillMaxWidth().padding(top = 14.dp).testTag("profile-record-loading"),
@@ -237,50 +250,40 @@ private fun RecordBlock(records: RunRecordState, state: ProfileViewModel.UiState
     }
 }
 
-/** 사진 틀 카드 — 배경(사람 없는 사진 하나) · 안쪽 얇은 틀 · "지금까지 달린 거리" · 큰 숫자 · 다음 기록 막대 */
+/** 지금까지 달린 거리 — v12 시제품(2026-11-26) 남색 카드 · 큰 숫자 · 다음 기록까지 막대와 오른쪽 "N km" */
 @Composable
 private fun DistanceFrame(km: Double?) {
-    val photo by androidx.compose.runtime.produceState<androidx.compose.ui.graphics.ImageBitmap?>(null) {
-        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-            com.stepup.android.ui.screens.home.RunPhotos.decode("03-riverside-dawn")
-        }
-    }
-    val shape = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxWidth().height(236.dp).clip(shape).background(Color(0xFF0B1A33))) {
-        photo?.let { Image(it, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize()) }
-        Box(Modifier.fillMaxSize().background(Color(0xFF06122A).copy(alpha = .45f)))
-        Box(Modifier.fillMaxSize().padding(12.dp).border(1.dp, Color.White.copy(alpha = .28f), RoundedCornerShape(16.dp)))
-        Column(Modifier.fillMaxSize().padding(horizontal = 26.dp, vertical = 26.dp)) {
-            Text(stringResource(Res.string.profile_distance_hero), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = Color.White)
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(
-                    // 천 단위 쉼표(랭킹과 같은 모양) — 1,284.5
-                    km?.let { "${com.stepup.android.domain.formatGrouped((it).toDouble(), 1)}" } ?: "—",
-                    style = StepUpUi.type.numberPoster.copy(fontSize = 76.sp, lineHeight = 80.sp, letterSpacing = .005.em), color = Color.White,
-                    maxLines = 1, softWrap = false,
-                    modifier = Modifier.alignByBaseline().testTag("profile-distance"),
-                )
-                if (km != null) {
-                    Spacer(Modifier.width(8.dp))
-                    Text("km", style = StepUpUi.type.navTitle.copy(fontSize = 22.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
-                        color = Color.White, modifier = Modifier.alignByBaseline())
-                }
-            }
-            Spacer(Modifier.weight(1f))
+    val shape = RoundedCornerShape(22.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
+            .padding(horizontal = 24.dp, vertical = 22.dp),
+    ) {
+        Text(stringResource(Res.string.profile_distance_hero), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = Color(0xFFB9C6E4))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                km?.let { "${com.stepup.android.domain.formatGrouped((it).toDouble(), 1)}" } ?: "—",
+                style = StepUpUi.type.numberPoster.copy(fontSize = 64.sp, lineHeight = 68.sp, letterSpacing = .005.em), color = Color.White,
+                maxLines = 1, softWrap = false,
+                modifier = Modifier.alignByBaseline().testTag("profile-distance"),
+            )
             if (km != null) {
-                val next = nextMilestoneKm(km)
-                val prev = listOf(0, 10, 25, 50, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000).lastOrNull { it < next && it <= km } ?: 0
-                Row(Modifier.fillMaxWidth().testTag("profile-next")) {
-                    Text(stringResource(Res.string.d26_pf_next, next.toString()), style = StepUpUi.type.rowTitle.copy(fontSize = 14.sp,
-                        fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = Color.White, modifier = Modifier.weight(1f))
-                    Text(stringResource(Res.string.d26_pf_left, "${com.stepup.android.domain.formatFixed((next - km).toDouble(), 1)}"),
-                        style = StepUpUi.type.rowSubtitle, color = Color.White)
+                Spacer(Modifier.width(6.dp))
+                Text("km", style = StepUpUi.type.navTitle.copy(fontSize = 24.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Medium),
+                    color = Color(0xFFB9C6E4), modifier = Modifier.alignByBaseline())
+            }
+        }
+        if (km != null) {
+            val next = nextMilestoneKm(km)
+            val prev = listOf(0, 10, 25, 50, 100, 150, 200, 300, 500, 750, 1000, 1500, 2000, 3000, 5000).lastOrNull { it < next && it <= km } ?: 0
+            val fraction = ((km - prev) / (next - prev)).toFloat().coerceIn(0f, 1f)
+            Spacer(Modifier.height(10.dp))
+            Row(Modifier.fillMaxWidth().testTag("profile-next"), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.weight(1f).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = .22f))) {
+                    Box(Modifier.fillMaxWidth(fraction).height(6.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFFE6EBF5)))
                 }
-                Spacer(Modifier.height(10.dp))
-                val fraction = ((km - prev) / (next - prev)).toFloat().coerceIn(0f, 1f)
-                Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color.White.copy(alpha = .22f))) {
-                    Box(Modifier.fillMaxWidth(fraction).height(5.dp).clip(RoundedCornerShape(3.dp)).background(Color(0xFF7DA2FF)))
-                }
+                Spacer(Modifier.width(14.dp))
+                Text("${next}km", style = StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp), color = Color(0xFFB9C6E4))
             }
         }
     }
@@ -302,36 +305,23 @@ private fun RecentRun(run: com.stepup.android.data.local.WalkSessionEntity, onOp
         }
         val km = run.distanceMeters / 1000
         val date = kotlin.time.Instant.fromEpochMilliseconds(run.startedAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
+        // v12 시제품 — "3.2 km  26분 ·········· 11월 25일 (수) ›"
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).feedbackClickable(onClick = onOpenRecords).padding(vertical = 10.dp),
+            Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(RoundedCornerShape(12.dp)).feedbackClickable(onClick = onOpenRecords)
+                .padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            androidx.compose.material3.Icon(Icons.Outlined.BarChart, contentDescription = null, tint = c.primary, modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(16.dp))
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text("${com.stepup.android.domain.formatFixed((km).toDouble(), 2)}", style = StepUpUi.type.numberStat.copy(fontSize = 28.sp), color = c.label,
-                        modifier = Modifier.alignByBaseline())
-                    Spacer(Modifier.width(4.dp))
-                    Text("km", style = StepUpUi.type.unit, color = c.secondaryLabel, modifier = Modifier.alignByBaseline())
-                }
-                Text(
-                    com.stepup.android.domain.DatePattern.mediumDate(androidx.compose.ui.text.intl.Locale.current.language, date),
-                    style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
-                )
-            }
-            Column(horizontalAlignment = Alignment.End) {
-                val sec = run.durationSec
-                Text(
-                    if (sec >= 3600) "${sec / 3600}:${com.stepup.android.domain.zeroPad(((sec % 3600) / 60).toLong(), 2)}:${com.stepup.android.domain.zeroPad((sec % 60).toLong(), 2)}"
-                    else "${sec / 60}:${com.stepup.android.domain.zeroPad((sec % 60).toLong(), 2)}",
-                    style = StepUpUi.type.rowTitle.copy(fontSize = 18.sp), color = c.label,
-                )
-                if (km >= 0.05) {
-                    val pace = (sec / km).toLong()
-                    Text("${pace / 60}'${com.stepup.android.domain.zeroPad((pace % 60).toLong(), 2)}\" /km", style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel)
-                }
-            }
+            Text("${com.stepup.android.domain.formatFixed((km).toDouble(), 1)}", style = StepUpUi.type.numberStat.copy(fontSize = 26.sp), color = c.label,
+                modifier = Modifier.alignByBaseline())
+            Spacer(Modifier.width(3.dp))
+            Text("km", style = StepUpUi.type.unit.copy(fontSize = 15.sp), color = c.secondaryLabel, modifier = Modifier.alignByBaseline())
+            Spacer(Modifier.width(10.dp))
+            Text(stringResource(Res.string.v12_minutes, (run.durationSec / 60).toInt()), style = StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp),
+                color = c.secondaryLabel, modifier = Modifier.alignByBaseline())
+            Spacer(Modifier.weight(1f))
+            Text(com.stepup.android.domain.PatternFormatter(stringResource(Res.string.v12_recent_date_pattern), androidx.compose.ui.text.intl.Locale.current.language).format(date),
+                style = StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp), color = c.secondaryLabel)
+            androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
         }
     }
 }
