@@ -27,7 +27,7 @@ class RewardEconomyTest {
     }
 
     @Test
-    fun `걸음당 SUP 는 서버 규칙 값 — 효율 지수 ÷ 100 이 배율(경제 4판, 0116)`() {
+    fun `걸음당 SUP 는 서버 규칙 값 — 효율 지수 ÷ 100 이 배율 — 경제 4판 · 0116`() {
         // 서버 기본 0.0118 — 가운데 일반 신발(효율 140)이 걸음당 0.01652
         assertEquals(0.0118, RewardEconomy.POINTS_PER_STEP, 0.0)
         val mid = RewardEconomy.sessionReward(walkedSteps = 1_000, energyRemaining = 10.0, earningMultiplier = 1.4, pointsPerStep = 0.0118)

@@ -3,11 +3,11 @@ package com.stepup.android
 import com.stepup.android.domain.WalletApp
 import com.stepup.android.domain.WalletLinkRequest
 import com.stepup.android.domain.shortWalletAddress
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertFalse
-import org.junit.Assert.assertNull
-import org.junit.Assert.assertTrue
-import org.junit.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+import kotlin.test.Test
 
 /** WEB3 지갑 연결(2026-10-18) — 지갑 넷의 순서 · 여는 주소 · 서버 문장 읽기 */
 class WalletAppsTest {
@@ -52,7 +52,7 @@ class WalletAppsTest {
     @Test fun `바로 여는 링크가 있는 지갑은 모두 받을 앱의 패키지가 있다 — 일회용 번호를 그 앱에만 보낸다`() {
         val page = "https://stepupcrew.com/wallet.html?l=$user.$nonce"
         WalletApp.entries.filter { it.openUrl(page) != null }.forEach { app ->
-            assertTrue("${app.key} 는 패키지 없이 일회용 번호가 든 링크를 연다", !app.packageName.isNullOrBlank())
+            assertTrue(!app.packageName.isNullOrBlank(), "${app.key} 는 패키지 없이 일회용 번호가 든 링크를 연다")
         }
         assertEquals("io.metamask", WalletApp.METAMASK.packageName)
         assertEquals("com.okinc.okex.gp", WalletApp.OKX.packageName)

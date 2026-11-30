@@ -24,7 +24,7 @@ class RunNotificationTextTest {
         assertEquals(100_000L - 65_000L, RunNotificationText.chronometerBase(100_000L, 65))
     }
 
-    @Test fun `잠금 화면 거리 — 러닝 화면과 같다(자유 러닝은 GPS, 다른 러닝은 경로 100m 전 걸음 거리)`() {
+    @Test fun `잠금 화면 거리 — 러닝 화면과 같다 — 자유 러닝은 GPS · 다른 러닝은 경로 100m 전 걸음 거리`() {
         val steps = 2_000
         val stepKm = com.stepup.android.domain.RunDistance.liveKm(0.0, steps)
         // 화면이 다른 러닝(챌린지 · 크루 등)으로 그렸다 — 걸음 거리

@@ -105,7 +105,7 @@ class AchievementBestTest {
     }
 
     @Test
-    fun `뽑기 업적은 무료 뽑기도 센다 — 쓴 기회와 뽑아 받은 신발 중 큰 쪽, 산 신발은 뺀다`() {
+    fun `뽑기 업적은 무료 뽑기도 센다 — 쓴 기회와 뽑아 받은 신발 중 큰 쪽 · 산 신발은 뺀다`() {
         // 유료 뽑기가 없어도(모두 무료) 쓴 기회 · 받은 신발로 오른다 — 예전엔 SUP 를 낸 뽑기만 세어 늘 0 이었다
         assertEquals(4, AchievementBook.drawCount(paidDraws = 0, grantsUsed = 4, drawnShoes = 0, purchases = 0))
         // 매일 무료 몫(앱이 못 읽는다)으로 뽑은 신발은 가진 신발로 센다
@@ -119,7 +119,7 @@ class AchievementBestTest {
     }
 
     @Test
-    fun `뽑기 수가 줄어도(신발을 팔거나 태움) 계정별 최고값으로 열린 채다`() {
+    fun `뽑기 수가 줄어도 — 신발을 팔거나 태움 계정별 최고값으로 열린 채다`() {
         val trusted = AchievementBook.trusted(economyMine = true, crewsLoaded = false, postsLoaded = false)
         val first = AchievementMetrics(mints = AchievementBook.drawCount(0, 0, drawnShoes = 5, purchases = 0))
         val raised = AchievementBook.raised(first, emptyMap(), trusted)
