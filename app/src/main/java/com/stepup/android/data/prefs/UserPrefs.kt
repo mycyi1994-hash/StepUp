@@ -83,6 +83,11 @@ class UserPrefs(
         val PATCH_NOTES_SEEN = stringPreferencesKey("patch_notes_seen")
         /** 배터리 「제한 없음」 안내를 한 번 보였다(13차 — 처음 러닝 전에 한 번) */
         val BATTERY_HINT_SEEN = androidx.datastore.preferences.core.booleanPreferencesKey("battery_hint_seen")
+        /** 리뷰 요청 팝업(2026-11-29) — 마지막으로 띄운 날 · 처음 연 날 · 연 날 수 · 마지막으로 연 날(모두 epoch day) */
+        val REVIEW_SHOWN_DAY = longPreferencesKey("review_shown_day")
+        val REVIEW_FIRST_DAY = longPreferencesKey("review_first_day")
+        val REVIEW_OPEN_DAYS = intPreferencesKey("review_open_days")
+        val REVIEW_LAST_OPEN_DAY = longPreferencesKey("review_last_open_day")
 
         // ── 핫글 ──
         /** 이번 주 핫글 목록 (순서 있는 글 id) */
@@ -610,6 +615,27 @@ class UserPrefs(
 
     suspend fun setPatchNotesSeen(version: String) {
         store.edit { it[Keys.PATCH_NOTES_SEEN] = version }
+    }
+
+    /** 리뷰 요청 팝업 — 오늘 앱을 연 것을 센다(하루 한 번) */
+    suspend fun noteReviewOpenDay(today: Long) {
+        store.edit {
+            if (it[Keys.REVIEW_FIRST_DAY] == null) it[Keys.REVIEW_FIRST_DAY] = today
+            if (it[Keys.REVIEW_LAST_OPEN_DAY] != today) {
+                it[Keys.REVIEW_LAST_OPEN_DAY] = today
+                it[Keys.REVIEW_OPEN_DAYS] = (it[Keys.REVIEW_OPEN_DAYS] ?: 0) + 1
+            }
+        }
+    }
+
+    data class ReviewState(val shownDay: Long?, val firstDay: Long?, val openDays: Int)
+
+    suspend fun reviewState(): ReviewState = store.data.map {
+        ReviewState(it[Keys.REVIEW_SHOWN_DAY], it[Keys.REVIEW_FIRST_DAY], it[Keys.REVIEW_OPEN_DAYS] ?: 0)
+    }.first()
+
+    suspend fun setReviewShown(today: Long) {
+        store.edit { it[Keys.REVIEW_SHOWN_DAY] = today }
     }
 
     suspend fun batteryHintSeen(): Boolean = store.data.map { it[Keys.BATTERY_HINT_SEEN] ?: false }.first()
