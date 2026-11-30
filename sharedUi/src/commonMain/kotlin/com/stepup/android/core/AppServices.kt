@@ -83,6 +83,12 @@ object AppServices {
     /** 걸음 상자 받기 */
     var stepBoxClaim: suspend () -> com.stepup.android.data.remote.ServerResult<com.stepup.android.data.remote.StepBox> =
         { com.stepup.android.data.remote.ServerResult.Retry("unavailable") }
+    /** 인터넷이 다시 된 횟수(안드로이드 NetworkWatch.back) — 바뀔 때마다 못 읽은 것을 한 번 더 읽는다 */
+    var networkBack: kotlinx.coroutines.flow.StateFlow<Int> = kotlinx.coroutines.flow.MutableStateFlow(0)
+    /** 신발 다 씀 알림을 띄울 수 있는가(안드로이드 ShoeDurabilityAlerts.canAlert — 알림 권한 · 채널) */
+    var shoeAlertsAvailable: () -> Boolean = { true }
+    /** 업데이트하러(서버 0120 강제 업데이트) — 안드로이드: 테스트 APK 는 앱 안 새 빌드 받기, 아니면 Google Play 의 이 앱. iOS: App Store */
+    var openUpdate: () -> Unit = {}
     /** 걸음 기록을 켠 뒤 — 앱이 꺼진 동안의 걸음을 채운다(안드로이드 DailyStepsWorker — 구글 Play 서비스 기록) */
     var onStepTrackingStarted: () -> Unit = {}
     /** 남은 러닝을 서버에 올리기를 다시 건다(안드로이드 SessionUploadWorker.schedule) */

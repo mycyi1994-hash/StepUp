@@ -114,6 +114,7 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 자유 러닝 — 2026-10-14 v2 전달본(사용자가 고른 4번 모습, 보상 UI 없음).
@@ -721,7 +722,7 @@ fun RunShoeStrip(shoe: com.stepup.android.domain.Sneaker, percent: Int?, modifie
     ) {
         Box(
             Modifier.size(width = 48.dp, height = 60.dp).clip(RoundedCornerShape(8.dp))
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0A1633))))
+                .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0A1633))))
                 .border(1.5.dp, com.stepup.android.ui.components.v12TierRim(shoe.tier), RoundedCornerShape(8.dp)),
             contentAlignment = Alignment.Center,
         ) {

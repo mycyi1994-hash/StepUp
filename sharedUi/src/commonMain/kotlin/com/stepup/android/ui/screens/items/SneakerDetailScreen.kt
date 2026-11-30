@@ -112,6 +112,7 @@ import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Sell
+import com.stepup.android.ui.components.StopBrush
 
 /** 상세 위에 뜨는 시트 — 신발 관리(SD13 · SD14) · 신발 기록(SD15 ~ SD17). 수리 시트는 따로(한 번에 하나) */
 private enum class DetailSheet { None, Manage, Record }
@@ -561,7 +562,7 @@ private fun DetailBody(
     Column(Modifier.fillMaxWidth()) {
         Column(
             Modifier.bleedX(StepUpDesign.Gutter)
-                .background(Brush.verticalGradient(listOf(Color(0xFF0B193C), Color(0xFF10234E))))
+                .background(StopBrush.verticalGradient(listOf(Color(0xFF0B193C), Color(0xFF10234E))))
                 .padding(bottom = 40.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

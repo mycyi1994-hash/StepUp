@@ -139,14 +139,14 @@ fun PartyLobbyScreen(
     val startBlock: () -> String? = {
         val banLeft = com.stepup.android.domain.RunOverspeed.banLeftMinutes(runBanUntil, com.stepup.android.domain.epochMillis())
         when {
-            banLeft > 0 -> context.resources.getQuantityString(Res.plurals.run_overspeed_ban, banLeft, banLeft)
+            banLeft > 0 -> com.stepup.android.ui.components.pluralNow(Res.plurals.run_overspeed_ban, banLeft, banLeft)
             com.stepup.android.core.AppServices.run.recovery.value != null -> unfinishedRun
             else -> null
         }
     }
     // 알림 권한은 준비할 때 한 번 묻는다(출발 순간에 묻지 않는다 — 권한 창에 답할 때까지 러닝이 늦게 켜졌다). 거절해도 준비한다
     var askedNotify by rememberSaveable { mutableStateOf(false) }
-    val notifyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { markReady() }
+    val notifyLauncher = com.stepup.android.ui.components.rememberNotificationPermissionLauncher { markReady() }
     // CR17 — 준비 전 확인에서 "위치 사용 허용": OS 창의 결과를 다시 읽어 걸음 권한 · 정확한 위치가 있으면 준비한다
     var readyCheck by rememberSaveable { mutableStateOf(false) }
     val readyLauncher = com.stepup.android.ui.components.rememberLocationPermissionRequest {
@@ -160,7 +160,8 @@ fun PartyLobbyScreen(
         }
     }
     /** 준비에 필요한 권한 — 걸음 · 알림 · 위치. 대략적인 위치만 있으면 정확한 위치를 다시 묻는다(Android 12+ 는 바꾸기 창) */
-    fun readyPermissions(): Array<String> = partyRunPermissions(context)
+    fun readyPermissionsMissing(): Boolean =
+        !com.stepup.android.ui.StepPermissions.hasPreciseLocation() || !com.stepup.android.ui.StepPermissions.hasActivityRecognition()
     var confirmStart by rememberSaveable { mutableStateOf(false) }
     var notify by rememberSaveable { mutableStateOf(false) }
     // 번개러닝 대기실의 내보내기 — 한 번 묻는다(크루 대기실은 대기실 안 시트가 묻는다). 내보낸 사람은 이 번개의 대기실에 다시 못 들어온다
@@ -228,7 +229,8 @@ fun PartyLobbyScreen(
                 // 알림 권한이 없으면 한 번 묻고(거절해도) 준비한다 — 출발했을 때 앱이 뒤에 있으면 알림으로 알린다
                 !com.stepup.android.ui.StepPermissions.hasNotificationPermission() && !askedNotify -> {
                     askedNotify = true
-                    notifyLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                    // 창을 띄우지 못하면(이미 정했거나 판이 낮다) 그대로 준비한다
+                    if (!notifyLauncher()) markReady()
                 }
                 else -> markReady()
             }

@@ -206,7 +206,7 @@ class ShoeUpgradeViewModel(
                         phase = when {
                             s.phase.keeps() -> s.phase
                             runningNow -> UpgradePhase.RunActive
-                            load.target.block != null -> UpgradePhase.Blocked(load.target.block)
+                            load.target.block != null -> UpgradePhase.Blocked(load.target.block!!)
                             else -> UpgradePhase.Editing
                         },
                     )
@@ -680,7 +680,7 @@ class ShoeUpgradeViewModel(
             ) { rows, syncedFrom ->
                 com.stepup.android.ui.screens.walk.pendingShoeWearByShoe(rows, syncedFrom, com.stepup.android.domain.epochMillis()).byShoe.keys
             }
-            val drawMemory = runCatching { com.stepup.android.ui.screens.gacha.PrefsDrawMemory(AppServices.appContext) }.getOrNull()
+            val drawMemory = runCatching { AppServices.drawMemory }.getOrNull()
             return combine(runs, AppServices.sneakerRepository.inventory, AppServices.userPrefs.economyOwnerFlow) { pendingRun, shoes, owner ->
                 val unrevealed = drawMemory?.pending()?.let { unrevealedDrawShoes(it, shoes, owner, com.stepup.android.domain.epochMillis()) }.orEmpty()
                 buildMap {

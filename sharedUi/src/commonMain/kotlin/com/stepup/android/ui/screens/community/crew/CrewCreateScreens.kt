@@ -1002,19 +1002,14 @@ private fun CrewScheduleSheet(initial: CrewSchedule, words: CrewWords, onApply: 
         Spacer(Modifier.height(22.dp))
         CrewFieldLabel(stringResource(Res.string.crew_schedule_time))
         Spacer(Modifier.height(12.dp))
+        val pickSchedule = com.stepup.android.ui.components.rememberTimePicker { hour, minute -> minutes = hour * 60 + minute }
         CrewPickerField(
             if (days != 0) minutes?.let(words::timeLong).orEmpty() else "",
             stringResource(if (days != 0) Res.string.crew_schedule_time_hint else Res.string.crew_schedule_time_days_first),
             {
-                val start = minutes ?: LocalTime.now().hour * 60
-                // 잠금 화면 덮개가 덮이면 닫힌다(LockCover)
-                com.stepup.android.ui.components.LockCover.show(
-                    TimePickerDialog(
-                        context,
-                        { _, hour, minute -> minutes = hour * 60 + minute },
-                        start / 60, start % 60, DateFormat.is24HourFormat(context),
-                    ),
-                )
+                val start = minutes ?: com.stepup.android.domain.todayHourNow() * 60
+                // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                pickSchedule(start / 60, start % 60)
             },
             Modifier.testTag("crew-schedule-time"),
             enabled = days != 0,

@@ -218,10 +218,9 @@ fun FreeRunShoeCheckContent(
     var itemsOpen by rememberSaveable { mutableStateOf(false) }
     var pickFailed by remember { mutableStateOf(false) }
     val canChange = shoes.isNotEmpty()
-    SystemBackHandler(enabled = picking || itemsOpen) { picking = false; itemsOpen = false }
-    val context = LocalContext.current
+    com.stepup.android.ui.components.SystemBackHandler(enabled = picking || itemsOpen) { picking = false; itemsOpen = false }
     // StepUP! 그림을 뒤에서 풀어 둔다(전환 중에 풀지 않게)
-    LaunchedEffect(Unit) { prewarmRunStartWordmark(context) }
+    LaunchedEffect(Unit) { prewarmRunStartWordmark() }
     // 출발은 한 번만 — 연타 · 겹친 누름에도 시작 요청은 하나다
     var fired by remember { mutableStateOf(false) }
     val start = {
@@ -500,12 +499,8 @@ private fun CheckShoeFacts(shoe: Sneaker, onRepair: (() -> Unit)? = null, energy
     )
 }
 
-/** 이 앱이 배터리 최적화(절전) 대상인가 — 그러면 폰에 따라(삼성 · 샤오미 등) 화면이 꺼진 뒤 위치 · 걸음이 늦게 오거나 끊긴다 */
-fun batteryRestricted(context: android.content.Context): Boolean =
-    runCatching {
-        val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
-        pm.isIgnoringBatteryOptimizations(context.packageName).not()
-    }.getOrDefault(false)
+/** 이 앱이 배터리 최적화(절전) 대상인가 — 그러면 폰에 따라(삼성 · 샤오미 등) 화면이 꺼진 뒤 위치 · 걸음이 늦게 오거나 끊긴다. iOS 는 없다(false) */
+expect fun batteryRestricted(): Boolean
 
 /**
  * 배터리 안내(2026-11-26 테스터 "화면을 띄운 상태에서 껐더니 측정이 안 됐다 · 백그라운드 설정 문제 같다") — 절전 대상이면
@@ -519,7 +514,6 @@ fun batteryRestricted(context: android.content.Context): Boolean =
  */
 @Composable
 fun BatteryOnceSheet(onDone: () -> Unit) {
-    val context = LocalContext.current
     val c = com.stepup.android.ui.components.StepUpUi.colors
     com.stepup.android.ui.components.RunSheet(onDismiss = onDone, modifier = Modifier.testTag("run-battery-sheet")) {
         Text(stringResource(Res.string.v13_battery_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,

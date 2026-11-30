@@ -72,6 +72,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import com.stepup.android.domain.Bag
+import com.stepup.android.ui.components.StopBrush
 
 /**
  * 아이템 탭(2026-11-17, 서버 0106 · 13차 S-355 · S-356). 제목 "아이템"과 오른쪽 "N종 · N개", 보상 이벤트 띠(켜져 있을 때),
@@ -241,7 +242,7 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
 private fun BagSheetHead(kind: ItemKind, value: Double?) {
     Row(Modifier.fillMaxWidth().padding(end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(
-            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
+            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(StopBrush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
             contentAlignment = Alignment.Center,
         ) { Image(painterResource(itemArt(kind)), null, Modifier.fillMaxSize(.86f)) }
         Spacer(Modifier.width(14.dp))
@@ -375,7 +376,7 @@ private fun V13ItemCard(
     val unknown = item.qty < 0
     Box(
         modifier.aspectRatio(if (wide) .98f else .7f).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF22346A), Color(0xFF131D42))))
+            .background(StopBrush.verticalGradient(listOf(Color(0xFF22346A), Color(0xFF131D42))))
             .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF6C9BFF) else Color(0x33FFFFFF), shape)
             .feedbackClickable(enabled = !unknown, role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }.testTag("bag-item-${item.kind.id}"),
@@ -488,8 +489,8 @@ fun ItemTile(item: BagItem, selected: Boolean, tall: Boolean, modifier: Modifier
         modifier
             .heightIn(min = if (tall) 166.dp else 150.dp)
             .clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF141C32), Color(0xFF080C18))))
-            .background(Brush.radialGradient(listOf(glow.copy(alpha = if (selected) .55f else .32f), Color.Transparent)))
+            .background(StopBrush.verticalGradient(listOf(Color(0xFF141C32), Color(0xFF080C18))))
+            .background(StopBrush.radialGradient(listOf(glow.copy(alpha = if (selected) .55f else .32f), Color.Transparent)))
             .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF6C9BFF) else Color(0x33FFFFFF), shape)
             .feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics { this.selected = selected }
@@ -529,7 +530,7 @@ fun ItemTile(item: BagItem, selected: Boolean, tall: Boolean, modifier: Modifier
     }
 }
 
-fun itemArt(kind: ItemKind): Int = when (kind) {
+fun itemArt(kind: ItemKind): org.jetbrains.compose.resources.DrawableResource = when (kind) {
     ItemKind.RUN_BOOSTER -> Res.drawable.item_run_booster
     ItemKind.REWARD_DOUBLE -> Res.drawable.item_reward_double
     ItemKind.ENERGY_DRINK -> Res.drawable.item_energy_drink

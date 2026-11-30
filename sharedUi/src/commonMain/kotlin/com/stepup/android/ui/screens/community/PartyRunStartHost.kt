@@ -1,17 +1,12 @@
 package com.stepup.android.ui.screens.community
 
-import android.content.Context
 import com.stepup.android.ui.components.showToast
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import org.jetbrains.compose.resources.stringResource
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.ui.res.*
@@ -47,7 +42,6 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 @Composable
 fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
-    val context = LocalContext.current
     val repo = AppServices.crewRepository
     val party by repo.party.collectAsStateWithLifecycle()
     val goRun by rememberUpdatedState(onRunStarted)
@@ -100,9 +94,7 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
             }
         }
     }
-    val permissionLauncher = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions(),
-    ) {
+    val permissionLauncher = com.stepup.android.ui.components.rememberRunStartPermissionRequest {
         val room = repo.party.value
         val id = room.partyId
         if (room.phase == PartyPhase.RUNNING && id != null) {
@@ -159,8 +151,12 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
             !repo.startIsFresh() -> giveUp(false)
             else -> {
                 PartyRunStart.mark(id)
-                val missing = partyStartPermissions(context)
-                if (missing.isEmpty()) startRun(id) else permissionLauncher.launch(missing)
+                // 출발 순간에 꼭 있어야 하는 권한 — 걸음 · 정확한 위치(알림은 준비할 때 묻는다 — 출발 순간 창이 뜨면 러닝이 늦게 켜졌다)
+                if (com.stepup.android.ui.StepPermissions.hasActivityRecognition() && com.stepup.android.ui.StepPermissions.hasPreciseLocation()) {
+                    startRun(id)
+                } else {
+                    permissionLauncher()
+                }
             }
         }
     }
@@ -177,11 +173,7 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
     // 방을 더 묻지 않게 된 뒤(내보냄 · 닫힘 등)의 굳은 "준비 완료"로는 켜 두지 않는다
     val waiting = party.inRoom && (party.myReady || (party.isHost && lobbyOnTop)) &&
         (party.phase == PartyPhase.LOBBY || party.phase == PartyPhase.COUNTDOWN)
-    val view = LocalView.current
-    DisposableEffect(view, waiting) {
-        if (waiting) view.keepScreenOn = true
-        onDispose { if (waiting) view.keepScreenOn = false }
-    }
+    com.stepup.android.ui.components.KeepScreenOn(waiting)
 }
 
 /** 러닝 서비스가 켜졌는지(거절했는지) 기다리는 시간 — 저장본 · 설정을 읽고 켜는 데 보통 1초 안. 넘으면 지금 상태로 정한다 */
@@ -196,19 +188,3 @@ private object PartyRunStart {
     }
 }
 
-/**
- * 준비할 때 묻는 권한 — 걸음 · 알림 · 위치. 대략적인 위치만 있으면 정확한 위치를 다시 묻는다(Android 12+ 는 바꾸기 창).
- * 알림은 준비에 꼭 필요하지 않다 — 거절해도 준비한다(대기실 화면이 정한다).
- */
-fun partyRunPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missing(context))
-
-/**
- * 출발 순간에 꼭 있어야 하는 권한 — 걸음 · 정확한 위치. 알림 권한은 여기서 묻지 않는다: 출발 순간에 권한 창이 뜨면 답할 때까지
- * 이 폰의 러닝이 늦게 켜졌다(2026-11-18 점검 — 알림은 준비할 때 묻는다).
- */
-fun partyStartPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missingForStart(context))
-
-private fun withPrecise(context: Context, missing: Array<String>): Array<String> {
-    if (com.stepup.android.ui.StepPermissions.hasPreciseLocation() || android.Manifest.permission.ACCESS_FINE_LOCATION in missing) return missing
-    return missing + arrayOf(android.Manifest.permission.ACCESS_FINE_LOCATION, android.Manifest.permission.ACCESS_COARSE_LOCATION)
-}

@@ -42,7 +42,7 @@ fun RunShareSheet(
     val pace = freeAveragePaceSec(km, elapsedSec)?.let { formatPacePrime(it) + "/km" } ?: "—"
     val datePattern = stringResource(Res.string.share_run_date_pattern)
     val date = remember(startedAt, datePattern, locale) {
-        if (startedAt > 0) runCatching { SimpleDateFormat(datePattern, locale).format(Date(startedAt)) }.getOrDefault("") else ""
+        if (startedAt > 0) runCatching { com.stepup.android.domain.PatternFormatter(datePattern, locale.language).format(kotlin.time.Instant.fromEpochMilliseconds(startedAt)) }.getOrDefault("") else ""
     }
     val part = stringResource(
         when (Calendar.getInstance().apply { timeInMillis = startedAt }.get(Calendar.HOUR_OF_DAY)) {

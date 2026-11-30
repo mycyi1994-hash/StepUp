@@ -110,7 +110,7 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
     val scope = rememberCoroutineScope()
     var draft by remember(basis.shoeId) { mutableStateOf(basis.saved) }
     var phase by remember(basis.shoeId) { mutableStateOf(V5Phase.Editing) }
-    var error by remember(basis.shoeId) { mutableStateOf<Int?>(null) }
+    var error by remember(basis.shoeId) { mutableStateOf<org.jetbrains.compose.resources.StringResource?>(null) }
     var showOdds by remember(basis.shoeId) { mutableStateOf(false) }
     val sending = phase == V5Phase.Sending
     RunSheet(

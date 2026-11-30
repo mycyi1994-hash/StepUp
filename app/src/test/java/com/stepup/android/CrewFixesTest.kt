@@ -68,21 +68,21 @@ class CrewFixesTest {
     private fun at(day: Int, h: Int, m: Int) = ZonedDateTime.of(2026, 11, day, h, m, 0, 0, zone).toInstant().toEpochMilli()
 
     @Test fun `flash start keeps the picked clock time itself`() {
-        val pick = FlashMeetTime.pick(19, 0, now)
+        val pick = FlashMeetTime.pick(19, 0, nowMs, kotlinx.datetime.TimeZone.of("Asia/Seoul"))
         assertEquals(at(17, 19, 0), pick.atMillis)
         assertFalse(pick.clamped)
         // "N분 뒤"는 보여 주기만 — 19:00 까지 22분 40초 → 23분
         assertEquals(23, FlashMeetTime.minutesLeft(pick.atMillis, nowMs))
         // 앞서 지난 시각은 내일 그 시각
-        assertEquals(at(18, 7, 0), FlashMeetTime.pick(7, 0, now).atMillis)
+        assertEquals(at(18, 7, 0), FlashMeetTime.pick(7, 0, nowMs, kotlinx.datetime.TimeZone.of("Asia/Seoul")).atMillis)
     }
 
     @Test fun `flash start too soon becomes the earliest time instead of tomorrow`() {
         // 5분 안 · 막 지난 시각 — 말없이 내일로 넘기지 않고 가장 이른 시각(5분 뒤, 분 단위 올림)으로 맞추고 알린다
-        val soon = FlashMeetTime.pick(18, 39, now)
+        val soon = FlashMeetTime.pick(18, 39, nowMs, kotlinx.datetime.TimeZone.of("Asia/Seoul"))
         assertTrue(soon.clamped)
         assertEquals(at(17, 18, 43), soon.atMillis)
-        val justPassed = FlashMeetTime.pick(18, 20, now)
+        val justPassed = FlashMeetTime.pick(18, 20, nowMs, kotlinx.datetime.TimeZone.of("Asia/Seoul"))
         assertTrue(justPassed.clamped)
         assertEquals(at(17, 18, 43), justPassed.atMillis)
         // 화면을 오래 열어 두어 5분 안으로 들어왔다 — 올리기 전에 맞춘다

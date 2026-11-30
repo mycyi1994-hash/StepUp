@@ -54,11 +54,6 @@ import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.airbnb.lottie.compose.LottieAnimation
-import com.airbnb.lottie.compose.LottieCompositionSpec
-import com.airbnb.lottie.compose.LottieConstants
-import com.airbnb.lottie.compose.animateLottieCompositionAsState
-import com.airbnb.lottie.compose.rememberLottieComposition
 import com.stepup.ui.res.*
 import com.stepup.android.core.AppServices
 import com.stepup.android.data.remote.PupCall
@@ -428,23 +423,16 @@ private fun PupRoom(stage: PupStage, pets: Int = 0) {
         var touches by remember(stage.level) { mutableIntStateOf(0) }
         // 밥을 주면 쓰다듬기 한 번
         LaunchedEffect(pets) { if (pets > 0) touches++ }
-        val idle by rememberLottieComposition(LottieCompositionSpec.Asset("pup/lv${stage.level}/idle_loop.json"))
-        val touch by rememberLottieComposition(LottieCompositionSpec.Asset("pup/lv${stage.level}/touch.json"))
         val touching = touches > 0
-        val progress by animateLottieCompositionAsState(
-            if (touching) touch else idle,
-            iterations = if (touching) 1 else LottieConstants.IterateForever,
-            restartOnPlay = true,
-        )
-        if (touching && progress >= 1f) touches = 0
         // 강아지 크기 — 방 높이 × 비율이 Lottie 안 강아지 키가 되도록 1080 정사각을 키운다
         val scale = maxHeight * stage.height / stage.artHeight
         val box = scale * LOTTIE_SIZE
         val left = maxWidth * stage.footX - scale * LOTTIE_FOOT_X
         val top = maxHeight * stage.footY - scale * LOTTIE_FOOT_Y
-        LottieAnimation(
-            composition = if (touching) touch else idle,
-            progress = { progress },
+        PupDog(
+            level = stage.level,
+            touching = touching,
+            onTouchDone = { touches = 0 },
             modifier = Modifier.offset(left, top).size(box)
                 .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { touches++ }
                 .testTag("pup-dog"),
@@ -499,3 +487,10 @@ fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
     }
 }
+
+/**
+ * 방 위의 강아지(Lottie — files/pup/lv<레벨>/idle_loop.json · touch.json). 가만히 있으면 숨쉬기를 되풀이하고, [touching] 이면 쓰다듬기를 한 번
+ * 틀고 끝나면 [onTouchDone]. 안드로이드는 Lottie, iOS 는 아직 그리지 않는다(스댕이는 테스트 판 미리보기).
+ */
+@Composable
+expect fun PupDog(level: Int, touching: Boolean, onTouchDone: () -> Unit, modifier: Modifier)

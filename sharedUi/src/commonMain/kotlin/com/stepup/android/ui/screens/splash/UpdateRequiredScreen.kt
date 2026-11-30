@@ -22,6 +22,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -39,13 +40,13 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stepup.ui.res.*
-import com.stepup.android.core.TestUpdates
 import com.stepup.android.ui.background.Spots
 import com.stepup.android.ui.background.TimeOfDay
 import com.stepup.android.ui.background.rememberSpotPhoto
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.screens.onboarding.BluePlainButton
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.StopBrush
 
 /**
  * 업데이트가 필요해요(서버 0120 강제 업데이트) — 운영자가 정한 판보다 이 앱이 옛 판이라 서버가 요청을 받지 않는다.
@@ -57,9 +58,9 @@ import com.stepup.android.ui.theme.StepUpColors
 fun UpdateRequiredScreen() {
     val dark = StepUpColors.dark
     val ui = StepUpUi.colors
-    val context = LocalContext.current
+    val spot by androidx.compose.runtime.produceState<com.stepup.android.ui.background.Spot?>(null) { value = Spots.byId("mangwon") }
     val photo = rememberSpotPhoto(
-        remember { Spots.byId(context, "mangwon") },
+        spot,
         time = if (dark) TimeOfDay.DUSK else TimeOfDay.DAY,
     )
     val ground = if (dark) Color(0xFF070B14) else Color.White
@@ -72,8 +73,8 @@ fun UpdateRequiredScreen() {
         }
         Box(
             Modifier.fillMaxSize().background(
-                if (dark) Brush.verticalGradient(0f to Color.Black.copy(alpha = .08f), .55f to Color.Black.copy(alpha = .18f), 1f to ground.copy(alpha = .78f))
-                else Brush.verticalGradient(0f to Color.White.copy(alpha = .08f), .24f to Color.White.copy(alpha = .22f), .40f to Color.White.copy(alpha = .9f), .46f to Color.White, 1f to Color.White),
+                if (dark) StopBrush.verticalGradient(0f to Color.Black.copy(alpha = .08f), .55f to Color.Black.copy(alpha = .18f), 1f to ground.copy(alpha = .78f))
+                else StopBrush.verticalGradient(0f to Color.White.copy(alpha = .08f), .24f to Color.White.copy(alpha = .22f), .40f to Color.White.copy(alpha = .9f), .46f to Color.White, 1f to Color.White),
             ),
         )
         Column(
@@ -104,35 +105,8 @@ fun UpdateRequiredScreen() {
                 }
             }
             BluePlainButton(
-                stringResource(Res.string.tb_update_action), { openUpdate(context) },
+                stringResource(Res.string.tb_update_action), { com.stepup.android.core.AppServices.openUpdate() },
                 Modifier.widthIn(max = 420.dp).fillMaxWidth().padding(bottom = 16.dp).testTag("update-required-go"),
-            )
-        }
-    }
-}
-
-/** 업데이트하러 — 테스트 APK 는 앱 안 새 빌드 받기, 아니면 Google Play 의 이 앱(Play 앱이 없으면 웹) */
-fun openUpdate(context: Context) {
-    if (TestUpdates.requestUpdate(context)) return
-    openStoreListing(context)
-}
-
-/** Google Play 의 이 앱 쪽 — Play 앱이 있으면 그 앱으로, 없으면 브라우저로 */
-fun openStoreListing(context: Context) {
-    val id = com.stepup.android.core.AppBuild.APPLICATION_ID
-    val market = Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(market)
-    } catch (_: ActivityNotFoundException) {
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, storeWebUrl(id).toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        }
-    } catch (_: SecurityException) {
-        runCatching {
-            context.startActivity(
-                Intent(Intent.ACTION_VIEW, storeWebUrl(id).toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             )
         }
     }

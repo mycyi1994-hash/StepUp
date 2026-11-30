@@ -58,6 +58,7 @@ import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.guide.GuideTour
 import com.stepup.android.ui.guide.guideTarget
+import com.stepup.android.ui.components.StopBrush
 
 /**
  * 내 정보 첫 화면 — UI 최종 통합안(2026-10-25) `me`. 머리(로고 · 설정 원 버튼)와 아래 탭은 앱 셸의 것을 쓴다.
@@ -255,7 +256,7 @@ private fun DistanceFrame(km: Double?) {
     val shape = RoundedCornerShape(22.dp)
     Column(
         Modifier.fillMaxWidth().clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
+            .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
             .padding(horizontal = 24.dp, vertical = 22.dp),
     ) {
         Text(stringResource(Res.string.profile_distance_hero), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = Color(0xFFB9C6E4))
@@ -318,7 +319,7 @@ private fun RecentRun(run: com.stepup.android.data.local.WalkSessionEntity, onOp
             Text(stringResource(Res.string.v12_minutes, (run.durationSec / 60).toInt()), style = StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp),
                 color = c.secondaryLabel, modifier = Modifier.alignByBaseline())
             Spacer(Modifier.weight(1f))
-            Text(java.time.format.DateTimeFormatter.ofPattern(stringResource(Res.string.v12_recent_date_pattern)).format(date),
+            Text(com.stepup.android.domain.PatternFormatter(stringResource(Res.string.v12_recent_date_pattern), androidx.compose.ui.text.intl.Locale.current.language).format(date),
                 style = StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp), color = c.secondaryLabel)
             androidx.compose.material3.Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
         }

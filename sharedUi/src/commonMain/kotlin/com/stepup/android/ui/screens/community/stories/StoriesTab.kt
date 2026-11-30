@@ -1,5 +1,9 @@
 package com.stepup.android.ui.screens.community.stories
 
+import com.stepup.android.ui.guide.GuideTour
+
+import com.stepup.android.ui.guide.guideTarget
+
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -116,7 +116,7 @@ fun RunStartMenuScreen(
     val datePattern = stringResource(Res.string.share_run_date_pattern)
     val locale = androidx.compose.ui.text.intl.Locale.current
     val lastRun = latest?.takeIf { it.distanceMeters > 0 }?.let { run ->
-        val date = runCatching { java.text.SimpleDateFormat(datePattern, locale).format(java.util.Date(run.startedAt)) }.getOrDefault("")
+        val date = runCatching { com.stepup.android.domain.PatternFormatter(datePattern, locale.language).format(kotlin.time.Instant.fromEpochMilliseconds(run.startedAt)) }.getOrDefault("")
         stringResource(Res.string.v13_run_last, date, "${com.stepup.android.domain.formatFixed((run.distanceMeters / 1000.0).toDouble(), 2)}")
     }
     var crewRank by remember { mutableStateOf<Int?>(null) }

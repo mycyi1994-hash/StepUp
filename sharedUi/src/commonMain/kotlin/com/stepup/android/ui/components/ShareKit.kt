@@ -11,7 +11,7 @@ import org.jetbrains.compose.resources.stringResource
  * 안드로이드는 main 의 그림 그대로(android.graphics — ShareCards.android.kt · ShareSheet.android.kt),
  * iOS 는 아직 그림 카드 없이 글만 기기 공유 창으로 보낸다(같은 글 · 링크).
  */
-expect class ShareContext
+expect abstract class ShareContext
 
 /** 보낼 그림 한 장(안드로이드 Bitmap) */
 expect class ShareImage

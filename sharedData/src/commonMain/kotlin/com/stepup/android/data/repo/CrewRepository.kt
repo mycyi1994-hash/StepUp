@@ -1917,7 +1917,7 @@ internal fun unrunToday(sessionId: Long?, startedAtMs: Long, serverNowMs: Long):
         serverNowMs - startedAtMs > CrewRepository.LATE_START_MS + CrewRepository.UNRUN_GRACE_MS
 
 /** 푸시 링크가 이 폰이 지금 들어가 있는 방의 것인가 */
-internal enum class PartyPush {
+enum class PartyPush {
     /** 이 폰의 방과 상관없다 — 평소처럼 띄운다 */
     OTHER,
 
@@ -1933,7 +1933,7 @@ internal enum class PartyPush {
  * `room/<크루>/<방>`, 번개 `flash/<글>`). 크루 방 링크는 방 소식에만 쓰여 방 번호가 같으면 이 방의 것이다. 번개 링크는 그 글의
  * 댓글 알림도 같이 쓴다 — 출발한 뒤(카운트다운 · 달리는 중)에만 이 방의 것으로 보고, 대기실이면 [PartyPush.CHECK].
  */
-internal fun partyPush(link: String, party: PartyState): PartyPush {
+fun partyPush(link: String, party: PartyState): PartyPush {
     val parts = link.trim('/').split('/')
     return when {
         parts.size == 3 && parts[0] == "room" ->

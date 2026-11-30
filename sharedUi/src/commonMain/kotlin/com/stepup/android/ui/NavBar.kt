@@ -15,6 +15,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Groups
+import androidx.compose.material.icons.filled.Inventory2
+import androidx.compose.material.icons.outlined.Inventory2
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -169,6 +171,6 @@ private fun tabIcon(screen: Screen, selected: Boolean): ImageVector = when (scre
     Screen.Community -> if (selected) Icons.Filled.Groups else com.stepup.android.ui.components.StepUpIcons.TabCommunity
     Screen.Profile -> com.stepup.android.ui.components.StepUpIcons.TabProfile
     // 아이템(가방) — 상자 선 아이콘. 고르면 채운 모양
-    Screen.Bag -> if (selected) androidx.compose.material.icons.Icons.Filled.Inventory2 else androidx.compose.material.icons.Icons.Outlined.Inventory2
+    Screen.Bag -> if (selected) Icons.Filled.Inventory2 else Icons.Outlined.Inventory2
 }
 

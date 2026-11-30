@@ -1,5 +1,7 @@
 package com.stepup.android
 
+import com.stepup.android.core.handleOnce
+
 import android.content.Context
 import android.content.Intent
 import android.content.res.Configuration

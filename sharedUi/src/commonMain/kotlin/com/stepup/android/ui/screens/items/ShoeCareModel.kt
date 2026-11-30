@@ -58,10 +58,10 @@ data class RepairQuote(
     val durabilityNow: Int,
     val durabilityMax: Int,
     /** 고칠 양 — 내구도 점(예전 서버는 남은 비율 점) */
-    val points: BigDecimal,
+    val points: Decimal,
     /** 1점 값(SUP) — 무료 수리면 0 */
-    val perPoint: BigDecimal,
-    val cost: BigDecimal,
+    val perPoint: Decimal,
+    val cost: Decimal,
     /** 남은 · 최대 내구도를 아는 서버(0059 ~)의 견적인가 — 고칠 양을 서버(p_points)에 보내고, 끝났는지를 남은 내구도로 본다 */
     val absolute: Boolean = true,
     /** 이틀에 한 번 무료 수리(0116) — 한 켤레를 가득, 0 SUP */
@@ -87,11 +87,11 @@ fun repairQuoteOf(shoe: Sneaker): RepairQuote? {
     val server = shoe.server ?: return null
     if (server.hasDurabilityMax) {
         val now = server.durabilityNow.coerceIn(0, server.durabilityMax)
-        val points = BigDecimal.valueOf((server.durabilityMax - now).toLong())
+        val points = Decimal.of((server.durabilityMax - now).toLong())
         // 0116 — 무료 수리가 남아 있으면 서버가 1점 값을 0 으로 보낸다(0059 ~ 0115 서버는 늘 0 보다 크다)
         val free = server.repairCostPerUnit <= 0.0
-        val perPoint = BigDecimal.valueOf(server.repairCostPerUnit.coerceAtLeast(0.0)).setScale(UNIT_PRICE_SCALE, RoundingMode.HALF_UP)
-        val cost = points.multiply(perPoint).setScale(LEDGER_SCALE, RoundingMode.HALF_UP)
+        val perPoint = Decimal.of(server.repairCostPerUnit.coerceAtLeast(0.0), UNIT_PRICE_SCALE)
+        val cost = points.multiply(perPoint).setScale(LEDGER_SCALE)
         return RepairQuote(shoe.id, shoe.level, server.durabilityPts, now, server.durabilityMax, points, perPoint, cost, free = free)
     }
     val points = Decimal.of(100.0, 1).subtract(Decimal.of(server.durabilityPts, Decimal.MAX_SCALE))
@@ -112,13 +112,13 @@ fun partialRepairOf(quote: RepairQuote, balance: Double): RepairQuote? {
     if (quote.free || !quote.absolute || quote.partial || quote.perPoint.signum() <= 0 || !balance.isFinite()) return null
     val have = balance.ledger()
     if (have.signum() <= 0) return null
-    var units = have.divide(quote.perPoint, 0, RoundingMode.DOWN).toLong()
+    var units = have.divideDown(quote.perPoint)
         .coerceAtMost(quote.points.toLong() - 1)
-    fun costOf(n: Long) = BigDecimal.valueOf(n).multiply(quote.perPoint).setScale(LEDGER_SCALE, RoundingMode.HALF_UP)
+    fun costOf(n: Long) = Decimal.of(n).multiply(quote.perPoint).setScale(LEDGER_SCALE)
     // 반올림으로 잔고를 아주 조금 넘으면 하나 줄인다
     while (units > 0 && costOf(units) > have) units--
     if (units < 1) return null
-    return quote.copy(points = BigDecimal.valueOf(units), cost = costOf(units), partial = true)
+    return quote.copy(points = Decimal.of(units), cost = costOf(units), partial = true)
 }
 
 /** 부족한 금액 — max(비용 − 잔고, 0) */

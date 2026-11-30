@@ -29,6 +29,8 @@ kotlin {
             implementation(libs.androidx.browser)
             // 위치(구글 위치 서비스 — 러닝 · 지도의 지금 자리)
             implementation(libs.play.services.location)
+            // 스댕이 강아지(PupDog.android.kt — main 의 Lottie 그대로)
+            implementation(libs.lottie.compose)
             implementation(libs.kotlinx.coroutines.android)
         }
         iosMain.dependencies {

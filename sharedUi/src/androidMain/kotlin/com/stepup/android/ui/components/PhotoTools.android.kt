@@ -172,3 +172,35 @@ actual fun rememberActivityRationale(): () -> Boolean {
 }
 
 actual val permissionApiLevel: Int get() = Build.VERSION.SDK_INT
+
+@Composable
+actual fun rememberRunStartPermissionRequest(onResult: () -> Unit): () -> Unit {
+    val callback by rememberUpdatedState(onResult)
+    val launcher = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { callback() }
+    return remember(launcher) {
+        {
+            val context = com.stepup.android.core.AndroidHost.app
+            fun granted(p: String) = androidx.core.content.ContextCompat.checkSelfPermission(context, p) == android.content.pm.PackageManager.PERMISSION_GRANTED
+            val missing = buildList {
+                if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q && !granted(Manifest.permission.ACTIVITY_RECOGNITION)) {
+                    add(Manifest.permission.ACTIVITY_RECOGNITION)
+                }
+                // 대략적인 위치만 있으면 정확한 위치를 다시 묻는다(Android 12+ 는 바꾸기 창)
+                if (!granted(Manifest.permission.ACCESS_FINE_LOCATION)) {
+                    add(Manifest.permission.ACCESS_FINE_LOCATION)
+                    add(Manifest.permission.ACCESS_COARSE_LOCATION)
+                }
+            }
+            if (missing.isEmpty()) callback() else runCatching { launcher.launch(missing.toTypedArray()) }.onFailure { callback() }
+        }
+    }
+}
+
+@Composable
+actual fun KeepScreenOn(on: Boolean) {
+    val view = androidx.compose.ui.platform.LocalView.current
+    androidx.compose.runtime.DisposableEffect(view, on) {
+        if (on) view.keepScreenOn = true
+        onDispose { if (on) view.keepScreenOn = false }
+    }
+}

@@ -1,5 +1,8 @@
 package com.stepup.android.ui.screens.community.crew
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.semantics
+
 import com.stepup.android.core.AppServices
 import com.stepup.android.ui.components.asImageBitmap
 import androidx.compose.ui.graphics.Color
@@ -471,7 +474,7 @@ private fun CrewDetailFailed(onBack: () -> Unit, onRetry: () -> Unit) {
     CrewPage(Modifier.testTag("crew-detail-error")) {
         Box(
             Modifier.fillMaxWidth().height(240.dp)
-                .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
+                .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
         ) {
             Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
                 com.stepup.android.ui.components.BackButton(onBack, onPhoto = true)

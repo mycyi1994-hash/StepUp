@@ -118,3 +118,14 @@ expect fun rememberActivityRationale(): () -> Boolean
  * iOS 는 둘 다 실행 중에 묻는다.
  */
 expect val permissionApiLevel: Int
+
+/**
+ * 모임 러닝 출발 순간의 권한 창 — 걸음 · 정확한 위치만(알림은 묻지 않는다: 출발 순간에 창이 뜨면 답할 때까지 러닝이 늦게 켜졌다, 2026-11-18).
+ * 답이 오면 [onResult](허용 여부는 부르는 쪽이 다시 읽는다)
+ */
+@Composable
+expect fun rememberRunStartPermissionRequest(onResult: () -> Unit): () -> Unit
+
+/** 켜져 있는 동안 화면이 꺼지지 않게 한다(대기실에서 출발을 기다리는 동안) */
+@Composable
+expect fun KeepScreenOn(on: Boolean)

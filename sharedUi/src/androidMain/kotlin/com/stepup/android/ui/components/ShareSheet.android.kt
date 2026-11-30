@@ -1,5 +1,7 @@
 package com.stepup.android.ui.components
 
+import androidx.compose.ui.graphics.asImageBitmap
+
 import com.stepup.android.ui.components.asImageBitmap
 import kotlinx.coroutines.IO
 import android.content.ActivityNotFoundException
@@ -176,7 +178,7 @@ actual fun StepUpShareSheet(
                 Icon(Icons.Filled.MoreHoriz, null, tint = c.label, modifier = Modifier.size(26.dp))
             }) {
                 val shot = card
-                if (shot == null) RunShareCard.shareText(context, shareText(text, link))
+                if (shot == null) com.stepup.android.core.ExternalIntents.shareText(shareText(text, link))
                 else scope.launch { send(context, shot, shareText(text, link), fileName, null) }
             }
         }
@@ -256,7 +258,7 @@ fun rememberImageSave(card: () -> Bitmap?, name: String): () -> Unit {
         val bitmap = card()
         scope.launch {
             val saved = bitmap != null && withContext(Dispatchers.IO) {
-                runCatching { com.stepup.android.ui.screens.walk.RunImageStore.save(context, bitmap, name) }.getOrDefault(false)
+                runCatching { RunImageStore.save(context, bitmap, name) }.getOrDefault(false)
             }
             showToast(if (saved) savedText else failedText)
         }
@@ -267,7 +269,7 @@ fun rememberImageSave(card: () -> Bitmap?, name: String): () -> Unit {
         if (granted) save() else showToast(failedText)
     }
     return {
-        if (com.stepup.android.ui.screens.walk.RunImageStore.needsPermission(context)) {
+        if (RunImageStore.needsPermission(context)) {
             permission.launch(android.Manifest.permission.WRITE_EXTERNAL_STORAGE)
         } else {
             save()

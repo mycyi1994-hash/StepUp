@@ -258,7 +258,7 @@ private fun RewardLuckLine(session: WalkSessionEntity) {
     )
 }
 
-private fun reasonText(kind: RunVerdictReason.Kind): Int = when (kind) {
+private fun reasonText(kind: RunVerdictReason.Kind): org.jetbrains.compose.resources.StringResource = when (kind) {
     RunVerdictReason.Kind.MOCK -> Res.string.run_reason_mock
     RunVerdictReason.Kind.BANNED -> Res.string.run_reason_banned
     RunVerdictReason.Kind.CADENCE -> Res.string.run_reason_cadence

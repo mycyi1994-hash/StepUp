@@ -46,6 +46,7 @@ import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 러닝 홈의 스댕이 키우기 배너 · "준비 중" 팝업(2026-11-29 사용자 "스댕이 키우기 누르면 팝업창 뜨면서 준비중 · 문구도 귀엽게").
@@ -118,7 +119,7 @@ fun PupSoonDialog(onDismiss: () -> Unit) {
                 // 그림 아래를 카드 색으로 녹인다
                 Box(
                     Modifier.fillMaxWidth().height(36.dp).align(Alignment.BottomCenter)
-                        .background(Brush.verticalGradient(listOf(Color.Transparent, card))),
+                        .background(StopBrush.verticalGradient(listOf(Color.Transparent, card))),
                 )
             }
             Column(

@@ -1,5 +1,7 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.showToast
+
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.plusDaysKx
@@ -669,14 +671,13 @@ fun CrewRoomCreateContent(
                 Spacer(Modifier.height(8.dp))
                 val at = kotlin.time.Instant.fromEpochMilliseconds(planAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
                 val is24 = com.stepup.android.ui.components.is24HourClock()
+                val pickPlan = com.stepup.android.ui.components.rememberTimePicker { h, m -> onPlanAt(planAtFor(h, m)) }
                 val timeText = com.stepup.android.domain.PatternFormatter(if (is24) "HH:mm" else "a hh:mm", androidx.compose.ui.text.intl.Locale.current.language).format(at)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(cardShape).background(c.card, cardShape).border(1.dp, c.separator, cardShape)
                         .feedbackClickable(role = Role.Button) {
-                            // 잠금 화면 덮개가 덮이면 닫힌다(LockCover)
-                            com.stepup.android.ui.components.LockCover.show(
-                                android.app.TimePickerDialog(context, { _, h, m -> onPlanAt(planAtFor(h, m)) }, at.hour, at.minute, is24),
-                            )
+                            // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                            pickPlan(at.hour, at.minute)
                         }
                         .padding(horizontal = 16.dp).testTag("crew-create-time"),
                     verticalAlignment = Alignment.CenterVertically,

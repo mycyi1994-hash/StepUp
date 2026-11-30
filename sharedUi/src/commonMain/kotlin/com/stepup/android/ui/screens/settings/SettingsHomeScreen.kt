@@ -323,7 +323,7 @@ fun DailyGoalSheet(
             failed -> stringResource(Res.string.set_goal_save_failed)
             state == null -> stringResource(Res.string.set_goal_note)
             !state.isFor(today) -> stringResource(Res.string.dr_goal_rule)
-            state.goalNext != null -> stringResource(Res.string.dr_goal_next_saved, "${com.stepup.android.domain.formatGrouped((state.goalNext).toLong())}", "${com.stepup.android.domain.formatGrouped((state.goal).toLong())}")
+            state.goalNext != null -> stringResource(Res.string.dr_goal_next_saved, "${com.stepup.android.domain.formatGrouped((state.goalNext!!).toLong())}", "${com.stepup.android.domain.formatGrouped((state.goal).toLong())}")
             state.rewardStepsToday > 0 -> stringResource(Res.string.dr_goal_from_tomorrow_today, "${com.stepup.android.domain.formatGrouped((state.goal).toLong())}")
             else -> stringResource(Res.string.dr_goal_from_today)
         }

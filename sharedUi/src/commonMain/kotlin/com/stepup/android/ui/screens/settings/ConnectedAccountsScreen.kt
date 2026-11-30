@@ -350,18 +350,16 @@ private fun DeleteUnknownSheet(onContact: () -> Unit, onClose: () -> Unit) {
  * NonCancellable 안에서 부르고, 앞 계정의 잔고 · 신발 · 키 · 몸무게가 남지 않게 로그인 표시는 맨 마지막에 지운다.
  * 서버 기록은 건드리지 않는다(로그아웃은 같은 계정으로 다시 들어오면 그대로다).
  */
-suspend fun forgetAccountOnPhone(context: Context) {
-    // 달리는 중이면 먼저 끝낸다 — 로그인 화면에는 러닝을 멈출 곳이 없다
-    if (com.stepup.android.core.AppServices.runActive().value) {
-        com.stepup.android.core.AppServices.run.stop()
-    }
+suspend fun forgetAccountOnPhone() {
+    // 달리는 중이면 먼저 끝낸다 · 앱 파일(크루 초안 · 채팅 사본 · 프로필 사진 파일) — 앱마다 다른 일(AppServices.onForgetAccount)
+    AppServices.onForgetAccount()
     // 이 폰의 푸시 주소를 이 계정에서 뗀다 — 로그인이 남아 있을 때(서버가 누구의 주소인지 안다). 잠깐만 기다리고 실패해도 넘어간다
     runCatching { AppServices.pushRegistrar.unregister() }
     AppServices.sessionHolder.signOut()
     // 앞 계정의 잔고 · 신발 사본도 이 폰에서 지운다
     AppServices.economySync.clearLocal()
     // 앞 계정의 가방(아이템 개수) · 출발 전에 고르다 만 아이템도 — 다음 계정의 아이템 탭에 앞 계정 것이 보이지 않게
-    AppServices.itemsRepository.clear()
+    runCatching { AppServices.itemsRepository.clear() }
     // 이 폰의 하루 걸음을 다음 계정에도 처음부터 다시 올리게
     runCatching { AppServices.dailyStepsUploader.forget() }
     runCatching { AppServices.shoeRules.forgetAccount() }
@@ -378,8 +376,7 @@ suspend fun forgetAccountOnPhone(context: Context) {
     // 프로필 이름도 — 다음 계정의 서버 이름으로 올라가지 않게(서버의 이 계정 이름은 그대로)
     AppServices.userPrefs.setNickname("")
     AppServices.userPrefs.setNicknameSynced(null)
-    // 프로필 사진도 — 다음 계정에 앞 계정의 사진이 보이지 않게
-    runCatching { java.io.File(context.filesDir, com.stepup.android.data.prefs.UserPrefs.AVATAR_FILE).delete() }
+    // 프로필 사진도 — 다음 계정에 앞 계정의 사진이 보이지 않게(사진 파일은 onForgetAccount 가 지운다)
     AppServices.userPrefs.clearAvatar()
     // 업적 최고값(계정마다)도 이 폰에서 지운다
     AppServices.userPrefs.clearAchievementBest()

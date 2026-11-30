@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.community
 
+import com.stepup.android.ui.components.showToast
 import kotlinx.coroutines.launch
 import com.stepup.android.ui.components.RimKind
 import com.stepup.android.ui.components.stepUpRim

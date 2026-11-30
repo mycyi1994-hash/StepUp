@@ -81,6 +81,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpDesign
 import kotlin.time.Instant
+import com.stepup.android.ui.components.StopBrush
 
 private enum class WalletSheet { None, Info, Linked, Benefit }
 
@@ -271,7 +272,7 @@ private fun BalanceCard(totals: TotalsLoad, onInfo: () -> Unit = {}) {
     val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape)
-            .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
+            .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
             .drawBehind { routeArt() }
             .padding(horizontal = 22.dp, vertical = 18.dp).testTag("wl-balance-card"),
     ) {

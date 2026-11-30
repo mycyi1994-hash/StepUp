@@ -380,6 +380,9 @@ object ServiceLocator {
         s.dailyStepsUploader = dailyStepsUploader
         s.stepBoxClaim = stepBoxClaim
         s.sendRuns = { com.stepup.android.sync.SessionUploadWorker.schedule(appContext) }
+        s.networkBack = NetworkWatch.back
+        s.openUpdate = { AppUpdate.open(appContext) }
+        s.shoeAlertsAvailable = { com.stepup.android.service.ShoeDurabilityAlerts.canAlert(appContext) }
         s.onStepTrackingStarted = {
             com.stepup.android.sensor.DailyStepsWorker.schedule(appContext)
             kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
@@ -442,6 +445,8 @@ object ServiceLocator {
             runCatching { java.io.File(appContext.filesDir, "crew_drafts").deleteRecursively() }
             runCatching { crewChat.clearAll() }
             AndroidAccess.forget(appContext)
+            // 프로필 사진 파일 — 다음 계정에 앞 계정의 사진이 보이지 않게
+            runCatching { java.io.File(appContext.filesDir, com.stepup.android.data.prefs.UserPrefs.AVATAR_FILE).delete() }
         }
     }
 

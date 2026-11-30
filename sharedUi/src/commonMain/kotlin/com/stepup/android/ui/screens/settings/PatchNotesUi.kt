@@ -65,6 +65,7 @@ import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.StepUpIcons
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 업데이트 소식 창(S-337) · 업데이트 내역(S-339) — v12 디자인 전달 2026-11-26 「07_추가_업데이트소식창」.
@@ -213,7 +214,7 @@ private fun ArtTile(art: PatchArt?) {
         when (art) {
             PatchArt.SHOE -> Box(
                 Modifier.size(width = 30.dp, height = 40.dp).clip(RoundedCornerShape(6.dp))
-                    .background(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0A1633))))
+                    .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0A1633))))
                     .border(1.5.dp, Color(0xFFD3DBE8), RoundedCornerShape(6.dp)),
                 contentAlignment = Alignment.Center,
             ) { Icon(StepUpIcons.Shoe, null, tint = ink, modifier = Modifier.size(20.dp)) }

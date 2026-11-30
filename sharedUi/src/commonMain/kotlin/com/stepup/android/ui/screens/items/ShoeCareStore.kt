@@ -6,7 +6,6 @@ import com.stepup.android.data.repo.RepairReply
 import com.stepup.android.data.repo.refreshShoeRules
 import com.stepup.android.data.repo.toEconomyOutcome
 import com.stepup.android.domain.Sneaker
-import com.stepup.android.sync.SessionUploadWorker
 import com.stepup.android.ui.screens.walk.PENDING_WEAR_SCAN
 import com.stepup.android.ui.screens.walk.pendingShoeWearOf
 import com.stepup.android.ui.experience.ExperienceEvents
@@ -71,7 +70,7 @@ private object AppShoeCareBackend : ShoeCareBackend {
         val rows = AppServices.stepRepository.recentSessions(PENDING_WEAR_SCAN).first()
         return pendingShoeWearOf(rows, AppServices.economySync.syncedFrom.value, com.stepup.android.domain.epochMillis()) > 0
     }
-    override fun sendRuns() = SessionUploadWorker.schedule(AppServices.appContext)
+    override fun sendRuns() = AppServices.sendRuns()
     override val synced: Flow<Long> get() = AppServices.economySync.syncedFrom
 }
 

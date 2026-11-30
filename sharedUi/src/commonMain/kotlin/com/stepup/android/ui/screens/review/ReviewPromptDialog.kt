@@ -41,6 +41,7 @@ import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 리뷰 요청 팝업 — 우리 디자인 · 가운데(2026-11-29 사용자 "우리 팝업으로"). 별을 든 스댕이 · 잠깐만요 칩 · 글 · "별점 남기러 가기"(Play 스토어 리뷰 화면) ·
@@ -72,7 +73,7 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
                 )
                 Box(Modifier.fillMaxWidth().height(34.dp).align(Alignment.BottomCenter)
-                    .background(Brush.verticalGradient(listOf(Color.Transparent, card))))
+                    .background(StopBrush.verticalGradient(listOf(Color.Transparent, card))))
             }
             Column(
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 18.dp),
@@ -129,4 +130,4 @@ fun openStoreReview(context: Context) {
 }
 
 /** 오늘(기기 날짜, epoch day) */
-fun reviewToday(): Long = kotlinx.datetime.com.stepup.android.domain.todayIn().toEpochDays()
+fun reviewToday(): Long = com.stepup.android.domain.todayIn().toEpochDays().toLong()

@@ -356,7 +356,7 @@ fun RunScreen(
         // 신발 내구도를 다 썼다 — 이제부터 걸음은 일부만 적립된다(서버 0119 — 걸음은 그대로 센다. 그 전 규칙이면 보상이 없다).
         // 소리 · 진동으로 한 번(2026-10-19 "내구도 다 소모하면 따로 안내") — 글은 띠 · 알림이 규칙에 맞게 말한다(shoeWornBandText)
         // 알림을 띄울 수 있으면 소리 · 진동은 서비스의 신발 알림(ShoeDurabilityAlerts)이 낸다 — 두 번 울리지 않게
-        if (session.shoeWornOut && running && !com.stepup.android.service.ShoeDurabilityAlerts.canAlert(context)) {
+        if (session.shoeWornOut && running && !com.stepup.android.core.AppServices.shoeAlertsAvailable()) {
             cues?.play(com.stepup.android.ui.experience.FeedbackCue.Error)
         }
     }
@@ -530,7 +530,7 @@ fun RunScreen(
                 // 13차 — 배터리 안내는 처음 한 번만(절전 대상일 때), 그 뒤 출발 전 신발 확인
                 startScope.launch {
                     val prefs = AppServices.userPrefs
-                    if (batteryRestricted(context) && !prefs.batteryHintSeen()) batteryOnce = true else shoeCheck = true
+                    if (batteryRestricted() && !prefs.batteryHintSeen()) batteryOnce = true else shoeCheck = true
                 }
             } else {
                 // 점검(아이템 고르기)이 없는 러닝 — 앞서 고르다 만 아이템이 이 러닝에 쓰이지 않게 비운다
@@ -981,7 +981,7 @@ fun RunScreen(
                 val outcomeSlot by outcomeFlow.collectAsStateWithLifecycle(initialValue = null)
                 // 한 번 못 읽으면(연결 끊김) 보상 줄이 끝내 안 보였다 — 결과가 떠 있는 동안 3 · 6 · 12초 … (최대 1분) 간격으로 5분까지
                 // 다시 읽는다. 인터넷이 다시 되면(NetworkWatch) 바로 한 번 더(2026-11-03)
-                val netBack by com.stepup.android.core.NetworkWatch.back.collectAsStateWithLifecycle()
+                val netBack by com.stepup.android.core.AppServices.networkBack.collectAsStateWithLifecycle()
                 LaunchedEffect(session.lastStartedAt, groupRun, recorded, netBack) {
                     if (!groupRun || !recorded) return@LaunchedEffect
                     val crewRunRepo = AppServices.crewRun
@@ -1025,7 +1025,7 @@ fun RunScreen(
                             val togetherLine = togetherResultText(
                                 togetherResultLine(togetherRule, outcome, session.lastStartedAt, com.stepup.android.domain.epochMillis()),
                             )
-                            add(stringResource(Res.string.crew_result_base, m.sup(outcome.base)))
+                            add(stringResource(Res.string.crew_result_base, m.sup(outcome.base!!)))
                             when {
                                 counted -> add(stringResource(Res.string.crew_result_headcount, outcome.bonus.count, m.percent(outcome.headcountPct), m.sup(outcome.headcount ?: 0.0)))
                                 // "혼자 출발해"가 아니다 — 함께 출발했지만 아직 · 끝내 함께 달린 사람이 둘이 안 됐다
@@ -1034,7 +1034,7 @@ fun RunScreen(
                             }
                             togetherLine?.let { add(it) }
                             add(stringResource(Res.string.crew_result_level_bonus, outcome.levelBefore ?: 1, m.percent(outcome.levelPct), m.sup(outcome.level ?: 0.0)))
-                            add(stringResource(Res.string.crew_result_total, m.sup(outcome.base), m.percent(outcome.headcountPct), m.percent(outcome.levelPct), m.sup(outcome.total)))
+                            add(stringResource(Res.string.crew_result_total, m.sup(outcome.base!!), m.percent(outcome.headcountPct), m.percent(outcome.levelPct), m.sup(outcome.total!!)))
                             // 보상의 운(0116) — 크루 적립에도 곱했다(서버가 준 값)
                             lastLuckText?.let { add(it) }
                         }

@@ -114,7 +114,7 @@ fun crewEnd(party: PartyState, link: CrewLink): CrewEnd = when {
  * 마칠까요 시트의 안내 한 줄 — 끝나지 않은 사람이 나와 한 사람뿐이면([endsOther]) "내가 마치면 그 사람의 크루 러닝도 끝나요",
  * 아니면 역할대로(진행자: 각자 휴대폰에서 이어진다 · 참가자: 다른 참가자의 러닝은 그대로 이어진다).
  */
-fun crewEndNote(end: CrewEnd, endsOther: Boolean): Int = when {
+fun crewEndNote(end: CrewEnd, endsOther: Boolean): org.jetbrains.compose.resources.StringResource = when {
     endsOther -> Res.string.run_crew_end_last_note
     end == CrewEnd.Host -> Res.string.run_crew_end_host_note
     else -> Res.string.run_crew_end_member_note

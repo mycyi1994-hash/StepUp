@@ -713,7 +713,7 @@ private val SlotShape = RoundedCornerShape(14.dp)
 fun slotSurface(selected: Boolean = false, edge: Boolean = true): Modifier {
     val t = runTone()
     val face = Modifier.clip(SlotShape)
-        .background(Brush.verticalGradient(listOf(if (t.dark) Color(0xFF0E3268) else t.panelTop, t.panel)), SlotShape)
+        .background(StopBrush.verticalGradient(listOf(if (t.dark) Color(0xFF0E3268) else t.panelTop, t.panel)), SlotShape)
     return if (!edge) face else face.border(if (selected) 1.5.dp else 1.dp, if (selected) t.cyan else t.panelEdge, SlotShape)
 }
 

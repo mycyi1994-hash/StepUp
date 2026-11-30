@@ -94,6 +94,7 @@ import com.stepup.android.ui.theme.VoltText
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.StopBrush
 
 /*
  * 러닝 탭 첫 화면 — UI 최종 통합안(2026-10-25) `home`. 아치 · 신발 전시장 없음(클라이언트 요청).
@@ -514,7 +515,7 @@ private fun PupScene(modifier: Modifier = Modifier) {
                     val solid = androidx.compose.ui.graphics.Color.Black
                     // 스댕이를 가운데 두고 둥글게 남긴다(모서리부터 바탕으로) · 위는 걸음 숫자 쪽으로 한 번 더 녹인다
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.radialGradient(
+                        com.stepup.android.ui.components.StopBrush.radialGradient(
                             0f to solid, .62f to solid, 1f to clear,
                             center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .6f),
                             radius = size.width * .54f,
@@ -522,7 +523,7 @@ private fun PupScene(modifier: Modifier = Modifier) {
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                     drawRect(
-                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to clear, .28f to solid, .9f to solid, 1f to clear),
+                        com.stepup.android.ui.components.StopBrush.verticalGradient(0f to clear, .28f to solid, .9f to solid, 1f to clear),
                         blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
                     )
                 },

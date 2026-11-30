@@ -114,7 +114,7 @@ fun PostComposeScreen(
             StepUpTabs(
                 categories.map { it.label() }, categories.indexOf(selected), { category = categories[it].id },
                 Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp),
-                tags = categories.map { "post-cat-${it.id.lowercase(Locale.ROOT)}" },
+                tags = categories.map { "post-cat-${it.id.lowercase()}" },
             )
         }
         Column(
@@ -254,7 +254,8 @@ private fun FlashTimeField(atMillis: Long, clamped: Boolean, onPick: (FlashMeetT
         }
     }
     val at = kotlin.time.Instant.fromEpochMilliseconds(atMillis).toLocalDateTime(zone)
-    val is24 = android.text.format.DateFormat.is24HourFormat(context)
+    val is24 = com.stepup.android.ui.components.is24HourClock()
+    val pickTime = com.stepup.android.ui.components.rememberTimePicker { h, m -> onPick(FlashMeetTime.pick(h, m, com.stepup.android.domain.epochMillis(), zone)) }
     val time = com.stepup.android.domain.PatternFormatter(if (is24) "HH:mm" else "a h:mm", androidx.compose.ui.text.intl.Locale.current.language).format(at)
     val day = if (at.date == kotlin.time.Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone).date) stringResource(Res.string.d26_when_today, time)
         else stringResource(Res.string.d26_when_tomorrow, time)
@@ -267,14 +268,8 @@ private fun FlashTimeField(atMillis: Long, clamped: Boolean, onPick: (FlashMeetT
             Modifier.fillMaxWidth().height(56.dp).clip(shape).background(c.card, shape)
                 .border(1.dp, c.separator, shape)
                 .feedbackClickable {
-                    // 잠금 화면 덮개가 덮이면 닫힌다(LockCover)
-                    com.stepup.android.ui.components.LockCover.show(
-                        android.app.TimePickerDialog(
-                            context,
-                            { _, h, m -> onPick(FlashMeetTime.pick(h, m, java.time.ZonedDateTime.now(zone))) },
-                            at.hour, at.minute, is24,
-                        ),
-                    )
+                    // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                    pickTime(at.hour, at.minute)
                 }
                 .padding(horizontal = 16.dp).testTag("post-starts"),
             verticalAlignment = Alignment.CenterVertically,

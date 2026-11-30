@@ -1,15 +1,12 @@
 package com.stepup.android.ui.screens.community
 
-import com.stepup.android.domain.minusYearsKx
-import com.stepup.android.domain.plusYearsKx
-import com.stepup.android.domain.minusMonthsKx
-import com.stepup.android.domain.plusMonthsKx
-import com.stepup.android.domain.minusWeeksKx
-import com.stepup.android.domain.plusWeeksKx
-import com.stepup.android.domain.minusDaysKx
-import com.stepup.android.domain.plusDaysKx
-import kotlin.time.Instant
-import java.time.temporal.ChronoUnit
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.plus
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
 
 /**
  * 번개러닝 출발 시각 — 고른 시각 그 자체(epoch ms)를 들고 있다가 그대로 보낸다(2026-11-17 점검 #4).
@@ -37,15 +34,19 @@ object FlashMeetTime {
      * 시계에서 고른 시 · 분 → 출발 시각. 오늘 그 시각이 5분 뒤보다 늦으면 그대로, 5분 안이거나 막 지났으면(30분 안) 가장 이른 시각으로
      * 맞추고 알린다(예전에는 말없이 내일이 됐다), 그보다 앞서 지났으면 내일 그 시각.
      */
-    fun pick(hour: Int, minute: Int, now: ZonedDateTime): Pick {
-        val nowMillis = now.toInstant().toEpochMilliseconds()
-        val today = now.withHour(hour).withMinute(minute).withSecond(0).withNano(0)
-        val todayMillis = today.toInstant().toEpochMilliseconds()
+    fun pick(hour: Int, minute: Int, nowMillis: Long, zone: TimeZone = TimeZone.currentSystemDefault()): Pick {
+        val local = kotlin.time.Instant.fromEpochMilliseconds(nowMillis).toLocalDateTime(zone)
+        val at = LocalTime(hour, minute)
+        val todayMillis = LocalDateTime(local.date, at).toInstant(zone).toEpochMilliseconds()
         val earliest = earliest(nowMillis)
         return when {
             todayMillis >= earliest -> Pick(todayMillis)
             todayMillis > nowMillis - JUST_PASSED_MINUTES * 60_000L -> Pick(earliest, clamped = true)
-            else -> Pick(today.plusDaysKx(1).toInstant().toEpochMilliseconds().coerceAtMost(nowMillis + MAX_MINUTES * 60_000L))
+            // 내일 같은 시각(벽시계 — 서머타임이 바뀌어도 그 시 · 분)
+            else -> Pick(
+                LocalDateTime(local.date.plus(1, DateTimeUnit.DAY), at).toInstant(zone).toEpochMilliseconds()
+                    .coerceAtMost(nowMillis + MAX_MINUTES * 60_000L),
+            )
         }
     }
 
@@ -61,7 +62,7 @@ object FlashMeetTime {
         ((atMillis - nowMillis + 59_999L) / 60_000L).coerceAtLeast(0L).toInt()
 
     private fun ceilMinute(millis: Long): Long {
-        val down = kotlin.time.Instant.fromEpochMilliseconds(millis).truncatedTo(ChronoUnit.MINUTES).toEpochMilliseconds()
+        val down = millis - com.stepup.android.domain.javaFloorMod(millis, 60_000L)
         return if (down == millis) millis else down + 60_000L
     }
 }

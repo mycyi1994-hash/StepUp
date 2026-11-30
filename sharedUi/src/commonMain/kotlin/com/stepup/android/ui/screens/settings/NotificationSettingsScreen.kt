@@ -93,21 +93,11 @@ fun NotificationSettingsScreen(onBack: () -> Unit = {}) {
     val sync by AppServices.pushRegistrar.preferenceSync.collectAsState()
     val osBlocked = !rememberNotificationsAllowed()
     // 안드로이드 13 부터는 알림 권한을 여기서 바로 묻는다 — 러닝을 시작할 때만 묻던 것(설정에서 켤 길이 없었다)
-    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
-        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
-    ) { granted ->
-        if (!granted) {
-            // 다시 물을 수 없게 거절돼 있으면(창이 뜨지 않는다) 휴대폰 설정으로
-            val activity = context.findActivity()
-            val canAskAgain = activity != null && androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
-                activity, android.Manifest.permission.POST_NOTIFICATIONS,
-            )
-            if (!canAskAgain) com.stepup.android.core.ExternalIntents.openAppSettings()
-        }
+    // 거절했으면(다시 물을 수 없게 거절돼 창이 뜨지 않은 경우 포함) 휴대폰 설정으로 — 켤 길을 남긴다
+    val askNotification = com.stepup.android.ui.components.rememberNotificationPermissionLauncher { granted ->
+        if (!granted) com.stepup.android.core.ExternalIntents.openAppSettings()
     }
-    val canRequestPermission = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
-        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
-        android.content.pm.PackageManager.PERMISSION_GRANTED
+    val canRequestPermission = !com.stepup.android.ui.StepPermissions.hasNotificationPermission()
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -144,7 +134,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit = {}) {
         onChange = ::save,
         onOpenPhoneSettings = {
             if (canRequestPermission) {
-                runCatching { permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                runCatching { if (!askNotification()) com.stepup.android.core.ExternalIntents.openAppSettings() }
                     .onFailure { com.stepup.android.core.ExternalIntents.openAppSettings() }
             } else {
                 com.stepup.android.core.ExternalIntents.openAppSettings()
@@ -266,21 +256,6 @@ fun SavingLine(text: String, modifier: Modifier = Modifier) {
     }
 }
 
-/** 휴대폰(OS)이 이 앱의 알림을 허락했는가 — 휴대폰 설정에서 돌아올 때마다 다시 본다 */
-@Composable
-fun rememberNotificationsAllowed(): Boolean {
-    val context = LocalContext.current
-    val lifecycleOwner = LocalLifecycleOwner.current
-    var allowed by remember(context) { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
-    DisposableEffect(lifecycleOwner, context) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
-        }
-        lifecycleOwner.lifecycle.addObserver(observer)
-        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
-    }
-    return allowed
-}
 
 /** 권한 창을 띄울 화면(Activity) — LocalContext 가 래퍼일 수 있어 벗겨 내며 찾는다 */
 private fun android.content.Context.findActivity(): android.app.Activity? {

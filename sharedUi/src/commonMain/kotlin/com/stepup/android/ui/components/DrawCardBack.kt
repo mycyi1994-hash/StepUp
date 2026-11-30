@@ -27,7 +27,7 @@ fun DrawCardBack(premium: Boolean, big: Boolean) {
     Box(
         Modifier.fillMaxWidth().aspectRatio(V12ShoeCardRatio).clip(shape)
             .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A))))
+                drawRect(StopBrush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A))))
                 val step = size.width / 6f
                 var x = -size.height
                 while (x < size.width) {

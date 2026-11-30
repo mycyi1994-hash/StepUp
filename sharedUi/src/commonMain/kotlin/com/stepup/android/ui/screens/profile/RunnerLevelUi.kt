@@ -205,7 +205,7 @@ fun RunnerLevelNoticeHost(allowed: Boolean) {
     val repo = remember { runCatching { AppServices.runnerLevel }.getOrNull() } ?: return
     val notice by repo.notice.collectAsState()
     val runningFlow = remember {
-        com.stepup.android.core.AppServices.runActive().distinctUntilChanged()
+        com.stepup.android.core.AppServices.runActive()
     }
     val running by runningFlow.collectAsState(initial = true)
     val scope = rememberCoroutineScope()
@@ -226,7 +226,7 @@ fun RunnerLevelNoticeSheet(notice: RunnerLevelNotice, onClose: () -> Unit) {
                 )
                 val lines = buildList {
                     if (notice.energyFrom != null && notice.energyTo != null) {
-                        add(stringResource(Res.string.rl_up_energy, notice.energyFrom, notice.energyTo))
+                        add(stringResource(Res.string.rl_up_energy, notice.energyFrom!!, notice.energyTo!!))
                     }
                     boxesLine(notice.freeBoxes, notice.giftBoxes)?.let { add(it) }
                     notice.badge?.let { add(stringResource(Res.string.rl_up_badge, it)) }

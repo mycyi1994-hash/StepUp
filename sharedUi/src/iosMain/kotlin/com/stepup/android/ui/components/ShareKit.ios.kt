@@ -6,7 +6,7 @@ import com.stepup.android.domain.GeoPoint
 import org.jetbrains.compose.resources.DrawableResource
 
 /** iOS — 그림 카드는 아직 없다(ShareKit.kt). 시트는 같은 글 · 링크를 기기 공유 창으로 보낸다 */
-actual class ShareContext
+actual abstract class ShareContext
 
 actual class ShareImage
 

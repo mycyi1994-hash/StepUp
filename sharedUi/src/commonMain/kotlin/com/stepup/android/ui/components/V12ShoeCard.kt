@@ -96,9 +96,9 @@ fun V12ShoeCard(
             .then(if (mini) Modifier else Modifier.border(6.dp, rim.copy(alpha = .28f), RoundedCornerShape(26.dp)).padding(5.dp))
             .clip(shape)
             .drawBehind {
-                drawRect(Brush.verticalGradient(listOf(CardTop, CardBottom)))
+                drawRect(StopBrush.verticalGradient(listOf(CardTop, CardBottom)))
                 drawCircle(
-                    Brush.radialGradient(listOf(CardGlow, Color.Transparent), center = Offset(size.width / 2, size.height * .42f),
+                    StopBrush.radialGradient(listOf(CardGlow, Color.Transparent), center = Offset(size.width / 2, size.height * .42f),
                         radius = size.width * .7f),
                     radius = size.width * .7f, center = Offset(size.width / 2, size.height * .42f),
                 )
@@ -187,7 +187,7 @@ private fun CardStat(label: String, value: String) {
 fun LevelCoin(level: Int, size: Dp, modifier: Modifier = Modifier) {
     Box(
         modifier.size(size).clip(CircleShape)
-            .background(Brush.linearGradient(listOf(Color(0xFFF2F5FA), Color(0xFFA9B4C6), Color(0xFFE4E9F1))))
+            .background(StopBrush.linearGradient(listOf(Color(0xFFF2F5FA), Color(0xFFA9B4C6), Color(0xFFE4E9F1))))
             .border(1.dp, Color.White.copy(alpha = .7f), CircleShape),
         contentAlignment = Alignment.Center,
     ) {
