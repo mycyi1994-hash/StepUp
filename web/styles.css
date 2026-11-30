@@ -459,6 +459,8 @@ a:focus-visible,button:focus-visible,video:focus-visible{outline:3px solid var(-
 .h2-xl{margin:0;font-weight:900;font-size:clamp(34px,min(4.4vw,7.5vh),64px);line-height:1.1;letter-spacing:-.05em;word-break:keep-all}
 .site-footer{width:min(1200px,100%);flex:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:12px;font-size:13px;color:#7F8CA3}
 .footer-links{display:flex;gap:20px}
+.footer-operator{display:inline-flex;align-items:center;gap:10px}
+.grabit-logo{height:16px;width:auto;opacity:.7}
 
 /* ── 첫 방문 로더 ─────────────────────────────────────── */
 .loader{position:fixed;inset:0;z-index:200;background:var(--bg);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;transition:opacity .5s ease}
