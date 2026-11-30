@@ -156,7 +156,7 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
                     pick == ItemKind.DURABILITY_RESET && worn != null ->
                         stringResource(Res.string.bag_use_durability_detail, (worn.server?.durabilityPts ?: worn.durability.toDouble()).toInt().coerceIn(0, 100))
                     pick == ItemKind.ENERGY_RESET && left != null ->
-                        stringResource(Res.string.bag_use_energy_detail, formatValue(kotlin.math.round(left * 10) / 10.0))
+                        stringResource(Res.string.bag_use_energy_detail, formatValue(com.stepup.android.domain.javaRound(left * 10) / 10.0))
                     else -> effectText(pick, current.value(pick))
                 }
                 BagSheetLine(stringResource(Res.string.v13_bag_have), stringResource(Res.string.v13_bag_n, qty), "bag-sheet-have")

@@ -1,5 +1,9 @@
 package com.stepup.android
 
+import com.stepup.ui.res.Res
+import com.stepup.ui.res.run_crew_end_host_note
+import com.stepup.ui.res.run_crew_end_last_note
+import com.stepup.ui.res.run_crew_end_member_note
 import com.stepup.android.data.local.UploadState
 import com.stepup.android.data.local.WalkSessionEntity
 import com.stepup.android.data.remote.CrewRunLiveRow
@@ -95,11 +99,11 @@ class TogetherRunFixTest {
         assertFalse(crewEndsOther(live(state = "ENDED", terminal = "LAST_PARTICIPANT_END", earning = "ENDED", notEnded = 2)))
         assertFalse(crewEndsOther(null))
 
-        assertEquals(R.string.run_crew_end_last_note, crewEndNote(CrewEnd.Member, endsOther = true))
-        assertEquals(R.string.run_crew_end_last_note, crewEndNote(CrewEnd.Host, endsOther = true))
-        assertEquals(R.string.run_crew_end_last_note, crewEndNote(CrewEnd.Alone, endsOther = true))
-        assertEquals(R.string.run_crew_end_host_note, crewEndNote(CrewEnd.Host, endsOther = false))
-        assertEquals(R.string.run_crew_end_member_note, crewEndNote(CrewEnd.Member, endsOther = false))
+        assertEquals(Res.string.run_crew_end_last_note, crewEndNote(CrewEnd.Member, endsOther = true))
+        assertEquals(Res.string.run_crew_end_last_note, crewEndNote(CrewEnd.Host, endsOther = true))
+        assertEquals(Res.string.run_crew_end_last_note, crewEndNote(CrewEnd.Alone, endsOther = true))
+        assertEquals(Res.string.run_crew_end_host_note, crewEndNote(CrewEnd.Host, endsOther = false))
+        assertEquals(Res.string.run_crew_end_member_note, crewEndNote(CrewEnd.Member, endsOther = false))
     }
 
     // ── 공용 체력이 0 인가 · 그동안의 걸음 ─────────────────────────────────

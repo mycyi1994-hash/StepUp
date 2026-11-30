@@ -95,7 +95,7 @@ data class GoalRule(
     /** 서버 `profile_set_daily_goal` 처럼 범위 안 · 단위에 맞춘다(가까운 단위로 반올림) — 서버가 돌려준 값이 정본이다 */
     fun fit(goal: Int): Int {
         val unit = step.coerceAtLeast(1)
-        val rounded = kotlin.math.round(goal / unit.toDouble()).toInt() * unit
+        val rounded = com.stepup.android.domain.javaRound(goal / unit.toDouble()).toInt() * unit
         return rounded.coerceIn(min, max.coerceAtLeast(min))
     }
 
@@ -351,7 +351,7 @@ data class ShoeRules(
         val v = dailyMax.hourMult.coerceAtLeast(0.0) * dailyMax.hourSteps.coerceAtLeast(0) * pointsPerStep *
             (10000 + efficiencyBps) / 10000.0
         // 서버도 소수 넷째 자리에서 반올림한다
-        return kotlin.math.round(v * 10000) / 10000.0
+        return com.stepup.android.domain.javaRound(v * 10000) / 10000.0
     }
 
     companion object {
@@ -535,7 +535,7 @@ data class ShoeQuality(val stars: Int, val type: ShoeType, val position: Double)
             val pc = ShoeIndex.comfortPosition(comfortBaseBps, g)
             val pd = ShoeIndex.durabilityPosition(durabilityBase, g)
             // 천분의 일로 반올림 — 저장 값(정수 bps)의 반올림 때문에 가운데 신발이 0.49999 로 ★ 이 되지 않게
-            val avg = kotlin.math.round((pe + pc + pd) / 3 * 1000) / 1000.0
+            val avg = com.stepup.android.domain.javaRound((pe + pc + pd) / 3 * 1000) / 1000.0
             val stars = when {
                 avg < 0.5 -> 1
                 avg < 0.65 -> 2

@@ -1,5 +1,7 @@
 package com.stepup.android
 
+import com.stepup.ui.res.Res
+import com.stepup.ui.res.beta_codes_not_allowed
 import com.stepup.android.data.remote.AccessApi
 import com.stepup.android.data.remote.AccessIssueRow
 import com.stepup.android.data.remote.AccessStatusRow
@@ -132,6 +134,6 @@ class AccessLimitsTest {
     @Test fun everyRefusalHasItsOwnText() {
         val texts = listOf("daily_limit", "weekly_limit", "not_allowed").map(::issueErrorText)
         assertEquals(texts.size, texts.toSet().size)
-        assertEquals(R.string.beta_codes_not_allowed, issueErrorText("something_new"))
+        assertEquals(Res.string.beta_codes_not_allowed, issueErrorText("something_new"))
     }
 }
