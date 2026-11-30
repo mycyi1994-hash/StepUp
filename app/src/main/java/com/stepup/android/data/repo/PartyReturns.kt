@@ -11,7 +11,7 @@ import com.stepup.android.core.ServiceLocator
  * 준비 · 진행자를 잃거나 혼자 있던 방이 닫혔다(2026-11-18 점검). 다시 들어간 방을 여기 적어 "나온 방"에서 빼고 본다 —
  * 그 방에서 다시 나오면(러닝을 마치면) 지운다.
  */
-internal object PartyReturns {
+internal object PartyReturns : PartyReturnStore {
     private const val PREFS = "party_returns"
     private const val KEY = "ids"
     private const val KEEP = 20
@@ -19,13 +19,13 @@ internal object PartyReturns {
     private fun prefs() = ServiceLocator.appContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
 
     /** 다시 들어가 있는 방들 — 읽지 못하면 없다(예전처럼 "나온 방"을 그대로 본다) */
-    fun all(): Set<Long> = runCatching { parse(prefs().getString(KEY, "").orEmpty()).toSet() }.getOrDefault(emptySet())
+    override fun all(): Set<Long> = runCatching { parse(prefs().getString(KEY, "").orEmpty()).toSet() }.getOrDefault(emptySet())
 
-    fun add(id: Long) {
+    override fun add(id: Long) {
         runCatching { save(added(parse(prefs().getString(KEY, "").orEmpty()), id)) }
     }
 
-    fun remove(id: Long) {
+    override fun remove(id: Long) {
         runCatching {
             val now = parse(prefs().getString(KEY, "").orEmpty())
             if (id in now) save(now - id)

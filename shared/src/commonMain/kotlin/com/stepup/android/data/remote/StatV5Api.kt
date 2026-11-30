@@ -5,7 +5,6 @@ import com.stepup.android.domain.CrewLuckPreview
 import com.stepup.android.domain.LuckOdds
 import com.stepup.android.domain.RunLuckResult
 import com.stepup.android.domain.StatV5State
-import java.time.Instant
 
 /**
  * 능력치 대격변(경제 5판, 서버 0130). `my_sneakers_v5` — 규칙 · 신발마다 행운 · 착화감 · 배수 · 손상(읽기만),
@@ -18,7 +17,7 @@ class StatV5Api(private val server: StepUpServer) {
         PupApi.callOf(server.authed { token -> server.http.post("${server.restUrl}/rpc/my_sneakers_v5", "{}", server.headers(token)) }, StatV5State::parse)
 
     suspend fun runLuck(startedAtMillis: Long): PupCall<RunLuckResult> {
-        val body = "{\"p_started_at\":\"${Instant.ofEpochMilli(startedAtMillis)}\"}"
+        val body = "{\"p_started_at\":\"${startedAtMillis.toIsoInstant()}\"}"
         return PupApi.callOf(server.authed { token -> server.http.post("${server.restUrl}/rpc/run_luck", body, server.headers(token)) }, RunLuckResult::parse)
     }
 

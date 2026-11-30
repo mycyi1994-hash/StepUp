@@ -135,3 +135,19 @@ class ByteLruCache<K, V>(private val budget: Int, private val sizeOf: (V) -> Int
     fun remove(key: K): V? = edit { m -> m.remove(key) }
     fun evictAll() { ref.store(LinkedHashMap()) }
 }
+
+/**
+ * 아주 짧은 일을 한 번에 하나씩(java 의 synchronized 자리 — 공용 코드). 기다리는 쪽은 돌며 기다리므로 안에서 기다리거나 오래 걸리는 일을 하지 않는다.
+ */
+class SpinLock {
+    @PublishedApi internal val busy = AtomicInt(0)
+
+    inline fun <T> withLock(block: () -> T): T {
+        while (!busy.compareAndSet(0, 1)) { /* 다른 쪽이 곧 끝낸다 */ }
+        try {
+            return block()
+        } finally {
+            busy.store(0)
+        }
+    }
+}

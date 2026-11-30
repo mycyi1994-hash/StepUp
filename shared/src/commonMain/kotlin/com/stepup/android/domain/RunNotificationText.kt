@@ -11,8 +11,8 @@ object RunNotificationText {
      * 러닝 화면이 이 러닝을 자유 러닝 화면으로 그렸는지 — 화면이 [markShown] 으로 적는다. 잠금 화면 · 알림은 러닝 화면을 모르므로
      * 이것으로 같은 거리를 고른다(2026-11-03 — 예전엔 늘 GPS 거리라 챌린지 · 크루 러닝에서 화면 2.10km · 잠금 화면 0.00km 로 달랐다).
      */
-    @Volatile private var shownAt: Long = 0L
-    @Volatile private var shownFree: Boolean = true
+    @kotlin.concurrent.Volatile private var shownAt: Long = 0L
+    @kotlin.concurrent.Volatile private var shownFree: Boolean = true
 
     fun markShown(startedAt: Long, freeRun: Boolean) {
         shownFree = freeRun

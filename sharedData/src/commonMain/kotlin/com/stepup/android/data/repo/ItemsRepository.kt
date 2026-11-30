@@ -30,7 +30,7 @@ class ItemsRepository(
     private val configured: () -> Boolean = { true },
     /** 바로 쓰는 아이템을 썼다 — 신발 내구도 · 에너지가 바뀌었으니 잔고 · 신발을 다시 받는다 */
     private val onChanged: suspend () -> Unit = {},
-    private val now: () -> Long = { System.currentTimeMillis() },
+    private val now: () -> Long = { com.stepup.android.domain.epochMillis() },
 ) {
     private val _bag = MutableStateFlow<Bag?>(null)
 
@@ -49,7 +49,7 @@ class ItemsRepository(
      * 고른 때가 아니라 누른 때부터 잰다 — 점검을 오래 열어 두고(출발 자리까지 걸어감) 눌러도 고른 것이 쓰이고,
      * 출발을 그만두면([clearPicks]) 그 뒤의 다른 러닝에 쓰이지 않는다(2026-11-17 점검).
      */
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var armedAt = 0L
 
     suspend fun refresh(): ServerResult<Bag> {
@@ -57,17 +57,17 @@ class ItemsRepository(
         val result = bagCall()
         if (result is ServerResult.Ok) {
             _bag.value = result.value
-            _picks.update { RunItemPicks.keepUseful(it, result.value, System.currentTimeMillis()) }
+            _picks.update { RunItemPicks.keepUseful(it, result.value, com.stepup.android.domain.epochMillis()) }
         }
         return result
     }
 
-    fun toggle(kind: ItemKind, now: Long = System.currentTimeMillis()) {
+    fun toggle(kind: ItemKind, now: Long = com.stepup.android.domain.epochMillis()) {
         _picks.update { RunItemPicks.keepUseful(RunItemPicks.toggle(it, kind), _bag.value, now) }
     }
 
     /** 점검에서 출발을 눌렀다 — 고른 아이템을 이 출발에 싣는다 */
-    fun arm(now: Long = System.currentTimeMillis()) {
+    fun arm(now: Long = com.stepup.android.domain.epochMillis()) {
         armedAt = now
     }
 

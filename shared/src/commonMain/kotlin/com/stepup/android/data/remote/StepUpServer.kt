@@ -101,11 +101,11 @@ class StepUpServer(
     private val baseUrl: String,
     private val apiKey: String,
     private val sessions: SessionHolder,
-    internal val http: HttpPoster = UrlConnectionPoster(),
+    val http: HttpPoster = defaultHttpPoster(),
     /** 이 앱의 판(스토어 번호 — [AppVersionHeader.storeNumber]). 요청마다 [AppVersionHeader.NAME] 머리글로 보낸다(서버 0120) */
-    private val appVersion: Int = AppVersionHeader.storeNumber(com.stepup.android.core.AppBuild.VERSION_CODE),
+    private val appVersion: () -> Int = { AppVersionHeader.storeNumber(AppVersionHeader.versionCode) },
     /** 단조 시계(ms) — 업데이트가 필요하다고 들은 뒤 다시 물을 때를 잰다 */
-    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
+    private val clockMs: () -> Long = { com.stepup.android.domain.monotonicMillis() },
 ) {
 
     val isConfigured: Boolean get() = baseUrl.isNotBlank() && apiKey.isNotBlank()
@@ -318,7 +318,7 @@ class StepUpServer(
         "Authorization" to "Bearer $token",
         "Content-Type" to "application/json",
         // 이 앱의 판(서버 0120 — 운영자가 정한 판보다 옛 앱은 426 update_required). 없으면 서버는 0(예전 앱)으로 본다
-        AppVersionHeader.NAME to appVersion.toString(),
+        AppVersionHeader.NAME to appVersion().toString(),
     )
 
     /** 출입증을 챙겨서 요청하고, 응답을 결말로 옮긴다. */
@@ -398,7 +398,7 @@ class StepUpServer(
         "apikey" to apiKey,
         "Authorization" to "Bearer $apiKey",
         "Content-Type" to "application/json",
-        AppVersionHeader.NAME to appVersion.toString(),
+        AppVersionHeader.NAME to appVersion().toString(),
     )
 
     suspend fun anonGet(url: String): ServerResult<String> {
@@ -416,6 +416,9 @@ class StepUpServer(
 /** 요청마다 보내는 이 앱의 판(서버 0120 강제 업데이트) — 서버 `public.access_gate` 가 읽는다 */
 object AppVersionHeader {
     const val NAME = "x-stepup-version"
+
+    /** 이 앱의 versionCode — 앱이 켜질 때 정한다(안드로이드 BuildConfig.VERSION_CODE · iOS 번들 판). 요청을 보낼 때 읽는다 */
+    var versionCode: Int = 0
 
     /**
      * 스토어 번호 — versionCode 의 끝 세 자리. 테스트 · 개발 빌드의 versionCode 는 데이터베이스 판 × 1000 + 스토어 번호라 그것을 뺀다
@@ -471,7 +474,7 @@ internal fun HttpResponse.isUpdateRequired(): Boolean {
 }
 
 /** 강제 업데이트에 막혔을 때의 [ServerResult.Retry] 까닭 — 업데이트하면 같은 요청을 다시 보낸다 */
-internal const val UPDATE_REQUIRED_REASON = "update_required"
+const val UPDATE_REQUIRED_REASON = "update_required"
 
 /**
  * Postgres 가 보낸 실패 이유를 꺼낸다.

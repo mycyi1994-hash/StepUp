@@ -1,6 +1,5 @@
 package com.stepup.android.data.repo
 
-import com.stepup.android.core.AppServices
 import com.stepup.android.data.local.NotificationType
 import com.stepup.android.data.local.RewardType
 import com.stepup.android.data.local.AppDatabase
@@ -23,7 +22,7 @@ import kotlinx.coroutines.flow.map
  * 러닝이 켜지기 전이라 그대로 된다.
  */
 fun shoeChangeBlockedByRun(): Boolean =
-    runCatching { com.stepup.android.core.AppServices.runActive().value }.getOrDefault(false)
+    runCatching { RepoHooks.runActive() }.getOrDefault(false)
 
 /** [SneakerRepository.equipOnServer] 가 러닝 중이라 바꾸지 않았을 때의 까닭(기록용 — 화면 글자가 아니다) */
 const val RUN_ACTIVE_REASON = "run_active"

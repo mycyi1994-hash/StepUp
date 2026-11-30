@@ -1,6 +1,5 @@
 package com.stepup.android.data.repo
 
-import com.stepup.android.core.AppServices
 import com.stepup.android.data.local.CrewDao
 import com.stepup.android.data.local.CrewInfoDao
 import com.stepup.android.data.local.NotificationType
@@ -24,7 +23,6 @@ import com.stepup.android.domain.RankPeriod
 import com.stepup.android.domain.ConcurrentMap
 import com.stepup.android.domain.ConcurrentSet
 import com.stepup.android.domain.AtomicCounter
-import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
@@ -325,19 +323,20 @@ private data class ReadyAsk(val partyId: Long, val ready: Boolean, val tap: Int)
  * (준비 → 취소 → 준비가 준비 · 준비 · 취소로 닿아 "준비 전"으로 남았다, 2026-11-18 점검).
  * [offer] 로 값을 두고 [drain] 이 보낸다. [drain] 은 한 곳(일꾼 하나)에서만 돈다.
  */
+@OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
 internal class LatestOnly<T : Any> {
-    private val pending = AtomicReference<T?>(null)
+    private val pending = kotlin.concurrent.atomics.AtomicReference<T?>(null)
 
     /** 보낼(보내고 있는) 값이 있다 */
-    val busy: Boolean get() = pending.get() != null
+    val busy: Boolean get() = pending.load() != null
 
     /** 보낼 값을 둔다 — 아직 보내지 않은 앞 값은 버린다 */
     fun offer(value: T) {
-        pending.set(value)
+        pending.store(value)
     }
 
     fun clear() {
-        pending.set(null)
+        pending.store(null)
     }
 
     /**
@@ -346,7 +345,7 @@ internal class LatestOnly<T : Any> {
      */
     suspend fun <R> drain(skip: (T) -> Boolean = { false }, send: suspend (T) -> R, settled: (T, R) -> Unit) {
         while (true) {
-            val ask = pending.get() ?: return
+            val ask = pending.load() ?: return
             if (skip(ask)) {
                 pending.compareAndSet(ask, null)
                 continue
@@ -387,9 +386,13 @@ class CrewRepository(
     private val rememberExit: suspend (Long) -> Unit = {},
     /**
      * 이 폰이 그 방의 크루 러닝을 달렸는가(달리는 중 포함) — 달린 러닝의 오늘 기회는 돌려받지 않는다.
-     * 기본은 러닝 상태 알림이 적어 둔 방([CrewRunLedger])
+     * 안드로이드는 러닝 상태 알림이 적어 둔 방(app CrewRunLedger)을 넘긴다. 모르면 달렸다고 보지 않는다
      */
-    private val ranParty: (Long) -> Boolean = { CrewRunLedger.ran(it) },
+    private val ranParty: (Long) -> Boolean = { false },
+    /** 나온 뒤 다시 들어간 방 — 앱을 다시 켜도 기억한다(안드로이드 app PartyReturns · 설정 파일 party_returns). 기본은 이 실행 동안만 */
+    private val returns: PartyReturnStore = PartyReturnStore.InMemory(),
+    /** 이 폰이 지금 뛰는 러닝 — 모임 러닝을 실제로 뛰는 중일 때만 방에 위치를 보낸다 */
+    private val groupRun: () -> GroupRunState = { GroupRunState.NONE },
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -636,13 +639,13 @@ class CrewRepository(
     private val releasing = com.stepup.android.domain.ConcurrentMap<Long, Deferred<Boolean?>>()
 
     /** 돌려받기를 서버가 받지 않은 방 — 달린 기록이 있다(다른 기기에서 달렸다). 목록을 볼 때마다 다시 묻지 않는다 */
-    private val unreleasable: MutableSet<Long> = com.stepup.android.domain.ConcurrentSet<Long>()
+    private val unreleasable = com.stepup.android.domain.ConcurrentSet<Long>()
 
     /** 나온 뒤 다시 들어간 방 — "나온 방"(exitedParties)에 남아 있어도 다시 열 때 먼저 나가지 않는다. 앱을 다시 켜도 기억한다([PartyReturns]) */
-    private val backIn: MutableSet<Long> = com.stepup.android.domain.ConcurrentSet<Long>()
+    private val backIn = com.stepup.android.domain.ConcurrentSet<Long>()
 
     /** 이 폰이 출발을 본(달렸다 · 놓쳤다 · 빠졌다) 번개 글 — 같은 글의 대기실을 다시 열면 새 방이라고 알린다(말없이 새 방에 넣지 않는다) */
-    private val startedPosts: MutableSet<Long> = com.stepup.android.domain.ConcurrentSet<Long>()
+    private val startedPosts = com.stepup.android.domain.ConcurrentSet<Long>()
 
     /** 출발을 보낸 방 — 두 번 눌러도 한 번만 보낸다(두 번째는 서버가 거절해 실패 안내가 남았다) */
     @kotlin.concurrent.Volatile private var startingParty: Long? = null
@@ -808,7 +811,7 @@ class CrewRepository(
             while (true) {
                 // 방 번호를 받기 전에 읽어 둔다 — 받은 뒤에는 멈추지 않고 바로 적어, 그사이 대기실을 떠나도 받은 방이 남지 않는다.
                 // 나온 뒤 다시 들어간 방(backIn)은 "나온 방"으로 치지 않는다 — 들어가 있는 방에서 먼저 나가면 준비 · 진행자를 잃는다
-                val exited = exitedParties() - backIn - PartyReturns.all()
+                val exited = exitedParties() - backIn.snapshot() - returns.all()
                 val share = shareByDefault()
                 // "다시 연결"(null) — 걸려 있던 열기를 두고 바로 다시 연다
                 // 고른 방에서 나온 적이 있다 — 나가기가 아직 서버에 닿지 않았으면 먼저 나간 뒤 들어간다(늦게 닿은 나가기가
@@ -861,7 +864,7 @@ class CrewRepository(
                         }
                         // 다시 들어왔다 — "나온 방"에서 지운다(다음에 이 방을 다시 열 때 먼저 나가지 않게)
                         backIn.add(id)
-                        PartyReturns.add(id)
+                        returns.add(id)
                         poll(id)
                         return@launch
                     }
@@ -938,7 +941,7 @@ class CrewRepository(
         val job = scope.launch(start = CoroutineStart.LAZY) {
             rememberExit(id)
             backIn.remove(id)
-            PartyReturns.remove(id)
+            returns.remove(id)
             val freed = release?.await()
             if (freed != false) {
                 var attempt = 0
@@ -963,7 +966,7 @@ class CrewRepository(
             leaving.remove(id)?.cancelAndJoin()
             rememberExit(id)
             backIn.remove(id)
-            PartyReturns.remove(id)
+            returns.remove(id)
             landed = epoch == accountEpoch && partyApi.leave(id) !is ServerResult.Retry
         } finally {
             if (!landed) leaveLater(id, epoch)
@@ -1011,8 +1014,7 @@ class CrewRepository(
     /** 이 폰이 그 방의 크루 러닝을 달리고 있거나 달렸다(켜는 중 포함) — 그 러닝의 오늘 기회는 돌려받지 않는다(서버도 달린 기록이 있으면 거절한다) */
     private fun ranOnThisPhone(id: Long): Boolean {
         if (startingRoom == id) return true
-        val run = com.stepup.android.core.AppServices.run.state.value
-        if (run.isActive && run.group != com.stepup.android.service.RunGroup.NONE) return true
+        if (groupRun().let { it.active && it.inGroup }) return true
         return runCatching { ranParty(id) }.getOrDefault(true)
     }
 
@@ -1679,7 +1681,7 @@ class CrewRepository(
                 // 먼저 적어 둔다 — 아래 나가기가 끝내 닿지 않아도 다음 대기실이 이 방에 다시 붙지 않는다
                 rememberExit(id)
                 backIn.remove(id)
-                PartyReturns.remove(id)
+                returns.remove(id)
                 // 연결이 잠깐 끊겼으면 몇 번 더 보낸다(진행자의 마치기가 닿지 않으면 남은 사람의 방이 닫히지 않는다)
                 for (attempt in 1..EXIT_TRIES) {
                     val result = if (state.isHost) partyApi.finish(id) else partyApi.leave(id)
@@ -2074,4 +2076,19 @@ private fun ServerResult<*>.asFailure(): CrewActionResult.Failed = when (this) {
     is ServerResult.Rejected -> CrewActionResult.Failed(reason)
     is ServerResult.Retry -> CrewActionResult.Failed(reason, retryable = true)
     is ServerResult.Ok -> CrewActionResult.Failed("")
+}
+
+/** 나온 뒤 다시 들어간 함께 뛰기 방(최근 20개) — [CrewRepository] 가 "나온 방"에서 빼고 본다. 기기에 적는 것은 앱이 한다 */
+interface PartyReturnStore {
+    fun all(): Set<Long>
+    fun add(id: Long)
+    fun remove(id: Long)
+
+    /** 이 실행 동안만 기억한다(iOS · 검사) */
+    class InMemory : PartyReturnStore {
+        private val ids = com.stepup.android.domain.ConcurrentSet<Long>()
+        override fun all(): Set<Long> = ids.snapshot()
+        override fun add(id: Long) { ids.add(id) }
+        override fun remove(id: Long) { ids.remove(id) }
+    }
 }

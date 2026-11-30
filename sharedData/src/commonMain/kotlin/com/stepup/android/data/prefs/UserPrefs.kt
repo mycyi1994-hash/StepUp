@@ -35,12 +35,12 @@ class UserPrefs(
      * 새 폰에 백업을 복원하면 옛 설정 파일(세션 포함)이 같이 오는데, 그때는 새 설치라
      * 처음 설치 시각과 마지막 업데이트 시각이 같다 — 그 세션은 버리고 다시 로그인하게 한다.
      */
-    private val legacySessionAdoptable: () -> Boolean = { updatedInPlace(context) },
+    private val legacySessionAdoptable: () -> Boolean = { false },
     /**
      * 예전 판에서 올라온 설치인가 — 하루 목표를 고른 적 없는 기존 사용자는 예전 기본값(8,000)을 그대로 두고, 새 설치만 6,000 이다
      * (2026-11-19 오늘의 보상, docs/forge-xp-daily-spec-2026-11-19.md 3.2).
      */
-    private val existingInstall: () -> Boolean = { updatedInPlace(context) },
+    private val existingInstall: () -> Boolean = { false },
 ) {
 
     private object Keys {

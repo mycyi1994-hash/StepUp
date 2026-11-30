@@ -24,7 +24,8 @@ fun UserPrefs(
     store: DataStore<Preferences> = context.dataStore,
     authStore: DataStore<Preferences> = context.authDataStore,
     legacySessionAdoptable: () -> Boolean = { updatedInPlace(context) },
-): UserPrefs = UserPrefs(store = store, authStore = authStore, legacySessionAdoptable = legacySessionAdoptable)
+    existingInstall: () -> Boolean = { updatedInPlace(context) },
+): UserPrefs = UserPrefs(store = store, authStore = authStore, legacySessionAdoptable = legacySessionAdoptable, existingInstall = existingInstall)
 
 /** 이 앱이 이 폰에서 업데이트된 설치인가 (백업 복원으로 막 설치된 것이 아닌가) */
 private fun updatedInPlace(context: Context): Boolean = runCatching {

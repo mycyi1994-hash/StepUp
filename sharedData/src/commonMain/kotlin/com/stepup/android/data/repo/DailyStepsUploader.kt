@@ -2,7 +2,6 @@ package com.stepup.android.data.repo
 
 import com.stepup.android.data.remote.DaySteps
 import com.stepup.android.data.remote.ServerResult
-import java.time.LocalDate
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -19,7 +18,7 @@ import kotlinx.coroutines.sync.withLock
 class DailyStepsUploader(
     private val readDay: suspend (epochDay: Long) -> Pair<Int, Int>?,
     private val send: suspend (List<DaySteps>) -> ServerResult<Unit>,
-    private val today: () -> Long = { LocalDate.now().toEpochDay() },
+    private val today: () -> Long = { com.stepup.android.domain.todayIn().toEpochDays().toLong() },
     /** 지금 로그인한 계정 — 계정이 바뀌면 처음부터 다시 보낸다(보낸 기억은 계정마다) */
     private val account: suspend () -> String? = { null },
 ) {

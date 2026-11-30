@@ -1,7 +1,5 @@
 package com.stepup.android.data.repo
 
-import android.content.Context
-import android.content.SharedPreferences
 import com.stepup.android.data.remote.CrewRunApi
 import com.stepup.android.data.remote.ServerResult
 import com.stepup.android.domain.CrewAlone
@@ -18,6 +16,7 @@ import com.stepup.android.service.WalkSessionState
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -37,16 +36,6 @@ interface CrewBeatStore {
 
     /** 한꺼번에 적는다 — 값이 null 이면 지운다 */
     fun put(vararg values: Pair<String, Long?>)
-}
-
-private class PrefsBeatStore(private val prefs: SharedPreferences) : CrewBeatStore {
-    override fun get(key: String): Long? = if (prefs.contains(key)) runCatching { prefs.getLong(key, 0L) }.getOrNull() else null
-
-    override fun put(vararg values: Pair<String, Long?>) {
-        val edit = prefs.edit()
-        values.forEach { (key, value) -> if (value == null) edit.remove(key) else edit.putLong(key, value) }
-        edit.apply()
-    }
 }
 
 /**
@@ -191,7 +180,7 @@ class CrewRunRepository(
     @kotlin.concurrent.Volatile private var store: CrewBeatStore? = null
     @kotlin.concurrent.Volatile private var beatScope: CoroutineScope? = null
     @kotlin.concurrent.Volatile private var runNow: (() -> WalkSessionState)? = null
-    private val endLock = Any()
+    private val endLock = com.stepup.android.domain.SpinLock()
     private var endJob: Job? = null
 
     /**
@@ -202,25 +191,10 @@ class CrewRunRepository(
      * (끝난 때 + 60초) 기록한 뒤 [stopRun]. 그렇게 멈춘 러닝이 저장되면 [onAloneSaved], 그 전에 사용자가 마쳤으면 [onAloneCleared].
      * 공용 체력이 바뀌거나 비면 [onCrewPool](잠금화면 알림). 러닝이 끝나면 "끝냄"을 닿을 때까지 보낸다([noteEnded]) —
      * [networkBack] 이 오면(인터넷이 다시 됐다) 바로 다시.
+     *
+     * 적어 두는 곳([store] — 안드로이드는 설정 파일 crew_run_beats, app PrefsBeatStore)과 보는 간격([tickMs])을 받는다(검사는 메모리 사본 · 짧은 간격).
      */
     fun startBeats(
-        scope: CoroutineScope,
-        context: Context,
-        party: StateFlow<PartyState>,
-        run: StateFlow<WalkSessionState>,
-        onCrewPool: (startedAt: Long, live: CrewRunLive, empty: Boolean) -> Unit,
-        stopRun: () -> Unit,
-        onAlone: (leftSec: Int) -> Unit = {},
-        onAloneSaved: () -> Unit = {},
-        onAloneCleared: () -> Unit = {},
-        networkBack: Flow<Int> = emptyFlow(),
-    ) = startBeats(
-        scope, PrefsBeatStore(context.getSharedPreferences(PREFS, Context.MODE_PRIVATE)), party, run, onCrewPool, stopRun,
-        onAlone, onAloneSaved, onAloneCleared, networkBack,
-    )
-
-    /** [startBeats] — 적어 두는 곳([store])과 보는 간격([tickMs])을 받는다(검사는 메모리 사본 · 짧은 간격을 쓴다) */
-    internal fun startBeats(
         scope: CoroutineScope,
         store: CrewBeatStore,
         party: StateFlow<PartyState>,
@@ -358,7 +332,7 @@ class CrewRunRepository(
     fun noteEnded(startedAt: Long) {
         val store = store ?: return
         // 러닝 서비스와 상태 알림이 동시에 불러도 한 번만 적고 한 번만 시작한다
-        synchronized(endLock) {
+        endLock.withLock {
             if (startedAt <= 0L || store.get(KEY_END_DONE) == startedAt) return
             if (store.get(KEY_END_STARTED) == startedAt) return
             val partyId = store.partyOf(startedAt) ?: return
@@ -372,7 +346,7 @@ class CrewRunRepository(
         val scope = beatScope ?: return
         val store = store ?: return
         if ((store.get(KEY_END_STARTED) ?: 0L) == 0L) return
-        synchronized(endLock) {
+        endLock.withLock {
             endJob?.cancel()
             endJob = scope.launch { sendEnd(store) }
         }
@@ -416,7 +390,7 @@ class CrewRunRepository(
         get(KEY_PARTY)?.takeIf { it != 0L && get(KEY_STARTED) == startedAt }
 
     companion object {
-        private const val PREFS = "crew_run_beats"
+        const val PREFS = "crew_run_beats"
         private const val KEY_STARTED = "started_at"
         private const val KEY_PARTY = "party_id"
 

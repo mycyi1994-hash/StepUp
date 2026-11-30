@@ -53,10 +53,10 @@ class ItemsApi(private val server: StepUpServer) {
             Bag(
                 items = row.items.mapNotNull { r -> ItemKind.of(r.kind)?.let { BagItem(it, r.value, r.qty) } },
                 event = row.event?.let { e ->
-                    val ends = runCatching { java.time.OffsetDateTime.parse(e.endsAt).toInstant().toEpochMilli() }.getOrNull()
+                    val ends = com.stepup.android.data.remote.isoOffsetMillis(e.endsAt)
                     ends?.let { RewardEvent(e.title, e.mult, it) }
                 },
-                boostUntilMillis = row.boostUntil?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() },
+                boostUntilMillis = row.boostUntil?.let { com.stepup.android.data.remote.isoOffsetMillis(it) },
             )
         }.getOrNull()
     }

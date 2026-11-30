@@ -640,6 +640,5 @@ private fun JsonObject.ints(k: String): List<Int> = (this[k] as? JsonArray)?.map
 private fun JsonObject.dbls(k: String): List<Double>? = (this[k] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.doubleOrNull }
     ?.takeIf { it.size == 3 }
 
-private fun isoMillis(iso: String): Long? = runCatching { kotlin.time.Instant.parse(iso.replace(' ', 'T')).toInstant().toEpochMilliseconds() }
-    .recoverCatching { kotlin.time.Instant.parse(iso.replace(' ', 'T') + ":00").toInstant().toEpochMilliseconds() }
-    .getOrNull()
+private fun isoMillis(iso: String): Long? = com.stepup.android.data.remote.isoOffsetMillis(iso.replace(' ', 'T'))
+    ?: com.stepup.android.data.remote.isoOffsetMillis(iso.replace(' ', 'T') + ":00")

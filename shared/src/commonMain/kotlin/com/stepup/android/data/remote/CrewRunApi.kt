@@ -32,7 +32,7 @@ class CrewRunApi(
      * 걸린 물음 하나가 상태 알림을 40초까지 막아, 서버는 30초 넘게 소식이 없는 사람으로 봤고 일시정지 · 다시 달리기도 늦게 닿았다(2026-11-18).
      * 서버에 흉내 낸 연결을 넣은 검사는 그것을 그대로 쓴다.
      */
-    private val http: HttpPoster = server.http.let { if (it is UrlConnectionPoster) UrlConnectionPoster(timeoutMillis = PartyApi.TIMEOUT_MS) else it },
+    private val http: HttpPoster = server.http.let { if (it is DefaultHttpPoster) defaultHttpPoster(timeoutMillis = PartyApi.TIMEOUT_MS) else it },
 ) {
 
     suspend fun today(crewId: String): ServerResult<CrewRunTodayRow> =

@@ -229,6 +229,7 @@ object IosApp {
         s.onReturnToSignIn = onReturnToSignIn
         s.onSignedOut = onSignedOut
         com.stepup.android.core.AppBuild.VERSION_NAME = plist("CFBundleShortVersionString")
+        com.stepup.android.data.remote.AppVersionHeader.versionCode = plist("CFBundleVersion").toIntOrNull() ?: 0
     }
 }
 

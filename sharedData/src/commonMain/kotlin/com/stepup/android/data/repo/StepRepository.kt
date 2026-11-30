@@ -40,6 +40,8 @@ class StepRepository(
     private val owner: Flow<String> = kotlinx.coroutines.flow.flowOf(com.stepup.android.domain.RecordingOwner.LEGACY),
     /** 하루 목표를 채운 순간 어제 · 오늘 걸음을 서버에 올린다(체인 하루 걸음 기록 — 그날이 끝나기 전에 서버가 알게). 서버가 없으면 null */
     private val uploadSteps: (suspend () -> Unit)? = null,
+    /** 러닝이 도는 중인가 — 그동안은 러닝이 걸음을 정산한다(안드로이드 WalkSessionService · iOS 러닝 세션) */
+    private val runActive: () -> Boolean = { false },
     /**
      * 하루 전체 걸음으로 목표 달성 · 연속 · 목표 보너스를 폰에서 정한다 — 서버 경제가 없는 빌드(로컬 개발)만. 서버 경제에서는 목표가
      * "러닝 걸음" 목표라 서버가 러닝을 기록할 때 보너스를 준다(0118) — 폰 만보기 걸음으로 청구하지 않는다.

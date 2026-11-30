@@ -1,6 +1,7 @@
 package com.stepup.android.domain
 
 import kotlinx.datetime.toLocalDateTime
+import kotlinx.datetime.daysUntil
 import com.stepup.android.domain.isAfter
 import com.stepup.android.domain.isBefore
 import com.stepup.android.domain.minusYearsKx
@@ -301,9 +302,14 @@ object DailyRewardsBar {
     /** SUP 글자 — 소수 둘째 자리까지 내리고 끝의 0 은 뺀다(24 · 20.5 · 16.25) */
     fun supText(value: Double): String {
         if (!value.isFinite()) return "—"
-        val down = java.math.BigDecimal.valueOf(value).setScale(4, java.math.RoundingMode.HALF_UP)
-            .setScale(2, java.math.RoundingMode.DOWN).stripTrailingZeros()
-        return if (down.scale() <= 0) "${com.stepup.android.domain.formatGrouped((down.toLong()).toLong())}" else "%,.${down.scale()}f".format(down)
+        // BigDecimal.valueOf(value).setScale(4, HALF_UP).setScale(2, DOWN).stripTrailingZeros() 를 글자로 — exactHalfUp 이 같은 반올림이다
+        val four = exactHalfUp(value, 4)
+        val negative = four.startsWith("-")
+        val digits = four.removePrefix("-").split('.')
+        val whole = digits[0].toLong()
+        val cents = digits.getOrElse(1) { "" }.take(2).trimEnd('0')
+        val sign = if (negative && (whole != 0L || cents.isNotEmpty())) "-" else ""
+        return sign + formatGrouped(whole) + if (cents.isEmpty()) "" else ".$cents"
     }
 
     /**
@@ -469,7 +475,7 @@ object DailyRewardsNews {
 
     /** 그날이 오늘에서 며칠 전인가(0 = 오늘 · 1 = 어제). 날을 모르면 0 */
     fun daysAgo(item: RewardNewsItem, today: LocalDate): Long =
-        item.day?.let { java.time.temporal.ChronoUnit.DAYS.between(it, today) }?.coerceAtLeast(0) ?: 0
+        item.day?.let { it.daysUntil(today).toLong() }?.coerceAtLeast(0) ?: 0
 }
 
 private fun JsonObject.prim(k: String): JsonPrimitive? = (this[k] as? JsonPrimitive)?.takeIf { it !is JsonNull }

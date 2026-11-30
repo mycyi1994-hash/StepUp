@@ -8,7 +8,7 @@ import com.stepup.android.domain.DailyRewardsNews
 import com.stepup.android.domain.RewardNews
 import com.stepup.android.domain.ServerGoal
 import com.stepup.android.domain.ShoeRules
-import java.time.LocalDate
+import kotlinx.datetime.LocalDate
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -34,7 +34,7 @@ class ShoeRulesRepository(
     private val store: DailyRewardsStore? = null,
     /** 지금 계정(기록 주인) — 남긴 글 · 본 것은 계정마다 */
     private val owner: suspend () -> String = { com.stepup.android.domain.RecordingOwner.LEGACY },
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = { com.stepup.android.domain.epochMillis() },
     /**
      * 오늘 목표를 채웠는데 보너스가 없을 때 그날을 청구한다(`goal_claim_day`) — 받았으면 true. 서버가 러닝을 기록할 때 주는데(0118) 그 단계가
      * 실패하면 아무도 다시 하지 않아서다(DailyGoalSync.missedToday). 없으면 청구하지 않는다
@@ -135,7 +135,8 @@ class ShoeRulesRepository(
     }
 
     /** 목표를 청구해 본 계정 · 날("계정:날") — 앱이 켜진 동안 한 번씩만 */
-    private val goalRetried = java.util.Collections.synchronizedSet(mutableSetOf<String>())
+    private val goalRetried = mutableSetOf<String>()
+    private val goalRetriedLock = kotlinx.coroutines.sync.Mutex()
 
     /**
      * 방금 받은 오늘 상태가 "목표를 채웠는데 보너스가 없다"면 오늘을 한 번 청구하고 상태를 다시 읽는다(계정 · 날마다 한 번). 금액은 서버 상태가
@@ -146,7 +147,7 @@ class ShoeRulesRepository(
         val today = DailyRewards.gameDay(clock())
         if (!DailyGoalSync.missedToday(_daily.value, today)) return
         val who = runCatching { owner() }.getOrNull() ?: return
-        if (!goalRetried.add("$who:$today")) return
+        if (!goalRetriedLock.withLock { goalRetried.add("$who:$today") }) return
         val paid = try {
             claim(today)
         } catch (cancelled: kotlinx.coroutines.CancellationException) {

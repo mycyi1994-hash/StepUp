@@ -8,7 +8,6 @@ import com.stepup.android.domain.RunnerLevel
 import com.stepup.android.domain.RunnerLevelNotice
 import com.stepup.android.domain.RunnerLevelNotices
 import com.stepup.android.domain.RunnerSeen
-import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -36,7 +35,7 @@ class RunnerLevelRepository(
     private val store: RunnerSeenStore? = null,
     /** 지금 계정(기록 주인) — 알린 것은 계정마다 */
     private val owner: suspend () -> String = { RecordingOwner.LEGACY },
-    private val clock: () -> Long = System::currentTimeMillis,
+    private val clock: () -> Long = { com.stepup.android.domain.epochMillis() },
 ) {
     private val _level = MutableStateFlow<RunnerLevel?>(null)
 
@@ -49,11 +48,11 @@ class RunnerLevelRepository(
     val notice: StateFlow<RunnerLevelNotice?> = _notice.asStateFlow()
 
     /** 서버에 `runner_me` 가 없다 — 앱이 켜진 동안 다시 묻지 않는다 */
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var missing = false
 
     /** [level] 이 누구의 값인가 — 다른 계정으로 바뀌면 쓰지 않는다 */
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var levelOwner: String? = null
 
     private val lock = Mutex()
@@ -131,9 +130,11 @@ class RunnerLevelRepository(
 
     private data class CachedBadge(val badge: Int, val at: Long)
 
-    private val badgeCache = ConcurrentHashMap<String, CachedBadge>()
+    // 쓰기는 badgeLock 안에서 새 표로 바꾸고, 읽기는 그 순간의 표를 본다(ConcurrentHashMap 대신 — 공용 코드)
+    @kotlin.concurrent.Volatile
+    private var badgeCache: Map<String, CachedBadge> = emptyMap()
 
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var badgesMissing = false
 
     private val badgeLock = Mutex()
@@ -158,7 +159,7 @@ class RunnerLevelRepository(
                     is RunnerBadgesResult.Ok -> {
                         val at = clock()
                         // 서버는 배지가 있는 사람만 돌려준다 — 묻고 답이 없는 사람은 0 으로 적어 두고 다시 묻지 않는다
-                        chunk.forEach { id -> badgeCache[id] = CachedBadge(r.badges[id] ?: 0, at) }
+                        badgeCache = badgeCache + chunk.associateWith { id -> CachedBadge(r.badges[id] ?: 0, at) }
                     }
                     RunnerBadgesResult.Missing -> {
                         badgesMissing = true

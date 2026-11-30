@@ -355,6 +355,9 @@ object ServiceLocator {
      * 검사가 저장소를 바꾸면(use…ForTest) 다시 부른다.
      */
     fun connectAppServices() {
+        // 저장소가 화면 밖에서 읽는 앱 상태(공용 sharedData — ServiceLocator 를 보지 못한다)
+        com.stepup.android.data.repo.RepoHooks.shoeRules = shoeRules
+        com.stepup.android.data.repo.RepoHooks.runActive = { com.stepup.android.service.WalkSessionService.state.value.isActive }
         // 빌드 판 값 — 공용 화면은 BuildConfig 대신 AppBuild 를 본다(WEB3 · 지갑 주소 연결 · 시험 도구 · 판 이름)
         AppBuild.WEB3 = com.stepup.android.BuildConfig.WEB3
         AppBuild.WALLET_LINK = com.stepup.android.BuildConfig.WALLET_LINK
@@ -444,6 +447,8 @@ object ServiceLocator {
             // Unknown schemas must remain intact. Never erase records to make an
             // unsupported upgrade or downgrade appear successful.
             .build()
+        // 요청마다 보내는 이 앱의 판(서버 0120) — 서버 · 로그인보다 먼저
+        com.stepup.android.data.remote.AppVersionHeader.versionCode = BuildConfig.VERSION_CODE
         userPrefs = UserPrefs(app)
         googleSignIn = GoogleSignIn(BuildConfig.GOOGLE_WEB_CLIENT_ID)
         sessionHolder = SessionHolder(
@@ -452,7 +457,7 @@ object ServiceLocator {
         )
         server = StepUpServer(BuildConfig.SUPABASE_URL, BuildConfig.SUPABASE_KEY, sessionHolder)
         // 접속 코드 문에 막힌 요청 — 권한을 다시 묻는다(코드를 넣었으면 문이 열리고 로그인 뒤 일을 다시 한다)
-        server.onAccessRequired = { AccessGate.onServerBlocked(app) }
+        server.onAccessRequired = { AccessGate.onServerBlocked() }
         Analytics.init(app)
         pushRegistrar = PushRegistrar(
             PushApi(server),

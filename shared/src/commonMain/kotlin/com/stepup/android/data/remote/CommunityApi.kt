@@ -129,7 +129,7 @@ class CommunityApi(private val server: StepUpServer) {
     suspend fun crewPosts(crewId: String, limit: Int = 200): ServerResult<List<PostRow>> =
         server.authed { token ->
             server.http.get(
-                "${server.restUrl}/post_feed?select=*&crew_id=eq.${java.net.URLEncoder.encode(crewId, "UTF-8")}" +
+                "${server.restUrl}/post_feed?select=*&crew_id=eq.${com.stepup.android.domain.urlEncodeUtf8(crewId)}" +
                     "&order=created_at.desc&limit=$limit",
                 server.headers(token),
             )

@@ -257,27 +257,27 @@ object ForgeXp {
     }
 
     /** 서버가 준 % 값(39.7) → 0.1% 단위 정수. 서버 값은 이미 버린 값이라 반올림은 소수 표기 오차만 지운다 */
-    fun tenthsOf(pct: Double?): Int? = pct?.takeIf { it.isFinite() && it >= 0 }?.let { Math.round(it * 10).toInt() }
+    fun tenthsOf(pct: Double?): Int? = pct?.takeIf { it.isFinite() && it >= 0 }?.let { javaRound(it * 10).toInt() }
 
     /** 막대에 보일 값 — 레벨이 오르지 않았으면 99.9% 까지 */
     fun barTenths(tenths: Int, leveledUp: Boolean = false): Int =
         if (leveledUp) tenths.coerceIn(0, 1000) else tenths.coerceIn(0, 999)
 
     /** "39.7%" */
-    fun formatPct(tenths: Int): String = String.format(Locale.ROOT, "%d.%d%%", tenths / 10, tenths % 10)
+    fun formatPct(tenths: Int): String = "${tenths / 10}.${tenths % 10}%"
 
     /** "+34.7%" */
     fun formatGain(tenths: Int): String = "+" + formatPct(tenths)
 
     /** 대성공 확률(0.10) → "10%" — 서버 값 그대로(소수 한 자리까지, 끝의 .0 은 뺀다) */
     fun formatChance(chance: Double): String {
-        val tenths = Math.round(chance.coerceIn(0.0, 1.0) * 1000).toInt()
-        return if (tenths % 10 == 0) "${tenths / 10}%" else String.format(Locale.ROOT, "%d.%d%%", tenths / 10, tenths % 10)
+        val tenths = javaRound(chance.coerceIn(0.0, 1.0) * 1000).toInt()
+        return if (tenths % 10 == 0) "${tenths / 10}%" else "${tenths / 10}.${tenths % 10}%"
     }
 
     /** 대성공 배수(2.0) → "2" · 1.5 → "1.5" */
     fun formatMult(mult: Double): String =
-        if (mult == Math.floor(mult)) mult.toLong().toString() else String.format(Locale.ROOT, "%.1f", mult)
+        if (mult == kotlin.math.floor(mult)) mult.toLong().toString() else formatFixed(mult, 1)
 }
 
 /**

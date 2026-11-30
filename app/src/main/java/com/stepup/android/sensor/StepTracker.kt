@@ -1,5 +1,6 @@
 package com.stepup.android.sensor
 
+
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -52,7 +53,7 @@ class StepTracker(
      * 이벤트 전까지 [todaySteps] 는 어제 값이라, 화면은 날짜가 다르면 오늘 걸음을 0 으로 보인다(StepReading.shownOn).
      * 걸음을 세는 방법(기준점 · 재부팅 · 넘겨받기)은 바꾸지 않는다.
      */
-    val reading: StateFlow<StepReading> = _reading
+    override val reading: StateFlow<StepReading> = _reading
 
     /** 디버그 시뮬레이션으로 더한 걸음 (센서 미지원 환경용) */
     private var simulatedSteps = 0
@@ -186,7 +187,7 @@ class StepTracker(
      * 오늘([day]) 걸음이 적어도 [steps] 라고 알린다(앱이 꺼진 동안의 기록 — [StepHistory]). 지금 센 값보다 크면 센서가 그 값부터 이어 센다.
      * 오늘이 아니면 무시한다.
      */
-    fun raiseFloor(day: Long, steps: Int) {
+    override fun raiseFloor(day: Long, steps: Int) {
         if (day != LocalDate.now().toEpochDay() || steps <= 0) return
         if (floorDay == day && steps <= floorSteps) return
         floorSteps = if (floorDay == day) maxOf(floorSteps, steps) else steps
@@ -219,8 +220,5 @@ class StepTracker(
     }
 }
 
-/** 걸음 수와 그것을 잰 날(epoch day) */
-data class StepReading(val day: Long, val steps: Int) {
-    /** [today] 에 보일 오늘 걸음 — 다른 날에 잰 값이면 0(새 날의 첫 센서 값이 오기 전) */
-    fun shownOn(today: Long): Int = if (day == today) steps else 0
-}
+/** 예전 이름(검사 · 앱 코드) — 값은 공용 [com.stepup.android.data.repo.StepReading] */
+typealias StepReading = com.stepup.android.data.repo.StepReading

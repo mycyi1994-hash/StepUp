@@ -427,7 +427,7 @@ data class SneakerDateRow(
     companion object {
         /** 서버 시각(timestamptz) → 벽시계 ms. 읽지 못하면 null(그 신발은 예전 값을 둔다) */
         fun millis(raw: String?): Long? =
-            raw?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+            raw?.let { isoOffsetMillis(it) }
     }
 }
 
