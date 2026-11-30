@@ -306,7 +306,7 @@ private fun ServerResult<*>.problem(): MarketProblem = when (this) {
  *
  * @param placed 걸어 두기만 했을 때(내놓기 · 구매 입찰) 할 말. 거두기는 목록이 바뀌는 것으로 충분해 null
  */
-internal fun MarketOutcome.say(placed: org.jetbrains.compose.resources.StringResource? = null): MarketMessage? = when (this) {
+fun MarketOutcome.say(placed: org.jetbrains.compose.resources.StringResource? = null): MarketMessage? = when (this) {
     is MarketOutcome.Ok -> if (traded) MarketMessage.Res(Res.string.market_msg_traded) else placed?.let { MarketMessage.Res(it) }
     MarketOutcome.Equipped -> MarketMessage.Res(Res.string.market_msg_equipped)
     is MarketOutcome.Failed -> refusalMessage(reason)
@@ -317,7 +317,7 @@ internal fun MarketOutcome.say(placed: org.jetbrains.compose.resources.StringRes
 }
 
 /** 거절 문장 → 번역된 문구. 남은 km 를 못 읽으면 일반 안내로 */
-internal fun refusalMessage(reason: String): MarketMessage.Res {
+fun refusalMessage(reason: String): MarketMessage.Res {
     val refusal = MarketRefusal.of(reason)
     if (refusal == MarketRefusal.RUN_MORE) {
         val km = marketRefusalKm(reason) ?: return MarketMessage.Res(Res.string.market_err_other)
@@ -327,7 +327,7 @@ internal fun refusalMessage(reason: String): MarketMessage.Res {
 }
 
 /** 거절 갈래 → 문구 */
-internal fun refusalRes(refusal: MarketRefusal): org.jetbrains.compose.resources.StringResource = when (refusal) {
+fun refusalRes(refusal: MarketRefusal): org.jetbrains.compose.resources.StringResource = when (refusal) {
     MarketRefusal.PRICE_INVALID -> Res.string.market_err_price_invalid
     MarketRefusal.PRICE_TOO_LOW -> Res.string.market_err_price_low
     MarketRefusal.NOT_MINE, MarketRefusal.NO_SNEAKER -> Res.string.market_err_not_mine

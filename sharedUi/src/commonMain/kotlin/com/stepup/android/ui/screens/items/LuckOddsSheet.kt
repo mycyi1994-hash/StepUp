@@ -95,7 +95,7 @@ private fun effectLine(e: LuckEffect): String? = when (e.kind) {
 
 /** "XP300" · "SHARD1" · "BOX" · 아이템 종류 */
 @Composable
-internal fun lootName(what: String): String = when {
+fun lootName(what: String): String = when {
     what.startsWith("XP") -> stringResource(Res.string.v5_loot_xp, "${com.stepup.android.domain.formatGrouped((what.removePrefix("XP").toIntOrNull() ?: 0).toLong())}")
     what == "SHARD1" -> stringResource(Res.string.v5_loot_shard1)
     what == "SHARD2" -> stringResource(Res.string.v5_loot_shard2)
@@ -103,5 +103,5 @@ internal fun lootName(what: String): String = when {
     else -> ItemKind.entries.firstOrNull { it.id == what }?.let { itemName(it) } ?: what
 }
 
-internal fun pct(v: Double): String = "${com.stepup.android.domain.formatFixed((v * 100).toDouble(), 1)}%"
+fun pct(v: Double): String = "${com.stepup.android.domain.formatFixed((v * 100).toDouble(), 1)}%"
 private fun num(v: Double): String = if (v == kotlin.math.floor(v)) v.toLong().toString() else "${com.stepup.android.domain.formatFixed((v).toDouble(), 2)}"

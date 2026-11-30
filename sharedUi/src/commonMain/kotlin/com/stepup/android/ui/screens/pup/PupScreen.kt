@@ -1,8 +1,7 @@
 package com.stepup.android.ui.screens.pup
 
-import android.widget.Toast
-import androidx.annotation.DrawableRes
-import androidx.annotation.StringRes
+import com.stepup.android.domain.format
+import com.stepup.android.ui.components.showToast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -49,10 +48,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,8 +59,8 @@ import com.airbnb.lottie.compose.LottieCompositionSpec
 import com.airbnb.lottie.compose.LottieConstants
 import com.airbnb.lottie.compose.animateLottieCompositionAsState
 import com.airbnb.lottie.compose.rememberLottieComposition
-import com.stepup.android.R
-import com.stepup.android.core.ServiceLocator
+import com.stepup.ui.res.*
+import com.stepup.android.core.AppServices
 import com.stepup.android.data.remote.PupCall
 import com.stepup.android.domain.PupAction
 import com.stepup.android.domain.PupFed
@@ -87,7 +85,7 @@ import com.stepup.android.ui.theme.StepUpColors
  */
 object PupFeature {
     /** 테스트 판은 서버를 보기 전에도 입구를 연다(미리보기) */
-    val TEST: Boolean get() = com.stepup.android.BuildConfig.TEST_TOOLS
+    val TEST: Boolean get() = com.stepup.android.core.AppBuild.TEST_TOOLS
 
     /**
      * 스댕이 화면을 여는가(2026-11-29 사용자 "누르면 팝업창 뜨면서 준비중") — false 면 러닝 홈 배너는 "준비 중" 팝업만 띄우고
@@ -102,9 +100,9 @@ object PupFeature {
 /** 일곱 단계 — 시제품의 이름 · 방 · 바탕색 · 강아지 크기(방 그림 높이에 대한 비율) · 발 위치 */
 private class PupStage(
     val level: Int,
-    @StringRes val name: Int,
-    @DrawableRes val room: Int,
-    @DrawableRes val roomNight: Int,
+    val name: org.jetbrains.compose.resources.StringResource,
+    val room: org.jetbrains.compose.resources.DrawableResource,
+    val roomNight: org.jetbrains.compose.resources.DrawableResource,
     val light: Color,
     val night: Color,
     /** 방 그림 안의 발 위치(0 ~ 1) */
@@ -124,13 +122,13 @@ private fun footY(screen: Float) = (screen * SCREEN_H - CROP_TOP) / CROP_H
 private fun tall(screen: Float) = screen * SCREEN_H / CROP_H
 
 private val Stages = listOf(
-    PupStage(1, R.string.pup_stage_1, R.drawable.pup_room_1, R.drawable.pup_room_1_d, Color(0xFFE5E1EF), Color(0xFF211E33), .490f, footY(.3120f), tall(.0727f), 300f),
-    PupStage(2, R.string.pup_stage_2, R.drawable.pup_room_2, R.drawable.pup_room_2_d, Color(0xFFF5E5E8), Color(0xFF2C1F29), .490f, footY(.3082f), tall(.1148f), 420f),
-    PupStage(3, R.string.pup_stage_3, R.drawable.pup_room_3, R.drawable.pup_room_3_d, Color(0xFFE7EEDE), Color(0xFF1C2627), .490f, footY(.3131f), tall(.1131f), 470f),
-    PupStage(4, R.string.pup_stage_4, R.drawable.pup_room_4, R.drawable.pup_room_4_d, Color(0xFFDBF0E9), Color(0xFF112929), .490f, footY(.3156f), tall(.1397f), 520f),
-    PupStage(5, R.string.pup_stage_5, R.drawable.pup_room_5, R.drawable.pup_room_5_d, Color(0xFFF2E7D5), Color(0xFF272530), .504f, footY(.3462f), tall(.1746f), 560f),
-    PupStage(6, R.string.pup_stage_6, R.drawable.pup_room_6, R.drawable.pup_room_6_d, Color(0xFFDCEAF5), Color(0xFF13253B), .501f, footY(.3436f), tall(.1589f), 600f),
-    PupStage(7, R.string.pup_stage_7, R.drawable.pup_room_7, R.drawable.pup_room_7_d, Color(0xFFD5DCF6), Color(0xFF171D3F), .510f, footY(.3338f), tall(.1994f), 640f),
+    PupStage(1, Res.string.pup_stage_1, Res.drawable.pup_room_1, Res.drawable.pup_room_1_d, Color(0xFFE5E1EF), Color(0xFF211E33), .490f, footY(.3120f), tall(.0727f), 300f),
+    PupStage(2, Res.string.pup_stage_2, Res.drawable.pup_room_2, Res.drawable.pup_room_2_d, Color(0xFFF5E5E8), Color(0xFF2C1F29), .490f, footY(.3082f), tall(.1148f), 420f),
+    PupStage(3, Res.string.pup_stage_3, Res.drawable.pup_room_3, Res.drawable.pup_room_3_d, Color(0xFFE7EEDE), Color(0xFF1C2627), .490f, footY(.3131f), tall(.1131f), 470f),
+    PupStage(4, Res.string.pup_stage_4, Res.drawable.pup_room_4, Res.drawable.pup_room_4_d, Color(0xFFDBF0E9), Color(0xFF112929), .490f, footY(.3156f), tall(.1397f), 520f),
+    PupStage(5, Res.string.pup_stage_5, Res.drawable.pup_room_5, Res.drawable.pup_room_5_d, Color(0xFFF2E7D5), Color(0xFF272530), .504f, footY(.3462f), tall(.1746f), 560f),
+    PupStage(6, Res.string.pup_stage_6, Res.drawable.pup_room_6, Res.drawable.pup_room_6_d, Color(0xFFDCEAF5), Color(0xFF13253B), .501f, footY(.3436f), tall(.1589f), 600f),
+    PupStage(7, Res.string.pup_stage_7, Res.drawable.pup_room_7, Res.drawable.pup_room_7_d, Color(0xFFD5DCF6), Color(0xFF171D3F), .510f, footY(.3338f), tall(.1994f), 640f),
 )
 
 private const val LOTTIE_SIZE = 1080f
@@ -146,7 +144,7 @@ private sealed interface PupLoad {
 
 @Composable
 fun PupScreen(onBack: () -> Unit) {
-    val repo = ServiceLocator.pup
+    val repo = AppServices.pup
     val known by repo.state.collectAsStateWithLifecycle()
     val missing by repo.missing.collectAsStateWithLifecycle()
     var load by remember { mutableStateOf<PupLoad>(known?.let { PupLoad.Ready(it) } ?: PupLoad.Loading) }
@@ -154,7 +152,6 @@ fun PupScreen(onBack: () -> Unit) {
     var reload by remember { mutableIntStateOf(0) }
     var pets by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
-    val context = LocalContext.current
     LaunchedEffect(reload) {
         load = when (val r = repo.refresh()) {
             is PupCall.Ok -> PupLoad.Ready(r.value)
@@ -172,12 +169,12 @@ fun PupScreen(onBack: () -> Unit) {
     val c = StepUpUi.colors
 
     // 밥 주기 뒤 알림 한 줄 — 밥 · 간식, 단계가 올랐으면 그 이름, 받은 보상, 다 키웠으면 배지
-    val mealText = stringResource(R.string.pup_fed_meal)
-    val snackText = stringResource(R.string.pup_fed_snack)
-    val failedText = stringResource(R.string.pup_feed_failed)
-    val completedText = stringResource(R.string.pup_completed)
-    val stageUpFormat = stringResource(R.string.pup_stage_up)
-    val gotFormat = stringResource(R.string.pup_got_reward)
+    val mealText = stringResource(Res.string.pup_fed_meal)
+    val snackText = stringResource(Res.string.pup_fed_snack)
+    val failedText = stringResource(Res.string.pup_feed_failed)
+    val completedText = stringResource(Res.string.pup_completed)
+    val stageUpFormat = stringResource(Res.string.pup_stage_up)
+    val gotFormat = stringResource(Res.string.pup_got_reward)
     val stageNames = Stages.map { stringResource(it.name) }
     val rewardNames = rewardNames()
     val feed: () -> Unit = {
@@ -197,12 +194,12 @@ fun PupScreen(onBack: () -> Unit) {
                                     else if (f.stageUp) stageNames.getOrNull(f.state.stage - 1)?.let { add(String.format(stageUpFormat, it)) }
                                     f.newRewards.mapNotNull { rw -> rw.kind?.let { rewardNames(it) } }.forEach { add(String.format(gotFormat, it)) }
                                 }
-                                Toast.makeText(context, lines.joinToString("\n"), Toast.LENGTH_LONG).show()
+                                showToast(lines.joinToString("\n"), long = true)
                             }
                         }
                         PupCall.Missing -> load = PupLoad.Ready(PupState.OFF)
                         PupCall.SignIn -> load = PupLoad.SignIn
-                        PupCall.Failed -> Toast.makeText(context, failedText, Toast.LENGTH_SHORT).show()
+                        PupCall.Failed -> showToast(failedText)
                     }
                 } finally {
                     busy = false
@@ -223,9 +220,9 @@ fun PupScreen(onBack: () -> Unit) {
                         Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).feedbackClickable(onClick = onBack).testTag("pup-back"),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = c.label)
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(Res.string.cd_back), tint = c.label)
                     }
-                    Text(stringResource(R.string.pup_title), style = StepUpUi.type.navTitle.copy(fontSize = 20.sp), color = c.label)
+                    Text(stringResource(Res.string.pup_title), style = StepUpUi.type.navTitle.copy(fontSize = 20.sp), color = c.label)
                 }
             }
             Column(Modifier.padding(horizontal = StepUpUi.Gutter), verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -234,23 +231,23 @@ fun PupScreen(onBack: () -> Unit) {
                         Box(Modifier.fillMaxWidth().height(80.dp), contentAlignment = Alignment.Center) { StepUpSpinner() }
                     }
                     load == PupLoad.SignIn -> PupCard(card) {
-                        Text(stringResource(R.string.pup_sign_in), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(Res.string.pup_sign_in), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.testTag("pup-sign-in"))
                     }
                     load == PupLoad.Failed -> PupCard(card) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(stringResource(R.string.pup_failed), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            Text(stringResource(Res.string.pup_failed), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
                                 modifier = Modifier.weight(1f).testTag("pup-failed"))
-                            Text(stringResource(R.string.pup_retry), color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                            Text(stringResource(Res.string.pup_retry), color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold,
                                 modifier = Modifier.clip(RoundedCornerShape(12.dp)).feedbackClickable { load = PupLoad.Loading; reload++ }
                                     .padding(horizontal = 8.dp, vertical = 10.dp).testTag("pup-retry"))
                         }
                     }
                     state != null && !state.on -> PupCard(card) {
-                        Text(stringResource(R.string.pup_soon), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                        Text(stringResource(Res.string.pup_soon), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.testTag("pup-closed"))
                         Spacer(Modifier.height(6.dp))
-                        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 14.sp)
+                        Text(stringResource(Res.string.pup_rule), color = c.secondaryLabel, fontSize = 14.sp)
                     }
                     state != null -> {
                         PupGrowthCard(state, card)
@@ -266,12 +263,12 @@ fun PupScreen(onBack: () -> Unit) {
             PrimaryButton(
                 stringResource(
                     when (action) {
-                        PupAction.Meal -> R.string.pup_feed
-                        PupAction.Snack -> R.string.pup_action_snack
-                        PupAction.WaitGoal -> R.string.pup_action_wait_goal
-                        PupAction.DoneToday -> R.string.pup_action_done
-                        PupAction.Grown -> R.string.pup_action_grown
-                        PupAction.Closed -> R.string.pup_soon
+                        PupAction.Meal -> Res.string.pup_feed
+                        PupAction.Snack -> Res.string.pup_action_snack
+                        PupAction.WaitGoal -> Res.string.pup_action_wait_goal
+                        PupAction.DoneToday -> Res.string.pup_action_done
+                        PupAction.Grown -> Res.string.pup_action_grown
+                        PupAction.Closed -> Res.string.pup_soon
                     },
                 ),
                 feed, arrow = false,
@@ -297,11 +294,11 @@ private fun PupGrowthCard(state: PupState, card: Color) {
                 Spacer(Modifier.width(8.dp))
             }
             Text(
-                stringResource(Stages.getOrNull(state.stage - 1)?.name ?: R.string.pup_stage_0),
+                stringResource(Stages.getOrNull(state.stage - 1)?.name ?: Res.string.pup_stage_0),
                 color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
                 modifier = Modifier.weight(1f).testTag("pup-stage-name"),
             )
-            Text(stringResource(R.string.pup_season, state.season), color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            Text(stringResource(Res.string.pup_season, state.season), color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(50)).background(c.fill).padding(horizontal = 10.dp, vertical = 5.dp)
                     .testTag("pup-season"))
         }
@@ -310,9 +307,9 @@ private fun PupGrowthCard(state: PupState, card: Color) {
         val nextName = Stages.getOrNull(state.stage)?.name
         Text(
             when {
-                state.grown -> stringResource(R.string.pup_grown_body)
-                next != null && nextName != null -> stringResource(R.string.pup_to_next, stringResource(nextName), next)
-                else -> stringResource(R.string.pup_last_stage)
+                state.grown -> stringResource(Res.string.pup_grown_body)
+                next != null && nextName != null -> stringResource(Res.string.pup_to_next, stringResource(nextName), next)
+                else -> stringResource(Res.string.pup_last_stage)
             },
             color = c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.testTag("pup-next"),
         )
@@ -323,7 +320,7 @@ private fun PupGrowthCard(state: PupState, card: Color) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("pup-badges")) {
                 Icon(Icons.Rounded.EmojiEvents, null, tint = c.accentText, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.pup_badges, state.seasonsDone), color = c.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(stringResource(Res.string.pup_badges, state.seasonsDone), color = c.label, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }
@@ -334,29 +331,29 @@ private fun PupGrowthCard(state: PupState, card: Color) {
 private fun PupTodayCard(state: PupState, card: Color) {
     val c = StepUpUi.colors
     PupCard(card) {
-        Text(stringResource(R.string.pup_today), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.pup_today), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(12.dp))
         Row(Modifier.fillMaxWidth()) {
-            PupCheck(stringResource(R.string.pup_food), state.fedToday,
-                stringResource(if (state.fedToday) R.string.pup_given else R.string.pup_not_yet), Modifier.weight(1f).testTag("pup-today-meal"))
+            PupCheck(stringResource(Res.string.pup_food), state.fedToday,
+                stringResource(if (state.fedToday) Res.string.pup_given else Res.string.pup_not_yet), Modifier.weight(1f).testTag("pup-today-meal"))
             PupCheck(
-                stringResource(R.string.pup_snack), state.snackToday,
+                stringResource(Res.string.pup_snack), state.snackToday,
                 stringResource(
                     when {
-                        state.snackToday -> R.string.pup_given
-                        state.snackReady -> R.string.pup_snack_ready
-                        state.grown -> R.string.pup_entry_grown
-                        else -> R.string.pup_snack_how
+                        state.snackToday -> Res.string.pup_given
+                        state.snackReady -> Res.string.pup_snack_ready
+                        state.grown -> Res.string.pup_entry_grown
+                        else -> Res.string.pup_snack_how
                     },
                 ),
                 Modifier.weight(1f).testTag("pup-today-snack"),
             )
         }
         Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 13.sp)
+        Text(stringResource(Res.string.pup_rule), color = c.secondaryLabel, fontSize = 13.sp)
         if (state.accountNew) {
             Spacer(Modifier.height(8.dp))
-            Text(stringResource(R.string.pup_account_new), color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("pup-account-new"))
+            Text(stringResource(Res.string.pup_account_new), color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("pup-account-new"))
         }
     }
 }
@@ -387,7 +384,7 @@ private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupReward
     val rows = state.rewards.filter { it.kind != null }
     if (rows.isEmpty()) return
     PupCard(card) {
-        Text(stringResource(R.string.pup_rewards_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.pup_rewards_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.height(6.dp))
         rows.forEach { r ->
             Row(Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("pup-reward-${r.stage}"), verticalAlignment = Alignment.CenterVertically) {
@@ -400,9 +397,9 @@ private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupReward
                 if (r.got) {
                     Icon(Icons.Rounded.Check, null, tint = c.accentText, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.pup_reward_got), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                    Text(stringResource(Res.string.pup_reward_got), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    Text(stringResource(R.string.pup_reward_at, r.at), color = c.secondaryLabel, fontSize = 13.sp)
+                    Text(stringResource(Res.string.pup_reward_at, r.at), color = c.secondaryLabel, fontSize = 13.sp)
                 }
             }
         }
@@ -412,8 +409,8 @@ private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupReward
 /** 보상 이름 — 아이템은 가방과 같은 이름, 상자는 일반 · 상급(밥 주기 뒤 알림에서도 쓰게 글을 미리 읽어 둔다) */
 @Composable
 private fun rewardNames(): (PupRewardKind) -> String {
-    val box = stringResource(R.string.pup_reward_box)
-    val gift = stringResource(R.string.pup_reward_gift)
+    val box = stringResource(Res.string.pup_reward_box)
+    val gift = stringResource(Res.string.pup_reward_gift)
     val items = com.stepup.android.domain.ItemKind.entries.associateWith { com.stepup.android.ui.screens.items.itemName(it) }
     return { kind ->
         when (kind) {
@@ -472,17 +469,17 @@ private fun PupBar(fraction: Float) {
 @Composable
 fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
-    val state by ServiceLocator.pup.state.collectAsStateWithLifecycle()
-    LaunchedEffect(Unit) { runCatching { ServiceLocator.pup.refresh() } }
+    val state by AppServices.pup.state.collectAsStateWithLifecycle()
+    LaunchedEffect(Unit) { runCatching { AppServices.pup.refresh() } }
     val status = state?.let { s ->
         when (s.action) {
-            PupAction.Meal -> R.string.pup_entry_meal
-            PupAction.Snack -> R.string.pup_entry_snack
-            PupAction.WaitGoal, PupAction.DoneToday -> R.string.pup_entry_done
-            PupAction.Grown -> R.string.pup_entry_grown
-            PupAction.Closed -> R.string.pup_soon
+            PupAction.Meal -> Res.string.pup_entry_meal
+            PupAction.Snack -> Res.string.pup_entry_snack
+            PupAction.WaitGoal, PupAction.DoneToday -> Res.string.pup_entry_done
+            PupAction.Grown -> Res.string.pup_entry_grown
+            PupAction.Closed -> Res.string.pup_soon
         }
-    } ?: if (PupFeature.TEST) R.string.pup_soon else null
+    } ?: if (PupFeature.TEST) Res.string.pup_soon else null
     val todo = state?.action == PupAction.Meal || state?.action == PupAction.Snack
     Row(
         modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).feedbackClickable(onClick = onClick)
@@ -491,7 +488,7 @@ fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
     ) {
         Icon(Icons.Rounded.Pets, null, tint = c.label, modifier = Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(stringResource(R.string.pup_title), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        Text(stringResource(Res.string.pup_title), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(8.dp))
         Text(status?.let { stringResource(it) }.orEmpty(), color = if (todo) c.accentText else c.secondaryLabel, fontSize = 14.sp,
             fontWeight = if (todo) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.weight(1f).testTag("pup-entry-status"))

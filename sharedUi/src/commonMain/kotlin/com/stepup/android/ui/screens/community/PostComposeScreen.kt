@@ -1,9 +1,6 @@
 package com.stepup.android.ui.screens.community
 
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.datetime.toInstant
-import androidx.compose.ui.text.intl.Locale
-import com.stepup.android.domain.plusDaysKx
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -248,7 +245,6 @@ fun PostComposeScreen(
 @Composable
 private fun FlashTimeField(atMillis: Long, clamped: Boolean, onPick: (FlashMeetTime.Pick) -> Unit, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
-    val context = androidx.compose.ui.platform.LocalContext.current
     val zone = kotlinx.datetime.TimeZone.currentSystemDefault()
     // "N분 뒤"가 화면을 열어 둔 동안에도 줄어들게
     val nowMillis by androidx.compose.runtime.produceState(com.stepup.android.domain.epochMillis()) {

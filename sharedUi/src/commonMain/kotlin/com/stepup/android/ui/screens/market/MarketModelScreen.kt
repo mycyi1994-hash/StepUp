@@ -421,7 +421,7 @@ private fun NumberField(label: String, value: String, onValueChange: (String) ->
  * 잠긴 무료 뽑기 신발(남은 거리가 가장 짧은 것) · 신고 있음 · 첫 신발 · 판매 중 · 그 밖. 판정은 서버 값이다([sellBlock]).
  */
 @Composable
-internal fun sellNote(owned: List<com.stepup.android.domain.Sneaker>): String {
+fun sellNote(owned: List<com.stepup.android.domain.Sneaker>): String {
     val blocks = owned.mapNotNull { it.sellBlock }
     if (owned.isEmpty() || blocks.isEmpty()) return stringResource(Res.string.market_sell_none_owned)
     val locked = blocks.filterIsInstance<SellBlock.Locked>().minByOrNull { it.leftKm }
@@ -436,7 +436,7 @@ internal fun sellNote(owned: List<com.stepup.android.domain.Sneaker>): String {
 
 /** 팔 수 없는 까닭의 말 — 신발 상세의 판매하기 줄과 거래소가 같은 말을 쓴다 */
 @Composable
-internal fun sellBlockText(block: SellBlock): String = when (block) {
+fun sellBlockText(block: SellBlock): String = when (block) {
     SellBlock.Equipped -> stringResource(Res.string.care_sell_equipped)
     SellBlock.Listed -> stringResource(Res.string.care_sell_listed)
     SellBlock.Starter -> stringResource(Res.string.care_sell_starter)

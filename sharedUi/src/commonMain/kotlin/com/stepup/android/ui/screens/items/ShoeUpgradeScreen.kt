@@ -710,7 +710,7 @@ private val SlotShape = RoundedCornerShape(14.dp)
  * [edge] 가 아니면 테두리를 그리지 않는다(아이템칸은 점선 테두리를 따로 그린다).
  */
 @Composable
-internal fun slotSurface(selected: Boolean = false, edge: Boolean = true): Modifier {
+fun slotSurface(selected: Boolean = false, edge: Boolean = true): Modifier {
     val t = runTone()
     val face = Modifier.clip(SlotShape)
         .background(Brush.verticalGradient(listOf(if (t.dark) Color(0xFF0E3268) else t.panelTop, t.panel)), SlotShape)
@@ -1189,11 +1189,11 @@ private fun OfflineSheet(checking: Boolean, actions: UpgradeActions) {
 // ─────────────────────────────────────────────────────────────
 
 /** 하루 적립 상한 배수 "1.36" · "1" — 서버 값 그대로(소수 둘째 자리까지, 끝의 0 은 뺀다) */
-internal fun formatCap(value: Double): String =
+fun formatCap(value: Double): String =
     java.math.BigDecimal(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
 
 /** 견적(최소)으로 오르는 레벨들의 포인트 합 — 서버 표와 같은 [com.stepup.android.domain.ShoeRules.pointsAt] */
-internal fun xpPointsGain(rarity: Rarity, fromLevel: Int, toLevel: Int, rules: com.stepup.android.domain.ShoeRules): Int =
+fun xpPointsGain(rarity: Rarity, fromLevel: Int, toLevel: Int, rules: com.stepup.android.domain.ShoeRules): Int =
     if (toLevel <= fromLevel) 0 else ((fromLevel + 1)..toLevel).sumOf { rules.pointsAt(rarity.id, it) }
 
 /** 대상 머리 · 통 · 레벨이 오르면 · 재료 머리(목록 줄은 화면이 따로 그린다) */

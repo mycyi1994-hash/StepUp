@@ -268,7 +268,7 @@ fun SavingLine(text: String, modifier: Modifier = Modifier) {
 
 /** 휴대폰(OS)이 이 앱의 알림을 허락했는가 — 휴대폰 설정에서 돌아올 때마다 다시 본다 */
 @Composable
-internal fun rememberNotificationsAllowed(): Boolean {
+fun rememberNotificationsAllowed(): Boolean {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var allowed by remember(context) { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }

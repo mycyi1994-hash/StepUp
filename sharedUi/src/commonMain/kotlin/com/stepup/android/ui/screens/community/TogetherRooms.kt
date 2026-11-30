@@ -294,7 +294,7 @@ private fun NoCrewRow(onFindCrews: () -> Unit) {
  * "모두 보기"(번개만 모은 목록)도 이 줄을 쓴다 — 참가는 번개 상세 화면에서만 한다.
  */
 @Composable
-internal fun FlashRow(post: Post, onOpen: () -> Unit) {
+fun FlashRow(post: Post, onOpen: () -> Unit) {
     val c = StepUpUi.colors
     val modeText = stringResource(if (post.remote) Res.string.d26_mode_remote else Res.string.d26_mode_together)
     Column(Modifier.fillMaxWidth().padding(vertical = 18.dp).testTag("together-flash-${post.id}")) {

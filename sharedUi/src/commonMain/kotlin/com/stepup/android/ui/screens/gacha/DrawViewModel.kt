@@ -129,7 +129,7 @@ class DrawViewModel(
     private val settleMillis: Long = SETTLE_MILLIS,
     private val orphanMillis: Long = ORPHAN_MILLIS,
     /** 블록체인 기능이 있는 판인가 — 스토어 판(false)의 상급 뽑기는 선물로 받은 것만(0112). 결과의 남은 수도 그 수다 */
-    private val web3: Boolean = com.stepup.android.BuildConfig.WEB3,
+    private val web3: Boolean = com.stepup.android.core.AppBuild.WEB3,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow<DrawScreenState>(DrawScreenState.Loading)

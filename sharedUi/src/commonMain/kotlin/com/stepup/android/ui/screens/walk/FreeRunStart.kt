@@ -501,7 +501,7 @@ private fun CheckShoeFacts(shoe: Sneaker, onRepair: (() -> Unit)? = null, energy
 }
 
 /** 이 앱이 배터리 최적화(절전) 대상인가 — 그러면 폰에 따라(삼성 · 샤오미 등) 화면이 꺼진 뒤 위치 · 걸음이 늦게 오거나 끊긴다 */
-internal fun batteryRestricted(context: android.content.Context): Boolean =
+fun batteryRestricted(context: android.content.Context): Boolean =
     runCatching {
         val pm = context.getSystemService(android.content.Context.POWER_SERVICE) as android.os.PowerManager
         pm.isIgnoringBatteryOptimizations(context.packageName).not()
@@ -518,7 +518,7 @@ internal fun batteryRestricted(context: android.content.Context): Boolean =
  * 예외 요청 권한(REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)은 쓰지 않는다(Play 정책).
  */
 @Composable
-internal fun BatteryOnceSheet(onDone: () -> Unit) {
+fun BatteryOnceSheet(onDone: () -> Unit) {
     val context = LocalContext.current
     val c = com.stepup.android.ui.components.StepUpUi.colors
     com.stepup.android.ui.components.RunSheet(onDismiss = onDone, modifier = Modifier.testTag("run-battery-sheet")) {

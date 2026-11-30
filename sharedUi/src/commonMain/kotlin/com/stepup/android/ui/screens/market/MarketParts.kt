@@ -56,7 +56,7 @@ import com.stepup.android.ui.theme.Volt
  * 예전에는 목록의 첫 켤레(가장 최근에 얻은 것)를 팔아, 레벨 1 신발을 팔러 와서 강화한 다른 켤레가 팔릴 수 있었다(2026-11-17 점검).
  * 그 켤레가 조건에 모자라거나 시세판에서 바로 들어왔으면 조건을 채우는 것 중 레벨이 가장 낮은 켤레.
  */
-internal fun sellNowPick(
+fun sellNowPick(
     sellable: List<com.stepup.android.data.local.SneakerEntity>,
     minLevel: Int,
     cameFor: Long,

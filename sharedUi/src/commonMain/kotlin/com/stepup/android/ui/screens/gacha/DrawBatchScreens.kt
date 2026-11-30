@@ -43,7 +43,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -53,7 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stepup.android.R
+import com.stepup.ui.res.*
 import com.stepup.android.domain.DrawKind
 import com.stepup.android.domain.Sneaker
 import com.stepup.android.domain.tier
@@ -89,16 +89,16 @@ private const val BIG_FLIP_MS = 900
 private const val AFTER_MS = 700L
 
 /** 결과에서 가장 높은 등급(같으면 먼저 뽑은 것) */
-internal fun List<DrawnShoe>.best(): DrawnShoe? =
+fun List<DrawnShoe>.best(): DrawnShoe? =
     fold(null as DrawnShoe?) { b, d -> if (b == null || d.shoe.rarity.ordinal > b.shoe.rarity.ordinal) d else b }
 
 /** 등급별 수 — 높은 등급부터 */
-internal fun List<DrawnShoe>.tierCounts(): List<Pair<com.stepup.android.domain.ShoeTier, Int>> =
+fun List<DrawnShoe>.tierCounts(): List<Pair<com.stepup.android.domain.ShoeTier, Int>> =
     groupingBy { it.shoe.tier }.eachCount().toList().sortedByDescending { it.first.ordinal }
 
 /** S-408 — 큰 카드 한 장(뒷면) · 아래 작은 카드 [DrawFlow.Batch.total] 장. 서버가 준 만큼 차례로 뒤집는다 */
 @Composable
-internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: () -> Unit) {
+fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: () -> Unit) {
     val t = runTone()
     val feedback = LocalFeedback.current
     val reduced = LocalMotion.current.reduced
@@ -115,10 +115,10 @@ internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: 
         delay(if (reduced) 200L else AFTER_MS)
         onDone()
     }
-    val progress = stringResource(R.string.v13_draw_drawing_cd, batch.got.size.coerceAtMost(batch.total), batch.total)
+    val progress = stringResource(Res.string.v13_draw_drawing_cd, batch.got.size.coerceAtMost(batch.total), batch.total)
     Column(Modifier.fillMaxSize().testTag("draw-batch")) {
         DrawFlowBar(
-            stringResource(R.string.v13_draw_drawing), onBack,
+            stringResource(Res.string.v13_draw_drawing), onBack,
             trailing = if (batch.done) {
                 {
                     Box(
@@ -126,7 +126,7 @@ internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: 
                             .feedbackClickable(role = Role.Button, onClick = onDone).padding(horizontal = 12.dp)
                             .testTag("draw-batch-skip"),
                         contentAlignment = Alignment.Center,
-                    ) { Text(stringResource(R.string.dv2_skip), style = runTextStyle(15.sp, t.label, FontWeight.SemiBold)) }
+                    ) { Text(stringResource(Res.string.dv2_skip), style = runTextStyle(15.sp, t.label, FontWeight.SemiBold)) }
                 }
             } else null,
         )
@@ -169,7 +169,7 @@ internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: 
  * 중간에 멈췄으면 그 까닭 한 줄(나머지는 기회를 쓰지 않았다), 마지막 한 번을 모르면 확인 중 한 줄. 공유는 오른쪽 위.
  */
 @Composable
-internal fun DrawBatchResultScreen(
+fun DrawBatchResultScreen(
     result: DrawFlow.BatchResult,
     againCount: Int,
     onAgain: () -> Unit,
@@ -181,7 +181,7 @@ internal fun DrawBatchResultScreen(
     var share by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize().testTag("draw-batch-result")) {
         DrawFlowBar(
-            stringResource(R.string.v13_draw_batch_title, result.got.size), onClose, backTag = "draw-result-close",
+            stringResource(Res.string.v13_draw_batch_title, result.got.size), onClose, backTag = "draw-result-close",
             trailing = { ShareIconButton({ share = true }, "draw-batch-share") },
         )
         Column(
@@ -193,7 +193,7 @@ internal fun DrawBatchResultScreen(
                     .semantics(mergeDescendants = true) {}.testTag("draw-batch-best"),
             ) { V12ShoeCard(best.shoe, hero = false, onClick = { onOpenShoe(best.shoe.id) }) }
             Text(
-                stringResource(R.string.v13_draw_best), style = runTextStyle(14.sp, t.label, FontWeight.SemiBold),
+                stringResource(Res.string.v13_draw_best), style = runTextStyle(14.sp, t.label, FontWeight.SemiBold),
                 modifier = Modifier.padding(top = 8.dp),
             )
             Row(
@@ -202,7 +202,7 @@ internal fun DrawBatchResultScreen(
             ) {
                 result.got.tierCounts().forEach { (tier, n) ->
                     Text(
-                        stringResource(R.string.v13_draw_tier_count, tier.label(), n),
+                        stringResource(Res.string.v13_draw_tier_count, tier.label(), n),
                         style = runTextStyle(13.sp, t.text, FontWeight.Bold),
                         modifier = Modifier.clip(RoundedCornerShape(50)).background(t.panel).border(1.dp, t.panelEdge, RoundedCornerShape(50))
                             .padding(horizontal = 12.dp, vertical = 6.dp),
@@ -215,7 +215,7 @@ internal fun DrawBatchResultScreen(
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("draw-batch-shoe-$i")) {
                     V12ShoeCard(
                         shoe, hero = false, mini = true, onClick = { onOpenShoe(shoe.id) },
-                        clickLabel = stringResource(R.string.v13_draw_cell_cd, shoe.shoeName(), shoe.tier.label()),
+                        clickLabel = stringResource(Res.string.v13_draw_cell_cd, shoe.shoeName(), shoe.tier.label()),
                     )
                     Text(
                         shoe.shoeName(), style = runTextStyle(11.sp, t.text, FontWeight.SemiBold), maxLines = 1,
@@ -224,8 +224,8 @@ internal fun DrawBatchResultScreen(
                 }
             }
             val note = when {
-                result.unsure -> stringResource(R.string.v13_draw_unsure)
-                result.stop != null -> stringResource(R.string.v13_draw_stopped, result.asked, result.got.size)
+                result.unsure -> stringResource(Res.string.v13_draw_unsure)
+                result.stop != null -> stringResource(Res.string.v13_draw_stopped, result.asked, result.got.size)
                 else -> null
             }
             if (note != null) {
@@ -236,7 +236,7 @@ internal fun DrawBatchResultScreen(
             }
             result.left?.let {
                 Text(
-                    stringResource(R.string.v13_draw_left, it), style = runTextStyle(14.sp, t.cyan, FontWeight.SemiBold),
+                    stringResource(Res.string.v13_draw_left, it), style = runTextStyle(14.sp, t.cyan, FontWeight.SemiBold),
                     modifier = Modifier.padding(top = 10.dp).testTag("draw-batch-left"),
                 )
             }
@@ -253,9 +253,9 @@ internal fun DrawBatchResultScreen(
                         .feedbackClickable(role = Role.Button, onClick = onAgain).padding(horizontal = 20.dp)
                         .testTag("draw-batch-again"),
                     contentAlignment = Alignment.Center,
-                ) { Text(stringResource(R.string.v13_draw_again_n, againCount), style = runTextStyle(16.sp, t.text, FontWeight.Bold)) }
+                ) { Text(stringResource(Res.string.v13_draw_again_n, againCount), style = runTextStyle(16.sp, t.text, FontWeight.Bold)) }
             }
-            RunButton(stringResource(R.string.v13_draw_ok), onClose, Modifier.weight(1f).testTag("draw-batch-ok"))
+            RunButton(stringResource(Res.string.v13_draw_ok), onClose, Modifier.weight(1f).testTag("draw-batch-ok"))
         }
     }
     if (share) {
@@ -265,9 +265,9 @@ internal fun DrawBatchResultScreen(
 
 /** 공유 아이콘(제목 줄 오른쪽) — 누르는 곳 48dp */
 @Composable
-internal fun ShareIconButton(onClick: () -> Unit, tag: String) {
+fun ShareIconButton(onClick: () -> Unit, tag: String) {
     val t = runTone()
-    val cd = stringResource(R.string.v13_draw_share)
+    val cd = stringResource(Res.string.v13_draw_share)
     Box(
         Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = cd }.testTag(tag),
@@ -277,15 +277,15 @@ internal fun ShareIconButton(onClick: () -> Unit, tag: String) {
 
 /** S-407 — 새 신발 한 켤레 공유(카드 하나) */
 @Composable
-internal fun DrawShoeShareSheet(shoe: Sneaker, onDismiss: () -> Unit) {
+fun DrawShoeShareSheet(shoe: Sneaker, onDismiss: () -> Unit) {
     val face = shareFace(shoe)
-    val line = stringResource(R.string.v13_draw_share_line, shoe.tier.label(), shoe.shoeName())
-    val chip = stringResource(R.string.v13_draw_new_shoe)
+    val line = stringResource(Res.string.v13_draw_share_line, shoe.tier.label(), shoe.shoeName())
+    val chip = stringResource(Res.string.v13_draw_new_shoe)
     val options = listOf(
         ShareCardOption("shoe", chip) { ctx -> ShareCards.newShoe(ctx, face.copy(art = ShareCards.shoeArt(ctx, sneakerArtRes(shoe))), line) },
     )
     StepUpShareSheet(
-        options = options, text = stringResource(R.string.v13_draw_share_new, shoe.shoeName()),
+        options = options, text = stringResource(Res.string.v13_draw_share_new, shoe.shoeName()),
         fileName = "StepUp-shoe-${shoe.id}", onDismiss = onDismiss,
     )
 }
@@ -295,17 +295,17 @@ internal fun DrawShoeShareSheet(shoe: Sneaker, onDismiss: () -> Unit) {
 private fun DrawBatchShareSheet(result: DrawFlow.BatchResult, onDismiss: () -> Unit) {
     val best = result.got.best() ?: return
     val face = shareFace(best.shoe)
-    val parts = result.got.tierCounts().map { (tier, n) -> stringResource(R.string.v13_draw_tier_count, tier.label(), n) }
+    val parts = result.got.tierCounts().map { (tier, n) -> stringResource(Res.string.v13_draw_tier_count, tier.label(), n) }
     val summary = parts.joinToString(" · ")
-    val title = stringResource(R.string.v13_draw_batch_title, result.got.size)
-    val chip = stringResource(R.string.v13_draw_best)
+    val title = stringResource(Res.string.v13_draw_batch_title, result.got.size)
+    val chip = stringResource(Res.string.v13_draw_best)
     val options = listOf(
         ShareCardOption("ten", chip) { ctx ->
             ShareCards.drawTen(ctx, face.copy(art = ShareCards.shoeArt(ctx, sneakerArtRes(best.shoe))), summary, title)
         },
     )
     StepUpShareSheet(
-        options = options, text = stringResource(R.string.v13_draw_share_ten, result.got.size, best.shoe.tier.label()),
+        options = options, text = stringResource(Res.string.v13_draw_share_ten, result.got.size, best.shoe.tier.label()),
         fileName = "StepUp-draw-${best.shoe.id}", onDismiss = onDismiss,
     )
 }

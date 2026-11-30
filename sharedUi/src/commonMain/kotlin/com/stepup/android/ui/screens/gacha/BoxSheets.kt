@@ -24,13 +24,13 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stepup.android.R
+import com.stepup.ui.res.*
 import com.stepup.android.domain.BoxStatus
 import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.RunDivider
@@ -48,13 +48,13 @@ import com.stepup.android.ui.experience.feedbackClickable
  * 시트의 주 행동은 "확인" 하나 — 사기는 칸마다 작은 버튼이다.
  */
 
-private fun steps(n: Int): String = "%,d".format(n)
+private fun steps(n: Int): String = "${com.stepup.android.domain.formatGrouped((n).toLong())}"
 
 private fun sup(value: Double): String = formatSupDown(value, if (value % 1.0 == 0.0) 0 else 2)
 
 /** 뽑기 메인의 "상자 받는 곳 ›" — 오늘 러닝 상자 · 이번 주 걸음(서버 값) 한 줄. 누르면 시트 */
 @Composable
-internal fun BoxSourcesEntry(boxes: BoxStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun BoxSourcesEntry(boxes: BoxStatus, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val t = runTone()
     val shape = RoundedCornerShape(16.dp)
     val runs = boxes.runBoxViews()
@@ -68,13 +68,13 @@ internal fun BoxSourcesEntry(boxes: BoxStatus, onOpen: () -> Unit, modifier: Mod
         Icon(Icons.Outlined.Inventory2, contentDescription = null, tint = t.cyan, modifier = Modifier.size(22.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(stringResource(R.string.boxes_title), style = runTextStyle(16.sp, t.text, FontWeight.Bold))
+            Text(stringResource(Res.string.boxes_title), style = runTextStyle(16.sp, t.text, FontWeight.Bold))
             val summary = buildList {
-                if (runs.isNotEmpty()) add(stringResource(R.string.boxes_entry_runs, runs.count { it.got }, runs.size))
+                if (runs.isNotEmpty()) add(stringResource(Res.string.boxes_entry_runs, runs.count { it.got }, runs.size))
                 if (boxes.weekTarget > 0) {
                     add(
-                        if (boxes.weekGot) stringResource(R.string.boxes_entry_week_got)
-                        else stringResource(R.string.boxes_entry_week, steps(boxes.stepsWeek), steps(boxes.weekTarget)),
+                        if (boxes.weekGot) stringResource(Res.string.boxes_entry_week_got)
+                        else stringResource(Res.string.boxes_entry_week, steps(boxes.stepsWeek), steps(boxes.weekTarget)),
                     )
                 }
             }.joinToString(" · ")
@@ -94,7 +94,7 @@ internal fun BoxSourcesEntry(boxes: BoxStatus, onOpen: () -> Unit, modifier: Mod
  * 현황을 아직 못 읽었으면([boxes] = null) 불러오는 중 · 못 읽음과 다시 불러오기.
  */
 @Composable
-internal fun BoxSourcesSheet(
+fun BoxSourcesSheet(
     boxes: BoxStatus?,
     step: BoxStep,
     loading: Boolean,
@@ -127,32 +127,32 @@ internal fun BoxSourcesSheet(
         is BoxStep.Home -> Unit
     }
     DrawSheetFrame(
-        title = stringResource(R.string.boxes_title), subtitle = stringResource(R.string.boxes_sub),
+        title = stringResource(Res.string.boxes_title), subtitle = stringResource(Res.string.boxes_sub),
         onDismiss = onClose, modifier = Modifier.testTag("draw-sheet-boxes"),
         actions = {
             if (boxes == null && failed) {
                 SheetActions(
-                    stringResource(R.string.dv2_action_reload), onReload, "boxes-reload",
-                    stringResource(R.string.dv2_close), onClose,
+                    stringResource(Res.string.dv2_action_reload), onReload, "boxes-reload",
+                    stringResource(Res.string.dv2_close), onClose,
                 )
             } else {
-                SheetActions(stringResource(R.string.dv2_ok), onClose, "boxes-ok")
+                SheetActions(stringResource(Res.string.dv2_ok), onClose, "boxes-ok")
             }
         },
     ) {
         if (boxes == null) {
-            SheetBody(stringResource(if (failed && !loading) R.string.boxes_failed else R.string.boxes_loading))
+            SheetBody(stringResource(if (failed && !loading) Res.string.boxes_failed else Res.string.boxes_loading))
             return@DrawSheetFrame
         }
         (step as? BoxStep.Home)?.note?.let { BoxNoteLine(it, boxes) }
 
         // 일반 상자 — 출석 · 러닝 · 사기
-        SheetGroupLabel(stringResource(R.string.boxes_normal))
-        if (boxes.dailyFree > 0) SheetLine(stringResource(R.string.boxes_check_in), stringResource(R.string.boxes_per_day, boxes.dailyFree))
+        SheetGroupLabel(stringResource(Res.string.boxes_normal))
+        if (boxes.dailyFree > 0) SheetLine(stringResource(Res.string.boxes_check_in), stringResource(Res.string.boxes_per_day, boxes.dailyFree))
         boxes.runBoxViews().forEach { run ->
             ProgressLine(
-                label = stringResource(R.string.boxes_run, steps(run.steps)),
-                value = if (run.got) stringResource(R.string.boxes_got) else stringResource(R.string.boxes_steps_progress, steps(run.progress), steps(run.steps)),
+                label = stringResource(Res.string.boxes_run, steps(run.steps)),
+                value = if (run.got) stringResource(Res.string.boxes_got) else stringResource(Res.string.boxes_steps_progress, steps(run.progress), steps(run.steps)),
                 got = run.got, fraction = run.fraction, tag = "boxes-run-${run.steps}",
             )
         }
@@ -161,34 +161,34 @@ internal fun BoxSourcesSheet(
         RunDivider(Modifier.padding(vertical = 2.dp))
 
         // 상급 상자 — 주간 걸음 · 연속 목표 · 신발 레벨 · 사기 · 가진 수
-        SheetGroupLabel(stringResource(R.string.boxes_premium))
+        SheetGroupLabel(stringResource(Res.string.boxes_premium))
         if (boxes.weekTarget > 0) {
             ProgressLine(
-                label = stringResource(R.string.boxes_week, steps(boxes.weekTarget)),
-                value = if (boxes.weekGot) stringResource(R.string.boxes_got)
-                else stringResource(R.string.boxes_steps_progress, steps(boxes.stepsWeek.coerceAtMost(boxes.weekTarget)), steps(boxes.weekTarget)),
+                label = stringResource(Res.string.boxes_week, steps(boxes.weekTarget)),
+                value = if (boxes.weekGot) stringResource(Res.string.boxes_got)
+                else stringResource(Res.string.boxes_steps_progress, steps(boxes.stepsWeek.coerceAtMost(boxes.weekTarget)), steps(boxes.weekTarget)),
                 got = boxes.weekGot, fraction = boxes.weekFraction, tag = "boxes-week",
             )
         }
         if (boxes.streakDays > 0) {
-            SheetLine(stringResource(R.string.boxes_streak, boxes.streakDays), stringResource(R.string.boxes_streak_value, boxes.streakDays))
+            SheetLine(stringResource(Res.string.boxes_streak, boxes.streakDays), stringResource(Res.string.boxes_streak_value, boxes.streakDays))
         }
-        SheetLine(stringResource(R.string.boxes_levels), stringResource(R.string.boxes_levels_value), tag = "boxes-levels")
+        SheetLine(stringResource(Res.string.boxes_levels), stringResource(Res.string.boxes_levels_value), tag = "boxes-levels")
         if (boxes.levelsGot.isNotEmpty()) {
             SheetBody(
-                stringResource(R.string.boxes_levels_got, boxes.levelsGot.sorted().joinToString(" · ") { "Lv$it" }),
+                stringResource(Res.string.boxes_levels_got, boxes.levelsGot.sorted().joinToString(" · ") { "Lv$it" }),
                 modifier = Modifier.testTag("boxes-levels-got"),
             )
         }
         BuyLine(boxes.buyView(BoxKind.PREMIUM), onAsk)
         SheetLine(
-            stringResource(R.string.boxes_premium_have), stringResource(R.string.boxes_count, boxes.giftLeft.coerceAtLeast(0)),
+            stringResource(Res.string.boxes_premium_have), stringResource(Res.string.boxes_count, boxes.giftLeft.coerceAtLeast(0)),
             strong = true, tag = "boxes-premium-have",
         )
-        SheetBody(stringResource(R.string.boxes_premium_have_note))
+        SheetBody(stringResource(Res.string.boxes_premium_have_note))
 
         RunDivider(Modifier.padding(vertical = 2.dp))
-        SheetLine(stringResource(R.string.boxes_balance), stringResource(R.string.price_sup, sup(boxes.balance)), tag = "boxes-balance")
+        SheetLine(stringResource(Res.string.boxes_balance), stringResource(Res.string.price_sup, sup(boxes.balance)), tag = "boxes-balance")
     }
 }
 
@@ -200,35 +200,35 @@ internal fun BoxSourcesSheet(
 private fun BoxSummarySheet(boxes: BoxStatus, stepBoxNeed: Int?, runnerOn: Boolean, onBuy: () -> Unit, onClose: () -> Unit) {
     val t = runTone()
     val normal = buildList {
-        if (boxes.dailyFree > 0) add(stringResource(R.string.v13_boxes_check_in))
+        if (boxes.dailyFree > 0) add(stringResource(Res.string.v13_boxes_check_in))
         val runs = boxes.runBoxViews()
-        if (runs.isNotEmpty()) add(stringResource(R.string.v13_boxes_run, runs.joinToString(" · ") { steps(it.steps) }))
-        if (stepBoxNeed != null) add(stringResource(R.string.v13_boxes_day_steps, steps(stepBoxNeed)))
-        if (runnerOn) add(stringResource(R.string.v13_boxes_runner))
+        if (runs.isNotEmpty()) add(stringResource(Res.string.v13_boxes_run, runs.joinToString(" · ") { steps(it.steps) }))
+        if (stepBoxNeed != null) add(stringResource(Res.string.v13_boxes_day_steps, steps(stepBoxNeed)))
+        if (runnerOn) add(stringResource(Res.string.v13_boxes_runner))
     }.joinToString(", ")
     val premium = buildList {
-        if (boxes.weekTarget > 0) add(stringResource(R.string.v13_boxes_week, steps(boxes.weekTarget)))
-        if (boxes.streakDays > 0) add(stringResource(R.string.v13_boxes_streak, boxes.streakDays))
-        add(stringResource(R.string.v13_boxes_shoe_levels, "5 · 10 · 15 · 20"))
-        if (runnerOn) add(stringResource(R.string.v13_boxes_runner5))
+        if (boxes.weekTarget > 0) add(stringResource(Res.string.v13_boxes_week, steps(boxes.weekTarget)))
+        if (boxes.streakDays > 0) add(stringResource(Res.string.v13_boxes_streak, boxes.streakDays))
+        add(stringResource(Res.string.v13_boxes_shoe_levels, "5 · 10 · 15 · 20"))
+        if (runnerOn) add(stringResource(Res.string.v13_boxes_runner5))
     }.joinToString(", ")
     DrawSheetFrame(
-        title = stringResource(R.string.v13_boxes_where), onDismiss = onClose,
+        title = stringResource(Res.string.v13_boxes_where), onDismiss = onClose,
         modifier = Modifier.testTag("draw-sheet-boxes"),
-        actions = { SheetActions(stringResource(R.string.dv2_ok), onClose, "boxes-ok") },
+        actions = { SheetActions(stringResource(Res.string.dv2_ok), onClose, "boxes-ok") },
     ) {
-        SummaryGroup(stringResource(R.string.boxes_normal), stringResource(R.string.v13_boxes_normal_reward), normal, "boxes-sum-normal")
+        SummaryGroup(stringResource(Res.string.boxes_normal), stringResource(Res.string.v13_boxes_normal_reward), normal, "boxes-sum-normal")
         RunDivider()
-        SummaryGroup(stringResource(R.string.boxes_premium), stringResource(R.string.v13_boxes_premium_reward), premium, "boxes-sum-premium")
+        SummaryGroup(stringResource(Res.string.boxes_premium), stringResource(Res.string.v13_boxes_premium_reward), premium, "boxes-sum-premium")
         RunDivider()
         Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.v13_boxes_buy_note), style = runTextStyle(15.sp, t.label, FontWeight.Medium), modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.v13_boxes_buy_note), style = runTextStyle(15.sp, t.label, FontWeight.Medium), modifier = Modifier.weight(1f))
             Row(
                 Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp)).feedbackClickable(role = Role.Button, onClick = onBuy)
                     .padding(start = 8.dp).testTag("boxes-buy-link"),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(R.string.v13_boxes_buy_link), style = runTextStyle(15.sp, t.cyan, FontWeight.Bold))
+                Text(stringResource(Res.string.v13_boxes_buy_link), style = runTextStyle(15.sp, t.cyan, FontWeight.Bold))
                 Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = t.cyan, modifier = Modifier.size(20.dp))
             }
         }
@@ -252,17 +252,17 @@ private fun SummaryGroup(name: String, reward: String, sources: String, tag: Str
 private fun BoxNoteLine(note: BoxNote, boxes: BoxStatus) {
     when (note) {
         is BoxNote.Bought -> RunNotice(
-            stringResource(if (note.kind == BoxKind.NORMAL) R.string.boxes_bought_normal else R.string.boxes_bought_premium),
+            stringResource(if (note.kind == BoxKind.NORMAL) Res.string.boxes_bought_normal else Res.string.boxes_bought_premium),
             kind = RunNoticeKind.Info, tag = "boxes-bought",
         )
         is BoxNote.Refused -> RunNotice(
             when (note.why) {
-                BoxRefusal.NOT_ENOUGH -> stringResource(R.string.boxes_refused_not_enough)
-                BoxRefusal.LIMIT -> if (note.kind == BoxKind.NORMAL) stringResource(R.string.boxes_refused_limit_day, boxes.normalLimit)
-                else stringResource(R.string.boxes_refused_limit_week, boxes.premiumLimit)
-                BoxRefusal.NOT_SELLING -> stringResource(R.string.boxes_block_selling)
-                BoxRefusal.SIGN_IN -> stringResource(R.string.boxes_refused_sign_in)
-                BoxRefusal.OFFLINE, BoxRefusal.OTHER -> stringResource(R.string.boxes_refused_other)
+                BoxRefusal.NOT_ENOUGH -> stringResource(Res.string.boxes_refused_not_enough)
+                BoxRefusal.LIMIT -> if (note.kind == BoxKind.NORMAL) stringResource(Res.string.boxes_refused_limit_day, boxes.normalLimit)
+                else stringResource(Res.string.boxes_refused_limit_week, boxes.premiumLimit)
+                BoxRefusal.NOT_SELLING -> stringResource(Res.string.boxes_block_selling)
+                BoxRefusal.SIGN_IN -> stringResource(Res.string.boxes_refused_sign_in)
+                BoxRefusal.OFFLINE, BoxRefusal.OTHER -> stringResource(Res.string.boxes_refused_other)
             },
             kind = RunNoticeKind.Warn, tag = "boxes-refused",
         )
@@ -290,15 +290,15 @@ private fun BuyLine(view: BoxBuyView, onAsk: (BoxKind) -> Unit) {
     ) {
         Column(Modifier.weight(1f).semantics(mergeDescendants = true) {}) {
             Text(
-                stringResource(R.string.boxes_buy_line, sup(view.price)),
+                stringResource(Res.string.boxes_buy_line, sup(view.price)),
                 style = runTextStyle(17.sp, t.label, FontWeight.Medium),
             )
             val sub = when (view.block) {
-                BoxBuyBlock.NOT_SELLING -> stringResource(R.string.boxes_block_selling)
-                BoxBuyBlock.LIMIT -> stringResource(if (view.kind == BoxKind.NORMAL) R.string.boxes_block_limit_day else R.string.boxes_block_limit_week)
-                BoxBuyBlock.BALANCE -> stringResource(R.string.boxes_block_balance)
+                BoxBuyBlock.NOT_SELLING -> stringResource(Res.string.boxes_block_selling)
+                BoxBuyBlock.LIMIT -> stringResource(if (view.kind == BoxKind.NORMAL) Res.string.boxes_block_limit_day else Res.string.boxes_block_limit_week)
+                BoxBuyBlock.BALANCE -> stringResource(Res.string.boxes_block_balance)
                 null -> stringResource(
-                    if (view.kind == BoxKind.NORMAL) R.string.boxes_buy_today else R.string.boxes_buy_week, view.bought, view.limit,
+                    if (view.kind == BoxKind.NORMAL) Res.string.boxes_buy_today else Res.string.boxes_buy_week, view.bought, view.limit,
                 )
             }
             Text(sub, style = runTextStyle(14.sp, if (view.block == null) t.label else t.text, FontWeight.Medium),
@@ -306,7 +306,7 @@ private fun BuyLine(view: BoxBuyView, onAsk: (BoxKind) -> Unit) {
         }
         if (view.block != BoxBuyBlock.NOT_SELLING) {
             SmallButton(
-                stringResource(R.string.boxes_buy), { onAsk(view.kind) },
+                stringResource(Res.string.boxes_buy), { onAsk(view.kind) },
                 Modifier.testTag("boxes-buy-$key-action"),
                 kind = if (view.canBuy) ButtonState.Idle else ButtonState.Disabled,
             )
@@ -330,28 +330,28 @@ private fun BoxConfirmSheet(
     val view = boxes.buyView(kind)
     val price = sup(view.price)
     DrawSheetFrame(
-        title = stringResource(if (kind == BoxKind.NORMAL) R.string.boxes_confirm_title_normal else R.string.boxes_confirm_title_premium),
+        title = stringResource(if (kind == BoxKind.NORMAL) Res.string.boxes_confirm_title_normal else Res.string.boxes_confirm_title_premium),
         onDismiss = { if (!buying) onCancel() },
         modifier = Modifier.testTag("draw-sheet-box-confirm"),
         actions = {
             DrawButton(
-                if (retry) stringResource(R.string.boxes_retry) else stringResource(R.string.boxes_confirm_buy, price),
+                if (retry) stringResource(Res.string.boxes_retry) else stringResource(Res.string.boxes_confirm_buy, price),
                 onConfirm, Modifier.testTag("boxes-confirm"), loading = buying,
             )
-            DrawButton(stringResource(R.string.common_cancel), onCancel, Modifier.testTag("boxes-cancel"), DrawButtonStyle.Ghost, enabled = !buying)
+            DrawButton(stringResource(Res.string.common_cancel), onCancel, Modifier.testTag("boxes-cancel"), DrawButtonStyle.Ghost, enabled = !buying)
         },
     ) {
         SheetBody(
-            stringResource(if (kind == BoxKind.NORMAL) R.string.boxes_confirm_body_normal else R.string.boxes_confirm_body_premium, price),
+            stringResource(if (kind == BoxKind.NORMAL) Res.string.boxes_confirm_body_normal else Res.string.boxes_confirm_body_premium, price),
             strong = true,
         )
         SheetLine(
-            stringResource(if (kind == BoxKind.NORMAL) R.string.boxes_buy_today_label else R.string.boxes_buy_week_label),
-            stringResource(R.string.boxes_of, view.bought, view.limit),
+            stringResource(if (kind == BoxKind.NORMAL) Res.string.boxes_buy_today_label else Res.string.boxes_buy_week_label),
+            stringResource(Res.string.boxes_of, view.bought, view.limit),
         )
-        SheetLine(stringResource(R.string.boxes_balance), stringResource(R.string.price_sup, sup(boxes.balance)))
+        SheetLine(stringResource(Res.string.boxes_balance), stringResource(Res.string.price_sup, sup(boxes.balance)))
         if (retry) {
-            RunNotice(stringResource(R.string.boxes_retry_note), kind = RunNoticeKind.Warn, tag = "boxes-retry-note")
+            RunNotice(stringResource(Res.string.boxes_retry_note), kind = RunNoticeKind.Warn, tag = "boxes-retry-note")
         }
     }
 }

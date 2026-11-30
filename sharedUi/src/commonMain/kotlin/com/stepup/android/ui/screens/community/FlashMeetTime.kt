@@ -17,7 +17,7 @@ import java.time.temporal.ChronoUnit
  * 예전에는 "지금부터 N분"만 들고 있다가 올릴 때 다시 더해, 19:00 을 고르면 칸에 18:59 로 보이고 19:02 같은 시각으로 저장됐다.
  * "N분 뒤"는 보여 주기만 한다. 앱 규칙은 지금부터 5분 ~ 24시간(서버는 앞으로의 시각이면 받는다).
  */
-internal object FlashMeetTime {
+object FlashMeetTime {
     const val MIN_MINUTES = 5L
     const val MAX_MINUTES = 24L * 60
 

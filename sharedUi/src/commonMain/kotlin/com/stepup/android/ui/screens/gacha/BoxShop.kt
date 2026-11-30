@@ -4,7 +4,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
-import com.stepup.android.core.ServiceLocator
+import com.stepup.android.core.AppServices
 import com.stepup.android.data.remote.ServerResult
 import com.stepup.android.data.repo.RequestKeys
 import com.stepup.android.domain.BoxStatus
@@ -207,11 +207,11 @@ class BoxShopViewModel(private val source: BoxShopSource) : ViewModel() {
 }
 
 /** 앱의 상자 받는 곳 — 서버 경제(EconomyApi)와 규칙 · 상자 현황 저장소(ShoeRulesRepository) */
-internal class ServerBoxShop : BoxShopSource {
-    override val boxes: StateFlow<BoxStatus?> = ServiceLocator.shoeRules.boxes
-    override suspend fun refresh(): BoxStatus? = ServiceLocator.shoeRules.refreshBoxes()
-    override suspend fun buy(kind: BoxKind, request: String): ServerResult<Double> = ServiceLocator.economyApi.boxBuy(kind.id, request)
+class ServerBoxShop : BoxShopSource {
+    override val boxes: StateFlow<BoxStatus?> = AppServices.shoeRules.boxes
+    override suspend fun refresh(): BoxStatus? = AppServices.shoeRules.refreshBoxes()
+    override suspend fun buy(kind: BoxKind, request: String): ServerResult<Double> = AppServices.economyApi.boxBuy(kind.id, request)
     override suspend fun afterBought() {
-        ServiceLocator.economySync.refresh()
+        AppServices.economySync.refresh()
     }
 }

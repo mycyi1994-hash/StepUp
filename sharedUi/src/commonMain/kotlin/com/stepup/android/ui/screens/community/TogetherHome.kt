@@ -58,7 +58,7 @@ import kotlin.time.Instant
  * 글쓰기는 머리에 두지 않는다(2026-11-07) — 세그먼트마다 아래 주 버튼 하나(함께 뛰기 만들기 · 이야기 쓰기 · 크루 모집하기)가 맡는다.
  */
 @Composable
-internal fun TogetherTopBar(onMap: () -> Unit, onChat: (() -> Unit)?, modifier: Modifier = Modifier) {
+fun TogetherTopBar(onMap: () -> Unit, onChat: (() -> Unit)?, modifier: Modifier = Modifier) {
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 8.dp),
         horizontalArrangement = Arrangement.End,

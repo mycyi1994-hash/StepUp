@@ -21,7 +21,7 @@ object LinkToken {
     private const val FILE = "stepup_link_token"
     private const val KEY = "token"
 
-    @Volatile
+    @kotlin.concurrent.Volatile
     private var cached: String? = null
 
     /** 이 설치의 표 — 처음 부르면 만든다 */

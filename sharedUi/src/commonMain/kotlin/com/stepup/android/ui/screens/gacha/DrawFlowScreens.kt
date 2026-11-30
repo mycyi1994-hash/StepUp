@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.gacha
 
+import com.stepup.android.core.AppServices
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -293,7 +294,7 @@ private fun ForgeHintLine(drawn: com.stepup.android.domain.Sneaker) {
     val (target, tenths) = hint ?: return
     val name = target.shoeName()
     val gain = com.stepup.android.domain.ForgeXp.formatGain(tenths)
-    val described = stringResource(R.string.fxp_draw_hint_cd, name, gain)
+    val described = stringResource(Res.string.fxp_draw_hint_cd, name, gain)
     Row(
         Modifier.padding(top = 6.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
             .feedbackClickable(role = Role.Button) { open(target.id, drawn.id) }
@@ -303,7 +304,7 @@ private fun ForgeHintLine(drawn: com.stepup.android.domain.Sneaker) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(
-            stringResource(R.string.fxp_draw_hint, name, gain), style = runTextStyle(15.sp, t.cyan, FontWeight.SemiBold),
+            stringResource(Res.string.fxp_draw_hint, name, gain), style = runTextStyle(15.sp, t.cyan, FontWeight.SemiBold),
             textAlign = TextAlign.Center, maxLines = 2,
         )
         androidx.compose.material3.Icon(
@@ -315,9 +316,9 @@ private fun ForgeHintLine(drawn: com.stepup.android.domain.Sneaker) {
 
 /** 신은 신발과 서버의 재료 값 — 띄울 수 없으면 null. 서버에 묻기 전에 폰이 아는 것(첫 신발 · 만렙 · 걸린 강화)으로 먼저 거른다 */
 private suspend fun loadForgeHint(drawnId: Long, nicknames: Map<Long, String>): Pair<com.stepup.android.domain.Sneaker, Int>? {
-    val forge = com.stepup.android.core.ServiceLocator.forgeRepository
+    val forge = AppServices.forgeRepository
     if (!forge.xpAvailable || forge.pending() != null) return null
-    val equipped = com.stepup.android.core.ServiceLocator.sneakerRepository.equipped.first() ?: return null
+    val equipped = AppServices.sneakerRepository.equipped.first() ?: return null
     val server = equipped.server ?: return null
     if (server.origin == "STARTER" || (server.maxLevel > 0 && equipped.level >= server.maxLevel)) return null
     val catalog = forge.xpCatalog(equipped.id) ?: return null

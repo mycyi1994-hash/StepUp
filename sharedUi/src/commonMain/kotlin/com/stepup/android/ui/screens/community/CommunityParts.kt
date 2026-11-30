@@ -272,7 +272,7 @@ fun FlashRunCard(
  * 번개는 참가한 사람 수를 함께 보인다(그 사람들 목록에서도 사라진다).
  */
 @Composable
-internal fun PostDeleteConfirmSheet(post: Post, onConfirm: () -> Unit, onDismiss: () -> Unit) {
+fun PostDeleteConfirmSheet(post: Post, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     com.stepup.android.ui.components.RunSheet(onDismiss = onDismiss, modifier = Modifier.testTag("post-delete-confirm")) {
         com.stepup.android.ui.components.RunSheetText(
             title = stringResource(if (post.isFlash) Res.string.fx_flash_delete_title else Res.string.fx_post_delete_title),

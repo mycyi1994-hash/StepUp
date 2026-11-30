@@ -1,8 +1,8 @@
 package com.stepup.android.ui.screens.walk
 
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.res.stringResource
-import com.stepup.android.R
+import org.jetbrains.compose.resources.stringResource
+import com.stepup.ui.res.*
 import com.stepup.android.domain.RewardEconomy
 import com.stepup.android.domain.RunLuck
 import com.stepup.android.domain.ShoeRules
@@ -96,26 +96,26 @@ fun todayEarnableSteps(energy: Double?, shoe: Sneaker?, rules: ShoeRules = ShoeR
  * "약 N분 뒤에 신발이 다 닳아요 …" · "약 N분 동안 100% 적립돼요 · 그 뒤로는 N%", 아니면 예전 글(보상이 없어요 · 약 N분만 · 약 N분 동안).
  */
 @Composable
-internal fun shoeCheckLineText(line: ShoeCheckLine, rules: ShoeRules): String {
+fun shoeCheckLineText(line: ShoeCheckLine, rules: ShoeRules): String {
     val stats = rules.stats
     val worn = stats.wornPercent
     return when (line) {
         ShoeCheckLine.WornOut ->
-            if (stats.earnsWhenWorn) stringResource(R.string.roots_check_worn, worn)
-            else stringResource(R.string.run_free_check_low_durability_none)
+            if (stats.earnsWhenWorn) stringResource(Res.string.roots_check_worn, worn)
+            else stringResource(Res.string.run_free_check_low_durability_none)
         is ShoeCheckLine.Low ->
-            if (stats.earnsWhenWorn) stringResource(R.string.roots_check_low_minutes, line.minutes, worn)
-            else stringResource(R.string.run_free_check_low_durability_minutes, line.minutes)
+            if (stats.earnsWhenWorn) stringResource(Res.string.roots_check_low_minutes, line.minutes, worn)
+            else stringResource(Res.string.run_free_check_low_durability_minutes, line.minutes)
         is ShoeCheckLine.Earns ->
-            if (stats.earnsWhenWorn) stringResource(R.string.roots_check_earn_minutes, line.minutes, worn)
-            else stringResource(R.string.run_check_earn_minutes, line.minutes)
+            if (stats.earnsWhenWorn) stringResource(Res.string.roots_check_earn_minutes, line.minutes, worn)
+            else stringResource(Res.string.run_check_earn_minutes, line.minutes)
         // 에너지가 먼저 끝난다 — "오늘은 약 N분 동안 적립돼요 · 그 뒤로는 에너지를 다 써 내일까지 적립이 멈춰요"
-        is ShoeCheckLine.EnergyEnds -> stringResource(R.string.run_check_energy_minutes, line.minutes)
+        is ShoeCheckLine.EnergyEnds -> stringResource(Res.string.run_check_energy_minutes, line.minutes)
         // 다 닳았고 에너지도 없다 — "걸음은 그대로 세요. 수리하면 다시 100% 적립돼요"(예전 규칙이면 예전 글)
         ShoeCheckLine.WornNoEnergy ->
-            if (stats.earnsWhenWorn) stringResource(R.string.roots_run_worn_body)
-            else stringResource(R.string.run_free_check_low_durability_none)
-        ShoeCheckLine.Ready -> stringResource(R.string.run_free_check_ready)
+            if (stats.earnsWhenWorn) stringResource(Res.string.roots_run_worn_body)
+            else stringResource(Res.string.run_free_check_low_durability_none)
+        ShoeCheckLine.Ready -> stringResource(Res.string.run_free_check_ready)
     }
 }
 
@@ -124,23 +124,23 @@ internal fun shoeCheckLineText(line: ShoeCheckLine, rules: ShoeRules): String {
  * 아니면 예전 글("이제 걸음은 보상이 없어요")
  */
 @Composable
-internal fun shoeWornBandText(rules: ShoeRules = rememberShoeRules()): String =
-    if (rules.stats.earnsWhenWorn) stringResource(R.string.roots_run_worn_band, rules.stats.wornPercent)
-    else stringResource(R.string.run_shoe_worn_band)
+fun shoeWornBandText(rules: ShoeRules = rememberShoeRules()): String =
+    if (rules.stats.earnsWhenWorn) stringResource(Res.string.roots_run_worn_band, rules.stats.wornPercent)
+    else stringResource(Res.string.run_shoe_worn_band)
 
 /** [shoeWornBandText] 아래 한 줄 — "걸음은 그대로 세요. 수리하면 다시 100% 적립돼요"(예전 규칙이면 "수리하면 다시 보상을 받아요 …") */
 @Composable
-internal fun shoeWornBodyText(rules: ShoeRules = rememberShoeRules()): String =
-    stringResource(if (rules.stats.earnsWhenWorn) R.string.roots_run_worn_body else R.string.run_shoe_worn_body)
+fun shoeWornBodyText(rules: ShoeRules = rememberShoeRules()): String =
+    stringResource(if (rules.stats.earnsWhenWorn) Res.string.roots_run_worn_body else Res.string.run_shoe_worn_body)
 
 /**
  * 결과의 신발 줄 — 이 러닝에서 신발 내구도를 다 썼다. 닳은 뒤에도 적립하는 규칙이면 "그 뒤의 걸음은 N%만 적립돼요 · 걸음은 그대로 세요",
  * 아니면 예전 글("그 뒤 걸음은 보상에 들지 않았어요"). 서버가 확인하기 전에도 보이는 줄이라 규칙만 말한다(금액 · 확정을 말하지 않는다).
  */
 @Composable
-internal fun shoeWornResultText(rules: ShoeRules = rememberShoeRules()): String =
-    if (rules.stats.earnsWhenWorn) stringResource(R.string.roots_run_worn_result, rules.stats.wornPercent)
-    else stringResource(R.string.run_shoe_worn_result)
+fun shoeWornResultText(rules: ShoeRules = rememberShoeRules()): String =
+    if (rules.stats.earnsWhenWorn) stringResource(Res.string.roots_run_worn_result, rules.stats.wornPercent)
+    else stringResource(Res.string.run_shoe_worn_result)
 
 /**
  * 오늘 적립 한도(에너지)를 다 썼는가 — 남은 에너지를 읽었고([energy] 가 null 이 아니고) 그 에너지로 적립할 걸음이 0.
@@ -151,14 +151,14 @@ fun energyUsedUp(energy: Double?, energyEfficiency: Double = 1.0, energyMultipli
 
 /** 운 한 줄 — "운 ×1.12 · 오늘 운이 좋았어요". 서버가 준 값이 없으면 null(줄을 두지 않는다) */
 @Composable
-internal fun runLuckText(luck: Double?): String? {
+fun runLuckText(luck: Double?): String? {
     luck ?: return null
     val factor = RunLuck.factor(luck)
     return stringResource(
         when (RunLuck.tone(luck)) {
-            RunLuck.Tone.GOOD -> R.string.run_luck_good
-            RunLuck.Tone.EVEN -> R.string.run_luck_even
-            RunLuck.Tone.LOW -> R.string.run_luck_low
+            RunLuck.Tone.GOOD -> Res.string.run_luck_good
+            RunLuck.Tone.EVEN -> Res.string.run_luck_even
+            RunLuck.Tone.LOW -> Res.string.run_luck_low
         },
         factor,
     )

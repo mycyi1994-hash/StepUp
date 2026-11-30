@@ -1,7 +1,6 @@
 package com.stepup.android.ui.screens.profile
 
 import kotlinx.datetime.toLocalDateTime
-import kotlinx.coroutines.IO
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

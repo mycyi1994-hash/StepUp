@@ -3,9 +3,8 @@ package com.stepup.android.ui.screens.walk
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.stringResource
-import com.stepup.android.R
+import org.jetbrains.compose.resources.stringResource
+import com.stepup.ui.res.*
 import com.stepup.android.domain.GeoPoint
 import com.stepup.android.domain.Sneaker
 import com.stepup.android.domain.tier
@@ -37,34 +36,34 @@ fun RunShareSheet(
     shoe: Sneaker?,
     onDismiss: () -> Unit,
 ) {
-    val locale = LocalConfiguration.current.locales[0]
-    val distance = km?.let { "%.2f".format(java.util.Locale.ROOT, it) } ?: "—"
+    val locale = androidx.compose.ui.text.intl.Locale.current
+    val distance = km?.let { "${com.stepup.android.domain.formatFixed((it).toDouble(), 2)}" } ?: "—"
     val time = formatDuration(elapsedSec)
     val pace = freeAveragePaceSec(km, elapsedSec)?.let { formatPacePrime(it) + "/km" } ?: "—"
-    val datePattern = stringResource(R.string.share_run_date_pattern)
+    val datePattern = stringResource(Res.string.share_run_date_pattern)
     val date = remember(startedAt, datePattern, locale) {
         if (startedAt > 0) runCatching { SimpleDateFormat(datePattern, locale).format(Date(startedAt)) }.getOrDefault("") else ""
     }
     val part = stringResource(
         when (Calendar.getInstance().apply { timeInMillis = startedAt }.get(Calendar.HOUR_OF_DAY)) {
-            in 5..10 -> R.string.share_daypart_morning
-            in 11..16 -> R.string.share_daypart_day
-            in 17..21 -> R.string.share_daypart_evening
-            else -> R.string.share_daypart_night
+            in 5..10 -> Res.string.share_daypart_morning
+            in 11..16 -> Res.string.share_daypart_day
+            in 17..21 -> Res.string.share_daypart_evening
+            else -> Res.string.share_daypart_night
         },
     )
-    val title = stringResource(R.string.share_run_title, date, part)
-    val text = stringResource(R.string.share_run_text, distance, time)
-    val labelTime = stringResource(R.string.share_card_time)
-    val labelPace = stringResource(R.string.run_label_pace)
-    val labelSteps = stringResource(R.string.share_card_steps)
-    val labelShoe = stringResource(R.string.share_card_shoe)
-    val chipMap = stringResource(R.string.share_chip_map)
-    val chipRecord = stringResource(R.string.share_chip_record)
-    val chipShoe = stringResource(R.string.share_chip_shoe)
+    val title = stringResource(Res.string.share_run_title, date, part)
+    val text = stringResource(Res.string.share_run_text, distance, time)
+    val labelTime = stringResource(Res.string.share_card_time)
+    val labelPace = stringResource(Res.string.run_label_pace)
+    val labelSteps = stringResource(Res.string.share_card_steps)
+    val labelShoe = stringResource(Res.string.share_card_shoe)
+    val chipMap = stringResource(Res.string.share_chip_map)
+    val chipRecord = stringResource(Res.string.share_chip_record)
+    val chipShoe = stringResource(Res.string.share_chip_shoe)
     val face = shoe?.let { shareFace(it) }
-    val shoeLine = shoe?.let { stringResource(R.string.share_run_with_shoe, withParticle(it.shoeName(), "과", "와")) }
-    val stepsText = "%,d".format(steps)
+    val shoeLine = shoe?.let { stringResource(Res.string.share_run_with_shoe, withParticle(it.shoeName(), "과", "와")) }
+    val stepsText = "${com.stepup.android.domain.formatGrouped((steps).toLong())}"
     val options = buildList {
         if (track.size >= 2) add(ShareCardOption("map", chipMap) { ctx -> ShareCards.runMap(ctx, track, distance, time, pace, date) })
         add(

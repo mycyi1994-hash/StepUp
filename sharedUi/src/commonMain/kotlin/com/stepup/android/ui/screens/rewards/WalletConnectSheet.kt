@@ -232,7 +232,7 @@ private fun walletName(app: WalletApp): String = stringResource(
     },
 )
 
-internal fun walletLogoRes(app: WalletApp): org.jetbrains.compose.resources.StringResource = when (app) {
+fun walletLogoRes(app: WalletApp): org.jetbrains.compose.resources.StringResource = when (app) {
     WalletApp.GIWA -> Res.drawable.wallet_logo_giwa
     WalletApp.METAMASK -> Res.drawable.wallet_logo_metamask
     WalletApp.OKX -> Res.drawable.wallet_logo_okx
@@ -241,7 +241,7 @@ internal fun walletLogoRes(app: WalletApp): org.jetbrains.compose.resources.Stri
 
 /** 지갑 로고 타일 — GIWA 기호는 흰 그림이라 남색 칸, OKX 는 검은 칸, 나머지는 흰 칸 */
 @Composable
-internal fun WalletLogo(app: WalletApp, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+fun WalletLogo(app: WalletApp, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
     val bg = when (app) {
         WalletApp.GIWA -> Color(0xFF1B2433)
         WalletApp.OKX -> Color.Black
@@ -263,7 +263,7 @@ internal fun WalletLogo(app: WalletApp, size: androidx.compose.ui.unit.Dp, modif
  * okx:// · 같은 주소를 받겠다는 다른 앱이 가로채지 않게, 그 앱이 없으면 플레이 스토어로), 복사한 링크는 민감한 값으로 표시한다
  * (클립보드 미리보기 · 기록에 보이지 않게).
  */
-internal fun openWallet(context: Context, app: WalletApp, page: String): WalletPickPhase {
+fun openWallet(context: Context, app: WalletApp, page: String): WalletPickPhase {
     fun view(url: String, pkg: String? = null): Boolean = try {
         val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         if (pkg != null) intent.setPackage(pkg)

@@ -45,7 +45,7 @@ import com.stepup.android.ui.screens.walk.navyText
  * 인원 보너스 줄은 서버 규칙(0120 `together`)이 함께 달린 사람만 셀 때 그 문턱(분 · 걸음 · 코스의 몫 · 더하는 시간)으로, 아니면 예전 글
  */
 @Composable
-internal fun crewRunRuleLines(
+fun crewRunRuleLines(
     rules: CrewRunRules,
     together: TogetherRule? = com.stepup.android.ui.screens.items.rememberShoeRules().together,
     dailyMax: com.stepup.android.domain.DailyMaxRule? = com.stepup.android.ui.screens.items.rememberShoeRules().dailyMax,

@@ -200,13 +200,13 @@ private object PartyRunStart {
  * 준비할 때 묻는 권한 — 걸음 · 알림 · 위치. 대략적인 위치만 있으면 정확한 위치를 다시 묻는다(Android 12+ 는 바꾸기 창).
  * 알림은 준비에 꼭 필요하지 않다 — 거절해도 준비한다(대기실 화면이 정한다).
  */
-internal fun partyRunPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missing(context))
+fun partyRunPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missing(context))
 
 /**
  * 출발 순간에 꼭 있어야 하는 권한 — 걸음 · 정확한 위치. 알림 권한은 여기서 묻지 않는다: 출발 순간에 권한 창이 뜨면 답할 때까지
  * 이 폰의 러닝이 늦게 켜졌다(2026-11-18 점검 — 알림은 준비할 때 묻는다).
  */
-internal fun partyStartPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missingForStart(context))
+fun partyStartPermissions(context: Context): Array<String> = withPrecise(context, StepPermissions.missingForStart(context))
 
 private fun withPrecise(context: Context, missing: Array<String>): Array<String> {
     if (com.stepup.android.ui.StepPermissions.hasPreciseLocation() || android.Manifest.permission.ACCESS_FINE_LOCATION in missing) return missing

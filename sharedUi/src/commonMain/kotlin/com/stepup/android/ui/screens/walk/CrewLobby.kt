@@ -408,7 +408,7 @@ enum class LobbyMenu { Roster, Course, Call, Rules, Leave }
  * 대기실 대신 보이는 한 화면 — 불러오기 실패(69) · 나옴(70) · 닫힘 · 찼음 · 출발함 · 출발을 놓침 · 로그인 ·
  * 나를 빼고 출발함 · 크루원이 아님 · 이 폰이 러닝을 켜지 못함(2026-11-18 점검)
  */
-internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED }
+enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED }
 
 /** 이 상태면 방 화면 대신 한 화면 — 방에 들어가기 전의 연결 실패 · 다시 들어갈 수 없는 까닭 */
 fun lobbyTerminal(party: PartyState): LobbyTerminal? = when (party.problem) {

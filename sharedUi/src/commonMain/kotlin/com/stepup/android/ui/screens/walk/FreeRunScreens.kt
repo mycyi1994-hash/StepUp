@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.walk
 
+import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.ui.components.RimKind
 import com.stepup.android.ui.components.stepUpRim
 
@@ -704,7 +705,7 @@ private fun LivePrimaryPill(icon: ImageVector, label: String, onClick: () -> Uni
  * 모르면 신발의 저장 값. [onRepair] 가 있으면 오른쪽 "수리"
  */
 @Composable
-internal fun RunShoeStrip(shoe: com.stepup.android.domain.Sneaker, percent: Int?, modifier: Modifier = Modifier, onRepair: (() -> Unit)? = null) {
+fun RunShoeStrip(shoe: com.stepup.android.domain.Sneaker, percent: Int?, modifier: Modifier = Modifier, onRepair: (() -> Unit)? = null) {
     val c = StepUpUi.colors
     val rules = com.stepup.android.ui.screens.items.rememberShoeRules()
     val pct = (percent ?: com.stepup.android.ui.screens.items.durabilityPercent(shoe)).coerceIn(0, 100)

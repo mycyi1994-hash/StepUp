@@ -372,6 +372,14 @@ object ServiceLocator {
         com.stepup.android.ui.components.MapTiles.disk =
             com.stepup.android.ui.components.AndroidTileDisk(java.io.File(appContext.cacheDir, "tiles"))
         val s = AppServices
+        s.shoeRules = shoeRules
+        s.runnerLevel = runnerLevel
+        s.pup = pup
+        s.statV5 = statV5
+        s.itemsRepository = itemsRepository
+        s.dailyStepsUploader = dailyStepsUploader
+        s.stepBoxClaim = stepBoxClaim
+        s.sendRuns = { com.stepup.android.sync.SessionUploadWorker.schedule(appContext) }
         s.userPrefs = userPrefs
         s.rewardRepository = rewardRepository
         s.sneakerRepository = sneakerRepository

@@ -212,9 +212,9 @@ class WalkViewModel(
      * 줄었다(2026-11-03 점검). 서버가 거절한 러닝은 닳지 않으므로 사본 그대로다.
      */
     val lastShoeSettled: StateFlow<Boolean> = combine(
-        WalkSessionService.state,
+        com.stepup.android.core.AppServices.run.state,
         stepRepository.recentSessions(5),
-        ServiceLocator.economySync.syncedFrom,
+        AppServices.economySync.syncedFrom,
     ) { state, rows, syncedFrom ->
         val row = rows.firstOrNull { it.startedAt == state.lastStartedAt }
         row != null && shoeWearSettled(row, syncedFrom)
@@ -228,9 +228,9 @@ class WalkViewModel(
      */
     val pendingShoeWear: StateFlow<PendingShoeWear> = combine(
         stepRepository.recentSessions(PENDING_WEAR_SCAN),
-        ServiceLocator.economySync.syncedFrom,
+        AppServices.economySync.syncedFrom,
     ) { rows, syncedFrom ->
-        pendingShoeWearByShoe(rows, syncedFrom, System.currentTimeMillis())
+        pendingShoeWearByShoe(rows, syncedFrom, com.stepup.android.domain.epochMillis())
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), PendingShoeWear.NONE)
 
     /**
@@ -255,7 +255,7 @@ class WalkViewModel(
      * 결과 화면은 서버가 준 값만 한 줄로 보인다([com.stepup.android.domain.RunLuck]).
      */
     val lastServerLuck: StateFlow<Double?> = combine(
-        WalkSessionService.state,
+        com.stepup.android.core.AppServices.run.state,
         stepRepository.recentSessions(5),
     ) { state, rows ->
         if (state.lastStartedAt == 0L) {
@@ -272,7 +272,7 @@ class WalkViewModel(
 
     /** 서버가 적은 이번 러닝의 판정 까닭(record_session verdict_reason) — 확인 전 · 까닭이 없으면 빈 글자 */
     val lastServerReason: StateFlow<String> = combine(
-        WalkSessionService.state,
+        com.stepup.android.core.AppServices.run.state,
         stepRepository.recentSessions(5),
     ) { state, rows ->
         if (state.lastStartedAt == 0L) {
@@ -313,7 +313,7 @@ class WalkViewModel(
 }
 
 /** [WalkViewModel.pendingShoeWear] 가 훑는 최근 러닝 수 */
-internal const val PENDING_WEAR_SCAN = 20
+const val PENDING_WEAR_SCAN = 20
 
 /** 서버가 7일 지난 러닝은 받지 않는다 — 그보다 오래된 줄은 올라가지 않아 닳지도 않는다 */
 private const val PENDING_WEAR_WINDOW_MS = 7L * 24 * 60 * 60 * 1000
@@ -323,7 +323,7 @@ private const val PENDING_WEAR_WINDOW_MS = 7L * 24 * 60 * 60 * 1000
  * 시작된 시각)가 있으면 들었다. 확인 시각은 [com.stepup.android.data.local.WalkSessionEntity.uploadAttemptedAt](확인할 때 적는다).
  * 거절된 러닝은 서버가 닳게 하지 않는다 — 처음부터 들 것이 없다.
  */
-internal fun shoeWearSettled(row: com.stepup.android.data.local.WalkSessionEntity, syncedFrom: Long): Boolean =
+fun shoeWearSettled(row: com.stepup.android.data.local.WalkSessionEntity, syncedFrom: Long): Boolean =
     when (row.uploadState) {
         com.stepup.android.data.local.UploadState.REJECTED.name -> true
         com.stepup.android.data.local.UploadState.SIGNED.name -> syncedFrom > row.uploadAttemptedAt
@@ -375,7 +375,7 @@ data class PendingShoeWear(val byShoe: Map<Long, Int> = emptyMap(), val unknown:
 }
 
 /** 신발마다 나눈 [pendingWearOfRow] 의 합 */
-internal fun pendingShoeWearByShoe(
+fun pendingShoeWearByShoe(
     rows: List<com.stepup.android.data.local.WalkSessionEntity>,
     syncedFrom: Long,
     now: Long,
@@ -391,5 +391,5 @@ internal fun pendingShoeWearByShoe(
 }
 
 /** 모든 신발을 더한 아직 들지 않은 닳음 — 수리 견적이 "아직 안 올라간 러닝이 있다"를 본다([ShoeCareStore]) */
-internal fun pendingShoeWearOf(rows: List<com.stepup.android.data.local.WalkSessionEntity>, syncedFrom: Long, now: Long): Int =
+fun pendingShoeWearOf(rows: List<com.stepup.android.data.local.WalkSessionEntity>, syncedFrom: Long, now: Long): Int =
     pendingShoeWearByShoe(rows, syncedFrom, now).total

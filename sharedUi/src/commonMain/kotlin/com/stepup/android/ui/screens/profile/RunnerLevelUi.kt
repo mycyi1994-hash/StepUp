@@ -83,7 +83,7 @@ private fun steps(n: Long): String = "${com.stepup.android.domain.formatGrouped(
  * 다음 레벨 분은 실제로 늘 때만(예전 보장이 더 크면 늘지 않는다 — 계약 "legacy_floor").
  */
 @Composable
-internal fun RunnerLevelCard(level: RunnerLevel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
+fun RunnerLevelCard(level: RunnerLevel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(StepUpUi.GroupedRadius)
     val info = stringResource(Res.string.rl_card_info)
@@ -142,7 +142,7 @@ internal fun RunnerLevelCard(level: RunnerLevel, onOpen: () -> Unit, modifier: M
 
 /** 무엇이 걸음으로 세지나 · 레벨이 주는 것(서버 `rewards`) · 예전 보장. 주 행동은 "확인" 하나 */
 @Composable
-internal fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
+fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
     val t = runTone()
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("runner-level-info")) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
@@ -215,7 +215,7 @@ fun RunnerLevelNoticeHost(allowed: Boolean) {
 }
 
 @Composable
-internal fun RunnerLevelNoticeSheet(notice: RunnerLevelNotice, onClose: () -> Unit) {
+fun RunnerLevelNoticeSheet(notice: RunnerLevelNotice, onClose: () -> Unit) {
     val t = runTone()
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("runner-level-notice")) {
         when (notice) {

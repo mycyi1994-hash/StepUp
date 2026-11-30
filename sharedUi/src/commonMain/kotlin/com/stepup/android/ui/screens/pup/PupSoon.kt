@@ -30,8 +30,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
@@ -41,7 +41,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.stepup.android.R
+import com.stepup.ui.res.*
 import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.experience.feedbackClickable
@@ -61,7 +61,7 @@ private val BannerNight = Color(0xFF3A3F8F)
 fun PupBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val dark = StepUpColors.dark
     val shape = RoundedCornerShape(22.dp)
-    val label = stringResource(R.string.pup_banner_cd)
+    val label = stringResource(Res.string.pup_banner_cd)
     Box(
         modifier.fillMaxWidth().aspectRatio(3.1f)
             .shadow(if (dark) 0.dp else 10.dp, shape, ambientColor = BannerBlue.copy(alpha = .35f), spotColor = BannerBlue.copy(alpha = .35f))
@@ -72,7 +72,7 @@ fun PupBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .testTag("pup-banner"),
     ) {
         Image(
-            painterResource(if (dark) R.drawable.pup_banner_night else R.drawable.pup_banner_day), null,
+            painterResource(if (dark) Res.drawable.pup_banner_night else Res.drawable.pup_banner_day), null,
             Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
         )
         Column(
@@ -81,14 +81,14 @@ fun PupBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    stringResource(R.string.pup_title), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
+                    stringResource(Res.string.pup_title), color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 1, softWrap = false,
                 )
                 Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(24.dp))
             }
             Spacer(Modifier.height(4.dp))
             Text(
-                stringResource(R.string.pup_banner_body), color = Color.White.copy(alpha = .86f), fontSize = 13.sp,
+                stringResource(Res.string.pup_banner_body), color = Color.White.copy(alpha = .86f), fontSize = 13.sp,
                 lineHeight = 18.sp, fontWeight = FontWeight.Medium, maxLines = 2,
             )
         }
@@ -112,7 +112,7 @@ fun PupSoonDialog(onDismiss: () -> Unit) {
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(2.2f)) {
                 Image(
-                    painterResource(R.drawable.pup_soon_cushion), null, Modifier.fillMaxSize(),
+                    painterResource(Res.drawable.pup_soon_cushion), null, Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
                 )
                 // 그림 아래를 카드 색으로 녹인다
@@ -126,23 +126,23 @@ fun PupSoonDialog(onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    stringResource(R.string.pup_soon_chip), color = Color(0xFF2E62D9), fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    stringResource(Res.string.pup_soon_chip), color = Color(0xFF2E62D9), fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(Color(0xFF2E62D9).copy(alpha = if (dark) .22f else .1f))
                         .padding(horizontal = 12.dp, vertical = 5.dp).testTag("pup-soon-chip"),
                 )
                 Spacer(Modifier.height(12.dp))
                 Text(
-                    stringResource(R.string.pup_soon_title), color = text, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
+                    stringResource(Res.string.pup_soon_title), color = text, fontSize = 21.sp, fontWeight = FontWeight.ExtraBold,
                     textAlign = TextAlign.Center, modifier = Modifier.testTag("pup-soon-title"),
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
-                    stringResource(R.string.pup_soon_body), color = sub, fontSize = 15.sp, lineHeight = 22.sp,
+                    stringResource(Res.string.pup_soon_body), color = sub, fontSize = 15.sp, lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(22.dp))
                 PrimaryButton(
-                    stringResource(R.string.pup_soon_ok), onDismiss, arrow = false,
+                    stringResource(Res.string.pup_soon_ok), onDismiss, arrow = false,
                     modifier = Modifier.fillMaxWidth().testTag("pup-soon-ok"),
                 )
             }

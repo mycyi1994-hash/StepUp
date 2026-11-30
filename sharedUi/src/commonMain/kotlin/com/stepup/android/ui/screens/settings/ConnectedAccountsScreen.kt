@@ -350,7 +350,7 @@ private fun DeleteUnknownSheet(onContact: () -> Unit, onClose: () -> Unit) {
  * NonCancellable 안에서 부르고, 앞 계정의 잔고 · 신발 · 키 · 몸무게가 남지 않게 로그인 표시는 맨 마지막에 지운다.
  * 서버 기록은 건드리지 않는다(로그아웃은 같은 계정으로 다시 들어오면 그대로다).
  */
-internal suspend fun forgetAccountOnPhone(context: Context) {
+suspend fun forgetAccountOnPhone(context: Context) {
     // 달리는 중이면 먼저 끝낸다 — 로그인 화면에는 러닝을 멈출 곳이 없다
     if (com.stepup.android.core.AppServices.runActive().value) {
         com.stepup.android.core.AppServices.run.stop()

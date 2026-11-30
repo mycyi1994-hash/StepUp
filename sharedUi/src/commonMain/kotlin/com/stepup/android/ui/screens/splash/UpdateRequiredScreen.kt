@@ -54,7 +54,7 @@ import com.stepup.android.ui.theme.StepUpColors
  * 이 화면이 떠 있는 동안 서버에는 몇 분에 한 번만 다시 묻는다(StepUpServer).
  */
 @Composable
-internal fun UpdateRequiredScreen() {
+fun UpdateRequiredScreen() {
     val dark = StepUpColors.dark
     val ui = StepUpUi.colors
     val context = LocalContext.current
@@ -112,13 +112,13 @@ internal fun UpdateRequiredScreen() {
 }
 
 /** 업데이트하러 — 테스트 APK 는 앱 안 새 빌드 받기, 아니면 Google Play 의 이 앱(Play 앱이 없으면 웹) */
-internal fun openUpdate(context: Context) {
+fun openUpdate(context: Context) {
     if (TestUpdates.requestUpdate(context)) return
     openStoreListing(context)
 }
 
 /** Google Play 의 이 앱 쪽 — Play 앱이 있으면 그 앱으로, 없으면 브라우저로 */
-internal fun openStoreListing(context: Context) {
+fun openStoreListing(context: Context) {
     val id = com.stepup.android.core.AppBuild.APPLICATION_ID
     val market = Intent(Intent.ACTION_VIEW, "market://details?id=$id".toUri()).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
     try {
@@ -139,4 +139,4 @@ internal fun openStoreListing(context: Context) {
 }
 
 /** Play 앱이 없을 때 여는 웹 주소 */
-internal fun storeWebUrl(applicationId: String): String = "https://play.google.com/store/apps/details?id=$applicationId"
+fun storeWebUrl(applicationId: String): String = "https://play.google.com/store/apps/details?id=$applicationId"

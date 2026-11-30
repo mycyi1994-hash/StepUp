@@ -1,6 +1,5 @@
 package com.stepup.android.ui.screens.walk
 
-import com.stepup.android.core.AppServices
 import com.stepup.android.ui.components.showToast
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

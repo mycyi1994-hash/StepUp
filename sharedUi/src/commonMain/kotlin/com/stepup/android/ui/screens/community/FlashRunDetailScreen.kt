@@ -1,8 +1,10 @@
 package com.stepup.android.ui.screens.community
 
-import com.stepup.android.core.AppServices
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.formatPattern
+import com.stepup.android.core.AppServices
+import android.content.Intent
+import android.provider.CalendarContract
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -253,7 +255,7 @@ private fun meetClock(meetAt: Long): String =
     kotlin.time.Instant.fromEpochMilliseconds(meetAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).formatPattern("HH:mm", androidx.compose.ui.text.intl.Locale.current.language)
 
 /** 포스터의 LIVE 표시 — 모이는 시각 10분 전부터 */
-internal const val FLASH_LIVE_WINDOW_MS = 10 * 60 * 1000L
+const val FLASH_LIVE_WINDOW_MS = 10 * 60 * 1000L
 
 /** 사진 포스터(시안 393 × 420) — 모이는 곳 사진 · 날씨 효과 · 아래로 어둡게, 위 유리 원 버튼, 아래 LIVE · 시각 · 제목 */
 @Composable
@@ -435,7 +437,7 @@ private fun FlashMembersDialog(roster: List<FlashMember>?, onDismiss: () -> Unit
  * 쓴 사람이 번개를 취소(글 지우기)할 수 있나 — 이 폰이 든 그 번개의 대기실이 출발했으면(카운트다운 · 달리는 중 · 결과) 아니다.
  * 이 폰이 모르는 출발(대기실에 들지 않았다)은 서버가 거절하고(0109 post_delete, 22023) 까닭을 띄운다.
  */
-internal fun flashCancelable(postId: Long, party: com.stepup.android.data.repo.PartyState): Boolean =
+fun flashCancelable(postId: Long, party: com.stepup.android.data.repo.PartyState): Boolean =
     !(party.flashPostId == postId && party.phase in STARTED_PHASES)
 
 private val STARTED_PHASES = setOf(

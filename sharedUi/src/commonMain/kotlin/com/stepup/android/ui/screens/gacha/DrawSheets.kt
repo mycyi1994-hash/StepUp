@@ -57,7 +57,7 @@ import com.stepup.android.ui.components.runTone
 
 /** 이름 — 값 한 줄. [strong] 이면 값이 시안색 */
 @Composable
-internal fun SheetLine(label: String, value: String, strong: Boolean = false, tag: String? = null) {
+fun SheetLine(label: String, value: String, strong: Boolean = false, tag: String? = null) {
     val t = runTone()
     Row(
         Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}
@@ -83,7 +83,7 @@ private fun SheetTotal(label: String, value: String, tag: String) {
 }
 
 @Composable
-internal fun SheetBody(text: String, modifier: Modifier = Modifier, center: Boolean = false, strong: Boolean = false) {
+fun SheetBody(text: String, modifier: Modifier = Modifier, center: Boolean = false, strong: Boolean = false) {
     val t = runTone()
     Text(
         text, style = runTextStyle(if (strong) 17.sp else 15.sp, if (strong) t.text else t.label, if (strong) FontWeight.Bold else FontWeight.Medium, 1.5f),
@@ -109,7 +109,7 @@ private fun SheetBoxRow(label: String, value: String, tag: String? = null) {
 }
 
 @Composable
-internal fun SheetGroupLabel(text: String) {
+fun SheetGroupLabel(text: String) {
     val t = runTone()
     Text(text, style = runTextStyle(18.sp, t.text, FontWeight.Bold), modifier = Modifier.padding(top = 4.dp))
 }
@@ -124,7 +124,7 @@ private fun RulesLink(onRules: () -> Unit) {
 
 /** 아래 두 행동 — 주 행동(흰 버튼) · 보조 행동(글자) */
 @Composable
-internal fun ColumnScope.SheetActions(
+fun ColumnScope.SheetActions(
     primary: String,
     onPrimary: () -> Unit,
     primaryTag: String,
@@ -174,7 +174,7 @@ fun FreeChancesSheet(status: DrawStatus, canDraw: Boolean, onDraw: () -> Unit, o
  * 선물로 받은 상급 뽑기(0112)가 있으면 그 줄을 더한다. 스토어 판([web3] = false)은 선물 줄 · 합계만 — 지갑 · 러닝 · 일시 중단 안내는 없다.
  */
 @Composable
-internal fun PremiumChancesSheet(
+fun PremiumChancesSheet(
     status: DrawStatus,
     canDraw: Boolean,
     onDraw: () -> Unit,
@@ -264,7 +264,7 @@ private fun RunProgress(status: DrawStatus) {
  * 상급 칸이 보이는 동안([premiumShown])은 상급 확률도 보인다 — 스토어 판은 선물로 받은 상급 뽑기가 있을 때만(지갑 · 러닝 줄 없이).
  */
 @Composable
-internal fun RulesSheet(
+fun RulesSheet(
     status: DrawStatus,
     onClose: () -> Unit,
     web3: Boolean = com.stepup.android.core.AppBuild.WEB3,
@@ -370,7 +370,7 @@ fun WalletLinkedSheet(gift: Int, canDraw: Boolean, onDraw: () -> Unit, onClose: 
 
 /** DRAW16 — 무료 기회를 모두 썼다. 갱신 시각 · 소멸을 지어내지 않는다. "상급 뽑기 보기"는 같은 화면의 상급 패널로 */
 @Composable
-internal fun FreeEmptySheet(
+fun FreeEmptySheet(
     status: DrawStatus,
     onSeePremium: () -> Unit,
     onClose: () -> Unit,

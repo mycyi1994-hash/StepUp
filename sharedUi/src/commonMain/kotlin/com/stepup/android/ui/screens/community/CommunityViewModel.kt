@@ -166,14 +166,14 @@ class CommunityViewModel(
     }
 
     /** 게시판 · 크루를 마지막으로 다시 받은 때(기기 부팅 뒤 시간) — 처음 만들 때 받은 것도 친다 */
-    private var togetherRefreshedAt = android.os.SystemClock.elapsedRealtime()
+    private var togetherRefreshedAt = com.stepup.android.domain.monotonicMillis()
 
     /**
      * 함께 뛰기로 돌아왔다 — 뷰모델은 탭을 오가도 남아 처음 한 번만 받으므로, 30초가 지났으면 게시판(번개) · 크루를 다시 받는다
      * (CrewListViewModel.refreshOnResume 과 같은 간격). 방금 받았으면 묻지 않는다.
      */
     fun refreshTogetherOnResume() {
-        val now = android.os.SystemClock.elapsedRealtime()
+        val now = com.stepup.android.domain.monotonicMillis()
         if (now - togetherRefreshedAt <= TOGETHER_RESUME_REFRESH_MS) return
         togetherRefreshedAt = now
         refreshBoard()

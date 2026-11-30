@@ -26,8 +26,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.font.FontWeight
@@ -36,7 +36,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
-import com.stepup.android.R
+import com.stepup.ui.res.*
 import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.experience.feedbackClickable
@@ -68,7 +68,7 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
         ) {
             Box(Modifier.fillMaxWidth().aspectRatio(2.5f)) {
                 Image(
-                    painterResource(if (dark) R.drawable.pup_banner_night else R.drawable.pup_banner_day), null,
+                    painterResource(if (dark) Res.drawable.pup_banner_night else Res.drawable.pup_banner_day), null,
                     Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
                 )
                 Box(Modifier.fillMaxWidth().height(34.dp).align(Alignment.BottomCenter)
@@ -79,7 +79,7 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Text(
-                    stringResource(R.string.review_chip), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
+                    stringResource(Res.string.review_chip), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.clip(RoundedCornerShape(50)).background(accent.copy(alpha = if (dark) .2f else .1f))
                         .padding(horizontal = 12.dp, vertical = 5.dp),
                 )
@@ -87,24 +87,24 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
                 Text("★★★★★", color = StarGold, fontSize = 24.sp, letterSpacing = 4.sp,
                     modifier = Modifier.padding(top = 10.dp).clearAndSetSemantics { })
                 Text(
-                    stringResource(if (place == ReviewPlace.RESULT) R.string.review_title_run else R.string.review_title_home),
+                    stringResource(if (place == ReviewPlace.RESULT) Res.string.review_title_run else Res.string.review_title_home),
                     color = text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center,
                     modifier = Modifier.padding(top = 6.dp).testTag("review-title"),
                 )
                 Spacer(Modifier.height(8.dp))
                 Text(
-                    stringResource(if (place == ReviewPlace.RESULT) R.string.review_body_run else R.string.review_body_home),
+                    stringResource(if (place == ReviewPlace.RESULT) Res.string.review_body_run else Res.string.review_body_home),
                     color = sub, fontSize = 14.5.sp, lineHeight = 22.sp, textAlign = TextAlign.Center,
                 )
                 Spacer(Modifier.height(20.dp))
                 PrimaryButton(
-                    stringResource(R.string.review_go), {
+                    stringResource(Res.string.review_go), {
                         openStoreReview(context)
                         onDismiss()
                     }, arrow = false, modifier = Modifier.fillMaxWidth().testTag("review-go"),
                 )
                 Text(
-                    stringResource(R.string.review_later), color = sub, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                    stringResource(Res.string.review_later), color = sub, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.padding(top = 8.dp).clip(RoundedCornerShape(10.dp))
                         .feedbackClickable(role = Role.Button, onClick = onDismiss)
                         .padding(horizontal = 16.dp, vertical = 10.dp).testTag("review-later"),
@@ -129,4 +129,4 @@ fun openStoreReview(context: Context) {
 }
 
 /** 오늘(기기 날짜, epoch day) */
-internal fun reviewToday(): Long = java.time.LocalDate.now().toEpochDay()
+fun reviewToday(): Long = kotlinx.datetime.com.stepup.android.domain.todayIn().toEpochDays()

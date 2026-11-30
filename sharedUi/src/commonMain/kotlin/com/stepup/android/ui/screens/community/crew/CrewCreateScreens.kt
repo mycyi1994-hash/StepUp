@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.community.crew
 
+import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.ui.components.asImageBitmap
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import com.stepup.android.ui.components.RimKind
@@ -11,9 +12,6 @@ import android.net.Uri
 import android.provider.Settings
 import android.text.format.DateFormat
 import com.stepup.android.ui.components.SystemBackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border

@@ -63,7 +63,7 @@ import com.stepup.android.ui.screens.items.repairable
  */
 
 /** 다음 러닝에 쓸 아이템 줄 — 고른 것이 있으면 그것, 없으면 가방에 든 러닝 아이템 수, 그것도 없으면 줄을 두지 않는다 */
-internal sealed interface HomeRunItem {
+sealed interface HomeRunItem {
     data class Picked(val kind: ItemKind) : HomeRunItem
     data class Owned(val count: Int) : HomeRunItem
 
@@ -78,7 +78,7 @@ internal sealed interface HomeRunItem {
 }
 
 @Composable
-internal fun HomeShoeSection(
+fun HomeShoeSection(
     shoe: Sneaker?,
     runItem: HomeRunItem?,
     onOpenShoe: () -> Unit,

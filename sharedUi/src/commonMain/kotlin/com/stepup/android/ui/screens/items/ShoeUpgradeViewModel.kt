@@ -696,7 +696,7 @@ class ShoeUpgradeViewModel(
  * 아직 열어 보지 않은 뽑기 신발 — 뽑기 화면의 결과 확인 표시([com.stepup.android.ui.screens.gacha.PendingDraw])가 이 계정 · 하루 안이면:
  * 서버가 번호를 이미 돌려줬으면 그 신발, 아니면 보내기 직전 가장 큰 번호보다 큰 그 종류(출처)의 신발.
  */
-internal fun unrevealedDrawShoes(
+fun unrevealedDrawShoes(
     pending: com.stepup.android.ui.screens.gacha.PendingDraw,
     shoes: List<Sneaker>,
     owner: String?,
@@ -713,7 +713,7 @@ internal fun unrevealedDrawShoes(
 private const val UNREVEALED_WINDOW_MS = 24L * 60 * 60 * 1000
 
 /** 대상의 지금 능력치 — 폰의 신발 사본(서버 값). 레벨 · 상한은 서버 목록의 값 */
-internal fun targetStats(shoe: Sneaker?, level: Int?, maxLevel: Int?): ForgeStats? {
+fun targetStats(shoe: Sneaker?, level: Int?, maxLevel: Int?): ForgeStats? {
     shoe ?: return null
     val server = shoe.server
     return ForgeStats(

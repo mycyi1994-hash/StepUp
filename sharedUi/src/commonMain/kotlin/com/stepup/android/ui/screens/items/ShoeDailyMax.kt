@@ -45,14 +45,14 @@ import kotlin.math.roundToLong
  * 효율은 포인트까지 든 실효 값(서버 `shoe_effective` — [com.stepup.android.domain.ServerStats.efficiencyBps]).
  * 서버에서 규칙을 받지 못했거나 예전 규칙(CAP)이면 null — 줄을 두지 않는다(받지 않은 규칙으로 숫자를 짓지 않는다)
  */
-internal fun shoeDailyMax(shoe: Sneaker, rules: ShoeRules): Double? {
+fun shoeDailyMax(shoe: Sneaker, rules: ShoeRules): Double? {
     if (!rules.dailyMax.fromServer) return null
     val server = shoe.server ?: return null
     return rules.dailyMaxSup(server.efficiencyBps)?.takeIf { it > 0.0 }
 }
 
 /** "약 654" — 정수로 반올림하고 자리 점을 찍는다 */
-internal fun dailyMaxNumber(sup: Double): String =
+fun dailyMaxNumber(sup: Double): String =
     java.text.NumberFormat.getIntegerInstance().format(sup.roundToLong())
 
 /**
@@ -60,7 +60,7 @@ internal fun dailyMaxNumber(sup: Double): String =
  * 적립 배수(이벤트 · 2배권) · 새 계정 절반은 이 숫자에 넣지 않고 설명으로만 말한다 — 정산은 늘 서버다.
  */
 @Composable
-internal fun ShoeDailyMaxLine(shoe: Sneaker, rules: ShoeRules, modifier: Modifier = Modifier) {
+fun ShoeDailyMaxLine(shoe: Sneaker, rules: ShoeRules, modifier: Modifier = Modifier) {
     val sup = shoeDailyMax(shoe, rules) ?: return
     val t = runTone()
     var open by rememberSaveable(shoe.id) { mutableStateOf(false) }

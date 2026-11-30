@@ -1,12 +1,5 @@
 package com.stepup.android.ui.screens.home
 
-import com.stepup.android.domain.minusYearsKx
-import com.stepup.android.domain.plusYearsKx
-import com.stepup.android.domain.minusMonthsKx
-import com.stepup.android.domain.plusMonthsKx
-import com.stepup.android.domain.minusWeeksKx
-import com.stepup.android.domain.plusWeeksKx
-import com.stepup.android.domain.plusDaysKx
 import com.stepup.android.domain.minusDaysKx
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope

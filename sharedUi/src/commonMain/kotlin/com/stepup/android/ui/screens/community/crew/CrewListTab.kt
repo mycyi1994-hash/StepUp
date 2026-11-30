@@ -342,8 +342,8 @@ fun CrewStartSheets(draft: CrewDraft?, discard: Boolean, onStep: (String) -> Uni
 
 private const val SHEET_REGION = "region"
 private const val SHEET_SORT = "sort"
-internal const val SHEET_DRAFT_RESUME = "resume"
-internal const val SHEET_DRAFT_DISCARD = "discard"
+const val SHEET_DRAFT_RESUME = "resume"
+const val SHEET_DRAFT_DISCARD = "discard"
 
 /** 지역 · 정렬 줄 — "📍 도화동 주변 ⌄"  "가까운 순 ⌄" (목록 위 고정) */
 @Composable

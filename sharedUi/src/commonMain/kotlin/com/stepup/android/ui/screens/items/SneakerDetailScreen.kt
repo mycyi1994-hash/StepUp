@@ -128,7 +128,7 @@ data class ShoeCareStatus(val upgradePending: Boolean = false, val repairPending
  * 신고 있는 신발이 닳았고 결과 미확인인 강화 · 수리가 없으면 — 상세의 주 버튼이 "지금 신고 있어요"(누를 수 없음) 대신 수리하기다.
  * 신고 있다는 표시는 이름 아래 한 줄이 맡는다.
  */
-internal fun repairInPrimary(shoe: Sneaker, care: ShoeCareStatus): Boolean = shoe.equipped && repairable(shoe) && !care.busy
+fun repairInPrimary(shoe: Sneaker, care: ShoeCareStatus): Boolean = shoe.equipped && repairable(shoe) && !care.busy
 
 /** 저장된 미확인 강화 요청이 이 신발(대상 · 재료)을 붙잡고 있는가 */
 fun ForgePending?.holds(id: Long): Boolean = this != null && (targetId == id || id in materialIds)
@@ -208,9 +208,9 @@ fun SneakerDetailScreen(
     LaunchedEffect(message) {
         val m = message ?: return@LaunchedEffect
         val text = when (m) {
-            ItemsMessage.SaveFailed -> com.stepup.android.ui.components.stringNow(Res.string.feed_save_failed)
-            ItemsMessage.SignInRequired -> com.stepup.android.ui.components.stringNow(Res.string.toast_sign_in_required)
-            ItemsMessage.Offline -> com.stepup.android.ui.components.stringNow(Res.string.toast_offline)
+            ItemsMessage.SaveFailed -> org.jetbrains.compose.resources.getString(Res.string.feed_save_failed)
+            ItemsMessage.SignInRequired -> org.jetbrains.compose.resources.getString(Res.string.toast_sign_in_required)
+            ItemsMessage.Offline -> org.jetbrains.compose.resources.getString(Res.string.toast_offline)
             else -> null
         }
         if (text != null) showToast(text)
@@ -1090,7 +1090,7 @@ fun Sneaker.modelShoeName(): String {
 }
 
 /** 한국어 화면이면 목적격 조사를 붙인다("새벽 강변을") — 다른 언어 문장은 조사가 없다 */
-internal fun String.withParticle(korean: Boolean): String = if (korean) withObjectParticle(this) else this
+fun String.withParticle(korean: Boolean): String = if (korean) withObjectParticle(this) else this
 
 /**
  * 이름 줄 오른쪽의 붉은 "수리하기"(2026-11-24 사용자 시안 — No. 번호 오른쪽). 고칠 내구도가 있을 때만 그린다.

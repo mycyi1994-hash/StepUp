@@ -34,7 +34,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
+import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.onClick
@@ -42,7 +42,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.stepup.android.R
+import com.stepup.ui.res.*
 import com.stepup.android.domain.Sneaker
 import com.stepup.android.domain.nextLevelPercentText
 import com.stepup.android.domain.nextLevelTenths
@@ -180,7 +180,7 @@ fun ShoeCard(
                     modifier = Modifier.testTag("shoe-card-level"))
                 val tenths = shoe.nextLevelTenths
                 if (tenths != null) {
-                    val xpCd = stringResource(R.string.shoe_xp_next, shoe.nextLevelPercentText.orEmpty())
+                    val xpCd = stringResource(Res.string.shoe_xp_next, shoe.nextLevelPercentText.orEmpty())
                     Spacer(Modifier.width(8.dp))
                     Box(
                         Modifier.width(XpLineWidth).height(3.dp).clip(RoundedCornerShape(2.dp)).background(ink.copy(alpha = .22f))

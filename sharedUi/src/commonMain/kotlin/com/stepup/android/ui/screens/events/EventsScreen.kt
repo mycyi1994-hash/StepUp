@@ -1,6 +1,5 @@
 package com.stepup.android.ui.screens.events
 
-import com.stepup.android.core.AppServices
 import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.components.showToast
 import androidx.compose.foundation.layout.Arrangement

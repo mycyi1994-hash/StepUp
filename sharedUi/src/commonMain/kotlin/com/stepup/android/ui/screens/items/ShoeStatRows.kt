@@ -41,9 +41,9 @@ import com.stepup.android.ui.screens.customize.statBars
  * 꺼져 있으면(또는 서버에 0130 이 없으면) 지금 셋 그대로.
  */
 
-internal val EfficiencyBarColor = Color(0xFF3D74FA)
-internal val ComfortBarColor = Color(0xFF8B5CF6)
-internal val LuckBarColor = Color(0xFF22C55E)
+val EfficiencyBarColor = Color(0xFF3D74FA)
+val ComfortBarColor = Color(0xFF8B5CF6)
+val LuckBarColor = Color(0xFF22C55E)
 private val LowOrange = Color(0xFFFF7A1A)
 
 @Composable

@@ -95,7 +95,7 @@ data class PointsBasis(
         val before = durabilityMax(saved)
         val after = durabilityMax(draft)
         return if (rules.stats.fromServer) {
-            Math.round(durabilityNow.toDouble() * after / before.coerceAtLeast(1)).toInt().coerceIn(0, after)
+            kotlin.math.round(durabilityNow.toDouble() * after / before.coerceAtLeast(1)).toInt().coerceIn(0, after)
         } else {
             (durabilityNow + after - before).coerceIn(0, after)
         }

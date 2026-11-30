@@ -270,7 +270,7 @@ private fun BagSheetLine(label: String, value: String, tag: String? = null) {
  * 모두 없으면 제목 아래 "아직 없음 · 이벤트 보상으로 받아요". 개수가 0 인 카드는 흐린 그림 · "없음".
  */
 @Composable
-internal fun BagList(
+fun BagList(
     current: Bag?,
     loading: Boolean,
     failed: Boolean,
@@ -456,7 +456,7 @@ private fun EventLine(mult: Double, endsAt: Long) {
 }
 
 /** 아래 알림 한 줄 — [retry] 가 있으면 오른쪽 "다시 시도" */
-internal data class BagToast(val text: String, val retry: (() -> Unit)? = null)
+data class BagToast(val text: String, val retry: (() -> Unit)? = null)
 
 @Composable
 private fun BagToastBar(toast: BagToast, modifier: Modifier, onAction: () -> Unit) {
@@ -481,7 +481,7 @@ private fun BagToastBar(toast: BagToast, modifier: Modifier, onAction: () -> Uni
  * 개수가 0 이면 흐리게(고를 수는 있다 — 설명을 보려고).
  */
 @Composable
-internal fun ItemTile(item: BagItem, selected: Boolean, tall: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
+fun ItemTile(item: BagItem, selected: Boolean, tall: Boolean, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(22.dp)
     val glow = itemGlow(item.kind)
     Box(
@@ -529,7 +529,7 @@ internal fun ItemTile(item: BagItem, selected: Boolean, tall: Boolean, modifier:
     }
 }
 
-internal fun itemArt(kind: ItemKind): Int = when (kind) {
+fun itemArt(kind: ItemKind): Int = when (kind) {
     ItemKind.RUN_BOOSTER -> Res.drawable.item_run_booster
     ItemKind.REWARD_DOUBLE -> Res.drawable.item_reward_double
     ItemKind.ENERGY_DRINK -> Res.drawable.item_energy_drink
@@ -551,7 +551,7 @@ private fun lighten(c: Color): Color = Color(
 )
 
 @Composable
-internal fun itemName(kind: ItemKind): String = stringResource(
+fun itemName(kind: ItemKind): String = stringResource(
     when (kind) {
         ItemKind.RUN_BOOSTER -> Res.string.item_name_run_booster
         ItemKind.REWARD_DOUBLE -> Res.string.item_name_reward_double
@@ -563,7 +563,7 @@ internal fun itemName(kind: ItemKind): String = stringResource(
 
 /** 효과 한 줄 — 배수 · 비율은 서버 값(value)으로. 값이 없으면 기본 문구만 */
 @Composable
-internal fun effectText(kind: ItemKind, value: Double?): String = when (kind) {
+fun effectText(kind: ItemKind, value: Double?): String = when (kind) {
     ItemKind.RUN_BOOSTER, ItemKind.REWARD_DOUBLE -> stringResource(Res.string.item_effect_reward, formatValue(value ?: if (kind == ItemKind.REWARD_DOUBLE) 2.0 else 1.5))
     ItemKind.ENERGY_DRINK -> stringResource(Res.string.item_effect_energy, ((value ?: .5) * 100).toInt())
     ItemKind.DURABILITY_RESET -> stringResource(Res.string.item_effect_durability)
@@ -571,5 +571,5 @@ internal fun effectText(kind: ItemKind, value: Double?): String = when (kind) {
 }
 
 /** 1.5 → "1.5", 2.0 → "2" */
-internal fun formatValue(v: Double): String =
+fun formatValue(v: Double): String =
     if (v == kotlin.math.floor(v)) v.toLong().toString() else "${com.stepup.android.domain.formatFixed((v).toDouble(), 1)}".trimEnd('0').trimEnd('.')

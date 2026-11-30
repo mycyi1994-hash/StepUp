@@ -188,10 +188,10 @@ fun Sneaker.fullLabel(): String = variantLabel()
 
 /** Composable 밖(토스트·알림)에서 쓰는 같은 이름 */
 suspend fun Sneaker.fullLabelText(): String =
-    modelId?.let(::shoeModelNameRes)?.let { com.stepup.android.ui.components.stringNow(it) } ?: fullSneakerLabel(faction, rarity, variant)
+    modelId?.let(::shoeModelNameRes)?.let { org.jetbrains.compose.resources.getString(it) } ?: fullSneakerLabel(faction, rarity, variant)
 
 suspend fun fullSneakerLabel(faction: Faction, rarity: Rarity, variant: Int): String =
-    com.stepup.android.ui.components.stringNow(variantNameRes(faction, rarity, variant))
+    org.jetbrains.compose.resources.getString(variantNameRes(faction, rarity, variant))
 
 /** 러너 칭호 */
 @Composable

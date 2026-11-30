@@ -114,14 +114,14 @@ fun crewEnd(party: PartyState, link: CrewLink): CrewEnd = when {
  * 마칠까요 시트의 안내 한 줄 — 끝나지 않은 사람이 나와 한 사람뿐이면([endsOther]) "내가 마치면 그 사람의 크루 러닝도 끝나요",
  * 아니면 역할대로(진행자: 각자 휴대폰에서 이어진다 · 참가자: 다른 참가자의 러닝은 그대로 이어진다).
  */
-internal fun crewEndNote(end: CrewEnd, endsOther: Boolean): Int = when {
+fun crewEndNote(end: CrewEnd, endsOther: Boolean): Int = when {
     endsOther -> Res.string.run_crew_end_last_note
     end == CrewEnd.Host -> Res.string.run_crew_end_host_note
     else -> Res.string.run_crew_end_member_note
 }
 
 /** 내가 마치면 다른 사람의 크루 러닝도 끝나는가 — 서버가 센 "끝나지 않은 참가자"가 나와 한 사람뿐이고 내 참여가 아직 끝나지 않았을 때 */
-internal fun crewEndsOther(live: com.stepup.android.domain.CrewRunLive?): Boolean =
+fun crewEndsOther(live: com.stepup.android.domain.CrewRunLive?): Boolean =
     live != null && live.state != com.stepup.android.domain.CrewRunState.ENDED && live.notEnded == 2
 
 // ── 달리는 중 ──────────────────────────────────────────────────────
