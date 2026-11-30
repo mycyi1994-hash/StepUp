@@ -8,8 +8,14 @@
   문자열 `res/values*/` · 마이그레이션 파일 수 · 검사 수(`@Test` · 각 폴더 `npm test`) · 체인 거래 수(공개 탐색기 — 날짜와 함께).
   "만들었지만 꺼 둔 것" 표(5판 · 거래소 · 신발 체인 · AI 코칭 · 잠근 러닝 메뉴 · 친구 초대)는 스위치를 켤 때 함께 고친다. 운영 숫자 · 접속 코드 · 심사용 계정은 적지 않는다.
 - **GASOK 코드 리뷰 정책**(소스 접근 권한 · "실제 도는 프로덕트 = 제출 코드", 어긋나면 불이익 · NDA 가능): README "어느 빌드가 어느 코드인가" 표가 그 답이다.
-  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · v2 컨트랙트 다섯은 탐색기 소스 검증됨, v3 는 검증 전.
+  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · 컨트랙트 여섯(v2 다섯 + v3)은 탐색기 소스 검증됨(v3 는 2026-11-30).
   **스토어 판을 올리면 이 표의 태그를 함께 고친다.** 심사자에게는 테스트 APK 로 맞대어 보라고 안내한다(Play 판은 `main` 보다 뒤).
+- **옛 코드 지움**(사용자 "안 쓰는 옛날 코드 다 지워줘"): v1 컨트랙트(`SneakerNFT` · `MysteryDrawNFT` · `deploy-v1.js` · 그 검사 · `verification-giwa-sepolia/` —
+  컨트랙트 검사는 78개, v1 주소 기록 `deployments/giwaSepolia.json` 만 남김) · 옛 웹 뽑기 페이지(`web/draw*` · `assets/draw.js` · `assets/sounds` · `/draw*` CSP · `build:draw`) ·
+  안 쓰던 `web/assets/mvp` · 그림이 없어 이미 깨져 있던 캐릭터 · 의상 시절 도구 9개(`tools/cutout_character*` · `extract_equipment*` · `gen_avatar_res` · `upscale_cutout` ·
+  `audit_applied_media` · `verify_product_catalog` · `build_design_asset_inventory`) · 어디서도 부르지 않던 Kotlin 7개. **배포된 `.sol` 은 주석도 고치지 않는다**(검증된 소스 · v3 주소가 달라진다).
+- **컨트랙트 여섯 모두 탐색기 검증됨**(GASOK [9/11]). 다시 할 때 `DEPLOYMENT=giwaSepolia-v2 npm run verify:giwa`. V3 는 기록 모양이 달라(`-v3.json`) 임시 기록
+  `{chainId, contracts: {StepUpSneakersV3: {address, args: [config 열 칸, ids, rarities]}}}` 을 `deployments/` 에 만들어 돌리고 지웠다. 클라우드 세션에서는 `NODE_USE_ENV_PROXY=1`.
 - **옛 저장소 이름은 저장소 어디에도 없다**(문서 · 약관 페이지 · PDF 원본 · PDF). 저장소 주소는 `github.com/mycyi1994-hash/StepUp`,
   APK 링크는 `releases/download/test-apk/StepUp-test.apk` 하나로 쓴다. 새 문서에 옛 이름 · `raw/apk-dist/…` 링크를 쓰지 않는다.
   (`apk-dist` 브랜치와 그 안의 옛 파일 이름은 Build APK 가 계속 올린다 — 밖에 이미 퍼진 링크가 죽지 않게. 저장소 문서에서는 걸지 않는다.)

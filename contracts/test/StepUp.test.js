@@ -7,26 +7,6 @@ const eth = (n) => ethers.parseEther(String(n));
 
 // ── EIP-712 helpers — the same payloads the attester service will sign ────
 
-async function signMintAuth(roller, sneakerAddress, auth) {
-  const { chainId } = await ethers.provider.getNetwork();
-  return roller.signTypedData(
-    { name: "StepUpSneaker", version: "1", chainId, verifyingContract: sneakerAddress },
-    {
-      MintAuth: [
-        { name: "to", type: "address" },
-        { name: "faction", type: "uint8" },
-        { name: "rarity", type: "uint8" },
-        { name: "variant", type: "uint8" },
-        { name: "luck", type: "uint16" },
-        { name: "comfort", type: "uint16" },
-        { name: "nonce", type: "uint256" },
-        { name: "deadline", type: "uint256" },
-      ],
-    },
-    auth,
-  );
-}
-
 async function signClaim(attester, distributorAddress, claim) {
   const { chainId } = await ethers.provider.getNetwork();
   return attester.signTypedData(
@@ -45,14 +25,10 @@ async function signClaim(attester, distributorAddress, claim) {
 }
 
 async function deployAll() {
-  const [deployer, treasury, attester, roller, runner, other] = await ethers.getSigners();
+  const [deployer, treasury, attester, runner, other] = await ethers.getSigners();
 
   const sup = await (await ethers.getContractFactory("SUPToken")).deploy(treasury.address);
   const supAddr = await sup.getAddress();
-
-  const sneaker = await (
-    await ethers.getContractFactory("SneakerNFT")
-  ).deploy(supAddr, treasury.address, roller.address, "ipfs://cid/");
 
   const distributor = await (
     await ethers.getContractFactory("RewardDistributor")
@@ -60,7 +36,7 @@ async function deployAll() {
 
   const registry = await (await ethers.getContractFactory("CourseRegistry")).deploy(attester.address);
 
-  return { deployer, treasury, attester, roller, runner, other, sup, sneaker, distributor, registry };
+  return { deployer, treasury, attester, runner, other, sup, distributor, registry };
 }
 
 // ─────────────────────────────────────────────────────────────────────────
@@ -84,244 +60,6 @@ describe("SUPToken", () => {
   it("rejects a zero treasury", async () => {
     const SUPToken = await ethers.getContractFactory("SUPToken");
     await expect(SUPToken.deploy(ethers.ZeroAddress)).to.be.revertedWith("SUP: treasury is zero");
-  });
-});
-
-describe("SneakerNFT — game math matches the Android client", () => {
-  it("reproduces the boost table from domain/Sneaker.kt", async () => {
-    const { sneaker } = await deployAll();
-    // rarity, maxVariantIndex, maxLevel -> expected bps
-    const cases = [
-      [0, 2, 10, 510], // Common     +5.1%
-      [1, 2, 15, 860], // Rare       +8.6%
-      [2, 2, 20, 1210], // Epic      +12.1%
-      [3, 1, 30, 1780], // Legendary +17.8%  ← the ceiling
-    ];
-    for (const [rarity, variant, level, expected] of cases) {
-      expect(await sneaker.boostBps(rarity, variant, level)).to.equal(expected);
-    }
-    // A free Common at Lv.1 is the floor.
-    expect(await sneaker.boostBps(0, 0, 1)).to.equal(0);
-  });
-
-  it("caps the whole collection at +17.8%", async () => {
-    const { sneaker } = await deployAll();
-    let ceiling = 0n;
-    for (let rarity = 0; rarity < 4; rarity++) {
-      const variants = await sneaker.variantCount(rarity);
-      const max = await sneaker.maxLevel(rarity);
-      const bps = await sneaker.boostBps(rarity, Number(variants) - 1, max);
-      if (bps > ceiling) ceiling = bps;
-    }
-    expect(ceiling).to.equal(1780n);
-  });
-
-  it("has 11 variants per faction — 44 designs in total", async () => {
-    const { sneaker } = await deployAll();
-    let total = 0;
-    for (let rarity = 0; rarity < 4; rarity++) total += Number(await sneaker.variantCount(rarity));
-    expect(total).to.equal(11);
-    expect(total * Number(await sneaker.FACTION_COUNT())).to.equal(44);
-  });
-
-  it("reproduces the upgrade cost table", async () => {
-    const { sneaker } = await deployAll();
-    expect(await sneaker.upgradeCost(0, 1)).to.equal(eth(100));
-    expect(await sneaker.upgradeCost(1, 1)).to.equal(eth(125));
-    expect(await sneaker.upgradeCost(2, 1)).to.equal(eth(150));
-    expect(await sneaker.upgradeCost(3, 1)).to.equal(eth(175));
-
-    // Full path to each rarity's max level — the numbers published in TOKENOMICS §3.
-    const totals = { 0: [10, 4500], 1: [15, 13125], 2: [20, 28500], 3: [30, 76125] };
-    for (const [rarity, [max, expected]] of Object.entries(totals)) {
-      let sum = 0n;
-      for (let level = 1; level < max; level++) sum += await sneaker.upgradeCost(rarity, level);
-      expect(sum).to.equal(eth(expected));
-    }
-  });
-
-  it("scales the daily step cap with level, not the per-step rate", async () => {
-    const { sneaker } = await deployAll();
-    expect(await sneaker.rewardableSteps(1)).to.equal(6000);
-    expect(await sneaker.rewardableSteps(5)).to.equal(10800);
-    expect(await sneaker.rewardableSteps(15)).to.equal(22800);
-    expect(await sneaker.rewardableSteps(30)).to.equal(40800);
-  });
-});
-
-describe("SneakerNFT — minting", () => {
-  async function fixture() {
-    const ctx = await deployAll();
-    const { sup, treasury, runner, sneaker } = ctx;
-    await sup.connect(treasury).transfer(runner.address, eth(100_000));
-    await sup.connect(runner).approve(await sneaker.getAddress(), eth(100_000));
-    return ctx;
-  }
-
-  const authFor = async (runner, overrides = {}) => ({
-    to: runner.address,
-    faction: 2,
-    rarity: 3,
-    variant: 1,
-    luck: 1450,
-    comfort: 1200,
-    nonce: 1,
-    deadline: (await time.latest()) + 3600,
-    ...overrides,
-  });
-
-  it("burns 500 SUP and mints the authorised sneaker", async () => {
-    const { sneaker, sup, roller, runner } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner);
-    const sig = await signMintAuth(roller, addr, auth);
-
-    const supplyBefore = await sup.totalSupply();
-    await expect(sneaker.connect(runner).mintWithAuth(auth, sig))
-      .to.emit(sneaker, "SneakerMinted")
-      .withArgs(1n, runner.address, 2, 3, 1, 1);
-
-    expect(await sup.totalSupply()).to.equal(supplyBefore - eth(500));
-    expect(await sneaker.ownerOf(1)).to.equal(runner.address);
-
-    const s = await sneaker.sneakerOf(1);
-    expect([s.faction, s.rarity, s.variant, s.level, s.luck, s.comfort, s.serial]).to.deep.equal([
-      2, 3, 1, 1n, 1450n, 1200n, 1n,
-    ]);
-    expect(await sneaker.boostBpsOf(1)).to.equal(330n); // 300 + 1*30 + 0
-  });
-
-  it("rejects a signature from anyone but the roller", async () => {
-    const { sneaker, runner, other } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner);
-    const sig = await signMintAuth(other, addr, auth);
-    await expect(sneaker.connect(runner).mintWithAuth(auth, sig)).to.be.revertedWithCustomError(
-      sneaker,
-      "BadSignature",
-    );
-  });
-
-  it("rejects a tampered roll — you cannot upgrade your own rarity", async () => {
-    const { sneaker, roller, runner } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner, { rarity: 0, variant: 0 });
-    const sig = await signMintAuth(roller, addr, auth);
-    const tampered = { ...auth, rarity: 3, variant: 1 };
-    await expect(sneaker.connect(runner).mintWithAuth(tampered, sig)).to.be.revertedWithCustomError(
-      sneaker,
-      "BadSignature",
-    );
-  });
-
-  it("consumes the nonce — one authorisation, one sneaker", async () => {
-    const { sneaker, roller, runner } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner);
-    const sig = await signMintAuth(roller, addr, auth);
-
-    await sneaker.connect(runner).mintWithAuth(auth, sig);
-    await expect(sneaker.connect(runner).mintWithAuth(auth, sig))
-      .to.be.revertedWithCustomError(sneaker, "AuthAlreadyUsed")
-      .withArgs(runner.address, 1n);
-  });
-
-  it("rejects an expired authorisation", async () => {
-    const { sneaker, roller, runner } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner, { deadline: (await time.latest()) + 60 });
-    const sig = await signMintAuth(roller, addr, auth);
-    await time.increase(120);
-    await expect(sneaker.connect(runner).mintWithAuth(auth, sig)).to.be.revertedWithCustomError(
-      sneaker,
-      "AuthExpired",
-    );
-  });
-
-  it("rejects a variant that does not exist for the rarity", async () => {
-    const { sneaker, roller, runner } = await fixture();
-    const addr = await sneaker.getAddress();
-    // Legendary only has variants 0 and 1.
-    const auth = await authFor(runner, { rarity: 3, variant: 2 });
-    const sig = await signMintAuth(roller, addr, auth);
-    await expect(sneaker.connect(runner).mintWithAuth(auth, sig))
-      .to.be.revertedWithCustomError(sneaker, "InvalidVariant")
-      .withArgs(3, 2);
-  });
-
-  it("will not mint for someone else's authorisation", async () => {
-    const { sneaker, roller, runner, other } = await fixture();
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(runner);
-    const sig = await signMintAuth(roller, addr, auth);
-    await expect(sneaker.connect(other).mintWithAuth(auth, sig)).to.be.revertedWithCustomError(
-      sneaker,
-      "RecipientMustBeSender",
-    );
-  });
-
-  it("reverts the mint when the runner cannot pay", async () => {
-    const { sneaker, roller, other } = await fixture(); // `other` has no SUP
-    const addr = await sneaker.getAddress();
-    const auth = await authFor(other);
-    const sig = await signMintAuth(roller, addr, auth);
-    await expect(sneaker.connect(other).mintWithAuth(auth, sig)).to.be.reverted;
-    expect(await sneaker.totalMinted()).to.equal(0);
-  });
-});
-
-describe("SneakerNFT — upgrading", () => {
-  async function minted(rarity = 0, variant = 0) {
-    const ctx = await deployAll();
-    const { sup, treasury, runner, sneaker, roller } = ctx;
-    await sup.connect(treasury).transfer(runner.address, eth(200_000));
-    await sup.connect(runner).approve(await sneaker.getAddress(), eth(200_000));
-    const auth = {
-      to: runner.address,
-      faction: 0,
-      rarity,
-      variant,
-      luck: 1000,
-      comfort: 1000,
-      nonce: 7,
-      deadline: (await time.latest()) + 3600,
-    };
-    const sig = await signMintAuth(roller, await sneaker.getAddress(), auth);
-    await sneaker.connect(runner).mintWithAuth(auth, sig);
-    return ctx;
-  }
-
-  it("burns the exact cost and raises the level by one", async () => {
-    const { sneaker, sup, runner } = await minted(1);
-    const cost = await sneaker.upgradeCostOf(1);
-    expect(cost).to.equal(eth(125)); // Rare, level 1
-
-    const supplyBefore = await sup.totalSupply();
-    await expect(sneaker.connect(runner).upgrade(1)).to.emit(sneaker, "SneakerUpgraded").withArgs(1n, 2n, cost);
-    expect(await sup.totalSupply()).to.equal(supplyBefore - cost);
-    expect((await sneaker.sneakerOf(1)).level).to.equal(2n);
-    expect(await sneaker.boostBpsOf(1)).to.equal(150n); // 100 + 0 + 50
-  });
-
-  it("stops at the rarity's max level", async () => {
-    const { sneaker, runner } = await minted(0); // Common, max 10
-    for (let i = 1; i < 10; i++) await sneaker.connect(runner).upgrade(1);
-    expect((await sneaker.sneakerOf(1)).level).to.equal(10n);
-    await expect(sneaker.connect(runner).upgrade(1))
-      .to.be.revertedWithCustomError(sneaker, "MaxLevelReached")
-      .withArgs(1n, 10n);
-  });
-
-  it("only the owner can upgrade", async () => {
-    const { sneaker, other } = await minted(0);
-    await expect(sneaker.connect(other).upgrade(1)).to.be.revertedWithCustomError(sneaker, "NotTokenOwner");
-  });
-
-  it("charges 4,500 SUP to take a Common to level 10", async () => {
-    const { sneaker, sup, runner } = await minted(0);
-    const before = await sup.balanceOf(runner.address);
-    for (let i = 1; i < 10; i++) await sneaker.connect(runner).upgrade(1);
-    expect(before - (await sup.balanceOf(runner.address))).to.equal(eth(4500));
   });
 });
 

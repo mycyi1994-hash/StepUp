@@ -69,5 +69,4 @@ jobs:
         working-directory: web
         run: |
           npm run build:wallet
-          npm run build:draw
-          git diff --exit-code -- assets/wallet.js assets/draw.js
+          git diff --exit-code -- assets/wallet.js

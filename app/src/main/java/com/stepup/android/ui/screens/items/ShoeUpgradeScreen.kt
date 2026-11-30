@@ -706,7 +706,7 @@ private fun Headline(title: String, body: String?) {
 private val SlotShape = RoundedCornerShape(14.dp)
 
 /**
- * 재료 슬롯 면 — 위가 조금 밝은 패널 · 둥근 모서리 · 테두리. 아이템칸([ShoeItemSlots])도 같은 면을 쓴다.
+ * 재료 슬롯 면 — 위가 조금 밝은 패널 · 둥근 모서리 · 테두리.
  * [edge] 가 아니면 테두리를 그리지 않는다(아이템칸은 점선 테두리를 따로 그린다).
  */
 @Composable

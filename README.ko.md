@@ -26,7 +26,7 @@
 | **제품** | 네이티브 안드로이드 앱. [Google Play](https://play.google.com/store/apps/details?id=com.stepup.android)에 **접속 코드 비공개 베타**로 올라가 있습니다. 스토어 판은 1.17.1, 1.22.0 은 공개 테스트 APK 에 있고 다음 스토어 판입니다. |
 | **정산** | 모든 러닝은 서버 함수 하나(`record_session`)가 판정합니다. 앱은 잰 값(걸음 · 시간 · GPS 경로 · 신은 신발)만 보내고, 보상은 서버가 정합니다. |
 | **GIWA** | **GIWA Sepolia(91342)** 에 컨트랙트 6개와 **18종 스키마**의 EAS 기록 파이프라인이 돌고 있습니다. 릴레이어가 보낸 거래는 2026-11-30 기준 **9,988건**입니다(종류별로 마지막으로 센 2026-11-18 에는 664건 · 실패 0 — [기록](docs/체인-기록-현황-2026-11-18.md)) — 사용자는 서명도 가스비도 필요 없습니다. |
-| **규모** | Kotlin 463개 파일(약 14.6만 줄) · 문자열 약 6,270개 × 4개 언어 · SQL 마이그레이션 130개 · 앱 검사 1,300개 이상 · 컨트랙트 검사 97개 · 어테스터 · 웹 검사 99개 |
+| **규모** | Kotlin 456개 파일(약 14.6만 줄) · 문자열 약 6,270개 × 4개 언어 · SQL 마이그레이션 130개 · 앱 검사 1,300개 이상 · 컨트랙트 검사 78개 · 어테스터 · 웹 검사 99개 |
 | **다음** | 스토어 1.22 · 베타 안정화, 그다음 오픈 베타 — [로드맵](#-로드맵) |
 
 **안 된 것**도 [알려진 한계](#-알려진-한계)에 그대로 적었습니다.
@@ -101,7 +101,7 @@ APK 설치: 폰에서 링크를 열고 브라우저의 설치를 허용한 뒤, 
 | **서버** | `main` 의 `supabase/migrations/` | *Deploy server schema* 가 서버 검사를 통과한 뒤 합칠 때 올립니다 |
 | **어테스터 워커** | `main` 의 `attester/` | 그 폴더가 바뀔 때마다 *Deploy attester* 가 올립니다 |
 | **웹사이트** | `main` 의 `web/` | Cloudflare Pages 가 폴더를 그대로 올립니다 |
-| **컨트랙트** | `contracts/contracts/` | v2 다섯 개는 탐색기에서 소스 검증이 끝났습니다. v3 는 아직 탐색기 검증 전이고, 주소는 이 저장소의 바이트코드에서 그대로 나옵니다(`contracts/test/V3.test.js`) |
+| **컨트랙트** | `contracts/contracts/` | 여섯 개(v2 다섯 + `StepUpSneakersV3`) 모두 탐색기에서 소스 검증이 끝났습니다. v3 주소는 이 저장소의 바이트코드에서도 그대로 나옵니다(`contracts/test/V3.test.js`) |
 
 경제 스위치(어느 규칙이 켜져 있는지 · 베타 접속 방식 · 멈춘 기능)는 코드가 아니라
 서버 설정입니다 — 지금 상태는 [만들었지만 꺼 둔 것](#만들었지만-꺼-둔-것)에 있습니다.
@@ -235,8 +235,8 @@ OpenZeppelin 5.x · Hardhat.
 v2 는 2026-09-25 에 배포했고 보상 풀에 5천만 SUP 가 들어 있습니다:
 [`giwaSepolia-v2.json`](contracts/deployments/giwaSepolia-v2.json) ·
 [`giwaSepolia-v3.json`](contracts/deployments/giwaSepolia-v3.json) ·
-[contracts/README.md](contracts/README.md). v1 컨트랙트(2026-07-31)는 은퇴했고
-기록으로만 남깁니다.
+[contracts/README.md](contracts/README.md). v1 데모 배포(2026-07-31)는
+은퇴했고, 그 소스는 저장소에서 지웠습니다.
 
 ### 활동 기록 (EAS)
 
