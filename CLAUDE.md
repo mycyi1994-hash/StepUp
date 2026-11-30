@@ -18,7 +18,10 @@
   fontconfig 힌팅 `hintslight`(없으면 자간이 벌어진다). 쪽별로 옛 PDF 와 맞대어 본다(한글 덱은 표 줄 높이가 조금 다르다 — 글꼴 판 차이).
 - 뿌리 문서: `STEPUP-HANDOFF.md` 지움 · `PRODUCT.md` · `DESIGN.md` 는 `docs/redesign/PRODUCT-2026-09.md` · `DESIGN-2026-09.md` 로(9월 리디자인 기록) ·
   `AGENTS.md` 는 "CLAUDE.md 를 먼저 읽는다 + 늘 지킬 것"만 남겼다. 뿌리에는 README 둘 · CLAUDE.md · AGENTS.md 만 둔다.
-- 7월 판 스크린샷(`docs/screenshots/`)은 지웠다. 새 캡처를 받으면 그 폴더를 다시 만들어 README 에 건다.
+- README 스크린샷(`docs/screenshots/` 다섯 장 — 러닝 홈 · 러닝 완료 · 번개러닝 · 신발 · 내 정보)은 **CI 가 찍은 지금 앱 화면**이다(7월 판 캡처는 지웠다).
+  다시 뜰 때: Experience QA 실행의 아티팩트 `StepUp-experience-qa` → `screen-gallery/experience-qa/ref-430-normal-*.png`(홈 00 · 신발 01 · 러닝 완료 04 · 내 정보 06) ·
+  `partial-captures/experience-qa/secondary-360-normal-16-flash_detail.png` → 폭 540 으로 줄여 같은 이름으로. `qa-captures` 릴리스의 `qa-review.zip` 은 9월 것이라 쓰지 않는다.
+  로그인 전 · 시험용 데이터 화면이라 README 에 그렇게 적었다. 크루 대기실 · 땅따먹기 캡처는 아직 없다(검사가 그 화면을 찍지 못한다).
 - ONEPAGER · ARCHITECTURE · TOKENOMICS · PITCH 의 **내용**은 v1.12 ~ 1.15 기준 그대로다(사용자 "아니 일단 readme") — README 문서 표에 "이전 문서"로만 걸었다.
 
 ## 최신 — 리뷰 요청 팝업: 우리 디자인 · 가운데 · 30일에 한 번 (2026-11-29)

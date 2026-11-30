@@ -19,9 +19,9 @@
 
 ---
 
-## 📌 현재 상태 — 2026-11-30
+## 📌 현재 상태
 
-| | |
+| | 2026-11-30 기준 |
 |---|---|
 | **제품** | 네이티브 안드로이드 앱. [Google Play](https://play.google.com/store/apps/details?id=com.stepup.android)에 **접속 코드 비공개 베타**로 올라가 있습니다. 스토어 판은 1.17.1, 1.22.0 은 공개 테스트 APK 에 있고 다음 스토어 판입니다. |
 | **정산** | 모든 러닝은 서버 함수 하나(`record_session`)가 판정합니다. 앱은 잰 값(걸음 · 시간 · GPS 경로 · 신은 신발)만 보내고, 보상은 서버가 정합니다. |
@@ -30,6 +30,22 @@
 | **다음** | 스토어 1.22 · 베타 안정화, 그다음 오픈 베타 — [로드맵](#-로드맵) |
 
 **안 된 것**도 [알려진 한계](#-알려진-한계)에 그대로 적었습니다.
+
+---
+
+## 📱 화면
+
+<p align="center">
+  <img src="docs/screenshots/01-home.png" width="158" alt="러닝 홈">
+  <img src="docs/screenshots/02-run-complete.png" width="158" alt="러닝 완료">
+  <img src="docs/screenshots/03-flash-run.png" width="158" alt="번개러닝">
+  <img src="docs/screenshots/04-shoes.png" width="158" alt="신발">
+  <img src="docs/screenshots/05-profile.png" width="158" alt="내 정보">
+</p>
+<p align="center"><sub>러닝 홈 · 러닝 완료 · 번개러닝(누구나 모이는 모임) · 신발 · 내 정보</sub></p>
+
+CI 가 이 코드를 에뮬레이터에서 돌려 찍은 화면입니다(1.22.0 · 시험용 데이터 · 로그인 전이라
+SUP 잔액이 비어 있습니다). 앱은 기기 테마를 따르며, 밝은 테마도 같은 구성입니다.
 
 ---
 
@@ -60,7 +76,7 @@
 
 ## 📥 써 보기
 
-| | |
+| 어디서 | 무엇 |
 |---|---|
 | **Google Play** | [Google Play 의 StepUp](https://play.google.com/store/apps/details?id=com.stepup.android) — 스토어 판. 출금 · 체인 화면은 **빠져** 있습니다([GIWA 연동](#-giwa-연동) 참고). |
 | **테스트 APK** | [`StepUp-test.apk`](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk) — `main` 에 합칠 때마다 CI 가 다시 만듭니다. Web3 기능(지갑 연결 · 체인 기록 화면 · 테스트넷 출금)이 켜져 있습니다. Android 8.0 이상. |
@@ -418,7 +434,7 @@ service_role 키 · OAuth 비밀 · 스토어 서명 키 · 지갑 개인키는 
 
 ## 📚 문서
 
-| | |
+| | 문서 |
 |---|---|
 | **지금 기준** | [로드맵](docs/ROADMAP.md) · [온체인 거래 발생 지도](docs/온체인-거래-발생-지도.md) · [체인 기록 현황](docs/체인-기록-현황-2026-11-18.md) · [경제 4판](docs/economy-v4-2026-11-18.md) · [보안 네 겹](docs/security-2026-11-02.md) · [Play 스토어 준비](docs/PLAY-STORE.md) · [백엔드 설정](docs/SETUP-BACKEND.md) |
 | **구성 요소** | [contracts/](contracts/README.md) · [attester/](attester/README.md) · [supabase/](supabase/README.md) · [web/](web/README.md) · [브랜드 자산](design/brand/README.md) |
