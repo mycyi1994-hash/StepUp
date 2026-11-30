@@ -20,6 +20,8 @@
   자세한 것은 docs/ios/README.md "화면".
   **그라디언트는 `StopBrush.*Gradient`**(2026-11-04) — 기기 검사 에뮬레이터(SwiftShader)가 여러 색 그라디언트에서 통째로 죽었다. 에뮬레이터에서만 미리 그린 그림으로,
   실제 폰 · iOS 는 Brush 그대로. `Brush.*Gradient(` 는 `tools/check_gradients.py` 가 막는다(docs/ios/README.md "기기 검사 에뮬레이터").
+- **main 을 합쳤다(2026-11-30, `claude/ios-app-sync-main`)** — 그동안 main 에 들어간 184 커밋의 새 화면 · 저장소를 공용 모듈로(docs/ios/README.md "main 합치기").
+  main 에서 안드로이드 화면을 고치면 `ios-app` 에는 `sharedUi` 의 같은 파일을 고친다(app 에는 화면 파일이 없다). iOS 에서 빈 곳: 공유 카드 그림(글만) · 스댕이 움직임 · 배터리 안내.
 - 계정은 조직(법인)으로 신청했다(2026-11-02, 애플 확인 대기). 사용자 결정 전: 번들 ID(임시 `com.stepupcrew.stepup`) · iOS 의 지갑 주소 연결 · 공개 체인 기록 동의 · 베타는 TestFlight 로.
 
 ## 최신 — README 다시 씀 · 저장소 정리: 옛 이름 · 묵은 문서 (2026-11-30)

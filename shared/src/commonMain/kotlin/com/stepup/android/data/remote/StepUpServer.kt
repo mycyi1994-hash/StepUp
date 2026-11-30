@@ -456,7 +456,7 @@ fun HttpResponse.toResult(): ServerResult<String> = when {
 }
 
 /** 접속 코드 문(서버 0079 `public.access_gate`)이 막은 답 — 403 · `access_required` */
-internal fun HttpResponse.isAccessRequired(): Boolean = status == 403 && body.contains("access_required")
+fun HttpResponse.isAccessRequired(): Boolean = status == 403 && body.contains("access_required")
 
 /** 접속 코드 문에 막혔을 때의 [ServerResult.Retry] 까닭 — 문이 열리면 같은 요청을 다시 보낸다 */
 internal const val ACCESS_REQUIRED_REASON = "access_required"
@@ -465,7 +465,7 @@ internal const val ACCESS_REQUIRED_REASON = "access_required"
  * 강제 업데이트(서버 0120 `public.access_gate`)가 막은 답 — 426 이거나, PostgREST 오류 글의 message · hint 가 `update_required` 인 4xx.
  * 다른 오류 글에 같은 낱말이 섞여도 잘못 읽지 않게 칸 값으로 본다
  */
-internal fun HttpResponse.isUpdateRequired(): Boolean {
+fun HttpResponse.isUpdateRequired(): Boolean {
     if (status == 426) return true
     if (status !in 400..499) return false
     if (!body.contains(UPDATE_REQUIRED_REASON)) return false

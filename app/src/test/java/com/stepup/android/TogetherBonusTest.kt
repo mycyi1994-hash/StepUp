@@ -215,7 +215,7 @@ class TogetherBonusTest {
             expiresAt = 9_999_999_999L, user = AuthUser(id = "A", isAnonymous = false),
         )
         val holder = SessionHolder(SupabaseAuth("https://test.supabase.co", "test", http), Store(session), now = { 1000L })
-        return StepUpServer("https://test.supabase.co", "test", holder, http, appVersion = version, clockMs = clock)
+        return StepUpServer("https://test.supabase.co", "test", holder, http, appVersion = { version }, clockMs = clock)
     }
 
     @Test fun `머리글은 스토어 번호 — versionCode 의 끝 세 자리`() = runBlocking {

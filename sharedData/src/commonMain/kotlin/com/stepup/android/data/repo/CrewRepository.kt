@@ -324,7 +324,7 @@ private data class ReadyAsk(val partyId: Long, val ready: Boolean, val tap: Int)
  * [offer] 로 값을 두고 [drain] 이 보낸다. [drain] 은 한 곳(일꾼 하나)에서만 돈다.
  */
 @OptIn(kotlin.concurrent.atomics.ExperimentalAtomicApi::class)
-internal class LatestOnly<T : Any> {
+class LatestOnly<T : Any> {
     private val pending = kotlin.concurrent.atomics.AtomicReference<T?>(null)
 
     /** 보낼(보내고 있는) 값이 있다 */
@@ -1846,7 +1846,7 @@ fun lobbyProblem(
  * 출발 거절의 까닭 — 함께 출발할 준비 인원이 모자라다(crew_run_need_two, 0109) · 진행자가 본 코스 판이 옛 것이다(course_changed) ·
  * 진행자가 오늘 이미 크루 러닝을 했다(crew_run_done_today). 그 밖은 null("처리되지 않았어요")
  */
-internal fun startRefusal(reason: String): PartyProblem? = when {
+fun startRefusal(reason: String): PartyProblem? = when {
     reason.contains("crew_run_need_two") -> PartyProblem.NEED_TWO
     reason.contains("course_changed") -> PartyProblem.COURSE_CHANGED
     reason.contains("crew_run_done_today") -> PartyProblem.DONE_TODAY
@@ -1854,7 +1854,7 @@ internal fun startRefusal(reason: String): PartyProblem? = when {
 }
 
 /** 준비 거절의 까닭 — 오늘 크루 러닝을 이미 했다(crew_run_done_today). 그 밖은 null("처리되지 않았어요") */
-internal fun readyRefusal(reason: String): PartyProblem? =
+fun readyRefusal(reason: String): PartyProblem? =
     PartyProblem.DONE_TODAY.takeIf { reason.contains("crew_run_done_today") }
 
 /**
@@ -1862,7 +1862,7 @@ internal fun readyRefusal(reason: String): PartyProblem? =
  * 대기실을 보지 않았다) · 닫혔다(room_closed) · 진행자가 내보냈다. 예전 서버는 모두 "들어와 있지 않습니다"라 가르지 못한다 —
  * 그때는 예전처럼 [PartyProblem.REMOVED] 다.
  */
-internal fun pollRefusal(reason: String): PartyProblem = when {
+fun pollRefusal(reason: String): PartyProblem = when {
     reason.contains("room_started") -> PartyProblem.LEFT_BEHIND
     reason.contains("room_closed") -> PartyProblem.CLOSED
     else -> PartyProblem.REMOVED
@@ -1872,7 +1872,7 @@ internal fun pollRefusal(reason: String): PartyProblem = when {
  * 저절로 들어가는 대기실(번개러닝 · 예전 길 party_open)이 막힌 까닭 — 모이는 시각이 한 시간 넘게 지난 번개(0117 flash_lobby_closed) ·
  * 크루원(번개 참가자)이 아니다 · 그 밖(진행자가 내보냈다).
  */
-internal fun openRefusal(reason: String): PartyProblem = when {
+fun openRefusal(reason: String): PartyProblem = when {
     reason.contains("flash_lobby_closed") -> PartyProblem.FLASH_CLOSED
     reason.contains("참가자만") || reason.contains("크루원만") -> PartyProblem.NOT_MEMBER
     else -> PartyProblem.REMOVED
@@ -1886,7 +1886,7 @@ internal fun openRefusal(reason: String): PartyProblem = when {
  *   (예전에는 다시 들어가며 방 화면이 비었다 다시 찼고, 나온 적 있는 방이면 먼저 나가 준비 · 진행자를 잃었다 — 2026-11-18 점검).
  * 그 밖(내보냄 · 닫힘 · 찼음 · 로그인 필요 등)과 결과 · 빈 상태는 다시 연다.
  */
-internal fun keepsLobby(phase: PartyPhase, problem: PartyProblem?, polling: Boolean): Boolean = when {
+fun keepsLobby(phase: PartyPhase, problem: PartyProblem?, polling: Boolean): Boolean = when {
     phase == PartyPhase.IDLE || phase == PartyPhase.FINISHED -> false
     problem == null -> true
     problem == PartyProblem.MISSED_START || problem == PartyProblem.START_BLOCKED || problem == PartyProblem.LEFT_BEHIND -> true
@@ -1899,7 +1899,7 @@ internal fun keepsLobby(phase: PartyPhase, problem: PartyProblem?, polling: Bool
  * (카운트다운 · 달리는 중이거나, 대기실이어도 준비했다 — 진행자가 방금 출발을 눌렀는데 이 폰이 아직 모를 수 있다),
  * 이 폰이 그 러닝을 달리지 않았을 때. 명단에 없었으면 서버는 아무것도 하지 않는다.
  */
-internal fun releaseOnExit(crewRoom: Boolean, phase: PartyPhase, myReady: Boolean, ran: Boolean): Boolean =
+fun releaseOnExit(crewRoom: Boolean, phase: PartyPhase, myReady: Boolean, ran: Boolean): Boolean =
     crewRoom && !ran &&
         (phase == PartyPhase.COUNTDOWN || phase == PartyPhase.RUNNING || (phase == PartyPhase.LOBBY && myReady))
 
@@ -1907,12 +1907,12 @@ internal fun releaseOnExit(crewRoom: Boolean, phase: PartyPhase, myReady: Boolea
  * 목록의 방(party_rooms)이 "출발했는데 달리지 않았을 수 있는 내 방"인가 — 내가 들어 있고, 출발했고, 늦게라도 러닝을 켤 수 있는
  * 시간([CrewRepository.LATE_START_MS])과 여유가 지났다. 그 안이면 아직 이 폰(또는 다른 기기)이 출발을 켤 수 있다.
  */
-internal fun unrunRoom(mine: Boolean, status: String, startsAtMs: Long, serverNowMs: Long): Boolean =
+fun unrunRoom(mine: Boolean, status: String, startsAtMs: Long, serverNowMs: Long): Boolean =
     mine && (status == "COUNTDOWN" || status == "RUNNING") && startsAtMs > 0L &&
         serverNowMs - startsAtMs > CrewRepository.LATE_START_MS + CrewRepository.UNRUN_GRACE_MS
 
 /** 오늘 크루 러닝(crew_run_today 의 mine)이 "출발만 하고 올린 러닝이 없는" 것인가 — 출발 무렵(2분 15초 안)은 아직 모른다 */
-internal fun unrunToday(sessionId: Long?, startedAtMs: Long, serverNowMs: Long): Boolean =
+fun unrunToday(sessionId: Long?, startedAtMs: Long, serverNowMs: Long): Boolean =
     sessionId == null && startedAtMs > 0L &&
         serverNowMs - startedAtMs > CrewRepository.LATE_START_MS + CrewRepository.UNRUN_GRACE_MS
 
@@ -2042,7 +2042,7 @@ private fun ServerResult<*>.asOpenProblem(): PartyProblem = when (this) {
  * 서버 줄 → 열린 대기실. 방을 연 시각 · 정해 둔 출발 시각은 서버가 적은 시각 그대로다 — 화면에 적는 시각이라 폰 시계와의
  * 차이로 고치지 않는다(조금 늦은 폰에서 "19:00" 방이 "18:59"로 보였다). [offsetMs] 는 예전 부르는 곳을 위해 남겼고 쓰지 않는다.
  */
-internal fun PartyRoomRow.toDomain(@Suppress("UNUSED_PARAMETER") offsetMs: Long = 0L): CrewRoom = CrewRoom(
+fun PartyRoomRow.toDomain(@Suppress("UNUSED_PARAMETER") offsetMs: Long = 0L): CrewRoom = CrewRoom(
     id = id,
     name = name?.takeIf { it.isNotBlank() }.orEmpty(),
     status = status,

@@ -333,7 +333,7 @@ class SneakerRepository(
  * 옛 영수증을 받아, 고치지도 치르지도 않은 채 "됐어요"로 보이고 결과 확인에 머물렀다. 남은 비율은 최대 내구도를 보내지 않는
  * 예전 서버(남은 · 최대가 0)에서도 나뉘게 한다.
  */
-internal fun repairAction(shoe: SneakerEntity, points: Int? = null, expected: Double? = null): String =
+fun repairAction(shoe: SneakerEntity, points: Int? = null, expected: Double? = null): String =
     "REPAIR:${shoe.id}:${shoe.durabilityNow}/${shoe.durabilityMax}/${shoe.durabilityPts}" +
         // 가진 만큼 수리 · 확인한 금액이 다르면 다른 요청이다 — 응답을 잃은 부분 수리 뒤 가득 수리를 보내면 옛 영수증을 받지 않게
         (points?.let { ":p$it" } ?: "") + (expected?.let { ":e$it" } ?: "")

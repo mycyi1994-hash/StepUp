@@ -138,6 +138,7 @@ class ByteLruCache<K, V>(private val budget: Int, private val sizeOf: (V) -> Int
 
 /**
  * 아주 짧은 일을 한 번에 하나씩(java 의 synchronized 자리 — 공용 코드). 기다리는 쪽은 돌며 기다리므로 안에서 기다리거나 오래 걸리는 일을 하지 않는다.
+ * **다시 들어갈 수 없다** — synchronized 와 달리 쥔 채로 같은 자물쇠를 또 잡으면 그 스레드가 영영 돈다(2026-11-30 크루 러닝 끝냄에서 걸렸다).
  */
 class SpinLock {
     @PublishedApi internal val busy = AtomicInt(0)

@@ -1,6 +1,13 @@
 package com.stepup.android
 
 import com.stepup.android.data.repo.MarketOutcome
+import com.stepup.ui.res.Res
+import com.stepup.ui.res.market_msg_listed
+import com.stepup.ui.res.market_msg_bid_placed
+import com.stepup.ui.res.market_msg_traded
+import com.stepup.ui.res.market_err_not_enough_sup
+import com.stepup.ui.res.market_err_run_more
+import com.stepup.ui.res.market_err_other
 import com.stepup.android.data.repo.MarketRefusal
 import com.stepup.android.data.repo.marketRefusalKm
 import com.stepup.android.ui.screens.market.MarketMessage
@@ -49,12 +56,12 @@ class MarketRefusalTest {
 
     @Test
     fun `걸어 두기만 한 내놓기 · 입찰도 알리고, 거두기는 말없이`() {
-        assertEquals(MarketMessage.Res(R.string.market_msg_listed), MarketOutcome.Ok(traded = false).say(R.string.market_msg_listed))
-        assertEquals(MarketMessage.Res(R.string.market_msg_bid_placed), MarketOutcome.Ok(traded = false).say(R.string.market_msg_bid_placed))
+        assertEquals(MarketMessage.Res(Res.string.market_msg_listed), MarketOutcome.Ok(traded = false).say(Res.string.market_msg_listed))
+        assertEquals(MarketMessage.Res(Res.string.market_msg_bid_placed), MarketOutcome.Ok(traded = false).say(Res.string.market_msg_bid_placed))
         assertNull(MarketOutcome.Ok(traded = false).say())
-        assertEquals(MarketMessage.Res(R.string.market_msg_traded), MarketOutcome.Ok(traded = true).say(R.string.market_msg_listed))
-        assertEquals(MarketMessage.Res(R.string.market_err_not_enough_sup), MarketOutcome.Failed("SUP 가 모자랍니다").say())
-        assertEquals(MarketMessage.Res(R.string.market_err_run_more, "3.5"), MarketOutcome.Failed("이 신발로 3.5km 를 더 달려야 넘길 수 있습니다").say())
-        assertEquals(MarketMessage.Res(R.string.market_err_other), MarketOutcome.Failed("요청이 거절되었습니다 (403)").say())
+        assertEquals(MarketMessage.Res(Res.string.market_msg_traded), MarketOutcome.Ok(traded = true).say(Res.string.market_msg_listed))
+        assertEquals(MarketMessage.Res(Res.string.market_err_not_enough_sup), MarketOutcome.Failed("SUP 가 모자랍니다").say())
+        assertEquals(MarketMessage.Res(Res.string.market_err_run_more, "3.5"), MarketOutcome.Failed("이 신발로 3.5km 를 더 달려야 넘길 수 있습니다").say())
+        assertEquals(MarketMessage.Res(Res.string.market_err_other), MarketOutcome.Failed("요청이 거절되었습니다 (403)").say())
     }
 }

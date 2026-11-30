@@ -9,7 +9,7 @@ import com.stepup.android.data.remote.SessionRecorded
 import kotlinx.coroutines.flow.Flow
 
 /** 모임(크루 · 번개)에서 출발한 러닝인가 — 크루가 적혔거나 함께 달린 인원이 둘 이상(저장할 때 적은 값) */
-internal fun WalkSessionEntity.isGroupRun(): Boolean = crewId.isNotBlank() || partySize > 1
+fun WalkSessionEntity.isGroupRun(): Boolean = crewId.isNotBlank() || partySize > 1
 
 /**
  * 한 번 돌린 업로드의 결말.

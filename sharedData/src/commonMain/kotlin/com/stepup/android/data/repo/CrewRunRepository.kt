@@ -337,7 +337,8 @@ class CrewRunRepository(
             if (store.get(KEY_END_STARTED) == startedAt) return
             val partyId = store.partyOf(startedAt) ?: return
             store.put(KEY_END_STARTED to startedAt, KEY_END_PARTY to partyId, KEY_END_SINCE to com.stepup.android.domain.epochMillis())
-            resumeEnd()
+            // 자물쇠를 쥔 채로 — SpinLock 은 다시 들어갈 수 없다(synchronized 와 다르다), 다시 잡으면 이 스레드가 영영 돈다
+            resumeEndLocked()
         }
     }
 
@@ -346,10 +347,16 @@ class CrewRunRepository(
         val scope = beatScope ?: return
         val store = store ?: return
         if ((store.get(KEY_END_STARTED) ?: 0L) == 0L) return
-        endLock.withLock {
-            endJob?.cancel()
-            endJob = scope.launch { sendEnd(store) }
-        }
+        endLock.withLock { resumeEndLocked() }
+    }
+
+    /** [resumeEnd] 의 몸 — [endLock] 을 쥔 쪽만 부른다 */
+    private fun resumeEndLocked() {
+        val scope = beatScope ?: return
+        val store = store ?: return
+        if ((store.get(KEY_END_STARTED) ?: 0L) == 0L) return
+        endJob?.cancel()
+        endJob = scope.launch { sendEnd(store) }
     }
 
     private suspend fun sendEnd(store: CrewBeatStore) {

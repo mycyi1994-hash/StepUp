@@ -22,14 +22,14 @@ class ShoePointsPreviewApi(private val server: StepUpServer) {
 
     companion object {
         /** 서버의 대답 → 미리보기. `ok` 가 아니거나 읽지 못한 글은 [PointsPreviewResult.None](보일 것이 없다) */
-        internal fun resultOf(result: ServerResult<String>): PointsPreviewResult = when (result) {
+        fun resultOf(result: ServerResult<String>): PointsPreviewResult = when (result) {
             is ServerResult.Ok -> PointsPreview.parse(result.value)?.let { PointsPreviewResult.Ok(it) } ?: PointsPreviewResult.None
             is ServerResult.Rejected -> if (missingFunction(result.reason)) PointsPreviewResult.Missing else PointsPreviewResult.None
             is ServerResult.Retry, is ServerResult.SignInRequired -> PointsPreviewResult.Failed
         }
 
         /** PostgREST 가 서버 함수를 못 찾았다(PGRST202 — 서버에 0119 가 아직 없다) */
-        internal fun missingFunction(reason: String): Boolean =
+        fun missingFunction(reason: String): Boolean =
             "Could not find the function" in reason || "PGRST202" in reason
     }
 }

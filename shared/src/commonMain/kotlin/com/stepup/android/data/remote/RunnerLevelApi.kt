@@ -27,24 +27,24 @@ class RunnerLevelApi(private val server: StepUpServer) {
 
     companion object {
         /** 서버의 대답 → 러너 레벨. 읽지 못한 글은 [RunnerMeResult.Failed](다음에 다시) */
-        internal fun meResultOf(result: ServerResult<String>): RunnerMeResult = when (result) {
+        fun meResultOf(result: ServerResult<String>): RunnerMeResult = when (result) {
             is ServerResult.Ok -> RunnerLevel.parse(result.value)?.let { RunnerMeResult.Ok(it) } ?: RunnerMeResult.Failed
             is ServerResult.Rejected -> if (missingFunction(result.reason)) RunnerMeResult.Missing else RunnerMeResult.Failed
             is ServerResult.Retry, is ServerResult.SignInRequired -> RunnerMeResult.Failed
         }
 
-        internal fun badgesResultOf(result: ServerResult<String>): RunnerBadgesResult = when (result) {
+        fun badgesResultOf(result: ServerResult<String>): RunnerBadgesResult = when (result) {
             is ServerResult.Ok -> RunnerBadges.parse(result.value)?.let { RunnerBadgesResult.Ok(it) } ?: RunnerBadgesResult.Failed
             is ServerResult.Rejected -> if (missingFunction(result.reason)) RunnerBadgesResult.Missing else RunnerBadgesResult.Failed
             is ServerResult.Retry, is ServerResult.SignInRequired -> RunnerBadgesResult.Failed
         }
 
         /** `{"p_users":["…","…"]}` — 사용자 id 는 uuid 모양만 담는다(이스케이프할 글자가 없다) */
-        internal fun badgesBody(ids: List<String>): String =
+        fun badgesBody(ids: List<String>): String =
             ids.joinToString(",", prefix = "{\"p_users\":[", postfix = "]}") { "\"$it\"" }
 
         /** PostgREST 가 서버 함수를 못 찾았다(PGRST202 — 서버에 0121 이 아직 없다) */
-        internal fun missingFunction(reason: String): Boolean =
+        fun missingFunction(reason: String): Boolean =
             "Could not find the function" in reason || "PGRST202" in reason
     }
 }

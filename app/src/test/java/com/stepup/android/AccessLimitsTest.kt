@@ -58,7 +58,7 @@ class AccessLimitsTest {
         assertEquals(0, s.codesLeftToday)
         assertEquals(2, s.codesLeftWeek)
         assertEquals(0, s.codesLeft)
-        assertEquals(Instant.parse("2026-11-18T15:00:00Z"), betaCodeNextAt(s))
+        assertEquals(Instant.parse("2026-11-18T15:00:00Z").toEpochMilli(), betaCodeNextAt(s))
     }
 
     @Test fun weekLimitBlocksEvenWithTodayFree() {
@@ -68,7 +68,7 @@ class AccessLimitsTest {
         )
         assertEquals(1, s.codesLeftToday)
         assertEquals(0, s.codesLeft)
-        assertEquals(Instant.parse("2026-11-21T02:04:55.315614Z"), betaCodeNextAt(s))
+        assertEquals(Instant.parse("2026-11-21T02:04:55.315614Z").toEpochMilli(), betaCodeNextAt(s))
         // 남은 자리가 있거나 만들 수 없는 사람이면 다음 시각을 보이지 않는다
         assertNull(betaCodeNextAt(s.copy(leftWeek = 1)))
         assertNull(betaCodeNextAt(s.copy(canIssue = false)))

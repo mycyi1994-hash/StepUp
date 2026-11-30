@@ -5,6 +5,11 @@ import com.stepup.android.data.remote.AuthSessionStore
 import com.stepup.android.data.remote.AuthUser
 import com.stepup.android.data.remote.HttpPoster
 import com.stepup.android.data.remote.HttpResponse
+import com.stepup.ui.res.Res
+import com.stepup.ui.res.shoe_info_efficiency_v2
+import com.stepup.ui.res.shoe_info_efficiency
+import com.stepup.ui.res.shoe_info_durability_v2
+import com.stepup.ui.res.shoe_info_comfort
 import com.stepup.android.data.remote.PointsPreviewResult
 import com.stepup.android.data.remote.ServerResult
 import com.stepup.android.data.remote.SessionHolder
@@ -401,10 +406,10 @@ class EconomyRootsShoeTest {
         assertFalse(newStatMeaning(roots.copy(stats = roots.stats.copy(effWearExp = 0.0))))
         assertFalse(newStatMeaning(roots.copy(stats = roots.stats.copy(effEnergyExp = 0.0))))
         assertFalse(newStatMeaning(roots.copy(stats = roots.stats.copy(durRepairExp = 0.0))))
-        assertEquals(R.string.shoe_info_efficiency_v2, statMeaningRes(PointStat.EFFICIENCY, true))
-        assertEquals(R.string.shoe_info_efficiency, statMeaningRes(PointStat.EFFICIENCY, false))
-        assertEquals(R.string.shoe_info_durability_v2, statMeaningRes(PointStat.DURABILITY, true))
-        assertEquals(R.string.shoe_info_comfort, statMeaningRes(PointStat.COMFORT, false))
+        assertEquals(Res.string.shoe_info_efficiency_v2, statMeaningRes(PointStat.EFFICIENCY, true))
+        assertEquals(Res.string.shoe_info_efficiency, statMeaningRes(PointStat.EFFICIENCY, false))
+        assertEquals(Res.string.shoe_info_durability_v2, statMeaningRes(PointStat.DURABILITY, true))
+        assertEquals(Res.string.shoe_info_comfort, statMeaningRes(PointStat.COMFORT, false))
         assertNotNull(statMeaningRes(PointStat.COMFORT, true))
     }
 

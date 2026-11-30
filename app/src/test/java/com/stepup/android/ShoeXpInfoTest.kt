@@ -184,17 +184,17 @@ class ShoeXpInfoTest {
     @Test fun `폰 DB 판 23 — 통 두 칸을 비운 채(null) 더하고 마이그레이션 목록에 있다`() {
         // @Database 는 실행 중에 읽히지 않는다(CLASS 보존) — 빌드 스크립트처럼 원본에서 판을 읽는다
         val source = listOf(
-            java.io.File("src/main/java/com/stepup/android/data/local/AppDatabase.kt"),
-            java.io.File("app/src/main/java/com/stepup/android/data/local/AppDatabase.kt"),
+            java.io.File("../sharedData/src/commonMain/kotlin/com/stepup/android/data/local/AppDatabase.kt"),
+            java.io.File("sharedData/src/commonMain/kotlin/com/stepup/android/data/local/AppDatabase.kt"),
         ).first { it.exists() }.readText()
         val version = Regex("""(?m)^\s*version\s*=\s*(\d+)\s*,?\s*$""").find(source)!!.groupValues[1].toInt()
         assertEquals(23, version)
-        assertTrue(AppDatabase.MIGRATION_22_23 in AppDatabase.MIGRATIONS)
-        assertEquals(22, AppDatabase.MIGRATION_22_23.startVersion)
-        assertEquals(23, AppDatabase.MIGRATION_22_23.endVersion)
+        assertTrue(com.stepup.android.data.local.AppMigrations.MIGRATION_22_23 in com.stepup.android.data.local.AppMigrations.MIGRATIONS)
+        assertEquals(22, com.stepup.android.data.local.AppMigrations.MIGRATION_22_23.startVersion)
+        assertEquals(23, com.stepup.android.data.local.AppMigrations.MIGRATION_22_23.endVersion)
         // 판마다 한 칸씩 빠짐없이 이어진다(6 → 23)
-        assertEquals((6 until version).toList(), AppDatabase.MIGRATIONS.map { it.startVersion })
-        assertTrue(AppDatabase.MIGRATIONS.all { it.endVersion == it.startVersion + 1 })
+        assertEquals((6 until version).toList(), com.stepup.android.data.local.AppMigrations.MIGRATIONS.map { it.startVersion })
+        assertTrue(com.stepup.android.data.local.AppMigrations.MIGRATIONS.all { it.endVersion == it.startVersion + 1 })
 
         val sql = mutableListOf<String>()
         val db = java.lang.reflect.Proxy.newProxyInstance(
@@ -203,7 +203,7 @@ class ShoeXpInfoTest {
             if (method.name == "execSQL") sql += args!![0] as String
             null
         } as androidx.sqlite.db.SupportSQLiteDatabase
-        AppDatabase.MIGRATION_22_23.migrate(db)
+        com.stepup.android.data.local.AppMigrations.MIGRATION_22_23.migrate(db)
         assertEquals(
             listOf("ALTER TABLE sneakers ADD COLUMN forgeXp INTEGER", "ALTER TABLE sneakers ADD COLUMN forgeNeed INTEGER"),
             sql,

@@ -114,7 +114,7 @@ class ShoeCareTest {
         val shoe = absolute(now = 100, max = 200, perUnit = 0.0)
         val quote = requireNotNull(repairQuoteOf(shoe))
         assertTrue(quote.free)
-        assertEquals(0, BigDecimal.ZERO.compareTo(quote.cost))
+        assertEquals(0, BigDecimal.ZERO.compareTo(quote.cost.big()))
         assertEquals(200, quote.targetNow)
         val gate = repairGate(shoe, 0.0, true) as RepairPhase.Confirm
         assertTrue(gate.quote.free)
@@ -126,11 +126,11 @@ class ShoeCareTest {
         val shoe = absolute(now = 100, max = 200, perUnit = 0.12)
         val gate = repairGate(shoe, 5.0, true) as RepairPhase.Insufficient
         // 가득은 100 × 0.12 = 12 SUP, 가진 5 SUP 로는 41점(4.92 SUP)
-        assertEquals(0, BigDecimal("12").compareTo(gate.quote.cost))
+        assertEquals(0, BigDecimal("12").compareTo(gate.quote.cost.big()))
         val partial = requireNotNull(gate.partial)
         assertTrue(partial.partial)
-        assertEquals(0, BigDecimal("41").compareTo(partial.points))
-        assertEquals(0, BigDecimal("4.92").compareTo(partial.cost))
+        assertEquals(0, BigDecimal("41").compareTo(partial.points.big()))
+        assertEquals(0, BigDecimal("4.92").compareTo(partial.cost.big()))
         assertEquals(141, partial.targetNow)
         assertEquals(41, partial.sendPoints)
         // 1점도 못 고치면 없다(막힌 장면 그대로) · 무료 · 예전 서버 견적에도 없다
@@ -178,7 +178,7 @@ class ShoeCareTest {
         val changed = store.repair.value[ID] as RepairPhase.Confirm
         assertTrue(changed.changed)
         assertFalse(changed.quote.free)
-        assertEquals(0, BigDecimal("12").compareTo(changed.quote.cost))
+        assertEquals(0, BigDecimal("12").compareTo(changed.quote.cost.big()))
         // 다시 누르면 새 금액으로 보낸다
         backend.onReply = null
         backend.onRepair = {
@@ -237,7 +237,7 @@ class ShoeCareTest {
         assertEquals(1, backend.sends)
         // 금액은 폰이 미리 빼서 꾸미지 않는다 — 지금 사본 그대로(92 → 12.5 SUP), 수리도 할 수 있다
         val first = store.repair.value[ID] as RepairPhase.Confirm
-        assertEquals(0, BigDecimal("12.5").compareTo(first.quote.cost))
+        assertEquals(0, BigDecimal("12.5").compareTo(first.quote.cost.big()))
         assertFalse(first.changed)
         // 러닝이 올라가 서버가 닳게 하고 동기화가 사본을 맞췄다 — 바뀐 금액을 다시 확인받는다(RP10)
         backend.shoe = server(durability = 68.0)
@@ -245,12 +245,12 @@ class ShoeCareTest {
         backend.syncs.value = 1L
         val requoted = store.repair.value[ID] as RepairPhase.Confirm
         assertTrue(requoted.changed)
-        assertEquals(0, BigDecimal("50").compareTo(requoted.quote.cost))
+        assertEquals(0, BigDecimal("50").compareTo(requoted.quote.cost.big()))
         assertFalse(store.unsentRuns.value)
         // 그 뒤 동기화는 더 보지 않는다
         backend.shoe = server(durability = 50.0)
         backend.syncs.value = 2L
-        assertEquals(0, BigDecimal("50").compareTo((store.repair.value[ID] as RepairPhase.Confirm).quote.cost))
+        assertEquals(0, BigDecimal("50").compareTo((store.repair.value[ID] as RepairPhase.Confirm).quote.cost.big()))
     }
 
     @Test fun `올라가지 않은 러닝이 없으면 안내도 올리기도 없다`() {

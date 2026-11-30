@@ -48,7 +48,7 @@ class ItemsApi(private val server: StepUpServer) {
     }
 
     companion object {
-        internal fun parseBag(body: String): Bag? = runCatching {
+        fun parseBag(body: String): Bag? = runCatching {
             val row = serverJson.decodeFromString<BagRowDto>(body)
             Bag(
                 items = row.items.mapNotNull { r -> ItemKind.of(r.kind)?.let { BagItem(it, r.value, r.qty) } },

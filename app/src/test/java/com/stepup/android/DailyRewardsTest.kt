@@ -22,7 +22,10 @@ import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import java.time.ZonedDateTime
 
 /**
@@ -31,10 +34,10 @@ import java.time.ZonedDateTime
  */
 class DailyRewardsTest {
 
-    private val today = LocalDate.of(2026, 11, 19)
+    private val today = LocalDate(2026, 11, 19)
 
     /** 2026-11-19 18:00 KST(= 09:00 UTC) */
-    private val noonish = ZonedDateTime.of(2026, 11, 19, 18, 0, 0, 0, DailyRewards.GAME_ZONE).toInstant().toEpochMilli()
+    private val noonish = ZonedDateTime.of(2026, 11, 19, 18, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
 
     private val body = """
         {"daily_free":1,"steps_today":3240,"run_boxes":[{"steps":2000,"got":true},{"steps":4000,"got":false}],
@@ -89,7 +92,7 @@ class DailyRewardsTest {
         // 2026-11-19 23:30 UTC = 2026-11-20 08:30 KST
         val lateUtc = ZonedDateTime.of(2026, 11, 19, 23, 30, 0, 0, java.time.ZoneOffset.UTC).toInstant().toEpochMilli()
         val d = DailyRewards.parse(noDay, lateUtc)!!
-        assertEquals(LocalDate.of(2026, 11, 20), d.day)
+        assertEquals(LocalDate(2026, 11, 20), d.day)
         assertEquals(listOf(2000, 4000, 8000), d.ticks.map { it.steps })
         assertEquals(RewardTickKind.GOAL, d.ticks.last().kind)
         assertFalse(d.ticks.last().got)
@@ -172,7 +175,7 @@ class DailyRewardsTest {
 
     @Test fun `어제 받은 상태는 숫자 · 받음 없이 "—"`() {
         val d = DailyRewards.parse(body, noonish)!!
-        val bar = DailyRewardsBar.of(d, today.plusDays(1), pendingSteps = 900)
+        val bar = DailyRewardsBar.of(d, today.plus(1, DateTimeUnit.DAY), pendingSteps = 900)
         assertFalse(bar.known)
         assertEquals(0, bar.rewardSteps)
         assertEquals(0f, bar.confirmedFraction, 0f)
@@ -184,8 +187,8 @@ class DailyRewardsTest {
     }
 
     @Test fun `확인 중 걸음은 오늘(한국 날짜) 시작한 러닝만`() {
-        val yesterdayLate = ZonedDateTime.of(2026, 11, 18, 23, 50, 0, 0, DailyRewards.GAME_ZONE).toInstant().toEpochMilli()
-        val morning = ZonedDateTime.of(2026, 11, 19, 7, 0, 0, 0, DailyRewards.GAME_ZONE).toInstant().toEpochMilli()
+        val yesterdayLate = ZonedDateTime.of(2026, 11, 18, 23, 50, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
+        val morning = ZonedDateTime.of(2026, 11, 19, 7, 0, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
         val runs = listOf(yesterdayLate to 3000, morning to 1200)
         assertEquals(1200, DailyRewardsBar.pendingToday(runs, liveStartedAt = null, liveSteps = 0, today = today))
         assertEquals(1200 + 450, DailyRewardsBar.pendingToday(runs, liveStartedAt = morning + 3_600_000, liveSteps = 450, today = today))
@@ -208,7 +211,7 @@ class DailyRewardsTest {
         val d = DailyRewards.parse(body, noonish)!!
         assertEquals(2, d.streakNow(today))
         assertEquals(3, d.copy(goalPaid = 24.0).streakNow(today))
-        assertNull(d.streakNow(today.plusDays(1)))
+        assertNull(d.streakNow(today.plus(1, DateTimeUnit.DAY)))
     }
 
     // ── 새로 받은 것 ──
@@ -219,7 +222,7 @@ class DailyRewardsTest {
             RecentReward(today, RecentRewardKind.RUN_BOX, null, at),
             RecentReward(today, RecentRewardKind.RUN_BOX, null, at + 10),
             RecentReward(today, RecentRewardKind.LEVEL_BOX, null, at + 20),
-            RecentReward(today.minusDays(1), RecentRewardKind.GOAL, 22.0, at - 100),
+            RecentReward(today.minus(1, DateTimeUnit.DAY), RecentRewardKind.GOAL, 22.0, at - 100),
         )
         assertTrue(DailyRewardsNews.fresh(recent, seenAt = null).isEmpty())
         assertEquals(at + 20, DailyRewardsNews.latestAt(recent))

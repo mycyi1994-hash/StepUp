@@ -15,7 +15,10 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
-import java.time.LocalDate
+import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.minus
+import kotlinx.datetime.plus
 import java.time.ZonedDateTime
 
 /**
@@ -24,10 +27,10 @@ import java.time.ZonedDateTime
  */
 class DailyRewardsFixesTest {
 
-    private val today = LocalDate.of(2026, 11, 19)
+    private val today = LocalDate(2026, 11, 19)
 
     private fun kst(day: Int, hour: Int, minute: Int = 0): Long =
-        ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, DailyRewards.GAME_ZONE).toInstant().toEpochMilli()
+        ZonedDateTime.of(2026, 11, day, hour, minute, 0, 0, java.time.ZoneId.of("Asia/Seoul")).toInstant().toEpochMilli()
 
     private val evening = kst(19, 18)
 
@@ -87,7 +90,7 @@ class DailyRewardsFixesTest {
             listOf(kst(19, 9), kst(18, 23, 50), kst(19, 7), kst(10, 12), 0L),
             now = evening,
         )
-        assertEquals(listOf(LocalDate.of(2026, 11, 18), today), days)
+        assertEquals(listOf(LocalDate(2026, 11, 18), today), days)
         assertEquals(emptyList<LocalDate>(), DailyGoalSync.signedRunDays(emptyList(), now = evening))
     }
 
@@ -210,7 +213,7 @@ class DailyRewardsFixesTest {
         assertFalse(DailyRewardsBar.overnightNote(kst(18, 22, 0), kst(18, 23, 0), counted = true, today = today))
         assertFalse(DailyRewardsBar.overnightNote(kst(17, 23, 30), kst(18, 0, 20), counted = true, today = today))
         // 다음 날이 되면 사라진다
-        assertFalse(DailyRewardsBar.overnightNote(kst(18, 23, 30), kst(19, 0, 20), counted = true, today = today.plusDays(1)))
+        assertFalse(DailyRewardsBar.overnightNote(kst(18, 23, 30), kst(19, 0, 20), counted = true, today = today.plus(1, DateTimeUnit.DAY)))
         // 무효 · 거절된 러닝은 어디에도 세지 않는다
         assertFalse(DailyRewardsBar.overnightNote(kst(18, 23, 30), kst(19, 0, 20), counted = false, today = today))
     }

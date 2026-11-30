@@ -98,6 +98,14 @@
   (두 색은 괜찮다, 에뮬레이터 37.2.13 · 35.2.10 · `-gpu guest` 모두). 공용 화면의 그라디언트는 모두 `StopBrush.*Gradient`(`Brush.*Gradient` 와 같은 인자) —
   실제 폰 · iOS 는 그 Brush 그대로, 안드로이드 에뮬레이터에서만 CPU 로 미리 그린 띠 그림으로 칠한다(`StopBrush.android.kt`, 같은 색인지는 `StopBrushTest`).
   `Brush.*Gradient(` 를 바로 쓰면 `tools/check_gradients.py`(Build APK)가 막는다.
+- **main 합치기(2026-11-30)**: KMP 를 만드는 동안 main 에 들어간 184 커밋(스댕이 · 상자 · 아이템 탭 · 리뷰 팝업 · 러너 레벨 · 5판 능력치 · 강화 경험치 ·
+  오늘의 보상 · 접속 문 · 강제 업데이트 · 공유 시트 …)을 공용 모듈로 옮겼다. 안드로이드 화면 파일은 `port_ui_to_cmp.py` 로 바꾼 뒤 세 갈래로 합쳤다
+  (base = 갈라진 곳의 main 을 옮긴 것, theirs = 지금 main 을 옮긴 것, ours = ios-app — `git merge-file`). 새 저장소는 `:sharedData`
+  (`ShoeRulesRepository` · `RunnerLevelRepository` · `PupRepository` · `StatV5Repository` · `ItemsRepository` · `DailyStepsUploader`, 기기 일은 `RepoHooks`),
+  서버 호출은 `:shared`. 기기 이음새를 더했다: `AppServices`(openUpdate · openStoreReview · freshInstall · onStepTrackingStarted · networkBack · sendRuns),
+  공유 시트 `ShareKit`(안드로이드 그림 카드 · **iOS 는 글만**), `PupDog`(안드로이드 Lottie · **iOS 는 멈춘 그림 자리**), `batteryRestricted`(iOS 는 늘 false),
+  `rememberRunStartPermissionRequest` · `KeepScreenOn` · `rememberTimePicker`, `PartyReturnStore`(크루 러닝 돌려받기 기록 — 안드로이드 prefs).
+  잠금 화면 덮개(`LockCover`)는 공용에서 창을 그리지 않게만 막는다(창 닫기는 안드로이드 몫).
 - **남은 일**: 테스트 APK 로 안드로이드 화면 · 러닝 · 로그인을 확인(Experience QA 에뮬레이터 검사 포함), 탭 넘김이 끊기면 `RasterCache`(안드로이드)에 미리 풀기를 더한다.
 
 ## Mac 에서 돌리기

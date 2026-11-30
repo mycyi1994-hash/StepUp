@@ -806,7 +806,7 @@ class CommunityRepository(
  * [limit] 개까지 다시 읽은 것이다. 그 범위에서 [fresh] 가 덮는 시각(다 읽었으면 전부, 아니면 가장 오래된 글 뒤) 안에 있는데
  * [fresh] 에 없는 글은 지워졌거나 볼 수 없게 된 것이라 뺀다. 범위 밖이나 더 오래된 글은 남긴다. 최근 것부터 늘어선다.
  */
-internal object PostMerge {
+object PostMerge {
     fun merge(current: List<Post>, fresh: List<Post>, limit: Int, inScope: (Post) -> Boolean): List<Post> {
         val ids = fresh.mapTo(HashSet()) { it.id }
         val complete = fresh.size < limit

@@ -16,7 +16,7 @@ class PupApi(private val server: StepUpServer) {
         callOf(server.authed { token -> server.http.post("${server.restUrl}/rpc/pup_feed", "{}", server.headers(token)) }, PupFeed::parse)
 
     companion object {
-        internal fun <T> callOf(result: ServerResult<String>, parse: (String) -> T?): PupCall<T> = when (result) {
+        fun <T> callOf(result: ServerResult<String>, parse: (String) -> T?): PupCall<T> = when (result) {
             is ServerResult.Ok -> parse(result.value)?.let { PupCall.Ok(it) } ?: PupCall.Failed
             is ServerResult.Rejected -> if (RunnerLevelApi.missingFunction(result.reason)) PupCall.Missing else PupCall.Failed
             is ServerResult.SignInRequired -> PupCall.SignIn

@@ -32,7 +32,7 @@ if not SQL_0119_PATH.exists():
     sys.exit('서버 0119(supabase/migrations/0119_economy_roots.sql)를 찾지 못했다 — 앱 StatRule.FALLBACK 은 0119 와 맞대어 본다')
 SQL_0119 = re.sub(r'--[^\n]*', '', SQL_0119_PATH.read_text())
 MAXL = (ROOT / 'supabase/migrations/0066_shoe_economy_v3.sql').read_text()
-KT = (ROOT / 'app/src/main/java/com/stepup/android/domain/EconomyV4.kt').read_text()
+KT = (ROOT / 'shared/src/commonMain/kotlin/com/stepup/android/domain/EconomyV4.kt').read_text()
 GRADES = ['COMMON', 'RARE', 'EPIC', 'LEGENDARY', 'REDLINE', 'FINISH']
 
 
@@ -286,8 +286,8 @@ def sql_number(body, regex, what):
     return [float(g) for g in m.groups()]
 
 
-RE_KT = (ROOT / 'app/src/main/java/com/stepup/android/domain/RewardEconomy.kt').read_text()
-RL_KT = (ROOT / 'app/src/main/java/com/stepup/android/domain/RunnerLevel.kt').read_text()
+RE_KT = (ROOT / 'shared/src/commonMain/kotlin/com/stepup/android/domain/RewardEconomy.kt').read_text()
+RL_KT = (ROOT / 'shared/src/commonMain/kotlin/com/stepup/android/domain/RunnerLevel.kt').read_text()
 const_twins = []
 
 

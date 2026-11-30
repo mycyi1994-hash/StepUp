@@ -23,10 +23,10 @@ class LockCoverTest {
 
     @Test
     fun `창을 만드는 곳은 모두 덮개 문을 먼저 지난다`() {
-        val root = listOf(File("src/main/java"), File("app/src/main/java")).first { it.isDirectory }
+        val roots = listOf(File("src/main/java"), File("../sharedUi/src"), File("sharedUi/src")).filter { it.isDirectory }
         val missing = mutableListOf<String>()
         var seen = 0
-        root.walkTopDown().filter { it.isFile && it.extension == "kt" }.forEach { file ->
+        roots.asSequence().flatMap { it.walkTopDown() }.filter { it.isFile && it.extension == "kt" }.forEach { file ->
             val text = file.readText()
             WINDOW.findAll(text).forEach { match ->
                 val at = match.range.first

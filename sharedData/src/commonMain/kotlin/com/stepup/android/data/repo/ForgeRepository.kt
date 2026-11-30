@@ -654,7 +654,7 @@ fun upsertPending(all: String?, owner: String, pending: ForgePending?): String? 
     return lines.joinToString("\n").ifEmpty { null }
 }
 
-internal fun encodePending(p: ForgePending, owner: String): String {
+fun encodePending(p: ForgePending, owner: String): String {
     val base = listOf(owner, p.requestKey, p.targetId, p.materialIds.joinToString(","), p.ratePermille, p.createdAt)
     if (p.kind == ForgeKind.CHANCE) return base.joinToString("|")
     // 견적 서명에 칸 나눔 글자가 섞이면 적지 않는다 — 그때는 다시 보내지 않고 결과만 묻는다
@@ -663,7 +663,7 @@ internal fun encodePending(p: ForgePending, owner: String): String {
 }
 
 /** 다른 계정이 남긴 요청이면 null — 그 계정으로 다시 로그인하면 다시 보인다. 종류 칸이 없는 줄(예전 앱)은 확률 강화 */
-internal fun decodePending(raw: String, owner: String): ForgePending? {
+fun decodePending(raw: String, owner: String): ForgePending? {
     val parts = raw.split('|')
     if ((parts.size != 6 && parts.size != 8) || parts[0] != owner) return null
     val kind = if (parts.size == 8) ForgeKind.entries.firstOrNull { it.name == parts[6] } ?: return null else ForgeKind.CHANCE

@@ -26,7 +26,7 @@ class ShoeXpApi(private val server: StepUpServer) {
 
     companion object {
         /** 응답 → 신발 번호마다 통. 같은 번호가 두 번 오면 뒤의 것 */
-        internal fun parse(body: String): Map<Long, ShoeXp>? = runCatching {
+        fun parse(body: String): Map<Long, ShoeXp>? = runCatching {
             serverJson.decodeFromString<List<ShoeXpRow>>(body).associate { row ->
                 // 점수는 정수지만 서버가 numeric 으로 보내도(1200.0) 읽는다 — 버려서(통을 부풀리지 않게)
                 row.id to ShoeXp(
@@ -37,7 +37,7 @@ class ShoeXpApi(private val server: StepUpServer) {
         }.getOrNull()
 
         /** PostgREST 가 서버 함수를 못 찾았다(PGRST202 — 서버에 0118 이 아직 없다) */
-        internal fun missingFunction(reason: String): Boolean =
+        fun missingFunction(reason: String): Boolean =
             "Could not find the function" in reason || "PGRST202" in reason
     }
 }
