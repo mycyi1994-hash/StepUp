@@ -1,15 +1,22 @@
 # StepUp — 작업 메모
 
-## 최신 — README 다시 씀 · 저장소 점검 (2026-11-30)
+## 최신 — README 다시 씀 · 저장소 정리: 옛 이름 · 묵은 문서 (2026-11-30)
 
-사용자 "git 전체적으로 점검 · readme · 곧 GASOK 제출". `README.md` · `README.ko.md` 를 지금 앱 기준으로 다시 썼다 —
-예전 것은 7월 판(네온 라임 "Volt" · 44종 NFT · 걸음당 0.01 SUP · 저장소 이름 GIWASTEPN · "컨트랙트 아직 배포 안 함")이었다.
-- README 의 숫자는 다시 세는 값이다(판을 올리면 "현재 상태" 표를 함께): Kotlin 파일 `git ls-files 'app/src/main/**/*.kt' | wc -l` ·
+사용자 "git 전체적으로 점검 · readme · 곧 GASOK 제출" → "나머지 git 정리 · 옛 저장소 이름도 옛날 흔적 — 다 없애고".
+- `README.md` · `README.ko.md` 를 지금 앱 기준으로 다시 썼다(예전 것은 7월 판 — 네온 라임 "Volt" · 44종 NFT · 걸음당 0.01 SUP · "컨트랙트 아직 배포 안 함").
+  README 의 숫자는 다시 세는 값이다(판을 올리면 "현재 상태" 표를 함께): Kotlin 파일 `git ls-files 'app/src/main/**/*.kt' | wc -l` ·
   문자열 `res/values*/` · 마이그레이션 파일 수 · 검사 수(`@Test` · 각 폴더 `npm test`) · 체인 거래 수(공개 탐색기 — 날짜와 함께).
-- "만들었지만 꺼 둔 것" 표(5판 · 거래소 · 신발 체인 · AI 코칭 · 잠근 러닝 메뉴 · 친구 초대)는 스위치를 켤 때 함께 고친다.
-- 예전 스크린샷(`docs/screenshots/` — 7월 판, 토큰 시세 표시)은 README 에서 뺐다. 새 캡처를 받으면 같은 자리에 넣고 README 에 다시 건다.
-- ONEPAGER · ARCHITECTURE · TOKENOMICS · PITCH(+ PDF 셋)는 v1.12 ~ 1.15 기준 그대로다 — README 문서 표에 "이전 문서"로만 걸었다. 다시 쓸지는 사용자 결정.
-- README 에 운영 숫자 · 접속 코드 · 심사용 계정은 적지 않는다(제출 자료로 따로).
+  "만들었지만 꺼 둔 것" 표(5판 · 거래소 · 신발 체인 · AI 코칭 · 잠근 러닝 메뉴 · 친구 초대)는 스위치를 켤 때 함께 고친다. 운영 숫자 · 접속 코드 · 심사용 계정은 적지 않는다.
+- **옛 저장소 이름은 저장소 어디에도 없다**(문서 · 약관 페이지 · PDF 원본 · PDF). 저장소 주소는 `github.com/mycyi1994-hash/StepUp`,
+  APK 링크는 `releases/download/test-apk/StepUp-test.apk` 하나로 쓴다. 새 문서에 옛 이름 · `raw/apk-dist/…` 링크를 쓰지 않는다.
+  (`apk-dist` 브랜치와 그 안의 옛 파일 이름은 Build APK 가 계속 올린다 — 밖에 이미 퍼진 링크가 죽지 않게. 저장소 문서에서는 걸지 않는다.)
+- PDF 셋(`docs/StepUp-*.pdf`)은 원본(`docs/ARCHITECTURE.md` · `docs/tools/pitch-deck*.html`)에서 다시 구웠다 — 내용은 그대로(v1.12 ~ 1.15), 주소만 바뀜.
+  다시 구울 때는 원본과 같은 글꼴로: 기술 문서 = DejaVu + Noto Sans CJK KR, 영문 덱 = DejaVu + WenQuanYi Zen Hei, 한글 덱 = Pretendard(TTF 판) + DejaVu Mono,
+  fontconfig 힌팅 `hintslight`(없으면 자간이 벌어진다). 쪽별로 옛 PDF 와 맞대어 본다(한글 덱은 표 줄 높이가 조금 다르다 — 글꼴 판 차이).
+- 뿌리 문서: `STEPUP-HANDOFF.md` 지움 · `PRODUCT.md` · `DESIGN.md` 는 `docs/redesign/PRODUCT-2026-09.md` · `DESIGN-2026-09.md` 로(9월 리디자인 기록) ·
+  `AGENTS.md` 는 "CLAUDE.md 를 먼저 읽는다 + 늘 지킬 것"만 남겼다. 뿌리에는 README 둘 · CLAUDE.md · AGENTS.md 만 둔다.
+- 7월 판 스크린샷(`docs/screenshots/`)은 지웠다. 새 캡처를 받으면 그 폴더를 다시 만들어 README 에 건다.
+- ONEPAGER · ARCHITECTURE · TOKENOMICS · PITCH 의 **내용**은 v1.12 ~ 1.15 기준 그대로다(사용자 "아니 일단 readme") — README 문서 표에 "이전 문서"로만 걸었다.
 
 ## 최신 — 리뷰 요청 팝업: 우리 디자인 · 가운데 · 30일에 한 번 (2026-11-29)
 

@@ -11,7 +11,7 @@ Walk or run in the real world → earn SUP → collect and upgrade sneaker NFTs.
 
 [English](#1-what-it-is) · [한국어 ↓](#한국어)
 
-**[⬇️ Install the APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [Repository](https://github.com/mycyi1994-hash/GIWASTEPN) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md) · [Pitch Deck](PITCH.md)
+**[⬇️ Install the APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [Repository](https://github.com/mycyi1994-hash/StepUp) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md) · [Pitch Deck](PITCH.md)
 
 </div>
 
@@ -149,7 +149,7 @@ live in the app.
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>
 
@@ -167,7 +167,7 @@ live in the app.
 
 `v1.12.1` · 안드로이드 · Kotlin + Jetpack Compose · **지금 설치 가능한 APK**
 
-**[⬇️ APK 설치](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [저장소](https://github.com/mycyi1994-hash/GIWASTEPN) · [기술 아키텍처](ARCHITECTURE.md) · [토크노믹스](TOKENOMICS.md) · [피치덱](PITCH.md)
+**[⬇️ APK 설치](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [저장소](https://github.com/mycyi1994-hash/StepUp) · [기술 아키텍처](ARCHITECTURE.md) · [토크노믹스](TOKENOMICS.md) · [피치덱](PITCH.md)
 
 ---
 
@@ -303,6 +303,6 @@ GIWA 위에 올리고, 컨트랙트를 공개·검증하고, 청구 흐름을 �
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>

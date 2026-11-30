@@ -1,6 +1,9 @@
 # StepUp
 
-> Latest visual direction, 2026-09-26: the user selected Figma S2 and proceeding with the acquired assets. Start at [docs/redesign/s2/README.md](docs/redesign/s2/README.md). This handoff distinguishes user decisions from planning proposals and unimplemented features. S2 Android migration is in progress (docs/redesign/s2/STATUS.md). Navigation is five tabs — Running / Shoes / Draw / Community / Profile — with Draw as the independent center tab and My shoes / Shoe vault at the top of Shoes (user decision, 2026-09-28, docs/redesign/shoes-ui-2026-09-28; supersedes the 2026-09-26 four-tab decision). Where the text below conflicts with S2, S2 wins.
+> 2026-09 리디자인 때의 기록이다(2026-11-30 저장소 뿌리에서 옮김). 지금 방향은 저장소 뿌리의 `CLAUDE.md` 맨 위 절이 정한다.
+
+
+> Latest visual direction, 2026-09-26: the user selected Figma S2 and proceeding with the acquired assets. Start at [docs/redesign/s2/README.md](s2/README.md). This handoff distinguishes user decisions from planning proposals and unimplemented features. S2 Android migration is in progress (docs/redesign/s2/STATUS.md). Navigation is five tabs — Running / Shoes / Draw / Community / Profile — with Draw as the independent center tab and My shoes / Shoe vault at the top of Shoes (user decision, 2026-09-28, docs/redesign/shoes-ui-2026-09-28; supersedes the 2026-09-26 four-tab decision). Where the text below conflicts with S2, S2 wins.
 
 > Current user decision, 2026-09-25: ship the character-free, record-first direction from selected 05-record.png. Remove mascot/clothing/wardrobe presentation, keep shoe collection/market/draw and existing user data. Navigation was Running / Shoes / Draw / Community / Profile (superseded 2026-09-26: four tabs, Draw inside Shoes). Scenery is an independent horizontal banner. Older character-related requirements below describe history, not current release requirements. See docs/redesign/CHARACTER-FREE-ASSETS-2026-09-25.md.
 
