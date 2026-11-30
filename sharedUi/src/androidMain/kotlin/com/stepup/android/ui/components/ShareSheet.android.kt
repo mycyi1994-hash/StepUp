@@ -73,27 +73,22 @@ import kotlinx.coroutines.withContext
  * 보낼 곳: 인스타그램 · 카카오톡 · X(폰에 깔린 앱만 — 아이콘은 그 앱이 가진 공식 아이콘을 폰에서 읽는다) · 이미지 저장 · 더보기(기기 공유 창).
  * 인스타 스토리 바로 넘기기 · 카카오 공유 카드는 앱 ID · 키가 있어야 해(13차 문서 "문제 · 제외") — 지금은 그 앱에 그림을 넘기고 앱이 스토리 · 대화를 고르게 한다.
  */
-data class ShareCardOption(
-    val key: String,
-    val label: String,
-    val render: suspend (Context) -> Bitmap?,
-)
 
 /** 보낼 앱 — 패키지 · 화면에 쓸 이름 */
-private enum class ShareApp(val pkg: String, val label: Int, val tag: String) {
+private enum class ShareApp(val pkg: String, val label: org.jetbrains.compose.resources.StringResource, val tag: String) {
     INSTAGRAM("com.instagram.android", Res.string.share_to_instagram, "share-to-instagram"),
     KAKAO("com.kakao.talk", Res.string.share_to_kakao, "share-to-kakao"),
     X("com.twitter.android", Res.string.share_to_x, "share-to-x"),
 }
 
 @Composable
-fun StepUpShareSheet(
+actual fun StepUpShareSheet(
     options: List<ShareCardOption>,
     text: String,
     fileName: String,
     onDismiss: () -> Unit,
-    title: String = stringResource(Res.string.share_sheet_title),
-    link: String? = null,
+    title: String,
+    link: String?,
 ) {
     if (options.isEmpty()) return
     val context = LocalContext.current

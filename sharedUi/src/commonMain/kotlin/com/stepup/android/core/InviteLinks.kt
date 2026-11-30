@@ -142,7 +142,15 @@ object InviteLinks {
      * 최근 앱 목록에서 다시 연 실행인가 — 안드로이드는 그 실행에 처음 앱을 연 인텐트(알림 · 링크)를 그대로 다시 싣는다.
      * 그것을 또 읽으면 예전 알림 화면으로 다시 끌려간다(점검 2026-11-17 #20, 안드로이드 11 이하).
      */
-    fun launchedFromHistory(flags: Int): Boolean = (flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+    fun launchedFromHistory(flags: Int): Boolean = (flags and FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) != 0
+
+    /** android.content.Intent 의 값(공용 코드 — 안드로이드가 바꾸지 않는 공개 상수) */
+    const val FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY = 0x00100000
+    const val ACTION_VIEW = "android.intent.action.VIEW"
+    const val CATEGORY_BROWSABLE = "android.intent.category.BROWSABLE"
+    /** 알림이 링크를 싣는 칸(안드로이드 PushService.EXTRA_LINK) · 우리 알림의 표 칸(LinkToken.EXTRA) */
+    const val EXTRA_PUSH_LINK = "push_link"
+    const val EXTRA_TOKEN = "stepup_tap"
 
     /**
      * 인텐트의 링크 칸(`push_link` · `link`)을 믿을까 — 우리 알림이 만든 인텐트만(2026-11-22 보안 점검).
@@ -153,10 +161,10 @@ object InviteLinks {
      * 그 밖에는 이 설치의 표([LinkToken] — 우리 알림만 싣는다)가 맞아야 한다.
      */
     fun trustsExtras(action: String?, categories: Set<String>?, token: String?, expected: String?): Boolean {
-        if (action == Intent.ACTION_VIEW) return false
-        if (categories?.contains(Intent.CATEGORY_BROWSABLE) == true) return false
+        if (action == ACTION_VIEW) return false
+        if (categories?.contains(CATEGORY_BROWSABLE) == true) return false
         if (token.isNullOrEmpty() || expected.isNullOrEmpty()) return false
-        return java.security.MessageDigest.isEqual(token.toByteArray(Charsets.UTF_8), expected.toByteArray(Charsets.UTF_8))
+        return constantTimeEquals(token.encodeToByteArray(), expected.encodeToByteArray())
     }
 
     /**
@@ -168,31 +176,14 @@ object InviteLinks {
         currentPartyId != null && currentPartyId == target.partyId && currentCrewId.equals(target.crewId, ignoreCase = true)
 
     /**
-     * 화면(MainActivity)이 받은 인텐트를 한 번만 읽는다 — 최근 앱 목록에서 다시 연 것이면 읽지 않고, 읽은 뒤에는
-     * 링크 칸(알림 링크 · 주소 · 표)을 비워 같은 화면이 다시 읽지 않게 한다. [expectedToken] 은 이 설치의 표([LinkToken.of]) —
-     * 못 읽었으면 null(링크 칸은 읽지 않고 주소만 읽는다).
+     * 앱을 연 링크를 본다. 초대 링크(크루 · 번개)나 크루 알림이면 그 크루를, 크루 채팅 알림이면 그 방을, 글 · 번개 · 대기실 알림이면 그 자리를 연다.
+     * [pushLink] · [dataLink] 는 알림의 링크 칸 — 믿을 수 있을 때만([trustsExtras]) 넘긴다(아니면 null, 우리 주소 [dataString] 만 본다).
+     * 안드로이드 인텐트에서 읽는 것은 app AndroidGlue(InviteLinks.handleOnce).
      */
-    fun handleOnce(intent: Intent?, expectedToken: String?) {
-        intent ?: return
-        if (launchedFromHistory(intent.flags)) return
-        handle(intent, trustsExtras(intent.action, intent.categories, intent.getStringExtra(LinkToken.EXTRA), expectedToken))
-        intent.removeExtra(PushService.EXTRA_LINK)
-        intent.removeExtra("link")
-        intent.removeExtra(LinkToken.EXTRA)
-        if (intent.data != null) intent.data = null
-    }
-
-    /**
-     * 앱을 연 인텐트를 본다. 초대 링크(크루 · 번개)나 크루 알림이면 그 크루를, 크루 채팅 알림이면 그 방을, 글 · 번개 · 대기실 알림이면 그 자리를 연다.
-     * 알림의 링크 칸은 [trusted]([trustsExtras]) 일 때만 읽는다 — 아니면 우리 주소(App Links)만 본다.
-     */
-    fun handle(intent: Intent?, trusted: Boolean) {
-        intent ?: return
-        val pushLink = if (trusted) intent.getStringExtra(PushService.EXTRA_LINK) else null
-        val dataLink = if (trusted) intent.getStringExtra("link") else null
+    fun handleLinks(dataString: String?, pushLink: String?, dataLink: String?) {
         val target = pushTargetOf(pushLink) ?: pushTargetOf(dataLink)
             // 번개러닝 공유 링크(https://stepupcrew.com/f/<번호>) — 번개 알림과 같은 자리로
-            ?: flashIdOf(intent.dataString)?.let { PushTarget.Flash(it) }
+            ?: flashIdOf(dataString)?.let { PushTarget.Flash(it) }
         if (target != null) {
             _pendingPush.value = target
             return
@@ -208,7 +199,7 @@ object InviteLinks {
             _pendingCrew.value = requestsId
             return
         }
-        val crewId = crewIdOf(intent.dataString)
+        val crewId = crewIdOf(dataString)
             // 앱이 켜져 있을 때 받은 알림은 PushService 가 이 이름으로 싣는다
             ?: crewIdOfPush(pushLink)
             // 앱이 꺼져 있을 때는 안드로이드가 알림을 띄우고, 누르면 data 칸이 그대로 온다(표는 PushService.handleIntent 가 더해 둔다)
@@ -230,4 +221,12 @@ object InviteLinks {
     fun consumePush() {
         _pendingPush.value = null
     }
+}
+
+/** 두 바이트 줄이 같은가 — 길이가 같으면 끝까지 본다(java.security.MessageDigest.isEqual 과 같다) */
+fun constantTimeEquals(a: ByteArray, b: ByteArray): Boolean {
+    if (a.size != b.size) return false
+    var diff = 0
+    for (i in a.indices) diff = diff or (a[i].toInt() xor b[i].toInt())
+    return diff == 0
 }

@@ -12,7 +12,8 @@ import android.graphics.Rect
 import android.graphics.RectF
 import android.graphics.Shader
 import android.graphics.Typeface
-import androidx.core.content.res.ResourcesCompat
+import org.jetbrains.compose.resources.DrawableResource
+import org.jetbrains.compose.resources.FontResource
 import com.stepup.ui.res.*
 import com.stepup.android.domain.GeoPoint
 import kotlin.math.cos
@@ -26,9 +27,14 @@ import kotlin.math.min
  * SUP 는 적지 않는다(서버가 확인하기 전 적립을 밖으로 내보내지 않는다 — RunShareCard 와 같은 원칙).
  * 지도 카드의 바탕은 실제 지도 타일이 아니라 남색 바탕 + 옅은 격자다(공유 그림을 만들 때 지도 타일을 다시 받지 않는다 — 13차 문서 "시안과 다른 점").
  */
-object ShareCards {
-    const val W = 1080
-    const val H = 1920
+/** 안드로이드 — main 의 13차 공유 카드 그대로(android.graphics). 글꼴 · 그림은 Compose 리소스에서 읽는다 */
+actual typealias ShareContext = Context
+
+actual typealias ShareImage = Bitmap
+
+actual object ShareCardRenderer {
+    private const val W = ShareCards.W
+    private const val H = ShareCards.H
     private const val M = 84f
 
     private const val NAVY_TOP = 0xFF16244A.toInt()
@@ -39,13 +45,11 @@ object ShareCards {
     private const val SOFT = 0xFFC9D5F2.toInt()
     private const val ROUTE = 0xFF5B8CFF.toInt()
 
-    /** 줄 하나 — 작은 이름표 위 큰 값 */
-    data class Stat(val label: String, val value: String)
 
     // ── 러닝 ───────────────────────────────────────────────────
 
     /** 지도 카드(S-403) — 위에 달린 길, 아래 큰 거리 · 시간 · 페이스 · 날짜(· 동네) */
-    fun runMap(context: Context, track: List<GeoPoint>, km: String, time: String, pace: String, footer: String): Bitmap =
+    actual fun runMap(context: Context, track: List<GeoPoint>, km: String, time: String, pace: String, footer: String): ShareImage? =
         frame(context, NAVY_TOP, NAVY_BOTTOM) { c, p ->
             // 옅은 격자 — 지도 자리
             p.color = 0x14FFFFFF
@@ -69,7 +73,7 @@ object ShareCards {
         }
 
     /** 기록 카드(S-404) — 파란 면 · 제목 · 큰 거리 · 두 줄 두 칸(시간 · 페이스 / 걸음 · 신발) */
-    fun runRecord(context: Context, title: String, km: String, stats: List<Stat>): Bitmap =
+    actual fun runRecord(context: Context, title: String, km: String, stats: List<ShareCards.Stat>): ShareImage? =
         frame(context, BLUE_TOP, BLUE_BOTTOM) { c, p ->
             p.typeface = font(context, Res.font.paperlogy_6semibold)
             p.color = WHITE
@@ -83,7 +87,7 @@ object ShareCards {
         }
 
     /** 신발 카드(S-405) — 신은 신발 카드 + "○○와 3.21km" · 시간 · 페이스 */
-    fun runShoe(context: Context, shoe: ShoeFace, line: String, km: String, time: String, pace: String): Bitmap =
+    actual fun runShoe(context: Context, shoe: ShareCards.ShoeFace, line: String, km: String, time: String, pace: String): ShareImage? =
         frame(context, NAVY_TOP, NAVY_BOTTOM) { c, p ->
             shoeCard(context, c, p, shoe, RectF(200f, 260f, W - 200f, 1160f))
             p.typeface = font(context, Res.font.paperlogy_6semibold)
@@ -100,7 +104,7 @@ object ShareCards {
     // ── 순위 · 신발 · 뽑기 ─────────────────────────────────────
 
     /** 순위 카드(S-418) — 제목 · 큰 순위 · 바뀐 칸 · 크루 이름 · 두 칸 */
-    fun ranking(context: Context, title: String, rank: String, change: String?, name: String, stats: List<Stat>): Bitmap =
+    actual fun ranking(context: Context, title: String, rank: String, change: String?, name: String, stats: List<ShareCards.Stat>): ShareImage? =
         frame(context, BLUE_TOP, BLUE_BOTTOM) { c, p ->
             p.typeface = font(context, Res.font.paperlogy_6semibold)
             p.color = WHITE
@@ -121,7 +125,7 @@ object ShareCards {
         }
 
     /** 새 신발(S-407) — 큰 신발 카드 + 아래 한 줄 */
-    fun newShoe(context: Context, shoe: ShoeFace, line: String): Bitmap =
+    actual fun newShoe(context: Context, shoe: ShareCards.ShoeFace, line: String): ShareImage? =
         frame(context, NAVY_TOP, NAVY_BOTTOM) { c, p ->
             shoeCard(context, c, p, shoe, RectF(170f, 300f, W - 170f, 1330f))
             p.typeface = font(context, Res.font.paperlogy_7bold)
@@ -133,7 +137,7 @@ object ShareCards {
         }
 
     /** 10회 결과(S-409) — 가장 높은 등급 한 장 크게 · 아래 등급별 개수 한 줄 */
-    fun drawTen(context: Context, best: ShoeFace, summary: String, title: String): Bitmap =
+    actual fun drawTen(context: Context, best: ShareCards.ShoeFace, summary: String, title: String): ShareImage? =
         frame(context, NAVY_TOP, NAVY_BOTTOM) { c, p ->
             p.typeface = font(context, Res.font.paperlogy_7bold)
             p.color = WHITE
@@ -151,7 +155,7 @@ object ShareCards {
     // ── 초대(크루 · 번개 · 베타 코드) ───────────────────────────
 
     /** 초대 카드(S-410 · S-419 · S-420) — 제목 · 큰 이름 · 줄 몇 개 · 아래 코드나 주소 */
-    fun invite(context: Context, title: String, name: String, lines: List<String>, code: String?, photo: Bitmap? = null): Bitmap =
+    actual fun invite(context: Context, title: String, name: String, lines: List<String>, code: String?, photo: ShareImage?): ShareImage? =
         frame(context, NAVY_TOP, NAVY_BOTTOM) { c, p ->
             var y = 520f
             if (photo != null) {
@@ -191,15 +195,19 @@ object ShareCards {
             }
         }
 
-    /** 공유 카드 안의 신발 한 켤레 — 그림 · 등급 · 번호 · 이름 · 등급 색 */
-    data class ShoeFace(val art: Bitmap?, val tier: String, val number: String, val name: String, val rim: Int)
 
     /** 그림 자원을 공유 카드용으로 읽는다(없으면 null — 카드는 그림 없이) */
-    fun shoeArt(context: Context, res: Int?): Bitmap? = res?.let {
-        runCatching {
-            BitmapFactory.decodeResource(context.resources, it, BitmapFactory.Options().apply { inSampleSize = 1 })
-        }.getOrNull()
-    }
+    actual fun shoeArt(context: ShareContext, res: DrawableResource?): ShareImage? = res?.let { image(it) }
+
+    /** Compose 리소스 그림을 비트맵으로(그리는 일꾼 위 — 짧게 기다린다) */
+    private fun image(res: DrawableResource): Bitmap? = runCatching {
+        val bytes = kotlinx.coroutines.runBlocking {
+            org.jetbrains.compose.resources.getDrawableResourceBytes(org.jetbrains.compose.resources.getSystemResourceEnvironment(), res)
+        }
+        BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+    }.getOrNull()
+
+    private val fonts = java.util.concurrent.ConcurrentHashMap<FontResource, Typeface>()
 
     // ── 그리기 ─────────────────────────────────────────────────
 
@@ -212,7 +220,7 @@ object ShareCards {
         p.shader = RadialGradient(W * 0.85f, H * 0.1f, W * 0.9f, 0x334B83FE, 0x004B83FE, Shader.TileMode.CLAMP)
         c.drawRect(0f, 0f, W.toFloat(), H.toFloat(), p)
         p.shader = null
-        BitmapFactory.decodeResource(context.resources, Res.drawable.logo_wordmark_on_dark)?.let { logo ->
+        image(Res.drawable.logo_wordmark_on_dark)?.let { logo ->
             val w = 300
             val h = w * logo.height / logo.width
             c.drawBitmap(logo, null, Rect(M.toInt(), 110, M.toInt() + w, 110 + h), p)
@@ -221,7 +229,15 @@ object ShareCards {
         return bitmap
     }
 
-    private fun font(context: Context, res: Int): Typeface? = runCatching { ResourcesCompat.getFont(context, res) }.getOrNull()
+    /** Compose 리소스 글꼴 — 한 번 읽어 캐시 폴더에 두고 같은 글꼴을 다시 쓴다 */
+    private fun font(context: Context, res: FontResource): Typeface? = fonts[res] ?: runCatching {
+        val bytes = kotlinx.coroutines.runBlocking {
+            org.jetbrains.compose.resources.getFontResourceBytes(org.jetbrains.compose.resources.getSystemResourceEnvironment(), res)
+        }
+        val file = java.io.File(context.cacheDir, "share-font-${res.hashCode()}.ttf")
+        if (!file.exists() || file.length() != bytes.size.toLong()) file.writeBytes(bytes)
+        Typeface.createFromFile(file)
+    }.getOrNull()?.also { fonts[res] = it }
 
     /** 큰 수(+ 작은 단위) — 왼쪽 맞춤 */
     private fun big(context: Context, c: Canvas, p: Paint, value: String, unit: String?, baseline: Float, size: Float = 260f) {
@@ -238,7 +254,7 @@ object ShareCards {
     }
 
     /** 두 칸씩 줄 — 이름표 · 값 */
-    private fun grid(context: Context, c: Canvas, p: Paint, stats: List<Stat>, top: Float) {
+    private fun grid(context: Context, c: Canvas, p: Paint, stats: List<ShareCards.Stat>, top: Float) {
         val colW = (W - 2 * M) / 2f
         stats.forEachIndexed { i, s ->
             val x = M + (i % 2) * colW
@@ -255,7 +271,7 @@ object ShareCards {
     }
 
     /** 신발 카드 — 등급 색 테두리 · 왼쪽 위 등급 칩 · 오른쪽 위 번호 · 가운데 그림 · 아래 이름 */
-    private fun shoeCard(context: Context, c: Canvas, p: Paint, shoe: ShoeFace, box: RectF) {
+    private fun shoeCard(context: Context, c: Canvas, p: Paint, shoe: ShareCards.ShoeFace, box: RectF) {
         p.shader = LinearGradient(0f, box.top, 0f, box.bottom, 0xFF13285A.toInt(), 0xFF0A1633.toInt(), Shader.TileMode.CLAMP)
         c.drawRoundRect(box, 56f, 56f, p)
         p.shader = null

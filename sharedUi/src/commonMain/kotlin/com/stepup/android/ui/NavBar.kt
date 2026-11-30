@@ -87,7 +87,12 @@ fun StepUpTabBar(
             .fillMaxWidth()
             .background(ui.tabBar),
     ) {
-        Box(Modifier.fillMaxWidth().height(0.5.dp).background(ui.separator))
+        // 흰 테두리(2026-11-07) — 다크는 위 선을 흰 12% · 1dp 로(라이트는 예전 0.5dp 구분선 그대로)
+        val rimTop = ui.dark && com.stepup.android.ui.components.StepUpUi.RimOn
+        Box(
+            Modifier.fillMaxWidth().height(if (rimTop) 1.dp else 0.5.dp)
+                .background(if (rimTop) androidx.compose.ui.graphics.Color(0x1FFFFFFF) else ui.separator),
+        )
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -163,5 +168,7 @@ private fun tabIcon(screen: Screen, selected: Boolean): ImageVector = when (scre
     Screen.Draw -> com.stepup.android.ui.components.StepUpIcons.TabDraw
     Screen.Community -> if (selected) Icons.Filled.Groups else com.stepup.android.ui.components.StepUpIcons.TabCommunity
     Screen.Profile -> com.stepup.android.ui.components.StepUpIcons.TabProfile
+    // 아이템(가방) — 상자 선 아이콘. 고르면 채운 모양
+    Screen.Bag -> if (selected) androidx.compose.material.icons.Icons.Filled.Inventory2 else androidx.compose.material.icons.Icons.Outlined.Inventory2
 }
 

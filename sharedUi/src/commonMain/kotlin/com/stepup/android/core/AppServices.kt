@@ -83,11 +83,11 @@ object AppServices {
     /** 걸음 상자 받기 */
     var stepBoxClaim: suspend () -> com.stepup.android.data.remote.ServerResult<com.stepup.android.data.remote.StepBox> =
         { com.stepup.android.data.remote.ServerResult.Retry("unavailable") }
+    /** 걸음 기록을 켠 뒤 — 앱이 꺼진 동안의 걸음을 채운다(안드로이드 DailyStepsWorker — 구글 Play 서비스 기록) */
+    var onStepTrackingStarted: () -> Unit = {}
     /** 남은 러닝을 서버에 올리기를 다시 건다(안드로이드 SessionUploadWorker.schedule) */
     var sendRuns: () -> Unit = {}
 
-    /** 이 크루의 대기실(출발 전 · 카운트다운)에 들어가 있으면 그 방 번호 — 크루 러닝을 옮기기 전에는 없다 */
-    var openCrewRoom: (crewId: String) -> Long? = { null }
 
     /** 다시 로그인하러 갈 때 앱이 할 일(달리던 러닝 멈추기 · 로그인 화면으로) */
     var onReturnToSignIn: suspend () -> Unit = {}

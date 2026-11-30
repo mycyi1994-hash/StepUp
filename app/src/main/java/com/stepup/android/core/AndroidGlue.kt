@@ -45,12 +45,29 @@ object AndroidLocale {
     }
 }
 
-/** 앱을 연 인텐트를 본다. 초대 링크나 크루 알림이면 그 크루를, 크루 채팅 알림이면 그 방을 연다 */
-fun InviteLinks.handle(intent: Intent?) {
+/**
+ * 화면(MainActivity)이 받은 인텐트를 한 번만 읽는다 — 최근 앱 목록에서 다시 연 것이면 읽지 않고, 읽은 뒤에는
+ * 링크 칸(알림 링크 · 주소 · 표)을 비워 같은 화면이 다시 읽지 않게 한다. [expectedToken] 은 이 설치의 표([LinkToken.of]) —
+ * 못 읽었으면 null(링크 칸은 읽지 않고 주소만 읽는다). 규칙은 공용 [InviteLinks](trustsExtras · handleLinks).
+ */
+fun InviteLinks.handleOnce(intent: Intent?, expectedToken: String?) {
     intent ?: return
-    // 앱이 켜져 있을 때 받은 알림은 PushService 가 EXTRA_LINK 로, 꺼져 있을 때는 안드로이드가 data 칸("link")으로 싣는다
-    val push = intent.getStringExtra(PushService.EXTRA_LINK) ?: intent.getStringExtra("link")
-    handle(intent.dataString, push)
+    if (launchedFromHistory(intent.flags)) return
+    handle(intent, trustsExtras(intent.action, intent.categories, intent.getStringExtra(LinkToken.EXTRA), expectedToken))
+    intent.removeExtra(PushService.EXTRA_LINK)
+    intent.removeExtra("link")
+    intent.removeExtra(LinkToken.EXTRA)
+    if (intent.data != null) intent.data = null
+}
+
+/** 앱을 연 인텐트를 본다 — 알림의 링크 칸은 [trusted] 일 때만 읽는다(아니면 우리 주소만) */
+fun InviteLinks.handle(intent: Intent?, trusted: Boolean) {
+    intent ?: return
+    handleLinks(
+        intent.dataString,
+        if (trusted) intent.getStringExtra(PushService.EXTRA_LINK) else null,
+        if (trusted) intent.getStringExtra("link") else null,
+    )
 }
 
 /** 접속 문 상태를 이 폰에 남긴다(설정 파일 stepup_access — 예전 AccessGate 와 같은 이름 · 같은 칸) */

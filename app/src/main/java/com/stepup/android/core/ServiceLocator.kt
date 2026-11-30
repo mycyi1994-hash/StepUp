@@ -380,6 +380,12 @@ object ServiceLocator {
         s.dailyStepsUploader = dailyStepsUploader
         s.stepBoxClaim = stepBoxClaim
         s.sendRuns = { com.stepup.android.sync.SessionUploadWorker.schedule(appContext) }
+        s.onStepTrackingStarted = {
+            com.stepup.android.sensor.DailyStepsWorker.schedule(appContext)
+            kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.Dispatchers.IO).launch {
+                runCatching { com.stepup.android.sensor.DailyStepsWorker.sync(appContext) }
+            }
+        }
         s.userPrefs = userPrefs
         s.rewardRepository = rewardRepository
         s.sneakerRepository = sneakerRepository

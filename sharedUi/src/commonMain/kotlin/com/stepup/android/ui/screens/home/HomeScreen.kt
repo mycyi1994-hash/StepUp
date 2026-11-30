@@ -1,5 +1,10 @@
 package com.stepup.android.ui.screens.home
 
+import com.stepup.android.core.AppServices
+import com.stepup.android.domain.displayName
+import com.stepup.android.domain.minusDaysKx
+import kotlinx.datetime.toLocalDateTime
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -132,7 +137,8 @@ fun HomeScreen(
     val repairScope = androidx.compose.runtime.rememberCoroutineScope()
     val bag by AppServices.itemsRepository.bag.collectAsStateWithLifecycle()
     val picks by AppServices.itemsRepository.picks.collectAsStateWithLifecycle()
-    val context = LocalContext.current
+    // 새로 받은 보상 한 줄 — 알림과 같은 글(push/RewardNewsText.kt)
+    val newsText by androidx.compose.runtime.produceState<String?>(null, news) { value = news?.let { com.stepup.android.push.rewardNewsText(it) } }
 
     var hasPermission by remember {
         mutableStateOf(com.stepup.android.ui.StepPermissions.hasActivityRecognition())
@@ -180,7 +186,7 @@ fun HomeScreen(
         onRequestPermission = { requestActivity() }, onOpenDetails = { showDetails = true },
         photoIndex = photoIndex, gps = gps,
         bar = bar,
-        newsText = news?.let { com.stepup.android.push.rewardNewsText(context, it) },
+        newsText = newsText,
         onNewsSeen = { viewModel.consumeRewardNews() },
         goalNotice = goalNotice && bar != null,
         onGoalNotice = { viewModel.dismissGoalRuleNotice(); goalSheet = true },
@@ -920,10 +926,10 @@ private fun WeekRow(label: String, value: String, fraction: Float, tag: String) 
  */
 @Composable
 private fun EnergyLine(earnableSteps: Int, ready: Boolean) {
-    var secondsLeft by remember { mutableIntStateOf(86_400 - LocalTime.now().toSecondOfDay()) }
+    var secondsLeft by remember { mutableIntStateOf(86_400 - kotlin.time.Clock.System.now().toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).time.toSecondOfDay()) }
     LaunchedEffect(Unit) {
         while (true) {
-            secondsLeft = 86_400 - LocalTime.now().toSecondOfDay()
+            secondsLeft = 86_400 - kotlin.time.Clock.System.now().toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).time.toSecondOfDay()
             delay(1_000)
         }
     }
