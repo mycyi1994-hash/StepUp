@@ -129,9 +129,8 @@ fun SettingsHomeScreen(
                 BlueNavRow(stringResource(Res.string.pn_settings_row), onClick = onOpenUpdates,
                     modifier = Modifier.testTag("settings-updates"))
                 // StepUp 평가하기 — 누르면 Play 스토어의 이 앱(리뷰 쓰는 곳). 언제든 스스로(2026-11-29)
-                val rateContext = androidx.compose.ui.platform.LocalContext.current
                 BlueNavRow(stringResource(Res.string.review_settings_row),
-                    onClick = { com.stepup.android.ui.screens.review.openStoreReview(rateContext) },
+                    onClick = { com.stepup.android.ui.screens.review.openStoreReview() },
                     modifier = Modifier.testTag("settings-rate"))
             }
         }

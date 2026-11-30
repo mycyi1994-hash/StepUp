@@ -82,7 +82,7 @@ object IosApp {
         com.stepup.android.data.repo.StepRepository(
             stepDao = db.stepDao(), walkSessionDao = db.walkSessionDao(), prefs = prefs, tracker = IosStepSource,
             rewardRepository = rewards,
-            pushGoal = { goal -> economyApi.setDailyGoal(goal) },
+            pushGoal = { goal -> (economyApi.setDailyGoal(goal) as? com.stepup.android.data.remote.ServerResult.Ok)?.value },
             // 안드로이드 ServiceLocator.recordingOwnerFlow 와 같다
             owner = prefs.loginMethod.map { sessions.recordingOwner() }.distinctUntilChanged(),
             runActive = { IosRunSession.active },

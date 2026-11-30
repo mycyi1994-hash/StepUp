@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -35,7 +34,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.painterResource
@@ -47,7 +45,6 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -57,17 +54,12 @@ import com.stepup.android.data.remote.ServerResult
 import com.stepup.android.domain.BagItem
 import com.stepup.android.domain.ItemKind
 import com.stepup.android.ui.components.ButtonState
-import com.stepup.android.ui.components.EmptyLine
-import com.stepup.android.ui.components.ErrorNote
-import com.stepup.android.ui.components.LargeTitle
 import com.stepup.android.ui.components.PrimaryButton
-import com.stepup.android.ui.components.SecondaryButton
 import com.stepup.android.ui.components.StepUpSpinner
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.experience.feedbackClickable
 import kotlinx.coroutines.launch
 import kotlin.time.Instant
-import java.time.format.FormatStyle
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
@@ -202,7 +194,7 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
                                         request = null
                                         selected = null
                                         message = null
-                                        toast = BagToast(usedToast.format(name, result.value))
+                                        toast = BagToast(com.stepup.android.domain.fillPattern(usedToast, name, result.value))
                                     }
                                     is ServerResult.Rejected -> {
                                         request = null

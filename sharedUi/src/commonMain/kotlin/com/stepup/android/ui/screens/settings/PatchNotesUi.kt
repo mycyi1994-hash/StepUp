@@ -39,7 +39,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
@@ -76,10 +75,7 @@ import com.stepup.android.ui.components.StopBrush
 private val testBuild: Boolean get() = com.stepup.android.core.AppBuild.TEST_TOOLS
 
 /** 처음 설치한 뒤 한 번도 업데이트하지 않았다 */
-private fun freshInstall(context: android.content.Context): Boolean = runCatching {
-    val info = context.packageManager.getPackageInfo(context.packageName, 0)
-    info.firstInstallTime == info.lastUpdateTime
-}.getOrDefault(false)
+private fun freshInstall(): Boolean = runCatching { com.stepup.android.core.AppServices.freshInstall() }.getOrDefault(false)
 
 /**
  * 소식 창을 띄울지 정하고 띄운다 — [allowed](러닝 홈 · 첫 안내 · 멈춘 러닝 · 가야 할 화면이 없을 때)일 때만.
@@ -87,7 +83,6 @@ private fun freshInstall(context: android.content.Context): Boolean = runCatchin
  */
 @Composable
 fun UpdateNewsHost(allowed: Boolean, onOpenHistory: () -> Unit) {
-    val context = LocalContext.current
     val current = com.stepup.android.core.AppBuild.VERSION_NAME
     val release = remember { PatchNotes.of(current) }
     var decided by remember { mutableStateOf(false) }
@@ -95,7 +90,7 @@ fun UpdateNewsHost(allowed: Boolean, onOpenHistory: () -> Unit) {
     LaunchedEffect(Unit) {
         val prefs = AppServices.userPrefs
         val seen = runCatching { prefs.patchNotesSeen() }.getOrNull()
-        val fresh = freshInstall(context)
+        val fresh = freshInstall()
         val hasNotes = release != null && PatchNotes.headline(release, testBuild).isNotEmpty()
         if (PatchNotesRules.shouldShow(seen, current, fresh, hasNotes)) {
             show = true
@@ -221,12 +216,10 @@ private fun ArtTile(art: PatchArt?) {
             PatchArt.REPAIR -> Icon(Icons.Outlined.Build, null, tint = ink, modifier = Modifier.size(26.dp))
             // 스댕이 — 미리보기와 같은 Lottie 의 한 장면(움직이지 않는다)
             PatchArt.PUP -> {
-                val pup by com.airbnb.lottie.compose.rememberLottieComposition(com.airbnb.lottie.compose.LottieCompositionSpec.Asset("pup/lv4/idle_loop.json"))
-                if (pup != null) {
-                    com.airbnb.lottie.compose.LottieAnimation(pup, progress = { 0.2f }, modifier = Modifier.size(78.dp).padding(top = 10.dp))
-                } else {
-                    Icon(Icons.Rounded.Pets, null, tint = ink, modifier = Modifier.size(28.dp))
-                }
+                com.stepup.android.ui.screens.pup.PupDog(
+                    level = 4, touching = false, onTouchDone = {}, modifier = Modifier.size(78.dp).padding(top = 10.dp), stillAt = 0.2f,
+                    fallback = { Icon(Icons.Rounded.Pets, null, tint = ink, modifier = Modifier.size(28.dp)) },
+                )
             }
             else -> Icon(Icons.AutoMirrored.Filled.DirectionsRun, null, tint = ink, modifier = Modifier.size(28.dp))
         }

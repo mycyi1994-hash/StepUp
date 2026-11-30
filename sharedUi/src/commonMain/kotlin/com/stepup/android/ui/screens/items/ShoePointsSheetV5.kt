@@ -46,7 +46,6 @@ import com.stepup.android.ui.experience.ExperienceEvents
 import com.stepup.android.ui.experience.FeedbackCue
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
-import androidx.compose.ui.text.intl.Locale
 
 /*
  * 포인트 나누기 — 5판(서버 0130 · 대격변을 켠 뒤에만). 네 줄(효율 · 착화감 · 내구도 · 행운, ± 로 나눔) · 주 버튼 하나.
@@ -100,7 +99,7 @@ data class V5Basis(val shoeId: Long, val total: Int, val saved: V5Draft, val res
     }
 }
 
-private fun fmt(v: Double, digits: Int): String = if (v.isFinite()) "%.${digits}f".format(v) else "—"
+private fun fmt(v: Double, digits: Int): String = if (v.isFinite()) com.stepup.android.domain.formatFixed(v, digits) else "—"
 
 private enum class V5Phase { Editing, Confirm, Sending, Done }
 

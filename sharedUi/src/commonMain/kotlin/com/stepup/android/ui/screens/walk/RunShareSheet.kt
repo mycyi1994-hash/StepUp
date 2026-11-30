@@ -1,5 +1,7 @@
 package com.stepup.android.ui.screens.walk
 
+import kotlinx.datetime.toLocalDateTime
+
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.toArgb
@@ -17,9 +19,6 @@ import com.stepup.android.ui.components.v12TierRim
 import com.stepup.android.ui.screens.community.crew.withParticle
 import com.stepup.android.ui.screens.items.formatShoeNumber
 import com.stepup.android.ui.screens.items.shoeName
-import java.text.SimpleDateFormat
-import java.util.Calendar
-import java.util.Date
 
 /**
  * 러닝 공유(13차 S-403 ~ S-405 · S-416) — 공유 시트에 카드 셋: 지도(달린 길) · 기록(파란 면) · 신발(신은 신발).
@@ -45,7 +44,7 @@ fun RunShareSheet(
         if (startedAt > 0) runCatching { com.stepup.android.domain.PatternFormatter(datePattern, locale.language).format(kotlin.time.Instant.fromEpochMilliseconds(startedAt)) }.getOrDefault("") else ""
     }
     val part = stringResource(
-        when (Calendar.getInstance().apply { timeInMillis = startedAt }.get(Calendar.HOUR_OF_DAY)) {
+        when (kotlin.time.Instant.fromEpochMilliseconds(startedAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).hour) {
             in 5..10 -> Res.string.share_daypart_morning
             in 11..16 -> Res.string.share_daypart_day
             in 17..21 -> Res.string.share_daypart_evening

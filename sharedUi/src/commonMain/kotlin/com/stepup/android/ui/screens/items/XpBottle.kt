@@ -85,7 +85,7 @@ private fun XpBottleSheet(onClose: () -> Unit) {
                                 val r = runCatching { AppServices.statV5.pourBottle(shoe.id) }.getOrNull()
                                 if (r?.ok == true) {
                                     runCatching { AppServices.economySync.refresh() }
-                                    message = doneFmt.format("${com.stepup.android.domain.formatGrouped((r.poured).toLong())}")
+                                    message = com.stepup.android.domain.fillPattern(doneFmt, "${com.stepup.android.domain.formatGrouped((r.poured).toLong())}")
                                 } else {
                                     message = failed
                                 }

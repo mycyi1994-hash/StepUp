@@ -1,16 +1,10 @@
 package com.stepup.android.ui.screens.community.crew
 
-import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.ui.components.asImageBitmap
 import androidx.compose.material.icons.outlined.AddPhotoAlternate
 import com.stepup.android.ui.components.RimKind
 import com.stepup.android.ui.components.stepUpRim
 
-import android.app.TimePickerDialog
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import android.text.format.DateFormat
 import com.stepup.android.ui.components.SystemBackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background

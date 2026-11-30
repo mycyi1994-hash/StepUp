@@ -53,7 +53,7 @@ fun shoeDailyMax(shoe: Sneaker, rules: ShoeRules): Double? {
 
 /** "약 654" — 정수로 반올림하고 자리 점을 찍는다 */
 fun dailyMaxNumber(sup: Double): String =
-    java.text.NumberFormat.getIntegerInstance().format(sup.roundToLong())
+    com.stepup.android.domain.formatGrouped(sup.roundToLong())
 
 /**
  * 능력치 칸 아래 조용한 한 줄 "하루 최대 약 N SUP" · ⓘ — 누르면 아래에 짧은 설명(능력치 칸의 ⓘ 와 같은 방식, 창 없음).

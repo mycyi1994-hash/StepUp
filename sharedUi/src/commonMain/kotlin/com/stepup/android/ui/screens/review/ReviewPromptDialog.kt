@@ -1,9 +1,5 @@
 package com.stepup.android.ui.screens.review
 
-import android.content.ActivityNotFoundException
-import android.content.Context
-import android.content.Intent
-import android.net.Uri
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
@@ -21,10 +17,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.painterResource
 import org.jetbrains.compose.resources.stringResource
@@ -55,7 +49,6 @@ private val StarGold = Color(0xFFFFC83D)
 @Composable
 fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
     if (LockCover.hidesWindows()) return
-    val context = LocalContext.current
     val dark = StepUpColors.dark
     val card = if (dark) Color(0xFF172236) else Color.White
     val text = if (dark) Color.White else Color(0xFF111A2E)
@@ -100,7 +93,7 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
                 Spacer(Modifier.height(20.dp))
                 PrimaryButton(
                     stringResource(Res.string.review_go), {
-                        openStoreReview(context)
+                        openStoreReview()
                         onDismiss()
                     }, arrow = false, modifier = Modifier.fillMaxWidth().testTag("review-go"),
                 )
@@ -115,19 +108,8 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
     }
 }
 
-/** Play 스토어의 이 앱 화면(리뷰 쓰는 곳) — Play 스토어 앱이 없으면 웹 */
-fun openStoreReview(context: Context) {
-    val pkg = context.packageName
-    val market = Intent(Intent.ACTION_VIEW, Uri.parse("market://details?id=$pkg")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-    try {
-        context.startActivity(market)
-    } catch (_: ActivityNotFoundException) {
-        runCatching {
-            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$pkg"))
-                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        }
-    }
-}
+/** 스토어의 이 앱 화면(리뷰 쓰는 곳) — 안드로이드는 Play 스토어(앱이 없으면 웹), iOS 는 App Store(AppServices.openStoreReview) */
+fun openStoreReview() = com.stepup.android.core.AppServices.openStoreReview()
 
 /** 오늘(기기 날짜, epoch day) */
 fun reviewToday(): Long = com.stepup.android.domain.todayIn().toEpochDays().toLong()

@@ -382,6 +382,13 @@ object ServiceLocator {
         s.sendRuns = { com.stepup.android.sync.SessionUploadWorker.schedule(appContext) }
         s.networkBack = NetworkWatch.back
         s.openUpdate = { AppUpdate.open(appContext) }
+        s.openStoreReview = { AppUpdate.openStoreListing(appContext) }
+        s.freshInstall = {
+            runCatching {
+                val info = appContext.packageManager.getPackageInfo(appContext.packageName, 0)
+                info.firstInstallTime == info.lastUpdateTime
+            }.getOrDefault(false)
+        }
         s.shoeAlertsAvailable = { com.stepup.android.service.ShoeDurabilityAlerts.canAlert(appContext) }
         s.onStepTrackingStarted = {
             com.stepup.android.sensor.DailyStepsWorker.schedule(appContext)

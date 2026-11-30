@@ -1,6 +1,5 @@
 package com.stepup.android.ui.screens.pup
 
-import com.stepup.android.domain.format
 import com.stepup.android.ui.components.showToast
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -186,8 +185,8 @@ fun PupScreen(onBack: () -> Unit) {
                                 val lines = buildList {
                                     add(if (f.fed == PupFed.Snack) snackText else mealText)
                                     if (f.completed) add(completedText)
-                                    else if (f.stageUp) stageNames.getOrNull(f.state.stage - 1)?.let { add(String.format(stageUpFormat, it)) }
-                                    f.newRewards.mapNotNull { rw -> rw.kind?.let { rewardNames(it) } }.forEach { add(String.format(gotFormat, it)) }
+                                    else if (f.stageUp) stageNames.getOrNull(f.state.stage - 1)?.let { add(com.stepup.android.domain.fillPattern(stageUpFormat, it)) }
+                                    f.newRewards.mapNotNull { rw -> rw.kind?.let { rewardNames(it) } }.forEach { add(com.stepup.android.domain.fillPattern(gotFormat, it)) }
                                 }
                                 showToast(lines.joinToString("\n"), long = true)
                             }
@@ -493,4 +492,13 @@ fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
  * 틀고 끝나면 [onTouchDone]. 안드로이드는 Lottie, iOS 는 아직 그리지 않는다(스댕이는 테스트 판 미리보기).
  */
 @Composable
-expect fun PupDog(level: Int, touching: Boolean, onTouchDone: () -> Unit, modifier: Modifier)
+expect fun PupDog(
+    level: Int,
+    touching: Boolean,
+    onTouchDone: () -> Unit,
+    modifier: Modifier,
+    /** 움직이지 않는 한 장면(0 ~ 1) — 업데이트 소식의 그림. null 이면 숨쉬기 · 쓰다듬기 */
+    stillAt: Float? = null,
+    /** 그림을 못 읽었을 때 */
+    fallback: @Composable () -> Unit = {},
+)

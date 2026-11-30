@@ -6,7 +6,7 @@ import androidx.compose.ui.Modifier
 
 /** iOS — 강아지 애니메이션(Lottie)은 아직 없다. 누를 자리만 둔다 */
 @Composable
-actual fun PupDog(level: Int, touching: Boolean, onTouchDone: () -> Unit, modifier: Modifier) {
+actual fun PupDog(level: Int, touching: Boolean, onTouchDone: () -> Unit, modifier: Modifier, stillAt: Float?, fallback: @Composable () -> Unit) {
     if (touching) onTouchDone()
-    Box(modifier)
+    if (stillAt != null) fallback() else Box(modifier)
 }

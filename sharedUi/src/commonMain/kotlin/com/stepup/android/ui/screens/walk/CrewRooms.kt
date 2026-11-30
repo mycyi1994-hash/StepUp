@@ -141,7 +141,6 @@ fun CrewRoomsScreen(
     // "오늘 이미 했어요"인데 올린 러닝이 없다 — 출발만 하고 이 폰이 달리지 못한 방이면(앱을 껐다 켜 놓친 출발을 정리하지 못했다)
     // 달리지 않은 오늘 크루 러닝을 돌려받고 목록을 다시 읽는다. 달린 러닝은 건드리지 않는다(2026-11-18 점검)
     val done = (ui as? RoomsUi.Ready)?.rooms?.doneToday == true
-    val context = androidx.compose.ui.platform.LocalContext.current
     val givenBack = stringResource(Res.string.tlf_unrun_given_back)
     LaunchedEffect(crewId, done) {
         if (!done) return@LaunchedEffect
@@ -187,7 +186,6 @@ fun CrewRoomsContent(
             when (ui) {
                 // 로그인이 필요하면 다시 불러와도 소용없다 — 다시 로그인(2026-11-28 디자인 점검)
                 is RoomsUi.Failed -> if (ui.signIn) {
-                    val context = androidx.compose.ui.platform.LocalContext.current
                     val scope = rememberCoroutineScope()
                     FreeRunButton(
                         stringResource(Res.string.session_sign_in_again),

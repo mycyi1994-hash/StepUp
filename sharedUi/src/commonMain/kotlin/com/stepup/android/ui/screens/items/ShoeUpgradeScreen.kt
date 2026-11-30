@@ -42,7 +42,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
@@ -93,7 +92,6 @@ import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.components.RunTextAction
 import com.stepup.android.ui.components.ShoeGradeBadge
 import com.stepup.android.ui.components.ShoeNameWithBadge
-import com.stepup.android.ui.components.SneakerGradeStage
 import com.stepup.android.ui.components.SneakerGradeThumb
 import com.stepup.android.ui.components.SneakerVisual
 import com.stepup.android.ui.components.label
@@ -1190,7 +1188,7 @@ private fun OfflineSheet(checking: Boolean, actions: UpgradeActions) {
 
 /** 하루 적립 상한 배수 "1.36" · "1" — 서버 값 그대로(소수 둘째 자리까지, 끝의 0 은 뺀다) */
 fun formatCap(value: Double): String =
-    java.math.BigDecimal(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    com.stepup.android.domain.plainHalfUp2(value)
 
 /** 견적(최소)으로 오르는 레벨들의 포인트 합 — 서버 표와 같은 [com.stepup.android.domain.ShoeRules.pointsAt] */
 fun xpPointsGain(rarity: Rarity, fromLevel: Int, toLevel: Int, rules: com.stepup.android.domain.ShoeRules): Int =

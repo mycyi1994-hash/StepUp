@@ -299,7 +299,7 @@ sealed interface PointWorth {
 /** 하루에 늘어나는 SUP "0.42" · "1.3" · "12" — 소수 둘째 자리까지, 끝의 0 은 뺀다(어림값이라 더 잘게 쓰지 않는다) */
 fun formatApproxSup(value: Double): String =
     if (!value.isFinite()) "0"
-    else java.math.BigDecimal.valueOf(value.coerceAtLeast(0.0)).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    else com.stepup.android.domain.plainHalfUp2(value.coerceAtLeast(0.0))
 
 /**
  * 그 능력치에 포인트 1 을 더 넣으면 — 서버가 내 지난 14일 러닝으로 셈한 값. 서버가 그 칸을 보내지 않았으면 null(줄을 보이지 않는다).

@@ -16,7 +16,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -257,12 +256,3 @@ fun SavingLine(text: String, modifier: Modifier = Modifier) {
 }
 
 
-/** 권한 창을 띄울 화면(Activity) — LocalContext 가 래퍼일 수 있어 벗겨 내며 찾는다 */
-private fun android.content.Context.findActivity(): android.app.Activity? {
-    var current: android.content.Context? = this
-    while (current is android.content.ContextWrapper) {
-        if (current is android.app.Activity) return current
-        current = current.baseContext
-    }
-    return null
-}

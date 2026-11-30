@@ -27,7 +27,6 @@ import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.displayCutoutPadding
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -40,13 +39,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.MoreHoriz
-import androidx.compose.material.icons.filled.OpenInFull
 import androidx.compose.material.icons.filled.Pause
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Error
-import androidx.compose.material.icons.filled.Warning
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
@@ -63,8 +59,6 @@ import androidx.compose.ui.Modifier
 import com.stepup.android.domain.tier
 import com.stepup.android.ui.screens.items.shoeName
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -109,7 +103,6 @@ import com.stepup.android.ui.components.MapTone
 import com.stepup.android.ui.components.RunMapPlaceholder
 import com.stepup.android.ui.components.RunSheet
 import com.stepup.android.ui.components.RunSheetText
-import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
@@ -526,7 +519,7 @@ private fun FreeRunMapLive(
 ) {
     val c = StepUpUi.colors
     val t = runTone()
-    if (locked) androidx.activity.compose.BackHandler { }
+    if (locked) com.stepup.android.ui.components.SystemBackHandler { }
     Box(Modifier.fillMaxSize()) {
     Column(Modifier.fillMaxSize().background(c.background).testTag("run-live")) {
         Box(Modifier.fillMaxWidth().weight(1f).background(c.mapBackground)) {

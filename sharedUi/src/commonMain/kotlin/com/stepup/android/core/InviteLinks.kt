@@ -68,10 +68,14 @@ object InviteLinks {
 
     /** 링크에서 번개 글 번호를 꺼낸다. 우리 주소의 `/f/<번호>` 가 아니면 null — [crewIdOf] 와 같은 까닭 */
     fun flashIdOf(url: String?): Long? {
-        val uri = runCatching { java.net.URI(url ?: return null) }.getOrNull() ?: return null
-        if (uri.scheme != "https") return null
-        if (uri.host != HOST && uri.host != "www.$HOST") return null
-        val parts = uri.path.orEmpty().trim('/').split('/')
+        // java.net.URI 와 같은 판정 — https · 우리 주소 · 경로만(물음표 · # 뒤는 뺀다) — crewIdOf 와 같다
+        val text = url ?: return null
+        if (!text.startsWith("https://")) return null
+        val rest = text.removePrefix("https://")
+        val host = rest.substringBefore('/').substringBefore('?').substringBefore('#').substringBefore(':').lowercase()
+        if (host != HOST && host != "www.$HOST") return null
+        val path = rest.drop(rest.substringBefore('/').length).substringBefore('?').substringBefore('#')
+        val parts = path.trim('/').split('/')
         if (parts.size != 2 || parts[0] != "f") return null
         return idOf(parts[1])
     }

@@ -89,6 +89,10 @@ object AppServices {
     var shoeAlertsAvailable: () -> Boolean = { true }
     /** 업데이트하러(서버 0120 강제 업데이트) — 안드로이드: 테스트 APK 는 앱 안 새 빌드 받기, 아니면 Google Play 의 이 앱. iOS: App Store */
     var openUpdate: () -> Unit = {}
+    /** 처음 설치한 뒤 한 번도 업데이트하지 않았는가(업데이트 소식을 새 설치에는 띄우지 않는다) — 안드로이드 패키지 설치 · 갱신 시각 */
+    var freshInstall: () -> Boolean = { false }
+    /** 스토어의 이 앱 화면(리뷰 쓰는 곳) — 안드로이드 Play 스토어 · iOS App Store */
+    var openStoreReview: () -> Unit = {}
     /** 걸음 기록을 켠 뒤 — 앱이 꺼진 동안의 걸음을 채운다(안드로이드 DailyStepsWorker — 구글 Play 서비스 기록) */
     var onStepTrackingStarted: () -> Unit = {}
     /** 남은 러닝을 서버에 올리기를 다시 건다(안드로이드 SessionUploadWorker.schedule) */

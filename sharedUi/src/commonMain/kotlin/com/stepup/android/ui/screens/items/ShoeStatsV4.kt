@@ -104,7 +104,7 @@ fun respecEveryOf(rules: ShoeRules): Int = rules.stats.respecEvery.takeIf { rule
 /** 하루 에너지 "2" · "0.5" — 소수 둘째 자리까지, 끝의 0 은 뺀다 */
 fun formatEnergy(value: Double): String =
     if (!value.isFinite()) "0"
-    else java.math.BigDecimal.valueOf(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+    else com.stepup.android.domain.plainHalfUp2(value)
 
 /**
  * 이 신발의 수리비가 걸어서 버는 SUP 에서 차지하는 몫(0 ~ 1) — 수리 시트의 "약 N%". 서버 0119: 내구도 포인트로 늘어난 내구도는 가득

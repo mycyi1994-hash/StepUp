@@ -38,7 +38,7 @@ fun NavController.openReplacingSame(route: String, pattern: String, args: Map<St
     val top = currentBackStackEntry
     val wanted = args.mapValues { it.value.toString() }
     @Suppress("DEPRECATION")
-    val topArgs = wanted.keys.associateWith { key -> top?.arguments?.get(key)?.toString() }
+    val topArgs = wanted.keys.associateWith { key -> top?.savedStateHandle?.get<Any?>(key)?.toString() }
     when (SameScreenNav.step(top?.destination?.route, topArgs, pattern, wanted)) {
         SameScreenNav.Step.STAY -> Unit
         SameScreenNav.Step.REPLACE -> {

@@ -61,7 +61,7 @@ fun crewRunRuleLines(
     stringResource(Res.string.crew_run_rule_once_t) to stringResource(Res.string.crew_run_rule_once_b),
     if (together != null && together.fromServer && together.active) {
         stringResource(Res.string.tb_rule_together_t) to stringResource(
-            Res.string.tb_rule_together_b, together.minMinutes, java.text.NumberFormat.getIntegerInstance().format(together.minSteps),
+            Res.string.tb_rule_together_b, together.minMinutes, com.stepup.android.domain.formatGrouped(together.minSteps.toLong()),
             CrewRunMath.percent(together.goalShare), together.topupHours,
         )
     } else {
