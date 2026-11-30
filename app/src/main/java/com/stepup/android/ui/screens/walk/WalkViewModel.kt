@@ -6,7 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stepup.android.core.ServiceLocator
 import kotlinx.coroutines.flow.combine
-import com.stepup.android.domain.AvatarLook
 import com.stepup.android.data.repo.BoostRepository
 import com.stepup.android.data.repo.CourseRepository
 import com.stepup.android.data.repo.RewardRepository
@@ -284,11 +283,6 @@ class WalkViewModel(
                 ?.verdictReason.orEmpty()
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
-    /** 완료 화면의 캐릭터 — 홈 · 꾸미기와 같은 모습 */
-    val look: StateFlow<AvatarLook?> = ServiceLocator.avatarRepository.look
-        .map<AvatarLook, AvatarLook?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 완료 화면의 오늘 목표 진행 */
     val todaySteps: StateFlow<Int> = stepRepository.todaySteps

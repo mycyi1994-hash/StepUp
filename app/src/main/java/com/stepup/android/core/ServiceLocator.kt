@@ -24,7 +24,6 @@ import com.stepup.android.data.remote.SessionHolder
 import com.stepup.android.data.remote.StepUpServer
 import com.stepup.android.data.remote.SupabaseAuth
 import com.stepup.android.data.remote.TerritoryApi
-import com.stepup.android.data.repo.AvatarRepository
 import com.stepup.android.data.repo.BoostRepository
 import com.stepup.android.data.repo.ClaimRepository
 import com.stepup.android.data.repo.PrefsAuthSessionStore
@@ -94,8 +93,6 @@ object ServiceLocator {
 
     /** 신발 강화(0054) — 재료 신발 3개 · 확률. 서버 경제가 없으면 강화하지 않는다 */
     lateinit var forgeRepository: com.stepup.android.data.repo.ForgeRepository
-        private set
-    lateinit var avatarRepository: AvatarRepository
         private set
     lateinit var boostRepository: BoostRepository
         private set
@@ -569,7 +566,6 @@ object ServiceLocator {
             // 넣은 뒤의 통을 폰 사본에 바로(my_shoe_xp 를 못 읽어도 경험치 줄이 맞게)
             onXpDone = { r -> database.sneakerDao().setForgeXp(r.targetId, r.after.xp, r.after.need) },
         )
-        avatarRepository = AvatarRepository(userPrefs, sneakerRepository)
         boostRepository = BoostRepository(
             database, rewardRepository, userPrefs,
             economy = economyApi.takeIf { serverEconomy },

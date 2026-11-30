@@ -30,9 +30,9 @@
 `test/V3.test.js` 가 저장소의 재료 · `wrangler.toml` 주소가 지금 소스로 만든 것과 같은지 확인한다 — 소스를 고치면 주소가
 바뀌므로 **배포한 뒤에는 v3 소스를 고치지 않는다**(새 판은 V4 로).
 
-**v1 (기록용)** — `SneakerNFT` · `MysteryDrawNFT` · `scripts/deploy-v1.js` 는 2026-07-31
-테스트넷 데모 배포에 쓴 것이다. 그 배포는 키를 보관하지 않아 운영할 수 없다
-([`deployments/giwaSepolia.json`](deployments/giwaSepolia.json)). v2 배포에는 쓰지 않는다.
+**v1** — 2026-07-31 테스트넷 데모 배포(`SneakerNFT` · `MysteryDrawNFT`)는 운영하지 않는다. 소스 · 배포 스크립트는
+2026-11-30 에 저장소에서 지웠고(git 기록 · 태그 `v1.17.1` 에 남아 있다), 그때의 주소만
+[`deployments/giwaSepolia.json`](deployments/giwaSepolia.json) 에 기록으로 둔다.
 
 전체 설계: [`../docs/PHASE4-온체인-설계.md`](../docs/PHASE4-온체인-설계.md)
 
@@ -78,13 +78,29 @@
 
 ---
 
+## 배포된 주소 (GIWA Sepolia · 체인 ID 91342)
+
+| 컨트랙트 | 주소 | 소스 검증 |
+|---|---|:--:|
+| `SUPToken` | [`0x55B4882797a365FEAa29F3267437b17F38Dbb1F6`](https://sepolia-explorer.giwa.io/address/0x55B4882797a365FEAa29F3267437b17F38Dbb1F6) | ✅ |
+| `RewardDistributor` | [`0x3b99358cE05Ee74e6EaD5c5C799B462f69ac3FE0`](https://sepolia-explorer.giwa.io/address/0x3b99358cE05Ee74e6EaD5c5C799B462f69ac3FE0) | ✅ |
+| `StepUpSneakers` | [`0x3Da82CF9d749B0cCcA3DB1b9cA3C68B7c6080019`](https://sepolia-explorer.giwa.io/address/0x3Da82CF9d749B0cCcA3DB1b9cA3C68B7c6080019) | ✅ |
+| `SupVault` | [`0x76fDAc77a9fb4Ec6c5Abb96941eFd8D93FBBbd5c`](https://sepolia-explorer.giwa.io/address/0x76fDAc77a9fb4Ec6c5Abb96941eFd8D93FBBbd5c) | ✅ |
+| `CourseRegistry` | [`0xd0FC89bA5067b75670D9672f6AF66853582fF3Ab`](https://sepolia-explorer.giwa.io/address/0xd0FC89bA5067b75670D9672f6AF66853582fF3Ab) | ✅ |
+| `StepUpSneakersV3` | [`0xf57674209f73E4bA8444a5d75693004eE0e85177`](https://sepolia-explorer.giwa.io/address/0xf57674209f73E4bA8444a5d75693004eE0e85177) | ✅ |
+
+기록: [`deployments/giwaSepolia-v2.json`](deployments/giwaSepolia-v2.json)(2026-09-25) ·
+[`deployments/giwaSepolia-v3.json`](deployments/giwaSepolia-v3.json).
+
+---
+
 ## 빠른 시작 (로컬)
 
 ```bash
 cd contracts
 npm install
 npm run build     # 컴파일
-npm test          # 테스트 43개
+npm test          # 테스트 78개
 ```
 
 > **참고** — 사내망·CI처럼 `binaries.soliditylang.org`로 나갈 수 없는 환경에서는
@@ -93,9 +109,7 @@ npm test          # 테스트 43개
 
 ---
 
-## GIWA Sepolia 테스트넷에 배포하기
-
-### 네트워크 정보
+## 네트워크
 
 | 항목 | 값 |
 |---|---|
@@ -110,118 +124,22 @@ npm test          # 테스트 43개
 GIWA 메인넷(Chain ID 9134)은 준비 중입니다. RPC가 공개되면 `.env`의
 `GIWA_MAINNET_RPC`만 채우면 `--network giwa`가 그대로 동작합니다.
 
-### Step 0 — 저장소 받기
+---
 
-**Windows (명령 프롬프트)**
-
-```bat
-cd C:\stepup
-git clone https://github.com/mycyi1994-hash/StepUp.git work
-cd C:\stepup\work\contracts
-dir
-```
-
-**macOS · Linux**
+## 소스 검증
 
 ```bash
-git clone https://github.com/mycyi1994-hash/StepUp.git work
-cd work/contracts
-ls
+DEPLOYMENT=giwaSepolia-v2 npm run verify:giwa
 ```
 
-`contracts` `scripts` `test` `hardhat.config.js` `package.json` 이 보이면 성공입니다.
-
-### Step 1 — 배포 전용 지갑 만들기
-
-**기존 지갑을 쓰지 마세요.** 테스트넷 배포용 지갑을 새로 만듭니다.
-
-1. MetaMask → 계정 목록 → **계정 추가** → **새 계정 추가**
-2. 이름을 "StepUp 배포용" 등으로 지정
-3. 계정 메뉴 → **계정 세부 정보** → **개인 키 표시** → 비밀번호 입력 → 키 복사
-
-> 🔐 **이 개인키는 어디에도 붙여넣지 마세요.** 채팅, 이메일, 이슈, 스크린샷
-> 전부 포함입니다. 다음 단계에서 만들 `.env` 파일에만 들어갑니다.
-
-### Step 2 — `.env` 만들기
-
-> **먼저 Node.js가 있어야 합니다.** 명령창에 `node -v` 를 쳐서 버전이 안 나오면
-> https://nodejs.org 에서 **LTS**를 설치하고 **명령창을 껐다가 다시 켜세요.**
-
-**Windows (명령 프롬프트)**
-
-```bat
-cd C:\stepup\work\contracts
-copy .env.example .env
-notepad .env
-```
-
-**macOS · Linux**
-
-```bash
-cd work/contracts
-cp .env.example .env
-```
-
-열린 파일에 두 줄을 채우고 저장합니다.
-
-```
-DEPLOYER_PRIVATE_KEY=0x배포용_계정의_개인키
-ATTESTER_ADDRESS=0x심판용_계정의_주소
-```
-
-`DEPLOYER_PRIVATE_KEY`는 **개인키**, `ATTESTER_ADDRESS`는 **주소**입니다.
-헷갈리기 쉬우니 한 번 더 확인하세요. 심판(어테스터) 계정은 서명만 하므로
-가스비가 필요 없고, 그 개인키는 나중에 Cloudflare Secret으로 따로 넣습니다.
-
-`.env`는 `.gitignore`에 있어 커밋되지 않습니다.
-
-### Step 3 — 가스비 받기
-
-1. MetaMask에 GIWA Sepolia 네트워크를 추가합니다
-   (`https://chainlist.org/chain/91342` 에서 **Connect Wallet → Add to MetaMask**가 가장 빠릅니다)
-2. https://faucet.giwa.io 에서 Step 1의 지갑 주소로 테스트 ETH를 받습니다
-3. MetaMask에서 잔액이 0보다 큰지 확인합니다
-
-> 파우셋이 Ethereum Sepolia ETH를 요구하면, 먼저 공개 Sepolia 파우셋에서
-> 받은 뒤 https://bridge.giwa.io 로 GIWA Sepolia에 브리지하면 됩니다.
-
-### Step 4 — 배포
-
-```bash
-npm run deploy:giwa
-```
-
-성공하면 컨트랙트 4종의 주소가 출력되고, 리워드 풀에 5,000만 SUP가 들어가며,
-`deployments/giwaSepolia.json`에 기록이 남습니다.
-
-가스가 없으면 이렇게 멈춥니다 — Step 3으로 돌아가세요.
-
-```
-Error: 배포 계정에 가스가 없습니다. https://faucet.giwa.io 에서 테스트 ETH를 받으세요.
-```
-
-### Step 5 — 소스 검증
-
-```bash
-npm run verify:giwa
-```
-
-배포 기록을 읽어 4종을 순서대로 검증하고, 마지막에 **지원서 9번 문항에 붙여넣을
-링크**를 출력합니다.
-
-```
-SUPToken           https://sepolia-explorer.giwa.io/address/0x…#code
-SneakerNFT         https://sepolia-explorer.giwa.io/address/0x…#code
-RewardDistributor  https://sepolia-explorer.giwa.io/address/0x…#code
-CourseRegistry     https://sepolia-explorer.giwa.io/address/0x…#code
-```
+배포 기록(`deployments/<DEPLOYMENT>.json`)의 컨트랙트를 순서대로 검증하고 익스플로러 링크를 출력합니다.
 
 GIWA 익스플로러는 Blockscout이라 **API 키가 필요 없습니다.** 이미 검증된
 컨트랙트는 건너뛰므로 재실행해도 안전합니다.
 
-#### 왜 `hardhat verify` 를 안 쓰는가
+### 왜 `hardhat verify` 를 안 쓰는가
 
-처음에는 썼습니다. 그리고 셋 중 셋이 이 자리에서 막혔습니다.
+처음에는 썼습니다. 그리고 큰 컨트랙트가 모두 이 자리에서 막혔습니다.
 
 ```
 Unexpected token '<', "<!DOCTYPE "... is not valid JSON
@@ -237,7 +155,6 @@ JSON 입력을 **폼 필드에 문자열로** 넣어 보내는데, Blockscout �
 | `CourseRegistry` | 3 / 43 | 13 KB | ✅ |
 | `SUPToken` | 22 / 43 | 181 KB | ❌ |
 | `RewardDistributor` | 22 / 43 | 185 KB | ❌ |
-| `SneakerNFT` | 32 / 43 | 231 KB | ❌ |
 
 작은 것 하나만 통과한 이유가 이겁니다. **재시도로는 풀리지 않습니다** — 크기는
 기다린다고 줄지 않습니다.
@@ -248,13 +165,13 @@ JSON 입력을 **폼 필드에 문자열로** 넣어 보내는데, Blockscout �
 
 - **필요한 소스만 골라 보냅니다.** solc가 만든 AST의 `ImportDirective` 를 따라
   의존성 폐포를 구합니다. import 문을 문자열로 파싱하지 않으니 remapping이나
-  상대경로에서 틀릴 일이 없습니다. 43개 → 3~32개.
+  상대경로에서 틀릴 일이 없습니다. 필요한 것만.
 - **실패하면 서버 응답 본문을 그대로 보여줍니다.** 파싱하다 터져서 원인을 못
   보는 일이 없게.
 
 옛 경로가 필요하면 `npm run verify:hardhat` 으로 남겨 뒀습니다.
 
-#### 그래도 안 되면 — 웹 화면에서 직접
+### 그래도 안 되면 — 웹 화면에서 직접
 
 ```bash
 npm run standard-json:giwa
@@ -269,19 +186,6 @@ npm run standard-json:giwa
 > 켜 두면 Blockscout 검증이 통과한 뒤 Sourcify 단계에서 터져 **성공한 검증이
 > 실패로 보고됩니다.** 실제로 `CourseRegistry` 가 그렇게 나왔습니다 —
 > 로그에 `Successfully verified` 와 `실패` 가 나란히 찍혔습니다.
-
-### Step 6 — 배포 기록 커밋
-
-```bat
-cd ..
-git add contracts/deployments/giwaSepolia.json
-git commit -m "chore: record GIWA Sepolia deployment"
-git push
-```
-
-> Windows·macOS·Linux 모두 같은 명령입니다.
-
-주소가 저장소에 남아야 심사자가 코드와 배포본을 대조할 수 있습니다.
 
 ---
 
@@ -299,32 +203,6 @@ supply      1,000,000,000 (고정)
 
 생성자에서 전량을 `treasury`로 발행하고 끝입니다. `mint` 함수가 아예 없으므로
 공급량은 소각으로만 줄어듭니다. 테스트가 ABI에 `mint`가 없음을 확인합니다.
-
-### `SneakerNFT`
-
-앱과 동일한 게임 수식이 순수 함수로 들어 있습니다.
-
-```solidity
-boostBps(rarity, variant, level) = rarityBps + variant*30 + (level-1)*50
-upgradeCost(rarity, level)       = level * 100 SUP * (4 + rarity) / 4
-energyCells(level)               = 10 + (level-1) * 2
-```
-
-| 등급 | 변형 | 최대 레벨 | 최대 부스트 | 만렙 강화 총비용 |
-|---|---|---|---|---|
-| Common | 3 | 10 | +5.1% | 4,500 SUP |
-| Rare | 3 | 15 | +8.6% | 13,125 SUP |
-| Epic | 3 | 20 | +12.1% | 28,500 SUP |
-| Legendary | 2 | 30 | **+17.8%** | 76,125 SUP |
-
-**민팅에 서명이 필요한 이유** — 등급은 행운 스탯이 보정하는 가중 추첨입니다.
-유저가 커밋 전에 볼 수 있는 온체인 난수는 난수가 아니므로, 추첨은 오프체인에서
-하고 `roller`의 EIP-712 서명으로 전달됩니다. 트랜잭션은 여전히 유저가 보내고
-`msg.sender`에게서 500 SUP를 소각합니다. **서명은 "무엇이" 민팅되는지를 정할
-뿐, "돈을 냈는지"는 정하지 않습니다.**
-
-**강화에는 서명이 없습니다** — 비용과 효과가 결정적이라 소유자가 직접 호출하고,
-컨트랙트가 유일한 권한입니다.
 
 ### `RewardDistributor`
 
@@ -364,36 +242,24 @@ requiredDistanceM(distanceM) = distanceM * 98%
 npm test
 ```
 
-43개 테스트가 다음을 확인합니다.
+78개 테스트가 다음을 확인합니다.
 
-- **경제 상수가 앱과 일치** — 부스트 표, 강화 비용 표, 에너지 상한 표
-- **부스트 천장 1780 bps** — 전 등급·전 변형·만렙을 순회해 확인
-- **서명 위조·변조·재사용 차단** — 잘못된 서명자, 등급 변조, 논스 재사용, 만료
-- **어테스터가 공급을 늘릴 수 없음** — 유효한 서명이어도 일일 예산 초과 시 실패
-- **리워드 풀 탈출구 없음** — ABI에 withdraw/sweep/rescue 계열 함수가 없음
+- **공급은 늘지 않는다** — `SUPToken` ABI 에 `mint` 가 없고, 유효한 서명이어도 그날 예산을 넘는 청구는 실패
+- **리워드 풀 탈출구 없음** — ABI 에 withdraw / sweep / rescue 계열 함수가 없음
+- **서명 위조 · 변조 · 재사용 차단** — 잘못된 서명자, 값 변조, 재사용, 만료
+- **서명 키가 새도 넘지 못하는 선** — 하루 · 1회 상한, 신발의 모델 · 등급 · 기본 스탯은 바뀌지 않고 레벨은 내려가지 않음(`V2.test.js`)
+- **꺼내기 · 넣기 · 전송 잠금 · 긴급 정지** — 정지는 `guardian`, 재개는 `owner` 만
+- **어테스터 워커가 서명하는 값 = 컨트랙트가 받는 값** — `../attester/` 의 서명 재료와 맞대어 봄
+- **v3** — 금고 발행 · 스탯 따라오기 · 도감 추가, 저장소의 배포 재료 · `wrangler.toml` 주소가 지금 소스로 만든 것과 같은지(`V3.test.js`)
 - **코스 보상이 정량** — 5 km → 5.0 SUP, 100 km → 42 SUP(상한)
 
 ---
 
-## 앱 연동 (다음 단계)
+## 앱 · 워커와의 연결
 
-이 컨트랙트들은 앱이 **이미 만들고 있는 데이터**를 소비하도록 설계했습니다.
-
-```
-WalkSessionService  →  SessionReward(rewardedSteps, points, energyUsed)
-                       + GPS 폴리라인
-                            │
-                            ▼
-                    어테스터 서비스 (미구현)
-                       케이던스·GPS 타당성·기기 증명 검사
-                       → EIP-712 서명
-                            │
-                            ▼
-                    RewardDistributor.claim()
-```
-
-빠진 것은 **어테스터 서비스와 앱의 지갑 연결**이지, 세션 레코드를 만드는
-클라이언트가 아닙니다.
+앱은 컨트랙트를 직접 부르지 않는다. 러닝 판정 · 적립 · 뽑기 · 강화는 서버(`../supabase/`)가 확정하고,
+어테스터 워커(`../attester/`)가 그 결과에 서명하거나 가스비를 대신 내 체인에 보낸다 — 꺼내기 서명(v2),
+뽑은 신발의 금고 발행 · 스탯 반영(v3), 활동 기록(EAS). 자세한 것은 [`../attester/README.md`](../attester/README.md).
 
 ---
 

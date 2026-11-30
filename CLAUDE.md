@@ -8,8 +8,17 @@
   문자열 `res/values*/` · 마이그레이션 파일 수 · 검사 수(`@Test` · 각 폴더 `npm test`) · 체인 거래 수(공개 탐색기 — 날짜와 함께).
   "만들었지만 꺼 둔 것" 표(5판 · 거래소 · 신발 체인 · AI 코칭 · 잠근 러닝 메뉴 · 친구 초대)는 스위치를 켤 때 함께 고친다. 운영 숫자 · 접속 코드 · 심사용 계정은 적지 않는다.
 - **GASOK 코드 리뷰 정책**(소스 접근 권한 · "실제 도는 프로덕트 = 제출 코드", 어긋나면 불이익 · NDA 가능): README "어느 빌드가 어느 코드인가" 표가 그 답이다.
-  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · v2 컨트랙트 다섯은 탐색기 소스 검증됨, v3 는 검증 전.
+  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · 컨트랙트 여섯(v2 다섯 + v3)은 탐색기 소스 검증됨(v3 는 2026-11-30).
   **스토어 판을 올리면 이 표의 태그를 함께 고친다.** 심사자에게는 테스트 APK 로 맞대어 보라고 안내한다(Play 판은 `main` 보다 뒤).
+- **옛 코드 지움**(사용자 "안 쓰는 옛날 코드 다 지워줘"): v1 컨트랙트(`SneakerNFT` · `MysteryDrawNFT` · `deploy-v1.js` · 그 검사 · `verification-giwa-sepolia/` —
+  컨트랙트 검사는 78개, v1 주소 기록 `deployments/giwaSepolia.json` 만 남김) · 옛 웹 뽑기 페이지(`web/draw*` · `assets/draw.js` · `assets/sounds` · `/draw*` CSP · `build:draw`) ·
+  안 쓰던 `web/assets/mvp` · 그림이 없어 이미 깨져 있던 캐릭터 · 의상 시절 도구 9개(`tools/cutout_character*` · `extract_equipment*` · `gen_avatar_res` · `upscale_cutout` ·
+  `audit_applied_media` · `verify_product_catalog` · `build_design_asset_inventory`) · 어디서도 부르지 않던 Kotlin 7개. **배포된 `.sol` 은 주석도 고치지 않는다**(검증된 소스 · v3 주소가 달라진다).
+- 같은 날 캐릭터 · 의상 시절 앱 코드도 지웠다: `domain/Avatar.kt` · `AvatarArt.kt` · `AvatarArtRes.kt` · `CharacterStage.kt` · `GarmentArt.kt` · `AvatarRepository` ·
+  `CustomizeViewModel`(아무 화면도 읽지 않던 `look` 흐름 · 옷 입히기) · 화면 모음 검사의 옷장 장면(`wardrobeDesign` · 스크립트 · 워크플로의 `wardrobe`).
+  신발 탭 폴더 이름 `ui/screens/customize/` · 색 이름 `Volt` 같은 **옛 이름은 그대로다**(살아 있는 코드 — 이름만 바꾸는 일은 하지 않았다). 그때의 문자열(`outfit_*` · `customize_*` 일부)은 남아 있다.
+- **컨트랙트 여섯 모두 탐색기 검증됨**(GASOK [9/11]). 다시 할 때 `DEPLOYMENT=giwaSepolia-v2 npm run verify:giwa`. V3 는 기록 모양이 달라(`-v3.json`) 임시 기록
+  `{chainId, contracts: {StepUpSneakersV3: {address, args: [config 열 칸, ids, rarities]}}}` 을 `deployments/` 에 만들어 돌리고 지웠다. 클라우드 세션에서는 `NODE_USE_ENV_PROXY=1`.
 - **옛 저장소 이름은 저장소 어디에도 없다**(문서 · 약관 페이지 · PDF 원본 · PDF). 저장소 주소는 `github.com/mycyi1994-hash/StepUp`,
   APK 링크는 `releases/download/test-apk/StepUp-test.apk` 하나로 쓴다. 새 문서에 옛 이름 · `raw/apk-dist/…` 링크를 쓰지 않는다.
   (`apk-dist` 브랜치와 그 안의 옛 파일 이름은 Build APK 가 계속 올린다 — 밖에 이미 퍼진 링크가 죽지 않게. 저장소 문서에서는 걸지 않는다.)
@@ -888,15 +897,9 @@ X 주소 변형 · 끝 마침표 이메일은 보내기 전에 맞춘다, 법적
   `design/brand/README.md`. 로고가 필요하면 이 파일을 그대로 쓰고, 새로 그리거나
   글꼴로 흉내 내지 않는다. 바탕색에 맞는 변형을 고른다(어두운 바탕 → on-navy,
   밝은 바탕 → on-white, 파란 면 → white-on-blue, 정사각형 → app-icon).
-- **캐릭터 이름**: 남자 **RUNO(루노)**, 여자 **LUMI(루미)** — 가이드와 앱 그림 목록은
-  `design/characters/README.md`.
-- **화면 시안 · 캐릭터**: `design/blue-black-2026-09/` — 적용 현황과 추가로 필요한
-  그림은 `적용-현황.md`. 캐릭터는 `res/drawable-nodpi/avatar_*.webp` 완성 그림을 쓰고
-  코드로 다시 그리지 않는다. 성별·착장을 속여 보이지 않는다(`domain/AvatarArt.kt`).
-- **RUNO · LUMI 장비(신발 52 · 의상 5)**: `design/equipment/`(RUNO) · `design/equipment/lumi/`(LUMI,
-  모자는 의상을 따라감 — CAP_RULES.md) — 원본 시트 · 카탈로그 · 요청문,
-  앱에 들어간 그림과 남은 그림은 `runtime-assets.md`. 그림을 더하면
-  `python3 tools/gen_avatar_res.py` 로 `AvatarArtRes.kt` 를 다시 만든다.
+- **캐릭터(RUNO · LUMI) · 의상은 앱에 없다**(2026-11-30 코드까지 지움 — `Avatar*` · `Outfit*` · `CharacterStage` · `AvatarRepository` · `CustomizeViewModel`).
+  `design/characters/` · `design/equipment/` · `design/blue-black-2026-09/` 는 그 시절 원본 기록으로만 둔다 — 그 문서가 말하는 앱 파일 · 도구는 지금 없다.
+  데모 모드 스위치는 `UserPrefs.demoMode` 를 바로 읽는다.
 
 ## 지킬 것
 

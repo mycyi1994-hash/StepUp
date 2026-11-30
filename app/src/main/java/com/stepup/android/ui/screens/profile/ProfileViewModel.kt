@@ -13,8 +13,6 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.onStart
-import com.stepup.android.domain.AvatarLook
-import com.stepup.android.data.repo.AvatarRepository
 import com.stepup.android.data.local.DailyStepsEntity
 import com.stepup.android.data.prefs.UserPrefs
 import com.stepup.android.data.repo.RewardRepository
@@ -35,7 +33,6 @@ class ProfileViewModel(
     rewardRepository: RewardRepository,
     sneakerRepository: SneakerRepository,
     private val prefs: UserPrefs,
-    avatarRepository: AvatarRepository,
     /** 러너 레벨(서버 0121) — 없으면(앱이 준비되지 않음) 카드를 두지 않는다 */
     private val runnerLevels: com.stepup.android.data.repo.RunnerLevelRepository? = null,
 ) : ViewModel() {
@@ -49,11 +46,6 @@ class ProfileViewModel(
         val repo = runnerLevels ?: return
         viewModelScope.launch { runCatching { repo.refresh() } }
     }
-
-    /** 캐릭터 — 러닝 홈 · 꾸미기와 같은 값 */
-    val look: StateFlow<AvatarLook?> = avatarRepository.look
-        .map<AvatarLook, AvatarLook?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     private val recordAttempt = MutableStateFlow(0)
 
@@ -87,13 +79,11 @@ class ProfileViewModel(
         recordAttempt.value++
     }
 
-    val demoMode: StateFlow<Boolean> = avatarRepository.demoMode
+    val demoMode: StateFlow<Boolean> = prefs.demoMode
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), false)
 
-    private val avatars = avatarRepository
-
     fun setDemoMode(on: Boolean) {
-        viewModelScope.launch { avatars.setDemoMode(on) }
+        viewModelScope.launch { prefs.setDemoMode(on) }
     }
 
     data class UiState(
@@ -208,7 +198,6 @@ class ProfileViewModel(
                     ServiceLocator.rewardRepository,
                     ServiceLocator.sneakerRepository,
                     ServiceLocator.userPrefs,
-                    ServiceLocator.avatarRepository,
                     runCatching { ServiceLocator.runnerLevel }.getOrNull(),
                 )
             }

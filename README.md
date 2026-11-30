@@ -26,7 +26,7 @@ Run alone or with your crew, earn **SUP**, and grow a sneaker collection — wit
 | **Product** | Native Android app, live on [Google Play](https://play.google.com/store/apps/details?id=com.stepup.android) as an **access-code closed beta**. Store build 1.17.1; build 1.22.0 is in the public test APK and next in line for the store. |
 | **Settlement** | Every run is judged by one server function (`record_session`). The app sends measurements — steps, time, GPS route, the shoe worn — and the server decides the reward. |
 | **On GIWA** | Six contracts on **GIWA Sepolia (91342)** and an EAS attestation pipeline with **18 schema kinds**. The relayer has sent **9,988 transactions** as of 2026-11-30 (the last full breakdown, on 2026-11-18, found 664 with no failures — [record](docs/체인-기록-현황-2026-11-18.md)) — users sign nothing and pay no gas. |
-| **Scale** | 463 Kotlin files (≈146k lines) · ≈6,270 strings × 4 languages · 130 SQL migrations · 1,300+ app tests · 97 contract tests · 99 attester and web tests |
+| **Scale** | 449 Kotlin files (≈144k lines) · ≈6,270 strings × 4 languages · 130 SQL migrations · 1,300+ app tests · 78 contract tests · 99 attester and web tests |
 | **Next** | Store build 1.22 and beta hardening, then open beta — see the [roadmap](#-roadmap). |
 
 What is *not* done is listed just as plainly in [Known limits](#-known-limits).
@@ -107,7 +107,7 @@ the build that matches `main`.
 | **Server** | `supabase/migrations/` on `main` | *Deploy server schema* applies them on merge, after the server tests pass |
 | **Attester worker** | `attester/` on `main` | *Deploy attester* runs on every change to that folder |
 | **Website** | `web/` on `main` | Cloudflare Pages serves the folder as is |
-| **Contracts** | `contracts/contracts/` | The five v2 contracts are source-verified on the explorer. The v3 contract is not verified there yet; its address is reproduced from this repository's bytecode by `contracts/test/V3.test.js` |
+| **Contracts** | `contracts/contracts/` | All six contracts (five v2 + `StepUpSneakersV3`) are source-verified on the explorer. The v3 address is also reproduced from this repository's bytecode by `contracts/test/V3.test.js` |
 
 Economy switches (which rule set is on, beta access mode, paused features) are
 server settings rather than code — their current state is in
@@ -249,8 +249,8 @@ is bounded by on-chain daily caps. The v2 set was deployed on 2026-09-25 with
 50,000,000 SUP in the reward pool:
 [`giwaSepolia-v2.json`](contracts/deployments/giwaSepolia-v2.json) ·
 [`giwaSepolia-v3.json`](contracts/deployments/giwaSepolia-v3.json) ·
-[contracts/README.md](contracts/README.md). The v1 contracts (2026-07-31) are
-retired and kept only as a record.
+[contracts/README.md](contracts/README.md). The v1 demo deployment
+(2026-07-31) is retired; its source has been removed from this repository.
 
 ### Activity records (EAS)
 
