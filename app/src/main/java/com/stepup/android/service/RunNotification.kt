@@ -16,7 +16,7 @@ import com.stepup.android.domain.RunNotificationText
 import com.stepup.android.domain.wornPercent
 
 /**
- * 러닝 중 알림(2026-10-18 사용자 "백그라운드에서 재생할 때 잠금화면에 우리 거 나오게").
+ * 러닝 중 알림(2026-10-18).
  *
  * - 안드로이드 16(API 36) 이상: 표준 알림 + **실시간 알림(Live Updates)** 요청 — 상태 표시줄 칩과 잠금화면 맨 위에 크게 고정된다.
  *   실시간 알림은 직접 그린 모양(RemoteViews)과 색 입힌 알림을 받지 않아 표준 모양에 시간(흐르는 시계) · 거리 · 페이스를 쓴다.

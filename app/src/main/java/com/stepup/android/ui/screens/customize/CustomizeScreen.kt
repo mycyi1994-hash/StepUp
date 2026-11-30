@@ -253,7 +253,7 @@ fun MyShoesContent(
     modifier: Modifier = Modifier,
     initialBasis: Boolean = false,
     /**
-     * 신발 보관함 탭으로 — 2026-11-07 부터 아래 보조 버튼은 수리하기다(사용자 "신발 수리하는거 버튼 앞으로").
+     * 신발 보관함 탭으로 — 2026-11-07 부터 아래 보조 버튼은 수리하기다.
      * 보관함은 위 글자 탭(내 신발 · 신발 보관함)으로 그대로 간다. 부르는 쪽이 넘기던 값은 받아 두기만 한다
      */
     @Suppress("UNUSED_PARAMETER") onOpenVault: () -> Unit = {},
@@ -796,7 +796,7 @@ private fun VaultReady(
             items(shown, key = { it.id }) { shoe ->
                 VaultCard(shoe, selected = shoe.id == chosen, onClick = { onOpen(shoe.id) })
             }
-            // 도감 보기 · 마켓 · 아이템 줄은 뺐다(2026-11-24 사용자 "다 없애고")
+            // 도감 보기 · 마켓 · 아이템 줄은 뺐다(2026-11-24)
         }
     }
     if (sortSheet) {
@@ -1078,7 +1078,7 @@ private fun GridShoe(shoe: Sneaker, rules: com.stepup.android.domain.ShoeRules, 
         Spacer(Modifier.height(6.dp))
         Text(name, color = c.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Spacer(Modifier.height(4.dp))
-        // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "내구도만 보이는 곳이 많은데 모든 스탯이 다 보여야 함")
+        // 효율 · 착화감 · 내구도 모두(2026-11-29)
         com.stepup.android.ui.screens.items.ShoeStatRows(shoe, rules, compact = true)
     }
 }

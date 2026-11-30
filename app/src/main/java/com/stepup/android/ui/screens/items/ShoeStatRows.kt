@@ -34,7 +34,7 @@ import com.stepup.android.ui.screens.customize.StatUnit
 import com.stepup.android.ui.screens.customize.statBars
 
 /*
- * 신발 능력치 줄 — 효율 · 착화감 · 내구도(2026-11-29 사용자 "내구도만 보이는 곳이 많은데 모든 스탯이 다 보여야 함").
+ * 신발 능력치 줄 — 효율 · 착화감 · 내구도(2026-11-29).
  * 값 · 막대는 신발 상세와 같은 셈(statBars — 효율 · 착화감은 지수, 막대 끝은 그 등급에서 가장 잘 뽑힌 새 신발 · 내구도는 분).
  * 러닝 홈 카드 · 출발 전 신발 확인은 [ShoeStatRows], 신발 탭 격자 칸처럼 좁은 곳은 [ShoeStatRows] `compact`.
  * 능력치 대격변(서버 0130)을 켠 뒤면 행운 줄이 하나 더 붙고, 착화감은 "이 러닝 SUP +%"(서버 값), 손상된 신발은 내구도 자리에 "손상".

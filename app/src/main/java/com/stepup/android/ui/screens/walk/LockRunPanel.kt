@@ -68,7 +68,7 @@ import com.stepup.android.ui.components.pressable
 import kotlinx.coroutines.delay
 
 /**
- * 잠금 화면(홀드 화면) 가운데의 러닝 현황(2026-10-26 사용자 "홀드화면(잠금화면) 중앙에 현재 현황이 딱 뜨는 그런 거").
+ * 잠금 화면(홀드 화면) 가운데의 러닝 현황(2026-10-26).
  *
  * 달리는 동안에는 어느 화면에 있든 앱이 잠금 화면 위에 뜰 수 있게 두고(`setShowWhenLocked`), 기기가 잠겨 있으면 앱 화면을 덮어
  * 이 현황만 보인다 — 잠금을 풀지 않고 지갑 · 설정 같은 앱 화면을 만질 수 없다. 화면이 꺼질 때 미리 덮어 두어 켜는 순간 앱 화면이 비치지 않는다.
@@ -195,7 +195,7 @@ internal fun LockRunPanel(state: WalkSessionState, onToggle: () -> Unit, onOpen:
                 LockStat(stringResource(R.string.run_notif_distance_label), RunNotificationText.distance(km), "km")
                 LockStat(stringResource(R.string.run_notif_pace_label), pace ?: "—", null)
             }
-            // 신은 신발의 남은 내구도 막대(2026-11-26 테스터 "잠금화면에서 몇 % 남았는지 막대로") — 크루 러닝 · 모르는 신발이면 없음
+            // 신은 신발의 남은 내구도 막대(2026-11-26) — 크루 러닝 · 모르는 신발이면 없음
             state.shoePercent?.let { percent ->
                 Spacer(Modifier.height(24.dp))
                 LockShoeBar(percent)

@@ -1,6 +1,6 @@
 # 리더보드 — 크루 순위 · 개인 러닝 순위 · 주간 포인트 (2026-10-17 전달본)
 
-사용자가 `StepUp-Leaderboard-Claude-Handoff-2026-10-17.zip` 을 보냈다(글 없이 — 앞 전달본처럼 "확인하고 진행"으로 받았다).
+사용자가 `StepUp-Leaderboard-Claude-Handoff-2026-10-17.zip` 을 보냈다(앞 전달본처럼 확인하고 적용했다).
 원본은 [source/](source/) — [HANDOFF.txt](source/HANDOFF.txt) · [CLAUDE-PROMPT.txt](source/CLAUDE-PROMPT.txt) ·
 [motion-spec.json](source/motion-spec.json) · [data-contract.json](source/data-contract.json)(제안 — 기존 API 가 아니다) ·
 [VALIDATION.txt](source/VALIDATION.txt) · 시안 [reference.html](source/reference.html) · 원본 [source/preview.html](source/source/preview.html).

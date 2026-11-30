@@ -442,7 +442,7 @@ internal fun FreeRunLive(
             },
             controls = {
                 when (mode) {
-                    // 취소 | 러닝 시작 — 같은 크기 두 버튼(2026-10-26 사용자 "러닝 시작 버튼이 너무 커")
+                    // 취소 | 러닝 시작 — 같은 크기 두 버튼(2026-10-26)
                     FreeLiveMode.Idle -> BottomActionBar {
                         FreeRunButton(stringResource(R.string.run_cancel), onSecondary, Modifier.weight(1f).testTag("run-finish"),
                             kind = FreeButtonKind.Secondary)

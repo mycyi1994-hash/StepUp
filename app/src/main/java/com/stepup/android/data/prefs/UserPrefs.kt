@@ -810,7 +810,7 @@ class UserPrefs(
         return found
     }
 
-    /** 과속으로 멈춘 뒤 러닝 금지가 끝나는 때(벽시계 ms, 없으면 0) — 2026-10-17 사용자 결정 "10분 러닝 금지" */
+    /** 과속으로 멈춘 뒤 러닝 금지가 끝나는 때(벽시계 ms, 없으면 0) — 2026-10-17 */
     val runBanUntil: Flow<Long> = store.data.map { it[Keys.RUN_BAN_UNTIL] ?: 0L }
 
     /** 러닝 금지를 [until] 까지로 — 이미 더 늦게까지 금지면 그대로 둔다 */

@@ -5,7 +5,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 /**
- * 달리는 중 위치 거르기(2026-10-16 사용자 결정 "그래 다 되도록 만들어") — 구글 지도처럼 GPS · 와이파이 · 기지국 어느 위치든
+ * 달리는 중 위치 거르기(2026-10-16) — 구글 지도처럼 GPS · 와이파이 · 기지국 어느 위치든
  * 받되, 위성 GPS 가 아닌 위치의 떨림은 거리로 쌓지 않는다.
  */
 class TrackFixRuleTest {

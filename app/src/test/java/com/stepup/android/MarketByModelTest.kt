@@ -19,7 +19,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 테스터 "신발 상세에서 판매하기를 누르면 딴 신발로 연결된다"(2026-11-17) — 타비 스플릿 토 조거(레어 · 도감 1119)의 판매하기가
+ * (2026-11-17) — 타비 스플릿 토 조거(레어 · 도감 1119)의 판매하기가
  * 예전 불 모델 "플레어 시프트"(FIRE · 레어 · 변형) 장을 열었다. 0107 부터 도감 모델이 있는 신발은 그 모델 장으로 간다.
  */
 class MarketByModelTest {
@@ -109,7 +109,7 @@ class MarketByModelTest {
     }
 
     @Test fun `거래를 멈춘 동안 앱은 거래 버튼을 막고, 서버 거절은 멈춤 안내로 읽는다(0108)`() {
-        // 사용자 "일단 지금 판매하기 버튼도 비활성화 — 거래 하면 안 돼". 다시 열 때는 서버 market_trading_enabled 와 함께 켠다
+        // 다시 열 때는 서버 market_trading_enabled 와 함께 켠다
         assertEquals(false, MarketFeature.TRADING)
         assertEquals(MarketRefusal.PAUSED, MarketRefusal.of("지금은 거래소를 쉬고 있습니다"))
     }

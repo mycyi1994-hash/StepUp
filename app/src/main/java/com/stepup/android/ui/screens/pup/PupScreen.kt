@@ -76,7 +76,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 
 /*
- * 스댕이 키우기 = 출석 이벤트(서버 0129, 2026-11-28 — 사용자 "스댕이 키우기는 출석체크 이벤트", 고른 안은 모두 추천안).
+ * 스댕이 키우기 = 출석 이벤트(서버 0129, 2026-11-28 — 고른 안은 모두 추천안).
  *
  * 하루 한 번 밥 주기 = 출석(성장 1) · 그날 목표 걸음을 채우면 간식(성장 1 더) · 성장 30 이면 7단계(다 키움 → 배지, 다음 날 새 시즌) ·
  * 단계마다 상자 · 아이템(SUP 를 바로 주지 않는다). 숫자는 모두 서버 값(PupState) — 앱은 셈하지 않는다.
@@ -90,7 +90,7 @@ object PupFeature {
     val TEST: Boolean get() = com.stepup.android.BuildConfig.TEST_TOOLS
 
     /**
-     * 스댕이 화면을 여는가(2026-11-29 사용자 "누르면 팝업창 뜨면서 준비중") — false 면 러닝 홈 배너는 "준비 중" 팝업만 띄우고
+     * 스댕이 화면을 여는가(2026-11-29) — false 면 러닝 홈 배너는 "준비 중" 팝업만 띄우고
      * 내 정보 줄은 숨긴다. 열 때 true 로 바꾸면 예전처럼 서버가 켰을 때(또는 테스트 판) 스댕이 화면으로 간다.
      */
     const val OPEN = false

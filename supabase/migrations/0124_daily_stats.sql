@@ -1,6 +1,6 @@
 -- 0124 — 매일 이용자 · 활동 숫자: 한 함수 · 읽기 전용 문 (2026-11-24)
 --
--- 사용자 "매일 09:00 기준 실 이용자 수 · 도움될 만한 것 전부" → "그냥 여기다가 해"(Claude 대화로 받기).
+-- (Claude 대화로 받기).
 --   economy.daily_stats_report(제외 이메일) — 어제(한국 날짜) 숫자를 마크다운 한 덩어리로. 숫자만, 개인 정보 없음.
 --     .github/workflows/daily-stats.yml(메신저)과 public.daily_stats()(아래 문)가 같은 셈을 쓴다.
 --   public.daily_stats() — 머리글 x-stats-key 가 맞으면 그 보고서만 돌려준다(로그인 없이 · 읽기만).

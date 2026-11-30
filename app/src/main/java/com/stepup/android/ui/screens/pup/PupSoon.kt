@@ -48,7 +48,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 
 /*
- * 러닝 홈의 스댕이 키우기 배너 · "준비 중" 팝업(2026-11-29 사용자 "스댕이 키우기 누르면 팝업창 뜨면서 준비중 · 문구도 귀엽게").
+ * 러닝 홈의 스댕이 키우기 배너 · "준비 중" 팝업(2026-11-29).
  * 그림은 사용자가 준 자료(drawable-nodpi `pup_banner_day` · `pup_banner_night` · `pup_soon_cushion`) — 앱 테마는 앱 설정이라
  * drawable-night 를 쓰지 않고 StepUpColors.dark 로 고른다. 스댕이 출석(서버 0129)은 그대로 두고, 입구는 열 때까지 이 팝업만 띄운다.
  */

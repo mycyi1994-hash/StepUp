@@ -36,7 +36,7 @@
   # 검토 키를 다루는 페이지 — 위 /11events* 의 정책에 더해(브라우저는 둘 다 지킨다) 이 사이트 스크립트만 · Supabase 로만(2026-11-24 보안 점검)
   Content-Security-Policy: default-src 'self'; script-src 'self'; connect-src 'self' https://pupjzcmybuoyhzfwrsdf.supabase.co; img-src 'self' data: blob: https:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'
 
-# 미니게임 StepUp 레이스(2026-11-12) — 공개 전 내부 시험용(2026-11-13 사용자 "홈페이지에 공개하면 안 돼, 우리만 테스트"): 홈 링크 없음 · 검색 제외 · 주소는 링크를 아는 사람만.
+# 미니게임 StepUp 레이스(2026-11-12) — 공개 전 내부 시험용(2026-11-13): 홈 링크 없음 · 검색 제외 · 주소는 링크를 아는 사람만.
 # three.js 를 묶은 이 사이트 스크립트만, 인라인 스크립트 없음. 순위표는 Supabase(0103 race_*). 고치면 바로 닿게 매번 확인한다.
 /lab-mja9j66fef*
   Cache-Control: no-cache

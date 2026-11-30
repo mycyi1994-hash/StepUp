@@ -3,7 +3,7 @@ package com.stepup.android.domain
 import java.net.URLEncoder
 
 /**
- * WEB3 지갑 연결(2026-10-18 사용자 "WalletConnect 빼고 OKX · MetaMask · Rabby · GIWA(맨 위, 준비 중) 4개").
+ * WEB3 지갑 연결(2026-10-18).
  *
  * 앱이 서버에서 일회용 확인 번호(10분)를 받아, 그 번호가 든 연결 페이지(web/wallet.html?l=계정.번호)를 지갑 앱 **안의 브라우저**로 연다.
  * 지갑 브라우저에는 지갑이 들어 있어 서명 한 번이면 어테스터가 확인해 붙인다. 로그인 토큰은 지갑 앱에 넘기지 않는다.

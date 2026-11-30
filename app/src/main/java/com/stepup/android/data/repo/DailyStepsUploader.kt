@@ -7,7 +7,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
 /**
- * 하루 걸음을 서버에 올린다(`steps_sync`, 서버 0014) — 2026-11-18 사용자 "하루 걸음 체인 기록 안 나가는 것도 고쳐".
+ * 하루 걸음을 서버에 올린다(`steps_sync`, 서버 0014) — 2026-11-18
  *
  * 서버의 하루 걸음 기록(체인 DAILY_STEPS — 목표 달성 여부만, 걸음 수는 체인에 올리지 않는다, 0078)은 `daily_steps` 표에 그날
  * 줄이 처음 생길 때 줄을 세우고, 그날이 끝난 뒤(한국 자정 + 10분)에 보낸다. 앱이 이 값을 한 번도 올리지 않아 기록이 0 건이었다

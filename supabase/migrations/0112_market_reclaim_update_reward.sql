@@ -1,8 +1,6 @@
 -- ════════════════════════════════════════════════════════════════════
 --  0112 — 거래소 매물 · 입찰 모두 거두기 · 앱 업데이트 보상(뽑기 5 + 상급 1) · 나중에 보낼 알림 (2026-11-18)
 --
---  사용자 "모든 거래를 막고 거래 매물을 다 회수시키고" + "알림은 보내야 함, 근데 지금은 아님".
---  사용자 "앱업데이트 보상으로 신발 뽑기권 5개씩, 상급뽑기 1개씩 증정해 (18일 기준 이전에 실제로 코드로 등록한 사람만)" ·
 --  "우리 새로운 버전을 만들고 있잖아. 만들어서 올려야 할 거 아니니"(스토어 판도 상급 뽑기 선물을 쓰게).
 --
 --  A. 거두기(한 번 — 표시 market_reclaim_20261118): 열린 매물은 모두 내리고 신발은 주인에게(OWNED), 열린 구매 입찰은 모두
@@ -157,7 +155,7 @@ revoke all on function economy.market_reclaim_20261118() from public;
 alter table public.draw_grants drop constraint if exists draw_grants_kind_check;
 alter table public.draw_grants add constraint draw_grants_kind_check check (kind in ('FREE', 'BONUS', 'RUN', 'GIFT'));
 
--- 이 시각 전에 접속 코드를 넣은 계정만(2026-11-18 00:00 한국 시각 — 사용자 "18일 기준 이전")
+-- 이 시각 전에 접속 코드를 넣은 계정만(2026-11-18 00:00 한국 시각)
 create or replace function economy.update_reward_cutoff() returns timestamptz
   language sql immutable as $$ select timestamptz '2026-11-18 00:00:00+09' $$;
 

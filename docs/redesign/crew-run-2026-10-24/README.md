@@ -1,6 +1,6 @@
 # 크루 러닝 — 3번 듀얼 레일 (2026-10-24 핸드오프)
 
-사용자: 핸드오프 ZIP(`StepUp-Claude-handoff-2026-10-24`)과 "이거 확인하고 진행해놔". 원문 지시 · 규칙 · 70장면 명세는 [handoff/](handoff/)
+핸드오프 ZIP(`StepUp-Claude-handoff-2026-10-24`)을 받아 적용했다. 원문 지시 · 규칙 · 70장면 명세는 [handoff/](handoff/)
 (01_CLAUDE_PROMPT · 02_RULES · 03_SCREEN_BEHAVIOR · 04_DESIGN_BACKGROUND · 05_BACKEND · 06_ANDROID · 07_ACCEPTANCE_TESTS · 08_OPEN_DECISIONS ·
 screen-spec.json · rules.json · design-tokens.json · 시안 70장 묶음 [contact-sheet.webp](handoff/contact-sheet.webp)).
 
@@ -12,7 +12,6 @@ screen-spec.json · rules.json · design-tokens.json · 시안 70장 묶음 [con
 
 ## 추가 — 코스는 골라도 되고 안 골라도 된다 · 지도에서 직접 그리기 · 크루 관리 바로가기 (2026-10-24, 서버 0073)
 
-사용자: "uiux 편의성과 더불어서 코스선택이 코스를 내가 선택할 수가 없네 지금 크루 달리기 기준 무조건 뭐 정해준것만 해야되던데 그건 아닌거같다"
 (앞서 "크루장이 뭐 이것저것 할 수 있는 탭은 어디있어? 크루원 본다거나 크루 삭제 · 크루 이미지 바꾸기").
 
 - **코스 없이 대기실을 연다(자유 코스)** — 러닝 만들기의 코스 칸은 "(선택)"이다. 고르지 않으면 "자유 코스 — 코스 없이 각자 원하는 길로 함께 달려요"이고,

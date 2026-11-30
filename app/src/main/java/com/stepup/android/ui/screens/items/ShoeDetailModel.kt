@@ -93,14 +93,14 @@ fun durabilityPercent(shoe: Sneaker): Int =
     (shoe.server?.let { kotlin.math.floor(it.durabilityPts).toInt() } ?: shoe.durability).coerceIn(0, 100)
 
 /**
- * 달린 1분마다 닳는 내구도 — 서버 0064 `economy.durability_wear_time` 과 같다(2026-10-17 사용자 결정 "1분마다 5씩").
+ * 달린 1분마다 닳는 내구도 — 서버 0064 `economy.durability_wear_time` 과 같다(2026-10-17).
  * 효율 포인트를 넣은 신발은 이 값 × 닳는 배수만큼 닳는다(서버 0119 — 신발마다의 값은 신발을 받는 [durabilityWear]).
  */
 const val DURABILITY_WEAR_PER_MINUTE = 5
 
 /**
  * [activeSec](멈춘 시간 뺀 달린 시간) 동안 닳는 내구도 — 다 채운 1분마다 [DURABILITY_WEAR_PER_MINUTE]. 움직였든 서 있었든, 거리가
- * 0 이어도 같다(2026-10-19 사용자 결정 "걍 1분마다 5 닳는거로 바꿔 어떤식으로든간데", 서버 0068). 효율 포인트가 없는 신발의 값이다.
+ * 0 이어도 같다(2026-10-19 — 서버 0068). 효율 포인트가 없는 신발의 값이다.
  */
 fun durabilityWear(activeSec: Long): Int = (activeSec.coerceAtLeast(0L) / 60 * DURABILITY_WEAR_PER_MINUTE).toInt()
 

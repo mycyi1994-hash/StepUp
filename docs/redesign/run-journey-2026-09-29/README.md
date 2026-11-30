@@ -2,8 +2,8 @@
 
 사용자 전달본 두 묶음 — "StepUp-refined-screens-and-badges"(시안 3장 + 지시서)와 "filled-grade-badges-6"(배지 6장).
 원본은 `design/run-journey-2026-09-29/`(01 러닝 중 · 02 메인 · 03 러닝 후 · `HANDOFF-AND-PROMPTS.md`)와
-`design/grade-badges-2026-09-29/`(01 일반 ~ 06 피니시)에 그대로 두었다. 사용자 지시: "이거 이대로 해놔", 배지는
-"신발 정보에는 항상 이게 있지 … 이거로 무조건 통일해서 다 변경해놔".
+`design/grade-badges-2026-09-29/`(01 일반 ~ 06 피니시)에 그대로 두었다. 배지는
+신발 정보가 있는 모든 곳에서 같은 모양으로 통일했다.
 
 캡처: 기기 검사 `RunJourneyDesignTest` → `screen-gallery/run-journey/`(j01 홈 · j02 러닝 중 · j03 러닝 완료 · j04 배지,
 `f-*` 기기 크기 360×800 · 390×844 · 412×915 · 큰 글씨 · 밝은 테마). CI 에뮬레이터는 로그인 전이라, 러닝 완료(j03 · f-*-result)는

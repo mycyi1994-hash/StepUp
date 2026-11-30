@@ -118,7 +118,7 @@ private fun ShoeCard(shoe: Sneaker, runItem: HomeRunItem?, onOpenShoe: () -> Uni
     val rules = rememberShoeRules()
     val urgent = repairUrgent(shoe, rules)
     val shape = RoundedCornerShape(24.dp)
-    // 신발 그림은 카드 안 오른쪽(2026-11-29 사용자 "카드 안에 넣기" — v12 시제품은 카드 위로 비어져 나왔다)
+    // 신발 그림은 카드 안 오른쪽(2026-11-29 — v12 시제품은 카드 위로 비어져 나왔다)
     Column(
         Modifier.fillMaxWidth().clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
             .padding(horizontal = 22.dp, vertical = 20.dp),

@@ -21,7 +21,7 @@ import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
- * 앱을 켜지 않은 날의 걸음(2026-11-26 테스터 "토스 만보기는 앱을 안 켜도 걸음이 쌓인다 · 스텝업은 한 번이라도 켜야 그날 트래킹").
+ * 앱을 켜지 않은 날의 걸음(2026-11-26).
  *
  * 걸음 센서(TYPE_STEP_COUNTER)는 앱이 살아 있을 때만 읽혀, 앱을 연 적 없는 날의 걸음과 하루 넘게 비운 뒤 오늘 앱을 열기 전에 걸은 걸음이
  * 빠졌다([StepTracker] — 어제 잰 적이 없으면 넘겨받지 않는다). 구글 Play 서비스의 기록(Recording API — 기기 안에만 남고 계정 · 서버가 없다,

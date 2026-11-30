@@ -32,7 +32,7 @@ LUCK_MAX = {g: 0.40 + 0.12 * T.ORD[g] for g in T.GRADES}     # 일반 40 · 레�
 # 줍는 것(stat-overhaul 9장): 일반 · 레어 = 상자 조각 5개 = 일반 상자(40 SUP) · 대의 일반 상자 — 신발을 모으는 행운.
 # 에픽 이상 = 조각 · 상자 대신 그 신발에 바로 드는 강화 경험치 — 소 300 · 중 600(조각 2) · 대 3,100(레어 한 켤레) ·
 #   1,000 경험치 = 24 SUP(서버 forge_xp_sup_per_unit). 만렙 신발이면 가방의 경험치 병(다른 신발에 넣는다).
-#   상급 상자는 쓰지 않는다(사용자 "나중에 갈수록 상급상자는 쓸모없을텐데") · 수명 회복도 쓰지 않는다(대의 상자를 가득 수리로 바꾸면 피니시 수리비의 83 ~ 105% 를 메워 소각이 무너진다)
+#   상급 상자는 쓰지 않는다 · 수명 회복도 쓰지 않는다(대의 상자를 가득 수리로 바꾸면 피니시 수리비의 83 ~ 105% 를 메워 소각이 무너진다)
 XP_LOOT = {'EPIC', 'LEGENDARY', 'REDLINE', 'FINISH'}
 XP_SMALL, XP_BIG, SUP_PER_XP = 300, 3100, 24 / 1000
 LOOT_OF = lambda g: (dict(shard_value=XP_SMALL * SUP_PER_XP, box_value=XP_BIG * SUP_PER_XP) if g in XP_LOOT

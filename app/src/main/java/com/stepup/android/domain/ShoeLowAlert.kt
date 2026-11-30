@@ -3,7 +3,7 @@ package com.stepup.android.domain
 import kotlin.math.floor
 
 /**
- * 달리는 중 신발 내구도 알림(2026-11-26 테스터 "잠금화면에서 내구도가 몇 % 남았는지 막대로 · 20% / 10% 에서 알림음").
+ * 달리는 중 신발 내구도 알림(2026-11-26).
  *
  * 출발할 때 신은 신발의 남은 내구도 · 최대 내구도 · 1분마다 닳는 양([ShoeWearSnapshot])을 적어 두고, 달린 시간으로 지금 남은 %를 센다 —
  * 신발 화면 · 달리는 중 신발 칸([com.stepup.android.ui.screens.items.durabilityPercentDuringRun])과 같은 규칙(다 채운 1분마다 닳는다).

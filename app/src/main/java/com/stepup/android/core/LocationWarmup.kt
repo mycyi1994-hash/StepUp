@@ -19,7 +19,7 @@ import com.google.android.gms.location.Priority
 import com.stepup.android.service.isMockLocation
 
 /**
- * 러닝 탭에 있는 동안 위치를 미리 잡아 둔다(2026-10-17 사용자 결정 "키자마자 잡아두면 안되냐 · 시작하고도 10초를 찾는다").
+ * 러닝 탭에 있는 동안 위치를 미리 잡아 둔다(2026-10-17).
  * 러닝을 시작하는 순간 GPS 를 처음 켜면 위성을 찾는 데 10초쯤 걸린다 — 앱은 러닝 탭으로 열리므로, 켜자마자 찾기 시작해
  * 러닝을 누를 때는 이미 잡혀 있게 한다.
  *

@@ -12,7 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 /**
- * 과속이 30초 이어지면 러닝을 멈추고 패널티(2026-10-17 사용자 결정 "애초에 경고가 뜨고 그렇게 유지되면 강제로 멈추고 패널티") —
+ * 과속이 30초 이어지면 러닝을 멈추고 패널티(2026-10-17) —
  * 기준 25km/h · 30초 · 남은 내구도 절반(서버 0065) · 10분 러닝 금지.
  */
 class RunOverspeedTest {

@@ -418,7 +418,7 @@ private fun V13ShoePick(shoes: List<Sneaker>, current: Long?, wearing: Boolean, 
                         }
                     }
                     Spacer(Modifier.height(10.dp))
-                    // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "모든 스탯이 다 보여야 함")
+                    // 효율 · 착화감 · 내구도 모두(2026-11-29)
                     com.stepup.android.ui.screens.items.ShoeStatRows(item, rules, compact = true)
                 }
             }
@@ -515,7 +515,7 @@ internal fun batteryRestricted(context: android.content.Context): Boolean =
     }.getOrDefault(false)
 
 /**
- * 배터리 안내(2026-11-26 테스터 "화면을 띄운 상태에서 껐더니 측정이 안 됐다 · 백그라운드 설정 문제 같다") — 절전 대상이면
+ * 배터리 안내(2026-11-26) — 절전 대상이면
  * "화면을 꺼도 끊기지 않게 배터리 사용을 「제한 없음」으로" 한 줄과 "설정 열기"(앱 정보 › 배터리). 앱으로 돌아오면 다시 읽어,
  * 바꿨으면 줄이 사라진다. 출발을 막지 않는다. 예외 요청 권한(REQUEST_IGNORE_BATTERY_OPTIMIZATIONS)은 쓰지 않는다(Play 정책).
  */
@@ -588,7 +588,7 @@ private fun CheckSecondaryButton(text: String, onClick: () -> Unit, tag: String,
  * 짧게 누르면 아무것도 바뀌지 않고 "1초 꾹 눌러 골라요"가 한 번 흔들린다.
  */
 /**
- * 출발 전 아이템 고르기(2026-11-17 사용자 "출발 전에 고르기 · 같은 종류는 겹쳐서 못 쓴다", 서버 0106).
+ * 출발 전 아이템 고르기(2026-11-17 — 서버 0106).
  * 작은 칸 셋까지 — 그림 · 이름 · 보유 개수, 고른 칸은 파란 테두리 + 체크. 아래 한 줄에 고른 것의 효과를 모아 보인다.
  */
 @Composable
@@ -780,7 +780,7 @@ private fun ShoePickRow(shoe: Sneaker, worn: Boolean, enabled: Boolean, onPick: 
     }
 }
 
-/** 신발을 고르는 데 누르고 있어야 하는 시간(ms) — 2026-10-26 사용자 "1초 꾹" */
+/** 신발을 고르는 데 누르고 있어야 하는 시간(ms) — 2026-10-26 */
 private const val PICK_HOLD_MS = 1_000
 
 private fun checkText(
@@ -1043,7 +1043,7 @@ internal fun FreeRunStartStage(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 워드마크 그림만(2026-10-18 사용자 "UP 옆 흰 일직선 줄 — 없애") — 시안의 굵은 이탤릭 "!"는 로고보다 길어 세로 줄로 보였다
+            // 워드마크 그림만(2026-10-18) — 시안의 굵은 이탤릭 "!"는 로고보다 길어 세로 줄로 보였다
             RunStartWordmark(groupWidth)
         }
     }

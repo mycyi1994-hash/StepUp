@@ -1,7 +1,6 @@
 # WEB3 지갑 연결 — 지갑을 고르면 바로 (2026-10-18)
 
-사용자: "그냥 누르면 바로 web3 지갑 연결 이런 거 뜨면 안 됨? 왜 이렇게까지 하는 건데" →
-"WalletConnect 빼고 OKX WALLET · METAMASK · RABBY WALLET · GIWA WALLET(맨 위, 준비 중) 4개".
+누르면 바로 지갑이 연결되게 단순하게 — WalletConnect 빼고 OKX WALLET · METAMASK · RABBY WALLET · GIWA WALLET(맨 위, 준비 중) 4개.
 
 ## 예전
 

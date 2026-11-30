@@ -69,7 +69,7 @@ returns int language sql stable security definer set search_path = public, econo
   select greatest(economy.fx('together_min_steps', 1500), 0)::int
 $$;
 -- 그 방의 목표 거리(m) 가운데 채워야 하는 몫 — 크루는 출발 때 코스(crew_runs.course_km), 번개 · 옛 방은 글의 거리(posts.distance_km).
--- 목표가 없으면(자유 러닝 · 거리 0) 0 — 그때는 시간 · 걸음 바닥만 본다(사용자 결정 2026-11-21 "목표의 50% 이상", 길 A)
+-- 목표가 없으면(자유 러닝 · 거리 0) 0 — 그때는 시간 · 걸음 바닥만 본다(2026-11-21 — 목표의 50% 이상, 길 A)
 create or replace function economy.together_goal_m(p_party bigint, p_user uuid)
 returns numeric language sql stable security definer set search_path = public, economy as $$
   select round(greatest(coalesce(
@@ -87,7 +87,7 @@ returns boolean language sql stable security definer set search_path = public, e
      and coalesce(s.gps_credit_m, 0) >= coalesce(economy.together_goal_m(s.party_id, s.user_id), 0)
 $$;
 
--- 크루 효율 8 : 2 (2026-11-21 사용자 "크루 능력치 8 : 2 오케이") — 함께 달린 사람의 효율 배수 = 내 신발 80% + 함께 달린 크루원 평균 20%.
+-- 크루 효율 8 : 2 (2026-11-21) — 함께 달린 사람의 효율 배수 = 내 신발 80% + 함께 달린 크루원 평균 20%.
 -- 크루 규칙이 ACTIVE 일 때만(예전 규칙이면 0 — 내 신발 그대로)
 create or replace function economy.crew_blend_share()
 returns numeric language sql stable security definer set search_path = public, economy as $$
@@ -1406,7 +1406,7 @@ begin
 
   -- ── 하루 금액 상한 — 가입 7일 안은 절반 ──
   -- 아래 상한(하루 금액 · 경로 없는 러닝 · 올린 날)은 개인 러닝만 — 크루 러닝 보상은 따로이고 아직 상한이 없다
-  -- (2026-10-21 사용자 결정 "일단 무제한"). 개인 상한의 합에서도 크루 러닝은 뺀다 (0070)
+  -- (2026-10-21). 개인 상한의 합에서도 크루 러닝은 뺀다 (0070)
   -- 0120 — 하루 최대 SUP(사용자 결정): 혼자 · 번개 · 크루 · 보너스 · 목표까지 그날 받는 SUP 의 합 ≤ 이 러닝 신발로 1시간 달린 값 × 4
   -- (보상 이벤트 · 2배권이면 그 배수만큼 · 가입 7일 안은 절반). 크루 러닝도 든다 — 크루 러닝에 상한이 없던 것(점검 P1)
   v_day_max := economy.daily_max_of(v_user, v_eff, v_xp);
@@ -1576,7 +1576,7 @@ begin
   -- 모든 신발이 같은 빠르기로 — 달린 1분마다 남은 내구도 5 (0064). 달린 시간은 멈춘 시간을 뺀 값(v_elapsed).
   -- 거리 · 걸음과 상관없다 — 켜 두고 움직이지 않아도 닳는다(0068, 2026-10-19 사용자 결정. 예전엔 거리 0 이면 닳지 않았다).
   -- 무효 러닝은 닳지 않는다. 남은 비율(durability_pts)은 트리거가 다시 센다.
-  -- 크루 러닝은 크루 체력을 쓰고 신발은 닳지 않는다 — 거리만 쌓는다 (0070, 사용자 결정 "하루에 내 자유러닝 + 크루러닝")
+  -- 크루 러닝은 크루 체력을 쓰고 신발은 닳지 않는다 — 거리만 쌓는다 (0070)
   --
   -- 과속 패널티가 먼저 깎은 러닝(v_pen, 0110): B = 신고 전 내구도(dur_before), A = 신고가 남긴 값(dur_after = B / 2),
   -- w = 이 러닝의 닳음(크루 러닝은 0). 맞는 끝값은 (B − w) / 2(버림, 0 아래로 가지 않음) — 평소처럼 닳은 뒤 남은 것의 절반.

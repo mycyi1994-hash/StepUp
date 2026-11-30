@@ -160,7 +160,7 @@ fun SettingsHomeScreen(
         item {
             BlueGroupLabel(stringResource(R.string.set_group_about))
             BlueGroup {
-                // 데모 모드 — 서버 없이 화면을 둘러보는 모드. 새로 켜는 줄은 두지 않는다(2026-10-26 사용자 "데모 같은 말 다 빼") —
+                // 데모 모드 — 서버 없이 화면을 둘러보는 모드. 새로 켜는 줄은 두지 않는다(2026-10-26) —
                 // 예전에 켜 둔 사람만 끌 수 있게 켜져 있을 때만 보인다
                 if (demo) {
                     BlueSwitchRow(
@@ -363,7 +363,7 @@ private fun GoalFact(label: String, value: String) {
 }
 
 /**
- * 친구 초대 코드(STEP-XXXXXX · 추천 100 SUP) — 2026-11-03 사용자 결정 "베타 동안은 비활성화". 입장은 베타 초대 코드(0079)뿐이다.
+ * 친구 초대 코드(STEP-XXXXXX · 추천 100 SUP) — 2026-11-03 — 입장은 베타 초대 코드(0079)뿐이다.
  * 오픈 베타 · 정식 오픈에서 베타 코드를 없앨 때 이 값과 서버 설정 invite_enabled 를 함께 켠다.
  */
 object InviteFeature {

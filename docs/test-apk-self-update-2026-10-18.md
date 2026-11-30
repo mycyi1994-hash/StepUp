@@ -2,7 +2,6 @@
 
 ## 2026-10-23 — 안드로이드 설치 화면으로 되돌림(Play 프로텍트)
 
-사용자: "자동업데이트가 안 되는 거 같아" → "업데이트 떠도 '앱이 설치되지 않았습니다'" → "니가 찾아야지".
 
 - 릴리스 · 서명 · 판은 문제없었다(`ec57997`, versionCode 19025, 늘 같은 공개 debug 키).
 - 에뮬레이터 검사(`tools/self_update_e2e.sh` · `.github/workflows/self-update-e2e.yml` — 옛 main 빌드를 Chrome 으로 깐 것처럼 깔고
@@ -23,7 +22,7 @@
 
 ## 2026-10-18 — 다시 만듦
 
-사용자: "원격 업데이트 안 되는데" → "제대로 되게 근본적으로 해결을 해". 코드는 `core/TestUpdates.kt` · `TestUpdateWorker.kt` ·
+코드는 `core/TestUpdates.kt` · `TestUpdateWorker.kt` ·
 `TestUpdateReceiver.kt` · `ui/components/TestUpdatePrompt.kt`, 매니페스트는 `src/debug/AndroidManifest.xml`(debug · qa 만).
 
 ## 무엇이 안 됐나

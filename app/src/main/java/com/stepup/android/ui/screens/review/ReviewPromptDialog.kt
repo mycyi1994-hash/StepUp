@@ -43,7 +43,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 
 /*
- * 리뷰 요청 팝업 — 우리 디자인 · 가운데(2026-11-29 사용자 "우리 팝업으로"). 별을 든 스댕이 · 잠깐만요 칩 · 글 · "별점 남기러 가기"(Play 스토어 리뷰 화면) ·
+ * 리뷰 요청 팝업 — 우리 디자인 · 가운데(2026-11-29). 별을 든 스댕이 · 잠깐만요 칩 · 글 · "별점 남기러 가기"(Play 스토어 리뷰 화면) ·
  * "다음에 할게요". 노란 별은 꾸밈 그림이다(누르는 곳이 아니다 · 점수를 달라고 하지 않는다). 언제 띄우는지는 domain/ReviewPrompt.
  */
 

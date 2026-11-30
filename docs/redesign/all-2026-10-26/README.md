@@ -1,6 +1,6 @@
 # 전체 디자인 자료 적용 (2026-10-26 전달본)
 
-사용자: "이거 적용해줘"(구글 드라이브 `StepUp-all-design-assets.zip`). 시안 9장 × 블랙 · 화이트, 사람 없는 배경 15장, 미리보기 HTML.
+(구글 드라이브 `StepUp-all-design-assets.zip`). 시안 9장 × 블랙 · 화이트, 사람 없는 배경 15장, 미리보기 HTML.
 원본은 이 폴더 — `01-screens/{black,light}` · `03-overviews` · `interactive-preview.html` · `editable-latest.html` · `backgrounds-prompts.json`.
 앱 화면을 로컬에서 그려 본 것은 `app-render/`(Robolectric, 예시 값 — 실제 앱은 기기 기록 · 서버 값).
 
@@ -51,7 +51,7 @@
 
 ## 뒤에 바뀐 것 — 함께 뛰기 한 탭 (2026-10-26, 서버 0076)
 
-사용자 "크루달리기 · 번개달리기를 한 탭에서 다 해결" — 시안의 러닝 탭 크루 러닝 칸(`lobby`)은 함께 뛰기 탭의 첫 칸 "모집 중"으로 옮겼다.
+시안의 러닝 탭 크루 러닝 칸(`lobby`)은 함께 뛰기 탭의 첫 칸 "모집 중"으로 옮겼다.
 
 | 시안 | 지금 |
 | --- | --- |

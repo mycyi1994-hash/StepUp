@@ -27,7 +27,7 @@ import com.stepup.android.domain.ShoeTier
 import com.stepup.android.ui.experience.LocalMotion
 
 /**
- * 등급 내구도 바(2026-10-17 사용자 "내구도 바도 너무 허접 — 등급에 따라 멋지게").
+ * 등급 내구도 바(2026-10-17).
  *
  * 등급마다 채움 색이 다르고, 위로 갈수록 꾸밈이 하나씩 더해진다.
  * - 일반 · 레어: 등급 색 채움 + 윗면 광택 + 10칸 눈금

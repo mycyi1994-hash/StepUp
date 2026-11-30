@@ -61,7 +61,7 @@ class RunMechanicsTest {
 
     @Test
     fun `내구도는 움직였든 서 있었든 달린 1분마다 5`() {
-        // 2026-10-19 사용자 결정 "걍 1분마다 5 닳는거로 바꿔 어떤식으로든간데"
+        // 2026-10-19
         assertEquals(150, durabilityWear(1_800))
         // 8시간 켜 둔 채 주머니에 — 거리와 상관없이 2,400
         assertEquals(2_400, durabilityWear(8 * 3_600))

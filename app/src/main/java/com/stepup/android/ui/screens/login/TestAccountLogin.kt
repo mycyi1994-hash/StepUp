@@ -28,7 +28,7 @@ import com.stepup.android.ui.components.LockCover
 import kotlinx.coroutines.launch
 
 /**
- * 시험 계정으로 들어가기(2026-11-24, 사용자 "구글 로그인 없이 바로 접속되는 계정") — 테스트 · 개발 빌드(`BuildConfig.TEST_TOOLS`)의 로그인 화면에만.
+ * 시험 계정으로 들어가기(2026-11-24) — 테스트 · 개발 빌드(`BuildConfig.TEST_TOOLS`)의 로그인 화면에만.
  * 이메일 · 비밀번호는 들어가는 사람이 친다(앱에 넣지 않는다 — 테스트 APK 는 누구나 받는다). 계정 만들기 · 채우기는 서버 0125 머리말.
  * [signIn] 은 들어갔으면 true.
  */

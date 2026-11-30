@@ -360,7 +360,7 @@ private fun CrewHomeBody(
         HomeLinkRow(stringResource(R.string.crew5_home_rooms), roomsCount?.let { stringResource(R.string.crew5_home_rooms_n, it) }, onRooms, "crew-home-rooms")
         CrewLine()
         HomeLinkRow(stringResource(R.string.crew5_home_history), null, onHistory, "crew-home-history")
-        // 크루장 — 크루 관리 바로가기(2026-10-24 사용자 "크루장이 할 수 있는 탭은 어디 있어?"). 기다리는 가입 신청이 있으면 수
+        // 크루장 — 크루 관리 바로가기(2026-10-24). 기다리는 가입 신청이 있으면 수
         if (ui.crew.owned) {
             CrewLine()
             HomeLinkRow(

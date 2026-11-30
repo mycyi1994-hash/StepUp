@@ -111,7 +111,7 @@ create table if not exists public.coaching_preferences (
   updated_at timestamptz not null default now()
 );
 
--- 적용한 주간 계획(13) — 제안이 아니라 사용자가 "적용"한 것만
+-- 적용한 주간 계획(13) — 제안이 아니라 한 것만
 create table if not exists public.coaching_plans (
   user_id uuid not null references auth.users on delete cascade,
   week_start date not null check (extract(isodow from week_start) = 1),

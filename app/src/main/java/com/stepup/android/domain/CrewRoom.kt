@@ -13,7 +13,7 @@ import java.math.RoundingMode
  *
  * 규칙 값은 서버 함수(economy.party_room_name · economy.party_course_check)와 같다 — CrewRoomTest.
  *
- * 2026-10-24 사용자 "코스를 내가 선택할 수가 없네 … 정해준 것만 해야 되던데 그건 아닌 것 같다"(서버 0073):
+ * 2026-10-24 — (서버 0073):
  * - 코스는 골라도 되고 안 골라도 된다 — 코스 없는 방은 각자 원하는 길로 함께 달린다(자유 코스, [RoomCourse] 가 null).
  * - 지도를 눌러 점을 찍어 코스를 직접 그린다([RoomCourse.drawn]). 진행자는 방에서 코스를 빼도 된다.
  */

@@ -434,7 +434,7 @@ begin
 
   -- ── 하루 금액 상한 — 가입 7일 안은 절반 ──
   -- 아래 상한(하루 금액 · 경로 없는 러닝 · 올린 날)은 개인 러닝만 — 크루 러닝 보상은 따로이고 아직 상한이 없다
-  -- (2026-10-21 사용자 결정 "일단 무제한"). 개인 상한의 합에서도 크루 러닝은 뺀다 (0070)
+  -- (2026-10-21). 개인 상한의 합에서도 크루 러닝은 뺀다 (0070)
   if v_points > 0 and v_pool = 'PERSONAL' then
     v_new_account := (select p.created_at from public.profiles p where p.id = v_user)
                      > now() - make_interval(days => economy.setting_num('new_account_days')::int);
@@ -567,7 +567,7 @@ begin
   -- 모든 신발이 같은 빠르기로 — 달린 1분마다 남은 내구도 5 (0064). 달린 시간은 멈춘 시간을 뺀 값(v_elapsed).
   -- 거리 · 걸음과 상관없다 — 켜 두고 움직이지 않아도 닳는다(0068, 2026-10-19 사용자 결정. 예전엔 거리 0 이면 닳지 않았다).
   -- 무효 러닝은 닳지 않는다. 남은 비율(durability_pts)은 트리거가 다시 센다.
-  -- 크루 러닝은 크루 체력을 쓰고 신발은 닳지 않는다 — 거리만 쌓는다 (0070, 사용자 결정 "하루에 내 자유러닝 + 크루러닝")
+  -- 크루 러닝은 크루 체력을 쓰고 신발은 닳지 않는다 — 거리만 쌓는다 (0070)
   if v_shoe.id is not null and v_verdict <> 'VOID' then
     update public.market_sneakers s
        set km_run = s.km_run + round((v_credit_m / 1000)::numeric, 3),

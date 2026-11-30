@@ -1,6 +1,6 @@
 # 자유러닝 시작 플로 — 신발 점검 → 3·2·1·0 → StepUP! → 지도 펼침 (2026-10-17 전달본)
 
-사용자 지시: "이거 확인하고 진행시켜"(2026-10-16, `StepUp-free-run-Claude-handoff.zip`). 원본은 [source/](source/) —
+(2026-10-16, `StepUp-free-run-Claude-handoff.zip`). 원본은 [source/](source/) —
 [HANDOFF.txt](source/HANDOFF.txt) · [motion-spec.json](source/motion-spec.json) · [CLAUDE-PROMPT.txt](source/CLAUDE-PROMPT.txt) ·
 [VALIDATION.txt](source/VALIDATION.txt) · 동작 참고 시안 [reference.html](source/reference.html) · 원본 [source/preview.html](source/source/preview.html).
 `reference-fragment.html` 은 `source/build.mjs` 로 다시 만들 수 있어 넣지 않았다.
@@ -51,7 +51,7 @@
   - 3-2-1 동안 지금 자리를 미리 찾는다(`rememberCurrentLocation` — 구글 위치 서비스, 러닝 서비스가 이어 받는다).
   - 그 둘레 지도 타일을 지도 캐시에 받아 둔다(`prefetchRunMapTiles` → `MapTiles.load`).
   - 어느 것도 기다리지 않는다. 못 받은 칸은 지도가 늘 하던 대로 다시 받는다(그동안 의사 도로망).
-- **로고** — 전달본의 흰색 워드마크 `res/drawable-nodpi/logo_wordmark_white.png`(900×156, 원본 그대로). 시안의 굵은 이탤릭 "!"는 2026-10-18 뺐다(사용자 "UP 옆 흰 일직선 줄 — 없애" — 로고보다 길어 세로 줄로 보였다).
+- **로고** — 전달본의 흰색 워드마크 `res/drawable-nodpi/logo_wordmark_white.png`(900×156, 원본 그대로). 시안의 굵은 이탤릭 "!"는 2026-10-18 뺐다(로고보다 길어 세로 줄로 보였다).
 
 ## 세션 시작 이벤트의 정확한 위치
 

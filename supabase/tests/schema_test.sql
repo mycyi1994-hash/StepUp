@@ -7927,7 +7927,7 @@ begin
   perform pg_temp.ok(a.rewarded_steps = 2000 and c.rewarded_steps = 2000, '적립 걸음(하루 걸음 상한)은 그대로 센다');
 end $$;
 
--- ── 1. 거리 · 걸음과 상관없이 달린 1분마다 5 (2026-10-19 사용자 결정 "걍 1분마다 5 닳는거로 바꿔 어떤식으로든간데") ──
+-- ── 1. 거리 · 걸음과 상관없이 달린 1분마다 5 (2026-10-19) ──
 set role authenticated;
 call pg_temp.login('68000000-0000-0000-0000-000000000003');
 do $$

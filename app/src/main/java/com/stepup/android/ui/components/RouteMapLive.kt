@@ -157,7 +157,7 @@ fun LiveRouteMap(
         controlLabels = controlLabels,
         zooms = if (follow) MapTiles.FOLLOW_ZOOMS else MapTiles.MIN_ZOOM..MapTiles.MAX_ZOOM,
         anchorY = if (follow) followAt else 0.5f,
-        // 지금 자리를 따라가는 지도는 30% 더 가까이(2026-10-17 사용자 "초반에 내 자리 지도가 너무 뒤로 가 있다")
+        // 지금 자리를 따라가는 지도는 30% 더 가까이(2026-10-17)
         magnify = if (follow) MapTiles.FOLLOW_MAGNIFY else 1f,
         pinchZoom = pinchZoom,
         tileFilter = tileFilter,
@@ -411,7 +411,7 @@ data class MapTone(
 val LocalMapTone = androidx.compose.runtime.staticCompositionLocalOf { MapTone() }
 
 /**
- * 밝은 거리 지도(2026-10-17 사용자 "지도가 더 밝아야 한다. 네이버지도처럼 해 놔라") — 실제 타일(MapTiler streets) 색을 거의 그대로
+ * 밝은 거리 지도(2026-10-17) — 실제 타일(MapTiler streets) 색을 거의 그대로
  * 두고 땅의 누런 기만 덜어 흰 바탕 · 흰 길 · 초록 공원 · 파란 물로 보이게 한다. 앱 테마(어두운 테마 포함)와 상관없이 밝다.
  * 땅 #F5F0E4 → #F5F5F5 · 물 #85CAF9 → #84D1FF · 공원 #D7E9C8 → #D7EFD7 · 큰길 노랑은 그대로, 흰 길 · 검은 글자도 그대로다.
  */

@@ -64,7 +64,7 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.experience.feedbackClickable
 
 /*
- * 지도에서 코스 그리기 — 2026-10-24 사용자 "코스를 내가 선택할 수가 없네 … 정해준 것만 해야 되던데 그건 아닌 것 같다".
+ * 지도에서 코스 그리기 — 2026-10-24
  *
  * 지도를 누를 때마다 점이 하나씩 이어진다(점 사이는 곧은 줄 — 굽은 길은 점을 촘촘히 찍는다). 끌면 지도가 움직이고, ± · 두 손가락으로
  * 키운다. 거리는 점 사이 거리의 합(CrewRoomRules.pathKm). 되돌리기 · 출발점으로 잇기(한 바퀴 코스) · 처음부터.

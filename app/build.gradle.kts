@@ -203,7 +203,7 @@ android {
             buildConfigField("boolean", "WEB3", "true")
             buildConfigField("String", "WALLET_URL", "\"$walletUrl\"")
         }
-        // 스토어 판 미리 보기(2026-10-27 사용자 "스토어판을 실제로 보고 싶어") — release 와 같은 코드 · 설정
+        // 스토어 판 미리 보기(2026-10-27) — release 와 같은 코드 · 설정
         // (블록체인 기능 없음 · 자가 업데이트 없음 · 시험 도구 없음 · R8 · 리소스 줄이기)에 서명 · versionCode 만 테스트 APK 와 같다.
         // 그래서 깔린 테스트 앱 위에 그대로 덮어 깔리고(이 폰의 기록 · 로그인 그대로), 테스트 APK 를 다시 깔면 돌아간다.
         // 구글 제출용은 이것이 아니라 Release AAB 다(docs/PLAY-STORE.md).

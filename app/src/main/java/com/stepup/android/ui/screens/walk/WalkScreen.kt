@@ -1700,7 +1700,7 @@ fun RunScreen(
                 },
             )
         } else if (countingDown && !session.isActive) {
-            // 챌린지 · 코스 · 다이어트도 누른 순간 기록을 켠다(2026-11-26 테스터 "누르자마자 측정되게") — 예전 3-2-1(RunCountdown)은
+            // 챌린지 · 코스 · 다이어트도 누른 순간 기록을 켠다(2026-11-26) — 예전 3-2-1(RunCountdown)은
             // 앱이 뒤로 가면 멈춰, 그 사이 화면을 끄거나 다른 러닝 앱으로 넘어가면 기록이 시작되지 않았다
             LaunchedEffect(Unit) {
                 countingDown = false

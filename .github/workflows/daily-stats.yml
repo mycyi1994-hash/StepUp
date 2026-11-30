@@ -1,5 +1,5 @@
 # 매일 이용자 · 활동 숫자(2026-11-24) — 매일 아침 9시 전에 운영 DB 를 읽기만 하고, 숫자를 메신저로 보낸다.
-# 사용자 "매일 09:00 기준 실 이용자 수 · 도움될 만한 것 전부". 숫자 만드는 곳은 supabase/maintenance/daily-stats.sql.
+# 숫자 만드는 곳은 supabase/maintenance/daily-stats.sql.
 #
 # 이 저장소는 공개다 — Actions 로그도 누구나 본다. 그래서 숫자는 로그 · 이슈 · 아티팩트에 남기지 않고 비밀 주소로만 보낸다.
 # 받는 곳(저장소 Settings › Secrets and variables › Actions — 하나 이상):

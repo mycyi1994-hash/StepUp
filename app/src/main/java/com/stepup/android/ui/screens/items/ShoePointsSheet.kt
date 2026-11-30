@@ -186,7 +186,7 @@ private fun ColumnScope.PointsBody(
             val live = preview?.takeIf { basis.accepts(it) }
             CareSheetTitle(stringResource(R.string.points_title), shoe.nameAndNumber())
             FreeLine(basis.free(draft), basis)
-            // 미리보기 기준 줄("아직 기록이 없어 30분 달리기 기준 …")은 뺐다(2026-11-24 사용자 "글이 너무 많다")
+            // 미리보기 기준 줄("아직 기록이 없어 30분 달리기 기준 …")은 뺐다(2026-11-24)
             PointStat.entries.forEach { stat ->
                 PointRow(
                     basis, draft, stat, editable = true, info = info(stat),

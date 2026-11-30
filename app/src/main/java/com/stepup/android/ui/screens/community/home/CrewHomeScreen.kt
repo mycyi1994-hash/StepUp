@@ -226,7 +226,7 @@ private fun HomeContent(
             }
             Spacer(Modifier.height(8.dp))
             Masthead(crew, home, actions)
-            // 크루장 — 크루 관리(가입 신청 · 멤버 · 소개 · 이미지 · 해산)를 ⋯ 안에만 두지 않고 홈에 한 줄로(2026-10-24 사용자 "크루장이 할 수 있는 탭은 어디 있어?")
+            // 크루장 — 크루 관리(가입 신청 · 멤버 · 소개 · 이미지 · 해산)를 ⋯ 안에만 두지 않고 홈에 한 줄로(2026-10-24)
             if (home.owner) {
                 Spacer(Modifier.height(12.dp))
                 ManageLine(actions.onManage)

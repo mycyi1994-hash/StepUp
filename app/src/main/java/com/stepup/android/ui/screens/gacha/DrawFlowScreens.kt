@@ -189,7 +189,7 @@ internal fun DrawResultScreen(
                             style = runTextStyle(16.sp, t.label, FontWeight.SemiBold), textAlign = TextAlign.Center,
                             modifier = Modifier.padding(top = 4.dp).testTag("draw-result-number"),
                         )
-                        // 별 · 유형(균형형 …) 줄은 뺐다(2026-11-24 사용자 "아예 없애")
+                        // 별 · 유형(균형형 …) 줄은 뺐다(2026-11-24)
                         Text(
                             stringResource(R.string.dv2_result_added), style = runTextStyle(15.sp, t.label, FontWeight.Medium),
                             textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp),
