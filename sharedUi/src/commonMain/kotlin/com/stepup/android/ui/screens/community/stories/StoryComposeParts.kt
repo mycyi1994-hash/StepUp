@@ -1,5 +1,12 @@
 package com.stepup.android.ui.screens.community.stories
 
+import com.stepup.android.domain.minusYearsKx
+import com.stepup.android.domain.plusYearsKx
+import com.stepup.android.domain.minusMonthsKx
+import com.stepup.android.domain.plusMonthsKx
+import com.stepup.android.domain.minusWeeksKx
+import com.stepup.android.domain.plusWeeksKx
+import com.stepup.android.domain.plusDaysKx
 import androidx.compose.ui.text.intl.Locale
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.formatPattern
@@ -389,7 +396,8 @@ fun StoryRecordCardView(card: StoryRecordCard, words: StoryWords, actions: Story
             icon = Icons.Filled.Refresh,
             title = stringResource(Res.string.story_card_error_title),
             sub = stringResource(Res.string.story_blue_error_body), modifier = base.testTag("story-record-error"),
-            side = { CardPillButton(stringResource(Res.string.story_card_reload), actions.onRetry, Modifier.testTag("story-record-retry")) },
+            // 다시 불러오기는 아래 줄로 — 옆에 두면 제목이 "못 / 했어요"로 끊겼다(2026-11-28 디자인 점검)
+            buttons = { CardPillButton(stringResource(Res.string.story_card_reload), actions.onRetry, Modifier.testTag("story-record-retry")) },
         )
         StoryRecordCard.ActiveRun -> TextCard(
             icon = Icons.AutoMirrored.Outlined.DirectionsRun,

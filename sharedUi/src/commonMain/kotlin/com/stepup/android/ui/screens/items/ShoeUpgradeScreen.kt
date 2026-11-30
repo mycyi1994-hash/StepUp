@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.items
 
+import com.stepup.android.core.AppServices
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -19,6 +20,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -34,6 +36,7 @@ import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -61,10 +64,18 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlin.math.roundToInt
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stepup.ui.res.*
+import com.stepup.android.domain.ForgeBar
+import com.stepup.android.domain.ForgeKind
 import com.stepup.android.domain.ForgeMaterial
 import com.stepup.android.domain.ForgeMaterialBlock
+import com.stepup.android.domain.ForgePrecious
+import com.stepup.android.domain.ForgeXp
+import com.stepup.android.domain.XpMaterial
+import com.stepup.android.domain.XpQuote
+import com.stepup.android.domain.preview
 import com.stepup.android.domain.ForgeQuote
 import com.stepup.android.domain.ForgeTargetBlock
 import com.stepup.android.domain.Rarity
@@ -94,7 +105,11 @@ import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.components.StopBrush
 
 /*
- * 신발 강화 — 파란 톤 v4 강화 전달본(docs/redesign/blue-v4-2026-10/01-packages/stepup-upgrade-blue-claude-v19)의 UP01 ~ UP15 · UP18.
+ * 신발 강화 — 2026-11-19 부터 경험치 강화(서버 0118, docs/forge-xp-daily-spec-2026-11-19.md 5.1)가 기본이다: 통(지금 → 넣은 뒤, 최소) ·
+ * 재료 목록(값 낮은 것부터, 줄마다 +% · ★ · 내구도 · 막힌 까닭) · "남는 신발 넣기" · 주 버튼 하나("경험치 넣기 / 레벨업") ·
+ * 아까운 재료는 시트로 한 번 더 · 결과(레벨업 / 경험치 +N%, 실패 없음). 서버에 0118 이 없으면 아래의 예전 확률 강화 화면이 그대로다.
+ *
+ * 예전 확률 강화 — 파란 톤 v4 강화 전달본(docs/redesign/blue-v4-2026-10/01-packages/stepup-upgrade-blue-claude-v19)의 UP01 ~ UP15 · UP18.
  * 강화 본문은 신발 상세의 "강화하기"로 여는 독립 화면이고, 재료 선택(UP02 · 09 · 10 · 11) · 최종 확인(UP04) · 재료 변경(UP12) ·
  * 연결 확인(UP14)은 하단 시트 하나씩이다. 판정 · 소각은 서버(0054 forge_*, 규칙 forge-v2)가 하고 화면은 서버 값만 그린다.
  *
@@ -120,14 +135,26 @@ class UpgradeActions(
     val onCheckResult: () -> Unit = {},
     val onRecheckConnection: () -> Unit = {},
     val onAgain: () -> Unit = {},
+    // ── 경험치 강화(0118) ──
+    val onXpToggle: (Long) -> Unit = {},
+    val onXpBulk: () -> Unit = {},
+    val onXpPrimary: () -> Unit = {},
+    val onXpConfirm: () -> Unit = {},
+    val onDismissNotice: () -> Unit = {},
 )
 
+/**
+ * [material] 은 뽑기 결과의 "재료로 쓰면 ○○ +N%" 줄에서 왔을 때 골라 둘 신발(서버 번호, 0 이면 없음) — 쓸 수 있을 때만 고른다.
+ */
 @Composable
 fun ShoeUpgradeScreen(
     sneakerId: Long,
     onBack: () -> Unit,
     onOpenOwned: () -> Unit,
-    viewModel: ShoeUpgradeViewModel = viewModel(key = "upgrade-$sneakerId", factory = ShoeUpgradeViewModel.factory(sneakerId)),
+    material: Long = 0L,
+    viewModel: ShoeUpgradeViewModel = viewModel(
+        key = "upgrade-$sneakerId-$material", factory = ShoeUpgradeViewModel.factory(sneakerId, material),
+    ),
 ) {
     val state by viewModel.state.collectAsStateWithLifecycle()
     ShoeUpgradeContent(
@@ -147,6 +174,11 @@ fun ShoeUpgradeScreen(
             onCheckResult = viewModel::checkResult,
             onRecheckConnection = viewModel::recheckConnection,
             onAgain = viewModel::again,
+            onXpToggle = viewModel::xpToggle,
+            onXpBulk = viewModel::xpBulk,
+            onXpPrimary = viewModel::xpPrimary,
+            onXpConfirm = viewModel::xpConfirm,
+            onDismissNotice = viewModel::dismissNotice,
         ),
     )
 }
@@ -156,7 +188,15 @@ fun ShoeUpgradeScreen(
 fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
     val phase = state.phase
     val bottom: (@Composable ColumnScope.() -> Unit)? = when (phase) {
-        UpgradePhase.Editing -> { { EditingButton(state, actions) } }
+        UpgradePhase.Editing -> if (state.xp != null) { { XpEditingButton(state, actions) } } else { { EditingButton(state, actions) } }
+        is UpgradePhase.XpDone -> { {
+            RunButton(stringResource(Res.string.upg_back_detail), actions.onBack, modifier = Modifier.testTag("upgrade-primary"))
+            if (!phase.result.after.maxed) {
+                Spacer(Modifier.height(10.dp))
+                RunButton(stringResource(Res.string.fxp_done_more), actions.onAgain, kind = RunButtonKind.Secondary,
+                    modifier = Modifier.testTag("upgrade-next"))
+            }
+        } }
         UpgradePhase.Running -> { {
             RunButton(stringResource(Res.string.upg_running_button), {}, enabled = false, modifier = Modifier.testTag("upgrade-primary"))
             RunTextAction(stringResource(Res.string.upg_later), actions.onBack,
@@ -185,7 +225,8 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
             RunTextAction(stringResource(Res.string.upg_back_detail), actions.onBack,
                 Modifier.align(Alignment.CenterHorizontally).testTag("upgrade-detail"))
         } }
-        is UpgradePhase.Blocked -> { {
+        // 크루 러닝 중 — 본문의 칸이 돌아가기를 둔다
+        is UpgradePhase.Blocked -> if (phase.block == ForgeTargetBlock.RUNNING) null else { {
             if (phase.block == ForgeTargetBlock.MAX_LEVEL) {
                 RunButton(stringResource(Res.string.upg_back_detail), actions.onBack, modifier = Modifier.testTag("upgrade-primary"))
             } else {
@@ -194,6 +235,7 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
         } }
         else -> null
     }
+    val xpEditing = phase == UpgradePhase.Editing
     DetailPage(
         title = stringResource(Res.string.upg_title),
         onBack = actions.onBack,
@@ -203,6 +245,15 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
         item(key = "body") {
             Column(Modifier.fillMaxWidth().testTag("upgrade-screen")) {
                 when (phase) {
+                    UpgradePhase.Editing -> if (state.xp != null) XpEditingHead(state, actions) else EditingBody(state, actions)
+                    is UpgradePhase.XpDone -> XpDoneBody(state, phase)
+                    UpgradePhase.RunActive -> CareStatePanel(
+                        icon = Icons.Outlined.Info,
+                        title = stringResource(Res.string.fxp_run_active_title),
+                        body = stringResource(Res.string.fxp_run_active_body),
+                        primary = stringResource(Res.string.upg_back_detail) to actions.onBack,
+                        modifier = Modifier.testTag("upgrade-run-active"),
+                    )
                     UpgradePhase.Loading -> LoadingBody()
                     UpgradePhase.LoadFailed -> CareStatePanel(
                         icon = Icons.Filled.Refresh,
@@ -219,14 +270,32 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
                         primary = stringResource(Res.string.upg_back_detail) to actions.onBack,
                         modifier = Modifier.testTag("upgrade-sign-in"),
                     )
-                    UpgradePhase.Editing -> EditingBody(state, actions)
                     UpgradePhase.Running -> RunningBody(state)
                     is UpgradePhase.Succeeded -> SuccessBody(state, phase)
                     is UpgradePhase.Failed -> FailedBody(state, phase)
                     is UpgradePhase.Unknown -> UnknownBody(state)
-                    is UpgradePhase.Blocked -> BlockedBody(state, phase.block)
+                    is UpgradePhase.Blocked -> BlockedBody(state, phase.block, actions)
                 }
             }
+        }
+        // 경험치 강화의 재료 목록 — 내 신발이 많아도 보이는 줄만 그린다
+        val catalog = state.xp
+        if (xpEditing && catalog != null) {
+            val selected = state.xpSelection.ids
+            // 13차(S-342 · S-343) — 재료는 4칸 격자: 고르면 블루 테두리 + 체크, 못 넣는 신발(닳음 등)은 흐리게 + 까닭
+            items(catalog.items.chunked(4), key = { line -> "xp-line-${line.first().id}" }) { line ->
+                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    line.forEach { material ->
+                        V13MaterialCell(
+                            material = material, selected = material.id in selected, full = state.xpSelection.full,
+                            precious = material.preciousWith(state.nicknames).isNotEmpty(),
+                            modifier = Modifier.weight(1f), onClick = { actions.onXpToggle(material.id) },
+                        )
+                    }
+                    repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            item(key = "xp-foot") { XpEditingFoot(state) }
         }
     }
 
@@ -236,6 +305,9 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
         is UpgradeSheet.Confirm -> ConfirmSheet(state, sheet.quote, actions)
         is UpgradeSheet.Changed -> ChangedSheet(sheet.removed, actions)
         UpgradeSheet.Offline -> OfflineSheet(state.checking, actions)
+        is UpgradeSheet.Rejected -> RejectedSheet(sheet.code, xpMax = state.xp?.maxMaterials?.takeIf { state.xpMode }, actions)
+        is UpgradeSheet.Precious -> PreciousSheet(sheet, actions)
+        is UpgradeSheet.XpChanged -> XpChangedSheet(sheet, actions)
     }
 }
 
@@ -251,26 +323,44 @@ fun upgradeRate(state: ShoeUpgradeState): Int? {
 @Composable
 private fun EditingBody(state: ShoeUpgradeState, actions: UpgradeActions) {
     val info = state.info
+    val rules = rememberShoeRules()
+    val minDurability = rules.forgeMaterialMinDurability.roundToInt()
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         TargetHeader(state.shoe, info?.stats?.level?.let { stringResource(Res.string.upg_level, it) })
         // 강화 재료 n / 3
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             SectionTitle(
                 title = stringResource(Res.string.upg_materials),
-                subtitle = stringResource(Res.string.upg_materials_rule),
+                // 재료는 한 등급 아래 이상 · 내구도 설정 이상(경제 4판 — 서버 설정, 0118 부터 예전 길은 가득만)
+                subtitle = when {
+                    minDurability >= 100 -> stringResource(Res.string.fxp_old_rule_full)
+                    minDurability > 0 -> stringResource(Res.string.v4s_upg_materials_rule, minDurability)
+                    else -> stringResource(Res.string.upg_materials_rule)
+                },
                 trailing = stringResource(Res.string.upg_count, state.selection.applied.size),
                 trailingTag = "upgrade-count",
             )
             MaterialSlots(state.applied, onAdd = actions.onOpenPicker, onRemove = actions.onRemove)
         }
-        // 성공 시 변화 — 레벨 · 효율 · 착화감 세 줄(내구도 없음). 레벨이 오르면 스탯 포인트를 받는다(0059 — 효율 · 착화감은 그대로)
+        // 성공 시 변화 — 레벨 · 효율 · 착화감 세 줄(내구도 없음). 한 레벨이 주는 것(경제 4판): 스탯 포인트(등급마다) · 하루 에너지
+        // (규칙이 레벨마다 늘릴 때만 — 서버 0119 부터는 없다) · 5의 배수 레벨이면 내구도 가득 · 상급 상자.
+        // 효율 · 착화감은 저절로 오르지 않는다(포인트를 나눠야)
         if (info != null) {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 SectionTitle(stringResource(Res.string.upg_changes))
                 val next = state.quote?.takeIf { it.materialIds.sorted() == state.selection.applied.sorted() }?.after
-                    ?: info.previewNext()
-                UpgradeStatRows(forgeRows(info.stats, next), next.maxLevel, Modifier.testTag("upgrade-rows"))
-                PointsGainLine(stringResource(Res.string.upg_points_gain, forgePointsGain(info.stats, next, info.rarity)), "upgrade-points-gain")
+                    ?: info.previewNext(rules)
+                UpgradeStatRows(forgeRows(info.stats, next, info.rarity, rules), next.maxLevel, Modifier.testTag("upgrade-rows"))
+                val boxes = rememberBoxStatus()
+                // 러너 레벨(서버 0121)이 하루 에너지를 정하면 신발 레벨로 에너지가 는다고 말하지 않는다
+                val runnerEnergy = com.stepup.android.ui.screens.profile.rememberRunnerEnergy()
+                ForgeRewardLines(
+                    forgeRewards(info.rarity, next.level, rules, boxes?.levelsGot, runnerEnergy = runnerEnergy).map { reward ->
+                        // 서버 견적이 보낸 포인트가 있으면 그 값
+                        if (reward is ForgeReward.Points) ForgeReward.Points(forgePointsGain(info.stats, next, info.rarity, rules)) else reward
+                    },
+                    runnerEnergy = runnerEnergy,
+                )
             }
         }
         RunDivider()
@@ -307,10 +397,13 @@ private fun RunningBody(state: ShoeUpgradeState) {
     val t = runTone()
     Column(Modifier.fillMaxWidth().testTag("upgrade-running"), verticalArrangement = Arrangement.spacedBy(16.dp),
         horizontalAlignment = Alignment.CenterHorizontally) {
-        CenteredTarget(state.shoe, state.info?.stats?.level)
-        Headline(stringResource(Res.string.upg_running_title), body = null)
+        CenteredTarget(state.shoe, state.info?.stats?.level ?: state.xp?.target?.level)
+        Headline(stringResource(if (state.xp != null) Res.string.fxp_running_title else Res.string.upg_running_title), body = null)
         RunSpinner(Modifier.size(44.dp))
-        if (state.running.isNotEmpty()) {
+        if (state.xpRunning.isNotEmpty()) {
+            SectionTitle(stringResource(Res.string.upg_running_materials))
+            XpMaterialThumbs(state.xpRunning, crits = emptyMap(), locked = false)
+        } else if (state.running.isNotEmpty()) {
             SectionTitle(stringResource(Res.string.upg_running_materials))
             MaterialCards(state.running, locked = false)
         }
@@ -319,10 +412,80 @@ private fun RunningBody(state: ShoeUpgradeState) {
     }
 }
 
-/** 강화로 받는(받은) 스탯 포인트 한 줄 — 나누기는 신발 상세에서 한다 */
+/**
+ * 강화로 받는(받은) 것 한 줄 — 나누기는 신발 상세에서 한다. [strong] 이면 앞세운다(레벨업의 주인공은 포인트 — 2026-11-21)
+ */
 @Composable
-private fun PointsGainLine(text: String, tag: String) {
-    Text(text, style = runTextStyle(14.sp, runTone().label, FontWeight.Medium), modifier = Modifier.testTag(tag))
+private fun PointsGainLine(text: String, tag: String, strong: Boolean = false) {
+    val t = runTone()
+    Text(
+        text,
+        style = if (strong) runTextStyle(17.sp, t.cyan, FontWeight.Bold) else runTextStyle(14.sp, t.label, FontWeight.Medium),
+        modifier = Modifier.testTag(tag),
+    )
+}
+
+/** 지금 값만(실패 · 결과 미확인 · 막힘) — 막대 끝은 그 등급에서 가장 잘 뽑힌 새 신발 */
+@Composable
+private fun CurrentStatRows(state: ShoeUpgradeState, stats: com.stepup.android.domain.ForgeStats) {
+    val rarity = state.shoe?.rarity ?: com.stepup.android.domain.Rarity.COMMON
+    UpgradeStatRows(forgeRows(stats, null, rarity, rememberShoeRules()), stats.maxLevel, Modifier.testTag("upgrade-rows"), previewBars = false)
+}
+
+/** 상자 현황(이미 상자를 받은 레벨) — 앱이 준비되지 않았거나 아직 못 읽었으면 null */
+@Composable
+private fun rememberBoxStatus(): com.stepup.android.domain.BoxStatus? {
+    val flow = androidx.compose.runtime.remember {
+        runCatching { AppServices.shoeRules.boxes }.getOrNull()
+    } ?: return null
+    return flow.collectAsState().value
+}
+
+/**
+ * "성공하면" 아래 한 줄씩 — 스탯 포인트 +N · 하루 에너지(규칙이 레벨마다 늘릴 때만, 가진 신발 중 가장 높은 레벨일 때) · Lv5 · 10 …이면
+ * 내구도 가득 · 상급 상자, 끝에 포인트가 하는 일 한 줄([StatNote]). 상자는 계정마다 그 레벨에 처음 닿을 때만이라 그렇게 말한다
+ * (받는다고 단정하지 않는다).
+ */
+@Composable
+private fun ForgeRewardLines(rewards: List<ForgeReward>, runnerEnergy: Boolean = false) {
+    val t = runTone()
+    Column(Modifier.fillMaxWidth().testTag("upgrade-rewards"), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        rewards.forEach { reward ->
+            val (text, tag) = when (reward) {
+                is ForgeReward.Points -> stringResource(Res.string.upg_points_gain, reward.count) to "upgrade-points-gain"
+                is ForgeReward.Energy -> stringResource(Res.string.v4s_upg_gain_energy, formatEnergy(reward.amount)) to "upgrade-gain-energy"
+                is ForgeReward.Milestone -> stringResource(
+                    if (reward.boxAlreadyGot) Res.string.v4s_upg_gain_milestone_got else Res.string.v4s_upg_gain_milestone, reward.level,
+                ) to "upgrade-gain-milestone"
+            }
+            Text("· $text", style = runTextStyle(14.sp, if (reward is ForgeReward.Milestone) t.cyan else t.label, FontWeight.Medium),
+                modifier = Modifier.testTag(tag))
+        }
+        if (runnerEnergy) RunnerEnergyNote()
+        StatNote()
+    }
+}
+
+/** 하루 에너지는 신발 레벨이 아니라 러너 레벨(걸음)로 는다(서버 0121) — 러너 레벨을 받았을 때만 */
+@Composable
+private fun RunnerEnergyNote() {
+    Text(
+        stringResource(Res.string.rl_shoe_energy_note), style = runTextStyle(13.sp, runTone().muted),
+        modifier = Modifier.testTag("upgrade-energy-runner"),
+    )
+}
+
+/**
+ * 받은 포인트가 하는 일 한 줄 — 서버 0119: 효율에 넣으면 더 빨리 벌고 신발도 빨리 닳는다 · 가득 수리비는 그대로.
+ * 0119 전 서버(규칙 묶음이 없다)면 예전 글 "효율을 올리면 수리비도 효율만큼 올라요"
+ */
+@Composable
+private fun StatNote() {
+    val newMeaning = newStatMeaning(rememberShoeRules())
+    Text(
+        stringResource(if (newMeaning) Res.string.ers_upg_stat_note else Res.string.v4s_upg_repair_note),
+        style = runTextStyle(13.sp, runTone().label, FontWeight.Medium), modifier = Modifier.testTag("upgrade-repair-note"),
+    )
 }
 
 @Composable
@@ -360,11 +523,21 @@ private fun SuccessBody(state: ShoeUpgradeState, phase: UpgradePhase.Succeeded) 
         TargetHeader(state.shoe, after?.let { stringResource(Res.string.upg_level_of, level, it.maxLevel) }
             ?: stringResource(Res.string.upg_level, level))
         if (after != null) {
-            UpgradeStatRows(forgeRows(before ?: after, after), after.maxLevel, Modifier.testTag("upgrade-rows"))
+            val rules = rememberShoeRules()
             val rarity = state.shoe?.rarity ?: com.stepup.android.domain.Rarity.COMMON
-            val gained = before?.let { forgePointsGain(it, after, rarity) }
-                ?: com.stepup.android.domain.StatPoints.gainAt(rarity, level)
-            PointsGainLine(stringResource(Res.string.upg_points_got, gained), "upgrade-points-got")
+            val gained = before?.let { forgePointsGain(it, after, rarity, rules) }
+                ?: com.stepup.android.domain.StatPoints.gainAt(rarity, level, rules)
+            // 레벨업의 주인공은 포인트 — 맨 앞에, 크게
+            PointsGainLine(stringResource(Res.string.upg_points_got, gained), "upgrade-points-got", strong = true)
+            UpgradeStatRows(forgeRows(before ?: after, after, rarity, rules), after.maxLevel, Modifier.testTag("upgrade-rows"))
+            // 5 · 10 · 15 …레벨에 닿았다 — 그 신발 포인트를 한 번 다시 나눌 수 있다(서버 0119)
+            if (respecEarned(before?.level ?: (level - 1), level, respecEveryOf(rules))) {
+                PointsGainLine(stringResource(Res.string.ers_upg_respec), "upgrade-got-respec")
+            }
+            // 5 · 10 · 15 …레벨 — 서버가 그 신발 내구도를 가득 채웠다. 상급 상자는 이 레벨에 처음 닿은 계정만(단정하지 않는다)
+            if (level % 5 == 0 && (before == null || before.level / 5 < level / 5)) {
+                PointsGainLine(stringResource(Res.string.v4s_upg_got_milestone), "upgrade-got-milestone")
+            }
         }
         RunDivider()
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
@@ -400,18 +573,22 @@ private fun FailedBody(state: ShoeUpgradeState, phase: UpgradePhase.Failed) {
         CenteredTarget(state.shoe, phase.result.levelAfter)
         Text(stringResource(Res.string.upg_failed_kept), style = runTextStyle(15.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center)
         // 실패에는 증가 예정 구간을 그리지 않는다
-        if (stats != null) UpgradeStatRows(forgeRows(stats, null), stats.maxLevel, Modifier.testTag("upgrade-rows"), previewBars = false)
+        if (stats != null) CurrentStatRows(state, stats)
     }
 }
 
 @Composable
 private fun UnknownBody(state: ShoeUpgradeState) {
     val t = runTone()
-    val stats = state.info?.stats
+    val stats = state.info?.stats ?: state.xp?.target?.let { targetStats(state.shoe, it.level, it.maxLevel) }
+    val xpRequest = (state.phase as? UpgradePhase.Unknown)?.pending?.kind == ForgeKind.XP
     Column(Modifier.fillMaxWidth().testTag("upgrade-unknown"), verticalArrangement = Arrangement.spacedBy(14.dp)) {
         TargetHeader(state.shoe, stats?.level?.let { stringResource(Res.string.upg_level, it) })
         Headline(stringResource(Res.string.upg_unknown_title), stringResource(Res.string.upg_unknown_body))
-        if (state.running.isNotEmpty()) {
+        if (state.xpRunning.isNotEmpty() && xpRequest) {
+            SectionTitle(stringResource(Res.string.upg_unknown_materials))
+            XpMaterialThumbs(state.xpRunning, crits = emptyMap(), locked = true)
+        } else if (state.running.isNotEmpty()) {
             SectionTitle(stringResource(Res.string.upg_unknown_materials))
             MaterialCards(state.running, locked = true)
         }
@@ -422,22 +599,30 @@ private fun UnknownBody(state: ShoeUpgradeState) {
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Text(stringResource(Res.string.upg_unknown_last), style = runTextStyle(15.sp, t.text, FontWeight.Bold))
-                UpgradeStatRows(forgeRows(stats, null), stats.maxLevel, Modifier.testTag("upgrade-rows"), previewBars = false)
+                CurrentStatRows(state, stats)
             }
         }
-        RunNotice(stringResource(Res.string.upg_unknown_note), tag = "upgrade-unknown-note")
+        RunNotice(stringResource(if (xpRequest) Res.string.fxp_unknown_note else Res.string.upg_unknown_note), tag = "upgrade-unknown-note")
     }
 }
 
 @Composable
-private fun BlockedBody(state: ShoeUpgradeState, block: ForgeTargetBlock) {
-    val stats = state.info?.stats
+private fun BlockedBody(state: ShoeUpgradeState, block: ForgeTargetBlock, actions: UpgradeActions) {
+    // 경험치 강화는 서버가 대상을 막으면 능력치를 보내지 않는다 — 폰의 신발 사본(서버 값)으로
+    val stats = state.info?.stats ?: targetStats(state.shoe, null, null)
     when (block) {
+        ForgeTargetBlock.RUNNING -> CareStatePanel(
+            icon = Icons.Outlined.Info,
+            title = stringResource(Res.string.fxp_crew_running_title),
+            body = stringResource(Res.string.fxp_crew_running_body),
+            primary = stringResource(Res.string.upg_back_detail) to actions.onBack,
+            modifier = Modifier.testTag("upgrade-crew-running"),
+        )
         ForgeTargetBlock.MAX_LEVEL -> Column(Modifier.fillMaxWidth().testTag("upgrade-max"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             // 상한 숫자는 서버가 준 값(대개 20 — 금고 신발은 더 낮을 수 있다). 예전에 20을 넘은 레벨은 그대로 보인다
             TargetHeader(state.shoe, stats?.let { stringResource(Res.string.upg_level_of, it.level, it.maxLevel) })
             Headline(stringResource(Res.string.upg_max_title), stringResource(Res.string.upg_max_body))
-            if (stats != null) UpgradeStatRows(forgeRows(stats, null), stats.maxLevel, Modifier.testTag("upgrade-rows"), previewBars = false)
+            if (stats != null) CurrentStatRows(state, stats)
         }
         else -> Column(Modifier.fillMaxWidth().testTag("upgrade-unavailable"), verticalArrangement = Arrangement.spacedBy(16.dp),
             horizontalAlignment = Alignment.CenterHorizontally) {
@@ -477,7 +662,8 @@ private fun CenteredTarget(shoe: Sneaker?, level: Int?) {
     if (shoe == null) return
     val t = runTone()
     Column(Modifier.fillMaxWidth().testTag("upgrade-target"), horizontalAlignment = Alignment.CenterHorizontally) {
-        SneakerGradeStage(shoe, Modifier.widthIn(max = 280.dp).fillMaxWidth(0.7f))
+        // v12 시제품(2026-11-26) — 신발 탭 · 상세와 같은 남색 카드
+        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.widthIn(max = 220.dp).fillMaxWidth(0.55f))
         Spacer(Modifier.height(12.dp))
         ShoeNameWithBadge(
             name = shoe.shoeName(), tier = shoe.tier,
@@ -519,12 +705,16 @@ private fun Headline(title: String, body: String?) {
 
 private val SlotShape = RoundedCornerShape(14.dp)
 
+/**
+ * 재료 슬롯 면 — 위가 조금 밝은 패널 · 둥근 모서리 · 테두리. 아이템칸([ShoeItemSlots])도 같은 면을 쓴다.
+ * [edge] 가 아니면 테두리를 그리지 않는다(아이템칸은 점선 테두리를 따로 그린다).
+ */
 @Composable
-private fun slotSurface(selected: Boolean = false): Modifier {
+internal fun slotSurface(selected: Boolean = false, edge: Boolean = true): Modifier {
     val t = runTone()
-    return Modifier.clip(SlotShape)
-        .background(StopBrush.verticalGradient(listOf(if (t.dark) Color(0xFF0E3268) else t.panelTop, t.panel)), SlotShape)
-        .border(if (selected) 1.5.dp else 1.dp, if (selected) t.cyan else t.panelEdge, SlotShape)
+    val face = Modifier.clip(SlotShape)
+        .background(Brush.verticalGradient(listOf(if (t.dark) Color(0xFF0E3268) else t.panelTop, t.panel)), SlotShape)
+    return if (!edge) face else face.border(if (selected) 1.5.dp else 1.dp, if (selected) t.cyan else t.panelEdge, SlotShape)
 }
 
 /** 같은 폭의 슬롯 셋 — 비면 + 신발 추가(어느 빈 슬롯이든 같은 선택창), 차면 그림 · 등급 · Lv · No. · 보정, 오른쪽 위 X */
@@ -679,6 +869,7 @@ private fun relationLabel(target: Rarity, material: Rarity): String = stringReso
     },
 )
 
+/** 재료가 될 수 없는 까닭 — 서버 코드와 앱만 아는 까닭(안 올린 러닝 · 열어 보지 않은 뽑기)마다 글이 따로 있다 */
 @Composable
 private fun blockLabel(block: ForgeMaterialBlock?): String = stringResource(
     when (block) {
@@ -687,7 +878,15 @@ private fun blockLabel(block: ForgeMaterialBlock?): String = stringResource(
         ForgeMaterialBlock.LISTED -> Res.string.upg_block_listed
         ForgeMaterialBlock.ON_CHAIN -> Res.string.upg_block_chain
         ForgeMaterialBlock.LEVEL -> Res.string.upg_block_level
-        else -> Res.string.upg_block_locked
+        // 예전 길 — 내구도가 설정보다 낮은 신발(0116 은 절반, 0118 부터 가득만). 수리하면 다시 재료가 된다
+        ForgeMaterialBlock.WORN -> Res.string.v4s_upg_block_worn
+        ForgeMaterialBlock.NO_VALUE -> Res.string.fxp_block_no_value
+        ForgeMaterialBlock.IN_ROOM -> Res.string.fxp_block_in_room
+        ForgeMaterialBlock.PENDING_RUN -> Res.string.fxp_block_pending_run
+        ForgeMaterialBlock.UNREVEALED -> Res.string.fxp_block_unrevealed
+        ForgeMaterialBlock.GONE -> Res.string.fxp_block_gone
+        ForgeMaterialBlock.LOCKED -> Res.string.fxp_block_locked
+        ForgeMaterialBlock.TARGET, ForgeMaterialBlock.UNKNOWN, null -> Res.string.upg_block_locked
     },
 )
 
@@ -980,6 +1179,605 @@ private fun OfflineSheet(checking: Boolean, actions: UpgradeActions) {
                 modifier = Modifier.weight(1f).testTag("offline-back"))
             RunButton(stringResource(Res.string.upg_offline_retry), actions.onRecheckConnection, busy = checking, enabled = !checking,
                 modifier = Modifier.weight(1f).testTag("offline-retry"))
+        }
+    }
+}
+
+// ─────────────────────────────────────────────────────────────
+// 경험치 강화(서버 0118 — docs/forge-xp-daily-spec-2026-11-19.md 2 · 5.1). 숫자는 모두 서버 값이다:
+// 통(%) · 재료마다 +% · 견적(최소) · 결과. 견적이 오기 전에는 서버가 준 재료 값만 더해 보이고, 통이 차면 "레벨업"만 말한다.
+// ─────────────────────────────────────────────────────────────
+
+/** 하루 적립 상한 배수 "1.36" · "1" — 서버 값 그대로(소수 둘째 자리까지, 끝의 0 은 뺀다) */
+internal fun formatCap(value: Double): String =
+    java.math.BigDecimal(value).setScale(2, java.math.RoundingMode.HALF_UP).stripTrailingZeros().toPlainString()
+
+/** 견적(최소)으로 오르는 레벨들의 포인트 합 — 서버 표와 같은 [com.stepup.android.domain.ShoeRules.pointsAt] */
+internal fun xpPointsGain(rarity: Rarity, fromLevel: Int, toLevel: Int, rules: com.stepup.android.domain.ShoeRules): Int =
+    if (toLevel <= fromLevel) 0 else ((fromLevel + 1)..toLevel).sumOf { rules.pointsAt(rarity.id, it) }
+
+/** 대상 머리 · 통 · 레벨이 오르면 · 재료 머리(목록 줄은 화면이 따로 그린다) */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun XpEditingHead(state: ShoeUpgradeState, actions: UpgradeActions) {
+    val catalog = state.xp ?: return
+    val target = catalog.target
+    val t = runTone()
+    val rules = rememberShoeRules()
+    val quote = state.liveXpQuote
+    val picked = state.xpSelection.ids
+    val preview = catalog.preview(picked)
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // 13차(S-342) — 작은 카드 + 이름 + 등급 칩 + "Lv. 1 / 20"(큰 카드 · 큰 Lv 글씨 없음)
+        V13TargetRow(state.shoe, stringResource(Res.string.upg_level_of, target.level, target.maxLevel))
+        if (state.notice == UpgradeNotice.QuoteChanged) {
+            RunNotice(stringResource(Res.string.fxp_quote_changed), kind = com.stepup.android.ui.components.RunNoticeKind.Warn,
+                action = stringResource(Res.string.common_close), onAction = actions.onDismissNotice, tag = "upgrade-quote-changed")
+        }
+        V13XpBar(target.bar, target.maxLevel, quote, preview)
+        // 레벨이 오르면(견적 · 미리 보기) — "Lv.2가 되면" 스탯 포인트 +N · 나눌 곳(효율 · 착화감 · 내구도). 빛나는 막대 셋은 뺐다(13차)
+        val levels = quote?.levels?.takeIf { it > 0 } ?: if (preview?.fills == true) 1 else null
+        if (levels != null && !target.bar.maxed) {
+            val toLevel = (target.level + levels).coerceAtMost(target.maxLevel)
+            val points = xpPointsGain(target.rarity, target.level, toLevel, rules)
+            val boxes = rememberBoxStatus()
+            val milestones = ((target.level + 1)..toLevel).filter { it % 5 == 0 }
+            val c = com.stepup.android.ui.components.StepUpUi.colors
+            Column(Modifier.fillMaxWidth().testTag("upgrade-rewards")) {
+                Text(stringResource(Res.string.v13_upg_when_level, toLevel), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.height(6.dp))
+                // 레벨 — 견적이 말한 최소 레벨("3 → 4+")
+                V13UpgRow(stringResource(Res.string.v13_upg_level),
+                    "${target.level} → $toLevel" + if (quote?.levels?.let { it > 0 } == true && toLevel < target.maxLevel) "+" else "",
+                    "upgrade-value-level")
+                // 하루 에너지 — 견적이 늘어난다고 할 때만(러너 레벨이 에너지를 정하면 신발 레벨로 늘지 않는다)
+                val runnerEnergy = com.stepup.android.ui.screens.profile.rememberRunnerEnergy()
+                val energy = quote?.takeIf { !runnerEnergy }
+                    ?.let { q -> q.energyBefore?.let { b -> q.energyAfter?.takeIf { it > b }?.let { b to it } } }
+                if (energy != null) {
+                    V13UpgRow(stringResource(Res.string.v13_upg_energy), "${energy.first} → ${energy.second}", "upgrade-gain-energy")
+                }
+                if (points > 0) {
+                    V13UpgRow(stringResource(Res.string.v13_upg_points), stringResource(Res.string.v13_upg_points_value, points), "upgrade-points-gain")
+                    Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
+                    V13UpgRow(stringResource(Res.string.v13_upg_where), stringResource(Res.string.v13_upg_where_value), null)
+                }
+                milestones.forEach { level ->
+                    val got = boxes?.levelsGot?.contains(level) == true
+                    Text(stringResource(if (got) Res.string.v4s_upg_gain_milestone_got else Res.string.v4s_upg_gain_milestone, level),
+                        color = c.accentText, fontSize = 14.sp, modifier = Modifier.padding(top = 6.dp).testTag("upgrade-gain-milestone"))
+                }
+            }
+        }
+        // 재료 머리(13차) — "재료 신발 2 / 10" · 오른쪽 "남는 신발 넣기 ›"(자동 고르기)
+        val c = com.stepup.android.ui.components.StepUpUi.colors
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.fxp_materials_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Spacer(Modifier.width(8.dp))
+            Text(stringResource(Res.string.fxp_count, picked.size, catalog.maxMaterials), color = c.secondaryLabel, fontSize = 15.sp,
+                fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("upgrade-count"))
+            val canBulk = !target.bar.maxed && !state.xpSelection.full &&
+                catalog.items.any { it.usable && it.id !in picked && it.preciousWith(state.nicknames).isEmpty() }
+            Text(
+                stringResource(Res.string.fxp_bulk) + " ›", color = if (canBulk) c.accentText else c.tertiaryLabel, fontSize = 15.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).feedbackClickable(enabled = canBulk, role = Role.Button, onClick = actions.onXpBulk)
+                    .padding(6.dp).testTag("upgrade-bulk"),
+            )
+        }
+        // 대성공 확률 · 배수(서버 값) — 한 줄
+        catalog.crit?.let { crit ->
+            Text(
+                stringResource(Res.string.fxp_crit_line, ForgeXp.formatChance(crit.chance), ForgeXp.formatMult(crit.mult)),
+                color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("upgrade-crit-odds"),
+            )
+        }
+        if (catalog.items.none { it.usable } && picked.isEmpty()) {
+            Column(Modifier.fillMaxWidth().padding(vertical = 16.dp).testTag("upgrade-xp-empty"),
+                horizontalAlignment = Alignment.CenterHorizontally) {
+                Headline(stringResource(Res.string.fxp_empty_title), stringResource(Res.string.fxp_empty_body))
+            }
+        }
+    }
+}
+
+/** 목록 아래 — 만렙 넘침 · 사라짐 안내(주 버튼은 아래 고정 줄) */
+@Composable
+private fun XpEditingFoot(state: ShoeUpgradeState) {
+    val t = runTone()
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        if (state.liveXpQuote?.overflowPossible == true) {
+            RunNotice(stringResource(Res.string.fxp_overflow), kind = com.stepup.android.ui.components.RunNoticeKind.Warn, tag = "upgrade-overflow")
+        }
+        Text(stringResource(Res.string.v13_upg_burn), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
+            modifier = Modifier.testTag("upgrade-burn-note"))
+    }
+}
+
+/**
+ * 통 — "경험치 · 39.7% → 73.0%" · 막대(지금 + 넣으면) · "넣으면 최소 +33.3%". 견적이 레벨업이면 "→ 레벨업"과 오르는 레벨(최소).
+ * 견적이 오기 전에는 서버가 준 재료 값만 더한다(통이 차면 레벨업만 — 몇 레벨인지는 견적이 말한다).
+ */
+@Composable
+private fun XpBarPanel(bar: ForgeBar, maxLevel: Int, quote: XpQuote?, preview: com.stepup.android.domain.XpPreview?, picked: Boolean) {
+    val t = runTone()
+    val now = bar.shownTenths
+    val nowText = now?.let(ForgeXp::formatPct) ?: stringResource(Res.string.upg_rate_unknown)
+    val levelUp = stringResource(Res.string.fxp_bar_level_up)
+    val (afterText, afterFraction, caption) = when {
+        quote != null && quote.levels > 0 -> Triple(
+            levelUp, 1f,
+            if (quote.after.maxed) stringResource(Res.string.fxp_bar_after_min, stringResource(Res.string.upg_level_of, quote.after.level, maxLevel))
+            else stringResource(Res.string.fxp_bar_after_levels_min, quote.after.level, ForgeXp.formatPct(quote.after.shownTenths ?: 0)),
+        )
+        quote != null -> Triple(
+            quote.after.shownTenths?.let(ForgeXp::formatPct), quote.after.fraction,
+            stringResource(Res.string.fxp_bar_after_min, ForgeXp.formatGain(ForgeXp.tenths(quote.gain, bar.need) ?: 0)),
+        )
+        preview != null -> Triple(
+            if (preview.fills) levelUp else ForgeXp.formatPct(preview.afterTenths),
+            if (preview.fills) 1f else preview.afterTenths / 1000f,
+            stringResource(Res.string.fxp_bar_after_min, ForgeXp.formatGain(preview.gainTenths)),
+        )
+        else -> Triple(null, null, if (picked) null else stringResource(Res.string.fxp_bar_pick_hint))
+    }
+    val label = stringResource(Res.string.fxp_bar_title)
+    val valueText = if (afterText != null) "$nowText → $afterText" else nowText
+    Column(
+        Modifier.fillMaxWidth().background(CartoonColors.Cell, RoundedCornerShape(14.dp))
+            .semantics(mergeDescendants = true) { contentDescription = "$label $valueText" + (caption?.let { ", $it" } ?: "") }
+            .padding(horizontal = 12.dp, vertical = 10.dp)
+            .testTag("upgrade-xp-bar"),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, style = runTextStyle(16.sp, CartoonColors.Text, FontWeight.SemiBold), modifier = Modifier.weight(1f))
+            Text(
+                buildAnnotatedString {
+                    append(nowText)
+                    if (afterText != null) {
+                        append(" → ")
+                        withStyle(SpanStyle(color = CartoonColors.Level.top, fontWeight = FontWeight.ExtraBold)) { append(afterText) }
+                    }
+                },
+                style = runTextStyle(16.sp, CartoonColors.Text, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"),
+                modifier = Modifier.testTag("upgrade-xp-value"),
+            )
+        }
+        CartoonStatBar(bar.fraction, CartoonColors.Level, Modifier.fillMaxWidth().height(28.dp), preview = afterFraction)
+        if (caption != null) {
+            Text(caption, style = runTextStyle(14.sp, CartoonColors.Number, FontWeight.Medium), modifier = Modifier.testTag("upgrade-xp-caption"))
+        }
+    }
+}
+
+/** 재료 한 줄 — 그림 · 이름 · 등급 · Lv · ★ · 내구도 · (막힌 까닭 · 아까운 신발), 오른쪽 +% · 체크 */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun XpMaterialRow(material: XpMaterial, selected: Boolean, full: Boolean, max: Int, precious: Boolean, onClick: () -> Unit) {
+    val t = runTone()
+    val shoe = material.shoe
+    val usable = material.usable
+    val gain = ForgeXp.formatGain(material.tenths)
+    val blockText = if (!usable) blockLabel(material.block ?: ForgeMaterialBlock.NO_VALUE) else null
+    val stateText = when {
+        blockText != null -> blockText
+        selected -> stringResource(Res.string.upg_pick_selected)
+        full -> stringResource(Res.string.fxp_row_full, max)
+        else -> stringResource(Res.string.upg_pick_not_selected)
+    }
+    val description = stringResource(Res.string.fxp_row_cd, shoe.shoeName(), shoe.tier.label(), shoe.level, if (usable) gain else stateText)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 88.dp).then(slotSurface(selected))
+            .feedbackClickable(enabled = (usable && !full) || selected, role = Role.Checkbox, onClick = onClick)
+            .semantics { this.selected = selected; stateDescription = stateText; contentDescription = description }
+            .alpha(if (usable || selected) 1f else 0.5f)
+            .padding(horizontal = 10.dp, vertical = 8.dp)
+            .testTag("xp-row-${shoe.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(84.dp).aspectRatio(1.45f)) { SneakerVisual(shoe, Modifier.fillMaxSize()) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(shoe.shoeName(), style = runTextStyle(15.sp, t.text, FontWeight.Bold, 1.25f), maxLines = 2)
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                ShoeGradeBadge(shoe.tier, decorative = true, modifier = Modifier.align(Alignment.CenterVertically))
+                Text(stringResource(Res.string.upg_level, shoe.level), style = runTextStyle(13.sp, t.label, FontWeight.Medium),
+                    modifier = Modifier.align(Alignment.CenterVertically))
+                material.stars?.let { stars ->
+                    Text("★".repeat(stars), style = runTextStyle(13.sp, t.cyan, FontWeight.Bold),
+                        modifier = Modifier.align(Alignment.CenterVertically).testTag("xp-stars-${shoe.id}"))
+                }
+                material.durabilityPct?.let { pct ->
+                    Text(stringResource(Res.string.fxp_row_durability, kotlin.math.floor(pct).toInt().coerceIn(0, 100)),
+                        style = runTextStyle(13.sp, t.label, FontWeight.Medium), modifier = Modifier.align(Alignment.CenterVertically))
+                }
+            }
+            when {
+                blockText != null -> Text(blockText, style = runTextStyle(13.sp, t.dangerText, FontWeight.SemiBold),
+                    modifier = Modifier.testTag("xp-block-${shoe.id}"))
+                precious -> Text(stringResource(Res.string.fxp_precious_tag), style = runTextStyle(13.sp, CartoonColors.Level.top, FontWeight.SemiBold),
+                    modifier = Modifier.testTag("xp-precious-${shoe.id}"))
+            }
+        }
+        Spacer(Modifier.width(8.dp))
+        if (usable) {
+            Text(gain, style = runTextStyle(16.sp, t.cyan, FontWeight.ExtraBold).copy(fontFeatureSettings = "tnum"), softWrap = false,
+                modifier = Modifier.testTag("xp-gain-${shoe.id}"))
+            Spacer(Modifier.width(8.dp))
+        }
+        Box(
+            Modifier.size(30.dp).clip(CircleShape)
+                .background(if (selected) t.cobalt else Color.Transparent)
+                .border(1.5.dp, if (selected) t.cobalt else t.panelEdge, CircleShape),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
+        }
+    }
+}
+
+/** 주 버튼 하나 — 고르기 전 · 확인 중 · 다시 확인 · 경험치 넣기 · 레벨업(견적이 레벨업일 때) */
+@Composable
+private fun XpEditingButton(state: ShoeUpgradeState, actions: UpgradeActions) {
+    val count = state.xpSelection.ids.size
+    val quote = state.liveXpQuote
+    val label = when {
+        count == 0 -> stringResource(Res.string.fxp_need_pick)
+        state.quoting -> stringResource(Res.string.upg_quoting)
+        quote == null -> stringResource(Res.string.fxp_action_retry)
+        quote.levels > 0 -> stringResource(Res.string.fxp_action_level_up) + "  ·  " + stringResource(Res.string.v13_upg_pairs, count)
+        else -> stringResource(Res.string.fxp_action_add) + "  ·  " + stringResource(Res.string.v13_upg_pairs, count)
+    }
+    RunButton(label, actions.onXpPrimary, enabled = count > 0 && !state.quoting, busy = state.quoting,
+        modifier = Modifier.testTag("upgrade-primary"))
+}
+
+/** 넣은(넣는 · 확인 중) 재료 — 작은 그림들, 대성공이면 "×2" */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+private fun XpMaterialThumbs(materials: List<XpMaterial>, crits: Map<Long, String>, locked: Boolean) {
+    val t = runTone()
+    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        materials.forEach { m ->
+            val crit = crits[m.id]
+            val name = m.shoe.shoeName()
+            Column(
+                Modifier.width(96.dp).then(slotSurface()).padding(6.dp)
+                    .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, crit).joinToString(", ") }
+                    .testTag("xp-thumb-${m.id}"),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
+                Box(Modifier.fillMaxWidth().aspectRatio(1.45f), contentAlignment = Alignment.Center) {
+                    SneakerVisual(m.shoe, Modifier.fillMaxSize().alpha(if (locked) 0.55f else 1f))
+                    if (locked) Icon(Icons.Filled.Lock, contentDescription = null, tint = t.text, modifier = Modifier.size(22.dp))
+                }
+                Text(name, style = runTextStyle(12.sp, t.text, FontWeight.SemiBold, 1.2f), maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                if (crit != null) {
+                    Text(crit, style = runTextStyle(12.sp, CartoonColors.Level.top, FontWeight.ExtraBold), maxLines = 1,
+                        modifier = Modifier.testTag("xp-crit-${m.id}"))
+                }
+            }
+        }
+    }
+}
+
+/** 결과 — 레벨업이면 "레벨업! Lv. 3 → Lv. 4"(받은 포인트 · 내구도 가득 · 상자), 아니면 "경험치 +N% · 지금 M%". 실패 화면은 없다 */
+@Composable
+private fun XpDoneBody(state: ShoeUpgradeState, phase: UpgradePhase.XpDone) {
+    val t = runTone()
+    val result = phase.result
+    val rules = rememberShoeRules()
+    val rarity = state.shoe?.rarity ?: state.xp?.target?.rarity ?: Rarity.COMMON
+    val maxLevel = state.xp?.target?.maxLevel ?: phase.beforeStats?.maxLevel ?: state.shoe?.server?.maxLevel ?: rarity.maxLevel
+    val critMult = state.xp?.crit?.mult
+    // 대성공 배수 — 서버가 준 값(목록의 대성공 칸, 없으면 결과의 재료 값에서)
+    val crits = result.materials.filter { it.crit }.associate { m ->
+        val mult = critMult ?: if (m.own > 0) (m.value - m.inherit).toDouble() / m.own else null
+        m.id to (mult?.let { stringResource(Res.string.fxp_crit_tag, ForgeXp.formatMult(it)) } ?: stringResource(Res.string.fxp_bar_level_up))
+    }
+    val shown = state.xpRunning.ifEmpty { result.materialIds.mapNotNull { state.xp?.item(it) } }
+    Column(Modifier.fillMaxWidth().testTag("upgrade-xp-done"), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(stringResource(if (result.leveledUp) Res.string.fxp_done_level_kicker else Res.string.fxp_done_xp_kicker),
+                style = runTextStyle(17.sp, t.cyan, FontWeight.Bold))
+            Spacer(Modifier.height(4.dp))
+            val title = if (result.leveledUp) stringResource(Res.string.fxp_done_level_title, result.levelBefore, result.levelAfter)
+            else stringResource(Res.string.fxp_done_xp_title,
+                ForgeXp.formatGain(ForgeXp.tenths(result.gain, phase.before?.need ?: result.after.need) ?: 0))
+            Text(
+                title, textAlign = TextAlign.Center,
+                style = TextStyle(fontFamily = StepUpFonts.sans, fontWeight = FontWeight.ExtraBold, fontSize = 30.sp, lineHeight = 1.25.em,
+                    letterSpacing = (-0.02).em, color = t.text),
+                modifier = Modifier.semantics { heading() }.testTag("upgrade-xp-done-title"),
+            )
+            val nowText = result.after.shownTenths?.let(ForgeXp::formatPct)
+            if (nowText != null) {
+                Spacer(Modifier.height(4.dp))
+                Text(
+                    if (result.leveledUp) stringResource(Res.string.fxp_done_now_level, result.levelAfter, nowText)
+                    else stringResource(Res.string.fxp_done_now, nowText),
+                    style = runTextStyle(16.sp, t.label, FontWeight.SemiBold), modifier = Modifier.testTag("upgrade-xp-done-now"),
+                )
+            }
+        }
+        TargetHeader(state.shoe, stringResource(Res.string.upg_level_of, result.levelAfter, maxLevel))
+        // 통 — 레벨이 오르면 새 레벨의 통, 아니면 넣기 전 → 넣은 뒤
+        CartoonStatBar(
+            if (result.leveledUp) result.after.fraction else phase.before?.fraction ?: result.after.fraction,
+            CartoonColors.Level, Modifier.fillMaxWidth().height(28.dp).testTag("upgrade-xp-done-bar"),
+            preview = if (result.leveledUp) null else result.after.fraction,
+        )
+        val before = phase.beforeStats
+        if (result.leveledUp && before != null) {
+            val after = before.copy(level = result.levelAfter)
+            // 레벨업의 주인공은 포인트 — 맨 앞에, 크게
+            val gained = forgePointsGain(before, after, rarity, rules)
+            if (gained > 0) PointsGainLine(stringResource(Res.string.upg_points_got, gained), "upgrade-points-got", strong = true)
+            UpgradeStatRows(forgeRows(before, after, rarity, rules), maxLevel, Modifier.testTag("upgrade-rows"))
+        }
+        // 5 · 10 · 15 …레벨을 지났다 — 그 신발 포인트를 한 번 다시 나눌 수 있다(서버 0119)
+        if (result.leveledUp && respecEarned(result.levelBefore, result.levelAfter, respecEveryOf(rules))) {
+            PointsGainLine(stringResource(Res.string.ers_upg_respec), "upgrade-got-respec")
+        }
+        if (result.leveledUp && before != null) {
+            // 5 · 10 · 15 …레벨을 지났다 — 서버가 그 신발 내구도를 가득 채웠다. 받은 상자는 서버가 알려 준 만큼만
+            if (((result.levelBefore + 1)..result.levelAfter).any { it % 5 == 0 }) {
+                PointsGainLine(stringResource(Res.string.fxp_done_full), "upgrade-got-milestone")
+            }
+        }
+        if (result.levelBoxes.isNotEmpty()) {
+            PointsGainLine(stringResource(Res.string.fxp_done_boxes, result.levelBoxes.size), "upgrade-got-boxes")
+        }
+        if (result.crits > 0) {
+            val mult = critMult ?: result.materials.firstOrNull { it.crit && it.own > 0 }?.let { (it.value - it.inherit).toDouble() / it.own }
+            if (mult != null) {
+                Text(stringResource(Res.string.fxp_done_crit, result.crits, ForgeXp.formatMult(mult)),
+                    style = runTextStyle(15.sp, CartoonColors.Level.top, FontWeight.Bold), modifier = Modifier.testTag("upgrade-crits"))
+            }
+        }
+        if (shown.isNotEmpty()) XpMaterialThumbs(shown, crits, locked = false)
+        RunDivider()
+        Text(stringResource(Res.string.fxp_done_burned), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
+            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
+        if (result.overflow > 0) {
+            RunNotice(stringResource(Res.string.fxp_done_overflow), tag = "upgrade-xp-overflow")
+        } else if (result.after.maxed) {
+            RunNotice(stringResource(Res.string.upg_reached_max), tag = "upgrade-reached-max")
+        }
+    }
+}
+
+/** 아까운 재료 — 까닭마다 한 줄(가장 높은 레벨 · 효율은 서버 견적의 앞뒤 값), 취소 / 그래도 넣기 */
+@Composable
+private fun PreciousSheet(sheet: UpgradeSheet.Precious, actions: UpgradeActions) {
+    val t = runTone()
+    val quote = sheet.quote
+    RunSheet(onDismiss = actions.onCloseSheet, modifier = Modifier.testTag("upgrade-precious")) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CareSheetTitle(stringResource(Res.string.fxp_precious_title), stringResource(Res.string.fxp_precious_body))
+            sheet.picks.forEach { (material, reasons) ->
+                val shoe = material.shoe
+                Row(Modifier.fillMaxWidth().then(slotSurface()).padding(10.dp).testTag("precious-row-${shoe.id}"),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(72.dp).aspectRatio(1.45f)) { SneakerVisual(shoe, Modifier.fillMaxSize()) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(shoe.shoeName(), style = runTextStyle(15.sp, t.text, FontWeight.Bold))
+                        reasons.forEach { reason ->
+                            Text("· " + preciousLabel(reason, quote), style = runTextStyle(13.sp, CartoonColors.Level.top, FontWeight.SemiBold),
+                                modifier = Modifier.testTag("precious-why-${shoe.id}-${reason.name.lowercase()}"))
+                        }
+                    }
+                }
+            }
+            if (quote.overflowPossible) {
+                RunNotice(stringResource(Res.string.fxp_overflow), kind = com.stepup.android.ui.components.RunNoticeKind.Warn, tag = "precious-overflow")
+            }
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                RunButton(stringResource(Res.string.common_cancel), actions.onCloseSheet, kind = RunButtonKind.Secondary,
+                    modifier = Modifier.weight(0.4f).testTag("precious-cancel"))
+                RunButton(stringResource(Res.string.fxp_precious_confirm), actions.onXpConfirm,
+                    modifier = Modifier.weight(0.6f).testTag("precious-confirm"))
+            }
+        }
+    }
+}
+
+@Composable
+private fun preciousLabel(reason: ForgePrecious, quote: XpQuote): String = when (reason) {
+    ForgePrecious.HIGHER_GRADE -> stringResource(Res.string.fxp_why_higher_grade)
+    ForgePrecious.LEVELED -> stringResource(Res.string.fxp_why_leveled)
+    ForgePrecious.STARS3 -> stringResource(Res.string.fxp_why_stars3)
+    ForgePrecious.LAST_MODEL -> stringResource(Res.string.fxp_why_last_model)
+    ForgePrecious.SELL_UNLOCKED -> stringResource(Res.string.fxp_why_sell_unlocked)
+    ForgePrecious.TOP_LEVEL -> {
+        val before = quote.energyBefore
+        val after = quote.energyAfter
+        when {
+            // 러너 레벨(서버 0121)이 하루 에너지를 정하면 신발을 태워도 에너지는 그대로다 — 에너지가 준다고 말하지 않는다
+            com.stepup.android.ui.screens.profile.rememberRunnerEnergy() -> stringResource(Res.string.ers_why_top_level)
+            before != null && after != null && after < before -> stringResource(Res.string.fxp_why_top_level, before, after)
+            // 하루 에너지가 레벨과 상관없는 규칙(서버 0119)이면 에너지가 준다고 말하지 않는다
+            energyPerLevel(rememberShoeRules()) <= 0.0 -> stringResource(Res.string.ers_why_top_level)
+            else -> stringResource(Res.string.fxp_why_top_level_plain)
+        }
+    }
+    ForgePrecious.TOP_EFFICIENCY -> {
+        val before = quote.capBefore
+        val after = quote.capAfter
+        if (before != null && after != null && after < before) stringResource(Res.string.fxp_why_top_efficiency, formatCap(before), formatCap(after))
+        else stringResource(Res.string.fxp_why_top_efficiency_plain)
+    }
+    ForgePrecious.NICKNAMED -> stringResource(Res.string.fxp_why_nicknamed)
+    ForgePrecious.OTHER -> stringResource(Res.string.fxp_why_other)
+}
+
+/** 서버가 쓸 수 없다고 확인해 뺀 재료(까닭과 함께) — 넣지 않았다 */
+@Composable
+private fun XpChangedSheet(sheet: UpgradeSheet.XpChanged, actions: UpgradeActions) {
+    val t = runTone()
+    RunSheet(onDismiss = actions.onCloseSheet, modifier = Modifier.testTag("upgrade-xp-changed")) {
+        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            CareSheetTitle(
+                stringResource(Res.string.fxp_changed_title),
+                if (sheet.kind == XpChange.NO_VALUE) stringResource(Res.string.fxp_changed_no_value_body)
+                else stringResource(Res.string.fxp_changed_body, sheet.removed.size.coerceAtLeast(1)),
+            )
+            sheet.removed.forEach { material ->
+                val shoe = material.shoe
+                Row(Modifier.fillMaxWidth().then(slotSurface()).padding(10.dp).testTag("xp-changed-row-${shoe.id}"),
+                    verticalAlignment = Alignment.CenterVertically) {
+                    Box(Modifier.width(72.dp).aspectRatio(1.45f)) { SneakerVisual(shoe, Modifier.fillMaxSize()) }
+                    Spacer(Modifier.width(10.dp))
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                        Text(shoe.shoeName(), style = runTextStyle(15.sp, t.text, FontWeight.Bold))
+                        Text(blockLabel(material.block), style = runTextStyle(13.sp, t.dangerText, FontWeight.SemiBold))
+                    }
+                }
+            }
+            Text(stringResource(Res.string.fxp_changed_note), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
+            RunButton(stringResource(Res.string.upg_back), actions.onCloseSheet, modifier = Modifier.testTag("xp-changed-back"))
+        }
+    }
+}
+
+/** 서버가 거절했다 — 연결 끊김이 아니다. 코드마다 글을 고르고, 모르는 코드는 "잠시 뒤 다시" */
+@Composable
+private fun RejectedSheet(code: String, xpMax: Int?, actions: UpgradeActions) {
+    val t = runTone()
+    val body = when {
+        // "한 번에 1 ~ N켤레"(서버 값)는 경험치 강화의 규칙 — 예전 강화(3켤레)에는 일반 글
+        code == ShoeUpgradeViewModel.REJECT_INVALID && xpMax != null -> stringResource(Res.string.fxp_rej_invalid, xpMax)
+        code == ShoeUpgradeViewModel.REJECT_KEY_REUSED -> stringResource(Res.string.fxp_rej_key)
+        else -> stringResource(Res.string.fxp_rej_other)
+    }
+    RunSheet(onDismiss = actions.onCloseSheet, modifier = Modifier.testTag("upgrade-rejected")) {
+        Icon(Icons.Outlined.Info, contentDescription = null, tint = t.label, modifier = Modifier.size(40.dp))
+        Spacer(Modifier.height(12.dp))
+        RunSheetText(stringResource(Res.string.fxp_rejected_title), body = body, note = stringResource(Res.string.fxp_rejected_note))
+        Spacer(Modifier.height(20.dp))
+        RunButton(stringResource(Res.string.upg_back), actions.onCloseSheet, modifier = Modifier.testTag("rejected-back"))
+    }
+}
+
+/** 강화 대상 한 줄(13차) — 작은 카드 · 이름 · 등급 칩 · "Lv. 1 / 20" */
+@Composable
+private fun V13TargetRow(shoe: Sneaker?, levelText: String) {
+    if (shoe == null) return
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(Modifier.fillMaxWidth().testTag("upgrade-target"), verticalAlignment = Alignment.CenterVertically) {
+        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.width(64.dp), hero = false, mini = true, miniLabels = false)
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(shoe.shoeName(), color = c.label, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
+                    modifier = Modifier.weight(1f, fill = false).testTag("care-shoe-name"))
+                Spacer(Modifier.width(6.dp))
+                Text(shoe.tier.label(), color = c.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.fill).padding(horizontal = 6.dp, vertical = 2.dp))
+            }
+            Text(levelText, color = c.secondaryLabel, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp).testTag("care-shoe-level"))
+        }
+    }
+}
+
+/** 경험치 막대(13차) — "경험치 · 0% → Lv.2 · 35%" · 6px 막대 하나(넣을 몫은 옅은 블루로 미리) */
+@Composable
+private fun V13XpBar(bar: ForgeBar, maxLevel: Int, quote: XpQuote?, preview: com.stepup.android.domain.XpPreview?) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val nowText = bar.shownTenths?.let(ForgeXp::formatPct) ?: stringResource(Res.string.upg_rate_unknown)
+    val (after, afterFraction) = when {
+        quote != null && quote.levels > 0 ->
+            (if (quote.after.maxed) stringResource(Res.string.upg_level_of, quote.after.level, maxLevel)
+            else stringResource(Res.string.v13_upg_after_level, quote.after.level, ForgeXp.formatPct(quote.after.shownTenths ?: 0))) to 1f
+        quote != null -> quote.after.shownTenths?.let(ForgeXp::formatPct) to quote.after.fraction
+        preview != null -> (if (preview.fills) stringResource(Res.string.fxp_bar_level_up) else ForgeXp.formatPct(preview.afterTenths)) to
+            (if (preview.fills) 1f else preview.afterTenths / 1000f)
+        else -> null to null
+    }
+    val label = stringResource(Res.string.fxp_bar_title)
+    val value = if (after != null) "$nowText → $after" else nowText
+    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$label $value" }.testTag("upgrade-xp-bar")) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
+            Text(value, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.testTag("upgrade-xp-value"))
+        }
+        Spacer(Modifier.height(10.dp))
+        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
+            afterFraction?.let { f -> Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
+                .background(c.primary.copy(alpha = .38f))) }
+            if (bar.fraction > 0f) Box(Modifier.fillMaxWidth(bar.fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
+                .background(c.primary))
+        }
+        // 넣으면 최소 얼마(서버 견적 · 재료 값) — 한 줄
+        val caption = when {
+            quote != null && quote.levels > 0 -> null
+            quote != null -> stringResource(Res.string.fxp_bar_after_min, ForgeXp.formatGain(ForgeXp.tenths(quote.gain, bar.need) ?: 0))
+            preview != null -> stringResource(Res.string.fxp_bar_after_min, ForgeXp.formatGain(preview.gainTenths))
+            else -> null
+        }
+        if (caption != null) {
+            Text(caption, color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp).testTag("upgrade-xp-caption"))
+        }
+    }
+}
+
+@Composable
+private fun V13UpgRow(name: String, value: String, tag: String?) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Text(name, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        Text(value, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold,
+            modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
+    }
+}
+
+/** 재료 한 칸(13차) — 작은 카드 · 아래 Lv(못 넣으면 까닭) · 고르면 블루 테두리 + 체크 */
+@Composable
+private fun V13MaterialCell(material: XpMaterial, selected: Boolean, full: Boolean, precious: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val shoe = material.shoe
+    val usable = material.usable
+    val blockText = if (!usable) blockLabel(material.block ?: ForgeMaterialBlock.NO_VALUE) else null
+    val description = stringResource(Res.string.fxp_row_cd, shoe.shoeName(), shoe.tier.label(), shoe.level,
+        if (usable) ForgeXp.formatGain(material.tenths) else blockText.orEmpty())
+    Column(
+        modifier.clip(RoundedCornerShape(12.dp))
+            .feedbackClickable(enabled = (usable && !full) || selected, role = Role.Checkbox, onClick = onClick)
+            .semantics(mergeDescendants = true) { this.selected = selected; contentDescription = description }
+            .testTag("xp-row-${shoe.id}"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box {
+            Box(
+                Modifier.fillMaxWidth()
+                    .then(if (selected) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier)
+                    .alpha(if (usable || selected) 1f else .4f),
+            ) { com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.fillMaxWidth(), hero = false, mini = true, miniLabels = false) }
+            if (selected) {
+                Box(
+                    Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(CircleShape).background(c.primary),
+                    contentAlignment = Alignment.Center,
+                ) { Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(12.dp)) }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            blockText ?: stringResource(Res.string.upg_level, shoe.level), color = if (blockText != null) c.tertiaryLabel else c.label,
+            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+            modifier = if (blockText != null) Modifier.testTag("xp-block-${shoe.id}") else Modifier,
+        )
+        // 넣으면 오르는 몫(서버 값) · 아까운 재료 표시
+        if (usable) {
+            Text(ForgeXp.formatGain(material.tenths), color = c.accentText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                modifier = Modifier.testTag("xp-gain-${shoe.id}"))
+        }
+        if (precious && blockText == null) {
+            Text(stringResource(Res.string.fxp_precious_tag), color = CartoonColors.Level.top, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
+                maxLines = 1, modifier = Modifier.testTag("xp-precious-${shoe.id}"))
         }
     }
 }

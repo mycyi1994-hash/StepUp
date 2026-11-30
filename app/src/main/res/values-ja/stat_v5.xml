@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 능력치 대격변(경제 5판, 서버 0130 — domain/StatV5.kt · ui/screens/items/ShoePointsSheetV5.kt) -->
+<resources>
+    <string name="v5_stat_luck">幸運</string>
+    <string name="v5_damaged">損傷</string>
+    <string name="v5_damaged_line" formatted="false">損傷したシューズです — 100%まで修理するとまた走れます</string>
+    <string name="v5_worn_warn" formatted="false">0%で出発すると、走ったあとシューズが損傷することがあります</string>
+    <string name="v5_hint_efficiency">1歩ごとのSUP</string>
+    <string name="v5_hint_comfort">シューズの状態が良いとき、ランごとにSUPを追加</string>
+    <string name="v5_hint_durability">長持ち · エネルギー1でより多く歩く</string>
+    <string name="v5_hint_luck">拾いもの · 報酬の幸運</string>
+    <string name="v5_points_curve">1つの能力値に多く入れるほど、1ポイントの効果は小さくなります</string>
+    <string name="v5_run_luck_title">今回のランの幸運</string>
+    <string name="v5_run_luck_comfort">履き心地 +%1$s SUP</string>
+    <string name="v5_run_luck_reward">幸運 +%1$s SUP</string>
+    <string name="v5_run_luck_crew">クルーの幸運 +%1$s SUP</string>
+    <string name="v5_run_luck_finds">拾ったもの %1$d個</string>
+    <string name="v5_run_luck_boxes">ボックス %1$d個</string>
+    <string name="v5_run_luck_damaged" formatted="false">シューズが損傷しました — 100%まで修理するまで報酬はありません</string>
+    <string name="v5_run_luck_damaged_shoe">損傷したシューズのため報酬はありませんでした</string>
+    <string name="v5_buff_energy" formatted="false">軽い足取り(エネルギー −30%)</string>
+    <string name="v5_buff_wear" formatted="false">丈夫な靴ひも(摩耗 −50%)</string>
+    <string name="v5_buff_luck">いい予感(報酬の運 1 以上)</string>
+</resources>

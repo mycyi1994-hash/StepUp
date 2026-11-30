@@ -59,19 +59,27 @@ object AndroidAccess {
 
     /** 앱이 켜질 때 — 마지막으로 안 상태를 먼저 보이고, 받은 상태를 남기게 잇는다 */
     fun load(context: Context) {
-        val p = context.getSharedPreferences(FILE, Context.MODE_PRIVATE)
-        AccessGate.persist = { row ->
-            context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
-                .putString("mode", row.mode).putBoolean("granted", row.granted).apply()
+        val app = context.applicationContext
+        val p = app.getSharedPreferences(FILE, Context.MODE_PRIVATE)
+        AccessGate.persist = { row, checked ->
+            app.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit()
+                .putString("mode", row.mode).putBoolean("granted", row.granted).putBoolean("checked", checked).apply()
+        }
+        // 로그인 화면이 로그인 직후 하는 일과 같다 — 푸시 주소 · 잔고 · 신발 · 남은 러닝 올리기
+        AccessGate.afterGranted = {
+            runCatching { ServiceLocator.pushRegistrar.syncInBackground() }
+            runCatching { ServiceLocator.refreshEconomyInBackground() }
+            runCatching { com.stepup.android.sync.SessionUploadWorker.schedule(app) }
         }
         val mode = p.getString("mode", null) ?: return
-        AccessGate.set(AccessStatusRow(mode = mode, granted = p.getBoolean("granted", true)))
+        // 예전 앱은 "checked" 를 적지 않았다 — 권한 값이 남아 있으면 받은 적이 있는 것으로 본다
+        AccessGate.restore(AccessStatusRow(mode = mode, granted = p.getBoolean("granted", true)), p.getBoolean("checked", p.contains("granted")))
     }
 
     /** 로그아웃 · 다른 계정 — 앞 계정의 권한을 들고 있지 않게 */
     fun forget(context: Context) {
         AccessGate.forget()
-        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().remove("granted").apply()
+        context.getSharedPreferences(FILE, Context.MODE_PRIVATE).edit().remove("granted").remove("checked").apply()
     }
 }
 
@@ -94,3 +102,10 @@ fun com.stepup.android.ui.StepPermissions.requiredPermissions(api: Int, granted:
     }
     return needed.toTypedArray()
 }
+
+/**
+ * 함께 뛰기 출발 순간에 꼭 있어야 하는 권한 — 걸음 · 위치. 알림 권한은 뺀다: 출발 순간에 권한 창이 뜨면 답할 때까지 러닝이
+ * 늦게 켜진다(2026-11-18 점검 — 알림은 대기실에서 준비할 때 묻는다).
+ */
+fun com.stepup.android.ui.StepPermissions.startPermissions(api: Int, granted: (String) -> Boolean): Array<String> =
+    requiredPermissions(api, granted).filter { it != android.Manifest.permission.POST_NOTIFICATIONS }.toTypedArray()

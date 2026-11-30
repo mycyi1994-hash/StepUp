@@ -1,5 +1,8 @@
 package com.stepup.android.data.remote
 
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.decodeFromString
@@ -25,6 +28,12 @@ data class SessionRecorded(
     @SerialName("points_awarded") val pointsAwarded: Double,
     /** 이 세션까지 반영한 잔고 */
     val balance: Double,
+    /**
+     * 판정 까닭(0089) — 적립이 0 이거나 줄어든 까닭. 서버 글 그대로(여러 개면 " · " 로 이어진다). 예전 서버는 보내지 않는다 — 빈 글자.
+     */
+    @SerialName("verdict_reason") val verdictReason: String? = null,
+    /** 이 러닝 보상의 운(0116 — 0.7 ~ 1.3, 평균 1). 무효 · 예전 서버는 null */
+    @SerialName("reward_luck") val rewardLuck: Double? = null,
 )
 
 @Serializable
@@ -92,12 +101,47 @@ class StepUpServer(
     private val baseUrl: String,
     private val apiKey: String,
     private val sessions: SessionHolder,
-    val http: HttpPoster = defaultHttpPoster(),
+    internal val http: HttpPoster = UrlConnectionPoster(),
+    /** 이 앱의 판(스토어 번호 — [AppVersionHeader.storeNumber]). 요청마다 [AppVersionHeader.NAME] 머리글로 보낸다(서버 0120) */
+    private val appVersion: Int = AppVersionHeader.storeNumber(com.stepup.android.core.AppBuild.VERSION_CODE),
+    /** 단조 시계(ms) — 업데이트가 필요하다고 들은 뒤 다시 물을 때를 잰다 */
+    private val clockMs: () -> Long = { System.nanoTime() / 1_000_000 },
 ) {
 
     val isConfigured: Boolean get() = baseUrl.isNotBlank() && apiKey.isNotBlank()
 
     val restUrl get() = "${baseUrl.trimEnd('/')}/rest/v1"
+
+    /** 접속 코드 문(0079)이 요청을 막았을 때(403 access_required) 부른다 — 권한을 다시 묻게. 앱이 정한다 */
+    @kotlin.concurrent.Volatile
+    var onAccessRequired: (() -> Unit)? = null
+
+    private val _updateRequired = MutableStateFlow(false)
+
+    /**
+     * 강제 업데이트(서버 0120) — 운영자가 정한 가장 낮은 판보다 이 앱이 옛 판이라 서버가 요청을 426 `update_required` 로 막았다.
+     * 앱 전체가 업데이트 화면을 본다. 서버가 다시 받아 주면(2xx) 풀린다 — 업데이트하면 앱이 새로 켜지므로 폰에 적어 두지 않는다.
+     */
+    val updateRequired: StateFlow<Boolean> = _updateRequired.asStateFlow()
+
+    /** 마지막으로 426 을 받은 때([clockMs]) — 그 뒤 [UPDATE_RECHECK_MS] 동안은 서버에 보내지 않는다(같은 답만 온다) */
+    @kotlin.concurrent.Volatile
+    private var updateBlockedAtMs = 0L
+
+    /** 업데이트가 필요하다고 들은 지 얼마 안 됐다 — 보내지 않고 "나중에 다시"로 둔다(서버를 두드리지 않게) */
+    internal fun holdingForUpdate(): Boolean =
+        _updateRequired.value && clockMs() - updateBlockedAtMs < UPDATE_RECHECK_MS
+
+    /** 받은 답으로 업데이트 문을 맞춘다 — 426 이면 막혔다고 적고 true, 2xx 면 풀린 것이다 */
+    internal fun noteUpdateGate(response: HttpResponse): Boolean {
+        if (response.isUpdateRequired()) {
+            updateBlockedAtMs = clockMs()
+            _updateRequired.value = true
+            return true
+        }
+        if (response.status in 200..299 && _updateRequired.value) _updateRequired.value = false
+        return false
+    }
 
     /**
      * 러닝 세션을 서버에 기록한다.
@@ -117,8 +161,10 @@ class StepUpServer(
         faction: String,
         expectedUserId: String,
         mockLocation: Boolean = false,
+        /** 출발 때 신은 신발의 서버 번호 — 0 이면 보내지 않는다(서버가 올릴 때 신은 신발을 쓴다) */
+        sneakerId: Long = 0,
     ): ServerResult<SessionRecorded> {
-        val body = jsonBody {
+        fun body(withSneaker: Boolean) = jsonBody {
             put("p_started_at", startedAtMillis.toIsoInstant())
             put("p_ended_at", endedAtMillis.toIsoInstant())
             put("p_steps", steps)
@@ -128,18 +174,27 @@ class StepUpServer(
             put("p_party_size", partySize)
             put("p_faction", faction)
             put("p_mock_location", mockLocation)
+            // 출발 때 신은 신발(0089) — 사실만 알린다. 내 신발인지 · 닳는 양 · 적립은 서버가 정한다
+            if (withSneaker) put("p_sneaker", sneakerId)
         }
 
-        return authed(expectedUserId) { token ->
+        suspend fun send(withSneaker: Boolean) = authed(expectedUserId) { token ->
             http.post(
                 url = "$restUrl/rpc/record_session",
-                body = body,
+                body = body(withSneaker),
                 headers = headers(token),
             )
         }.mapBody { text ->
             // 이 함수는 표를 돌려주므로 배열로 온다. 행이 없으면 뭔가 잘못된 것이다.
             serverJson.decodeFromString<List<SessionRecorded>>(text).firstOrNull()
         }
+
+        val first = send(withSneaker = sneakerId > 0)
+        // 서버에 0089 가 아직 없으면(PGRST202 — p_sneaker 를 받는 함수가 없다) 신발 번호 없이 다시 보낸다.
+        // 거절(REJECTED)로 두면 이 러닝은 다시 올라가지 않는다
+        val missing = first is ServerResult.Rejected &&
+            ("Could not find the function" in first.reason || "PGRST202" in first.reason)
+        return if (sneakerId > 0 && missing) send(withSneaker = false) else first
     }
 
     /**
@@ -170,14 +225,27 @@ class StepUpServer(
      * 과속이 30초 이어져 러닝을 멈췄다고 알린다(`report_overspeed_stop`, 서버 0065) — 서버가 신은 신발의 남은 내구도를 절반으로
      * 줄이고 멈춘 때부터 10분 러닝 금지를 적는다. 같은 러닝(시작 시각)을 다시 보내도 한 번만 깎는다.
      */
-    suspend fun reportOverspeedStop(startedAtMillis: Long, stoppedAtMillis: Long, expectedUserId: String): ServerResult<Unit> {
-        val body = jsonBody {
+    suspend fun reportOverspeedStop(
+        startedAtMillis: Long,
+        stoppedAtMillis: Long,
+        expectedUserId: String,
+        /** 출발 때 신은 서버 신발(0110) — 서버가 그 신발에 패널티를 준다. 0 이면 보내지 않는다(서버가 지금 신은 신발로) */
+        sneakerId: Long = 0,
+    ): ServerResult<Unit> {
+        fun body(withSneaker: Boolean) = jsonBody {
             put("p_started_at", startedAtMillis.toIsoInstant())
             put("p_stopped_at", stoppedAtMillis.toIsoInstant())
+            if (withSneaker) put("p_sneaker", sneakerId)
         }
-        return authed(expectedUserId) { token ->
-            http.post("$restUrl/rpc/report_overspeed_stop", body, headers(token))
+        suspend fun send(withSneaker: Boolean) = authed(expectedUserId) { token ->
+            http.post("$restUrl/rpc/report_overspeed_stop", body(withSneaker), headers(token))
         }.mapBody { }
+
+        val first = send(withSneaker = sneakerId > 0)
+        // 서버에 0110 이 아직 없으면(PGRST202 — p_sneaker 를 받는 함수가 없다) 신발 번호 없이 다시 보낸다(record_session 과 같은 방식)
+        val missing = first is ServerResult.Rejected &&
+            ("Could not find the function" in first.reason || "PGRST202" in first.reason)
+        return if (sneakerId > 0 && missing) send(withSneaker = false) else first
     }
 
     /** 방금 올린 러닝이 어느 크루의 러닝이었는지 적는다(`session_tag_crew`). */
@@ -206,6 +274,7 @@ class StepUpServer(
             else -> return AccountDeletion.NotDeleted
         }
         val response = http.post("$restUrl/rpc/account_delete", "{}", headers(token))
+        noteUpdateGate(response)
         return when {
             response.status in 200..299 -> AccountDeletion.Deleted
             // 끊김(0) · 서버 오류(5xx)는 요청이 처리됐는지 알 수 없다
@@ -248,6 +317,8 @@ class StepUpServer(
         "apikey" to apiKey,
         "Authorization" to "Bearer $token",
         "Content-Type" to "application/json",
+        // 이 앱의 판(서버 0120 — 운영자가 정한 판보다 옛 앱은 426 update_required). 없으면 서버는 0(예전 앱)으로 본다
+        AppVersionHeader.NAME to appVersion.toString(),
     )
 
     /** 출입증을 챙겨서 요청하고, 응답을 결말로 옮긴다. */
@@ -269,8 +340,13 @@ class StepUpServer(
             is TokenResult.SignInRequired -> return ServerResult.SignInRequired(t.reason)
         }
 
+        // 서버가 이 판을 더는 받지 않는다고 했다 — 잠시 보내지 않는다(업데이트 화면이 떠 있다)
+        if (holdingForUpdate()) return ServerResult.Retry(UPDATE_REQUIRED_REASON)
+
         val response = call(token)
         return when {
+            // 강제 업데이트(0120) — 거절이 아니라 "나중에 다시"다: 업데이트하면 같은 요청(올리지 못한 러닝 등)이 된다
+            noteUpdateGate(response) -> ServerResult.Retry(UPDATE_REQUIRED_REASON)
             response.status in 200..299 -> ServerResult.Ok(response.body)
             response.status == 0 -> ServerResult.Retry(response.body)
             // 출입증이 방금 만료됐을 수 있다. 다음 차례에 갱신해서 다시 시도한다.
@@ -281,6 +357,13 @@ class StepUpServer(
             // 429 는 요청이 몰린 것, 5xx 는 서버 문제 — 둘 다 나중에 다시.
             response.status == 429 || response.status >= 500 ->
                 ServerResult.Retry("서버가 바쁩니다 (${response.status})")
+            // 접속 코드 문에 막혔다 — 코드를 넣은 뒤라면 권한을 다시 물어 문을 연다(자주 묻지 않는 것은 받는 쪽이 정한다).
+            // 거절(Rejected)이 아니라 "나중에 다시"다: 문이 열리면 같은 요청이 된다. 거절로 두면 올리기 일꾼이 그사이 러닝을
+            // 영영 "적립 안 됨"으로 굳히고, 아이템 묶기 · 과속 신고도 버렸다(2026-11-17 점검 #10)
+            response.isAccessRequired() -> {
+                runCatching { onAccessRequired?.invoke() }
+                ServerResult.Retry(ACCESS_REQUIRED_REASON)
+            }
             else -> ServerResult.Rejected(response.postgrestMessage())
         }
     }
@@ -299,12 +382,15 @@ class StepUpServer(
      */
     suspend fun openPost(url: String, body: String): ServerResult<String> {
         if (!isConfigured) return ServerResult.Retry("서버 주소가 설정되지 않았습니다")
+        if (holdingForUpdate()) return ServerResult.Retry(UPDATE_REQUIRED_REASON)
         val token = (sessions.accessToken() as? TokenResult.Ok)?.accessToken
         val response = http.post(
             url,
             body,
             if (token != null) headers(token) else anonHeaders(),
         )
+        noteUpdateGate(response)
+        if (response.isAccessRequired()) runCatching { onAccessRequired?.invoke() }
         return response.toResult()
     }
 
@@ -312,12 +398,30 @@ class StepUpServer(
         "apikey" to apiKey,
         "Authorization" to "Bearer $apiKey",
         "Content-Type" to "application/json",
+        AppVersionHeader.NAME to appVersion.toString(),
     )
 
     suspend fun anonGet(url: String): ServerResult<String> {
         if (!isConfigured) return ServerResult.Retry("서버 주소가 설정되지 않았습니다")
-        return http.get(url, anonHeaders()).toResult()
+        if (holdingForUpdate()) return ServerResult.Retry(UPDATE_REQUIRED_REASON)
+        return http.get(url, anonHeaders()).also { noteUpdateGate(it) }.toResult()
     }
+
+    companion object {
+        /** 426 을 받은 뒤 다시 서버에 물어보기까지(5분) — 운영자가 판을 내렸으면 그때 풀린다 */
+        const val UPDATE_RECHECK_MS = 5 * 60_000L
+    }
+}
+
+/** 요청마다 보내는 이 앱의 판(서버 0120 강제 업데이트) — 서버 `public.access_gate` 가 읽는다 */
+object AppVersionHeader {
+    const val NAME = "x-stepup-version"
+
+    /**
+     * 스토어 번호 — versionCode 의 끝 세 자리. 테스트 · 개발 빌드의 versionCode 는 데이터베이스 판 × 1000 + 스토어 번호라 그것을 뺀다
+     * (운영자에게 알리는 판 `app_client_report` 와 같은 규칙)
+     */
+    fun storeNumber(versionCode: Int): Int = com.stepup.android.domain.javaFloorMod(versionCode, 1000)
 }
 
 /** 서버 응답(JSON 글자)을 화면이 쓰는 값으로. 못 읽으면 나중에 다시 한다. */
@@ -341,8 +445,33 @@ fun HttpResponse.toResult(): ServerResult<String> = when {
     status == 0 -> ServerResult.Retry(body)
     status == 401 -> ServerResult.Retry("인증이 만료되었습니다")
     status == 429 || status >= 500 -> ServerResult.Retry("서버가 바쁩니다 ($status)")
+    // 강제 업데이트(0120) — 업데이트하면 된다. 거절로 굳히지 않는다
+    isUpdateRequired() -> ServerResult.Retry(UPDATE_REQUIRED_REASON)
+    // 접속 코드 문 — 문이 열리면 된다. 거절로 굳히지 않는다([StepUpServer.authed] 와 같다)
+    isAccessRequired() -> ServerResult.Retry(ACCESS_REQUIRED_REASON)
     else -> ServerResult.Rejected(postgrestMessage())
 }
+
+/** 접속 코드 문(서버 0079 `public.access_gate`)이 막은 답 — 403 · `access_required` */
+internal fun HttpResponse.isAccessRequired(): Boolean = status == 403 && body.contains("access_required")
+
+/** 접속 코드 문에 막혔을 때의 [ServerResult.Retry] 까닭 — 문이 열리면 같은 요청을 다시 보낸다 */
+internal const val ACCESS_REQUIRED_REASON = "access_required"
+
+/**
+ * 강제 업데이트(서버 0120 `public.access_gate`)가 막은 답 — 426 이거나, PostgREST 오류 글의 message · hint 가 `update_required` 인 4xx.
+ * 다른 오류 글에 같은 낱말이 섞여도 잘못 읽지 않게 칸 값으로 본다
+ */
+internal fun HttpResponse.isUpdateRequired(): Boolean {
+    if (status == 426) return true
+    if (status !in 400..499) return false
+    if (!body.contains(UPDATE_REQUIRED_REASON)) return false
+    val obj = runCatching { Json.parseToJsonElement(body) }.getOrNull() as? JsonObject ?: return false
+    return listOf("message", "hint").any { key -> (obj[key] as? JsonPrimitive)?.contentOrNull == UPDATE_REQUIRED_REASON }
+}
+
+/** 강제 업데이트에 막혔을 때의 [ServerResult.Retry] 까닭 — 업데이트하면 같은 요청을 다시 보낸다 */
+internal const val UPDATE_REQUIRED_REASON = "update_required"
 
 /**
  * Postgres 가 보낸 실패 이유를 꺼낸다.

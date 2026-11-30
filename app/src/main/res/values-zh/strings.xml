@@ -13,7 +13,7 @@
     <!-- Tabs -->
     <string name="tab_home">首页</string>
     <string name="tab_community">一起跑</string>
-    <string name="tab_items">装备</string>
+    <string name="tab_items">道具</string>
     <string name="tab_events">活动</string>
     <string name="tab_profile">我的</string>
     <string name="tab_market">市场</string>
@@ -27,7 +27,7 @@
     <string name="feed_run_weekly_title">每周挑战在周一重置</string>
     <string name="feed_run_weekly_body">步数合计每周一从零开始。完成奖励在活动标签等着你。</string>
     <string name="feed_run_crew_title">跑团活动计入跑团排名</string>
-    <string name="feed_run_crew_body">从跑团房间出发的距离会加进该跑团的总数。排行榜 → 跑团可以看到你们的位置。</string>
+    <string name="feed_run_crew_body">从跑团等候室出发的距离会加进该跑团的总数。排行榜 → 跑团可以看到你们的位置。</string>
     <string name="feed_run_flash_title">闪跑和跑团活动的流程一样</string>
     <string name="feed_run_flash_body">在论坛报名并点准备，房主会让大家一起出发。人越多，收益越高。</string>
     <string name="feed_note_runs">每天从公开新闻源汇总一次。这里只保存标题、来源和日期，正文请到原文阅读 — 点击即可打开原文。奖励和进度在活动标签里。</string>
@@ -154,8 +154,8 @@
     <string name="community_no_results">没有匹配 \"%1$s\" 的跑团</string>
 
     <!-- Crew party run -->
-    <string name="crew_lobby">组队跑大厅</string>
-    <string name="crew_open_lobby">打开大厅</string>
+    <string name="crew_lobby">跑团等候室</string>
+    <string name="crew_open_lobby">打开等候室</string>
     <string name="crew_invite_share">分享邀请链接</string>
     <string name="crew_invite_message">在 StepUp 和 %1$s 一起跑步 👟
 %2$s</string>
@@ -174,11 +174,11 @@
     <string name="crew_state_ready">已准备</string>
     <string name="crew_state_waiting">等待中</string>
     <string name="crew_go">出发！</string>
-    <string name="crew_boost">组队加成 +%1$d%%</string>
+    <string name="crew_boost">一起跑最多 +%1$d%%</string>
     <string name="crew_boost_hint" formatted="false">每多一位队友，收益 +10%，最高叠到 +50%。</string>
     <string name="crew_running_together">正和 %1$d 位跑者一起跑</string>
     <string name="crew_result_title">组队跑完成！🎉</string>
-    <string name="crew_leave_lobby">离开大厅</string>
+    <string name="crew_leave_lobby">离开等候室</string>
     <string name="crew_join_first">先加入跑团才能一起跑</string>
 
     <!-- Items -->
@@ -344,7 +344,7 @@
     <string name="analytics_title">数据</string>
     <string name="analytics_tab_week">周</string>
     <string name="analytics_tab_quarter">3 个月</string>
-    <string name="analytics_goal_days">达成目标</string>
+    <string name="analytics_goal_days">全天步数达标</string>
     <string name="analytics_days_of">%1$d / %2$d 天</string>
     <string name="analytics_days_count">%1$d 天</string>
     <string name="analytics_active_days">行走天数</string>
@@ -367,7 +367,7 @@
     <string name="analytics_all">全部</string>
     <string name="analytics_daily_avg">日均</string>
     <string name="analytics_best_day">最佳单日</string>
-    <string name="analytics_goal_rate">目标达成率</string>
+    <string name="analytics_goal_rate">全天步数达标率</string>
     <string name="analytics_recent_runs">最近的跑步</string>
     <string name="analytics_no_runs">还没有跑步记录</string>
 
@@ -573,9 +573,9 @@
     <string name="party_host_badge">队长</string>
     <string name="party_start">开始组队跑</string>
     <string name="party_kick">移出</string>
-    <string name="party_join_hint">队员打开这个大厅就会进入同一个房间。闪电跑则是报名该帖子的跑者可以进入。</string>
+    <string name="party_join_hint">队员打开这个等候室就会进入同一个房间。闪电跑则是报名该帖子的跑者可以进入。</string>
     <string name="party_wait_host">等待房主出发…</string>
-    <string name="party_leave">离开大厅</string>
+    <string name="party_leave">离开等候室</string>
     <string name="party_problem_sign_in">登录后才能加入组队跑。</string>
     <string name="party_problem_removed">只有队员或报名这次闪电跑的跑者可以进入，或者你已被房主移出。</string>
     <string name="party_problem_network">连接已断开，正在重连…</string>
@@ -622,7 +622,7 @@
     <string name="ach_goal_sup">累计赚取 %1$s SUP</string>
     <string name="ach_goal_mint">铸造 %1$s 双球鞋</string>
     <string name="ach_goal_collection">收集图鉴 %1$s 格</string>
-    <string name="ach_goal_upgrade">强化 %1$s 次</string>
+    <string name="ach_goal_upgrade">鞋子升级 %1$s 次</string>
     <string name="ach_goal_party">完成 %1$s 次组队跑</string>
     <string name="ach_goal_event">领取 %1$s 次活动奖励</string>
     <string name="ach_goal_crew">加入 %1$s 个跑团</string>
@@ -791,7 +791,7 @@
     <string name="guide4_body">参加按距离排序的闪电跑，分享干货和日常。排行卡片显示你本周的名次。</string>
     <string name="guide4_tip">提示：点 + 按钮发新帖。</string>
     <string name="guide5_title">跑团与组队跑</string>
-    <string name="guide5_body" formatted="false">加入或创建跑团，然后打开组队大厅。全员准备好后队长开跑，每名成员 +10% 加成。</string>
+    <string name="guide5_body" formatted="false">加入或创建跑团，然后打开等候室。全员准备好后队长开跑，每位一起跑的跑者 +10%。</string>
     <string name="guide5_tip">提示：一起出发并彼此保持在 200 米以内，才会计入一起跑的人数！</string>
     <string name="guide6_title">活动与奖励</string>
     <string name="guide6_body">每周步数活动和邀请奖励都发真 SUP。在通知里就能直接领取奖励。</string>
@@ -886,7 +886,7 @@
     <string name="flash_est_distance">跑步距离</string>
     <string name="flash_members">参与者</string>
     <string name="flash_view_members">查看成员</string>
-    <string name="flash_chat">队伍聊天</string>
+    <string name="flash_chat">闪电跑聊天</string>
     <string name="flash_chat_latest">最新消息</string>
     <string name="flash_enter_chat">进入聊天室</string>
     <string name="flash_join_cta">加入队伍</string>
@@ -1012,7 +1012,6 @@
     <string name="market_quote_note">登记 %1$d 双 · 24 小时成交 %2$d 笔</string>
     <string name="market_place_bid">购买出价</string>
     <string name="market_place_ask">挂出售卖</string>
-    <string name="market_nothing_to_sell">这个型号没有可卖的跑鞋。正在穿着的不能卖。</string>
     <string name="market_asks_title">在售</string>
     <string name="market_asks_empty">暂时没有在售商品。</string>
     <string name="market_bids_title">购买出价</string>
@@ -1241,7 +1240,7 @@
     <string name="challenge_today_sub">小目标，坚持跑</string>
     <string name="challenge_tag_daily">每日挑战</string>
     <string name="challenge_tag_weekly">每周挑战</string>
-    <string name="challenge_daily_title">完成今日步数目标</string>
+    <string name="challenge_daily_title">完成今日跑步目标</string>
     <string name="challenge_daily_desc">达到目标后奖励会自动到账。</string>
     <string name="challenge_daily_streak_note">连续达成更多</string>
     <string name="challenge_refer_desc">邀请好友加入StepUp。邀请计数功能尚未完成，因此不显示进度。</string>
@@ -1311,7 +1310,7 @@
     <string name="home_goal_suffix"> / %1$s 步</string>
     <string name="home_shortcut_news">资讯</string>
     <string name="home_energy_can">今天还能累积%1$s步</string>
-    <string name="home_energy_empty">今日累积上限已用完</string>
+    <string name="home_energy_empty">今日 SUP 累积上限已用完（跑步步数仍计入箱子和目标）</string>
     <string name="home_start_run">开始跑步</string>
     <string name="items_vault_title">鞋子仓库</string>
     <string name="market_runner_title">跑者市场</string>
@@ -1422,7 +1421,7 @@
     <string name="course_rank_empty">还没有成绩。选择这条路线并跑完，确认路线后会记入排行。</string>
     <string name="course_rank_me">%1$s (我)</string>
     <string name="notification_channel_reminder">目标提醒</string>
-    <string name="reminder_goal_title">距离今日目标还差 %1$d 步</string>
+    <string name="reminder_goal_title">距离今日跑步目标还差 %1$d 步</string>
     <string name="reminder_goal_body">去轻松跑一圈完成目标吧？</string>
     <string name="splash_prepare_failed">未能完成应用准备，请重试。</string>
     <string name="run_location_disabled">位置权限已关闭</string>
@@ -1523,7 +1522,7 @@
     <string name="setup_decrease">减少%1$s</string>
     <string name="setup_goal_kicker">初始设置 · 目标</string>
     <string name="setup_goal_title">请设定目标体重和时长</string>
-    <string name="setup_goal_subtitle">当前每日步数目标为 %1$s 步</string>
+    <string name="setup_goal_subtitle">当前每日跑步目标为 %1$s 步</string>
     <string name="setup_goal_weeks">%1$d周</string>
     <string name="setup_goal_weekly">每周约%1$skg</string>
     <string name="setup_goal_bmi">目标BMI %1$s</string>
@@ -2382,7 +2381,7 @@
     <string name="crew_discard_confirm">删除并重新创建</string>
     <string name="crew_region_near">%1$s附近</string>
     <string name="crew_region_here">我附近</string>
-    <string name="crew_region_choose">选择区域</string>
+    <string name="crew_region_nationwide">全国</string>
     <string name="crew_sort_near">距离最近</string>
     <string name="crew_sort_recent">最新招募</string>
     <string name="crew_sort_active">最活跃</string>
@@ -2391,6 +2390,7 @@
     <string name="crew_range_area_none">我的位置</string>
     <string name="crew_range_from_here">距离范围</string>
     <string name="crew_range_km">%1$d公里</string>
+    <string name="crew_range_nationwide">全国</string>
     <string name="crew_range_apply">按此范围查看</string>
     <string name="crew_sort_title">排序方式</string>
     <string name="crew_selected">已选择</string>

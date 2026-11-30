@@ -7,7 +7,7 @@
 
 [English](#slide-1--title) · [한국어 ↓](#한국어)
 
-**[⬇️ Install the APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [Repository](https://github.com/mycyi1994-hash/GIWASTEPN) · [One-Pager](ONEPAGER.md) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md)
+**[⬇️ Install the APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [Repository](https://github.com/mycyi1994-hash/StepUp) · [One-Pager](ONEPAGER.md) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md)
 
 </div>
 
@@ -284,7 +284,7 @@ service running cadence and GPS plausibility checks
 Everything else already works on-device. We are asking for support to put a
 reward loop that already runs onto GIWA.
 
-**[github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)**
+**[github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)**
 
 *Visual: the Volt START RUN CTA, full-bleed.*
 
@@ -567,6 +567,6 @@ rate(d) = min(1, B(d) / Σ claimScore(d))
 나머지는 이미 기기에서 동작합니다. 이미 돌아가는 리워드 루프를 GIWA 위에 올리는
 일에 대한 지원을 요청합니다.
 
-**[github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)**
+**[github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)**
 
 *비주얼: Volt START RUN CTA, 화면 가득.*

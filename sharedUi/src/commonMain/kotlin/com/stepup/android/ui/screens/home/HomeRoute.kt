@@ -49,10 +49,15 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.onClick
 import androidx.compose.ui.semantics.semantics
@@ -98,6 +103,7 @@ import com.stepup.android.ui.theme.VoltText
 import kotlinx.datetime.LocalTime
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @OptIn(androidx.compose.material3.ExperimentalMaterial3Api::class)
 @Composable
@@ -110,6 +116,10 @@ fun HomeScreen(
     onOpenRecords: () -> Unit = {},
     /** 코스 찾기 — 코스 목록 */
     onOpenCourses: () -> Unit = {},
+    /** 지금 신은 신발 카드(v12 시제품) — 이름 › 신발 상세 · 러닝 아이템 › 아이템 탭 · 신발이 없으면 신발 탭 · 스댕이 줄 */
+    onOpenShoe: (Long) -> Unit = {},
+    onOpenItems: () -> Unit = {},
+    onOpenPup: (() -> Unit)? = null,
     /** 시안 검사(OnboardingDesignTest)만 쓴다 — 첫 러닝 홈(시안 11)을 그려 본다. null 이면 실제 권한 · 기록으로 판단한다 */
     firstRunPreview: Boolean? = null,
     viewModel: HomeViewModel = viewModel(factory = HomeViewModel.Factory),
@@ -118,6 +128,18 @@ fun HomeScreen(
     val earned by viewModel.todayEarned.collectAsStateWithLifecycle()
     val week by viewModel.weekRuns.collectAsStateWithLifecycle()
     val starts by viewModel.runStarts.collectAsStateWithLifecycle()
+    // 오늘의 보상(서버 0118) — 서버가 주지 않으면 null 이고 홈은 예전 모습(하루 전체 걸음)
+    val bar by viewModel.dailyBar.collectAsStateWithLifecycle()
+    val daily by viewModel.daily.collectAsStateWithLifecycle()
+    val news by viewModel.rewardNews.collectAsStateWithLifecycle()
+    val goalNotice by viewModel.goalRuleNotice.collectAsStateWithLifecycle()
+    val overnightRun by viewModel.overnightRun.collectAsStateWithLifecycle()
+    var goalSheet by rememberSaveable { mutableStateOf(false) }
+    var repairShoeId by rememberSaveable { mutableStateOf<Long?>(null) }
+    val repairScope = androidx.compose.runtime.rememberCoroutineScope()
+    val bag by AppServices.itemsRepository.bag.collectAsStateWithLifecycle()
+    val picks by AppServices.itemsRepository.picks.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var hasPermission by remember {
         mutableStateOf(com.stepup.android.ui.StepPermissions.hasActivityRecognition())
@@ -130,6 +152,8 @@ fun HomeScreen(
         if (hasPermission) viewModel.onPermissionGranted()
     }
     LifecycleResumeEffect(Unit) {
+        // 홈이 보일 때 오늘의 보상을 다시 묻는다(30초에 한 번까지) — 다른 폰의 러닝 · 자정이 지난 뒤도 맞게
+        viewModel.refreshDaily()
         val granted = com.stepup.android.ui.StepPermissions.hasActivityRecognition()
         if (granted) permissionDenied = false
         if (granted != hasPermission) {
@@ -162,40 +186,117 @@ fun HomeScreen(
         onStartRun = onStartRun,
         onRequestPermission = { requestActivity() }, onOpenDetails = { showDetails = true },
         photoIndex = photoIndex, gps = gps,
+        bar = bar,
+        newsText = news?.let { com.stepup.android.push.rewardNewsText(context, it) },
+        onNewsSeen = { viewModel.consumeRewardNews() },
+        goalNotice = goalNotice && bar != null,
+        onGoalNotice = { viewModel.dismissGoalRuleNotice(); goalSheet = true },
+        overnightRun = overnightRun,
+        shoe = state.equipped,
+        runItem = HomeRunItem.of(bag, picks),
+        onOpenShoe = { state.equipped?.let { onOpenShoe(it.id) } },
+        onRepair = { repairShoeId = state.equipped?.id },
+        onOpenItems = onOpenItems,
+        onOpenShoes = onOpenCustomize,
+        onOpenPup = onOpenPup,
     )
+
+    // 수리 — 신발 탭 · 러닝 점검과 같은 시트(ShoeCareStore). 여는 것만으로 수리하지 않는다
+    repairShoeId?.let { id ->
+        val careStore = com.stepup.android.ui.screens.items.ShoeCareStore.shared
+        val repairs by careStore.repair.collectAsStateWithLifecycle()
+        val repairShoe = state.equipped?.takeIf { it.id == id }
+        LaunchedEffect(id) { if (careStore.repair.value[id] == null) careStore.openRepair(id) }
+        val closeRepair = {
+            repairShoeId = null
+            careStore.closeRepair(id)
+        }
+        if (repairShoe == null || session.isActive) {
+            LaunchedEffect(Unit) { closeRepair() }
+        } else {
+            com.stepup.android.ui.screens.items.ShoeRepairSheet(
+                shoe = repairShoe,
+                phase = repairs[id] ?: com.stepup.android.ui.screens.items.RepairPhase.Loading,
+                onConfirm = { careStore.confirmRepair(id) },
+                onRecheck = { careStore.recheckRepair(id) },
+                onReload = { careStore.reloadRepair(id) },
+                onSignIn = if (!AppServices.serverEconomyOn) null else ({
+                    repairScope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn() } }
+                }),
+                onClose = closeRepair,
+            )
+        }
+    }
+
+    // 리뷰 요청 팝업(2026-11-29) — 러닝 0번도: 처음 연 날에서 7일 · 서로 다른 3일 넘게 열었으면 · 30일에 한 번 · 러닝 중 아님 ·
+    // 연 직후가 아니게 4초 뒤 · 업데이트 소식 창이 뜰 판이면 이번엔 건너뛴다(창 둘이 겹치지 않게)
+    var reviewOpen by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        val prefs = AppServices.userPrefs
+        val today = com.stepup.android.ui.screens.review.reviewToday()
+        runCatching { prefs.noteReviewOpenDay(today) }
+        delay(4_000)
+        if (prefs.patchNotesSeen() != com.stepup.android.core.AppBuild.VERSION_NAME) return@LaunchedEffect
+        val st = prefs.reviewState()
+        if (com.stepup.android.domain.ReviewPrompt.onHome(st.shownDay, today, st.firstDay, st.openDays,
+                running = com.stepup.android.core.AppServices.runActive().value)) {
+            prefs.setReviewShown(today)
+            reviewOpen = true
+        }
+    }
+    if (reviewOpen) {
+        com.stepup.android.ui.screens.review.ReviewPromptDialog(com.stepup.android.ui.screens.review.ReviewPlace.HOME) { reviewOpen = false }
+    }
+
+    if (goalSheet) {
+        // 목표 바꾸기 — 설정과 같은 시트(바꾼 목표는 오늘 달렸으면 내일부터). 닫으면 서버 상태(내일 목표)를 다시 읽는다
+        com.stepup.android.ui.screens.settings.DailyGoalSheet(onDismiss = { goalSheet = false; viewModel.refreshDaily(force = true) })
+    }
 
     if (showDetails) {
         // E01 — 오늘의 활동: 걸음 · 목표 · 남은 걸음 · 거리 · 러닝 시간 · 오늘의 SUP(서버 확인 값). 예전 상세 기록
         // (7일 걸음 · 소식 · 에너지)은 지우지 않고 아래 "더 보기"에 둔다
         com.stepup.android.ui.components.RunSheet(onDismiss = { showDetails = false }, modifier = Modifier.testTag("home-details-sheet")) {
-            TodayActivity(
-                steps = state.todaySteps, goal = state.goal, loaded = state.loaded, hasPermission = hasPermission,
-                km = if (state.loaded) RewardEconomyKm(state.todaySteps) else null,
-                runSec = runSec, earned = earned, pending = pending > 0,
-                onRequestPermission = { requestActivity() },
-            )
-            Column(
-                Modifier.fillMaxWidth().heightIn(max = 300.dp).verticalScroll(rememberScrollState()).testTag("home-details"),
-                verticalArrangement = Arrangement.spacedBy(12.dp),
-            ) {
-                Spacer(Modifier.height(4.dp))
-                com.stepup.android.ui.components.RunDivider()
-                Text(stringResource(Res.string.home_activity_more), color = Silver, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.testTag("home-records-title"))
-                if (!hasPermission && permissionDenied) {
-                    androidx.compose.material3.TextButton(onClick = {
-                        com.stepup.android.core.ExternalIntents.openAppSettings()
-                    }) { Text(stringResource(Res.string.cd_open_settings)) }
-                }
-                RecordWeek(state.week, state.todaySteps, state.loaded)
-                ShortcutButton(
-                    icon = Icons.AutoMirrored.Filled.Article,
-                    label = stringResource(Res.string.home_shortcut_news),
-                    subtitle = stringResource(Res.string.home_shortcut_news_sub),
-                    onClick = { showDetails = false; onOpenNews() },
-                    modifier = Modifier.fillMaxWidth(),
+            val body: @Composable () -> Unit = {
+                TodayActivity(
+                    steps = state.todaySteps, goal = state.goal, loaded = state.loaded, hasPermission = hasPermission,
+                    km = if (state.loaded) RewardEconomyKm(state.todaySteps) else null,
+                    runSec = runSec, earned = earned, pending = pending > 0,
+                    onRequestPermission = { requestActivity() },
+                    bar = bar, daily = daily,
+                    onChangeGoal = { showDetails = false; goalSheet = true },
                 )
-                EnergyLine(earnableSteps = state.earnableSteps, ready = state.loaded && state.maxEnergy > 0)
+                Column(
+                    Modifier.fillMaxWidth()
+                        .then(if (bar == null) Modifier.heightIn(max = 300.dp).verticalScroll(rememberScrollState()) else Modifier)
+                        .testTag("home-details"),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Spacer(Modifier.height(4.dp))
+                    com.stepup.android.ui.components.RunDivider()
+                    Text(stringResource(Res.string.home_activity_more), color = Silver, fontSize = 14.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.testTag("home-records-title"))
+                    if (!hasPermission && permissionDenied) {
+                        androidx.compose.material3.TextButton(onClick = {
+                            com.stepup.android.core.ExternalIntents.openAppSettings()
+                        }) { Text(stringResource(Res.string.cd_open_settings)) }
+                    }
+                    RecordWeek(state.week, state.todaySteps, state.loaded)
+                    ShortcutButton(
+                        icon = Icons.AutoMirrored.Filled.Article,
+                        label = stringResource(Res.string.home_shortcut_news),
+                        subtitle = stringResource(Res.string.home_shortcut_news_sub),
+                        onClick = { showDetails = false; onOpenNews() },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    EnergyLine(earnableSteps = state.earnableSteps, ready = state.loaded && state.energyKnown && state.maxEnergy > 0)
+                }
+            }
+            if (bar != null) {
+                // 오늘의 보상(0118)이 있으면 시트가 길어진다 — 시트 안 전체를 넘긴다(작은 화면 · 큰 글씨)
+                Column(Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(rememberScrollState())) { body() }
+            } else {
+                body()
             }
             Spacer(Modifier.height(14.dp))
             com.stepup.android.ui.components.RunButton(
@@ -203,6 +304,233 @@ fun HomeScreen(
                 modifier = Modifier.testTag("home-details-ok"),
             )
         }
+    }
+}
+
+/**
+ * 러닝 탭의 몸통(2026-10-26 시안 `run`) — 상태 없이 그린다. 머리(로고 · 알림)와 하단 탭은 공통 틀이 그린다.
+ * 혼자 달리기만 둔다(크루 · 번개러닝은 함께 뛰기 탭). 화면이 낮거나 글자가 크면 본문이 넘어간다.
+ */
+@Composable
+internal fun HomeContent(
+    loaded: Boolean,
+    todaySteps: Int,
+    goal: Int,
+    hasPermission: Boolean,
+    firstHome: Boolean,
+    running: Boolean,
+    largeText: Boolean,
+    earned: Double?,
+    km: Double?,
+    weekRuns: Int?,
+    onStartRun: () -> Unit,
+    onRequestPermission: () -> Unit,
+    onOpenDetails: () -> Unit,
+    photoIndex: Int = 0,
+    gps: GpsReadiness = GpsReadiness.WAITING,
+    /** 오늘의 보상 막대(서버 0118) — null 이면 예전 모습(하루 전체 걸음 · 목표 고리) */
+    bar: com.stepup.android.domain.DailyBar? = null,
+    /** 러닝이 올라간 뒤 새로 받은 보상 한 줄 — 서버가 받았다고 한 것만 */
+    newsText: String? = null,
+    onNewsSeen: () -> Unit = {},
+    /** 기존 사용자에게 한 번 — 목표가 러닝 걸음 기준으로 바뀌었다 */
+    goalNotice: Boolean = false,
+    onGoalNotice: () -> Unit = {},
+    /** 가장 최근 러닝이 어젯밤 시작해 오늘 끝났다 — 막대 아래 "어제 걸음으로 셌어요"(오늘만) */
+    overnightRun: Boolean = false,
+    /** 지금 신은 신발(v12 시제품 2026-11-26) — 사진 카드 · 숫자 줄 자리. null 이면 신발 탭으로 가는 한 줄 */
+    shoe: com.stepup.android.domain.Sneaker? = null,
+    runItem: HomeRunItem? = null,
+    onOpenShoe: () -> Unit = {},
+    onRepair: () -> Unit = {},
+    onOpenItems: () -> Unit = {},
+    onOpenShoes: () -> Unit = {},
+    /** 스댕이 키우기 화면 — null 이면 배너를 누를 때 "준비 중" 팝업(2026-11-29 — 열기 전까지) */
+    onOpenPup: (() -> Unit)? = null,
+) {
+    // 본문은 넘기고, 이 화면의 주 행동(러닝 시작)은 늘 아래에 보인다(작은 화면 · 큰 글씨에서도)
+    // v14(2026-11-29 사용자 시안): 제목 · 가운데 오늘 걸음 · 달리는 스댕이 장면 → 지금 신은 신발 → 스댕이 키우기 배너 → 러닝 시작
+    var pupSoon by rememberSaveable { mutableStateOf(false) }
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).testTag("home-content"),
+        ) {
+            Spacer(Modifier.height(if (largeText) 8.dp else 14.dp))
+            // 제목 오른쪽에 GPS 준비(v12 시제품 — 사진 카드 아래에서 올렸다)
+            Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter), verticalAlignment = Alignment.CenterVertically) {
+                RunTabTitle(stringResource(Res.string.d26_title_run), Modifier.weight(1f))
+                GpsLine(gps)
+            }
+            Spacer(Modifier.height(if (largeText) 4.dp else 6.dp))
+            CenteredSteps(
+                todaySteps = todaySteps, goal = goal, loaded = loaded,
+                hasPermission = hasPermission, firstHome = firstHome,
+                onRequestPermission = onRequestPermission, onOpenDetails = onOpenDetails,
+                bar = bar, overnightRun = overnightRun,
+                modifier = Modifier.padding(horizontal = StepUpUi.Gutter),
+            )
+            PupScene(Modifier.fillMaxWidth())
+            Column(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter)) {
+                if (newsText != null) {
+                    // 새로 받은 보상 — 한 번 보이고 잠시 뒤 걷힌다(누르면 바로)
+                    LaunchedEffect(newsText) {
+                        delay(12_000)
+                        onNewsSeen()
+                    }
+                    com.stepup.android.ui.components.RunNotice(
+                        newsText, kind = com.stepup.android.ui.components.RunNoticeKind.Info,
+                        action = stringResource(Res.string.home_activity_ok), onAction = onNewsSeen, tag = "home-reward-news",
+                    )
+                    Spacer(Modifier.height(12.dp))
+                } else if (goalNotice) {
+                    com.stepup.android.ui.components.RunNotice(
+                        stringResource(Res.string.dr_goal_notice_title), kind = com.stepup.android.ui.components.RunNoticeKind.Info,
+                        action = stringResource(Res.string.dr_goal_notice_action), onAction = onGoalNotice, tag = "home-goal-notice",
+                    )
+                    Spacer(Modifier.height(12.dp))
+                }
+                // 지금 신은 신발(v12) — 오늘 거리 · 적립은 걸음 칸을 누르면 여는 오늘의 활동 시트에 그대로 있다
+                HomeShoeSection(
+                    shoe = shoe, runItem = runItem, onOpenShoe = onOpenShoe, onRepair = onRepair,
+                    onOpenItems = onOpenItems, onOpenShoes = onOpenShoes,
+                )
+                Spacer(Modifier.height(14.dp))
+                // 스댕이 키우기 — 열 때까지 누르면 "준비 중" 팝업(2026-11-29 사용자). 열면 onOpenPup(스댕이 화면)으로
+                com.stepup.android.ui.screens.pup.PupBanner(onClick = { onOpenPup?.invoke() ?: run { pupSoon = true } })
+                Spacer(Modifier.height(16.dp))
+            }
+        }
+        Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 8.dp, bottom = 12.dp)) {
+            // 이 화면의 주 행동 — 블루 알약(시안 "러닝 시작 ▷"). 누르면 러닝 시작 메뉴(U01), 달리는 중이면 그 러닝
+            PrimaryButton(
+                stringResource(if (running) Res.string.home_continue_run else Res.string.home_start_run), onStartRun,
+                modifier = Modifier.fillMaxWidth().guideTarget(GuideTour.Targets.HOME_START_RUN).testTag("home-start-run"),
+            )
+        }
+    }
+    if (pupSoon) com.stepup.android.ui.screens.pup.PupSoonDialog(onDismiss = { pupSoon = false })
+}
+
+/** 오늘 걸음으로 잰 거리(km) — 예전 홈과 같은 걸음 기준 */
+private fun RewardEconomyKm(steps: Int): Double = com.stepup.android.domain.RewardEconomy.distanceMeters(steps) / 1000.0
+
+// ── 오늘 걸음 ──────────────────────────────────────────────────
+
+/**
+ * 오늘 걸음 — 가운데 정렬(v14 시안 2026-11-29): 작은 "오늘 러닝 걸음"(서버 0118 보상 걸음 — 없으면 하루 전체 걸음) · 큰 숫자 · "/ 목표 걸음".
+ * 누르면 오늘의 활동(E01) — 보상 막대 · 하루 전체 걸음 · 이번 주는 그 시트에 그대로 있다. 걸음 권한이 없으면 권한 줄,
+ * 첫 러닝 홈이면 첫 안내 두 줄(시작·로그인·첫 사용 v1 시안 11).
+ */
+@Composable
+private fun CenteredSteps(
+    todaySteps: Int,
+    goal: Int,
+    loaded: Boolean,
+    hasPermission: Boolean,
+    firstHome: Boolean,
+    onRequestPermission: () -> Unit,
+    onOpenDetails: () -> Unit,
+    bar: com.stepup.android.domain.DailyBar?,
+    overnightRun: Boolean,
+    modifier: Modifier = Modifier,
+) {
+    val c = StepUpUi.colors
+    if (firstHome) {
+        Column(modifier.fillMaxWidth().padding(top = 6.dp).testTag("home-steps"), horizontalAlignment = Alignment.CenterHorizontally) {
+            Text(
+                stringResource(Res.string.onb_home_first_title), style = StepUpUi.type.largeTitle.copy(fontSize = 26.sp),
+                color = c.label, textAlign = TextAlign.Center, modifier = Modifier.testTag("home-headline"),
+            )
+            Text(
+                stringResource(Res.string.onb_home_first_body), style = StepUpUi.type.body, color = c.secondaryLabel,
+                textAlign = TextAlign.Center, modifier = Modifier.padding(top = 6.dp).testTag("home-first-run"),
+            )
+        }
+        return
+    }
+    val detailsLabel = stringResource(Res.string.home_open_details)
+    val known = if (bar != null) bar.known else loaded
+    val value = if (bar != null) bar.rewardSteps else todaySteps
+    val goalShown = if (bar != null) bar.goal else goal
+    Column(
+        modifier.fillMaxWidth()
+            .feedbackClickable(role = Role.Button, onClick = onOpenDetails)
+            .semantics { onClick(label = detailsLabel) { onOpenDetails(); true } }
+            .testTag("home-steps"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Text(
+            stringResource(if (bar != null) Res.string.home_steps_today else Res.string.dr_all_day_label),
+            style = StepUpUi.type.segment.copy(fontSize = 17.sp), color = c.secondaryLabel,
+            modifier = Modifier.semantics { heading() },
+        )
+        if (bar == null && !hasPermission) {
+            Spacer(Modifier.height(6.dp))
+            PermissionStrip(onClick = onRequestPermission)
+            return@Column
+        }
+        // 숫자 올라가기 + 바뀔 때 살짝 튀기(1-5 움직임)
+        val shown = countUpFloat(if (known) value.toFloat() else 0f).roundToInt()
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                if (known) "${com.stepup.android.domain.formatGrouped((shown).toLong())}" else "—",
+                style = StepUpUi.type.numberHero.copy(fontSize = 64.sp, lineHeight = 64.sp, letterSpacing = .005.em),
+                color = c.label, maxLines = 1, softWrap = false,
+                modifier = Modifier.alignByBaseline().popOnChange(value / 1000).testTag("home-steps-value"),
+            )
+            Spacer(Modifier.width(8.dp))
+            Text(
+                stringResource(Res.string.d26_steps_goal, if (goalShown > 0) "${com.stepup.android.domain.formatGrouped((goalShown).toLong())}" else "—"),
+                style = StepUpUi.type.navTitle.copy(fontSize = 18.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.02).em),
+                color = c.secondaryLabel, maxLines = 1,
+                modifier = Modifier.alignByBaseline().testTag("home-goal"),
+            )
+        }
+        // 보상 걸음에 들지 않은 걸음 · 어젯밤 러닝 — 그럴 때만 작은 한 줄씩(오늘 상태를 알 때만)
+        if (bar != null && com.stepup.android.domain.DailyRewardsBar.offRunNote(bar, todaySteps, allDayKnown = loaded && hasPermission)) {
+            val anyShoeCounts = com.stepup.android.ui.screens.items.rememberShoeRules().stats.earnsWhenWorn
+            RewardNote(
+                stringResource(if (anyShoeCounts) Res.string.roots_off_run_note else Res.string.dr_off_run_note),
+                "home-reward-note-off-run", center = true,
+            )
+        }
+        if (overnightRun && bar?.known == true) RewardNote(stringResource(Res.string.dr_overnight_note), "home-reward-note-overnight", center = true)
+    }
+}
+
+/**
+ * 달리는 스댕이 장면(v14 — 사용자 자료 `home_pup_track` · 어두운 테마는 `home_pup_night`). 그림 가운데를 둥글게 남기고 가장자리는
+ * 바탕으로 녹인다(가로 · 세로 알파 마스크). 그림일 뿐 누를 곳은 없다.
+ */
+@Composable
+private fun PupScene(modifier: Modifier = Modifier) {
+    val dark = com.stepup.android.ui.theme.StepUpColors.dark
+    Box(modifier.height(240.dp).testTag("home-pup-scene"), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(
+            org.jetbrains.compose.resources.painterResource(if (dark) Res.drawable.home_pup_night else Res.drawable.home_pup_track), null,
+            Modifier.width(340.dp).height(240.dp)
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    val clear = androidx.compose.ui.graphics.Color.Transparent
+                    val solid = androidx.compose.ui.graphics.Color.Black
+                    // 스댕이를 가운데 두고 둥글게 남긴다(모서리부터 바탕으로) · 위는 걸음 숫자 쪽으로 한 번 더 녹인다
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.radialGradient(
+                            0f to solid, .62f to solid, 1f to clear,
+                            center = androidx.compose.ui.geometry.Offset(size.width / 2, size.height * .6f),
+                            radius = size.width * .54f,
+                        ),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                    drawRect(
+                        androidx.compose.ui.graphics.Brush.verticalGradient(0f to clear, .28f to solid, .9f to solid, 1f to clear),
+                        blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                    )
+                },
+            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
+            alignment = androidx.compose.ui.BiasAlignment(0f, .1f),
+        )
     }
 }
 
@@ -221,13 +549,22 @@ fun TodayActivity(
     earned: Double?,
     pending: Boolean,
     onRequestPermission: () -> Unit,
+    /** 오늘의 보상(서버 0118) — 있으면 걸음 칸이 러닝 걸음 막대 · 이번 주 · 연속 · 목표 바꾸기가 된다 */
+    bar: com.stepup.android.domain.DailyBar? = null,
+    daily: com.stepup.android.domain.DailyRewards? = null,
+    onChangeGoal: () -> Unit = {},
 ) {
     val t = com.stepup.android.ui.components.runTone()
     Column(Modifier.fillMaxWidth().testTag("home-activity")) {
         Text(stringResource(Res.string.home_activity_title), color = t.text, fontSize = 24.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.semantics { heading() })
         Spacer(Modifier.height(12.dp))
-        if (!hasPermission) {
+        if (bar != null) {
+            TodayRewards(
+                bar = bar, daily = daily, allDaySteps = steps, loaded = loaded, hasPermission = hasPermission,
+                onRequestPermission = onRequestPermission, onChangeGoal = onChangeGoal,
+            )
+        } else if (!hasPermission) {
             PermissionStrip(onClick = onRequestPermission)
         } else {
             com.stepup.android.ui.components.RunNumber(
@@ -284,6 +621,302 @@ fun TodayActivity(
         }
         Text(stringResource(Res.string.home_activity_sup_note), color = t.label, fontSize = 13.sp, textAlign = TextAlign.End,
             modifier = Modifier.fillMaxWidth().padding(top = 4.dp))
+    }
+}
+
+// ── 오늘의 보상(서버 0118) ───────────────────────────────────────
+
+
+/** 막대 아래 작은 설명 한 줄 — 누를 곳 없이 */
+@Composable
+private fun RewardNote(text: String, tag: String, center: Boolean = false) {
+    Spacer(Modifier.height(4.dp))
+    Text(
+        text, style = StepUpUi.type.caption, color = StepUpUi.colors.secondaryLabel,
+        textAlign = if (center) TextAlign.Center else null,
+        modifier = Modifier.fillMaxWidth().testTag(tag),
+    )
+}
+
+/** 하루 전체 걸음(폰 만보기) — 작게. 걸음 권한이 없으면 그 자리에 "하루 전체 걸음 보기"(누르면 권한을 묻는다) */
+@Composable
+private fun AllDaySteps(steps: Int, loaded: Boolean, hasPermission: Boolean, onRequestPermission: () -> Unit) {
+    val c = StepUpUi.colors
+    if (hasPermission) {
+        Text(
+            stringResource(Res.string.dr_all_day, if (loaded) "${com.stepup.android.domain.formatGrouped((steps).toLong())}" else "—"),
+            style = StepUpUi.type.caption, color = c.tertiaryLabel, maxLines = 1,
+            modifier = Modifier.testTag("home-all-day"),
+        )
+    } else {
+        Text(
+            stringResource(Res.string.dr_all_day_allow), style = StepUpUi.type.caption, color = c.accentText, maxLines = 1,
+            modifier = Modifier.clip(RoundedCornerShape(8.dp)).feedbackClickable(onClick = onRequestPermission)
+                .padding(horizontal = 6.dp, vertical = 4.dp).testTag("home-permission"),
+        )
+    }
+}
+
+/**
+ * 막대 — 구간(0 → 상자 → 상자 → 목표)을 같은 너비로, 같은 걸음의 눈금은 하나(목표 4,000 = 둘째 상자). 진한 구간 = 서버가 확인한 걸음,
+ * 옅은 구간 = 확인 중. 눈금은 서버가 받았다고 한 것만 채우고 ✓. [hole] 은 아직 받지 않은 눈금 안쪽(바탕색)
+ */
+@Composable
+internal fun RewardTrack(bar: com.stepup.android.domain.DailyBar, hole: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
+    val c = StepUpUi.colors
+    val dot = 18.dp
+    Column(modifier.fillMaxWidth().testTag("home-reward-bar")) {
+        androidx.compose.foundation.Canvas(Modifier.fillMaxWidth().height(dot)) {
+            val r = dot.toPx() / 2
+            val h = 8.dp.toPx()
+            val left = r
+            val w = (size.width - 2 * r).coerceAtLeast(1f)
+            val top = size.height / 2 - h / 2
+            val corner = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2)
+            drawRoundRect(c.separator, androidx.compose.ui.geometry.Offset(left, top), androidx.compose.ui.geometry.Size(w, h), corner)
+            if (bar.pendingFraction > bar.confirmedFraction) {
+                drawRoundRect(
+                    c.primary.copy(alpha = 0.3f), androidx.compose.ui.geometry.Offset(left, top),
+                    androidx.compose.ui.geometry.Size(w * bar.pendingFraction, h), corner,
+                )
+            }
+            if (bar.confirmedFraction > 0f) {
+                drawRoundRect(
+                    c.primary, androidx.compose.ui.geometry.Offset(left, top),
+                    androidx.compose.ui.geometry.Size(w * bar.confirmedFraction, h), corner,
+                )
+            }
+            val cy = size.height / 2
+            val stroke = 2.dp.toPx()
+            bar.slots.forEach { slot ->
+                val center = androidx.compose.ui.geometry.Offset(left + w * slot.position, cy)
+                if (slot.got) {
+                    drawCircle(c.primary, r, center)
+                    val check = androidx.compose.ui.graphics.Path().apply {
+                        moveTo(center.x - r * 0.42f, cy + r * 0.02f)
+                        lineTo(center.x - r * 0.1f, cy + r * 0.34f)
+                        lineTo(center.x + r * 0.46f, cy - r * 0.32f)
+                    }
+                    drawPath(
+                        check, c.onPrimary,
+                        style = androidx.compose.ui.graphics.drawscope.Stroke(
+                            stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round,
+                        ),
+                    )
+                } else {
+                    drawCircle(hole, r, center)
+                    drawCircle(c.tertiaryLabel, r - stroke / 2, center, style = androidx.compose.ui.graphics.drawscope.Stroke(stroke))
+                }
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        TickLabels(bar, dot)
+    }
+}
+
+/**
+ * 눈금 아래 글 — 걸음 · 보상(상자 / +N SUP). 구간마다 같은 너비의 칸에 오른쪽으로 붙여 그 눈금에서 끝난다(눈금이 서로 가까워도 글이 겹치지
+ * 않는다). 금액은 서버 값(받았으면 받은 SUP, 아니면 오늘 채우면 받을 SUP)
+ */
+@Composable
+private fun TickLabels(bar: com.stepup.android.domain.DailyBar, dot: Dp) {
+    val c = StepUpUi.colors
+    Row(Modifier.fillMaxWidth().padding(start = dot)) {
+        bar.slots.forEach { slot ->
+            val reward = tickReward(slot, bar)
+            val got = slot.got && bar.known
+            val description = stringResource(if (got) Res.string.dr_tick_got_cd else Res.string.dr_tick_open_cd, "${com.stepup.android.domain.formatGrouped((slot.steps).toLong())}", reward)
+            Column(
+                Modifier.weight(1f).semantics(mergeDescendants = true) { contentDescription = description }
+                    .testTag("home-reward-tick-${slot.steps}"),
+                horizontalAlignment = Alignment.End,
+            ) {
+                Text(
+                    "${com.stepup.android.domain.formatGrouped((slot.steps).toLong())}", style = StepUpUi.type.caption, color = c.secondaryLabel, maxLines = 1,
+                    textAlign = TextAlign.End,
+                )
+                Text(
+                    if (got) "$reward ✓" else reward,
+                    style = StepUpUi.type.caption.copy(fontWeight = FontWeight.SemiBold),
+                    color = if (got) c.accentText else c.label, maxLines = 2, textAlign = TextAlign.End,
+                )
+            }
+        }
+    }
+}
+
+/** 눈금의 보상 글 — 상자 · +N SUP · 둘 다(목표 4,000 = 둘째 상자). 금액을 모르면 "목표" */
+@Composable
+private fun tickReward(slot: com.stepup.android.domain.TickSlot, bar: com.stepup.android.domain.DailyBar): String {
+    val amount = (if (slot.got) bar.goalPaid else null) ?: bar.goalBonus
+    val sup = amount?.let { com.stepup.android.domain.DailyRewardsBar.supText(it) }
+    return when {
+        slot.box && slot.goal -> if (sup != null) stringResource(Res.string.dr_tick_box_goal, sup) else stringResource(Res.string.dr_tick_box_goal_plain)
+        slot.goal -> if (sup != null) stringResource(Res.string.dr_tick_goal, sup) else stringResource(Res.string.dr_tick_goal_plain)
+        else -> stringResource(Res.string.dr_tick_box)
+    }
+}
+
+/** 막대 아래 한 줄 — 다음 보상까지 남은 걸음 · 연속, 옆에 확인 중 걸음 */
+@Composable
+private fun RewardLine(bar: com.stepup.android.domain.DailyBar) {
+    val c = StepUpUi.colors
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            rewardLineText(bar), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
+            modifier = Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite }
+                .testTag("home-reward-line"),
+        )
+        if (bar.pendingSteps > 0) {
+            Spacer(Modifier.width(8.dp))
+            com.stepup.android.ui.components.RunChip(
+                stringResource(Res.string.dr_pending, "${com.stepup.android.domain.formatGrouped((bar.pendingSteps).toLong())}"), modifier = Modifier.testTag("home-reward-pending"),
+            )
+        }
+    }
+}
+
+@Composable
+internal fun rewardLineText(bar: com.stepup.android.domain.DailyBar): String {
+    if (!bar.known) return stringResource(Res.string.dr_loading)
+    val next = bar.next
+    val head = when {
+        next != null -> {
+            val left = "${com.stepup.android.domain.formatGrouped((next.stepsLeft).toLong())}"
+            val sup = next.bonus?.let { com.stepup.android.domain.DailyRewardsBar.supText(it) }
+            when {
+                next.box && next.goal && sup != null -> stringResource(Res.string.dr_next_box_goal, left, sup)
+                next.goal && sup != null -> stringResource(Res.string.dr_next_goal, left, sup)
+                next.goal -> stringResource(Res.string.dr_next_goal_plain, left)
+                else -> stringResource(Res.string.dr_next_box, left)
+            }
+        }
+        bar.waiting -> stringResource(Res.string.dr_waiting)
+        bar.allGot -> stringResource(Res.string.dr_all_got)
+        else -> ""
+    }
+    val streak = bar.streak
+    val tail = when {
+        streak == null -> null
+        bar.goalPaid != null && streak >= 2 -> stringResource(Res.string.dr_streak_today, streak)
+        bar.goalPaid == null && streak >= 2 -> stringResource(Res.string.dr_streak_if, streak)
+        else -> null
+    }
+    return listOfNotNull(head.takeIf { it.isNotEmpty() }, tail).joinToString(" · ")
+}
+
+/**
+ * 오늘의 활동 시트의 오늘의 보상 — 러닝 걸음 · 목표(내일부터 바뀔 목표) · 막대 · 하루 전체 걸음, 이번 주(주간 상급 상자 · 스텝 서지),
+ * 연속(7일 중 며칠 · 다음 연속 상자까지), 목표 바꾸기. 모든 수는 서버 상태 그대로.
+ */
+@Composable
+private fun TodayRewards(
+    bar: com.stepup.android.domain.DailyBar,
+    daily: com.stepup.android.domain.DailyRewards?,
+    allDaySteps: Int,
+    loaded: Boolean,
+    hasPermission: Boolean,
+    onRequestPermission: () -> Unit,
+    onChangeGoal: () -> Unit,
+) {
+    val t = com.stepup.android.ui.components.runTone()
+    com.stepup.android.ui.components.RunNumber(
+        if (bar.known) "${com.stepup.android.domain.formatGrouped((bar.rewardSteps).toLong())}" else "—", unit = stringResource(Res.string.home_steps_unit),
+        size = 56.sp, unitSize = 22.sp, align = Alignment.CenterHorizontally,
+        modifier = Modifier.fillMaxWidth(), valueTag = "home-activity-steps",
+    )
+    Text(
+        stringResource(Res.string.dr_sheet_today, if (bar.goal > 0) "${com.stepup.android.domain.formatGrouped((bar.goal).toLong())}" else "—"), color = t.label, fontSize = 15.sp,
+        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+    )
+    bar.goalNext?.let { next ->
+        Text(
+            stringResource(Res.string.dr_goal_next, "${com.stepup.android.domain.formatGrouped((next).toLong())}"), color = t.cyan, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(top = 2.dp).testTag("home-activity-goal-next"),
+        )
+    }
+    Spacer(Modifier.height(12.dp))
+    RewardTrack(bar, hole = t.sheet)
+    Spacer(Modifier.height(6.dp))
+    Text(rewardLineText(bar), color = t.label, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
+    Spacer(Modifier.height(8.dp))
+    Row(Modifier.fillMaxWidth().testTag("home-activity-all-day"), verticalAlignment = Alignment.CenterVertically) {
+        Text(stringResource(Res.string.dr_all_day_label), color = t.text, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f))
+        if (hasPermission) {
+            Text(if (loaded) "${com.stepup.android.domain.formatGrouped((allDaySteps).toLong())}" else "—", color = t.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        } else {
+            AllDaySteps(allDaySteps, loaded, hasPermission = false, onRequestPermission = onRequestPermission)
+        }
+    }
+    Text(stringResource(Res.string.dr_all_day_note), color = t.muted, fontSize = 12.sp, modifier = Modifier.fillMaxWidth())
+
+    // 이번 주 — 주간 상급 상자 · 스텝 서지(서버 값)
+    if (daily != null && bar.known) {
+        Spacer(Modifier.height(12.dp))
+        com.stepup.android.ui.components.RunDivider()
+        Spacer(Modifier.height(10.dp))
+        Text(stringResource(Res.string.dr_week_title), color = t.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+        if (daily.weekTarget > 0) {
+            WeekRow(
+                label = stringResource(Res.string.dr_week_box, "${com.stepup.android.domain.formatGrouped((daily.weekTarget).toLong())}"),
+                value = if (daily.weekGot) stringResource(Res.string.boxes_got)
+                else stringResource(Res.string.boxes_steps_progress, "${com.stepup.android.domain.formatGrouped((daily.stepsWeek.coerceAtMost(daily.weekTarget)).toLong())}", "${com.stepup.android.domain.formatGrouped((daily.weekTarget).toLong())}"),
+                fraction = if (daily.weekGot) 1f else (daily.stepsWeek.toFloat() / daily.weekTarget).coerceIn(0f, 1f),
+                tag = "home-activity-week",
+            )
+        }
+        daily.surge?.takeIf { it.target > 0 }?.let { surge ->
+            WeekRow(
+                label = stringResource(Res.string.dr_surge, "${com.stepup.android.domain.formatGrouped((surge.target).toLong())}", com.stepup.android.domain.DailyRewardsBar.supText(surge.reward)),
+                value = if (surge.claimed) stringResource(Res.string.boxes_got)
+                else stringResource(Res.string.boxes_steps_progress, "${com.stepup.android.domain.formatGrouped((surge.steps.coerceAtMost(surge.target)).toLong())}", "${com.stepup.android.domain.formatGrouped((surge.target).toLong())}"),
+                fraction = surge.fraction,
+                tag = "home-activity-surge",
+            )
+        }
+        // 연속 — 7일 중 며칠 · 다음 연속 상급 상자까지(서버 값)
+        val streak = daily.streak
+        if (streak != null) {
+            Spacer(Modifier.height(10.dp))
+            Text(stringResource(Res.string.dr_streak_title), color = t.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            val inWeek = com.stepup.android.domain.DailyRewardsBar.streakInWeek(streak, paidToday = daily.goalPaid != null)
+            WeekRow(
+                label = stringResource(Res.string.dr_streak_week, inWeek),
+                value = daily.streakBoxIn?.let {
+                    if (it <= 0) stringResource(Res.string.dr_streak_box_today) else stringResource(Res.string.dr_streak_box_in, it)
+                } ?: "",
+                fraction = inWeek / 7f,
+                tag = "home-activity-streak",
+            )
+            daily.streakBest?.takeIf { it > 0 }?.let { best ->
+                Text(stringResource(Res.string.dr_streak_best, best), color = t.label, fontSize = 13.sp, modifier = Modifier.fillMaxWidth())
+            }
+        }
+    }
+    Spacer(Modifier.height(10.dp))
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).feedbackClickable(onClick = onChangeGoal)
+            .padding(vertical = 10.dp).testTag("home-activity-change-goal"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(stringResource(Res.string.dr_goal_change), color = t.cobaltText, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.weight(1f))
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = t.label, modifier = Modifier.size(18.dp))
+    }
+}
+
+/** 이번 주 · 연속 한 줄 — 이름 · 값(오른쪽) · 가는 막대 */
+@Composable
+private fun WeekRow(label: String, value: String, fraction: Float, tag: String) {
+    val t = com.stepup.android.ui.components.runTone()
+    Column(Modifier.fillMaxWidth().padding(top = 8.dp).semantics(mergeDescendants = true) {}.testTag(tag)) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = t.text, fontSize = 14.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f))
+            if (value.isNotEmpty()) Text(value, color = t.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, textAlign = TextAlign.End)
+        }
+        Spacer(Modifier.height(4.dp))
+        com.stepup.android.ui.components.RunMeter(fraction, height = 6.dp)
     }
 }
 

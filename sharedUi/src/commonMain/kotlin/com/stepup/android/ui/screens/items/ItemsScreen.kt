@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.items
 
+import com.stepup.android.core.AppServices
 import com.stepup.android.ui.components.showToast
 import com.stepup.android.ui.components.fullLabelText
 import androidx.compose.foundation.background
@@ -89,7 +90,7 @@ fun ItemsScreen(
     marketOnly: Boolean = false,
     onOpenSneaker: (Long) -> Unit = {},
     onOpenDex: () -> Unit = {},
-    onOpenMarketModel: (faction: String, rarity: String, variant: Int) -> Unit = { _, _, _ -> },
+    onOpenMarketModel: (com.stepup.android.data.remote.ModelKey) -> Unit = {},
     /** 신발 뽑기 화면으로 — 뽑기는 모두 무료이고 그 화면에서 한다(2026-09-27) */
     onOpenDraw: () -> Unit = {},
     viewModel: ItemsViewModel = viewModel(factory = ItemsViewModel.Factory),
@@ -118,6 +119,10 @@ fun ItemsScreen(
     val progress by viewModel.collectionProgress.collectAsStateWithLifecycle()
     val factions by viewModel.factionProgress.collectAsStateWithLifecycle()
     val message by viewModel.message.collectAsStateWithLifecycle()
+    // 부스터 판매(경제 4판, 서버 0116 boost_shop_enabled) — 꺼져 있으면 서버가 사기를 거절한다. 사기 칸을 숨기고 한 줄만 둔다.
+    // 서버가 없는 빌드(폰 안 경제)는 예전처럼 판다
+    val shoeRules by AppServices.shoeRules.rules.collectAsStateWithLifecycle()
+    val boostShopOpen = !AppServices.economyApi.isConfigured || shoeRules.boostShopEnabled
 
     val msgNoBalance = stringResource(Res.string.toast_no_balance)
     val msgBoostActive = stringResource(Res.string.toast_boost_active)
@@ -219,7 +224,7 @@ fun ItemsScreen(
                 board = board,
                 section = marketSection,
                 onSection = { marketSection = it },
-                onOpenModel = { onOpenMarketModel(it.faction, it.rarity, it.variant) },
+                onOpenModel = onOpenMarketModel,
                 onCancelListing = marketViewModel::cancelListing,
                 onCancelBid = marketViewModel::cancelBid,
                 onRetry = marketViewModel::refresh,
@@ -361,16 +366,27 @@ fun ItemsScreen(
         }
 
         // ── 부스트 상점 — 설명과 구매 동작 분리 ─────────────────────
-        item {
-            SectionHeader(
-                title = stringResource(Res.string.items_boosts),
-                actionText = stringResource(Res.string.common_more),
-            )
-        }
+        if (boostShopOpen) {
+            item {
+                SectionHeader(
+                    title = stringResource(Res.string.items_boosts),
+                    actionText = stringResource(Res.string.common_more),
+                )
+            }
 
-        items(BoostType.entries.toList()) { type ->
-            BoostCard(type = type, affordable = balance?.let { it >= type.cost } == true,
-                onBuy = { viewModel.buyBoost(type) }, modifier = Modifier.fillMaxWidth())
+            items(BoostType.entries.toList()) { type ->
+                BoostCard(type = type, affordable = balance?.let { it >= type.cost } == true,
+                    onBuy = { viewModel.buyBoost(type) }, modifier = Modifier.fillMaxWidth())
+            }
+        } else {
+            // 부스터는 지금 팔지 않는다 — 아이템은 이벤트 · 보상으로 받는다(가방 탭)
+            item {
+                Text(
+                    stringResource(Res.string.items_boosts_paused),
+                    style = MaterialTheme.typography.bodyMedium, color = Silver,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp).testTag("items-boosts-paused"),
+                )
+            }
         }
 
     }
@@ -526,7 +542,7 @@ private fun CopiesDialog(
                         Text(stringResource(Res.string.items_equipped), fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold, color = com.stepup.android.ui.theme.VoltText)
                     }
-                    Text(stringResource(Res.string.sneaker_mint_no, copy.mintNumber) +
+                    Text(stringResource(com.stepup.android.ui.components.sneakerNoRes(), copy.mintNumber) +
                         " · +${com.stepup.android.domain.formatFixed((copy.boostPercent).toDouble(), 1)}%", fontSize = 14.sp, color = Silver)
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = Silver, modifier = Modifier.size(20.dp))

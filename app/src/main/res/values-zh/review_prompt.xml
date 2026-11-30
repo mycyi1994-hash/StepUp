@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 리뷰 요청 팝업(2026-11-29 — ui/screens/review/ReviewPromptDialog.kt, 규칙 domain/ReviewPrompt.kt) -->
+<resources>
+    <string name="review_chip">等一下!</string>
+    <string name="review_title_run">今天也跑得很棒!</string>
+    <string name="review_body_run">和 StepUp 一起的今天的跑步，\n在 Play 商店留下一句话的话，\n斯当伊会摇着尾巴更加努力 🐾</string>
+    <string name="review_title_home">为 StepUp 加油吧!</string>
+    <string name="review_body_home">你的一句话是斯当伊\n最喜欢的零食。\n请在 Play 商店留下评价 ⭐</string>
+    <string name="review_go">去评分</string>
+    <string name="review_later">下次再说</string>
+    <string name="review_settings_row">给 StepUp 评分</string>
+</resources>

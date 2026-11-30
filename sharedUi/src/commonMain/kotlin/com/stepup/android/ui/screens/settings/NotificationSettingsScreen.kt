@@ -15,6 +15,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
@@ -90,6 +92,22 @@ fun NotificationSettingsScreen(onBack: () -> Unit = {}) {
     }.collectAsState(initial = SettingsLoad.Loading)
     val sync by AppServices.pushRegistrar.preferenceSync.collectAsState()
     val osBlocked = !rememberNotificationsAllowed()
+    // 안드로이드 13 부터는 알림 권한을 여기서 바로 묻는다 — 러닝을 시작할 때만 묻던 것(설정에서 켤 길이 없었다)
+    val permissionLauncher = androidx.activity.compose.rememberLauncherForActivityResult(
+        androidx.activity.result.contract.ActivityResultContracts.RequestPermission(),
+    ) { granted ->
+        if (!granted) {
+            // 다시 물을 수 없게 거절돼 있으면(창이 뜨지 않는다) 휴대폰 설정으로
+            val activity = context.findActivity()
+            val canAskAgain = activity != null && androidx.core.app.ActivityCompat.shouldShowRequestPermissionRationale(
+                activity, android.Manifest.permission.POST_NOTIFICATIONS,
+            )
+            if (!canAskAgain) com.stepup.android.core.ExternalIntents.openAppSettings()
+        }
+    }
+    val canRequestPermission = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU &&
+        androidx.core.content.ContextCompat.checkSelfPermission(context, android.Manifest.permission.POST_NOTIFICATIONS) !=
+        android.content.pm.PackageManager.PERMISSION_GRANTED
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var toast by remember { mutableStateOf<String?>(null) }
@@ -124,7 +142,15 @@ fun NotificationSettingsScreen(onBack: () -> Unit = {}) {
         ui = NotificationSettingsUi(load, osBlocked, sync, saving, saveFailed, toast),
         onBack = onBack,
         onChange = ::save,
-        onOpenPhoneSettings = { com.stepup.android.core.ExternalIntents.openAppSettings() },
+        onOpenPhoneSettings = {
+            if (canRequestPermission) {
+                runCatching { permissionLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS) }
+                    .onFailure { com.stepup.android.core.ExternalIntents.openAppSettings() }
+            } else {
+                com.stepup.android.core.ExternalIntents.openAppSettings()
+            }
+        },
+        askPermission = canRequestPermission,
         onRetrySync = { AppServices.pushRegistrar.syncPrefsInBackground() },
         onReload = { attempt++ },
     )
@@ -136,6 +162,7 @@ fun NotificationSettingsContent(
     onBack: () -> Unit = {},
     onChange: (NotifyPrefs) -> Unit = {},
     onOpenPhoneSettings: () -> Unit = {},
+    askPermission: Boolean = false,
     onRetrySync: () -> Unit = {},
     onReload: () -> Unit = {},
 ) {
@@ -163,7 +190,8 @@ fun NotificationSettingsContent(
                             BlueNotice(
                                 stringResource(Res.string.set_notif_blocked), stringResource(Res.string.set_notif_blocked_body),
                                 Modifier.testTag("notif-blocked"),
-                                actionLabel = stringResource(Res.string.set_open_phone_settings), onAction = onOpenPhoneSettings,
+                                actionLabel = stringResource(if (askPermission) Res.string.set_notif_allow else Res.string.set_open_phone_settings),
+                                onAction = onOpenPhoneSettings,
                                 actionStyle = BlueNoticeAction.Primary,
                             )
                         }
@@ -180,7 +208,11 @@ fun NotificationSettingsContent(
                         else -> item { BlueNote(stringResource(Res.string.set_notif_intro), intro = true) }
                     }
                     item {
-                        // 네 가지는 따로 고른다(푸시가 나머지의 마스터 스위치가 아니다). 이 휴대폰에 저장하는 동안만 잠시 막는다
+                        // 첫 스위치는 모든 푸시의 큰 스위치다 — 서버 push_allowed 와 저녁 목표 알림(GoalReminderWorker)이 push 를
+                        // 먼저 본다(점검 2026-11-17 #8). 끈 동안 아래 셋은 흐리게 막고, 저장된 값은 그대로 둔다(다시 켜면 돌아온다).
+                        // 이 휴대폰에 저장하는 동안은 넷 다 잠시 막는다
+                        val subEnabled = !ui.saving && prefs.push
+                        val subLook = if (prefs.push) Modifier else Modifier.alpha(0.5f)
                         BlueGroup {
                             BlueSwitchRow(
                                 stringResource(Res.string.set_notif_push), stringResource(Res.string.set_notif_push_desc),
@@ -188,15 +220,15 @@ fun NotificationSettingsContent(
                             )
                             BlueSwitchRow(
                                 stringResource(Res.string.set_notif_goal), stringResource(Res.string.set_notif_goal_desc),
-                                prefs.goalReminder, { onChange(prefs.copy(goalReminder = it)) }, Modifier.testTag("notif-goal"), !ui.saving,
+                                prefs.goalReminder, { onChange(prefs.copy(goalReminder = it)) }, subLook.testTag("notif-goal"), subEnabled,
                             )
                             BlueSwitchRow(
                                 stringResource(Res.string.set_notif_invite), stringResource(Res.string.set_notif_invite_desc),
-                                prefs.partyInvite, { onChange(prefs.copy(partyInvite = it)) }, Modifier.testTag("notif-invite"), !ui.saving,
+                                prefs.partyInvite, { onChange(prefs.copy(partyInvite = it)) }, subLook.testTag("notif-invite"), subEnabled,
                             )
                             BlueSwitchRow(
                                 stringResource(Res.string.set_notif_event), stringResource(Res.string.set_notif_event_desc),
-                                prefs.eventNews, { onChange(prefs.copy(eventNews = it)) }, Modifier.testTag("notif-event"), !ui.saving,
+                                prefs.eventNews, { onChange(prefs.copy(eventNews = it)) }, subLook.testTag("notif-event"), subEnabled,
                             )
                         }
                     }
@@ -234,3 +266,28 @@ fun SavingLine(text: String, modifier: Modifier = Modifier) {
     }
 }
 
+/** 휴대폰(OS)이 이 앱의 알림을 허락했는가 — 휴대폰 설정에서 돌아올 때마다 다시 본다 */
+@Composable
+internal fun rememberNotificationsAllowed(): Boolean {
+    val context = LocalContext.current
+    val lifecycleOwner = LocalLifecycleOwner.current
+    var allowed by remember(context) { mutableStateOf(NotificationManagerCompat.from(context).areNotificationsEnabled()) }
+    DisposableEffect(lifecycleOwner, context) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) allowed = NotificationManagerCompat.from(context).areNotificationsEnabled()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+    return allowed
+}
+
+/** 권한 창을 띄울 화면(Activity) — LocalContext 가 래퍼일 수 있어 벗겨 내며 찾는다 */
+private fun android.content.Context.findActivity(): android.app.Activity? {
+    var current: android.content.Context? = this
+    while (current is android.content.ContextWrapper) {
+        if (current is android.app.Activity) return current
+        current = current.baseContext
+    }
+    return null
+}

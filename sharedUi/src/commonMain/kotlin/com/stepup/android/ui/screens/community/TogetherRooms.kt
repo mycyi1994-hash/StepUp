@@ -1,5 +1,9 @@
 package com.stepup.android.ui.screens.community
 
+import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -63,6 +67,8 @@ import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.StepUpSpinner
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.components.pressable
+import com.stepup.android.ui.guide.GuideTour
+import com.stepup.android.ui.guide.guideTarget
 import com.stepup.android.ui.screens.home.RoomRow
 import com.stepup.android.ui.screens.home.RoomsState
 import com.stepup.android.ui.screens.home.whenText
@@ -96,9 +102,12 @@ object TogetherList {
         .flatMap { (id, name) -> rooms[id]?.let { CrewRoomRules.ordered(it.rooms) }.orEmpty().map { CrewRunEntry(id, name, it) } }
         .sortedWith(compareByDescending<CrewRunEntry> { it.room.mine }.thenByDescending { it.room.createdAtMs }.thenByDescending { it.room.id })
 
-    /** 앞으로 열릴 전체 번개 — 가까운 시각 먼저. 찬 번개는 내가 참가한 것만 남긴다 */
+    /**
+     * 앞으로 열릴 전체 번개 — 가까운 시각 먼저. 찬 번개는 내가 참가한 것만 남긴다.
+     * 내가 참가한(쓴) 번개는 모이는 시각이 지나도 대기실이 열려 있는 동안([Post.lobbyOpen]) 남긴다.
+     */
     fun flashes(posts: List<Post>, now: Long): List<Post> = posts
-        .filter { it.isFlash && it.crewId.isBlank() && it.meetAt > now && (!it.isFull || it.joined) }
+        .filter { it.isFlash && it.crewId.isBlank() && (it.meetAt > now || it.lobbyOpen(now)) && (!it.isFull || it.joined || it.mine) }
         .sortedWith(compareBy<Post> { it.meetAt }.thenBy { it.id })
 }
 
@@ -119,6 +128,11 @@ fun TogetherRoomsSegment(
     val sync by viewModel.boardSync.collectAsStateWithLifecycle()
     val allCrews by viewModel.crews.collectAsStateWithLifecycle()
     val crews = remember(allCrews) { allCrews.filter { it.joined }.map { it.id to it.name } }
+    // 탭을 오가도 뷰모델은 남는다 — 돌아올 때 30초가 지났으면 번개 · 크루를 다시 받는다(새로 생긴 번개 · 승인된 크루)
+    androidx.lifecycle.compose.LifecycleResumeEffect(viewModel) {
+        viewModel.refreshTogetherOnResume()
+        onPauseOrDispose { }
+    }
     val now by produceState(com.stepup.android.domain.epochMillis()) {
         while (true) { value = com.stepup.android.domain.epochMillis(); delay(30_000) }
     }
@@ -157,6 +171,20 @@ fun TogetherRoomsSegment(
     val loadingCrews = crews.isNotEmpty() && crews.any { (id, _) -> rooms[id] == null || rooms[id] == RoomsUi.Loading } && crewRuns.isEmpty()
     val failed = crews.mapNotNull { (id, _) -> rooms[id] as? RoomsUi.Failed }.firstOrNull()
     val doneToday = ready.mapValues { it.value.doneToday }
+    // "오늘 이미 했어요"인데 올린 러닝이 없다 — 출발만 하고 이 폰이 달리지 못한 방이면(앱을 껐다 켜 놓친 출발을 정리하지 못했다)
+    // 달리지 않은 오늘 크루 러닝을 돌려받고 목록을 다시 읽는다. 하루 한 번은 크루를 가리지 않으니 한 크루로 물으면 된다(2026-11-18 점검)
+    val doneCrew = crews.firstOrNull { (id, _) -> doneToday[id] == true }?.first
+    val signInScope = androidx.compose.runtime.rememberCoroutineScope()
+    val givenBack = stringResource(Res.string.tlf_unrun_given_back)
+    LaunchedEffect(doneCrew) {
+        val crewId = doneCrew ?: return@LaunchedEffect
+        val today = AppServices.crewRun.loadToday(crewId) ?: return@LaunchedEffect
+        val mine = today.mine
+        if (mine.usedToday && crewRepo.recoverUnrunToday(mine.partyId, mine.sessionId, mine.startedAtMs, today.serverNowMs) == true) {
+            showToast(givenBack, long = true)
+            reload++
+        }
+    }
 
     Column(Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxWidth().weight(1f).testTag("community-meetups"), contentPadding = PaddingValues(bottom = 16.dp)) {
@@ -175,7 +203,15 @@ fun TogetherRoomsSegment(
                         Icons.Outlined.CloudOff,
                         stringResource(if (failed.signIn) Res.string.crew5_sign_in_title else Res.string.crew5_rooms_failed),
                         null, tag = "crew-rooms-failed",
-                        action = stringResource(Res.string.crew5_rooms_reload) to { rooms.clear(); reload++ },
+                        // 로그인이 필요하면 다시 불러와도 소용없다 — 위 줄이 이미 "다시 로그인"이면 행동을 두지 않는다(2026-11-28 디자인 점검)
+                        action = when {
+                            !failed.signIn -> stringResource(Res.string.crew5_rooms_reload) to { rooms.clear(); reload++ }
+                            sync == BoardSyncState.SignInRequired -> null
+                            else -> stringResource(Res.string.session_sign_in_again) to {
+                                signInScope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn() } }
+                                Unit
+                            }
+                        },
                     )
                 }
                 crewRuns.isEmpty() -> item {
@@ -215,7 +251,11 @@ fun TogetherRoomsSegment(
         }
         // 이 칸의 주 행동 하나 — 누구와 달릴지 고르고 만든다
         Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 8.dp, bottom = 12.dp)) {
-            PrimaryButton(stringResource(Res.string.tg_create), onClick = { picking = true }, modifier = Modifier.fillMaxWidth().testTag("together-create"))
+            PrimaryButton(
+                stringResource(Res.string.tg_create), onClick = { picking = true },
+                modifier = Modifier.fillMaxWidth().testTag("together-create")
+                    .guideTarget(GuideTour.Targets.COMMUNITY_WRITE),
+            )
         }
     }
 
@@ -249,9 +289,12 @@ private fun NoCrewRow(onFindCrews: () -> Unit) {
     )
 }
 
-/** 번개 한 줄 — 크루 방 줄과 같은 모양: 번개 · 방식, 제목, 시각 · 거리, 만나는 곳(원격이면 각자의 위치), 인원, "자세히" */
+/**
+ * 번개 한 줄 — 크루 방 줄과 같은 모양: 번개 · 방식, 제목, 시각 · 거리, 만나는 곳(원격이면 각자의 위치), 인원, "자세히".
+ * "모두 보기"(번개만 모은 목록)도 이 줄을 쓴다 — 참가는 번개 상세 화면에서만 한다.
+ */
 @Composable
-private fun FlashRow(post: Post, onOpen: () -> Unit) {
+internal fun FlashRow(post: Post, onOpen: () -> Unit) {
     val c = StepUpUi.colors
     val modeText = stringResource(if (post.remote) Res.string.d26_mode_remote else Res.string.d26_mode_together)
     Column(Modifier.fillMaxWidth().padding(vertical = 18.dp).testTag("together-flash-${post.id}")) {
@@ -316,7 +359,7 @@ private fun TogetherPickSheet(
         com.stepup.android.ui.components.RunSheetText(stringResource(Res.string.tg_pick_title))
         Spacer(Modifier.height(16.dp))
         Column(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card),
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface),
             verticalArrangement = Arrangement.Top,
         ) {
             crews.forEach { (id, name) ->

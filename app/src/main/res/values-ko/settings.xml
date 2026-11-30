@@ -6,7 +6,7 @@
     <string name="set_group_account">계정과 도움말</string>
     <string name="set_group_more">더 보기</string>
     <string name="set_group_about">앱 정보</string>
-    <string name="set_goal">하루 걸음 목표</string>
+    <string name="set_goal">하루 러닝 목표</string>
     <string name="set_goal_value">%1$s걸음</string>
     <string name="set_notifications">알림</string>
     <string name="set_privacy">개인정보·앱 권한</string>
@@ -25,8 +25,8 @@
     <string name="set_save_failed_body">이전 설정을 유지했어요. 다시 눌러주세요.</string>
     <string name="set_saves_right_away">바꾸면 바로 저장돼요.</string>
     <string name="set_notif_intro">받고 싶은 알림을 골라주세요.</string>
-    <string name="set_notif_push">푸시 알림</string>
-    <string name="set_notif_push_desc">러닝 요약과 적립 소식</string>
+    <string name="set_notif_push">모든 푸시 알림</string>
+    <string name="set_notif_push_desc">끄면 아래 알림도 모두 오지 않아요</string>
     <string name="set_notif_goal">목표 알림</string>
     <string name="set_notif_goal_desc">하루 목표가 남았을 때 알려주기</string>
     <string name="set_notif_invite">러닝 초대</string>
@@ -37,7 +37,7 @@
     <string name="set_notif_blocked_body">아래에서 고른 알림을 받으려면 휴대폰 설정에서 허용해 주세요.</string>
     <string name="set_open_phone_settings">휴대폰 설정 열기</string>
     <string name="set_sync_pending">휴대폰에는 저장했어요</string>
-    <string name="set_sync_pending_body">아직 저장되지 않았어요. 이전 알림 설정이 적용될 수 있어요.</string>
+    <string name="set_sync_pending_body">계정에는 아직 반영되지 않았어요. 알림은 이전 설정대로 올 수 있어요.</string>
     <string name="set_sync_retry">다시 반영하기</string>
     <string name="set_sync_sending">반영하는 중…</string>
     <string name="set_stored_info">저장하는 정보</string>
@@ -110,7 +110,7 @@
     <string name="set_theme_system">기기 설정 따르기</string>
     <string name="set_theme_system_desc">휴대폰의 화면 테마를 따라가요.</string>
     <string name="set_theme_dark">어둡게</string>
-    <string name="set_theme_dark_desc">짙은 남색 배경으로 표시해요.</string>
+    <string name="set_theme_dark_desc">어두운 배경으로 표시해요.</string>
     <string name="set_theme_light">밝게</string>
     <string name="set_theme_light_desc">밝은 배경으로 표시해요.</string>
     <string name="set_theme_note">선택하면 바로 바뀌고, 다음에도 유지돼요.</string>
@@ -139,15 +139,15 @@
     <string name="set_mail_open_failed_body">주소를 복사해 사용하는 메일에 붙여 넣어주세요.</string>
     <string name="set_mail_subject">StepUp 문의</string>
     <string name="set_goal_steps">걸음</string>
-    <string name="set_goal_minus">− 500</string>
-    <string name="set_goal_plus">+ 500</string>
-    <string name="set_goal_range">%1$s–%2$s걸음 · 500걸음씩 조절</string>
-    <string name="set_goal_distance">예상 거리</string>
+    <string name="set_goal_minus">− %1$s</string>
+    <string name="set_goal_plus">+ %1$s</string>
+    <string name="set_goal_range">%1$s–%2$s걸음 · %3$s걸음씩 조절</string>
+    <string name="set_goal_distance">예상 러닝 거리</string>
     <string name="set_goal_distance_value">약 %1$s km</string>
     <string name="set_goal_bonus">목표 기본 보너스</string>
     <string name="set_goal_bonus_value">%1$s SUP</string>
     <string name="set_goal_note">목표를 바꾸면 바로 저장돼요.</string>
     <string name="set_goal_save_failed">목표를 저장하지 못했어요. 저장된 목표를 보여드려요.</string>
-    <string name="set_goal_decrease">목표 500걸음 줄이기</string>
-    <string name="set_goal_increase">목표 500걸음 늘리기</string>
+    <string name="set_goal_decrease">목표 %1$s걸음 줄이기</string>
+    <string name="set_goal_increase">목표 %1$s걸음 늘리기</string>
 </resources>

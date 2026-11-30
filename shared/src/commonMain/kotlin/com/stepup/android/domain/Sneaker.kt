@@ -373,6 +373,11 @@ data class Sneaker(
     val modelId: Int? = null,
     /** 체인 토큰 번호 — v2(1~) · v3 금고(1,000,001~). null 이면 아직 체인에 없다 */
     val tokenId: Long? = null,
+    /**
+     * 서버 · 폰 DB 에 적힌 속성 글자 그대로. 0066 부터 새 신발은 "NONE" 인데 [faction] 은 그림 · 색 때문에 FIRE 로 기운다 —
+     * 거래소 모델(속성 · 등급 · 변형)을 찾을 때는 이 값을 쓴다(FIRE 로 찾으면 내 신발이 하나도 안 잡힌다).
+     */
+    val factionId: String = faction.id,
 ) {
     /** 새 도감 모델 — 그림 · 이름은 이것을 따른다. 없으면 예전 도감([design]) */
     val catalogModel: ShoeCatalog.Model? get() = ShoeCatalog.of(modelId)
@@ -438,6 +443,43 @@ data class Sneaker(
     val slotKey: String get() = catalogModel?.let { "M:${it.id}" } ?: "${faction.id}:${rarity.id}:$variant"
 }
 
+/**
+ * 팔 수 없는 까닭(2026-11-17 — 테스터 "판매를 누르면 딴 거로 연결"과 함께 본 "팔 수 있는 신발이 없습니다"). null 이면 팔 수 있다.
+ * 서버 can_withdraw(넘길 수 있음 · 잠금 거리를 달림 · 앱 안 · 판매 중 아님)를 화면이 까닭마다 다른 말로 풀어 보인다 — 판정은 서버 값이다.
+ */
+sealed interface SellBlock {
+    /** 신고 있다 — 팔면 다음 러닝의 신발이 말없이 바뀐다 */
+    data object Equipped : SellBlock
+
+    /** 이미 판매 중 */
+    data object Listed : SellBlock
+
+    /** 첫 신발 — 서버가 넘기지 않는다(withdrawable = false) */
+    data object Starter : SellBlock
+
+    /** 무료 뽑기 신발 — 이 신발로 [leftKm] 를 더 달려야 판다. 0 이면 남은 거리를 아직 모른다(동기화 전) */
+    data class Locked(val leftKm: Double) : SellBlock
+
+    /** 그 밖(폰에만 있던 옛 신발 · 체인에 있는 신발 · 서버가 막은 신발) */
+    data object Other : SellBlock
+}
+
+/** 팔 수 없는 까닭 — 서버 값(can_withdraw · 출처 · 잠금 거리)으로 가른다 */
+val Sneaker.sellBlock: SellBlock?
+    get() {
+        val s = server ?: return SellBlock.Other
+        return when {
+            equipped -> SellBlock.Equipped
+            s.status == "LISTED" -> SellBlock.Listed
+            s.canWithdraw -> null
+            s.origin == "STARTER" -> SellBlock.Starter
+            s.chainState != "APP" || s.status != "OWNED" -> SellBlock.Other
+            s.origin in setOf("FREE_DRAW", "BONUS_DRAW") || s.kmRun < s.lockKm ->
+                SellBlock.Locked((s.lockKm - s.kmRun).coerceAtLeast(0.0))
+            else -> SellBlock.Other
+        }
+    }
+
 /** 강화할 수 없는 까닭 */
 enum class UpgradeBlock {
     /** 최대 레벨 */
@@ -451,9 +493,10 @@ enum class UpgradeBlock {
 }
 
 /**
- * 레벨업 스탯 포인트(서버 0059) — 레벨이 하나 오를 때마다 4. 포인트 1 은 효율 +0.25%p · 착화감 +0.1%p(20% 까지) ·
- * 최대 내구도 + 그 신발 기본의 10%(서버 0066 — 일반 +1분 · 레전더리 +9분) 중 하나. 나눈 포인트는 되돌리지 않는다 —
- * [respec] 인 신발(0059 전에 강화한 신발)만 한 번 처음부터 다시 나눈다.
+ * 레벨업 스탯 포인트(서버 0116, 경제 4판) — 레벨마다 등급의 포인트(일반 2 · 레어 3 · 에픽 4 · 레전더리 5 · 레드라인 6 · 피니시 8),
+ * 5 · 10 · 15 …레벨에는 보너스(3 · 5 · 6 · 8 · 9 · 12)를 더 받는다. 포인트 1 은 뽑은 값의 +1.0 ~ +1.8%(등급마다) — 효율 ·
+ * 착화감(에너지 70% 절약까지) · 최대 내구도 중 하나. 값은 [ShoeRules] 가 센다(서버 shoe_rules_v4). 나눈 포인트는 되돌리지 않는다 —
+ * [respec] 인 신발만 한 번 처음부터 다시 나눈다.
  */
 data class StatPoints(
     val total: Int = 0,
@@ -464,44 +507,11 @@ data class StatPoints(
     val respec: Boolean = false,
 ) {
     companion object {
-        /** 포인트 1 의 값(서버 0066) — 효율 +0.05%p · 착화감 +0.02%p */
-        const val EFFICIENCY_BPS = 5
-        const val COMFORT_BPS = 2
-        /** 착화감 상한(economy.comfort_cap_bps) */
-        const val COMFORT_CAP_BPS = 2000
-
-        /** 내구도 포인트 1 이 올리는 최대 내구도 — 기본 최대 내구도의 1%(반올림, 적어도 1). 서버 economy.point_durability_of 와 같다 */
-        fun durabilityPerPoint(base: Int): Int = maxOf((base.coerceAtLeast(0) + 50) / 100, 1)
-
-        /** 레벨 [level] 에 오를 때 받는 기본 포인트(등급 배수 전) — 서버 economy.points_at_level 과 같다 */
-        fun atLevel(level: Int): Int = when {
-            level <= 1 -> 0
-            level <= 10 -> 1
-            level <= 15 -> 2
-            level <= 20 -> 3
-            level <= 25 -> 5
-            level == 26 -> 15
-            level == 27 -> 30
-            level == 28 -> 60
-            level == 29 -> 100
-            else -> 150
-        }
-
-        /** 등급 배수 — 서버 economy.points_rarity_mult 와 같다 */
-        fun rarityMultiplier(rarity: Rarity): Int = when (rarity) {
-            Rarity.COMMON -> 1
-            Rarity.RARE -> 2
-            Rarity.EPIC -> 3
-            Rarity.LEGENDARY -> 4
-            Rarity.REDLINE -> 6
-            Rarity.FINISH -> 8
-        }
-
-        /** 이 등급 신발이 레벨 [level] 에 오를 때 받는 포인트 */
-        fun gainAt(rarity: Rarity, level: Int): Int = atLevel(level) * rarityMultiplier(rarity)
+        /** 이 등급 신발이 레벨 [level] 에 오를 때 받는 포인트(5의 배수 레벨이면 보너스까지) — 서버 economy.points_total_of 의 한 칸 */
+        fun gainAt(rarity: Rarity, level: Int, rules: ShoeRules = ShoeRules.FALLBACK): Int = rules.pointsAt(rarity.id, level)
 
         /** 레벨 [level] 까지 받은 포인트 — 서버 economy.points_total_of 와 같다 */
-        fun totalAt(rarity: Rarity, level: Int): Int = (2..level).sumOf { gainAt(rarity, it) }
+        fun totalAt(rarity: Rarity, level: Int, rules: ShoeRules = ShoeRules.FALLBACK): Int = rules.pointsTotal(rarity.id, level)
     }
 }
 
@@ -521,17 +531,29 @@ data class ServerStats(
     val upgradeCost: Double,
     val repairCostPerPoint: Double,
     val genesisNo: Int,
-    /** 남은 · 최대 내구도(1 = 10m, 0059). 0 이면 서버가 아직 보내지 않았다 — 그때는 남은 비율(100 기준)을 쓴다 */
+    /** 남은 · 최대 내구도(1 = 12초 — 1분마다 5, 0064). 0 이면 서버가 아직 보내지 않았다 — 그때는 남은 비율(100 기준)을 쓴다 */
     val durabilityNow: Int = 0,
     val durabilityMax: Int = 0,
-    /** 만들 때 고른 최대 내구도 — 최대 내구도 = 이 값 + 내구도 포인트 × 100 */
+    /** 만들 때 뽑은 최대 내구도 — 최대 내구도 = 이 값 × (1 + 등급의 포인트 폭 × 내구도 포인트)(0116) */
     val durabilityBase: Int = 0,
     /** 레벨 1 의 효율 · 착화감(bps) — 포인트를 나누기 전 값 */
     val efficiencyBaseBps: Int = 0,
     val comfortBaseBps: Int = 0,
     val points: StatPoints = StatPoints(),
-    /** 내구도 1(10m) 고치는 값 — 0 이면 예전 서버(1% 값 [repairCostPerPoint] 를 쓴다) */
+    /**
+     * 내구도 1(12초) 고치는 값 — 그 신발의 효율에 비례(0116). 최대 내구도를 보내는 서버에서 0 이면 무료 수리가 남아 있다(0116),
+     * 최대 내구도를 모르는 예전 서버면 1% 값 [repairCostPerPoint] 를 쓴다
+     */
     val repairCostPerUnit: Double = 0.0,
+    /** 이 신발로 달린 거리 · 팔 수 있게 되는 거리(km) — 무료 뽑기 신발은 잠금 거리를 달려야 판다(서버 can_withdraw) */
+    val kmRun: Double = 0.0,
+    val lockKm: Double = 0.0,
+    /**
+     * 강화 경험치 통(서버 0118 `my_shoe_xp` — 1켤레값 = 1,000점): 통에 든 점수 · 이 레벨의 통 크기. 만렙이면 [forgeNeed] 는 null,
+     * 서버에 0118 이 없거나 아직 받지 못했으면 둘 다 null — 그때는 경험치 줄을 보이지 않는다(폰 DB 판 23)
+     */
+    val forgeXp: Int? = null,
+    val forgeNeed: Int? = null,
 ) {
     /** 내구도 계수 — 남은 비율이 0 보다 크면 1, 다 닳았으면 0 (서버 economy.durability_factor, 0066) */
     val durabilityFactor: Double
@@ -543,6 +565,24 @@ data class ServerStats(
     /** 폰에서 올린 옛 신발(IMPORT · MINT)은 서버가 강화 · 수리를 받지 않는다 */
     val upgradable: Boolean get() = origin !in setOf("IMPORT", "MINT")
 }
+
+/**
+ * 다음 레벨까지 채운 양 — 0.1% 단위 정수(653 = 65.3%). 서버(0118)와 같은 식 `floor(xp × 1000 ÷ need)` 를 버려서 쓴다.
+ * 통이 차면 서버가 바로 레벨을 올리므로 999(99.9%)를 넘기지 않는다 — 100.0% 인데 레벨업이 아닌 줄은 보이지 않는다.
+ * 모르면(서버 값 없음 · 0118 전 서버) · 만렙이면 null.
+ */
+val Sneaker.nextLevelTenths: Int?
+    get() {
+        val s = server ?: return null
+        if (level >= maxLevel) return null
+        val need = s.forgeNeed?.takeIf { it > 0 } ?: return null
+        val xp = s.forgeXp ?: return null
+        return (xp.coerceAtLeast(0).toLong() * 1000 / need).toInt().coerceIn(0, 999)
+    }
+
+/** "65.3" — [nextLevelTenths] 를 소수 한 자리 글로(언어와 상관없이 점). 모르면 null */
+val Sneaker.nextLevelPercentText: String?
+    get() = nextLevelTenths?.let { "${it / 10}.${it % 10}" }
 
 /** 민팅기 */
 object SneakerMint {

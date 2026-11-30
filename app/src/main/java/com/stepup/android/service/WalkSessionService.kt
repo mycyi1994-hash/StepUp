@@ -46,6 +46,8 @@ import com.stepup.android.domain.TrackFixRule
 import com.stepup.android.domain.TrackPoint
 import com.stepup.android.domain.haversineMeters
 import com.stepup.android.domain.simplify
+import com.stepup.android.domain.startLifeSec
+import com.stepup.android.domain.wearMultOf
 import com.stepup.android.domain.toGeoPoints
 import com.stepup.android.sync.SessionUploadWorker
 import com.stepup.android.core.Analytics
@@ -67,6 +69,254 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 
 
+/**
+ * 1km 경계를 넘을 때마다 자동 랩 — 경계 km 값으로 기록하므로 여러 번 재구성돼도, 화면이 없어도 랩은 정확히 km당 하나다.
+ * 거리는 화면 · 결과 · 기록과 같은 기준(GPS 100m 부터 GPS, 그 전엔 걸음 — [RunDistance]). 예전엔 걸음 거리로만 찍어
+ * 화면이 1.33km 일 때 "1km" 소리가 났다(2026-10-17 점검). 걸음 · GPS 거리 어느 쪽이 늘어도 부른다.
+ */
+internal fun WalkSessionState.withAutoLaps(): WalkSessionState {
+    val km = RunDistance.liveKm(gpsKm, steps)
+    var next = laps
+    while (next.size < km.toInt()) {
+        next = next + RunLap(index = next.size + 1, km = (next.size + 1).toDouble(), splitSec = elapsedSec)
+    }
+    return if (next === laps) this else copy(laps = next)
+}
+
+/**
+ * 이 좌표가 모의 위치(개발자 옵션의 "모의 위치 앱", 가짜 GPS 앱)에서 왔는가.
+ * API 31 부터는 `isMock`, 그 전에는 `isFromMockProvider` 가 같은 표시다.
+ */
+internal fun isMockLocation(location: Location): Boolean =
+    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        location.isMock
+    } else {
+        @Suppress("DEPRECATION")
+        location.isFromMockProvider
+    }
+
+/**
+ * 위치 신호 끊김(시안 L04) 판단. GPS 는 6m 넘게 움직여야 새 점을 주므로, 제자리에 서 있는 것을
+ * 끊김으로 보지 않도록 "좌표가 30초 넘게 안 오는데 그동안 40걸음 넘게 걸었다"일 때만 끊김으로 본다.
+ */
+object GpsSignal {
+    const val SILENT_MS = 30_000L
+    const val MOVING_STEPS = 40
+
+    fun isLost(sinceFixMs: Long, stepsSinceFix: Int): Boolean = sinceFixMs > SILENT_MS && stepsSinceFix >= MOVING_STEPS
+}
+
+/** 워킹 세션의 현재 상태. 화면과 서비스가 공유한다. */
+enum class RunSaveStatus { IDLE, SAVING, FAILED }
+
+/**
+ * 이 러닝을 연 모임 — 화면이 크루 달리기 · 번개 러닝을 가르는 근거(크루 달리기 v2, 2026-10-16).
+ * 정산 인원(partySize) · 크루 순위용 크루(partyCrewId)와 따로 둔다 — 혼자 출발해도 크루 달리기지만 모임 보너스 · 순위는 붙지 않는다.
+ */
+enum class RunGroup { NONE, CREW, FLASH }
+
+/** 대기실에서 출발한 러닝의 모임 — 서비스를 켤 때 넘긴다([WalkSessionService.start]) */
+data class StartGroup(val group: RunGroup, val crewId: String, val name: String) {
+    companion object {
+        val NONE = StartGroup(RunGroup.NONE, "", "")
+
+        /** 저장본에 남길 이름 길이 — 번개 글 제목이 길어도 저장본 칸(writeUTF)을 넘기지 않게 */
+        const val NAME_MAX = 80
+
+        /**
+         * 출발한 방에서 — 번개 글의 방이면 번개, 크루가 있으면 크루, 둘 다 아니면 모임 없음.
+         * [name] 은 대기실이 보인 이름(크루 이름 · 번개 글 제목)이다.
+         */
+        fun of(room: com.stepup.android.data.repo.PartyState, name: String): StartGroup = when {
+            room.flashPostId != null -> StartGroup(RunGroup.FLASH, "", name.trim().take(NAME_MAX))
+            !room.crewId.isNullOrBlank() -> StartGroup(RunGroup.CREW, room.crewId, name.trim().take(NAME_MAX))
+            else -> NONE
+        }
+    }
+}
+
+data class WalkSessionState(
+    val isActive: Boolean = false,
+    val isPaused: Boolean = false,
+    val saveStatus: RunSaveStatus = RunSaveStatus.IDLE,
+    val steps: Int = 0,
+    val elapsedSec: Long = 0,
+    val startedAt: Long = 0,
+    val recordingOwner: String = com.stepup.android.domain.RecordingOwner.LEGACY,
+    /** 파티런 인원 (본인 포함). 1이면 개인 러닝. */
+    val partySize: Int = 1,
+    /**
+     * 파티런이었다면 어느 크루였는지 — 출발할 때 적어 둔다. 앱이 죽었다 되살아나면 파티 로비
+     * 상태가 비어 있으므로, 되살린 러닝은 이 값으로 크루 순위에 들어간다.
+     */
+    val partyCrewId: String = "",
+    /**
+     * 이 러닝을 연 모임과 그 크루 · 이름(크루 이름 · 번개 글 제목) — 대기실에서 출발할 때 적고 저장본에도 남긴다.
+     * 되살린 러닝 · 혼자 남은 러닝 · 끝난 결과도 같은 모임으로 보이고, 크루에 기록 공유는 이 크루로만 간다. 화면 표시용이다.
+     */
+    val group: RunGroup = RunGroup.NONE,
+    val groupCrewId: String = "",
+    val groupName: String = "",
+    /** 마지막 세션 정산 결과 (종료 직후 화면 표시용) */
+    val lastRewardPoints: Double? = null,
+    val lastRewardedSteps: Int = 0,
+    val lastSessionSteps: Int = 0,
+    val lastPartySize: Int = 1,
+    /**
+     * 방금 끝난 러닝의 모임 — 결과 · 공유 화면용. [lastGroupSize] 는 함께 출발한 인원(나 포함)으로 정산 인원([lastPartySize])과
+     * 다를 수 있다. 다른 계정의 러닝을 되살려 저장했으면 크루([lastGroupCrewId])는 비운다(지금 계정으로 그 크루에 공유하지 않게).
+     */
+    val lastGroup: RunGroup = RunGroup.NONE,
+    val lastGroupCrewId: String = "",
+    val lastGroupName: String = "",
+    val lastGroupSize: Int = 1,
+    /**
+     * 이번 세션의 랩 기록. 화면이 아니라 세션과 함께 살아서,
+     * 러닝 중 화면을 나갔다 돌아와도 랩이 사라지거나 꼬이지 않는다.
+     */
+    val laps: List<RunLap> = emptyList(),
+    /**
+     * GPS로 기록한 이번 세션의 실제 경로 — 사람 속도로 인정된 구간만 담긴다.
+     *
+     * 좌표마다 시각이 붙어 있다. 시각이 없으면 구간 속도를 다시 계산할 수 없고,
+     * 그러면 이 세션이 사람이 뛴 것인지 서버가 판정할 방법이 없다.
+     */
+    val track: List<TrackPoint> = emptyList(),
+    /** 최근에 GPS 좌표를 받았는지 (지도 카드 GPS 배지) */
+    val gpsFix: Boolean = false,
+    /**
+     * 위치 신호가 끊긴 것 같은가(시안 L04) — 한 번 잡혔던 위치가 한동안 안 오는데 걸음은 계속 늘 때.
+     * 시간 · 걸음은 계속 기록된다. 화면에 안내만 한다. 저장본에 남기지 않는다.
+     */
+    val gpsLost: Boolean = false,
+    /**
+     * 러너가 오래 서 있다([RunStill] — 걸음 · 경로 점이 30초 넘게 그대로) — "30초 넘게 멈춰 있어요"를 알린다(2026-10-17).
+     * 일시정지 · 저장 중에는 false. 화면 표시용이라 저장본에 남기지 않는다.
+     */
+    val still: Boolean = false,
+    /**
+     * 지금 위치(화면 표시용) — GPS 가 잡히기 전에는 기지국 · 마지막으로 알던 위치로 먼저 채운다. 달리는 중 지도의 내 점 · 화살표는
+     * 경로 끝이 아니라 이 자리를 따라간다(경로 점은 오차보다 크게 움직여야 생겨 몇 초 늦다). 경로가 생긴 뒤에는 흐린 위치(오차 50m
+     * 초과)가 와도 30초 동안 옮기지 않는다([TrackFixRule.keepHere]). 경로와 거리에는 들어가지 않는다. 저장본에 남기지 않는다.
+     */
+    val here: GeoPoint? = null,
+    /**
+     * [here] 를 GPS 점으로 마지막에 고친 때(ms) — 기지국 · 마지막으로 알던 위치는 0 그대로다. 같이 뛰는 사람에게 보내는 위치가
+     * 지금 것인지 가린다(경로 점은 8m 움직여야 생겨 신호등에 서 있으면 낡아 보였다). 저장본에 남기지 않는다.
+     */
+    val hereAt: Long = 0L,
+    /**
+     * [here] 가 경로에 쓸 만큼 정확한 위치(오차 50m 안)인가 — 흐린 위치(기지국 등)면 false. 지도의 내 점이 경로 끝에서 멀리 떨어진
+     * 흐린 위치로 뛰지 않게 하고(RunTrack.liveHead), 같이 뛰는 사람에게 흐린 위치를 지금 자리처럼 보내지 않는다. 저장본에 남기지 않는다.
+     */
+    val hereAccurate: Boolean = false,
+    /** 마지막으로 걸음이 는 때(폰 시계 ms) — 경로 점이 드문 동안에도 걷는 중인지(지금 속도). 저장본에 남기지 않는다 */
+    val movingAt: Long = 0L,
+    /** 정확한 위치(ACCESS_FINE_LOCATION)를 허용했는지 — 대략적인 위치만이면 GPS 를 못 쓴다 */
+    val precise: Boolean = true,
+    /** 휴대폰의 위치 기능 자체가 켜져 있는지 — 꺼져 있으면 권한이 있어도 위치가 오지 않는다 */
+    val locationOn: Boolean = true,
+    /** GPS로 잰 유효 거리(km). 속도 상한을 넘긴 구간은 빠져 있다. */
+    val gpsKm: Double = 0.0,
+    /** 이번 세션의 최고 속도(km/h) — 사람 범위 안의 값만 */
+    val topSpeedKmh: Double = 0.0,
+    /** 사람 속도로 인정된 GPS 구간 수 */
+    val validSegments: Int = 0,
+    /** 속도 상한을 넘겨 버려진 구간 수 */
+    val flaggedSegments: Int = 0,
+    /**
+     * 마지막으로 구간이 버려진 때(ms) — 러닝 중 "현재 속도"를 모른다고 보이는 근거(화면 표시용).
+     * 그 뒤로 사람 속도의 점이 들어오면 다시 속도를 보인다. 저장본에 남기지 않는다.
+     */
+    val lastFlaggedAt: Long = 0L,
+    /**
+     * 지금 이어지는 과속([RunOverspeed]) — 사람 한계를 넘는 구간이 끊기지 않고 들어온 첫 때와 마지막 때(벽시계 ms). 없으면 null.
+     * 화면이 "N초 뒤 러닝이 멈춰요"를 세는 근거다. 30초를 채우면 서비스가 러닝을 멈춘다. 저장본에 남기지 않는다.
+     */
+    val overspeed: RunOverspeed.Streak? = null,
+    /** 이 러닝이 과속으로 멈추는 중이다(패널티를 적었다) — 저장이 끝나면 [lastOverspeedStopped] 로 넘어간다 */
+    val overspeedStopped: Boolean = false,
+    /** 마지막 세션의 판정 (종료 직후 화면 표시용) */
+    val lastVerdict: RunVerdict = RunVerdict.CLEAN,
+    val lastTopSpeedKmh: Double = 0.0,
+    val lastGpsKm: Double = 0.0,
+    /**
+     * 방금 끝난 러닝의 운동 시간(초)과 시작 시각 — 완료 화면에 보이기만 한다.
+     *
+     * 시작 시각은 저장된 세션 줄을 찾는 열쇠다. 완료 화면이 "서버 확인" 상태를
+     * 그 러닝의 줄에서 읽어야 한다 — 가장 최근 줄을 아무거나 읽으면 지난 러닝의
+     * 상태를 이번 것처럼 보여 줄 수 있다.
+     */
+    val lastElapsedSec: Long = 0,
+    val lastStartedAt: Long = 0,
+    /**
+     * 이번 러닝 중 폰이 모의 위치(가짜 GPS 앱)를 한 번이라도 알려 왔는가.
+     * 그런 러닝은 적립하지 않는다 — 서버도 같은 이유로 무효 처리한다.
+     */
+    val mockLocation: Boolean = false,
+    /**
+     * 이번 러닝에 테스트 도구의 "걸음 흉내"를 썼다(테스트 빌드만). 실제 걸음이 아니므로 적립하지 않고 서버에도
+     * 올리지 않는다 — 테스트 APK 가 실제 서버에 흉내 걸음으로 SUP 를 쌓던 것을 막는다. 저장본에도 남긴다(판 4) —
+     * 남기지 않으면 앱을 죽였다 되살린 러닝에서 표시가 사라져 흉내 걸음이 그대로 올라갔다.
+     */
+    val simulated: Boolean = false,
+    /** 방금 끝난 러닝이 테스트 걸음 때문에 적립 · 업로드에서 빠졌다 — 결과 화면 안내용 */
+    val lastSimulated: Boolean = false,
+    /** 방금 끝난 러닝을 과속이 30초 이어져 앱이 멈췄다 — 결과 화면이 패널티(내구도 절반 · 10분 러닝 금지)를 알린다 */
+    val lastOverspeedStopped: Boolean = false,
+    /**
+     * 신은 신발로 가득 적립하며 달릴 수 있는 시간(초) — 러닝을 시작할 때 신발의 남은 내구도 × 12초 ÷ 효율 포인트 배수(달린 1분마다 5 ×
+     * 배수, 서버 0064 · 0119). 이 시간을 넘긴 뒤의 걸음은 세기는 하되 일부만 적립된다(서버 0119 worn_rate — 그 전 서버는 적립하지 않는다,
+     * 0066). 서버 신발이 아니거나 아직 못 읽었으면 null. 저장본에 남기지 않는다(되살리면 다시 읽는다)
+     */
+    val shoeLifeSec: Long? = null,
+    /**
+     * 출발 때 신은 신발의 내구도(남은 · 최대 · 1분마다 닳는 양) — 잠금화면 막대 · 20% / 10% 알림(2026-11-26)이 지금 남은 %를 센다.
+     * [shoeLifeSec] 와 함께 채우고 함께 비운다(크루 러닝 · 최대 내구도를 모르는 신발이면 null). 저장본에 남기지 않는다
+     */
+    val shoeWear: com.stepup.android.domain.ShoeWearSnapshot? = null,
+    /** 이미 알린 가장 낮은 기준(%) — 출발 때 지난 기준도 여기에 든다([com.stepup.android.domain.ShoeLowAlert.startFloor]) */
+    val shoeLowFloor: Int = com.stepup.android.domain.ShoeLowAlert.NONE,
+    /**
+     * 출발 때 신은 신발의 서버 번호(market_sneakers.id) — 폰에만 있던 신발 · 신발 없음 · 아직 못 읽음이면 0.
+     * 올릴 때 서버에 사실로만 알린다(p_sneaker) — 내 신발이 맞는지 · 얼마나 닳고 얼마를 주는지는 서버가 정한다. 저장본에 남긴다(판 5)
+     */
+    val startSneakerId: Long = 0,
+    /**
+     * 방금 끝난 러닝에서 신발 내구도를 다 썼다 — 결과 화면이 "그 뒤 걸음은 N%만 적립돼요"(서버 0119), 예전 규칙이면 "그 뒤 걸음은 보상에
+     * 들지 않았어요"를 알린다
+     */
+    val lastShoeWornOut: Boolean = false,
+    /**
+     * 크루 러닝(서버 0071)의 오늘 공용 체력 — 남은 양 · 총량 · 적립이 멈췄나(0). 크루 러닝이 5초마다 서버에서 받아 알려 준다
+     * ([WalkSessionService.setCrewPool]). 잠금화면 알림이 보인다. 크루 러닝이 아니거나 아직 모르면 null(0 이 아니다).
+     * 저장본에 남기지 않는다
+     */
+    val crewPoolRemaining: Double? = null,
+    val crewPoolTotal: Double? = null,
+    val crewPoolEmpty: Boolean = false,
+) {
+
+    /**
+     * 신발 내구도를 다 썼다 — 이제부터 걸음은 일부만 적립된다(서버 0119 — 걸음은 그대로 센다. 그 전 규칙이면 보상이 없다).
+     * 화면 · 알림이 따로 알린다(2026-10-19 사용자 "내구도 다 소모하면 따로 안내")
+     */
+    val shoeWornOut: Boolean get() = shoeLifeSec != null && elapsedSec >= shoeLifeSec
+
+    /** 신은 신발의 지금 남은 %(달린 만큼 미리 뺌) — 모르면 null(크루 러닝 · 최대 내구도를 모르는 신발) */
+    val shoePercent: Int? get() = shoeWear?.percentAt(elapsedSec)?.let { if (shoeWornOut) 0 else it }
+
+    /** 지도에 그리거나 코스로 저장할 때 쓰는 모양만 남긴 경로 */
+    val geoTrack: List<GeoPoint> get() = track.toGeoPoints()
+
+    /** 러닝 중 실시간 판정 — 화면에 경고 배지를 띄우는 근거 */
+    val liveVerdict: RunVerdict
+        get() = if (mockLocation || simulated) {
+            RunVerdict.VOID
+        } else {
+            RunIntegrity.verdict(validSegments, flaggedSegments, steps, elapsedSec)
+        }
+}
 
 /**
  * 워킹 세션을 추적하는 포그라운드 서비스(health 타입).
@@ -117,7 +367,12 @@ class WalkSessionService : Service() {
             return
         }
         val p = GeoPoint(location.latitude, location.longitude)
-        val now = System.currentTimeMillis()
+        // 받은 시각이 아니라 잰 시각 — 화면이 꺼져 위치가 묶여 오면 점 사이 시간이 0초로 읽혀 경로가 곧은 줄 · 과속이 됐다(FixClock)
+        val now = com.stepup.android.domain.FixClock.wallTime(
+            System.currentTimeMillis(), SystemClock.elapsedRealtime(), location.elapsedRealtimeNanos,
+        )
+        // 기준점보다 먼저 잰 위치(다른 공급원이 늦게 넘긴 것)는 거꾸로 간 구간이 되니 버린다
+        if (speedAnchorAt != 0L && now < speedAnchorAt) return
         val satellite = location.provider == LocationManager.GPS_PROVIDER
         val accuracy = if (location.hasAccuracy()) location.accuracy else null
         // 위성 GPS 가 잡혔으면 와이파이 · 기지국 위치는 그만 받는다 — 둘을 섞으면 점이 튄다. 와이파이 · 기지국 위치로 잡은 기준점에서
@@ -191,6 +446,9 @@ class WalkSessionService : Service() {
         // 서버보다 25% 엄격하게 튄 구간으로 잡힌다.
         val seconds = if (prevAt == 0L) 0L else (now - prevAt + 500) / 1000
         val plausible = prev == null || RunIntegrity.isPlausible(meters, seconds)
+        // 튄 구간을 셀까 — 두 끝의 오차를 알고 둘 다 20m 안일 때만(과속 멈춤과 같은 기준, RunOverspeed.counts).
+        // 흐린 위치(실내 와이파이 · 기지국 · 러닝머신)의 튐까지 세면 세 번 만에 러닝 전체가 무효가 됐다(2026-11-17 점검 #12)
+        val hopCounts = !plausible && RunOverspeed.counts(accuracy, prevAccuracy)
 
         // 걸음 수집기·타이머와 서로 덮어쓰지 않게 원자적으로 갱신한다
         val trackBefore = _state.value.track.size
@@ -205,11 +463,12 @@ class WalkSessionService : Service() {
                 return@update current.copy(
                     gpsFix = true,
                     gpsLost = false,
-                    flaggedSegments = current.flaggedSegments + 1,
+                    // 무효 판정(RunIntegrity.verdict)이 세는 튄 구간 — 흐린 위치의 튐은 세지 않는다(위 hopCounts)
+                    flaggedSegments = current.flaggedSegments + if (hopCounts) 1 else 0,
                     lastFlaggedAt = now,
                     // 흐린 위치(와이파이 · 기지국)의 튐은 과속으로 세지 않는다 — 실내에서 두 자리를 오가 서 있는 러너가 멈추고
                     // 패널티를 받을 수 있었다(2026-10-19 점검). 거리 · 경로에는 여전히 넣지 않는다
-                    overspeed = if (RunOverspeed.counts(accuracy, prevAccuracy)) {
+                    overspeed = if (hopCounts) {
                         RunOverspeed.onFlagged(current.overspeed, now, prev, p)
                     } else {
                         current.overspeed
@@ -262,7 +521,8 @@ class WalkSessionService : Service() {
                 runCatching {
                     val prefs = ServiceLocator.userPrefs
                     prefs.raiseRunBanUntil(stoppedAt + RunOverspeed.BAN_MS)
-                    prefs.addPendingOverspeedStop(session.startedAt, stoppedAt, session.recordingOwner)
+                    // 출발 때 신은 신발 — 서버가 그 신발에 패널티를 준다(0110, 올릴 때 신은 신발이 아니라)
+                    prefs.addPendingOverspeedStop(session.startedAt, stoppedAt, session.recordingOwner, session.startSneakerId)
                 }
                 stopSession()
             } finally {
@@ -272,16 +532,25 @@ class WalkSessionService : Service() {
     }
 
     /**
-     * 신은 신발로 보상을 받으며 달릴 수 있는 시간(초) — 남은 내구도 × 12초(서버 0066 수명 자르기). 다 닳았으면 0.
-     * 서버 신발이 아니면(폰에만 있던 예전 신발 · 신발 없음) null — 알 수 없다.
+     * 신은 신발로 가득 적립하며 달릴 수 있는 시간(초) — 남은 내구도 × 12초 ÷ 효율 포인트 배수(서버 0119, 포인트가 없으면 예전처럼
+     * × 12초). 다 닳았으면 0. 서버 신발이 아니면(폰에만 있던 예전 신발 · 신발 없음) null — 알 수 없다.
+     * 규칙은 러닝을 시작할 때 앱이 아는 서버 규칙이다(아직 못 읽었으면 0119 기본값).
      */
-    private suspend fun equippedShoeLifeSec(): Long? {
-        val server = ServiceLocator.database.sneakerDao().equippedNow()?.toDomain()?.server ?: return null
-        return when {
-            server.hasDurabilityMax -> server.durabilityNow.coerceAtLeast(0).toLong() * RewardEconomy.DURABILITY_SEC_PER_POINT
-            server.durabilityPts <= 0.0 -> 0L
-            else -> null
-        }
+    private fun equippedShoeLifeSec(equipped: com.stepup.android.data.local.SneakerEntity?): Long? {
+        val shoe = equipped?.toDomain() ?: return null
+        return com.stepup.android.data.repo.shoeRulesNow().startLifeSec(shoe)
+    }
+
+    /** 신은 신발의 내구도 — 최대 내구도를 아는 서버 신발만 */
+    private fun equippedShoeWear(equipped: com.stepup.android.data.local.SneakerEntity?): com.stepup.android.domain.ShoeWearSnapshot? {
+        val shoe = equipped?.toDomain() ?: return null
+        val server = shoe.server?.takeIf { it.hasDurabilityMax && it.durabilityMax > 0 } ?: return null
+        val rules = com.stepup.android.data.repo.shoeRulesNow()
+        return com.stepup.android.domain.ShoeWearSnapshot(
+            durabilityNow = server.durabilityNow,
+            durabilityMax = server.durabilityMax,
+            wearPerMinute = com.stepup.android.ui.screens.items.DURABILITY_WEAR_PER_MINUTE * rules.wearMultOf(shoe),
+        )
     }
 
     /** 위성 GPS(LocationManager) — 구글 Play 서비스가 없는 휴대폰에서만 쓴다 */
@@ -777,13 +1046,36 @@ class WalkSessionService : Service() {
         )
         activeMs = (restored?.elapsedSec ?: 0L) * 1000
         lastMoveElapsed = SystemClock.elapsedRealtime()
-        // 신은 신발로 보상을 받으며 달릴 수 있는 시간 — 다 쓰면 화면 · 알림이 알린다(2026-10-19). 되살린 러닝도 다시 읽는다
+        // 신은 신발로 가득 적립하며 달릴 수 있는 시간 — 다 쓰면 화면 · 알림이 알린다(2026-10-19). 되살린 러닝도 다시 읽는다
         val runStartedAt = _state.value.startedAt
+        // 출발 전 점검에서 고른 아이템(0106)을 이 러닝에 묶는다 — 새 러닝만(되살린 러닝은 이미 묶였다). 대기실에서 출발하는
+        // 크루 · 번개 러닝에는 점검(아이템 고르기)이 없다 — 앞서 고르다 만 것이 그 러닝에 쓰이지 않게 비우기만 한다.
+        // 신호가 없으면 올리기 일꾼이 러닝보다 먼저 다시 보낸다
+        if (restored == null) {
+            val fromCheck = group == StartGroup.NONE
+            scope.launch { runCatching { ServiceLocator.itemsRepository.startRun(runStartedAt, owner, fromCheck) } }
+        }
         scope.launch {
-            val life = runCatching { equippedShoeLifeSec() }.getOrNull()
-            // 크루 러닝이면 개인 신발은 닳지 않는다 — 신발 다 씀 안내를 걸지 않는다
+            val equipped = runCatching { ServiceLocator.database.sneakerDao().equippedNow() }.getOrNull()
+            val life = runCatching { equippedShoeLifeSec(equipped) }.getOrNull()
+            val wear = runCatching { equippedShoeWear(equipped) }.getOrNull()
             _state.update {
-                if (it.isActive && it.startedAt == runStartedAt && it.group != RunGroup.CREW) it.copy(shoeLifeSec = life) else it
+                if (!it.isActive || it.startedAt != runStartedAt) {
+                    it
+                } else {
+                    it.copy(
+                        // 크루 러닝이면 개인 신발은 닳지 않는다 — 신발 다 씀 안내를 걸지 않는다
+                        shoeLifeSec = if (it.group != RunGroup.CREW) life else it.shoeLifeSec,
+                        shoeWear = if (it.group != RunGroup.CREW && life != null) wear else it.shoeWear,
+                        // 출발 때(되살린 러닝은 되살린 때) 이미 지난 기준은 알리지 않는다
+                        shoeLowFloor = if (it.group != RunGroup.CREW && life != null && wear != null) {
+                            com.stepup.android.domain.ShoeLowAlert.startFloor(wear.percentAt(it.elapsedSec))
+                        } else it.shoeLowFloor,
+                        // 출발 때 신은 신발(서버 번호) — 올릴 때 서버에 알려 그 신발로 닳고 적립되게(서버 0089 p_sneaker).
+                        // 되살린 러닝은 저장본에 남은 번호를 그대로 쓴다(그사이 신발을 바꿨어도 출발 때 신발로)
+                        startSneakerId = if (it.startSneakerId > 0) it.startSneakerId else equipped?.serverId ?: 0L,
+                    )
+                }
             }
         }
 
@@ -856,8 +1148,19 @@ class WalkSessionService : Service() {
                         overspeed = RunOverspeed.live(it.overspeed, System.currentTimeMillis()),
                     )
                 }
-                // 화면이 꺼져 있어도 알림 줄에서 보이게 — 멈춤 · 신발 다 씀이 바뀌면 바로, 거리 · 페이스는 몇 초마다(잠금화면 알림)
-                if (stillNow != current.still || _state.value.shoeWornOut != current.shoeWornOut) {
+                // 신발 내구도 20% · 10% · 다 씀 — 소리 · 진동 알림(화면을 보지 않고 달리는 사람도 알게, 2026-11-26)
+                val after = _state.value
+                val low = after.shoePercent?.let { com.stepup.android.domain.ShoeLowAlert.crossed(after.shoeLowFloor, it) }
+                if (low != null && after.isActive) {
+                    _state.update { if (it.startedAt == after.startedAt) it.copy(shoeLowFloor = low) else it }
+                    ShoeDurabilityAlerts.low(this@WalkSessionService, low, after.shoeLifeSec?.let { (it - after.elapsedSec) / 60 })
+                }
+                if (after.shoeWornOut && !current.shoeWornOut && after.isActive && (after.shoeLifeSec ?: 0L) > 0L) {
+                    ShoeDurabilityAlerts.wornOut(this@WalkSessionService)
+                }
+                val lowChanged = low != null || after.shoePercent != current.shoePercent
+                // 화면이 꺼져 있어도 알림 줄에서 보이게 — 멈춤 · 신발 다 씀 · 신발 %가 바뀌면 바로, 거리 · 페이스는 몇 초마다(잠금화면 알림)
+                if (stillNow != current.still || after.shoeWornOut != current.shoeWornOut || lowChanged) {
                     updateNotification(force = true)
                 } else {
                     updateNotification()
@@ -973,7 +1276,7 @@ class WalkSessionService : Service() {
             //    기준점이 모자라 그 몫을 백그라운드가 다시 지급한다.
             ServiceLocator.userPrefs.raiseAccountedTo(
                 LocalDate.now().toEpochDay(),
-                ServiceLocator.stepRepository.todaySteps.value,
+                ServiceLocator.stepRepository.rawTodaySteps.value,
             )
 
             // 부스트는 정산 **전에** 읽는다. 정산이 신발이나 크루 상태를 건드릴
@@ -1029,6 +1332,8 @@ class WalkSessionService : Service() {
                     faction = equippedFaction?.id.orEmpty(),
                     crewId = partyCrewId,
                     mockLocation = session.mockLocation,
+                    // 출발 때 신은 신발 — 서버가 올릴 때 신은 신발이 아니라 이 신발로 닳게 한다(0089). 내 신발인지는 서버가 본다
+                    sneakerServerId = session.startSneakerId,
                     // AI 코칭의 1km 구간 — 랩은 위 거리와 같은 기준(RunDistance)이라 거리가 남는(인정) 러닝만. 무효 러닝은 거리가 0 이라 비운다
                     laps = if (creditedSteps > 0) {
                         com.stepup.android.domain.coaching.LapCodec.encode(
@@ -1041,6 +1346,7 @@ class WalkSessionService : Service() {
             ) { energyDay ->
                 ServiceLocator.rewardRepository.calculateSessionReward(
                     creditedSteps, settleSize, energyDay, activeSec = session.elapsedSec, startedAt = session.startedAt,
+                    crewRoom = session.group == RunGroup.CREW,
                 )
             }
             // These legacy follow-ups are not durable yet. A same-process save retry
@@ -1084,7 +1390,7 @@ class WalkSessionService : Service() {
                 lastGroupSize = session.partySize,
                 lastSimulated = session.simulated,
                 lastOverspeedStopped = session.overspeedStopped,
-                // 무효 러닝은 처음부터 보상이 없다 — "그 뒤 걸음은 보상에 들지 않았어요"를 보이지 않는다
+                // 무효 러닝은 처음부터 보상이 없다 — 닳은 뒤 걸음의 안내("N%만 적립돼요" · 예전 규칙의 "보상에 들지 않았어요")를 보이지 않는다
                 lastShoeWornOut = session.shoeWornOut && verdict.isRewardable,
                 lastVerdict = verdict,
                 lastTopSpeedKmh = session.topSpeedKmh,
@@ -1100,9 +1406,13 @@ class WalkSessionService : Service() {
             if (session.group != RunGroup.NONE && ServiceLocator.crewRepository.party.value.isActive) {
                 ServiceLocator.crewRepository.finishParty(session.startedAt, reward.rewardedSteps)
             }
+            // 크루 러닝이 끝났다 — 서버에 "끝냄"을 닿을 때까지 보낸다. 상태 알림(1초마다 본다)이 달리는 모습을 보지 못한 러닝
+            // (되살리자마자 끝낸 러닝)도 여기서 알린다 — 예전엔 그런 러닝은 올릴 때까지 서버에 "달리는 중"으로 남았다(2026-11-18)
+            if (session.group == RunGroup.CREW) runCatching { ServiceLocator.crewRun.noteEnded(session.startedAt) }
             // 저장까지 끝났다 — 저장본을 지운다(실패해도 다음 실행이 같은 러닝을 다시 저장할 뿐이다)
             runCatching { ServiceLocator.runCheckpoints.clear(session.startedAt, session.recordingOwner) }
             settling = false
+            ShoeDurabilityAlerts.clear(this@WalkSessionService)
             ServiceCompat.stopForeground(this@WalkSessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
             stopSelf()
           } catch (cancelled: CancellationException) {
@@ -1146,6 +1456,7 @@ class WalkSessionService : Service() {
                 timerJob?.cancel()
                 stopLocation()
                 _state.value = WalkSessionState()
+                ShoeDurabilityAlerts.clear(this@WalkSessionService)
                 ServiceCompat.stopForeground(this@WalkSessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
                 stopSelf()
             } finally {
@@ -1197,7 +1508,7 @@ class WalkSessionService : Service() {
                 if (it.isActive && it.startedAt == startedAt &&
                     (it.crewPoolRemaining != remaining || it.crewPoolTotal != total || it.crewPoolEmpty != empty || it.shoeLifeSec != null)
                 ) {
-                    it.copy(crewPoolRemaining = remaining, crewPoolTotal = total, crewPoolEmpty = empty, shoeLifeSec = null)
+                    it.copy(crewPoolRemaining = remaining, crewPoolTotal = total, crewPoolEmpty = empty, shoeLifeSec = null, shoeWear = null)
                 } else it
             }
         }

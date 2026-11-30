@@ -165,6 +165,21 @@ class CommunityViewModel(
         viewModelScope.launch { communityRepository.refresh() }
     }
 
+    /** 게시판 · 크루를 마지막으로 다시 받은 때(기기 부팅 뒤 시간) — 처음 만들 때 받은 것도 친다 */
+    private var togetherRefreshedAt = android.os.SystemClock.elapsedRealtime()
+
+    /**
+     * 함께 뛰기로 돌아왔다 — 뷰모델은 탭을 오가도 남아 처음 한 번만 받으므로, 30초가 지났으면 게시판(번개) · 크루를 다시 받는다
+     * (CrewListViewModel.refreshOnResume 과 같은 간격). 방금 받았으면 묻지 않는다.
+     */
+    fun refreshTogetherOnResume() {
+        val now = android.os.SystemClock.elapsedRealtime()
+        if (now - togetherRefreshedAt <= TOGETHER_RESUME_REFRESH_MS) return
+        togetherRefreshedAt = now
+        refreshBoard()
+        refreshCrews()
+    }
+
     val boardPosts: StateFlow<List<Post>> = communityRepository.boardPosts
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -484,6 +499,11 @@ class CommunityViewModel(
         viewModelScope.launch { noticeFailure(communityRepository.toggleLike(postId)) }
     }
 
+    /** 목록에 없는 글(예전 번개 · 알림으로 연 글)을 그 글만 받아 둔다(점검 2026-11-17 #19) */
+    fun ensurePost(postId: Long) {
+        viewModelScope.launch { communityRepository.ensurePost(postId) }
+    }
+
     fun toggleJoinFlash(postId: Long) {
         viewModelScope.launch { noticeFailure(communityRepository.toggleJoinFlash(postId)) }
     }
@@ -507,7 +527,8 @@ class CommunityViewModel(
         crewId: String,
         place: String,
         distanceKm: Double,
-        meetInMinutes: Int,
+        /** 번개러닝의 출발 시각(epoch ms) — 고른 시각 그대로(#4). 번개가 아니면 0 */
+        meetAtMillis: Long,
         capacity: Int,
         lat: Double?,
         lng: Double?,
@@ -526,7 +547,7 @@ class CommunityViewModel(
                 crewId = crewId,
                 place = place,
                 distanceKm = distanceKm,
-                meetInMinutes = meetInMinutes,
+                meetAtMillis = meetAtMillis,
                 capacity = capacity,
                 lat = lat,
                 lng = lng,
@@ -583,6 +604,9 @@ class CommunityViewModel(
     }
 
     companion object {
+        /** 함께 뛰기로 돌아왔을 때 다시 받는 간격 */
+        private const val TOGETHER_RESUME_REFRESH_MS = 30_000L
+
         val Factory = viewModelFactory {
             initializer {
                 CommunityViewModel(

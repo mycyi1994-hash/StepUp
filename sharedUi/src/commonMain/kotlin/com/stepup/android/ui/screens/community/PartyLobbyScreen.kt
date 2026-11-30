@@ -64,11 +64,15 @@ import com.stepup.android.ui.components.RunInitials
 import com.stepup.android.ui.components.RunNotice
 import com.stepup.android.ui.components.RunNoticeKind
 import com.stepup.android.ui.components.RunPage
+import com.stepup.android.ui.components.RunSheet
+import com.stepup.android.ui.components.RunSheetText
 import com.stepup.android.ui.components.RunSwitch
 import com.stepup.android.ui.components.RunTextAction
 import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
+import com.stepup.android.ui.screens.walk.togetherLobbyLine
+import com.stepup.android.ui.screens.walk.togetherLobbyText
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.walk.CrewNotifySheet
 import com.stepup.android.ui.screens.walk.CrewReadyCheckSheet
@@ -115,25 +119,9 @@ fun PartyLobbyScreen(
     // 크루 대기실만 크루 달리기 v2 모습 — 번개러닝 대기실은 예전 모습 그대로
     val crewRoom = flashPostId == null && crewId.isNotEmpty()
 
-    // 출발한 러닝에 이 방(크루 · 번개)과 이름을 적어 둔다 — 결과 · 공유 · 되살린 러닝이 같은 모임으로 보이게(정산과 무관)
-    val startRun = {
-        // 안드로이드 WalkSessionService.start(파티 인원 · 모임) · iOS 러닝 세션 — 앱이 정한다(AppServices.startGroupRun)
-        if (com.stepup.android.core.AppServices.startGroupRun(party, title)) onRunStarted()
-    }
     val needPrecise = stringResource(Res.string.run_gps_need_precise)
-    val permissionLauncher = com.stepup.android.ui.components.rememberLocationPermissionRequest {
-        if (party.phase == PartyPhase.RUNNING && com.stepup.android.ui.StepPermissions.hasActivityRecognition()) {
-            when {
-                com.stepup.android.core.AppServices.runActive().value -> onRunStarted()
-                // 위치 없이는 출발하지 않는다 — 준비한 뒤 권한을 거둔 경우. 왜 출발하지 않는지 알린다
-                !com.stepup.android.ui.StepPermissions.hasPreciseLocation() ->
-                    showToast(needPrecise, long = true)
-                // 권한 창에 오래 머물렀다 — 출발한 지 오래된 방의 러닝을 늦게 켜지 않는다(아래 출발과 같은 판단)
-                !viewModel.startIsFresh() -> viewModel.missedStart()
-                else -> startRun()
-            }
-        }
-    }
+    // 출발 시각에 러닝을 켜는 일 · 출발 연출 · 준비 중 화면 켜 두기는 앱 화면(PartyRunStartHost)이 맡는다 —
+    // 준비를 마친 사람이 크루 채팅에 가 있거나 화면이 꺼졌다 켜져도 함께 출발하게(2026-11-03)
     // 권한이 모두 있으면 바로 준비 — 위치 신호는 기다리지 않는다. 휴대폰 위치 기능이 꺼져 있으면 켜는 곳으로 보낸다
     val locationOff = stringResource(Res.string.run_loc_off_body)
     val markReady: () -> Unit = {
@@ -144,10 +132,26 @@ fun PartyLobbyScreen(
             com.stepup.android.core.ExternalIntents.openLocationSettings()
         }
     }
+    // 준비 · 출발을 막는 까닭(2026-11-18 점검) — 과속으로 멈춘 뒤 10분(혼자 러닝과 같은 안내) · 끝나지 않은 러닝이 남아 있다.
+    // 그대로 출발하면 서버에는 오늘 크루 러닝을 한 사람으로 적히는데 이 폰의 러닝은 켜지지 않는다(러닝 서비스가 시작을 거절한다)
+    val runBanUntil by AppServices.userPrefs.runBanUntil.collectAsStateWithLifecycle(0L)
+    val unfinishedRun = stringResource(Res.string.tlf_ready_unfinished_run)
+    val startBlock: () -> String? = {
+        val banLeft = com.stepup.android.domain.RunOverspeed.banLeftMinutes(runBanUntil, com.stepup.android.domain.epochMillis())
+        when {
+            banLeft > 0 -> context.resources.getQuantityString(Res.plurals.run_overspeed_ban, banLeft, banLeft)
+            com.stepup.android.core.AppServices.run.recovery.value != null -> unfinishedRun
+            else -> null
+        }
+    }
+    // 알림 권한은 준비할 때 한 번 묻는다(출발 순간에 묻지 않는다 — 권한 창에 답할 때까지 러닝이 늦게 켜졌다). 거절해도 준비한다
+    var askedNotify by rememberSaveable { mutableStateOf(false) }
+    val notifyLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { markReady() }
     // CR17 — 준비 전 확인에서 "위치 사용 허용": OS 창의 결과를 다시 읽어 걸음 권한 · 정확한 위치가 있으면 준비한다
     var readyCheck by rememberSaveable { mutableStateOf(false) }
     val readyLauncher = com.stepup.android.ui.components.rememberLocationPermissionRequest {
         readyCheck = false
+        askedNotify = true
         when {
             !com.stepup.android.ui.StepPermissions.hasActivityRecognition() -> Unit
             com.stepup.android.ui.StepPermissions.hasPreciseLocation() -> markReady()
@@ -156,11 +160,11 @@ fun PartyLobbyScreen(
         }
     }
     /** 준비에 필요한 권한 — 걸음 · 알림 · 위치. 대략적인 위치만 있으면 정확한 위치를 다시 묻는다(Android 12+ 는 바꾸기 창) */
-    /** 준비에 필요한 권한이 다 있는가 — 걸음 · 정확한 위치(공용: 묻는 창은 기기가 한꺼번에 띄운다) */
-    fun readyPermissionsMissing(): Boolean =
-        !com.stepup.android.ui.StepPermissions.hasPreciseLocation() || !com.stepup.android.ui.StepPermissions.hasActivityRecognition()
+    fun readyPermissions(): Array<String> = partyRunPermissions(context)
     var confirmStart by rememberSaveable { mutableStateOf(false) }
     var notify by rememberSaveable { mutableStateOf(false) }
+    // 번개러닝 대기실의 내보내기 — 한 번 묻는다(크루 대기실은 대기실 안 시트가 묻는다). 내보낸 사람은 이 번개의 대기실에 다시 못 들어온다
+    var kickTarget by rememberSaveable { mutableStateOf<String?>(null) }
 
     LaunchedEffect(crewId, flashPostId, partyId) {
         // 이미 달리는 중이면 새 대기실을 열지 않고 지금 러닝으로 간다 — 다른 방을 열면 달리던 방에서 말없이
@@ -176,32 +180,6 @@ fun PartyLobbyScreen(
             crewId.isNotEmpty() -> viewModel.openLobby(crewId)
         }
     }
-    // 크루 대기실의 출발 연출 — 서버 출발 시각에 맞춘 3 · 2 · 1 · 0 · StepUP! · 펼침(앱 맨 위 겹이 그린다 — 러닝 화면으로 옮겨도 끊기지 않게)
-    LaunchedEffect(crewRoom, party.phase, party.partyId, party.startsAtLocal) {
-        val id = party.partyId
-        if (!crewRoom || id == null) return@LaunchedEffect
-        when (party.phase) {
-            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) com.stepup.android.ui.screens.walk.CrewLaunch.begin(id, party.startsAtLocal)
-            PartyPhase.LOBBY, PartyPhase.IDLE -> com.stepup.android.ui.screens.walk.CrewLaunch.end(id)
-            else -> Unit
-        }
-    }
-
-    // 서버가 정한 출발 시각이 되면 실제 세션을 시작한다.
-    LaunchedEffect(party.phase) {
-        if (party.phase == PartyPhase.RUNNING) {
-            when {
-                // 이 폰의 러닝이 이미 돌고 있다 — 하나 더 켜지 않고 그 러닝으로 간다
-                com.stepup.android.core.AppServices.runActive().value -> onRunStarted()
-                // 출발한 지 오래됐다(대기실을 떠나 있었다) — 옛 방의 러닝을 늦게 켜지 않고 새 대기실을 연다
-                !viewModel.startIsFresh() -> viewModel.missedStart()
-                else -> {
-                    if (!readyPermissionsMissing()) startRun() else permissionLauncher()
-                }
-            }
-        }
-    }
-
     val leave = {
         viewModel.leaveLobby()
         onBack()
@@ -224,7 +202,8 @@ fun PartyLobbyScreen(
     val crewRunRepo = AppServices.crewRun
     val todayFlow = remember(runCrew) { runCrew?.let { crewRunRepo.today(it) } ?: kotlinx.coroutines.flow.flowOf(null) }
     val crewToday by todayFlow.collectAsStateWithLifecycle(initialValue = runCrew?.let { crewRunRepo.todayNow(it) })
-    LaunchedEffect(runCrew) { runCrew?.let { crewRunRepo.loadToday(it) } }
+    // 준비가 "오늘 이미 했어요"로 거절됐으면 오늘 값을 다시 읽는다 — 들어올 때 읽지 못했거나 옛 값이었다(준비 버튼이 그 값으로 막힌다)
+    LaunchedEffect(runCrew, party.problem == PartyProblem.DONE_TODAY) { runCrew?.let { crewRunRepo.loadToday(it) } }
     val roomId = party.partyId.takeIf { runCrew != null }
     val roomFlow = remember(roomId) { roomId?.let { crewRunRepo.room(it) } ?: kotlinx.coroutines.flow.flowOf(null) }
     val crewRunRoom by roomFlow.collectAsStateWithLifecycle(initialValue = roomId?.let { crewRunRepo.roomNow(it) })
@@ -241,15 +220,31 @@ fun PartyLobbyScreen(
         party = party, title = title, resultPoints = resultPoints, canNotify = canNotify, here = here, monogram = monogram,
         onBack = leave,
         onReady = {
-            // 걸음 · 정확한 위치 권한이 없으면 먼저 묻는다(CR17) — 둘 다 있으면 바로 준비
-            if (com.stepup.android.ui.StepPermissions.hasActivityRecognition() && com.stepup.android.ui.StepPermissions.hasPreciseLocation()) markReady()
-            else readyCheck = true
+            val block = startBlock()
+            when {
+                block != null -> showToast(block, long = true)
+                // 걸음 · 정확한 위치 권한이 없으면 먼저 묻는다(CR17) — 둘 다 있으면 바로 준비
+                !(com.stepup.android.ui.StepPermissions.hasActivityRecognition() && com.stepup.android.ui.StepPermissions.hasPreciseLocation()) -> readyCheck = true
+                // 알림 권한이 없으면 한 번 묻고(거절해도) 준비한다 — 출발했을 때 앱이 뒤에 있으면 알림으로 알린다
+                !com.stepup.android.ui.StepPermissions.hasNotificationPermission() && !askedNotify -> {
+                    askedNotify = true
+                    notifyLauncher.launch(android.Manifest.permission.POST_NOTIFICATIONS)
+                }
+                else -> markReady()
+            }
         },
         onCancelReady = { viewModel.setReady(false) },
         // 크루 대기실은 대기실 안 시트(33 · 34)가 묻고, 번개러닝 대기실은 예전처럼 준비 전 인원이 있을 때만 묻는다
-        onStart = { if (crewRoom || party.allReady) viewModel.startParty() else confirmStart = true },
+        onStart = {
+            val block = startBlock()
+            when {
+                block != null -> showToast(block, long = true)
+                crewRoom || party.allReady -> viewModel.startParty()
+                else -> confirmStart = true
+            }
+        },
         onShare = viewModel::setShare,
-        onKick = viewModel::kick,
+        onKick = { id -> if (crewRoom) viewModel.kick(id) else kickTarget = id },
         onNotify = { notify = true },
         onRetry = viewModel::retry,
         onLeave = leave,
@@ -277,6 +272,9 @@ fun PartyLobbyScreen(
         courseFailed = courseFailed,
         onAcknowledgeCourse = viewModel::acknowledgeCourse,
         overlay = readyCheck || notify || (confirmStart && !crewRoom),
+        // 함께 달린 사람의 문턱(서버 0120) — 번개는 글의 거리가 목표(글을 못 읽었으면 한 줄을 두지 않는다)
+        together = com.stepup.android.ui.screens.items.rememberShoeRules().together.let { if (crewRoom) it else it.forFlash() },
+        flashGoalKm = flashPost?.distanceKm,
     )
     if (readyCheck && party.phase == PartyPhase.LOBBY) {
         CrewReadyCheckSheet(
@@ -305,13 +303,26 @@ fun PartyLobbyScreen(
             v2 = crewRoom,
         )
     }
+    // 번개러닝 대기실의 내보내기 확인 — 그사이 그 사람이 나갔거나 진행자가 바뀌었으면 닫는다
+    val kickWho = kickTarget?.let { id -> party.members.firstOrNull { it.id == id } }
+        ?.takeIf { party.isHost && party.phase == PartyPhase.LOBBY }
+    LaunchedEffect(kickTarget, kickWho == null) { if (kickTarget != null && kickWho == null) kickTarget = null }
+    if (kickWho != null) {
+        FlashKickSheet(
+            kickWho.name,
+            onKick = {
+                kickTarget = null
+                viewModel.kick(kickWho.id)
+            },
+            onCancel = { kickTarget = null },
+        )
+    }
     val notifyCrew = party.crewId
     if (notify && canNotify && notifyCrew != null) {
         CrewNotifySheet(
             crewId = notifyCrew, crewName = title, waiting = party.partySize, onDismiss = { notify = false },
-            // 채팅으로 가도 출발을 놓치지 않는 사람만 — 진행자(출발은 내가 누른다)와 아직 준비 전인 사람(이번 출발 명단에 없다).
-            // 출발 3-2-1 은 이 대기실 화면에서만 러닝을 켠다 — 준비를 마친 참가자가 채팅에 가 있으면 함께 출발하지 못한다
-            onOpenChat = if (party.isHost || !party.myReady) ({ onOpenChat(notifyCrew) }) else null,
+            // 채팅에 가 있어도 출발은 놓치지 않는다 — 출발 시각에 러닝을 켜는 일은 앱 화면(PartyRunStartHost)이 맡는다(2026-11-03)
+            onOpenChat = { onOpenChat(notifyCrew) },
         )
     }
 }
@@ -352,6 +363,10 @@ fun PartyLobbyContent(
     courseFailed: Boolean = false,
     onAcknowledgeCourse: () -> Unit = {},
     overlay: Boolean = false,
+    /** 함께 달린 사람의 문턱(서버 0120 `together`) — 크루 · 번개 대기실의 한 줄. null 이면 예전 글 */
+    together: com.stepup.android.domain.TogetherRule? = null,
+    /** 번개러닝 글의 거리(km) — 함께 달린 사람의 목표. 글을 아직 못 읽었으면 null(한 줄을 두지 않는다), 거리가 없는 글이면 0 */
+    flashGoalKm: Double? = null,
 ) {
     val t = runTone()
     // 크루 대기실 · 동시 출발은 크루 달리기 v2 모습(2026-10-16). 번개러닝 대기실은 아래 예전 모습 그대로
@@ -362,7 +377,7 @@ fun PartyLobbyContent(
             onKick = onKick, onNotify = onNotify, onRetry = onRetry, onLeave = onLeave, onDismissResult = onDismissResult,
             onReconnect = onReconnect, crewToday = crewToday, room = room, shoes = shoes, onPickShoe = onPickShoe,
             shoeFailed = shoeFailed, onOtherRooms = onOtherRooms, onChangeCourse = onChangeCourse, courseFailed = courseFailed,
-            onAcknowledgeCourse = onAcknowledgeCourse, overlay = overlay,
+            onAcknowledgeCourse = onAcknowledgeCourse, overlay = overlay, together = together,
         )
         return
     }
@@ -406,8 +421,7 @@ fun PartyLobbyContent(
                 party.phase == PartyPhase.FINISHED ->
                     RunButton(stringResource(Res.string.common_ok), onDismissResult, Modifier.testTag("party-result-ok"))
                 // 누른 것이 막힌 것뿐(FAILED)이거나 새 대기실 안내면 방에 그대로 있으니 버튼도 그대로 — 다시 누르면 문제가 풀린다
-                !lobby || (party.problem != null && party.problem != PartyProblem.FAILED &&
-                    party.problem != PartyProblem.MISSED_START) || party.partyId == null -> Unit
+                !lobby || !party.inRoom || party.problem == PartyProblem.NETWORK -> Unit
                 !party.myReady -> {
                     RunButton(stringResource(Res.string.run_cr_get_ready), onReady, Modifier.testTag("party-ready"))
                     if (alone && canNotify) {
@@ -466,13 +480,19 @@ fun PartyLobbyContent(
                 stringResource(Res.string.crew_running_together, party.partySize), icon = Icons.AutoMirrored.Filled.DirectionsRun,
                 tag = "party-running",
             )
-            else -> if (party.partyId != null) {
+            // 방을 더 묻지 않게 된 뒤(내보냄 · 닫힘 · 나를 빼고 출발 등)에는 굳은 명단을 두지 않는다 — 위 안내만
+            else -> if (party.inRoom) {
                 Counts(party)
                 Spacer(Modifier.height(8.dp))
+                // 러너 레벨 배지(서버 0121) — 방 사람들을 한 번에 묻고(바뀔 때만), 받기 전에도 명단은 그대로
+                val runnerBadges = com.stepup.android.ui.screens.profile.rememberRunnerBadges(party.members.map { it.id })
                 RunCard(padding = PaddingValues(horizontal = 14.dp, vertical = 4.dp), tag = "party-members") {
                     party.members.forEachIndexed { index, member ->
                         if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(t.divider))
-                        MemberRow(member, canKick = lobby && party.isHost && !member.isMe, onKick = { onKick(member.id) })
+                        MemberRow(
+                            member, canKick = lobby && party.isHost && !member.isMe, onKick = { onKick(member.id) },
+                            mark = com.stepup.android.ui.screens.profile.runnerNameMark(runnerBadges[member.id]),
+                        )
                     }
                     if (alone) {
                         Box(Modifier.fillMaxWidth().height(1.dp).background(t.divider))
@@ -490,10 +510,17 @@ fun PartyLobbyContent(
                     RunTextAction(stringResource(Res.string.run_cr_notify), onNotify, Modifier.fillMaxWidth().testTag("party-notify-link"),
                         chevron = true)
                 }
-                // 인원 보너스는 함께 출발한 사람 모두(0076 — 거리 · 원격 상관없이)
+                // 인원 보너스는 함께 출발한 사람 모두(0076 — 거리 · 원격 상관없이). 이미 출발한 번개의 새 대기실이면 약속하지 않는다 —
+                // 인원 보너스는 번개 글 하나에 한 번이다(서버 0117)
+                // 함께 달린 사람만 세는 규칙(0120)이면 "함께 출발한 모두"가 아니다 — 글의 거리 절반 · 분(거리가 없는 글은 분만)
+                val togetherLine = togetherLobbyText(togetherLobbyLine(together, flashGoalKm, course = false))
                 Text(
-                    stringResource(Res.string.tg_party_rule),
-                    style = runTextStyle(12.sp, t.muted), modifier = Modifier.padding(top = 6.dp),
+                    when {
+                        party.reopened -> stringResource(Res.string.tlf_flash_bonus_once)
+                        togetherLine != null -> togetherLine
+                        else -> stringResource(Res.string.tg_party_rule)
+                    },
+                    style = runTextStyle(12.sp, t.muted), modifier = Modifier.padding(top = 6.dp).testTag("party-lobby-together"),
                 )
             }
         }
@@ -517,7 +544,7 @@ private fun Counts(party: PartyState) {
 
 /** 크루원 한 줄 — 이니셜 · 이름(· 나) · 진행자 · 준비 상태. 진행자는 대기실에서 내보낼 수 있다 */
 @Composable
-private fun MemberRow(member: PartyMember, canKick: Boolean, onKick: () -> Unit) {
+private fun MemberRow(member: PartyMember, canKick: Boolean, onKick: () -> Unit, mark: String? = null) {
     val t = runTone()
     val name = when {
         member.isMe && member.name.isNotBlank() -> stringResource(Res.string.run_cr_me, member.name)
@@ -532,6 +559,12 @@ private fun MemberRow(member: PartyMember, canKick: Boolean, onKick: () -> Unit)
         Spacer(Modifier.width(12.dp))
         Text(name, style = runTextStyle(16.sp, t.text, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f, fill = false))
+        // 러너 레벨 배지 — 색 면 없이 흐린 작은 글자
+        if (mark != null) {
+            Spacer(Modifier.width(8.dp))
+            Text(mark, style = runTextStyle(12.sp, t.label, FontWeight.SemiBold), maxLines = 1,
+                modifier = Modifier.testTag("party-member-runner-mark"))
+        }
         if (member.isHost) {
             Spacer(Modifier.width(8.dp))
             Text(
@@ -578,7 +611,10 @@ private fun ShareRow(share: Boolean, onShare: (Boolean) -> Unit) {
     }
 }
 
-/** 멈춘 까닭 — 서버에 닿지 못한 것은 저절로 다시 묻는다(기다리지 않으려면 다시 연결). 나머지는 사람이 정한다 */
+/**
+ * 멈춘 까닭 — 서버에 닿지 못한 것은 저절로 다시 묻는다(기다리지 않으려면 다시 연결). 나머지는 사람이 정한다.
+ * 나를 빼고 출발한 번개는 "새 대기실 열기"를 눌러야만 새 방이 열린다(다시 시도가 말없이 새 방에 넣지 않는다 — 2026-11-18 점검).
+ */
 @Composable
 private fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconnect: () -> Unit, onLeave: () -> Unit) {
     val message = stringResource(
@@ -589,32 +625,56 @@ private fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconnec
             PartyProblem.NETWORK -> Res.string.party_problem_network
             PartyProblem.CLOSED -> Res.string.party_problem_closed
             PartyProblem.FAILED -> Res.string.party_problem_failed
+            PartyProblem.NEED_TWO -> Res.string.fxc_need_two
             PartyProblem.MISSED_START -> Res.string.party_problem_missed_start
+            PartyProblem.LEFT_BEHIND -> Res.string.tlf_flash_left_behind
+            PartyProblem.NOT_MEMBER -> Res.string.tlf_flash_not_member
+            PartyProblem.START_BLOCKED -> Res.string.tlf_flash_start_blocked
+            PartyProblem.DONE_TODAY -> Res.string.tlf_done_today
+            PartyProblem.COURSE_CHANGED -> Res.string.tlf_course_changed
+            PartyProblem.FLASH_CLOSED -> Res.string.tlf_flash_lobby_closed
         },
     )
     // 방이 닫혔거나 빠졌으면 다시 열기, 연결이 끊긴 동안이면 지금 다시 묻기(나가기만 있으면 기다리거나 떠나야 했다)
     val action = when (problem) {
         PartyProblem.CLOSED, PartyProblem.REMOVED -> stringResource(Res.string.crew_retry)
         PartyProblem.NETWORK -> stringResource(Res.string.run_crew_reconnect)
+        PartyProblem.LEFT_BEHIND -> stringResource(Res.string.tlf_open_new_lobby)
         else -> null
     }
     val onAction = when (problem) {
-        PartyProblem.CLOSED, PartyProblem.REMOVED -> onRetry
+        PartyProblem.CLOSED, PartyProblem.REMOVED, PartyProblem.LEFT_BEHIND -> onRetry
         PartyProblem.NETWORK -> onReconnect
         else -> null
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         RunNotice(
             message,
-            kind = if (problem == PartyProblem.NETWORK || problem == PartyProblem.MISSED_START) RunNoticeKind.Warn else RunNoticeKind.Error,
+            kind = if (problem == PartyProblem.NETWORK || problem == PartyProblem.MISSED_START || problem == PartyProblem.LEFT_BEHIND) {
+                RunNoticeKind.Warn
+            } else {
+                RunNoticeKind.Error
+            },
             tag = "party-problem",
             action = action,
             onAction = onAction,
         )
         // 누른 것이 막힌 것뿐이거나 새 대기실 안내면 방에는 그대로 있다
-        if (problem != PartyProblem.FAILED && problem != PartyProblem.MISSED_START) {
+        if (!problem.keepsRoom && problem != PartyProblem.MISSED_START) {
             RunButton(stringResource(Res.string.run_cr_leave), onLeave, Modifier.testTag("party-leave"), kind = RunButtonKind.Secondary)
         }
+    }
+}
+
+/** 번개러닝 대기실의 내보내기 확인 — 내보낸 사람은 이 번개의 대기실에 다시 들어오지 못한다(잘못 누른 한 번으로 내보내지 않게) */
+@Composable
+private fun FlashKickSheet(name: String, onKick: () -> Unit, onCancel: () -> Unit) {
+    RunSheet(onDismiss = onCancel, modifier = Modifier.testTag("party-kick-sheet"), showClose = false) {
+        RunSheetText(stringResource(Res.string.crew5_kick_title, name), body = stringResource(Res.string.tlf_flash_kick_body))
+        Spacer(Modifier.height(16.dp))
+        RunButton(stringResource(Res.string.crew5_kick_go), onKick, Modifier.testTag("party-kick-confirm"), kind = RunButtonKind.Danger)
+        Spacer(Modifier.height(10.dp))
+        RunButton(stringResource(Res.string.common_cancel), onCancel, Modifier.testTag("party-kick-cancel"), kind = RunButtonKind.Secondary)
     }
 }
 

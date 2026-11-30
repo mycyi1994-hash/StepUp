@@ -31,6 +31,18 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
     suspend fun sneakers(): ServerResult<List<ServerSneakerRow>> =
         rpc("my_sneakers", "{}") { serverJson.decodeFromString<List<ServerSneakerRow>>(it) }
 
+    /** 이 계정의 성공한 신발 강화 수(0110) — 업적 "강화 N회 성공". 서버에 함수가 없으면 거절로 온다 */
+    suspend fun forgeSuccesses(): ServerResult<Int> =
+        rpc("my_forge_successes", "{}") { it.trim().toIntOrNull() }
+
+    /** 내 신발의 획득일(0110) — 신발 번호 → 서버가 만든 때 · 거래소에서 산 때(벽시계 ms). 서버에 함수가 없으면 거절로 온다 */
+    suspend fun sneakerDates(): ServerResult<Map<Long, Long>> =
+        rpc("my_sneaker_dates", "{}") { body ->
+            serverJson.decodeFromString<List<SneakerDateRow>>(body).mapNotNull { row ->
+                SneakerDateRow.millis(row.acquiredAt)?.let { row.id to it }
+            }.toMap()
+        }
+
     /** 원장 한 쪽. [afterId] 다음 줄부터 번호 순으로. */
     suspend fun ledgerPage(afterId: Long, limit: Int = 1000): ServerResult<List<LedgerEntryRow>> =
         server.authed { token ->
@@ -47,6 +59,14 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
             server.http.get("${server.restUrl}/profiles?select=lifetime_km&id=eq.$userId", server.headers(token))
         }.mapBody { body ->
             serverJson.decodeFromString<List<LifetimeRow>>(body).firstOrNull()?.lifetimeKm ?: 0.0
+        }
+
+    /** 서버의 내 프로필 이름(가입 때의 구글 이름 · 앱에서 바꾼 이름) — 이 폰에 이름이 없을 때 받아 온다 */
+    suspend fun displayName(userId: String): ServerResult<String> =
+        server.authed { token ->
+            server.http.get("${server.restUrl}/profiles?select=display_name&id=eq.$userId", server.headers(token))
+        }.mapBody { body ->
+            serverJson.decodeFromString<List<DisplayNameRow>>(body).firstOrNull()?.displayName.orEmpty()
         }
 
     suspend fun drawGrants(): ServerResult<List<DrawGrantRow>> =
@@ -86,13 +106,26 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
     /** 상급 뽑기(0042) — 지갑 첫 연결 선물부터, 그다음 러닝으로 받은 기회. 새 신발의 번호를 돌려준다. */
     suspend fun drawPremium(): ServerResult<Long> = rpc("premium_draw", "{}") { it.trim().toLongOrNull() }
 
+    /**
+     * 이 계정에 붙은 지갑 주소(0025 my_wallet 의 address) — 붙은 지갑이 없으면 빈 글자. 연결을 마친 뒤 주소를 보여
+     * 내가 모르는 지갑이 붙었으면 알아챌 수 있게 한다(2026-11-22 보안 점검). 서버가 준 주소만 쓴다
+     */
+    suspend fun myWalletAddress(): ServerResult<String> =
+        rpc("my_wallet", "{}") { serverJson.decodeFromString<List<MyWalletRow>>(it).firstOrNull()?.address.orEmpty() }
+
     /** 지갑 연결 문장(0025 · 0067) — 계정 번호와 10분짜리 일회용 확인 번호가 들어 있다. 처음 연결은 2단계 인증이 필요 없다 */
     suspend fun walletLinkChallenge(): ServerResult<String> =
         rpc("wallet_link_challenge", "{}") { runCatching { serverJson.decodeFromString<String>(it) }.getOrNull() }
 
-    /** 뽑기 화면의 현황(0042) — 오늘 무료 · 가입 선물 · 지갑 선물 · 러닝으로 받은 상급 · 모은 거리 */
-    suspend fun drawStatus(): ServerResult<com.stepup.android.domain.DrawStatus> =
-        rpc("draw_status", "{}") { serverJson.decodeFromString<List<DrawStatusRow>>(it).firstOrNull()?.toDomain() }
+    /**
+     * 뽑기 화면의 현황 — 오늘 무료 · 가입 선물 · 지갑 선물 · 러닝으로 받은 상급 · 모은 거리, 2판(0112)은 선물로 받은 상급(reward_left)까지.
+     * 서버에 2판이 아직 없으면(PGRST202) 예전 draw_status(0042)를 읽는다 — 선물 수는 0.
+     */
+    suspend fun drawStatus(): ServerResult<com.stepup.android.domain.DrawStatus> {
+        val v2 = rpc("draw_status_v2", "{}") { serverJson.decodeFromString<List<DrawStatusRow>>(it).firstOrNull()?.toDomain() }
+        if (!v2.missingServerFunction()) return v2
+        return rpc("draw_status", "{}") { serverJson.decodeFromString<List<DrawStatusRow>>(it).firstOrNull()?.toDomain() }
+    }
 
     /** 뽑기 확률(0077) — 뽑기가 실제로 쓰는 등급 표(천분율). 로그인 전에도 읽는다 */
     suspend fun drawOdds(): ServerResult<com.stepup.android.domain.DrawOdds> =
@@ -139,6 +172,42 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
             },
         ) { it.trim().toDoubleOrNull() }
 
+    /**
+     * 새 수리(0116) — [expected] 는 화면이 보인 값. 서버 값이 달라졌으면 고치지 않고 새 값을 돌려준다(QUOTE_CHANGED).
+     * 이틀에 한 번 무료 수리가 남아 있으면 [points] 와 상관없이 한 켤레 가득 · 0 SUP. 서버에 함수가 없으면 거절로 온다(PGRST202)
+     */
+    suspend fun repairV2(id: Long, points: Int?, request: String?, expected: Double?): ServerResult<com.stepup.android.domain.RepairV2Result> =
+        rpc(
+            "sneaker_repair_v2",
+            jsonBody {
+                put("p_id", id)
+                points?.let { put("p_points", it) }
+                request?.let { put("p_request", it) }
+                expected?.let { put("p_expected", it) }
+            },
+        ) { com.stepup.android.domain.RepairV2Result.parse(it) }
+
+    /** 신발 규칙(0116) — 등급 범위 · 레벨업 포인트 · 수리 몫 · 무료 수리 · 운. 로그인 전에도 읽는다 */
+    suspend fun shoeRules(): ServerResult<com.stepup.android.domain.ShoeRules> =
+        rpc("shoe_rules_v4", "{}") { com.stepup.android.domain.ShoeRules.parse(it) }
+
+    /** 상자 현황(0116) — 출석 · 러닝 · 주간 · 연속 · 레벨 상자와 살 수 있는 수 */
+    suspend fun boxStatus(): ServerResult<com.stepup.android.domain.BoxStatus> =
+        rpc("box_status", "{}") { com.stepup.android.domain.BoxStatus.parse(it) }
+
+    /** 상자 사기(0116) — NORMAL(일반) · PREMIUM(상급). 산 상자는 무료 · 상급 뽑기 수로 쌓인다. 남은 잔고를 돌려준다 */
+    suspend fun boxBuy(kind: String, request: String?): ServerResult<Double> =
+        rpc("box_buy", jsonBody { put("p_kind", kind); request?.let { put("p_request", it) } }) { body ->
+            runCatching {
+                serverJson.parseToJsonElement(body).let { it as kotlinx.serialization.json.JsonObject }["balance"]
+                    ?.let { (it as kotlinx.serialization.json.JsonPrimitive).content.toDoubleOrNull() }
+            }.getOrNull()
+        }
+
+    /** 이 앱의 판을 서버에 알린다(0116) — 운영자가 아이템을 줄 때 받는 사람이 가방이 있는 판인지 본다 */
+    suspend fun reportAppVersion(versionCode: Int, versionName: String): ServerResult<Unit> =
+        rpc("app_client_report", jsonBody { put("p_version_code", versionCode); put("p_version_name", versionName) }) { Unit }
+
     suspend fun equip(id: Long): ServerResult<Unit> =
         rpc("sneaker_equip", jsonBody { put("p_id", id) }) { Unit }
 
@@ -158,6 +227,20 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
             },
         ) { it.trim().toIntOrNull() }
 
+    /** 5판(0130) 포인트 나누기 — 넷(효율 · 착화감 · 내구도 · 행운)의 합계. 5판이 꺼져 있으면 행운은 0 만 받는다 */
+    suspend fun setPointsV5(id: Long, efficiency: Int, comfort: Int, durability: Int, luck: Int, request: String? = null): ServerResult<Int> =
+        rpc(
+            "sneaker_points_set_v5",
+            jsonBody {
+                put("p_id", id)
+                put("p_efficiency", efficiency)
+                put("p_comfort", comfort)
+                put("p_durability", durability)
+                put("p_luck", luck)
+                request?.let { put("p_request", it) }
+            },
+        ) { it.trim().toIntOrNull() }
+
     /** 부스터 구매. 남은 잔고를 돌려준다. */
     suspend fun boostBuy(kind: String, request: String? = null): ServerResult<Double> =
         rpc("boost_buy", jsonBody { put("p_kind", kind); request?.let { put("p_request", it) } }) { it.trim().toDoubleOrNull() }
@@ -165,6 +248,12 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
     /** 하루 목표를 서버에 적는다 — 목표 달성 보너스를 서버가 이 값으로 판정한다. 적힌 값을 돌려준다. */
     suspend fun setDailyGoal(goal: Int): ServerResult<Int> =
         rpc("profile_set_daily_goal", jsonBody { put("p_goal", goal) }) { it.trim().toIntOrNull() }
+
+    /** 프로필 이름을 서버에 적는다(0084) — 크루장 · 크루원 명단 · 대기실이 이 이름을 보인다. 적힌 이름을 돌려준다 */
+    suspend fun setDisplayName(name: String): ServerResult<String> =
+        rpc("profile_name_set", jsonBody { put("p_name", name) }) { body ->
+            runCatching { serverJson.decodeFromString<String>(body) }.getOrNull()
+        }
 
     /** 오늘 목표 달성 보너스. 서버가 확인한 러닝 걸음으로 판정한다. */
     suspend fun goalClaim(): ServerResult<Double> =
@@ -278,6 +367,10 @@ data class ServerSneakerRow(
     @SerialName("repair_cost_per_unit") val repairCostPerUnit: Double = 0.0,
 )
 
+/** my_wallet(0025) 한 줄 — 앱은 붙은 주소만 읽는다 */
+@Serializable
+data class MyWalletRow(val address: String? = null)
+
 @Serializable
 data class ChainSettingsRow(
     @SerialName("wallet_recipient") val walletRecipient: Boolean = false,
@@ -325,10 +418,23 @@ data class LedgerEntryRow(
     @SerialName("occurred_at") val occurredAt: String,
 )
 
+/** my_sneaker_dates(0110) 한 줄 */
+@Serializable
+data class SneakerDateRow(
+    val id: Long,
+    @SerialName("acquired_at") val acquiredAt: String? = null,
+) {
+    companion object {
+        /** 서버 시각(timestamptz) → 벽시계 ms. 읽지 못하면 null(그 신발은 예전 값을 둔다) */
+        fun millis(raw: String?): Long? =
+            raw?.let { runCatching { java.time.OffsetDateTime.parse(it).toInstant().toEpochMilli() }.getOrNull() }
+    }
+}
+
 @Serializable
 data class DrawGrantRow(val kind: String, val granted: Int, val used: Int)
 
-/** draw_status(0042) 한 줄 — 모두 남은 수다 */
+/** draw_status(0042) · draw_status_v2(0112 — reward_left 를 더했다) 한 줄 — 모두 남은 수다 */
 @Serializable
 data class DrawStatusRow(
     @SerialName("daily_left") val dailyLeft: Int = 0,
@@ -345,12 +451,14 @@ data class DrawStatusRow(
     @SerialName("run_today") val runToday: Int = 0,
     @SerialName("run_daily_cap") val runDailyCap: Int = 0,
     @SerialName("chain_paused") val chainPaused: Boolean = false,
+    /** 선물로 받은 상급 뽑기 중 남은 수(0112 draw_status_v2) — 예전 draw_status 에는 없다 */
+    @SerialName("reward_left") val rewardLeft: Int = 0,
 ) {
     fun toDomain() = com.stepup.android.domain.DrawStatus(
         dailyLeft = dailyLeft, dailyTotal = dailyTotal, signupLeft = signupLeft, signupGranted = signupGranted,
         walletLinked = walletLinked, giftOnLink = giftOnLink, giftLeft = giftLeft, runLeft = runLeft,
         genesisLeft = genesisLeft, runProgressMeters = runProgressM, runStepMeters = runStepM,
-        runToday = runToday, runDailyCap = runDailyCap, chainPaused = chainPaused,
+        runToday = runToday, runDailyCap = runDailyCap, chainPaused = chainPaused, rewardLeft = rewardLeft,
     )
 }
 
@@ -361,6 +469,9 @@ data class BoostRow(
     @SerialName("starts_at") val startsAt: String,
     @SerialName("ends_at") val endsAt: String,
 )
+
+@kotlinx.serialization.Serializable
+data class DisplayNameRow(@kotlinx.serialization.SerialName("display_name") val displayName: String? = null)
 
 @kotlinx.serialization.Serializable
 data class LifetimeRow(@kotlinx.serialization.SerialName("lifetime_km") val lifetimeKm: Double = 0.0)

@@ -1,5 +1,12 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.domain.minusYearsKx
+import com.stepup.android.domain.plusYearsKx
+import com.stepup.android.domain.minusMonthsKx
+import com.stepup.android.domain.plusMonthsKx
+import com.stepup.android.domain.minusWeeksKx
+import com.stepup.android.domain.plusWeeksKx
+import com.stepup.android.domain.minusDaysKx
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.plusDaysKx
@@ -136,6 +143,20 @@ fun CrewRoomsScreen(
             }
         }
     }
+    // "오늘 이미 했어요"인데 올린 러닝이 없다 — 출발만 하고 이 폰이 달리지 못한 방이면(앱을 껐다 켜 놓친 출발을 정리하지 못했다)
+    // 달리지 않은 오늘 크루 러닝을 돌려받고 목록을 다시 읽는다. 달린 러닝은 건드리지 않는다(2026-11-18 점검)
+    val done = (ui as? RoomsUi.Ready)?.rooms?.doneToday == true
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val givenBack = stringResource(Res.string.tlf_unrun_given_back)
+    LaunchedEffect(crewId, done) {
+        if (!done) return@LaunchedEffect
+        val today = AppServices.crewRun.loadToday(crewId) ?: return@LaunchedEffect
+        val mine = today.mine
+        if (mine.usedToday && repo.recoverUnrunToday(mine.partyId, mine.sessionId, mine.startedAtMs, today.serverNowMs) == true) {
+            showToast(givenBack, long = true)
+            reload++
+        }
+    }
     val crewName = repo.crewOf(crewId)?.name.orEmpty()
     CrewRoomsContent(
         ui = ui, crewName = crewName, onBack = onBack, onOpenRoom = onOpenRoom, onCreate = onCreate,
@@ -169,7 +190,18 @@ fun CrewRoomsContent(
         ),
         bottom = {
             when (ui) {
-                is RoomsUi.Failed -> FreeRunButton(stringResource(Res.string.crew5_rooms_reload), onRetry, Modifier.fillMaxWidth().testTag("crew-rooms-retry"))
+                // 로그인이 필요하면 다시 불러와도 소용없다 — 다시 로그인(2026-11-28 디자인 점검)
+                is RoomsUi.Failed -> if (ui.signIn) {
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    val scope = rememberCoroutineScope()
+                    FreeRunButton(
+                        stringResource(Res.string.session_sign_in_again),
+                        { scope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn() } } },
+                        Modifier.fillMaxWidth().testTag("crew-rooms-sign-in"),
+                    )
+                } else {
+                    FreeRunButton(stringResource(Res.string.crew5_rooms_reload), onRetry, Modifier.fillMaxWidth().testTag("crew-rooms-retry"))
+                }
                 // 주 행동 하나 — 새 대기실. 오늘 이미 했으면 막는다(이유는 위 안내)
                 else -> FreeRunButton(
                     stringResource(Res.string.crew5_rooms_new), onCreate, Modifier.fillMaxWidth().testTag("crew-rooms-new"),
@@ -354,6 +386,12 @@ sealed interface CreateProblem {
     data object Network : CreateProblem
     /** 출발 시각 · 정원 · 만나는 곳을 서버가 받지 않았다(0074 room_options_invalid) */
     data object Options : CreateProblem
+
+    /**
+     * 이 폰에 달리고 있는(멈춰 둔) 러닝이 있다 — 대기실을 만들지 않는다. 만들면 대기실 화면이 그 러닝으로 돌려보내, 아무도 보지 않는
+     * 진행자만 있는 방이 목록에 남았다(2026-11-18 점검)
+     */
+    data object Running : CreateProblem
     data class Rejected(val reason: String) : CreateProblem
 }
 
@@ -438,6 +476,10 @@ fun CrewRoomCreateScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -
         busy = busy, problem = problem, onBack = onBack,
         onOpen = {
             if (busy || !CrewRoomRules.nameValid(name) || (courseChoice == CourseChoice.SET && course == null)) return@CrewRoomCreateContent
+            if (com.stepup.android.core.AppServices.runActive().value) {
+                problem = CreateProblem.Running
+                return@CrewRoomCreateContent
+            }
             busy = true
             problem = null
             scope.launch {
@@ -638,7 +680,10 @@ fun CrewRoomCreateContent(
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(cardShape).background(c.card, cardShape).border(1.dp, c.separator, cardShape)
                         .feedbackClickable(role = Role.Button) {
-                            pickTime(at.hour, at.minute)
+                            // 잠금 화면 덮개가 덮이면 닫힌다(LockCover)
+                            com.stepup.android.ui.components.LockCover.show(
+                                android.app.TimePickerDialog(context, { _, h, m -> onPlanAt(planAtFor(h, m)) }, at.hour, at.minute, is24),
+                            )
                         }
                         .padding(horizontal = 16.dp).testTag("crew-create-time"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -662,7 +707,8 @@ fun CrewRoomCreateContent(
                             color = c.label, modifier = Modifier.weight(1f))
                         Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = c.label, modifier = Modifier.size(20.dp))
                     }
-                    androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
+                    // 잠금 화면 덮개가 덮고 있으면 펼침 메뉴(따로 된 창)를 그리지 않는다(LockCover)
+                    if (!com.stepup.android.ui.components.LockCover.hidesWindows()) androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
                         (CrewRoomRules.CAPACITY_MIN..CrewRunMath.ROOM_MAX).forEach { n ->
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.d26_create_capacity_value, n)) },
@@ -686,6 +732,7 @@ fun CrewRoomCreateContent(
             CreateProblem.DoneToday -> CrewError(stringResource(Res.string.crew5_create_failed_done), tag = "crew-create-done-today")
             CreateProblem.Network -> CrewError(stringResource(Res.string.crew5_create_failed_network), tag = "crew-create-network")
             CreateProblem.Options -> CrewError(stringResource(Res.string.d26_create_invalid), tag = "crew-create-options")
+            CreateProblem.Running -> CrewError(stringResource(Res.string.tlf_create_running), tag = "crew-create-running")
             is CreateProblem.Rejected -> CrewError(stringResource(Res.string.crew5_create_failed, problem.reason), tag = "crew-create-failed")
         }
         Spacer(Modifier.height(12.dp))

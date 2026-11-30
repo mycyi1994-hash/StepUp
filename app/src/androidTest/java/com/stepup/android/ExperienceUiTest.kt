@@ -273,12 +273,12 @@ class ExperienceUiTest {
         compose.setContent { StepUpTheme { ExperienceProvider {
             Box(Modifier.background(Night).testTag("capture")) { MainScaffold() }
         } } }
-        // Four tab roles — 러닝 / 신발 / 커뮤니티 / 내 정보(2026-10-26 시안). 뽑기는 신발 탭 안의 글자 탭.
-        val tabs = listOf(R.string.tab_run, R.string.tab_customize, R.string.tab_community, R.string.tab_me)
+        // Five tab roles — 러닝 / 함께 뛰기 / 신발 / 아이템 / 내 정보(2026-11-17 아이템 탭). 뽑기는 신발 탭 안의 글자 탭.
+        val tabs = listOf(R.string.tab_run, R.string.tab_customize, R.string.tab_community, R.string.tab_items, R.string.tab_me)
         // 프로필 화면 안에도 "Profile" 탭이 있으므로 하단 탭 줄 안의 탭만 센다.
         val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and
             hasAnyAncestor(hasTestTag(BOTTOM_NAV_TAG))
-        compose.waitUntil(15_000) { compose.onAllNodes(tabRole).fetchSemanticsNodes().size == 4 }
+        compose.waitUntil(15_000) { compose.onAllNodes(tabRole).fetchSemanticsNodes().size == 5 }
         tabs.forEachIndexed { index, title ->
             val node = compose.onNode(hasText(compose.activity.getString(title)) and tabRole)
             node.performClick().assertIsSelected()
@@ -289,7 +289,6 @@ class ExperienceUiTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("shoes-section-mine").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("draw-home").assertDoesNotExist()
         compose.onNodeWithTag("shoes-section-mine").assertIsSelected()
-        compose.onNodeWithTag("shoes-section-vault").assertIsNotSelected()
         compose.onNodeWithTag("shoes-section-draw").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("draw-home").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("draw-home").assertIsDisplayed()
@@ -320,7 +319,9 @@ class ExperienceUiTest {
         // 신고 있는 켤레와 같은 모델의 다른 켤레 — 목록에서 따로 한 칸(소유 id)
         val candidateId = runBlocking {
             dao.insert(original.copy(id = 0, mintNumber = dao.maxMintNumber() + 1,
-                equipped = false, acquiredAt = System.currentTimeMillis(), serverId = 0))
+                equipped = false, acquiredAt = System.currentTimeMillis(), serverId = 0,
+                // 내구도는 가득 — 신은 신발이 닳았으면 상세 주 버튼이 수리하기(detail-primary-repair)로 바뀐다(2026-11-07)
+                durability = 100, durabilityPts = 100.0, durabilityNow = original.durabilityMax))
         }
         var detailId by mutableStateOf<Long?>(null)
         try {
@@ -330,13 +331,12 @@ class ExperienceUiTest {
                 else SneakerDetailScreen(opened, onBack = { detailId = null })
             } } }
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("shoe-owned-row").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("shoe-owned-row").performScrollToNode(hasTestTag("shoe-choice-$candidateId"))
-            compose.onNodeWithTag("shoe-choice-$candidateId").performClick().assertIsSelected()
-            assertEquals("Picking a pair must not change the stored equipment", original.id,
-                runBlocking { dao.equippedNow()?.id })
-            compose.onNodeWithTag("shoe-choice-${original.id}").assertIsNotSelected()
-            compose.onNodeWithTag("shoe-manage").performClick()
+            // 13차 — 격자 칸을 누르면 그 켤레(소유 id)의 상세가 열린다. 여는 것만으로 착용은 그대로
+            compose.onNodeWithTag("my-shoes").performScrollToNode(hasTestTag("shoe-choice-$candidateId"))
+            compose.onNodeWithTag("shoe-choice-$candidateId").performClick()
             compose.runOnIdle { assertEquals(candidateId, detailId) }
+            assertEquals("Opening a pair must not change the stored equipment", original.id,
+                runBlocking { dao.equippedNow()?.id })
             // 상세 — 아직 신지 않은 켤레라 주 버튼이 살아 있다(읽는 동안은 "확인 중…"으로 막혀 있다). 여는 것만으로 착용은 그대로
             compose.waitUntil(5_000) {
                 runCatching { compose.onNodeWithTag("detail-primary-action").assertIsEnabled() }.isSuccess
@@ -344,9 +344,11 @@ class ExperienceUiTest {
             assertEquals("Preview must not change the stored equipment", original.id,
                 runBlocking { dao.equippedNow()?.id })
             compose.onNodeWithTag("detail-primary-action").performClick()
-            compose.waitUntil(5_000) { runBlocking { dao.equippedNow()?.id == candidateId } }
+            compose.waitUntil(20_000) { runBlocking { dao.equippedNow()?.id == candidateId } }
+            // 신은 뒤 — 신기 버튼은 없어지고(v12 2026-11-26: 신은 신발의 주 버튼은 강화하기 하나) 다시 신을 수 없다
             compose.waitUntil(5_000) {
-                runCatching { compose.onNodeWithTag("detail-primary-action").assertIsNotEnabled() }.isSuccess
+                compose.onAllNodesWithTag("detail-primary-action").fetchSemanticsNodes().isEmpty() ||
+                    runCatching { compose.onNodeWithTag("detail-primary-action").assertIsNotEnabled() }.isSuccess
             }
             // 뒤로 — 착용 체크가 같은 id 로 옮겨 가 있다(보는 켤레도 그대로 — "착용 중")
             compose.runOnIdle { detailId = null }

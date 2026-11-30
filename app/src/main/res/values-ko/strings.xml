@@ -27,7 +27,7 @@
     <string name="feed_run_weekly_title">주간 챌린지는 월요일에 초기화됩니다</string>
     <string name="feed_run_weekly_body">걸음 합계가 매주 월요일 0부터 다시 시작합니다. 달성 보상은 이벤트 탭에서 기다립니다.</string>
     <string name="feed_run_crew_title">크루 러닝은 크루 순위에 쌓입니다</string>
-    <string name="feed_run_crew_body">크루 로비에서 시작한 러닝의 거리가 그 크루 합계에 더해집니다. 랭킹 → 크루에서 우리 자리를 볼 수 있어요.</string>
+    <string name="feed_run_crew_body">크루 대기실에서 시작한 러닝의 거리가 그 크루 합계에 더해집니다. 랭킹 → 크루에서 우리 자리를 볼 수 있어요.</string>
     <string name="feed_run_flash_title">번개러닝도 크루 러닝과 같은 순서예요</string>
     <string name="feed_run_flash_body">게시판에서 참가하고 준비를 누르면, 파티장이 다 같이 출발시킵니다. 인원이 많을수록 적립이 올라갑니다.</string>
     <string name="feed_note_runs">공개된 뉴스 피드에서 하루 한 번 모읍니다. 제목·출처·날짜만 담았고 본문은 원문에서 읽습니다 — 누르면 원문으로 갑니다. 보상과 진행률은 이벤트 탭에 있습니다.</string>
@@ -154,8 +154,8 @@
     <string name="community_no_results">\"%1$s\"에 맞는 크루가 없어요</string>
 
     <!-- Crew party run -->
-    <string name="crew_lobby">파티런 로비</string>
-    <string name="crew_open_lobby">로비 열기</string>
+    <string name="crew_lobby">크루 대기실</string>
+    <string name="crew_open_lobby">대기실 열기</string>
     <string name="crew_invite_share">초대 링크 공유</string>
     <string name="crew_invite_message">StepUp에서 %1$s 크루와 같이 달려요 👟
 %2$s</string>
@@ -174,11 +174,11 @@
     <string name="crew_state_ready">준비됨</string>
     <string name="crew_state_waiting">대기 중</string>
     <string name="crew_go">출발!</string>
-    <string name="crew_boost">파티 부스트 +%1$d%%</string>
+    <string name="crew_boost">함께 달리면 최대 +%1$d%%</string>
     <string name="crew_boost_hint" formatted="false">크루원 1명당 적립 +10%, 최대 +50%까지 붙어요.</string>
     <string name="crew_running_together">%1$d명이 함께 달리는 중</string>
     <string name="crew_result_title">파티런 완료! 🎉</string>
-    <string name="crew_leave_lobby">로비 나가기</string>
+    <string name="crew_leave_lobby">대기실 나가기</string>
     <string name="crew_join_first">같이 달리려면 먼저 크루에 가입하세요</string>
 
     <!-- Items -->
@@ -344,7 +344,7 @@
     <string name="analytics_title">통계</string>
     <string name="analytics_tab_week">주간</string>
     <string name="analytics_tab_quarter">3개월</string>
-    <string name="analytics_goal_days">목표 달성</string>
+    <string name="analytics_goal_days">하루 전체 걸음 달성</string>
     <string name="analytics_days_of">%1$d / %2$d일</string>
     <string name="analytics_days_count">%1$d일</string>
     <string name="analytics_active_days">걸은 날</string>
@@ -367,7 +367,7 @@
     <string name="analytics_all">전체</string>
     <string name="analytics_daily_avg">하루 평균</string>
     <string name="analytics_best_day">최고 기록</string>
-    <string name="analytics_goal_rate">목표 달성률</string>
+    <string name="analytics_goal_rate">하루 전체 걸음 달성률</string>
     <string name="analytics_recent_runs">최근 러닝</string>
     <string name="analytics_no_runs">아직 기록된 러닝이 없어요</string>
 
@@ -573,9 +573,9 @@
     <string name="party_host_badge">파티장</string>
     <string name="party_start">파티 러닝 시작</string>
     <string name="party_kick">강퇴</string>
-    <string name="party_join_hint">크루원이 이 로비를 열면 같은 방에 들어와요. 번개러닝은 그 글에 참가한 러너가 들어올 수 있어요.</string>
+    <string name="party_join_hint">크루원이 이 대기실을 열면 같은 방에 들어와요. 번개러닝은 그 글에 참가한 러너가 들어올 수 있어요.</string>
     <string name="party_wait_host">방장이 출발하기를 기다리는 중…</string>
-    <string name="party_leave">로비 나가기</string>
+    <string name="party_leave">대기실 나가기</string>
     <string name="party_problem_sign_in">파티런은 로그인해야 들어갈 수 있어요.</string>
     <string name="party_problem_removed">크루원이나 이 번개에 참가한 러너만 들어올 수 있어요. 또는 방장이 내보냈어요.</string>
     <string name="party_problem_network">연결이 끊겼어요. 다시 연결하는 중…</string>
@@ -622,7 +622,7 @@
     <string name="ach_goal_sup">누적 %1$s SUP 적립</string>
     <string name="ach_goal_mint">스니커즈 %1$s회 민팅</string>
     <string name="ach_goal_collection">도감 %1$s칸 수집</string>
-    <string name="ach_goal_upgrade">강화 %1$s회 성공</string>
+    <string name="ach_goal_upgrade">신발 레벨 %1$s번 올리기</string>
     <string name="ach_goal_party">파티런 %1$s회 완주</string>
     <string name="ach_goal_event">이벤트 보상 %1$s회 수령</string>
     <string name="ach_goal_crew">크루 %1$s개 가입</string>
@@ -791,7 +791,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="guide4_body">가까운 순으로 정렬된 번개러닝에 참가하고, 꿀팁과 자유 글을 나눠보세요. 랭킹 카드에서 이번 주 내 순위도 확인할 수 있어요.</string>
     <string name="guide4_tip">팁: + 글쓰기 버튼으로 새 글을 올려요.</string>
     <string name="guide5_title">크루와 파티런</string>
-    <string name="guide5_body" formatted="false">크루에 가입하거나 직접 만들고 파티 로비를 열어보세요. 전원 준비되면 파티장이 시작하고, 1명당 적립 +10% 부스트가 붙어요.</string>
+    <string name="guide5_body" formatted="false">크루에 가입하거나 직접 만들고 대기실을 열어보세요. 전원 준비되면 진행자가 출발하고, 함께 달린 1명마다 적립 +10%가 붙어요.</string>
     <string name="guide5_tip">팁: 함께 출발해 서로 200m 안에서 달려야 같이 달린 인원으로 세요!</string>
     <string name="guide6_title">이벤트와 보상</string>
     <string name="guide6_body">주간 걸음 캠페인과 친구 초대 보상으로 실제 SUP를 받아요. 알림함에서 바로 보상을 수령할 수도 있어요.</string>
@@ -886,7 +886,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="flash_est_distance">달릴 거리</string>
     <string name="flash_members">참여자</string>
     <string name="flash_view_members">멤버 보기</string>
-    <string name="flash_chat">파티 채팅</string>
+    <string name="flash_chat">번개 채팅</string>
     <string name="flash_chat_latest">최신 메시지</string>
     <string name="flash_enter_chat">채팅방 입장</string>
     <string name="flash_join_cta">파티 참여하기</string>
@@ -1012,7 +1012,6 @@ StepUp과 함께 달려보세요.</string>
     <string name="market_quote_note">등록 %1$d켤레 · 24시간 %2$d건 체결</string>
     <string name="market_place_bid">구매 입찰</string>
     <string name="market_place_ask">판매 등록</string>
-    <string name="market_nothing_to_sell">이 모델로 팔 수 있는 신발이 없습니다. 신고 있는 신발은 팔 수 없습니다.</string>
     <string name="market_asks_title">매물</string>
     <string name="market_asks_empty">아직 매물이 없습니다.</string>
     <string name="market_bids_title">구매 입찰</string>
@@ -1241,7 +1240,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="challenge_today_sub">작은 목표, 꾸준한 러닝</string>
     <string name="challenge_tag_daily">일일 챌린지</string>
     <string name="challenge_tag_weekly">주간 챌린지</string>
-    <string name="challenge_daily_title">오늘 걸음 목표 달성</string>
+    <string name="challenge_daily_title">오늘 러닝 목표 달성</string>
     <string name="challenge_daily_desc">목표를 넘기면 보너스가 저절로 들어와요.</string>
     <string name="challenge_daily_streak_note">연속 달성 시 더</string>
     <string name="challenge_refer_desc">친구를 StepUp에 초대하세요. 초대한 사람을 세는 기능이 아직 없어 진행률을 보여 주지 않아요.</string>
@@ -1311,7 +1310,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="home_goal_suffix"> / %1$s 걸음</string>
     <string name="home_shortcut_news">소식</string>
     <string name="home_energy_can">오늘 %1$s보 더 적립할 수 있어요</string>
-    <string name="home_energy_empty">오늘 적립 한도를 다 썼어요</string>
+    <string name="home_energy_empty">오늘 SUP 적립 한도를 다 썼어요(러닝 걸음은 상자 · 목표에 계속 세요)</string>
     <string name="home_start_run">러닝 시작</string>
     <string name="items_vault_title">신발 보관함</string>
     <string name="market_runner_title">러너 마켓</string>
@@ -1422,7 +1421,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="course_rank_empty">아직 기록이 없어요. 이 코스를 골라 완주하면 경로를 확인하고 순위에 올려요.</string>
     <string name="course_rank_me">%1$s (나)</string>
     <string name="notification_channel_reminder">목표 알림</string>
-    <string name="reminder_goal_title">오늘 목표까지 %1$d보 남았어요</string>
+    <string name="reminder_goal_title">오늘 러닝 목표까지 %1$d보 남았어요</string>
     <string name="reminder_goal_body">가볍게 한 바퀴 뛰고 목표를 채워 볼까요?</string>
     <string name="splash_prepare_failed">앱을 준비하지 못했어요. 다시 시도해 주세요.</string>
     <string name="run_location_disabled">위치 권한 꺼짐</string>
@@ -1523,7 +1522,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="setup_decrease">%1$s 줄이기</string>
     <string name="setup_goal_kicker">처음 설정 · 목표</string>
     <string name="setup_goal_title">목표 몸무게와 기간을 정해 주세요</string>
-    <string name="setup_goal_subtitle">하루 걸음 목표는 지금 %1$s걸음이에요</string>
+    <string name="setup_goal_subtitle">하루 러닝 목표는 지금 %1$s걸음이에요</string>
     <string name="setup_goal_weeks">%1$d주</string>
     <string name="setup_goal_weekly">주당 약 %1$skg</string>
     <string name="setup_goal_bmi">목표 BMI %1$s</string>
@@ -2382,7 +2381,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="crew_discard_confirm">지우고 새로 만들기</string>
     <string name="crew_region_near">%1$s 주변</string>
     <string name="crew_region_here">내 주변</string>
-    <string name="crew_region_choose">지역 선택</string>
+    <string name="crew_region_nationwide">전국</string>
     <string name="crew_sort_near">가까운 순</string>
     <string name="crew_sort_recent">최근 모집순</string>
     <string name="crew_sort_active">활동 많은 순</string>
@@ -2391,6 +2390,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="crew_range_area_none">내 위치</string>
     <string name="crew_range_from_here">내 위치에서</string>
     <string name="crew_range_km">%1$dkm</string>
+    <string name="crew_range_nationwide">전국</string>
     <string name="crew_range_apply">이 범위로 보기</string>
     <string name="crew_sort_title">어떤 순서로 볼까요?</string>
     <string name="crew_selected">선택됨</string>

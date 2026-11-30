@@ -1,5 +1,14 @@
 package com.stepup.android.ui.screens.rewards
 
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipDescription
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +41,7 @@ import com.stepup.android.core.AppServices
 import com.stepup.android.data.remote.ServerResult
 import com.stepup.android.domain.WalletApp
 import com.stepup.android.domain.WalletLinkRequest
+import com.stepup.android.domain.shortWalletAddress
 import com.stepup.android.ui.components.RunButton
 import com.stepup.android.ui.components.RunButtonKind
 import com.stepup.android.ui.components.RunCard
@@ -56,6 +66,8 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
     val scope = rememberCoroutineScope()
     var phase by rememberSaveable { mutableStateOf(WalletPickPhase.Pick) }
     var picked by rememberSaveable { mutableStateOf<WalletApp?>(null) }
+    // 붙은 지갑 주소(줄인 것) — 서버(my_wallet)가 준 것만. 모르는 지갑이 붙었으면 알아챌 수 있게 "연결했어요"에 보인다
+    var linkedAddress by rememberSaveable { mutableStateOf<String?>(null) }
 
     fun check() {
         phase = WalletPickPhase.Checking
@@ -64,6 +76,9 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
                 is ServerResult.Ok -> if (status.value.walletLinked) WalletPickPhase.Linked.also { onLinked() } else WalletPickPhase.NotYet
                 is ServerResult.SignInRequired -> WalletPickPhase.SignIn
                 else -> WalletPickPhase.Offline
+            }
+            if (phase == WalletPickPhase.Linked) {
+                linkedAddress = (AppServices.economyApi.myWalletAddress() as? ServerResult.Ok)?.value?.let(::shortWalletAddress)
             }
         }
     }
@@ -109,7 +124,7 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
                 RunSheetText(stringResource(Res.string.wc_title), body = stringResource(Res.string.wc_body))
                 Spacer(Modifier.height(16.dp))
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WalletApp.entries.forEach { app ->
+                    WalletApp.shown(com.stepup.android.core.AppBuild.WEB3).forEach { app ->
                         WalletRow(app, busy = phase == WalletPickPhase.Busy && picked == app,
                             enabled = app.ready && phase == WalletPickPhase.Pick, onClick = { start(app) })
                     }
@@ -139,6 +154,14 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
             }
             WalletPickPhase.Linked -> {
                 RunSheetText(stringResource(Res.string.wc_linked_title), body = stringResource(Res.string.wc_linked_body))
+                linkedAddress?.let { address ->
+                    Spacer(Modifier.height(12.dp))
+                    androidx.compose.material3.Text(
+                        stringResource(Res.string.wc_linked_address, address),
+                        style = runTextStyle(13.sp, runTone().label),
+                        modifier = Modifier.fillMaxWidth().testTag("wallet-connect-address"),
+                    )
+                }
                 Spacer(Modifier.height(16.dp))
                 RunButton(stringResource(Res.string.wc_done), onDismiss, Modifier.fillMaxWidth().testTag("wallet-connect-done"))
             }
@@ -175,13 +198,8 @@ private fun WalletRow(app: WalletApp, busy: Boolean, enabled: Boolean, onClick: 
         tag = "wallet-option-${app.key}",
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // 지갑 표시 — 머리글자 타일(지갑 회사 로고 그림은 앱에 넣지 않았다)
-            Box(
-                Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(walletTint(app)),
-                contentAlignment = Alignment.Center,
-            ) {
-                androidx.compose.material3.Text(walletInitial(app), style = runTextStyle(18.sp, Color.White, FontWeight.ExtraBold))
-            }
+            // 지갑 표시 — 각 회사 공식 로고(13차 지갑로고 — MetaMask · Rabby 는 공식 깃허브, OKX 는 공식 사이트 아이콘, GIWA 는 기호만)
+            WalletLogo(app, 40.dp)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 androidx.compose.material3.Text(walletName(app),
@@ -214,22 +232,70 @@ private fun walletName(app: WalletApp): String = stringResource(
     },
 )
 
-private fun walletInitial(app: WalletApp): String = when (app) {
-    WalletApp.GIWA -> "G"
-    WalletApp.METAMASK -> "M"
-    WalletApp.OKX -> "O"
-    WalletApp.RABBY -> "R"
+internal fun walletLogoRes(app: WalletApp): org.jetbrains.compose.resources.StringResource = when (app) {
+    WalletApp.GIWA -> Res.drawable.wallet_logo_giwa
+    WalletApp.METAMASK -> Res.drawable.wallet_logo_metamask
+    WalletApp.OKX -> Res.drawable.wallet_logo_okx
+    WalletApp.RABBY -> Res.drawable.wallet_logo_rabby
 }
 
-private fun walletTint(app: WalletApp): Color = when (app) {
-    WalletApp.GIWA -> Color(0xFF4A5A73)
-    WalletApp.METAMASK -> Color(0xFFE2761B)
-    WalletApp.OKX -> Color(0xFF111111)
-    WalletApp.RABBY -> Color(0xFF7084FF)
+/** 지갑 로고 타일 — GIWA 기호는 흰 그림이라 남색 칸, OKX 는 검은 칸, 나머지는 흰 칸 */
+@Composable
+internal fun WalletLogo(app: WalletApp, size: androidx.compose.ui.unit.Dp, modifier: Modifier = Modifier) {
+    val bg = when (app) {
+        WalletApp.GIWA -> Color(0xFF1B2433)
+        WalletApp.OKX -> Color.Black
+        else -> Color.White
+    }
+    Box(modifier.size(size).clip(RoundedCornerShape(size * 0.3f)).background(bg), contentAlignment = Alignment.Center) {
+        androidx.compose.foundation.Image(
+            org.jetbrains.compose.resources.painterResource(walletLogoRes(app)), contentDescription = null,
+            modifier = Modifier.size(if (app == WalletApp.OKX) size else size * 0.72f),
+        )
+    }
 }
 
 /**
  * 지갑 앱을 연다 — 앱 안 브라우저로 바로 여는 링크가 있으면 그것, 없으면(Rabby) 연결 페이지 주소를 복사하고 앱을 연다.
- * 앱이 없으면 스토어로(기기마다 — 안드로이드 플레이 스토어).
+ * 앱이 없으면 플레이 스토어로.
+ *
+ * 연결 페이지 주소에는 일회용 확인 번호가 들어 있다(2026-11-22 보안 점검) — 바로 여는 링크는 그 지갑 앱에만 보내고(패키지를 정한다 —
+ * okx:// · 같은 주소를 받겠다는 다른 앱이 가로채지 않게, 그 앱이 없으면 플레이 스토어로), 복사한 링크는 민감한 값으로 표시한다
+ * (클립보드 미리보기 · 기록에 보이지 않게).
  */
-expect fun openWallet(app: WalletApp, page: String): WalletPickPhase
+internal fun openWallet(context: Context, app: WalletApp, page: String): WalletPickPhase {
+    fun view(url: String, pkg: String? = null): Boolean = try {
+        val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (pkg != null) intent.setPackage(pkg)
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    }
+    fun store(): WalletPickPhase {
+        app.storeUrl()?.let { view(it) }
+        return WalletPickPhase.Pick
+    }
+    val pkg = app.packageName ?: return WalletPickPhase.Failed
+    val direct = app.openUrl(page)
+    if (direct != null) return if (view(direct, pkg)) WalletPickPhase.Opened else store()
+    val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return store()
+    (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
+        ?.setPrimaryClip(sensitiveClip(page))
+    return try {
+        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        WalletPickPhase.Copied
+    } catch (_: ActivityNotFoundException) {
+        store()
+    }
+}
+
+/** 클립보드에 넣을 민감한 글(연결 링크) — 안드로이드 13+ 는 미리보기에서 가린다, 그 아래는 같은 이름의 값을 읽는 키보드 · 기기가 가린다 */
+private fun sensitiveClip(text: String): ClipData = ClipData.newPlainText("STEPUP", text).apply {
+    description.extras = PersistableBundle().apply {
+        putBoolean(
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
+            true,
+        )
+    }
+}

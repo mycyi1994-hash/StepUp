@@ -79,9 +79,13 @@ fun DrawHome(
     actions: DrawActions,
     onSheet: (DrawSheet) -> Unit,
     premiumFocus: Int = 0,
+    /** 블록체인 기능이 있는 판인가 — 스토어 판(false)의 상급 칸은 선물로 받은 상급 뽑기만(지갑 · 러닝 안내 없이, 0112) */
+    web3: Boolean = com.stepup.android.core.AppBuild.WEB3,
+    /** 상자 현황(0116) — 있으면 "상자 받는 곳" 줄 */
+    boxes: com.stepup.android.domain.BoxStatus? = null,
 ) {
-    val free = drawHomeCard(status, DrawKind.FREE, pending?.kind, loading, signedOut)
-    val premium = drawHomeCard(status, DrawKind.PREMIUM, pending?.kind, loading, signedOut)
+    val free = drawHomeCard(status, DrawKind.FREE, pending?.kind, loading, signedOut, web3)
+    val premium = drawHomeCard(status, DrawKind.PREMIUM, pending?.kind, loading, signedOut, web3)
     val premiumView = remember { BringIntoViewRequester() }
     LaunchedEffect(premiumFocus) {
         if (premiumFocus > 0) runCatching { premiumView.bringIntoView() }
@@ -100,11 +104,19 @@ fun DrawHome(
             Spacer(Modifier.height(4.dp))
             DrawHomeTitle(subtitle)
             Spacer(Modifier.height(14.dp))
-            DrawKindPanel(free, status, actions, onSheet, pendingAny = pending != null)
-            // 상급 뽑기는 지갑 연결 혜택이다 — 블록체인 기능이 없는 스토어 판(WEB3 = false)에는 무료 뽑기만
-            if (com.stepup.android.core.AppBuild.WEB3) {
+            DrawKindPanel(free, status, actions, onSheet, pendingAny = pending != null, web3 = web3)
+            // 상급 뽑기는 지갑 연결 혜택이다 — 블록체인 기능이 없는 스토어 판(WEB3 = false)은 선물로 받은 상급 뽑기가 남았을 때만(0112)
+            if (premiumPanelShown(web3, status, pending?.kind)) {
                 Spacer(Modifier.height(12.dp))
-                DrawKindPanel(premium, status, actions, onSheet, pendingAny = pending != null, Modifier.bringIntoViewRequester(premiumView))
+                DrawKindPanel(
+                    premium, status, actions, onSheet, pendingAny = pending != null, web3 = web3,
+                    modifier = Modifier.bringIntoViewRequester(premiumView),
+                )
+            }
+            if (status != null && boxes != null) {
+                // 상자 받는 곳(경제 4판) — 출석 · 러닝 · 주간 걸음 · 연속 · 신발 레벨 · SUP 로 사기. 서버 값 한 줄, 누르면 시트
+                Spacer(Modifier.height(12.dp))
+                BoxSourcesEntry(boxes, onOpen = { onSheet(DrawSheet.Boxes) }, Modifier.testTag("draw-boxes"))
             }
             if (status != null) {
                 // 기회 받는 방법 — 서버 값으로 회원에게 해당하는 규칙만(DRAW05)
@@ -145,6 +157,7 @@ private fun DrawKindPanel(
     actions: DrawActions,
     onSheet: (DrawSheet) -> Unit,
     pendingAny: Boolean,
+    web3: Boolean,
     modifier: Modifier = Modifier,
 ) {
     val t = runTone()
@@ -159,12 +172,12 @@ private fun DrawKindPanel(
                     style = drawTitleStyle(27.sp, t.text), maxLines = 2,
                     modifier = Modifier.semantics { heading() }.testTag("draw-$key-title"),
                 )
-                val sub = panelSub(card, status)
+                val sub = panelSub(card, status, web3)
                 if (sub != null) {
                     Text(sub, style = runTextStyle(14.sp, t.label, FontWeight.SemiBold), modifier = Modifier.padding(top = 2.dp).testTag("draw-$key-sub"))
                 }
                 PanelValue(card, key, Modifier.padding(top = 8.dp))
-                val detail = panelDetail(card, status)
+                val detail = panelDetail(card, status, web3)
                 if (detail != null) {
                     Text(
                         detail, style = runTextStyle(14.sp, t.label, FontWeight.Medium, 1.35f),
@@ -190,11 +203,14 @@ private fun DrawKindPanel(
     }
 }
 
-/** 이름 아래 상태 한 줄 — 상급의 지갑 상태(연결 전 · 연결 필요). 일시 중단은 따로 알약으로 */
+/** 이름 아래 상태 한 줄 — 상급의 지갑 상태(연결 전 · 연결 필요) · 선물 칸. 일시 중단은 따로 알약으로 */
 @Composable
-private fun panelSub(card: DrawHomeCard, status: DrawStatus?): String? = when {
+private fun panelSub(card: DrawHomeCard, status: DrawStatus?, web3: Boolean): String? = when {
     card.kind == DrawKind.PREMIUM && card.action == DrawCardAction.Connect -> stringResource(Res.string.draw_blue_before_link)
-    card.kind == DrawKind.PREMIUM && status?.premiumMode() == PremiumMode.Reconnect -> stringResource(Res.string.dv3_state_wallet_needed)
+    card.kind == DrawKind.PREMIUM && status?.premiumMode(web3) == PremiumMode.Reconnect -> stringResource(Res.string.dv3_state_wallet_needed)
+    // 선물로 받은 상급 뽑기(0112) — 결과를 기다리는 동안은 그 안내가 먼저다
+    card.kind == DrawKind.PREMIUM && card.row != DrawRow.Pending && status?.premiumMode(web3) == PremiumMode.Gift ->
+        stringResource(Res.string.update_reward_panel_sub)
     else -> null
 }
 
@@ -231,8 +247,9 @@ private fun PanelValue(card: DrawHomeCard, key: String, modifier: Modifier) {
 
 /** 수 아래 한 줄 — 무료는 출처별 남은 수, 상급은 다음 1회까지의 거리(서버 값) · 오늘 한도 · 연결 규칙 · 다시 연결 · 결과 대기 */
 @Composable
-private fun panelDetail(card: DrawHomeCard, status: DrawStatus?): String? {
-    if (card.action == DrawCardAction.SignIn) return stringResource(Res.string.dv3_signed_out_title)
+private fun panelDetail(card: DrawHomeCard, status: DrawStatus?, web3: Boolean): String? {
+    // 로그인 전 — 위 소개 줄이 이미 "로그인하면 볼 수 있어요."다. 칸마다 또 쓰면 한 화면에 세 번이었다(2026-11-28 디자인 점검)
+    if (card.action == DrawCardAction.SignIn) return null
     if (status == null) return null
     if (card.row == DrawRow.Pending) return stringResource(Res.string.draw_blue_pending_hint)
     return if (card.kind == DrawKind.FREE) {
@@ -242,7 +259,9 @@ private fun panelDetail(card: DrawHomeCard, status: DrawStatus?): String? {
             else -> null
         }
     } else {
-        when (status.premiumMode()) {
+        when (status.premiumMode(web3)) {
+            // 선물 칸 — 지갑 · 러닝 안내 없이 한 줄
+            PremiumMode.Gift -> stringResource(Res.string.update_reward_panel_detail)
             PremiumMode.Connect ->
                 if (status.runStepMeters > 0) stringResource(Res.string.draw_blue_run_per_step, DrawDistance.stepKm(status.runStepMeters)) else null
             PremiumMode.Reconnect -> stringResource(Res.string.draw_blue_reconnect_hint)
@@ -273,10 +292,27 @@ private fun HistoryLink(onClick: () -> Unit, modifier: Modifier) {
 @Composable
 private fun DrawMainButton(card: DrawHomeCard, status: DrawStatus?, actions: DrawActions, onSheet: (DrawSheet) -> Unit, modifier: Modifier) {
     when (card.action) {
-        DrawCardAction.Draw -> DrawButton(
-            stringResource(if (card.kind == DrawKind.FREE) Res.string.dv2_action_free else Res.string.dv2_action_premium),
-            { actions.onDraw(card.kind) }, modifier, icon = Icons.Filled.PlayArrow,
-        )
+        DrawCardAction.Draw -> {
+            // 13차 — 남은 수(서버 값)가 둘 이상이면 왼쪽에 "10회 뽑기"(남은 수까지). 하나면 한 번 뽑기만
+            val many = status?.shownLeft(card.kind, com.stepup.android.core.AppBuild.WEB3)?.coerceAtMost(DrawViewModel.BATCH) ?: 0
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                if (many >= 2) {
+                    val key = if (card.kind == DrawKind.FREE) "free" else "premium"
+                    val t = runTone()
+                    Box(
+                        Modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(50)).background(t.panel)
+                            .border(1.dp, t.panelEdge, RoundedCornerShape(50))
+                            .feedbackClickable(role = Role.Button) { actions.onDrawMany(card.kind, many) }
+                            .padding(horizontal = 16.dp).testTag("draw-$key-many"),
+                        contentAlignment = Alignment.Center,
+                    ) { Text(stringResource(Res.string.v13_draw_n, many), style = runTextStyle(15.sp, t.cyan, FontWeight.Bold), maxLines = 1) }
+                }
+                DrawButton(
+                    stringResource(if (card.kind == DrawKind.FREE) Res.string.dv2_action_free else Res.string.dv2_action_premium),
+                    { actions.onDraw(card.kind) }, modifier.weight(1f), icon = Icons.Filled.PlayArrow,
+                )
+            }
+        }
         DrawCardAction.FreeInfo -> DrawButton(stringResource(Res.string.dv2_action_free_info), { onSheet(DrawSheet.FreeEmpty) }, modifier)
         DrawCardAction.RunInfo -> DrawButton(stringResource(Res.string.dv2_action_run), { onSheet(DrawSheet.RunChances) }, modifier)
         DrawCardAction.Connect -> DrawButton(
@@ -285,6 +321,7 @@ private fun DrawMainButton(card: DrawHomeCard, status: DrawStatus?, actions: Dra
         // DRAW24 — 선물은 다시 주지 않는다. 연결은 기존 웹 지갑 페이지에서
         DrawCardAction.Reconnect -> DrawButton(stringResource(Res.string.dv2_action_reconnect), actions.onConnectWallet, modifier)
         DrawCardAction.Paused -> DrawButton(stringResource(Res.string.dv2_action_paused), {}, modifier, DrawButtonStyle.Off)
+        DrawCardAction.Spent -> DrawButton(stringResource(Res.string.update_reward_spent), {}, modifier, DrawButtonStyle.Off)
         DrawCardAction.Check -> DrawButton(stringResource(Res.string.dv2_action_check), actions.onCheckPending, modifier)
         DrawCardAction.Loading -> DrawButton(stringResource(Res.string.dv2_action_loading), {}, modifier, DrawButtonStyle.Off)
         DrawCardAction.Reload -> DrawButton(stringResource(Res.string.dv2_action_reload), actions.onRetry, modifier)
