@@ -13,3 +13,8 @@ local.properties
 /.kotlin/
 /qa-captures/
 __pycache__/
+
+# 로컬에서 채워 쓰는 환경 변수 — 견본(.env.example)만 커밋한다
+.env
+.env.*
+!.env.example

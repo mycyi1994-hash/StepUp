@@ -14,7 +14,7 @@ Every number in this document is a constant you can open in the repository.
 
 📄 **[This document as a PDF (9pp)](StepUp-Architecture.pdf)**
 
-**[⬇️ APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [Repository](https://github.com/mycyi1994-hash/GIWASTEPN) · [One-Pager](ONEPAGER.md) · [Tokenomics](TOKENOMICS.md) · [Contracts](../contracts/) · [Attester](../attester/)
+**[⬇️ APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [Repository](https://github.com/mycyi1994-hash/StepUp) · [One-Pager](ONEPAGER.md) · [Tokenomics](TOKENOMICS.md) · [Contracts](../contracts/) · [Attester](../attester/)
 
 </div>
 
@@ -334,7 +334,7 @@ differ on how they accept multi-file sources.
 | Economy and integrity constants hold | `./gradlew :app:testDebugUnitTest` |
 | Contract constants match the client | `cd contracts && npm i && npx hardhat test` |
 | Attester mirrors the client | `cd attester && npm i && npm test` |
-| The app is real | Install the [APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk) on any Android 8.0+ phone |
+| The app is real | Install the [APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk) on any Android 8.0+ phone |
 | The contracts are real | Open any address in §7 on `sepolia-explorer.giwa.io` |
 
 **Scale:** 81 Kotlin source files · 23 navigation routes over 26 screen
@@ -369,7 +369,7 @@ composables · 665 strings × 4 languages · Room schema v6 · 44 sneaker design
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>
 
@@ -389,7 +389,7 @@ composables · 665 strings × 4 languages · Room schema v6 · 44 sneaker design
 
 📄 **[이 문서의 PDF (영문판, 9쪽)](StepUp-Architecture.pdf)**
 
-**[⬇️ APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [저장소](https://github.com/mycyi1994-hash/GIWASTEPN) · [원페이저](ONEPAGER.md) · [토크노믹스](TOKENOMICS.md) · [컨트랙트](../contracts/) · [어테스터](../attester/)
+**[⬇️ APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [저장소](https://github.com/mycyi1994-hash/StepUp) · [원페이저](ONEPAGER.md) · [토크노믹스](TOKENOMICS.md) · [컨트랙트](../contracts/) · [어테스터](../attester/)
 
 ---
 
@@ -701,7 +701,7 @@ Solidity **0.8.28**, OpenZeppelin, Hardhat, **테스트 43개 통과**. 4종 모
 | 이코노미·판정 상수가 맞다 | `./gradlew :app:testDebugUnitTest` |
 | 온체인 상수가 앱과 같다 | `cd contracts && npm i && npx hardhat test` |
 | 어테스터가 앱의 거울이다 | `cd attester && npm i && npm test` |
-| 앱이 실재한다 | [APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)를 Android 8.0+ 기기에 설치 |
+| 앱이 실재한다 | [APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)를 Android 8.0+ 기기에 설치 |
 | 컨트랙트가 실재한다 | §7의 주소를 `sepolia-explorer.giwa.io`에서 열기 |
 
 **규모:** Kotlin 81개 파일 · 내비게이션 라우트 23개 / 화면 컴포저블 26개 ·
@@ -736,6 +736,6 @@ Solidity **0.8.28**, OpenZeppelin, Hardhat, **테스트 43개 통과**. 4종 모
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>

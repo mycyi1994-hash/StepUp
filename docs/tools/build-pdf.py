@@ -58,7 +58,7 @@ COVER = {
         ("App", "v1.15.1 · Android · Kotlin + Jetpack Compose"),
         ("Attester", "Cloudflare Worker · viem · EIP-712"),
         ("Chain", "GIWA Sepolia · chain 91342 · 4 contracts live"),
-        ("Repository", "github.com/mycyi1994-hash/GIWASTEPN"),
+        ("Repository", "github.com/mycyi1994-hash/StepUp"),
     ],
     "foot": "Every number in this document is a constant you can open in the repository.",
 }

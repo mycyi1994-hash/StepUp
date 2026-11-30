@@ -362,7 +362,7 @@ industrial farming uneconomic.
 
 <div align="center">
 
-**StepUp** · [Repository](https://github.com/mycyi1994-hash/GIWASTEPN) · [One-pager](ONEPAGER.md)
+**StepUp** · [Repository](https://github.com/mycyi1994-hash/StepUp) · [One-pager](ONEPAGER.md)
 
 </div>
 
@@ -717,6 +717,6 @@ M2E 토큰의 건전성은 "정말 움직였다"는 증명만큼입니다. 구�
 
 <div align="center">
 
-**StepUp** · [저장소](https://github.com/mycyi1994-hash/GIWASTEPN) · [원페이저](ONEPAGER.md)
+**StepUp** · [저장소](https://github.com/mycyi1994-hash/StepUp) · [원페이저](ONEPAGER.md)
 
 </div>
