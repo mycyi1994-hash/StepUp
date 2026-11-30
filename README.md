@@ -25,7 +25,7 @@ Run alone or with your crew, earn **SUP**, and grow a sneaker collection — wit
 |---|---|
 | **Product** | Native Android app, live on [Google Play](https://play.google.com/store/apps/details?id=com.stepup.android) as an **access-code closed beta**. Store build 1.17.1; build 1.22.0 is in the public test APK and next in line for the store. |
 | **Settlement** | Every run is judged by one server function (`record_session`). The app sends measurements — steps, time, GPS route, the shoe worn — and the server decides the reward. |
-| **On GIWA** | Six contracts on **GIWA Sepolia (91342)** and an EAS attestation pipeline with **18 schema kinds**. The relayer had sent **664 transactions, all successful**, by 2026-11-18 ([record](docs/체인-기록-현황-2026-11-18.md)) — users sign nothing and pay no gas. |
+| **On GIWA** | Six contracts on **GIWA Sepolia (91342)** and an EAS attestation pipeline with **18 schema kinds**. The relayer has sent **9,988 transactions** as of 2026-11-30 (the last full breakdown, on 2026-11-18, found 664 with no failures — [record](docs/체인-기록-현황-2026-11-18.md)) — users sign nothing and pay no gas. |
 | **Scale** | 463 Kotlin files (≈146k lines) · ≈6,270 strings × 4 languages · 130 SQL migrations · 1,300+ app tests · 97 contract tests · 99 attester and web tests |
 | **Next** | Store build 1.22 and beta hardening, then open beta — see the [roadmap](#-roadmap). |
 
@@ -77,6 +77,24 @@ to this public repository.
 To install the APK: open the link on the phone, allow installs from the browser,
 then grant **Physical activity**, **precise Location** and **Notifications** on
 first launch.
+
+### Which code is which build
+
+To compare the running product with this repository, use the **test APK** — it is
+the build that matches `main`.
+
+| What runs | Built from | How to check |
+|---|---|---|
+| **Test APK** | `main` — CI rebuilds and re-signs it on every merge | [`StepUp-test.json`](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.json) beside the APK names the commit, and so does the release title |
+| **Google Play build** | tag [`v1.17.1`](https://github.com/mycyi1994-hash/StepUp/tree/v1.17.1) (2026-10-29) | The store build trails `main`. Screens added since — the items tab, runner level, XP upgrades, the 1.22 design — are in the test APK until 1.22 ships to the store |
+| **Server** | `supabase/migrations/` on `main` | *Deploy server schema* applies them on merge, after the server tests pass |
+| **Attester worker** | `attester/` on `main` | *Deploy attester* runs on every change to that folder |
+| **Website** | `web/` on `main` | Cloudflare Pages serves the folder as is |
+| **Contracts** | `contracts/contracts/` | The five v2 contracts are source-verified on the explorer. The v3 contract is not verified there yet; its address is reproduced from this repository's bytecode by `contracts/test/V3.test.js` |
+
+Economy switches (which rule set is on, beta access mode, paused features) are
+server settings rather than code — their current state is in
+[Built, but switched off](#built-but-switched-off).
 
 ---
 
