@@ -67,14 +67,14 @@ class ShoeCatalogDesignTest {
             PICKS.forEach { model ->
                 val id = shoes.getValue(model)
                 showTile(id)
-                val name = compose.activity.getString(com.stepup.android.ui.components.shoeModelNameRes(model)!!)
+                val name = kotlinx.coroutines.runBlocking { org.jetbrains.compose.resources.getString(com.stepup.android.ui.components.shoeModelNameRes(model)!!) }
                 compose.onNodeWithTag("shoe-choice-$id").assert(hasContentDescription(name, substring = true))
             }
             shot("01-grid-models")
             val lastModel = PICKS.last()
             showTile(shoes.getValue(lastModel))
             compose.onNodeWithTag("shoe-choice-${shoes.getValue(lastModel)}").performClick()
-            val lastName = compose.activity.getString(com.stepup.android.ui.components.shoeModelNameRes(lastModel)!!)
+            val lastName = kotlinx.coroutines.runBlocking { org.jetbrains.compose.resources.getString(com.stepup.android.ui.components.shoeModelNameRes(lastModel)!!) }
             compose.waitUntil(10_000) {
                 compose.onAllNodes(hasText(lastName, substring = true) and hasAnyAncestor(hasTestTag("shoe-name")), useUnmergedTree = true)
                     .fetchSemanticsNodes().isNotEmpty()
