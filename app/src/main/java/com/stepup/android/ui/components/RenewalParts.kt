@@ -580,38 +580,6 @@ fun GoalBar(
     }
 }
 
-/**
- * 작은 캐릭터 액자 — 내 정보 머리.
- *
- * 전신을 Fit 으로 넣는다. 얼굴만 오려 내면 신발이 잘리고, 캐릭터 그림을
- * 자르지 않는다는 원칙이 화면마다 달라진다.
- */
-@Composable
-fun AvatarBadge(
-    look: com.stepup.android.domain.AvatarLook,
-    modifier: Modifier = Modifier,
-    pose: com.stepup.android.domain.AvatarPose = com.stepup.android.domain.AvatarPose.IDLE,
-) {
-    val render = com.stepup.android.domain.AvatarArtCatalog.resolve(look, pose)
-    val shape = RoundedCornerShape(20.dp)
-    Box(
-        modifier = modifier
-            .clip(shape)
-            .background(
-                androidx.compose.ui.graphics.Brush.radialGradient(
-                    0f to Volt.copy(alpha = 0.30f),
-                    1f to CarbonHigh,
-                ),
-                shape,
-            )
-            .border(1.dp, Volt.copy(alpha = 0.55f), shape)
-            .padding(6.dp),
-        contentAlignment = Alignment.BottomCenter,
-    ) {
-        AvatarImage(art = render.art, modifier = Modifier.matchParentSize())
-    }
-}
-
 /** 진행 막대의 값 — "12,840" 과 흐린 " / 8,000 걸음" */
 @Composable
 private fun GoalValue(value: String, suffix: String) {

@@ -26,7 +26,7 @@ Run alone or with your crew, earn **SUP**, and grow a sneaker collection — wit
 | **Product** | Native Android app, live on [Google Play](https://play.google.com/store/apps/details?id=com.stepup.android) as an **access-code closed beta**. Store build 1.17.1; build 1.22.0 is in the public test APK and next in line for the store. |
 | **Settlement** | Every run is judged by one server function (`record_session`). The app sends measurements — steps, time, GPS route, the shoe worn — and the server decides the reward. |
 | **On GIWA** | Six contracts on **GIWA Sepolia (91342)** and an EAS attestation pipeline with **18 schema kinds**. The relayer has sent **9,988 transactions** as of 2026-11-30 (the last full breakdown, on 2026-11-18, found 664 with no failures — [record](docs/체인-기록-현황-2026-11-18.md)) — users sign nothing and pay no gas. |
-| **Scale** | 456 Kotlin files (≈146k lines) · ≈6,270 strings × 4 languages · 130 SQL migrations · 1,300+ app tests · 78 contract tests · 99 attester and web tests |
+| **Scale** | 449 Kotlin files (≈144k lines) · ≈6,270 strings × 4 languages · 130 SQL migrations · 1,300+ app tests · 78 contract tests · 99 attester and web tests |
 | **Next** | Store build 1.22 and beta hardening, then open beta — see the [roadmap](#-roadmap). |
 
 What is *not* done is listed just as plainly in [Known limits](#-known-limits).

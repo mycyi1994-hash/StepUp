@@ -53,12 +53,9 @@ class EventsViewModel(
     stepRepository: StepRepository,
     rewardRepository: RewardRepository,
     private val eventRepository: EventRepository,
-    avatarRepository: com.stepup.android.data.repo.AvatarRepository,
     /** 오늘의 보상(서버 0118) — 홈 막대와 같은 상태. 서버 경제가 없는 빌드에서는 null */
     private val shoeRules: com.stepup.android.data.repo.ShoeRulesRepository? = null,
 ) : ViewModel() {
-    val look = avatarRepository.look.map<com.stepup.android.domain.AvatarLook, com.stepup.android.domain.AvatarLook?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     val claimingId = MutableStateFlow<String?>(null)
 
     val balance: StateFlow<Double?> = rewardRepository.balance
@@ -192,7 +189,6 @@ class EventsViewModel(
                     ServiceLocator.stepRepository,
                     ServiceLocator.rewardRepository,
                     ServiceLocator.eventRepository,
-                    ServiceLocator.avatarRepository,
                     shoeRules = ServiceLocator.shoeRules.takeIf { ServiceLocator.serverEconomyOn },
                 )
             }

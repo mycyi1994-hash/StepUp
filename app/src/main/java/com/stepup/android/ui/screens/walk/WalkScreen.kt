@@ -106,8 +106,6 @@ import com.stepup.android.data.local.UploadState
 import com.stepup.android.ui.components.RunShareCard
 import androidx.compose.material.icons.filled.MoreHoriz
 import androidx.compose.ui.platform.testTag
-import com.stepup.android.domain.AvatarPose
-import com.stepup.android.ui.components.CharacterStage
 import com.stepup.android.ui.components.PrimaryCta
 import com.stepup.android.domain.CourseRewards
 import com.stepup.android.domain.GeoPoint

@@ -89,7 +89,7 @@ fun SettingsHomeScreen(
     onOpenMode: () -> Unit = {},
 ) {
     val goal by ServiceLocator.userPrefs.dailyGoal.collectAsStateWithLifecycle(initialValue = null)
-    val demo by ServiceLocator.avatarRepository.demoMode.collectAsStateWithLifecycle(initialValue = false)
+    val demo by ServiceLocator.userPrefs.demoMode.collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
     var goalOpen by rememberSaveable { mutableStateOf(false) }
 
@@ -165,7 +165,7 @@ fun SettingsHomeScreen(
                 if (demo) {
                     BlueSwitchRow(
                         stringResource(R.string.settings_demo), stringResource(R.string.settings_demo_note), demo,
-                        onCheckedChange = { on -> scope.launch { ServiceLocator.avatarRepository.setDemoMode(on) } },
+                        onCheckedChange = { on -> scope.launch { ServiceLocator.userPrefs.setDemoMode(on) } },
                         modifier = Modifier.testTag("settings-demo"),
                     )
                 }
