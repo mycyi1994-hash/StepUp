@@ -39,7 +39,7 @@
     <string name="chat_author_deleted">退会したユーザー</string>
     <string name="chat_input_hint">メッセージを入力</string>
     <string name="chat_input_offline_hint">接続されると送信できます</string>
-    <string name="chat_attach">写真を添付</string>
+    <string name="chat_attach">記録を送る</string>
     <string name="chat_send">メッセージを送信</string>
     <string name="chat_reply_cancel">返信をやめる</string>
     <string name="chat_reconnecting">再接続しています。入力した内容は残っています。</string>
@@ -89,11 +89,8 @@
     <string name="chat_report_sent_body">選択したメッセージと理由を確認します。</string>
     <string name="chat_back_to_room">トークに戻る</string>
 
-    <string name="chat_attach_title">写真を送る</string>
-    <string name="chat_attach_pick">写真から選ぶ</string>
-    <string name="chat_attach_camera">写真を撮る</string>
-    <string name="chat_attach_note">選んだ写真を確認してから送れます。</string>
-    <string name="chat_camera_missing">写真を撮れるアプリがありません。</string>
+    <string name="chat_attach_title">ランの記録を送る</string>
+    <string name="chat_attach_note">記録を選ぶと記録カードにして、確認してから送れます。ギャラリー・カメラの写真は送れません。</string>
     <string name="chat_photo_broken_title">写真を読み込めません</string>
     <string name="chat_photo_broken_body">別の写真を選んでください。\n文字のトークはそのまま続けられます。</string>
     <string name="chat_photo_denied_title">写真にアクセスできません</string>
@@ -205,4 +202,6 @@
 
     <string name="chat_open">クルーチャットを開く</string>
     <string name="chat_row_crew_chat">クルーチャット</string>
+    <string name="chat_record_empty">送れるランの記録はまだありません。</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>
