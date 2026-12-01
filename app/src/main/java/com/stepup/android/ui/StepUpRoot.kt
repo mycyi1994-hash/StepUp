@@ -1,5 +1,7 @@
 package com.stepup.android.ui
 
+import com.stepup.android.ui.screens.community.crew.openCrewRoom
+import com.stepup.android.ui.screens.community.home.openCrewHome
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -1001,6 +1003,21 @@ private fun MainScaffoldContent(
                     onCreateFlash = { navController.navigate(Routes.postCompose("", flash = true)) { launchSingleTop = true } },
                     // 번개러닝 목록의 "들어가기" · "번개러닝 열기"(2026-12-01) — 그 번개의 대기실
                     onOpenFlashLobby = { postId -> navController.navigate(Routes.flashLobby(postId)) { launchSingleTop = true } },
+                    // 크루 탭(2026-12-01 리디자인) — 크루가 없으면 크루 찾기, 있으면 내 크루의 예정 러닝
+                    crewContent = {
+                        val crewNav = com.stepup.android.ui.screens.community.crew.crewListActions(navController)
+                        com.stepup.android.ui.screens.community.CrewTabV3(
+                            onOpenCrew = crewNav.onOpenCrew,
+                            onOpenCrewHome = { id -> navController.openCrewHome(id) },
+                            onCreateCrew = {
+                                navController.navigate(
+                                    com.stepup.android.ui.screens.community.crew.CrewRoutes.draft(com.stepup.android.domain.CrewDraftMode.CREATE),
+                                )
+                            },
+                            onOpenRun = { id -> navController.navigate(Routes.crewRoomNew(id)) { launchSingleTop = true } },
+                            onOpenRoom = { id, party, preview -> navController.openCrewRoom(id, party, preview) },
+                        )
+                    },
                 )
             }
             composable(
