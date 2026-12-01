@@ -67,14 +67,15 @@ sealed interface RecordsLoad {
     data object Failed : RecordsLoad
 }
 
-/** 목록 — 기간은 이번 달로 시작한다. 목록은 한 쪽(40줄)씩 늘리고, 합계는 기간 전체를 센다 */
+/** 목록 — 기간은 이번 주로 시작한다. 목록은 한 쪽(40줄)씩 늘리고, 합계는 기간 전체를 센다 */
 @OptIn(ExperimentalCoroutinesApi::class)
 class RecordsViewModel(
     private val repo: RunRecordsRepository,
     private val zone: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zone),
 ) : ViewModel() {
-    private val _period = MutableStateFlow<RecordPeriod>(RecordPeriod.Month(YearMonth.from(today)))
+    // 처음엔 이번 주(2026-12-01 내 기록 시안 records-01 — 주 · 월 · 전체 중 주)
+    private val _period = MutableStateFlow<RecordPeriod>(RecordPeriod.Week(com.stepup.android.domain.mondayOf(today)))
     val period: StateFlow<RecordPeriod> = _period.asStateFlow()
     private val limit = MutableStateFlow(PAGE)
     private val attempt = MutableStateFlow(0)

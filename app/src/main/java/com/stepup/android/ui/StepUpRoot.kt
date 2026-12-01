@@ -285,6 +285,9 @@ object Routes {
     const val CREW_ROOMS = "crew-rooms/{crewId}"
     const val CREW_ROOM_NEW = "crew-rooms/{crewId}/new"
     const val RANKING = "ranking"
+
+    /** 개인 러닝 순위(예전 리더보드 화면 — 크루 순위의 "개인 순위") */
+    const val RANKING_PERSONAL = "ranking/personal"
     const val CREW_CREATE = "crew/create"
     const val CREW_BOARD = "crew/board/{crewId}"
     /** 글쓰기 — flash 면 번개러닝 모집으로 열린다(함께 뛰기 만들기 → 누구나) */
@@ -1321,6 +1324,16 @@ private fun MainScaffoldContent(
                         }
                     },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
+                    // 러닝 시작 위 카드(2026-12-01 start-01 ~ 04) — 함께 뛰기 › 크루 · 번개러닝과 같은 길
+                    onOpenCrewRoom = { id, party, preview -> navController.openCrewRoom(id, party, preview) },
+                    onOpenCrewRun = { id -> navController.navigate(Routes.crewRoomNew(id)) { launchSingleTop = true } },
+                    onFindCrew = {
+                        com.stepup.android.ui.screens.community.TogetherFocus.requested = true
+                        navController.switchTab(Screen.Community)
+                    },
+                    onOpenCrew = { id -> com.stepup.android.ui.screens.community.crew.crewListActions(navController).onOpenCrew(id) },
+                    onOpenFlashLobby = { postId -> navController.navigate(Routes.flashLobby(postId)) { launchSingleTop = true } },
+                    onComposeFlash = { navController.navigate(Routes.postCompose("", flash = true)) { launchSingleTop = true } },
                 )
             }
             composable(Routes.RUN_CREW) {
@@ -1765,8 +1778,18 @@ private fun MainScaffoldContent(
                 )
             }
             // 리더보드(2026-10-17 전달본) — 크루 순위 · 개인 러닝 순위 · 주간 포인트. 러닝 시작 메뉴(U01)의 링크 한 줄에서 연다
+            // 크루 순위(2026-12-01 시안 ranking-01) — 트랙 장면 · 순위 목록. 개인 순위는 예전 리더보드 화면(개인 판부터)
             composable(Routes.RANKING) {
-                com.stepup.android.ui.screens.leaderboard.LeaderboardScreen(onBack = { navController.popBackStack() })
+                com.stepup.android.ui.screens.leaderboard.CrewRankScreen(
+                    onBack = { navController.popBackStack() },
+                    onPersonal = { navController.navigate(Routes.RANKING_PERSONAL) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.RANKING_PERSONAL) {
+                com.stepup.android.ui.screens.leaderboard.LeaderboardScreen(
+                    onBack = { navController.popBackStack() },
+                    initial = com.stepup.android.ui.screens.leaderboard.LeaderBoardKind.PERSONAL,
+                )
             }
             // 예전 "모임 만들기" 길 — 크루 명함형의 만들기(1 / 3 · 크루 소개)를 연다
             composable(Routes.CREW_CREATE) { entry ->

@@ -132,14 +132,11 @@ class OnboardingDesignTest {
         show("s09-sign-in-again", "login-notice-signinagain", login(LoginPhase.Idle, LoginNotice.SignInAgain, false))
 
         // 11 · 02 — 첫 러닝 홈과 그 위의 첫 안내 한 장. 안내 줄은 설명이라 누를 곳이 없다
-        show("s11-first-home", "home-first-run", firstHome)
-        // 기록을 읽은 뒤의 제목까지 기다린다 — 읽기 전에는 빈 제목이다(0 을 임시로 넣지 않는다)
-        compose.waitUntil(10_000) {
-            runCatching { compose.onNodeWithTag("home-headline").assertTextEquals(text(R.string.onb_home_first_title)) }.isSuccess
-        }
+        // 2026-12-01 메인(home-01) — 첫 러닝 홈도 같은 모양: 달리는 스댕이 장면 · 신발 카드 · 러닝 시작(첫 안내 글 두 줄은 뺐다)
+        show("s11-first-home", "home-pup-scene", firstHome)
         shot("s11-first-home")
         compose.onNodeWithTag("home-start-run").assertHasClickAction()
-        compose.onNodeWithTag("home-first-run").assertTextEquals(text(R.string.onb_home_first_body))
+        compose.onNodeWithTag("home-steps").assertHasClickAction()
         show("s02-first-guide", "first-guide-sheet") {
             firstHome()
             FirstGuideSheet(onAction = {})
@@ -150,8 +147,8 @@ class OnboardingDesignTest {
 
         // 12~19 — 러닝 방법과 그 위에 차례로 뜨는 권한 안내
         show("s12-running-menu", "run-menu-free", menuWith(null))
-        // 추천 코스는 아직 열지 않는다(2026-10-27) — 자물쇠 · 준비 중
-        compose.onNodeWithTag("run-menu-course").assertTextContains(text(R.string.runflow_soon), substring = true)
+        // 잠긴 "준비 중" 칸은 2026-12-01 러닝 시작(start-01 ~ 04)에서 뺐다 — 혼자 러닝 · 내 기록 · 크루 순위
+        compose.onNodeWithTag("run-menu-records").assertHasClickAction()
         show("s13-activity-rationale", "perm-sheet-activity", menuWith(RunPermissionSheet.ActivityRationale))
         compose.onNodeWithTag("perm-primary").assertTextEquals(text(R.string.run_pm_allow))
         compose.onNodeWithTag("perm-secondary").assertTextEquals(text(R.string.run_perm_later))

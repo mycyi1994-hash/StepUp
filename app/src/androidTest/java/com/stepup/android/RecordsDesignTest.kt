@@ -147,8 +147,10 @@ class RecordsDesignTest {
             }
             tap("profile-records")
             awaitTag("records-list")
-            // 01 — 이번 달. 요약 카드는 저장소의 기간 전체 합계(불러온 한 쪽의 합이 아니다)
-            compose.onNodeWithTag("records-period").assertTextContains(monthLabel(month), substring = true)
+            // 01 — 처음은 이번 주(2026-12-01 records-01). 월 칸을 누르면 이번 달 — 요약 카드는 저장소의 기간 전체 합계
+            compose.onNodeWithTag("records-tab-week").assertIsSelected()
+            tap("records-period")
+            compose.waitUntil(5_000) { runCatching { compose.onNodeWithTag("records-period").assertIsSelected() }.isSuccess }
             compose.onNodeWithTag("records-distance", useUnmergedTree = true).assertTextEquals(km(after.meters))
             // 이 기기에 다른 테스트가 남긴 더 새 러닝이 위에 있을 수 있다 — 아래로 읽어 넣은 줄을 찾고 맨 위로
             scrollToRow("record-row-$gpsId")
@@ -163,14 +165,14 @@ class RecordsDesignTest {
             shot("03-period-sheet")
             back()
             awaitGone("period-sheet")
-            compose.onNodeWithTag("records-period").assertTextContains(monthLabel(month), substring = true)
+            compose.onNodeWithTag("records-period").assertIsSelected()
             tap("records-period")
             tap("period-all")
             tap("period-apply")
             awaitGone("period-sheet")
             // 02 — 전체 기간
             compose.waitUntil(10_000) {
-                runCatching { compose.onNodeWithTag("records-period").assertTextContains(korean(R.string.rec_period_all), substring = true) }.isSuccess
+                runCatching { compose.onNodeWithTag("records-tab-all").assertIsSelected() }.isSuccess
             }
             val all = runBlocking { repo.totals(RecordPeriod.All.range(zone)).first() }
             compose.waitUntil(10_000) {
@@ -198,7 +200,7 @@ class RecordsDesignTest {
             back()
             // 통계에서 돌아오면 목록의 기간 그대로
             awaitTag("records-list")
-            compose.onNodeWithTag("records-period").assertTextContains(korean(R.string.rec_period_all), substring = true)
+            compose.onNodeWithTag("records-tab-all").assertIsSelected()
 
             // 11 · 12 — 상세와 경로 확대: 목록에서 고른 그 러닝
             scrollToRow("record-row-$gpsId")
@@ -292,8 +294,9 @@ class RecordsDesignTest {
         }
 
         show("s01-record-list", "records-list", records(list))
-        compose.onNodeWithTag("records-distance", useUnmergedTree = true).assertTextEquals("34.2")
-        compose.onNodeWithTag("records-runs", useUnmergedTree = true).assertTextEquals("8")
+        // 2026-12-01 records-01 — 큰 거리는 두 자리(12.40), 러닝 횟수는 "8회"
+        compose.onNodeWithTag("records-distance", useUnmergedTree = true).assertTextEquals("34.20")
+        compose.onNodeWithTag("records-runs", useUnmergedTree = true).assertTextContains("8", substring = true)
         show("s02-all-records", "records-list", records(list.copy(period = RecordPeriod.All), RecordPeriod.All))
         show("s03-period-sheet", "period-sheet") {
             RecordsContent(list, RecordPeriod.Month(september), route = routeOf, zone = SEOUL, today = TODAY)
@@ -427,7 +430,7 @@ class RecordsDesignTest {
         return ordered + ordered.first()
     }
 
-    private fun km(meters: Double) = String.format(Locale.ROOT, "%,.1f", meters / 1000.0)
+    private fun km(meters: Double) = String.format(Locale.ROOT, "%,.2f", meters / 1000.0)
 
     private fun monthLabel(month: YearMonth): String =
         java.time.format.DateTimeFormatter.ofPattern(korean(R.string.rec_month_pattern), Locale.KOREAN).format(month)

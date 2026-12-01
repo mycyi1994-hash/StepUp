@@ -190,13 +190,13 @@ class RunJourneyDesignTest {
             awaitTag("run-menu-free")
             compose.onNodeWithTag("sup-balance", useUnmergedTree = true).assertExists()
             shot("U01")
-            // 러닝 챌린지 · 추천 코스 · 다이어트 · 코칭은 아직 열지 않는다(2026-10-27) — 자물쇠 · 준비 중, 눌러도 화면이 바뀌지 않는다
+            // 2026-12-01 러닝 시작(start-01 ~ 04) — 크루 카드 · 혼자 러닝 · 내 기록 · 크루 순위. 잠긴 "준비 중" 칸(챌린지 · 코스 · 다이어트 · 코칭)은
+            // 이 화면에 두지 않는다(길은 그대로)
             for (tag in listOf("run-menu-goals", "run-menu-course", "run-menu-diet")) {
-                compose.onNodeWithTag(tag).assertTextContains(label(R.string.runflow_soon), substring = true)
+                compose.onAllNodesWithTag(tag).assertCountEquals(0)
             }
-            tap("run-menu-goals")
-            compose.waitForIdle()
-            compose.onAllNodesWithTag("run-goals").assertCountEquals(0)
+            awaitTag("run-menu-records")
+            awaitTag("run-menu-leaderboard")
             back()
             awaitTag("home-start-run")
 

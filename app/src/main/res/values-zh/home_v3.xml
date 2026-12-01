@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hv3_solo">独自跑步</string>
+    <string name="hv3_solo_sub">马上出发</string>
+    <string name="hv3_records">我的记录</string>
+    <string name="hv3_crew_rank">跑团排名</string>
+    <string name="hv3_flash_list">正在招募的快闪跑</string>
+    <string name="hv3_count">%1$d个</string>
+    <string name="hv3_to_go">后出发</string>
+    <string name="hv3_join">参加</string>
+    <string name="hv3_enter">进入</string>
+    <string name="hv3_starts_on">%1$s出发</string>
+    <string name="hv3_faces_one">%1$s</string>
+    <string name="hv3_faces_one_more">%1$s等%2$d人</string>
+    <string name="hv3_faces_two">%1$s，%2$s</string>
+    <string name="hv3_faces_more">%1$s，%2$s等%3$d人</string>
+    <string name="hv3_no_room">还没有计划中的跑团跑步</string>
+    <string name="hv3_nearby_crew">附近的跑团</string>
+    <string name="hv3_find_title">找一个一起跑的跑团</string>
+    <string name="hv3_find_crew">寻找跑团</string>
+    <string name="hv3_flash_soon">即将出发的快闪跑</string>
+    <string name="hv3_flash_none">没有正在招募的快闪跑</string>
+    <string name="hv3_people">%1$d/%2$d人</string>
+    <string name="hv3_scene_cd">跑团一起奔跑的插图</string>
+
+    <string name="hv3_rec_week">周</string>
+    <string name="hv3_rec_month">月</string>
+    <string name="hv3_rec_all">全部</string>
+    <string name="hv3_rec_this_week">本周</string>
+    <string name="hv3_rec_this_month">本月</string>
+    <string name="hv3_rec_all_time">全部记录</string>
+    <string name="hv3_rec_runs">跑步</string>
+    <string name="hv3_rec_time">时间</string>
+    <string name="hv3_rec_pace">平均配速</string>
+    <string name="hv3_rec_runs_n">%1$d次</string>
+    <string name="hv3_rec_solo">独自跑步</string>
+    <string name="hv3_rec_flash">快闪跑</string>
+    <string name="hv3_rec_crew">跑团跑步</string>
+    <string name="hv3_rec_day_cd">%1$s %2$s公里</string>
+
+    <string name="hv3_rank_title">跑团排名</string>
+    <string name="hv3_rank_week">本周</string>
+    <string name="hv3_rank_first">%1$s第1名</string>
+    <string name="hv3_rank_mine">第%1$d名，距第%2$d名%3$s公里</string>
+    <string name="hv3_rank_mine_tied">第%1$d名，与第%2$d名距离相同</string>
+    <string name="hv3_rank_none">本周还没有跑团跑步记录</string>
+    <string name="hv3_rank_personal">个人排名</string>
+    <string name="hv3_km">%1$skm</string>
+</resources>
