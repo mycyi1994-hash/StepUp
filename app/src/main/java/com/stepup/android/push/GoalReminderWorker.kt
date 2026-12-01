@@ -76,12 +76,14 @@ class GoalReminderWorker(
         val hour = LocalTime.now().hour
         if (hour !in REMIND_FROM_HOUR until REMIND_UNTIL_HOUR) return Result.success()
 
-        val server = if (ServiceLocator.serverEconomyOn) serverStepsLeft() else ServerLeft.OldRule
+        // 라이트 판은 프로 서버의 오늘 상태를 묻지 않는다 — 라이트 목표(이 폰에만)와 오늘 걸음으로(2026-12-01 점검)
+        val pro = ServiceLocator.proEdition()
+        val server = if (ServiceLocator.serverEconomyOn && pro) serverStepsLeft() else ServerLeft.OldRule
         val left = when (server) {
             is ServerLeft.Left -> server.steps
             ServerLeft.Unknown -> return Result.success()
             ServerLeft.OldRule -> {
-                val goal = prefs.dailyGoal.first()
+                val goal = if (pro) prefs.dailyGoal.first() else prefs.liteDailyGoal.first()
                 val steps = runCatching {
                     ServiceLocator.database.stepDao().byDay(LocalDate.now().toEpochDay())?.steps ?: 0
                 }.getOrDefault(0)

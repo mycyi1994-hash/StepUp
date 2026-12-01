@@ -382,6 +382,10 @@ fun StepUpRoot() {
         .collectAsState(initial = null)
     val setupSeen by ServiceLocator.userPrefs.s2SetupSeen
         .collectAsState(initial = null)
+    // 이 폰이 보이는 판(PRO · LITE, 2026-12-01) — LITE 는 테스트 판에만(스토어 판은 늘 PRO)
+    val edition by ServiceLocator.userPrefs.edition
+        .collectAsState(initial = null)
+    val lite = edition == com.stepup.android.domain.lite.Edition.LITE
 
     // 로그인 표시와 실제 세션이 어긋나면 로그인 화면을 다시 띄운다.
     //
@@ -441,11 +445,13 @@ fun StepUpRoot() {
         // 로그인 직후 이 계정의 첫 답을 기다리는 동안 — 코드 창이 번쩍 떴다 사라지지 않게 불러오는 중을 보인다(못 받으면 아는 값대로)
         val accessWaiting = loginMethod == "google" && !accessChecked && !accessFailed && !accessWaitOver && access?.mode != "OPEN"
         val stage = when {
-            !ready || loginMethod == null || guideSeen == null || setupSeen == null || !sessionChecked -> 0
+            !ready || loginMethod == null || guideSeen == null || setupSeen == null || edition == null || !sessionChecked -> 0
             updateRequired && !runBusy -> 6
             loginMethod!!.isEmpty() -> 1
             accessWaiting -> 5
             blocked -> 4
+            // LITE 셸(2026-12-01) — PRO 첫 설정 · 안내 없이 라이트 메인으로
+            lite -> 7
             // S2 첫 설정은 새로 온 사람(가이드를 아직 안 본 사람)에게만 — 기존 사용자를 다시 붙잡지 않는다
             guideSeen == false && setupSeen == false -> 3
             else -> 2
@@ -456,7 +462,14 @@ fun StepUpRoot() {
             0 ->
                 SplashScreen(onReady = { ready = true })
 
-            1 -> LoginScreen(onDone = {})
+            // 로그인 전 — 판이 LITE 면 라이트 시작 화면(같은 구글 로그인 · 같은 접속 코드 문), "PRO 계정으로 들어가기"는 판만 바꾼다
+            1 -> LoginScreen(
+                onDone = {},
+                lite = lite,
+                onOpenPro = { accessScope.launch { ServiceLocator.userPrefs.setEdition(com.stepup.android.domain.lite.Edition.PRO) } },
+            )
+
+            7 -> com.stepup.android.ui.lite.LiteRoot()
 
             5 -> com.stepup.android.ui.screens.splash.LaunchScene(com.stepup.android.ui.screens.splash.LaunchStage.Loading)
 
@@ -484,6 +497,8 @@ fun StepUpRoot() {
         }
         // 크루 출발 연출 — 대기실에서 러닝 화면으로 길이 바뀌어도 3 · 2 · 1 · 0 · StepUP! · 펼침이 끊기지 않게 맨 위에 둔다
         if (stage == 2) com.stepup.android.ui.screens.walk.CrewLaunchOverlay()
+        // 로그아웃하면 앞 계정의 라이트 값을 비운다
+        if (com.stepup.android.domain.lite.LiteFeature.AVAILABLE) com.stepup.android.ui.lite.LiteAccountWatch(loginMethod)
         // 테스트 APK 새 버전 알림 — 스플래시가 끝난 뒤에만(debug 빌드 · 테스트 중이 아닐 때)
         if (stage != 0) com.stepup.android.ui.components.TestUpdatePrompt()
     }
@@ -549,16 +564,20 @@ private fun MainScaffoldContent(
                     com.stepup.android.service.WalkSessionService.recover(context, finish = true)
                 }
             } else {
+                // 라이트에서 남은 러닝(2026-12-01 라이트 점검) — 프로 화면에서 이어 달리지 않고 라이트 기록에 저장만 한다(라이트가 프로 것을
+                // 다루는 방식과 같다). 저장한 뒤 프로 러닝 화면으로 가지 않는다 — 결과는 라이트 기록에 있다
+                val liteLeft = checkpoint.state.edition == com.stepup.android.domain.RunEdition.LITE
                 RunRecoveryDialog(
                     checkpoint = checkpoint,
                     sameAccount = checkpoint.state.recordingOwner == currentOwner,
+                    lite = liteLeft,
                     onResume = {
                         com.stepup.android.service.WalkSessionService.recover(context, finish = false)
                         navController.navigate(Routes.RUN)
                     },
                     onFinish = {
                         com.stepup.android.service.WalkSessionService.recover(context, finish = true)
-                        navController.navigate(Routes.RUN)
+                        if (!liteLeft) navController.navigate(Routes.RUN)
                     },
                 )
             }
@@ -2116,6 +2135,8 @@ private fun RunRecoveryDialog(
     sameAccount: Boolean,
     onResume: () -> Unit,
     onFinish: () -> Unit,
+    /** 라이트에서 시작한 러닝 — 이어 달리기 없이 라이트 기록에 저장만 한다(프로 화면에 라이트 러닝을 그리지 않는다) */
+    lite: Boolean = false,
 ) {
     val state = checkpoint.state
     val started = java.time.format.DateTimeFormatter.ofPattern("HH:mm")
@@ -2125,7 +2146,7 @@ private fun RunRecoveryDialog(
         title = androidx.compose.ui.res.stringResource(R.string.run_recover_title),
         onDismiss = {},
         actions = {
-            if (sameAccount) {
+            if (sameAccount && !lite) {
                 com.stepup.android.ui.components.VoltButton(
                     androidx.compose.ui.res.stringResource(R.string.run_recover_resume), onResume,
                     Modifier.fillMaxWidth().testTag("run-recover-resume"),
@@ -2143,10 +2164,10 @@ private fun RunRecoveryDialog(
         },
     ) {
         androidx.compose.material3.Text(
-            if (sameAccount) {
-                androidx.compose.ui.res.stringResource(R.string.run_recover_body, started, "%,d".format(state.steps), minutes)
-            } else {
-                androidx.compose.ui.res.stringResource(R.string.run_recover_other_account)
+            when {
+                !sameAccount -> androidx.compose.ui.res.stringResource(R.string.run_recover_other_account)
+                lite -> androidx.compose.ui.res.stringResource(R.string.lsh_recover_lite_body)
+                else -> androidx.compose.ui.res.stringResource(R.string.run_recover_body, started, "%,d".format(state.steps), minutes)
             },
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
             color = com.stepup.android.ui.theme.Silver,

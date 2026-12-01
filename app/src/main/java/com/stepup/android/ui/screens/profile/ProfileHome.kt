@@ -28,6 +28,7 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.EmojiEvents
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Pets
+import androidx.compose.material.icons.outlined.SwapHoriz
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -115,6 +116,8 @@ internal fun ProfileHome(
     onOpenRunnerLevel: () -> Unit = {},
     onOpenAchievements: () -> Unit = {},
     onOpenPup: (() -> Unit)? = null,
+    /** LITE 계정으로 바꾸기(2026-12-01) — LITE 를 쓸 수 있는 빌드(테스트 판)에만 */
+    onSwitchLite: (() -> Unit)? = null,
 ) {
     Column(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter)) {
         Spacer(Modifier.height(10.dp))
@@ -159,6 +162,15 @@ internal fun ProfileHome(
                 V3NavRow(
                     stringResource(R.string.pup_title), onOpenPup, icon = Icons.Outlined.Pets, tint = V3Tint.Violet,
                     modifier = Modifier.testTag("profile-pup"),
+                )
+            }
+        }
+        if (onSwitchLite != null) {
+            Spacer(Modifier.height(14.dp))
+            V3Group {
+                V3NavRow(
+                    stringResource(R.string.lsh_to_lite_row), onSwitchLite, icon = Icons.Outlined.SwapHoriz, tint = V3Tint.Blue,
+                    modifier = Modifier.testTag("profile-to-lite"),
                 )
             }
         }

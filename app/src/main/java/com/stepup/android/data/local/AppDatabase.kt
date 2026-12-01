@@ -23,7 +23,7 @@ import androidx.sqlite.db.SupportSQLiteDatabase
         NotificationEntity::class,
         NewsItemEntity::class,
     ],
-    version = 23,
+    version = 24,
     exportSchema = true,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -43,6 +43,9 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun notificationDao(): NotificationDao
 
     abstract fun newsDao(): NewsDao
+
+    /** 라이트 러닝(2026-12-01) — 같은 walk_sessions 표의 edition = 'LITE' 줄만 읽고 쓴다 */
+    abstract fun liteRunDao(): LiteRunDao
 
     companion object {
         /**
@@ -275,10 +278,21 @@ abstract class AppDatabase : RoomDatabase() {
             }
         }
 
+        /**
+         * 라이트 / 프로(2026-12-01) — 러닝을 적은 판과 라이트 번개 글 번호. 예전 줄은 모두 프로 러닝이었으므로 'PRO' · 0 이다 —
+         * 프로 화면 · 올리기가 예전 기록을 그대로 읽고, 라이트는 아무것도 물려받지 않는다(두 판의 기록은 섞이지 않는다).
+         */
+        val MIGRATION_23_24 = object : Migration(23, 24) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE walk_sessions ADD COLUMN edition TEXT NOT NULL DEFAULT 'PRO'")
+                db.execSQL("ALTER TABLE walk_sessions ADD COLUMN flashPostId INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
         val MIGRATIONS = arrayOf(
             MIGRATION_6_7, MIGRATION_7_8, MIGRATION_8_9, MIGRATION_9_10, MIGRATION_10_11, MIGRATION_11_12,
             MIGRATION_12_13, MIGRATION_13_14, MIGRATION_14_15, MIGRATION_15_16, MIGRATION_16_17, MIGRATION_17_18,
-            MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23,
+            MIGRATION_18_19, MIGRATION_19_20, MIGRATION_20_21, MIGRATION_21_22, MIGRATION_22_23, MIGRATION_23_24,
         )
     }
 }

@@ -57,6 +57,8 @@ class ClaimUploadTest {
 
         override suspend fun pendingUploads(limit: Int, owner: String): List<WalkSessionEntity> =
             rows.values
+                // 실제 질의처럼 프로 러닝만(PRO_RUNS — 라이트 러닝은 LiteRunUploads 가 따로 올린다)
+                .filter { it.edition == com.stepup.android.domain.RunEdition.PRO.name }
                 .filter { it.recordingOwner == owner }
                 .filter { it.uploadState in setOf(UploadState.PENDING.name, UploadState.FAILED.name) }
                 .filter { it.track.isNotEmpty() && it.steps > 0 }

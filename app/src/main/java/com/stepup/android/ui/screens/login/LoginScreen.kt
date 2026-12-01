@@ -85,7 +85,13 @@ import kotlinx.coroutines.launch
  * 취소는 조용히 01, 통신 오류는 연결 안내(06) — 계정 만료로 단정하지 않는다.
  */
 @Composable
-fun LoginScreen(onDone: () -> Unit) {
+fun LoginScreen(
+    onDone: () -> Unit,
+    /** LITE 판(2026-12-01) — 같은 로그인 길에 라이트 시작 화면(시안 01)을 그린다 */
+    lite: Boolean = false,
+    /** 라이트 시작 화면의 "PRO 계정으로 들어가기" — 판을 PRO 로 바꾼다 */
+    onOpenPro: () -> Unit = {},
+) {
     var phase by remember { mutableStateOf(LoginPhase.Idle) }
     // 이번 시도의 결과 안내 — 없으면 기본(다시 로그인하러 왔으면 09, 아니면 01)
     var result by remember { mutableStateOf<LoginNotice?>(null) }
@@ -101,8 +107,9 @@ fun LoginScreen(onDone: () -> Unit) {
         Analytics.login()
         // 이제 서버가 받아 준다 — 이 폰으로 알림을 보내도록 적어 둔다
         ServiceLocator.pushRegistrar.syncInBackground()
-        // 이 계정의 서버 잔고 · 신발을 받아 온다 (첫 신발 · 무료 뽑기 10회 포함)
-        ServiceLocator.refreshEconomyInBackground()
+        // 이 계정의 서버 잔고 · 신발을 받아 온다 (첫 신발 · 무료 뽑기 10회 포함) — LITE 로 들어오면 PRO 경제는 건드리지 않는다
+        // (라이트 계정은 라이트 셸이 lite_join 으로 만든다 — 계정은 따로)
+        if (!lite) ServiceLocator.refreshEconomyInBackground()
         // 로그인 전에 끝나 대기열에 남은 러닝을 올린다
         runCatching { SessionUploadWorker.schedule(activity) }
         onDone()
@@ -150,7 +157,7 @@ fun LoginScreen(onDone: () -> Unit) {
         }
     }
 
-    LoginContent(phase = phase, notice = result ?: base, onSignIn = ::signIn) {
+    val testLogin: @Composable () -> Unit = {
         // 시험 계정(테스트 · 개발 빌드에만 — 스토어 판에는 이 길이 없다)
         if (com.stepup.android.BuildConfig.TEST_TOOLS) {
             TestAccountLogin(enabled = phase == LoginPhase.Idle) { email, password ->
@@ -161,6 +168,16 @@ fun LoginScreen(onDone: () -> Unit) {
                 }
             }
         }
+    }
+    if (lite) {
+        val shown = result ?: base
+        val text = shown?.let { noticeText(it) }
+        com.stepup.android.ui.lite.LiteStartContent(
+            phase = phase, noticeTitle = text?.first, noticeBody = text?.second,
+            onSignIn = ::signIn, onPro = onOpenPro, below = testLogin,
+        )
+    } else {
+        LoginContent(phase = phase, notice = result ?: base, onSignIn = ::signIn, below = testLogin)
     }
 }
 

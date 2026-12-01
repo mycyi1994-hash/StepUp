@@ -103,6 +103,10 @@ class UserPrefs(
         val AVATAR_ID = intPreferencesKey("avatar_id")
         val AVATAR_REV = intPreferencesKey("avatar_rev")
         val LOGIN_METHOD = stringPreferencesKey("login_method")
+        /** 이 폰이 보이는 판 — "PRO" · "LITE"(2026-12-01, domain/lite/Edition). 없으면 PRO */
+        val EDITION = stringPreferencesKey("edition")
+        /** 라이트 하루 러닝 목표(2026-12-01 라이트 점검) — 이 폰에만, 서버로 보내지 않는다(프로 목표와 따로) */
+        val LITE_DAILY_GOAL = intPreferencesKey("lite_daily_goal")
         val GUIDE_SEEN = intPreferencesKey("guide_seen")
         val RUN_PERMISSION_PRIMER_SEEN = booleanPreferencesKey("run_permission_primer_seen")
         // 시작·로그인·첫 사용 v1 — 권한 허용 여부가 아니라 "물어봤다 · 골랐다"만 적는다(허용은 늘 OS 에서 읽는다)
@@ -644,6 +648,30 @@ class UserPrefs(
 
     suspend fun setLoginMethod(method: String) {
         store.edit { it[Keys.LOGIN_METHOD] = method }
+    }
+
+    /**
+     * 이 폰이 보이는 판(PRO · LITE). 계정마다가 아니라 폰에 하나 — 로그아웃해도 그대로라, 라이트에서 나가면 라이트 시작 화면이 뜬다.
+     * LITE 를 쓸 수 없는 빌드(스토어 판)는 적힌 값과 상관없이 늘 PRO.
+     */
+    val edition: Flow<com.stepup.android.domain.lite.Edition> =
+        store.data.map { com.stepup.android.domain.lite.Edition.of(it[Keys.EDITION]) }
+
+    suspend fun setEdition(edition: com.stepup.android.domain.lite.Edition) {
+        store.edit { it[Keys.EDITION] = edition.name }
+    }
+
+    /**
+     * 라이트 하루 러닝 목표 — 라이트 메인의 걸음 고리 · 라이트 설정 · 목표 알림이 본다. 이 폰에만 적고 서버로 보내지 않는다(프로 목표 ·
+     * 목표 보너스와 따로 — 라이트 설정에서 바꿔도 프로 서버 목표가 바뀌지 않게). 고른 적이 없으면 기본 6,000(4,000 ~ 20,000 · 500 단위)
+     */
+    val liteDailyGoal: Flow<Int> =
+        store.data.map { goalOf(it[Keys.LITE_DAILY_GOAL], legacyDefault = false, rule = com.stepup.android.domain.GoalRule.FALLBACK) }
+
+    suspend fun setLiteDailyGoal(goal: Int): Int {
+        val fitted = com.stepup.android.domain.GoalRule.FALLBACK.fit(goal)
+        store.edit { it[Keys.LITE_DAILY_GOAL] = fitted }
+        return fitted
     }
 
     /**

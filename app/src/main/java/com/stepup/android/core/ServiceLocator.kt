@@ -315,8 +315,13 @@ object ServiceLocator {
             .distinctUntilChanged()
 
     fun refreshEconomyInBackground() {
-        economyScope.launch { runCatching { economySync.refresh() } }
+        // 라이트 판이면 하지 않는다 — 프로 계정(첫 신발 · 무료 뽑기) 만들기 · 출석 · 하루 걸음 체인 기록을 라이트 사용자에게 하지 않게(2026-12-01 점검).
+        // 라이트에서 프로로 바꾸면 그때 한 번 한다(LiteSwitch)
+        economyScope.launch { com.stepup.android.domain.lite.EditionGate.ifPro({ userPrefs.edition.first() }) { runCatching { economySync.refresh() } } }
     }
+
+    /** 이 폰이 프로 판인가 — 프로 일꾼(하루 걸음 올리기 · 걸음 상자 · 목표 알림의 서버 상태)이 본다. 읽지 못하면 프로 */
+    suspend fun proEdition(): Boolean = com.stepup.android.domain.lite.EditionGate.proWork { userPrefs.edition.first() }
 
     /** 구글 계정을 받아 오는 쪽. 로그인 화면이 쓴다. */
     lateinit var googleSignIn: GoogleSignIn
@@ -542,7 +547,8 @@ object ServiceLocator {
             // 서버가 적은 목표를 돌려준다(0118 — 4,000 ~ 20,000 · 500 단위로 맞춘다). 닿지 못했으면 null(폰 값 그대로)
             pushGoal = { goal -> if (serverEconomy) (economyApi.setDailyGoal(goal) as? ServerResult.Ok)?.value else null },
             owner = recordingOwnerFlow(),
-            uploadSteps = { if (serverEconomy && sessionHolder.isSignedIn()) dailyStepsUploader.upload() },
+            // 라이트 판은 하루 걸음을 프로 서버(체인 하루 걸음 기록)에 올리지 않는다
+            uploadSteps = { if (serverEconomy && sessionHolder.isSignedIn() && proEdition()) dailyStepsUploader.upload() },
             // 서버 경제에서는 목표 보너스 · 연속을 폰 만보기 걸음으로 정하지 않는다(서버가 러닝 걸음으로)
             localGoal = !serverEconomy,
             serverDaily = if (serverEconomy) shoeRules.daily else kotlinx.coroutines.flow.flowOf(null),

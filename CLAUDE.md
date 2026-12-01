@@ -1,5 +1,25 @@
 # StepUp — 작업 메모
 
+## 최신 — StepUp LITE 1차: 따로 계정 · 포인트 · 신발 레벨 · 혼자 러닝 · 라이트 번개 (2026-12-01, 서버 0135 · 폰 DB 24)
+
+[docs/redesign/lite-2026-12-01/README.md](docs/redesign/lite-2026-12-01/README.md) — 시안 22장 · 정한 것 · 포인트 셈 · 남은 결정. 사용자 "그것들은 막아놓고 일단 만들어놔".
+- **테스트 판(debug · qa)에서만 보인다**(`LiteFeature.AVAILABLE = BuildConfig.TEST_TOOLS`). 판은 `UserPrefs` 의 `edition`(기본 PRO, 폰 하나에 하나) —
+  LITE 면 `StepUpRoot` 가 `ui/lite/LiteRoot`(아래 탭 러닝 · 내 정보)를 그린다. 바꾸기는 PRO 내 정보 줄 · 라이트 내 정보 카드 · 라이트 시작 화면 링크(러닝 중엔 막음).
+- **잠근 것**: 포인트 쓰기(16) · 신발 사기(18) · 광고 없애기(22) — 흐리게 · 자물쇠 · "준비 중", 가격 없음, 결제 라이브러리 없음. 광고 칸은 테스트 판에 자리표시만(SDK 없음).
+- 서버 0135: `lite_accounts` · `lite_shoes` · `lite_runs` · `economy.lite_points`, 함수 `lite_join` · `lite_me` · `lite_record_run` · `lite_runs` · `lite_run` ·
+  `lite_flash_open` · `lite_flash_list`. 셈은 설정(`lite_steps_per_point` 30 · `lite_cap_lv1` 60 · `lite_cap_lv20` 160 · `lite_steps_per_level` 20000 · `lite_max_level` 20 —
+  하루 최대는 신은 신발 레벨, 앱은 셈하지 않는다), 끄기 `lite_enabled` false. `posts.edition`(PRO / LITE) — **PRO 글 목록 · 피드 · 댓글은 LITE 글을 보지 않는다**
+  (`posts_select_visible` · `can_see_post`), 라이트 번개 참가는 라이트 계정만(`join_flash`). 라이트 번개 방도 저절로 출발(`parties.auto_start`).
+- 앱 러닝: `walk_sessions.edition` · `flashPostId`(폰 DB 판 24) — **PRO 쪽 질의는 모두 `edition = 'PRO'`**(`WalkSessionDao` 의 `PRO_RUNS`, 검사가 소스를 읽어 지킨다),
+  라이트 줄은 `LiteRunDao` 로만. 올리기 일꾼은 라이트 줄을 `lite_record_run` 으로 따로 — record_session · 체인 · 크루 · 아이템 · 목표 · 러너 레벨 · 신발 닳음 ·
+  과속 신고 없음. 체크포인트 판 6(판 · 번개 글 id). 새 PRO 질의 · 러닝 부수 효과를 더할 때는 라이트 줄을 빼는지 본다.
+- **점검 고침(같은 날)**: 라이트 번개 방은 체인 기록(PARTY_START · FLASH_RUN)을 남기지 않고 `economy.party_for` 가 프로 러닝을 그 방에 묶지 않는다(0135 에서 다시 정의) ·
+  라이트 설정의 삭제는 **라이트 계정만**(`lite_account_delete` — 프로 계정 · 로그인 그대로, 이 폰의 라이트 러닝 줄도 지움) · 프로 경제 동기화 · 하루 걸음 올리기 · 걸음 상자는
+  프로 판에서만(`EditionGate` — 프로로 바꾸면 그때 한 번) · 판 바꾸기는 대기실이면 먼저 나오고 함께 뛰기 출발 뒤 · 러닝 중엔 막음(`LiteSwitch.blocked`, 창은 계속 봄) ·
+  앞 판의 알림 대상은 바꿀 때 지움, 라이트 셸은 번개 알림을 라이트 번개 목록으로 · 프로 화면은 라이트 러닝 · 결과를 그리지 않음(`WalkSessionState.proView`, 되살리기는 저장만) ·
+  라이트 목표는 이 폰에만(`UserPrefs.liteDailyGoal`) · 서버 까닭 글은 아는 것만 앱 글로(`domain/lite/LiteReasons.kt` — 0135 의 글을 바꾸면 함께, `LiteAuditFixTest` 가 맞대어 본다).
+- 남은 결정(README): 산 신발 값 · 하루 최대 · 유료 모델(신발 / 프리미엄 구독) · 포인트로 바꾸는 것 · 받기 버튼 · 두 계정을 한 구글 로그인 아래 둘지.
+
 ## 최신 — 디자인 대격변: 함께 뛰기 · 메인 · 러닝 시작 · 아이템 · 신발 탭 (2026-12-01, PR #228 — main 전)
 
 - 함께 뛰기 · 메인 · 러닝 시작 · 내 기록 · 크루 순위 · 혼자 러닝 출발 · 아이템 탭은 앱에 들어갔다(아래 시안 문서의 "2차로 정한 것"). 서버 0132 는 합칠 때 배포.

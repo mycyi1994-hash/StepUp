@@ -79,7 +79,11 @@ private val faqEntries: List<Pair<Int, Int>> = buildList {
  * 문의는 메일 앱 열기와 주소 복사뿐이다 — 자동으로 보내지 않고, 위치 · 계정 정보 · 기록을 붙이지 않는다.
  */
 @Composable
-fun SupportScreen(onBack: () -> Unit = {}, onOpenGuide: () -> Unit = {}) {
+fun SupportScreen(
+    onBack: () -> Unit = {},
+    /** 앱 사용 안내(PRO 첫 안내 다시 보기) — null 이면 그 줄을 두지 않는다(LITE) */
+    onOpenGuide: (() -> Unit)? = {},
+) {
     var expanded by rememberSaveable { mutableIntStateOf(-1) }
     var contactOpen by rememberSaveable { mutableStateOf(false) }
     SupportContent(
@@ -95,7 +99,7 @@ fun SupportContent(
     contactOpen: Boolean = false,
     contactFailed: Boolean = false,
     onBack: () -> Unit = {},
-    onOpenGuide: () -> Unit = {},
+    onOpenGuide: (() -> Unit)? = {},
     onToggle: (Int) -> Unit = {},
     onOpenContact: () -> Unit = {},
     onCloseContact: () -> Unit = {},
@@ -117,10 +121,12 @@ fun SupportContent(
                     stringResource(R.string.set_contact_mail), onOpenContact, icon = Icons.Outlined.Email, tint = V3Tint.Blue,
                     description = stringResource(R.string.pv3_mail_desc), modifier = Modifier.testTag("support-contact"),
                 )
-                V3NavRow(
-                    stringResource(R.string.onb_guide_row_desc), onOpenGuide, icon = Icons.Outlined.MenuBook, tint = V3Tint.Green,
-                    modifier = Modifier.testTag("support-guide"),
-                )
+                if (onOpenGuide != null) {
+                    V3NavRow(
+                        stringResource(R.string.onb_guide_row_desc), onOpenGuide, icon = Icons.Outlined.MenuBook, tint = V3Tint.Green,
+                        modifier = Modifier.testTag("support-guide"),
+                    )
+                }
             }
         }
         item { PupSceneCard(Modifier.padding(top = 4.dp)) }

@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LITE 셸(2026-12-01 라이트 시안 01 · 02 · 13 ~ 22 — ui/lite). 앞머리 lsh_ 는 라이트 셸 글(러닝 쪽은 lite_run.xml). -->
+<resources>
+    <string name="lsh_start_google">Start with Google</string>
+    <string name="lsh_start_pro">Use a PRO account</string>
+    <string name="lsh_tab_run">Run</string>
+    <string name="lsh_tab_me">Me</string>
+    <string name="lsh_points_cd">%1$s points</string>
+    <string name="lsh_today_steps">Steps today</string>
+    <string name="lsh_run_start">Start running</string>
+    <string name="lsh_ad">Ad</string>
+    <string name="lsh_me_distance">Total distance</string>
+    <string name="lsh_me_points">Points</string>
+    <string name="lsh_row_records">My runs</string>
+    <string name="lsh_row_points">Use points</string>
+    <string name="lsh_row_shoe">My shoe</string>
+    <string name="lsh_to_pro">Switch to PRO</string>
+    <string name="lsh_records_title">My runs</string>
+    <string name="lsh_runs_section">Runs</string>
+    <string name="lsh_kind_solo">Solo run</string>
+    <string name="lsh_kind_flash">Flash run</string>
+    <string name="lsh_today_at">Today %1$s</string>
+    <string name="lsh_yesterday_at">Yesterday %1$s</string>
+    <string name="lsh_date_pattern">MMM d, HH:mm</string>
+    <string name="lsh_records_loading">Loading your runs</string>
+    <string name="lsh_records_empty">No runs yet</string>
+    <string name="lsh_records_failed">Couldn\'t load your runs</string>
+    <string name="lsh_record_failed">Couldn\'t load this run</string>
+    <string name="lsh_retry">Try again</string>
+    <string name="lsh_steps_unit">steps</string>
+    <string name="lsh_share">Share</string>
+    <string name="lsh_ok">OK</string>
+    <string name="lsh_void_title">This run didn\'t earn points</string>
+    <string name="lsh_points_title">Use points</string>
+    <string name="lsh_points_have">Your points</string>
+    <string name="lsh_item_shoe">Lite shoes</string>
+    <string name="lsh_item_card">Record card styles</string>
+    <string name="lsh_item_noads">A day without ads</string>
+    <string name="lsh_item_pup">Sdaengi outfits</string>
+    <string name="lsh_soon">Opening soon</string>
+    <string name="lsh_shoe_title">My shoe</string>
+    <string name="lsh_shoe_basic">Mint Runner</string>
+    <string name="lsh_next_level">To next level</string>
+    <string name="lsh_max_level">Top level reached</string>
+    <string name="lsh_fact_cap">Daily max</string>
+    <string name="lsh_fact_today">Today</string>
+    <string name="lsh_fact_distance">Distance</string>
+    <string name="lsh_more_shoes">See other shoes</string>
+    <string name="lsh_buy_title">Buy shoes</string>
+    <string name="lsh_buy_others">Other shoes</string>
+    <string name="lsh_noads_title">Remove ads</string>
+    <string name="lsh_plus_name">StepUp Plus</string>
+    <string name="lsh_plus_ad">No ads</string>
+    <string name="lsh_plus_card">Every record card style</string>
+    <string name="lsh_plus_pup">One Sdaengi outfit</string>
+    <string name="lsh_subscribe">Subscribe</string>
+    <string name="lsh_to_pro_title">Go to your PRO account?</string>
+    <string name="lsh_to_pro_body">Your Lite runs and points stay with this account.</string>
+    <string name="lsh_to_lite_row">Switch to LITE</string>
+    <string name="lsh_to_lite_title">Go to your LITE account?</string>
+    <string name="lsh_to_lite_body">Your PRO runs and shoes stay with this account.</string>
+    <string name="lsh_enter">Go</string>
+    <string name="lsh_cancel">Cancel</string>
+    <string name="lsh_delete_row">Delete LITE account</string>
+    <string name="lsh_delete_title">Delete your LITE account?</string>
+    <string name="lsh_delete_body">Your Lite runs, points and shoes will be deleted, and your PRO account stays as it is.</string>
+    <string name="lsh_delete_action">Delete</string>
+    <string name="lsh_delete_failed">Couldn\'t delete it. Please try again in a moment.</string>
+    <string name="lsh_deleted">Your LITE account was deleted</string>
+    <string name="lsh_recover_lite_body">This run started in Lite, so it\'s saved to your Lite records.</string>
+    <string name="lsh_switch_running">You can switch after your run ends.</string>
+    <!-- 판 딱지 · 단위(언어마다 같다) -->
+    <string name="lsh_badge_lite" translatable="false">LITE</string>
+    <string name="lsh_badge_pro" translatable="false">PRO</string>
+    <string name="lsh_point_unit" translatable="false">P</string>
+    <string name="lsh_km" translatable="false">km</string>
+    <string name="lsh_level" translatable="false">Lv.%1$d</string>
+    <string name="lsh_split_km" translatable="false">%1$dkm</string>
+    <plurals name="lsh_month_summary">
+        <item quantity="one">%1$s km in %2$d run</item>
+        <item quantity="other">%1$s km in %2$d runs</item>
+    </plurals>
+</resources>

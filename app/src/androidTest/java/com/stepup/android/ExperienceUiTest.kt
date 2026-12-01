@@ -144,9 +144,8 @@ class ExperienceUiTest {
                     for (index in 0..30) {
                         compose.runOnIdle { language = locale; dark = night; large = enlarged; screen = index }
                         compose.waitForIdle()
-                        // 메인(2026-12-01) — 걸음 수는 시트에, 홈에는 스댕이 장면
                         if (index == 0) compose.waitUntil(5_000) {
-                            compose.onAllNodesWithTag("home-pup-scene", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithText("12,840", substring = true).fetchSemanticsNodes().isNotEmpty()
                         }
                         val name = "$locale-${if (night) "dark" else "light"}-${if (enlarged) "large" else "normal"}-${index.toString().padStart(2, '0')}"
                         capture(name)
@@ -200,7 +199,7 @@ class ExperienceUiTest {
             21 -> CrewBoardScreen(crewId)
             22 -> FlashRunDetailScreen(postId)
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> SneakerDexScreen()
             27 -> com.stepup.android.ui.screens.events.NewsScreen()

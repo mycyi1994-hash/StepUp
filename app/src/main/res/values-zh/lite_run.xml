@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 轻量版跑步与轻量版快闪跑(2026-12-01 轻量版设计稿 03 至 12，ui/lite/run)。不使用 SUP、跑鞋耐久度、道具、运气 -->
+<resources>
+    <string name="lite_run_solo">独自跑步</string>
+    <plurals name="lite_run_flash_chip">
+        <item quantity="other">快闪跑 %1$d人</item>
+    </plurals>
+    <string name="lite_run_distance">距离</string>
+    <string name="lite_run_pace">配速</string>
+    <string name="lite_run_steps">步数</string>
+    <string name="lite_run_time">时间</string>
+    <string name="lite_run_goal">目标</string>
+    <string name="lite_run_km">km</string>
+    <string name="lite_run_me">我</string>
+    <string name="lite_run_pause">暂停</string>
+    <string name="lite_run_resume">继续跑</string>
+    <string name="lite_run_end">结束</string>
+    <string name="lite_run_hold_end">长按结束</string>
+    <string name="lite_run_hold_tip">长按即可结束跑步</string>
+    <string name="lite_run_saving">正在保存</string>
+    <string name="lite_run_save_failed">未能保存记录</string>
+    <string name="lite_run_save_retry">重新保存</string>
+    <string name="lite_run_notice_location_off">手机定位已关闭</string>
+    <string name="lite_run_notice_precise">开启精确位置才能测量距离</string>
+    <string name="lite_run_notice_overspeed">速度过快，%1$d秒后跑步将停止</string>
+    <string name="lite_run_notice_signal">定位信号较弱</string>
+    <string name="lite_run_notice_still">已停留超过30秒</string>
+    <string name="lite_run_other_active">已有正在进行的跑步</string>
+    <string name="lite_run_recovery_title">有一次停下的跑步</string>
+    <string name="lite_run_recovery_body">继续后会从停下的地方接着记录</string>
+    <string name="lite_run_recovery_body_pro">这次跑步在专业版开始，会保存到专业版记录</string>
+    <string name="lite_run_recovery_resume">继续跑步</string>
+    <string name="lite_run_recovery_finish">在这里结束</string>
+    <string name="lite_run_result_title">跑步完成</string>
+    <string name="lite_run_arrived">已到达 %1$skm</string>
+    <string name="lite_run_points_checking">正在确认积分</string>
+    <string name="lite_run_points_earned">+%1$d 积分</string>
+    <string name="lite_run_points_none">这次跑步没有获得积分</string>
+    <string name="lite_run_cap_reached">今天能获得的积分已全部获得</string>
+    <string name="lite_run_void_check">这次跑步的记录无法确认</string>
+    <string name="lite_run_void_mock">这次跑步检测到虚假位置</string>
+    <string name="lite_run_level_up">跑鞋等级提升了</string>
+    <string name="lite_run_level">Lv.%1$d</string>
+    <plurals name="lite_run_together">
+        <item quantity="other">%1$d人一起跑了</item>
+    </plurals>
+    <string name="lite_run_share">分享</string>
+    <string name="lite_run_done">确定</string>
+    <string name="lite_run_ad">广告</string>
+
+    <string name="lite_flash">快闪跑</string>
+    <plurals name="lite_flash_gathered">
+        <item quantity="other">现在有%1$d人聚在一起</item>
+    </plurals>
+    <string name="lite_flash_none_open">现在没有开放的快闪跑</string>
+    <string name="lite_flash_open_list">开放的快闪跑</string>
+    <plurals name="lite_flash_count">
+        <item quantity="other">%1$d个</item>
+    </plurals>
+    <plurals name="lite_flash_people">
+        <item quantity="other">%1$d人</item>
+    </plurals>
+    <string name="lite_flash_until_start">距出发</string>
+    <string name="lite_flash_open">发起快闪跑</string>
+    <string name="lite_flash_open_go">发起</string>
+    <string name="lite_flash_when">什么时候出发？</string>
+    <string name="lite_flash_after_minutes">%1$d分钟后</string>
+    <string name="lite_flash_unavailable">现在无法发起快闪跑</string>
+    <string name="lite_flash_failed">连接中断，未能加载</string>
+    <string name="lite_flash_retry">重新加载</string>
+    <string name="lite_flash_sign_in">请重新登录</string>
+    <string name="lite_flash_my_distance">我的距离</string>
+    <string name="lite_flash_goal_km">%1$dkm</string>
+    <string name="lite_flash_ready">准备完成</string>
+    <string name="lite_flash_ready_done">准备完成</string>
+    <string name="lite_flash_waiting">等待中</string>
+    <string name="lite_flash_ready_cancel">取消准备</string>
+    <string name="lite_flash_ready_by">请在%1$s内点击准备完成</string>
+    <string name="lite_flash_offline">连接中断，正在重新连接</string>
+    <string name="lite_flash_reconnect">重新连接</string>
+    <string name="lite_flash_ready_timeout">因未点击准备完成已离开房间</string>
+    <string name="lite_flash_removed">主持人已将你移出房间</string>
+    <string name="lite_flash_closed">房间已关闭</string>
+    <string name="lite_flash_left_behind">房间已先出发</string>
+    <string name="lite_flash_start_blocked">这部手机未能开始跑步</string>
+    <string name="lite_flash_full">房间已满</string>
+    <string name="lite_run_void_clock">时间对不上，无法确认这次的记录</string>
+    <string name="lite_run_void_long">时间过长的跑步无法获得积分</string>
+    <string name="lite_run_void_signup">这次跑步开始于注册之前</string>
+    <string name="lite_run_void_steps">相对跑步时间，步数太多了</string>
+    <string name="lite_run_void_speed">速度超出了人能跑的范围</string>
+    <string name="lite_run_void_overlap">同一时间已经有另一次保存的跑步</string>
+    <string name="lite_flash_past">这个快闪跑已经过了出发时间</string>
+    <string name="lite_flash_gone">这个快闪跑已不存在</string>
+    <string name="lite_flash_too_often">开启快闪跑太频繁了。请稍后再开启。</string>
+    <string name="lite_flash_refused">现在无法加入</string>
+    <string name="lite_flash_back_to_list">返回快闪跑列表</string>
+</resources>

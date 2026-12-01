@@ -238,7 +238,7 @@ fun SettingsHomeContent(
 }
 
 @Composable
-private fun languageValue(): String = when (AppLocale.tag) {
+internal fun languageValue(): String = when (AppLocale.tag) {
     "en" -> "English"
     "ko" -> "한국어"
     "zh" -> "中文"
@@ -281,6 +281,8 @@ private fun AboutLine(label: String, value: String) {
 @Composable
 fun DailyGoalSheet(
     onDismiss: () -> Unit,
+    /** 채우면 받는 SUP 칸 — LITE(SUP 없음)는 끈다 */
+    rewardFact: Boolean = true,
     save: suspend (Int) -> Int? = { goal ->
         val saved = ServiceLocator.stepRepository.setDailyGoal(goal)
         // 서버가 바꾼 목표가 오늘부터인지 내일부터인지(goal_next) 다시 읽는다
@@ -342,7 +344,7 @@ fun DailyGoalSheet(
         compactTitle = true,
         actions = { RunButton(stringResource(R.string.common_ok), onDismiss, Modifier.testTag("goal-close")) },
     ) {
-        GoalSheetBody(current, rule, note, failed, onMinus = { change(-rule.step) }, onPlus = { change(rule.step) })
+        GoalSheetBody(current, rule, note, failed, onMinus = { change(-rule.step) }, onPlus = { change(rule.step) }, rewardFact = rewardFact)
     }
 }
 
@@ -355,6 +357,7 @@ internal fun GoalSheetBody(
     failed: Boolean,
     onMinus: () -> Unit = {},
     onPlus: () -> Unit = {},
+    rewardFact: Boolean = true,
 ) {
     val t = runTone()
     val c = com.stepup.android.ui.components.StepUpUi.colors
@@ -388,7 +391,7 @@ internal fun GoalSheetBody(
                 current?.let { "%.1f".format(RewardEconomy.distanceMeters(it) / 1000) }, "km",
                 prefix = stringResource(R.string.pv3_about), modifier = Modifier.weight(1f),
             )
-            GoalFact(
+            if (rewardFact) GoalFact(
                 stringResource(R.string.pv3_goal_when_met),
                 current?.let { "+" + com.stepup.android.domain.DailyRewardsBar.supText(RewardEconomy.goalBaseBonus(it)) }, "SUP",
                 modifier = Modifier.weight(1f),

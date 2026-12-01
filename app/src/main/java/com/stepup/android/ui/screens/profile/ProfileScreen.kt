@@ -20,6 +20,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stepup.android.R
 import com.stepup.android.core.ServiceLocator
 import com.stepup.android.ui.screens.records.RecordCrew
+import kotlinx.coroutines.launch
 
 /**
  * 내 정보 탭(2026-12-01 3판 — docs/redesign/profile-2026-12-01 01). 화면은 [ProfileHome], 러너 레벨 시트는 [RunnerLevelInfoSheet].
@@ -51,6 +52,9 @@ fun ProfileScreen(
     // 크루 러닝 줄의 크루 이름 — 크루 목록(서버)에서. 모르는 크루면 "크루 러닝"
     val crews by remember { ServiceLocator.crewCards.cards }.collectAsStateWithLifecycle()
     var runnerInfo by rememberSaveable { mutableStateOf(false) }
+    // LITE 계정으로 바꾸기 확인(2026-12-01 — 테스트 판에만)
+    var liteOpen by rememberSaveable { mutableStateOf(false) }
+    val liteScope = androidx.compose.runtime.rememberCoroutineScope()
     // 러너 레벨(0121) — 내 정보를 열 때 한 번 다시 읽는다
     LaunchedEffect(Unit) { viewModel.refreshRunnerLevel() }
     var notice by remember { mutableStateOf<String?>(null) }
@@ -88,8 +92,19 @@ fun ProfileScreen(
                     onOpenRunnerLevel = { runnerInfo = true },
                     onOpenAchievements = onOpenAchievements,
                     onOpenPup = onOpenPup,
+                    onSwitchLite = if (com.stepup.android.domain.lite.LiteFeature.AVAILABLE) ({ liteOpen = true }) else null,
                 )
             }
+        }
+        if (liteOpen) {
+            com.stepup.android.ui.lite.LiteSwitchDialog(
+                target = com.stepup.android.domain.lite.Edition.LITE,
+                onConfirm = {
+                    liteOpen = false
+                    liteScope.launch { com.stepup.android.ui.lite.LiteSwitch.to(com.stepup.android.domain.lite.Edition.LITE) }
+                },
+                onDismiss = { liteOpen = false },
+            )
         }
         // 러너 레벨 설명 — 서버 값이 사라지면(로그아웃 · 꺼짐) 시트도 닫힌다
         runnerLevel?.takeIf { runnerInfo }?.let { level ->
