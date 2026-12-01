@@ -275,6 +275,9 @@ internal fun FreeRunShoeCheckContent(
             // 다 닳았는가 · 곧 닳는가 — 신발 수명과 오늘 에너지 가운데 먼저 끝나는 쪽(runCheckLine)
             val line = shoe?.let { runCheckLine(it, rules, energySteps) }
             val worn = line == ShoeCheckLine.WornOut || line == ShoeCheckLine.WornNoEnergy
+            // 능력치 대격변(0130) — 손상된 신발은 100% 수리 전까지 적립이 없다: 출발을 막고 수리로. 0% 로 출발하면 손상될 수 있다고 한 줄
+            val v5State = com.stepup.android.domain.StatV5Live.state.collectAsState().value
+            val v5Shoe = shoe?.let { v5State?.shoe(it.id) }
             if (shoe != null) {
                 // 파란 무대는 창이 위에 있는 동안 · 모션 줄이기 · 앱이 뒤일 때 멈춘다(decorative)
                 SoloShoeStage(
@@ -286,6 +289,15 @@ internal fun FreeRunShoeCheckContent(
                     shoe, rules, urgent = worn || line is ShoeCheckLine.Low,
                     onRepair = onRepair?.takeIf { !wearing }?.let { repair -> { repair(shoe.id) } },
                 )
+                // 적립 시간 한 줄 — 신발 수명과 오늘 에너지 가운데 먼저 끝나는 쪽 · 닳은 신발(runCheckLine). 손상은 아래 v5 줄이 알린다
+                if (line != null && v5Shoe?.damaged != true) {
+                    val urgent = worn || line is ShoeCheckLine.Low
+                    Text(
+                        shoeCheckLineText(line, rules), color = if (urgent) c.live else c.secondaryLabel, fontSize = 14.sp,
+                        modifier = Modifier.padding(top = 10.dp)
+                            .testTag(if (urgent) "run-shoe-check-low-durability" else "run-shoe-check-earn"),
+                    )
+                }
             } else {
                 CheckNoShoe()
             }
@@ -299,9 +311,6 @@ internal fun FreeRunShoeCheckContent(
             Spacer(Modifier.height(16.dp))
             // 13차 S-424 · S-425 — 다 닳은 신발이면 주 버튼은 수리하기(값은 수리 창이 서버 견적으로), 아래 "그대로 출발"(출발은 막지 않는다)
             val wornOut = shoe != null && onRepair != null && com.stepup.android.ui.screens.items.repairable(shoe) && worn
-            // 능력치 대격변(0130) — 손상된 신발은 100% 수리 전까지 적립이 없다: 출발을 막고 수리로. 0% 로 출발하면 손상될 수 있다고 한 줄
-            val v5State = com.stepup.android.domain.StatV5Live.state.collectAsState().value
-            val v5Shoe = shoe?.let { v5State?.shoe(it.id) }
             if (v5Shoe?.damaged == true || (wornOut && v5Shoe != null)) {
                 Text(
                     stringResource(if (v5Shoe?.damaged == true) R.string.v5_damaged_line else R.string.v5_worn_warn),
@@ -600,8 +609,8 @@ private fun Modifier.bleed(by: Dp): Modifier = layout { measurable, constraints 
  *   연출은 그 위에 3 · 2 · 1 · 0 부터 다 보이고(2026-12-01 — [FreeRunStartMotion.RECORD_AT]), 러닝이 실제로 켜진 것을 본 뒤에 지도를 펼친다.
  *   연출 도중 앱을 떠났다 돌아오면 숫자를 이어 세지 않고 StepUP! 부터([FreeRunStartMotion.afterAway]) — 기록은 그동안에도 돌았다.
  *   시작이 거절되면(끝나지 않은 러닝 · 저장 공간) · 오래 켜지지 않으면 [onFailed] — 기존 안내로 돌아간다.
- * - 기록 전 시스템 뒤로 가기는 [onCancel](아무것도 시작하지 않는다). 시작을 요청한 뒤로는 달리는 중으로 본다 —
- *   뒤로 가기는 기존 러닝 화면의 규칙(일시정지)을 따른다.
+ * - 기록 전 시스템 뒤로 가기는 [onCancel](아무것도 시작하지 않는다). 시작을 요청한 뒤로는 연출을 건너뛰어 바로 펼치고,
+ *   펼친 뒤의 뒤로 가기는 기존 러닝 화면의 규칙(일시정지)을 따른다.
  * - 이미 달리는 러닝이 있으면(되살린 러닝 · 알림에서 켠 러닝) 카운트다운을 보이지 않고 바로 [onFinished].
  * - 3-2-1 동안 위치를 미리 찾고(러닝 서비스가 이어 받는다) 지금 자리의 지도 타일을 받아 둔다 — 어느 것도 기다리지 않는다.
  */
@@ -675,8 +684,11 @@ internal fun FreeRunStartSequence(
     }
     // 기록 전 — 시작 취소(아무것도 시작하지 않는다)
     BackHandler(enabled = requestedAt < 0) { onCancel() }
-    // 시작을 요청했고 러닝이 켜지는 사이 — 화면을 닫지 않는다(켜진 뒤로는 러닝 화면의 뒤로 가기 규칙)
-    BackHandler(enabled = requestedAt >= 0 && !sessionActive) { }
+    // 시작을 요청한 뒤 펼침이 끝날 때까지 — 화면을 닫지 않는다. 러닝이 이미 켜졌으면 3·2·1 을 건너뛰어 바로 펼친다
+    // (연출 위에서 뒤로 가기가 아래 러닝을 멈추면 "3 · 2 · 1 · StepUP!" 뒤에 멈춘 러닝이 드러났다). 펼친 뒤로는 러닝 화면의 규칙(일시정지)
+    BackHandler(enabled = requestedAt >= 0) {
+        if (sessionActive && revealAt < 0) clock = maxOf(clock, FreeRunStartMotion.REVEAL_AT)
+    }
 
     // 지금 자리를 미리 찾고 그 둘레 지도 타일을 받아 둔다 — 펼친 지도가 바로 그려지게(기다리지 않는다)
     val here = rememberCurrentLocation(enabled = !sessionActive)

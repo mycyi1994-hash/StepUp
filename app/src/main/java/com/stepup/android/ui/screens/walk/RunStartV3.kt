@@ -85,8 +85,11 @@ internal sealed interface StartCrew {
     /** 내 크루의 다음 러닝(start-01) */
     data class Next(val crew: CrewCard, val room: CrewRoom) : StartCrew
 
-    /** 크루는 있는데 예정된 러닝이 없다(start-02) — [doneToday] 면 오늘 크루 러닝을 이미 달렸다 */
-    data class NoRoom(val crew: CrewCard, val doneToday: Boolean = false) : StartCrew
+    /**
+     * 크루는 있는데 예정된 러닝이 없다(start-02) — [doneToday] 면 오늘 크루 러닝을 이미 달렸다.
+     * [failed] 면 방 목록을 읽지 못했다(없는지 모른다 — "예정된 러닝이 없어요"라 하지 않는다, 뒤에서 10초마다 다시 읽는다)
+     */
+    data class NoRoom(val crew: CrewCard, val doneToday: Boolean = false, val failed: Boolean = false) : StartCrew
 
     /** 크루가 없다 — 근처 모집 중 크루(start-03) */
     data class NoCrew(val nearby: List<CrewCard>) : StartCrew
@@ -377,9 +380,18 @@ private fun NoRoomCard(state: StartCrew.NoRoom, actions: RunStartActions, modifi
         CrewHead(state.crew, null)
         Spacer(Modifier.height(12.dp))
         Text(
-            stringResource(R.string.hv3_no_room), style = v3Text(22.sp, Color.White, FontWeight.ExtraBold, 1.25f),
-            modifier = Modifier.semantics { heading() }.testTag("run-start-no-room"),
+            stringResource(if (state.failed) R.string.hv3_rooms_failed else R.string.hv3_no_room),
+            style = v3Text(22.sp, Color.White, FontWeight.ExtraBold, 1.25f),
+            modifier = Modifier.semantics { heading() }.testTag(if (state.failed) "run-start-rooms-failed" else "run-start-no-room"),
         )
+        // 오늘 크루 러닝을 이미 달렸다 — 아래 버튼이 흐린 까닭 한 줄
+        if (state.doneToday) {
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(R.string.crew_entry_done_today), style = v3Text(15.sp, Color.White.copy(alpha = 0.86f), FontWeight.SemiBold),
+                modifier = Modifier.testTag("run-start-done-today"),
+            )
+        }
         if (keys.isNotEmpty()) {
             Spacer(Modifier.height(14.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

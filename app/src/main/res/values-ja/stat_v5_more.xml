@@ -3,6 +3,7 @@
 <resources>
     <string name="v5_odds_title">幸運の確率</string>
     <string name="v5_odds_open">幸運の確率を見る</string>
+    <string name="v5_odds_failed">幸運の確率を読み込めませんでした。しばらくしてからもう一度開いてください。</string>
     <string name="v5_odds_luck">今の幸運 %1$s</string>
     <string name="v5_odds_start">スタートの幸運 %1$s</string>
     <string name="v5_odds_find">エネルギー%1$dごとに拾いもの %2$s</string>

@@ -123,12 +123,9 @@ private fun XpBottleScreen(onClose: () -> Unit) {
                     busy = true
                     scope.launch {
                         val r = runCatching { ServiceLocator.statV5.pourBottle(id) }.getOrNull()
-                        if (r?.ok == true) {
-                            runCatching { ServiceLocator.economySync.refresh() }
-                            message = doneFmt.format(formatXp(r.poured))
-                        } else {
-                            message = failed
-                        }
+                        // 신발 레벨 · 경험치도 다시 — 답을 잃었어도 서버에서는 부어졌을 수 있다(병은 pourBottle 이 다시 읽는다)
+                        runCatching { ServiceLocator.economySync.refresh() }
+                        message = if (r?.ok == true) doneFmt.format(formatXp(r.poured)) else failed
                         busy = false
                     }
                 },

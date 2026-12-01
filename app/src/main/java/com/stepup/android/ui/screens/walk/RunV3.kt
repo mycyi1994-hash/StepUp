@@ -27,8 +27,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Bolt
 import androidx.compose.material.icons.filled.Person
@@ -104,7 +106,6 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
-import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stepup.android.R
@@ -687,7 +688,8 @@ private fun GoalsTrack(track: RunV3Track.Goals, accent: Color) {
         val measure = rememberTextMeasurer()
         val density = LocalDensity.current
         val style = labelStyle()
-        fun labelW(text: String): Dp = with(density) { measure.measure(text, style).size.width.toDp() } + 20.dp
+        // 긴 이름 · 큰 글꼴이어도 이름표는 트랙 폭 안에서 줄인다(…)
+        fun labelW(text: String): Dp = minOf(with(density) { measure.measure(text, style).size.width.toDp() } + 20.dp, width - 8.dp)
         val barW = width - BarSide * 2
         fun fraction(r: RunV3Runner): Float {
             val goal = r.goalKm ?: track.sharedGoalKm ?: return 0f
@@ -845,7 +847,7 @@ private fun placeRunners(
         } else {
             val side = if (x >= meX) 1 else -1
             val target = meX + side * (FaceMe.value / 2 + w.value / 2 + 6)
-            val moved = target.coerceIn(w.value / 2 - BarSide.value + 2, barW.value + BarSide.value - w.value / 2 - 2)
+            val moved = clampOrCenter(target, w.value / 2 - BarSide.value + 2, barW.value + BarSide.value - w.value / 2 - 2)
             rows[1] += span(moved, w)
             out += Placed(r, f, label, 1, (moved - x).dp)
         }
@@ -872,14 +874,16 @@ private fun RunnerMark(p: Placed, barW: Dp, barY: Dp, labelW: Dp) {
             .background(if (c.dark) Color(0xE60B1222) else Color.White),
         contentAlignment = Alignment.Center,
     ) {
-        Text(p.label, style = labelStyle(), color = c.label, maxLines = 1)
+        Text(p.label, style = labelStyle(), color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
 
 /** 나 — 스댕이 얼굴 + 모드 색 이름표. [others] 가 있으면(크루 만나서) 얼굴 위에 겹친 작은 동그라미 */
 @Composable
 private fun MeMark(label: String, f: Float, barW: Dp, barY: Dp, accent: Color, labelW: Dp, face: Dp, others: List<RunV3Runner> = emptyList()) {
-    val x = (BarSide + barW * f).coerceIn(maxOf(labelW, face) / 2 + 4.dp, BarSide * 2 + barW - maxOf(labelW, face) / 2 - 4.dp)
+    val half = maxOf(labelW, face) / 2
+    val x = clampOrCenter((BarSide + barW * f).value, (half + 4.dp).value, (BarSide * 2 + barW - half - 4.dp).value).dp
     val labelTop = barY - 6.dp - LabelHeight
     if (others.isNotEmpty()) {
         val small = 34.dp
@@ -894,9 +898,15 @@ private fun MeMark(label: String, f: Float, barW: Dp, barY: Dp, accent: Color, l
             .testTag("run-track-me"),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = labelStyle(), color = Color.White, maxLines = 1)
+        Text(label, style = labelStyle(), color = Color.White, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(horizontal = 8.dp))
     }
 }
+
+/**
+ * [lo] .. [hi] 안으로 — 이름표가 트랙보다 넓으면(긴 이름 · 큰 글꼴 · 좁은 화면) 범위가 뒤집혀 coerceIn 이 멈추므로 그때는 가운데에 둔다
+ */
+internal fun clampOrCenter(v: Float, lo: Float, hi: Float): Float = if (lo <= hi) v.coerceIn(lo, hi) else (lo + hi) / 2
 
 /** 이름표 글 — "준호 0.4/3km"(각자 목표) · "준호 2.7km". 나는 "나" */
 @Composable
@@ -1061,74 +1071,78 @@ private fun RunV3Lock(ui: RunV3Ui, onPrimary: () -> Unit, onUnlock: () -> Unit) 
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .testTag("run-locked"),
     ) {
-        Column(
-            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 12.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(
-                Modifier.clip(RoundedCornerShape(50)).background(c.card).stepUpRim(RoundedCornerShape(50), RimKind.Surface)
-                    .padding(horizontal = 16.dp, vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically,
+        // 가로 화면 · 큰 글씨 — 높이가 모자라면 넘겨서 아래 버튼까지 닿는다(남는 높이는 그대로 위아래 빈칸이 나눠 갖는다)
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            Column(
+                Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).heightIn(min = maxHeight)
+                    .statusBarsPadding().navigationBarsPadding().padding(horizontal = 20.dp).padding(top = 18.dp, bottom = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(Icons.Outlined.Lock, null, tint = c.secondaryLabel, modifier = Modifier.size(17.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.run_lock), style = StepUpUi.type.smallButton, color = c.secondaryLabel)
-            }
-            Spacer(Modifier.weight(.6f))
-            RunPupFace(160.dp, Color.White, Modifier.border(6.dp, accent.copy(alpha = .12f), CircleShape))
-            Spacer(Modifier.height(22.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                if (ui.mode == RunV3Mode.Flash) {
-                    Icon(Icons.Filled.Bolt, null, tint = RunV3Colors.Bolt, modifier = Modifier.size(20.dp))
-                    Spacer(Modifier.width(4.dp))
-                }
-                Text(
-                    when (ui.mode) {
-                        RunV3Mode.Flash -> stringResource(R.string.post_cat_flash)
-                        RunV3Mode.Solo -> stringResource(R.string.rv3_chip_solo)
-                        else -> ui.crewName
-                    },
-                    style = StepUpUi.type.rowTitle.copy(fontWeight = FontWeight.ExtraBold), color = accent, maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            Text(ui.time, style = numberFont.copy(fontSize = 112.sp, lineHeight = 112.sp), color = c.label, maxLines = 1, softWrap = false)
-            Spacer(Modifier.height(10.dp))
-            Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
-                LockStatV3(ui.distance, "km")
-                LockStatV3(ui.pace, stringResource(R.string.run_label_pace))
-            }
-            val goal = ui.lockGoal
-            if (goal != null && goal.second > 0) {
-                Spacer(Modifier.height(30.dp))
-                val f = (goal.first / goal.second).toFloat().coerceIn(0f, 1f)
-                Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(accent.copy(alpha = .14f))) {
-                    if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(accent))
-                }
-                Spacer(Modifier.height(8.dp))
-                Row(Modifier.fillMaxWidth()) {
-                    Text("0", style = StepUpUi.type.caption.copy(fontSize = 15.sp), color = c.secondaryLabel)
-                    Spacer(Modifier.weight(1f))
-                    Text(stringResource(R.string.rv3_goal_km, kmShort(goal.second)), style = StepUpUi.type.caption.copy(fontSize = 15.sp),
-                        color = c.secondaryLabel)
-                }
-            }
-            Spacer(Modifier.weight(1f))
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                val pauseLabel = stringResource(if (ui.paused) R.string.rv3_resume else R.string.run_pause)
                 Row(
-                    Modifier.weight(1f).height(64.dp).pressable(onClick = onPrimary).clip(RoundedCornerShape(32.dp)).background(c.primary)
-                        .stepUpRim(RoundedCornerShape(32.dp), RimKind.Primary)
-                        .semantics(mergeDescendants = true) { contentDescription = pauseLabel; role = Role.Button }
-                        .testTag("run-lock-primary"),
-                    horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                    Modifier.clip(RoundedCornerShape(50)).background(c.card).stepUpRim(RoundedCornerShape(50), RimKind.Surface)
+                        .padding(horizontal = 16.dp, vertical = 9.dp),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    Icon(if (ui.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, tint = c.onPrimary, modifier = Modifier.size(24.dp))
-                    Spacer(Modifier.width(10.dp))
-                    Text(pauseLabel, style = StepUpUi.type.button.copy(fontSize = 19.sp), color = c.onPrimary)
+                    Icon(Icons.Outlined.Lock, null, tint = c.secondaryLabel, modifier = Modifier.size(17.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.run_lock), style = StepUpUi.type.smallButton, color = c.secondaryLabel)
                 }
-                Spacer(Modifier.width(14.dp))
-                UnlockCircle(onUnlock)
+                Spacer(Modifier.weight(.6f))
+                RunPupFace(160.dp, Color.White, Modifier.border(6.dp, accent.copy(alpha = .12f), CircleShape))
+                Spacer(Modifier.height(22.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (ui.mode == RunV3Mode.Flash) {
+                        Icon(Icons.Filled.Bolt, null, tint = RunV3Colors.Bolt, modifier = Modifier.size(20.dp))
+                        Spacer(Modifier.width(4.dp))
+                    }
+                    Text(
+                        when (ui.mode) {
+                            RunV3Mode.Flash -> stringResource(R.string.post_cat_flash)
+                            RunV3Mode.Solo -> stringResource(R.string.rv3_chip_solo)
+                            else -> ui.crewName
+                        },
+                        style = StepUpUi.type.rowTitle.copy(fontWeight = FontWeight.ExtraBold), color = accent, maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+                Text(ui.time, style = numberFont.copy(fontSize = 112.sp, lineHeight = 112.sp), color = c.label, maxLines = 1, softWrap = false)
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(44.dp)) {
+                    LockStatV3(ui.distance, "km")
+                    LockStatV3(ui.pace, stringResource(R.string.run_label_pace))
+                }
+                val goal = ui.lockGoal
+                if (goal != null && goal.second > 0) {
+                    Spacer(Modifier.height(30.dp))
+                    val f = (goal.first / goal.second).toFloat().coerceIn(0f, 1f)
+                    Box(Modifier.fillMaxWidth().height(14.dp).clip(RoundedCornerShape(7.dp)).background(accent.copy(alpha = .14f))) {
+                        if (f > 0f) Box(Modifier.fillMaxWidth(f).fillMaxHeight().clip(RoundedCornerShape(7.dp)).background(accent))
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    Row(Modifier.fillMaxWidth()) {
+                        Text("0", style = StepUpUi.type.caption.copy(fontSize = 15.sp), color = c.secondaryLabel)
+                        Spacer(Modifier.weight(1f))
+                        Text(stringResource(R.string.rv3_goal_km, kmShort(goal.second)), style = StepUpUi.type.caption.copy(fontSize = 15.sp),
+                            color = c.secondaryLabel)
+                    }
+                }
+                Spacer(Modifier.weight(1f))
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    val pauseLabel = stringResource(if (ui.paused) R.string.rv3_resume else R.string.run_pause)
+                    Row(
+                        Modifier.weight(1f).height(64.dp).pressable(onClick = onPrimary).clip(RoundedCornerShape(32.dp)).background(c.primary)
+                            .stepUpRim(RoundedCornerShape(32.dp), RimKind.Primary)
+                            .semantics(mergeDescendants = true) { contentDescription = pauseLabel; role = Role.Button }
+                            .testTag("run-lock-primary"),
+                        horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(if (ui.paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, tint = c.onPrimary, modifier = Modifier.size(24.dp))
+                        Spacer(Modifier.width(10.dp))
+                        Text(pauseLabel, style = StepUpUi.type.button.copy(fontSize = 19.sp), color = c.onPrimary)
+                    }
+                    Spacer(Modifier.width(14.dp))
+                    UnlockCircle(onUnlock)
+                }
             }
         }
     }

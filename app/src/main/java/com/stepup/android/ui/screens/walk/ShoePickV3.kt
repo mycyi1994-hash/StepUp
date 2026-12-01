@@ -76,6 +76,7 @@ import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.screens.items.shoeStatsV3
 import com.stepup.android.ui.screens.items.tierWash
 import com.stepup.android.ui.screens.items.v3Card
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 /*
@@ -87,6 +88,9 @@ import kotlinx.coroutines.launch
 
 /** 신발을 고르는 데 누르고 있어야 하는 시간(ms) — 2026-10-26 사용자 "1초 꾹" */
 private const val HOLD_MS = 1_000
+
+/** 누르기 시작한 진동을 이만큼 뒤에 — 그 전에 넘기기로 바뀌면 울리지 않는다 */
+private const val PRESS_HAPTIC_MS = 120L
 
 @Composable
 internal fun ShoePickV3(
@@ -173,19 +177,24 @@ private fun PickCard(shoe: Sneaker, worn: Boolean, enabled: Boolean, modifier: M
             .pointerInput(enabled) {
                 if (!enabled) return@pointerInput
                 detectTapGestures(onPress = {
-                    view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
                     var done = false
                     val job = scope.launch {
+                        // 누른 순간이 아니라 잠깐 뒤에 — 목록을 넘기려고 짚은 손가락마다 진동하지 않게(넘기기 시작하면 이 일은 취소된다)
+                        launch {
+                            delay(PRESS_HAPTIC_MS)
+                            view.performHapticFeedback(android.view.HapticFeedbackConstants.VIRTUAL_KEY)
+                        }
                         progress.animateTo(1f, tween(HOLD_MS, easing = LinearEasing))
                         done = true
                         view.performHapticFeedback(android.view.HapticFeedbackConstants.LONG_PRESS)
                         pick()
                     }
-                    tryAwaitRelease()
+                    // 손을 뗐을 때만 true — 넘기기 · 다른 손가락으로 취소되면 false(그때는 "꾹 누르세요" 안내를 흔들지 않는다)
+                    val released = tryAwaitRelease()
                     if (!done) {
                         job.cancel()
                         scope.launch { progress.animateTo(0f, tween(180)) }
-                        tap()
+                        if (released) tap()
                     } else {
                         scope.launch { progress.animateTo(0f, tween(250)) }
                     }

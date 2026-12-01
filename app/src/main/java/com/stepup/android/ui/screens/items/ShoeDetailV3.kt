@@ -26,6 +26,7 @@ import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -282,7 +283,9 @@ private fun DetailTiles(
     onRename: () -> Unit,
 ) {
     val c = StepUpUi.colors
-    val entry = pointsEntryOf(shoe)
+    // 5판 — 행운에 나눈 포인트까지 빼야 서버의 남은 포인트와 같다
+    val luckPoints = com.stepup.android.domain.StatV5Live.state.collectAsState().value?.shoe(shoe.id)?.pointsLuck ?: 0
+    val entry = pointsEntryOf(shoe, luckPoints)
     val available = pointsAvailable(shoe)
     val pointsOn = !care.busy && available && (entry is PointsEntry.Free || entry == PointsEntry.Respec)
     val urgent = repairUrgent(shoe, rules)

@@ -184,7 +184,8 @@ fun RunStartMenuScreen(
             val next = r?.let { upcomingRooms(it.rooms).firstOrNull() }
             when {
                 next != null -> StartCrew.Next(myCrew, next)
-                r != null || roomsFailed -> StartCrew.NoRoom(myCrew, doneToday = r?.doneToday == true)
+                r != null -> StartCrew.NoRoom(myCrew, doneToday = r.doneToday)
+                roomsFailed -> StartCrew.NoRoom(myCrew, failed = true)
                 else -> StartCrew.Loading
             }
         }

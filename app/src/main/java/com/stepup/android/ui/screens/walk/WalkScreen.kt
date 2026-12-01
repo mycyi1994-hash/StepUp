@@ -1114,7 +1114,9 @@ fun RunScreen(
                         onOpenRecords()
                     },
                     onDelete = { deleteFailed = null; deleteSheet = true },
-                    deleteFailed = deleteFailed,
+                    // 지우기가 실패하면 ⋯ 이 숨는다 — 자유 러닝과 같이 아래 "돌아가기 · 다시 시도"
+                    deleteFailed = deleteFailed, deleting = deleting,
+                    onRetryDelete = retryFreeDelete, onDeleteBack = { deleteFailed = null },
                     modifier = Modifier.reveal(session.lastStartedAt)
                         .celebrate(if (confirmed) session.lastStartedAt else null),
                 )
@@ -1122,13 +1124,14 @@ fun RunScreen(
             // 결과 3판(after-13) — 번개러닝: 큰 거리 + 번개 알약 · 함께 달린 사람(각자 고른 거리 대비) · 보상
             finishing && flashRun -> FlashResultV3(
                 session = session, geoTrack = geoTrack, party = party, lastServerPoints = lastServerPoints, lastUpload = lastUpload,
-                voidText = voidText, deleteFailed = deleteFailed,
+                voidText = voidText, deleteFailed = deleteFailed, deleting = deleting,
                 onReason = { voidReason = true }, onHistory = onOpenWallet, onShare = { showShare = true }, onDone = done,
                 onRecords = {
                     viewModel.clearReward()
                     onOpenRecords()
                 },
                 onDelete = { deleteFailed = null; deleteSheet = true },
+                onRetryDelete = retryFreeDelete, onDeleteBack = { deleteFailed = null },
             )
             finishing -> {
                 val km = finishKm(session)
@@ -2873,12 +2876,15 @@ private fun FlashResultV3(
     lastUpload: String?,
     voidText: String,
     deleteFailed: String?,
+    deleting: Boolean,
     onReason: () -> Unit,
     onHistory: () -> Unit,
     onShare: () -> Unit,
     onDone: () -> Unit,
     onRecords: () -> Unit,
     onDelete: () -> Unit,
+    onRetryDelete: () -> Unit,
+    onDeleteBack: () -> Unit,
 ) {
     val km = finishKm(session)
     val reward = finishReward(session, lastServerPoints, lastUpload, voidText)
@@ -2921,6 +2927,9 @@ private fun FlashResultV3(
         onRecords = onRecords,
         onDelete = onDelete,
         deleteFailed = deleteFailed,
+        deleting = deleting,
+        onRetryDelete = onRetryDelete,
+        onDeleteBack = onDeleteBack,
         modifier = Modifier.reveal(session.lastStartedAt)
             .celebrate(if (finishConfirmed(session, lastServerPoints, lastUpload)) session.lastStartedAt else null),
     )

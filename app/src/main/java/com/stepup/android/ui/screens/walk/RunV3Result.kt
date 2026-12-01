@@ -403,7 +403,8 @@ private fun RewardCard(
             }
         }
         Row(Modifier.fillMaxWidth().heightIn(min = 70.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.rv3_received), style = StepUpUi.type.rowTitle.copy(fontSize = 17.sp), color = c.label,
+            // "받은 SUP"는 서버가 확인한 뒤에만 — 그 전 · 무효 · 받지 못함은 그 보상 줄의 이름(예상 보상 · 보상)
+            Text(if (reward.settle == Settle.DONE) stringResource(R.string.rv3_received) else reward.label, style = StepUpUi.type.rowTitle.copy(fontSize = 17.sp), color = c.label,
                 modifier = Modifier.weight(1f).testTag("run-result-reward-label"))
             when (reward.settle) {
                 Settle.DONE -> Box(Modifier.testTag("run-result-settle-done")) {

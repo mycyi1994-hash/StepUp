@@ -3,6 +3,7 @@
 <resources>
     <string name="v5_odds_title">행운 확률</string>
     <string name="v5_odds_open">행운 확률 보기</string>
+    <string name="v5_odds_failed">행운 확률을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.</string>
     <string name="v5_odds_luck">지금 행운 %1$s</string>
     <string name="v5_odds_start">출발 행운 %1$s</string>
     <string name="v5_odds_find">에너지 %1$d 쓸 때마다 줍기 %2$s</string>

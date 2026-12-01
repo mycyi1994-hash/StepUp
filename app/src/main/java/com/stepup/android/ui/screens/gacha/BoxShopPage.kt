@@ -98,7 +98,7 @@ internal fun BoxShopContent(
             // 두 카드가 화면을 채운다 — 머리 · 알림을 뺀 높이를 나눈다(작은 화면 · 큰 글씨면 최소 높이로 두고 넘긴다)
             val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
             val free = height - 60.dp - (if (note != null) 72.dp else 0.dp) - 48.dp
-            val cardHeight: Dp = if (views.isEmpty()) 0.dp else ((free - 14.dp * (views.size - 1)) / views.size).coerceIn(300.dp * fontScale, 460.dp)
+            val cardHeight: Dp = if (views.isEmpty()) 0.dp else boxCardHeight((free - 14.dp * (views.size - 1)) / views.size, fontScale)
             Column(
                 Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState()).padding(top = 8.dp, bottom = 16.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -159,4 +159,13 @@ private fun ShopCard(view: BoxBuyView, onAsk: (BoxKind) -> Unit, modifier: Modif
             enabled = view.canBuy, ink = ink,
         )
     }
+}
+
+/**
+ * 상자 카드 한 장의 높이 — 나눈 높이 [share] 를 300(큰 글씨면 그 배율만큼) ~ 460 안으로. 글씨가 아주 크면(× 1.53 넘게) 아래 끝이 위 끝을 넘어
+ * coerceIn 이 멈추므로(IllegalArgumentException) 그때는 위 끝을 아래 끝까지 올린다 — 카드는 최소 높이로 두고 화면이 넘긴다
+ */
+internal fun boxCardHeight(share: Dp, fontScale: Float): Dp {
+    val min = 300.dp * fontScale.coerceAtLeast(1f)
+    return share.coerceIn(min, maxOf(460.dp, min))
 }

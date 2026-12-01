@@ -1647,6 +1647,7 @@ private fun MainScaffoldContent(
                         }
                     },
                     onUpgrade = { id -> navController.navigate(Routes.sneakerUpgrade(id)) },
+                    onOpenMarket = { navController.navigate(Routes.RUNNER_MARKET) { launchSingleTop = true } },
                 )
             }
             composable(
