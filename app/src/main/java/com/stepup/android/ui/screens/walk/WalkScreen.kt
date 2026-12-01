@@ -1,6 +1,7 @@
 package com.stepup.android.ui.screens.walk
 
 import kotlinx.coroutines.flow.first
+import com.stepup.android.domain.wornPercent
 import com.stepup.android.domain.DietRoutine
 import com.stepup.android.domain.DietSegment
 import com.stepup.android.domain.DietSegmentKind
@@ -886,6 +887,41 @@ fun RunScreen(
             problemBand = if (mode == CrewLiveMode.Live) crewProblemBand else null,
         )
     }
+    // 달리는 중 3판(2026-12-01) — 번개 · 크루 · 혼자 러닝이 같은 틀(runV3Prep)
+    val v3 = runV3Prep(
+        session = session, party = party, crewRun = crewRun, flashRun = flashRun, freeRunNow = freeRunNow,
+        discardFailedBand = discardFailedBand, crewLinkNow = crewLinkNow, together = together, showOthers = showOthers,
+        timeOnly = timeOnly, liveKm = liveKm, goalKm = goalKm, freeDist = freeDist, freeGpsKm = freeGpsKm,
+        crewAloneLeft = crewAloneLeft, freeBandNow = freeBandNow, overspeedLeft = overspeedLeft, crewLiveUi = crewLiveUi,
+        shoeRules = shoeRules, crewTitle = crewTitle, runCrewId = runCrewId, liveKmText = liveKmText, crewPace = crewPace,
+        equipped = equipped, freeDurability = freeDurability,
+    )
+    val v3Ui = v3.ui
+    val v3Mode = v3Ui?.mode
+    val v3Linked = v3.linked
+    val v3Me = v3.me
+    val v3Others = v3.others
+    val v3MyKm = v3.myKm
+    // 도착(after-11 · after-12) — 번개러닝은 대기실에서 고른 내 거리, 크루 만나서는 코스를 다 돌면 한 번 멈추고 도착 화면.
+    // 저장은 "결과 보기"가 한다(다이어트 완료처럼 — 멈춘 채 두고, 뒤로 가면 멈춘 러닝 화면으로)
+    val arrivalGoal: Double? = when (v3Mode) {
+        RunV3Mode.Flash -> v3Me?.goalKm?.toDouble()?.takeIf { it > 0 }
+        RunV3Mode.CrewMeet -> party.course?.km?.takeIf { it > 0 }
+        else -> null
+    }
+    var arrivedFor by rememberSaveable { mutableLongStateOf(0L) }
+    var arrivalHidden by rememberSaveable { mutableLongStateOf(0L) }
+    val reachedGoal = arrivalGoal != null && v3MyKm != null && v3MyKm >= arrivalGoal
+    LaunchedEffect(reachedGoal, running, session.startedAt) {
+        if (reachedGoal && running && arrivedFor != session.startedAt) {
+            arrivedFor = session.startedAt
+            WalkSessionService.pause(context)
+            cues?.play(com.stepup.android.ui.experience.FeedbackCue.Finish)
+        }
+    }
+    val showArrival = v3Ui != null && arrivalGoal != null && session.isPaused && arrivedFor == session.startedAt &&
+        arrivalHidden != session.startedAt
+    androidx.activity.compose.BackHandler(enabled = showArrival) { arrivalHidden = session.startedAt }
     // 14 오른쪽 — 자유 러닝 결과의 "다시 시도". 삭제 확인(R06)과 같은 지우기이고, 기록 화면으로는 지운 뒤에만 간다
     val freeDeleteScope = androidx.compose.runtime.rememberCoroutineScope()
     val freeDeleteFailedText = stringResource(R.string.run_free_try_again)
@@ -932,51 +968,17 @@ fun RunScreen(
                 session, crewShareId, crewTitle, onClose = { crewShare = false }, onOpenChat = { onOpenCrewChat(crewShareId) },
             )
             // 08 · 14 — 자유 러닝 결과. 기록 저장만 보고 보상 상태(예상 · 확인 중 · 무효 · 미지급 · 로그아웃)로 나누지 않는다
-            finishing && freeRunResult -> {
-                val km = freeResultKm(session.lastGpsKm)
-                val lastTrackBreaks = remember(session.track) { com.stepup.android.domain.segmentBreaks(session.track) }
-                FreeRunResult(
-                    numbers = FreeRunNumbers(
-                        time = formatDuration(session.lastElapsedSec),
-                        paceSec = freeAveragePaceSec(km, session.lastElapsedSec),
-                        distance = km?.let { FreeDistance.Km(it) } ?: FreeDistance.Unknown,
-                        speedKmh = km?.let { averageSpeedKmh(it, session.lastElapsedSec) },
-                        durability = freeDurability,
-                        average = true,
-                    ),
-                    map = if (geoTrack.size >= 2) ({
-                        LiveRouteMap(
-                            points = geoTrack, modifier = Modifier.fillMaxSize().testTag("run-result-map"), breaks = lastTrackBreaks,
-                            routeColor = FreeRunRoute, routeOutline = FreeRunRouteOutline,
-                            markers = com.stepup.android.ui.components.RouteMarkers.Pin,
-                        )
-                    }) else null,
-                    onDone = done,
-                    onShare = { showShare = true },
-                    onRecords = {
-                        viewModel.clearReward()
-                        onOpenRecords()
-                    },
-                    onDelete = { deleteFailed = null; deleteSheet = true },
-                    deleteFailed = deleteFailed != null,
-                    deleting = deleting,
-                    onRetryDelete = retryFreeDelete,
-                    onDeleteBack = { deleteFailed = null },
-                    penalty = if (session.lastOverspeedStopped) stringResource(R.string.run_overspeed_result) else null,
-                    // 이 러닝에서 신발이 다 닳았다 — 그 뒤 걸음은 N%만 적립되고 걸음은 그대로 센다(0119, 예전 규칙이면 보상 없음)
-                    shoeNote = if (session.lastShoeWornOut) shoeWornResultText(shoeRules) else null,
-                    // 다 쓴 신발을 바로 고칠 수 있게 — 신고 있는 신발의 수리 시트(신발 탭과 같은 수리)
-                    // v12 — 결과의 "신은 신발" 칸 · 고칠 내구도가 있으면 "수리"(예전엔 다 닳았을 때만 글자 단추)
-                    shoe = equipped,
-                    onShoeRepair = equipped?.takeIf { com.stepup.android.ui.screens.items.repairable(it) || session.lastShoeWornOut }
-                        ?.let { shoe -> { repairShoeId = shoe.id } },
-                    startedAt = session.lastStartedAt,
-                    place = remember(session.track.firstOrNull()) {
-                        session.track.firstOrNull()?.let { com.stepup.android.ui.background.Spots.nearest(context, it.lat, it.lng)?.name }
-                    },
-                    modifier = Modifier.reveal(session.lastStartedAt),
-                )
-            }
+            finishing && freeRunResult -> SoloResultV3(
+                session = session, geoTrack = geoTrack, shoeRules = shoeRules, lastServerPoints = lastServerPoints, lastUpload = lastUpload,
+                voidText = voidText, equipped = equipped, freeDurability = freeDurability, deleteFailed = deleteFailed, deleting = deleting,
+                onReason = { voidReason = true }, onHistory = onOpenWallet, onShare = { showShare = true }, onDone = done,
+                onRecords = {
+                    viewModel.clearReward()
+                    onOpenRecords()
+                },
+                onDelete = { deleteFailed = null; deleteSheet = true }, onRetryDelete = retryFreeDelete, onDeleteBack = { deleteFailed = null },
+                onRepair = { repairShoeId = it },
+            )
             // CR13 — 크루 러닝 결과. 함께 출발한 인원 · 내 기록 · 저장 · 보상 상태 · 크루에 기록 공유
             finishing && crewRun -> {
                 val km = finishKm(session)
@@ -1072,26 +1074,33 @@ fun RunScreen(
                     com.stepup.android.domain.RunVerdictReason.crewStaminaOut(lastServerReason, staminaCuts) ||
                     com.stepup.android.domain.RunVerdictReason.crewStaminaOut(outcome?.reason?.takeIf { recorded }, staminaCuts)
                 ) stringResource(R.string.dr_crew_stamina_note) else null
-                CrewRunResult(
-                    ui = CrewResultUi(
-                        crewName = crewTitle,
-                        // 크루 표시 — 이 러닝의 크루(출발할 때 적은 값)가 크루 목록에 있을 때 그 머리글자
-                        monogram = runCrewId.takeIf { it.isNotBlank() }
-                            ?.let { com.stepup.android.core.ServiceLocator.crewRepository.crewOf(it)?.monogram },
-                        started = session.lastGroupSize.coerceAtLeast(1),
+                // 결과 3판(after-14) — 크루 줄 "퇴근런 크루, 4명 함께 출발" · 큰 거리 + 만나서 · 랜선 · 보상 줄(이름 | 값)
+                val started = session.lastGroupSize.coerceAtLeast(1)
+                val roomMode = party.takeIf { runCrewId.isNotBlank() && it.crewId == runCrewId && it.partyId != null }?.roomMode
+                RunV3Result(
+                    ui = RunV3ResultUi(
+                        kind = RunV3ResultKind.Crew,
+                        title = stringResource(R.string.rv3_result_crew),
+                        crewLine = if (started > 1) stringResource(R.string.run_crew_started_room_n, crewTitle, started)
+                        else stringResource(R.string.run_crew_started_room_solo, crewTitle),
+                        pill = when (roomMode) {
+                            com.stepup.android.domain.RoomMode.TOGETHER -> stringResource(R.string.rv3_meet)
+                            com.stepup.android.domain.RoomMode.REMOTE -> stringResource(R.string.rv3_remote)
+                            null -> null
+                        },
                         distance = "%.2f".format(km), time = formatDuration(session.lastElapsedSec),
                         pace = finishPace(session)?.let { formatPacePrime(it) } ?: "—",
-                        note = null,
+                        steps = session.lastSessionSteps.takeIf { it > 0 }?.let { "%,d".format(it) },
                         basis = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null,
-                        // 그 러닝의 대기실 이름 · 코스(서버가 출발 때 적은 값)
-                        room = outcome?.partyName,
-                        rewardStepsNote = staminaNote,
+                        notes = listOfNotNull(levelUp?.let { it to "run-result-level-up" }, staminaNote?.let { it to "run-result-reward-steps-note" }),
                     ),
                     reward = reward,
+                    rows = crewBreakdown.rows,
+                    sentence = crewBreakdown.sentence?.takeIf { reward.settle == Settle.DONE },
                     map = if (geoTrack.size >= 2) ({
                         LiveRouteMap(
                             points = geoTrack, modifier = Modifier.fillMaxSize().testTag("run-result-map"), breaks = lastTrackBreaks,
-                            routeColor = FreeRunRoute, routeOutline = FreeRunRouteOutline,
+                            routeColor = RunV3Colors.Violet, routeOutline = FreeRunRouteOutline,
                             markers = com.stepup.android.ui.components.RouteMarkers.Pin,
                         )
                     }) else null,
@@ -1100,6 +1109,7 @@ fun RunScreen(
                     // 크루가 적힌 러닝은 그 크루 채팅으로(CR21), 아니면(다른 계정의 러닝) 공유 그림(E05)
                     onShare = if (crewShareId != null) ({ crewShare = true }) else ({ showShare = true }),
                     shareLabel = stringResource(if (crewShareId != null) R.string.run_crew_share else R.string.run_share),
+                    sharePrimary = true,
                     onDone = done,
                     onRecords = {
                         viewModel.clearReward()
@@ -1109,10 +1119,19 @@ fun RunScreen(
                     deleteFailed = deleteFailed,
                     modifier = Modifier.reveal(session.lastStartedAt)
                         .celebrate(if (confirmed) session.lastStartedAt else null),
-                    breakdown = crewBreakdown,
-                    levelUp = levelUp,
                 )
             }
+            // 결과 3판(after-13) — 번개러닝: 큰 거리 + 번개 알약 · 함께 달린 사람(각자 고른 거리 대비) · 보상
+            finishing && flashRun -> FlashResultV3(
+                session = session, geoTrack = geoTrack, party = party, lastServerPoints = lastServerPoints, lastUpload = lastUpload,
+                voidText = voidText, deleteFailed = deleteFailed,
+                onReason = { voidReason = true }, onHistory = onOpenWallet, onShare = { showShare = true }, onDone = done,
+                onRecords = {
+                    viewModel.clearReward()
+                    onOpenRecords()
+                },
+                onDelete = { deleteFailed = null; deleteSheet = true },
+            )
             finishing -> {
                 val km = finishKm(session)
                 val paceSec = finishPace(session)
@@ -1193,25 +1212,7 @@ fun RunScreen(
                         },
                     )
                 }.copy(note = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null)
-                // 리뷰 요청 팝업(2026-11-29) — 서버가 적립을 확인한 러닝 · 러닝 3번 이상 · 30일에 한 번. 축하 연출 뒤에
-                val reviewReady = reward.settle == Settle.DONE && finishConfirmed(session, lastServerPoints, lastUpload)
-                var reviewOpen by androidx.compose.runtime.saveable.rememberSaveable(session.lastStartedAt) { mutableStateOf(false) }
-                LaunchedEffect(session.lastStartedAt, reviewReady) {
-                    if (!reviewReady) return@LaunchedEffect
-                    kotlinx.coroutines.delay(2_500)
-                    val prefs = com.stepup.android.core.ServiceLocator.userPrefs
-                    val today = com.stepup.android.ui.screens.review.reviewToday()
-                    val runs = runCatching {
-                        com.stepup.android.core.ServiceLocator.stepRepository.observeSessionCount().first()
-                    }.getOrNull() ?: 0
-                    if (com.stepup.android.domain.ReviewPrompt.afterRun(prefs.reviewState().shownDay, today, runs, confirmed = true)) {
-                        prefs.setReviewShown(today)
-                        reviewOpen = true
-                    }
-                }
-                if (reviewOpen) {
-                    com.stepup.android.ui.screens.review.ReviewPromptDialog(com.stepup.android.ui.screens.review.ReviewPlace.RESULT) { reviewOpen = false }
-                }
+                ReviewAfterRun(session.lastStartedAt, reward.settle == Settle.DONE && finishConfirmed(session, lastServerPoints, lastUpload))
                 RunResultContent(
                     ui = ui,
                     onBack = done,
@@ -1328,6 +1329,31 @@ fun RunScreen(
                 },
             )
             // CR09 · CR11 · CR18 — 크루 달리기 중(지도 · 같이 달리는 사람 · 내 기록 · 내 목표 · 일시정지 | 종료)
+            showArrival && v3Ui != null && arrivalGoal != null -> RunV3Arrival(
+                ui = v3Ui, goalKm = arrivalGoal,
+                title = if (v3Ui.mode == RunV3Mode.Flash) stringResource(R.string.rv3_arrived_title, kmShort(arrivalGoal))
+                else stringResource(R.string.rv3_course_done),
+                others = if (v3Ui.mode == RunV3Mode.CrewMeet) v3Others.map { RunV3Runner(it.id, it.name, it.km, null) } else emptyList(),
+                onResult = { if (canAskEnd) WalkSessionService.stop(context) },
+            )
+            // 달리는 중 3판 — 번개 · 크루 · 혼자 러닝
+            v3Ui != null -> RunV3Live(
+                ui = v3Ui,
+                map = if (v3Ui.mode == RunV3Mode.Solo) freeLiveMap else crewLiveMap,
+                onPrimary = { if (running) WalkSessionService.pause(context) else WalkSessionService.resume(context) },
+                // 혼자 러닝은 1초 길게 눌러 저장하고 마친다(확인창 없음), 모임 러닝은 마칠지 묻는다(역할마다 일어나는 일)
+                onStop = { if (v3Ui.mode == RunV3Mode.Solo) { if (canAskEnd) WalkSessionService.stop(context) } else askEnd() },
+                holdToStop = v3Ui.mode == RunV3Mode.Solo,
+                onDetails = { showDetails = true },
+                onExpandMap = if (timeOnly && geoTrack.isEmpty()) null else ({ showFullMap = true }),
+                onBandTap = { showDetails = true },
+                onBandAction = v3.bandAction,
+                onTrack = when {
+                    crewRun && v3Linked && party.members.size > 1 -> ({ togetherSheet = true })
+                    flashRun && together -> ({ togetherSheet = true })
+                    else -> null
+                },
+            )
             crewRun && session.isActive -> crewLive(CrewLiveMode.Live)
             // 01 · 03 · 13 · 14 오른쪽 — 자유 러닝 중(시작 전 · 일시정지 · 위치 · 속도 띠 · 저장 없이 종료 실패)
             freeRunNow -> {
@@ -2573,6 +2599,325 @@ internal fun formatPace(secPerKm: Long): String =
 /** 페이스 게이지 정규화 — 15'00"/km ≈ 0, 5'00"/km ≈ 1 */
 private fun paceFraction(secPerKm: Long?): Float =
     if (secPerKm == null || secPerKm <= 0) 0f else ((900f - secPerKm) / 600f).coerceIn(0f, 1f)
+
+/** 달리는 중 3판의 값 — 화면(RunV3Live) · 도착이 읽는다 */
+private class RunV3Prep(
+    val ui: RunV3Ui?,
+    val bandAction: (() -> Unit)?,
+    val linked: Boolean,
+    val me: com.stepup.android.data.repo.PartyMember?,
+    val others: List<com.stepup.android.data.repo.PartyMember>,
+    val myKm: Double?,
+)
+
+/**
+ * 달리는 중 3판(2026-12-01 run-01 ~ run-04) — 번개 · 크루(만나서 · 랜선) · 혼자 러닝이 같은 틀(RunV3Live). 값은 러닝 화면이 이미 쥔
+ * 러닝 · 방 상태 그대로(셈 · 서버로 보내는 것은 그대로다). 저장 중 · 저장 실패 · 시작 전 · 지우기 실패는 예전 화면이 맡는다(ui 가 null)
+ */
+@Composable
+private fun runV3Prep(
+    session: WalkSessionState,
+    party: com.stepup.android.data.repo.PartyState,
+    crewRun: Boolean,
+    flashRun: Boolean,
+    freeRunNow: Boolean,
+    discardFailedBand: Boolean,
+    crewLinkNow: CrewLink,
+    together: Boolean,
+    showOthers: Boolean,
+    timeOnly: Boolean,
+    liveKm: Double,
+    goalKm: Double,
+    freeDist: FreeDistance,
+    freeGpsKm: Double?,
+    crewAloneLeft: Int?,
+    freeBandNow: FreeBand,
+    overspeedLeft: Int,
+    crewLiveUi: CrewLiveUi,
+    shoeRules: com.stepup.android.domain.ShoeRules,
+    crewTitle: String,
+    runCrewId: String,
+    liveKmText: String,
+    crewPace: String,
+    equipped: com.stepup.android.domain.Sneaker?,
+    freeDurability: Int?,
+): RunV3Prep {
+    val context = LocalContext.current
+    val v3Linked = crewLinkNow == CrewLink.Linked
+    val v3Mode: RunV3Mode? = when {
+        !session.isActive || session.saveStatus != RunSaveStatus.IDLE -> null
+        crewRun -> if (v3Linked && party.roomMode == com.stepup.android.domain.RoomMode.TOGETHER) RunV3Mode.CrewMeet else RunV3Mode.CrewRemote
+        flashRun -> RunV3Mode.Flash
+        freeRunNow && !(discardFailedBand && session.isPaused) -> RunV3Mode.Solo
+        else -> null
+    }
+    val v3MyKm: Double? = if (timeOnly) null else liveKm
+    val v3Me = party.members.firstOrNull { it.isMe }.takeIf { together || (crewRun && v3Linked) }
+    val v3Others = when {
+        crewRun -> if (v3Linked) party.members.filter { !it.isMe } else emptyList()
+        showOthers -> party.members.filter { !it.isMe }
+        else -> emptyList()
+    }
+    // 번개 — 대기실에서 고른 내 거리(0132), 없으면 방의 코스 · 내 목표. 크루 랜선 — 같은 목표(방의 코스 · 내 목표). 크루 만나서 — 코스
+    val v3MyGoal: Double = v3Me?.goalKm?.toDouble() ?: party.course?.km?.takeIf { it > 0 } ?: goalKm
+    val v3Shared: Double = party.course?.km?.takeIf { it > 0 } ?: v3Me?.goalKm?.toDouble() ?: goalKm
+    val v3Track: RunV3Track = when (v3Mode) {
+        RunV3Mode.Flash -> RunV3Track.Goals(
+            runners = listOf(RunV3Runner(v3Me?.id ?: "me", v3Me?.name.orEmpty(), v3MyKm, v3MyGoal, me = true)) +
+                v3Others.map { m -> RunV3Runner(m.id, m.name, m.km, m.goalKm?.toDouble() ?: party.course?.km?.takeIf { it > 0 }) },
+            ownGoals = true, sharedGoalKm = null,
+        )
+        RunV3Mode.CrewMeet -> RunV3Track.Pack(
+            count = (v3Others.size + 1).coerceAtLeast(session.partySize), km = v3MyKm, courseKm = v3Shared,
+            others = v3Others.map { m -> RunV3Runner(m.id, m.name, m.km, null) },
+        )
+        RunV3Mode.CrewRemote -> RunV3Track.Goals(
+            runners = listOf(RunV3Runner(v3Me?.id ?: "me", v3Me?.name.orEmpty(), v3MyKm, v3Shared, me = true)) +
+                v3Others.filter { it.km != null }.map { m -> RunV3Runner(m.id, m.name, m.km, v3Shared) },
+            ownGoals = false, sharedGoalKm = v3Shared,
+        )
+        else -> RunV3Track.Signposts((freeDist as? FreeDistance.Km)?.km)
+    }
+    // 경고 띠 하나 — 지금 할 수 있는 일 · 러닝이 멈추는 일부터
+    val v3AloneText = crewAloneLeft?.let { "%d:%02d".format(it / 60, it % 60) }
+    val v3Band: Pair<RunV3Band, (() -> Unit)?>? = when {
+        v3Mode == null -> null
+        v3AloneText != null -> RunV3Band(
+            RunV3BandIcon.Flag, stringResource(R.string.rv3_alone_title), stringResource(R.string.rv3_alone_left, v3AloneText),
+            highlight = v3AloneText, tag = "run-crew-alone", tone = RunV3BandTone.Violet,
+        ) to null
+        freeBandNow == FreeBand.Overspeed -> RunV3Band(
+            RunV3BandIcon.Speed, stringResource(R.string.rv3_overspeed_title), stringResource(R.string.rv3_overspeed_left, overspeedLeft),
+            highlight = overspeedLeft.toString(), tag = "run-overspeed", tone = RunV3BandTone.Orange, tappable = true,
+        ) to null
+        freeBandNow == FreeBand.LocationOff -> RunV3Band(
+            RunV3BandIcon.LocationOff, stringResource(R.string.run_free_location_off), action = stringResource(R.string.run_free_settings),
+            tag = "run-location-off", tone = RunV3BandTone.Red,
+        ) to { ExternalIntents.openLocationSettings(context) }
+        freeBandNow == FreeBand.MeasureInvalid -> RunV3Band(
+            RunV3BandIcon.Warn, stringResource(R.string.run_free_measure_invalid), tag = "run-void-banner", tone = RunV3BandTone.Red, tappable = true,
+        ) to null
+        freeBandNow == FreeBand.SpeedError -> RunV3Band(
+            RunV3BandIcon.Speed, stringResource(R.string.run_speed_error), tag = "run-speed-banner", tone = RunV3BandTone.Orange, tappable = true,
+        ) to null
+        freeBandNow == FreeBand.Still -> RunV3Band(
+            RunV3BandIcon.Clock, stringResource(R.string.run_still_title), action = stringResource(R.string.run_pause), tag = "run-still",
+        ) to { WalkSessionService.pause(context) }
+        (crewRun && crewLinkNow == CrewLink.Offline) || (flashRun && party.networkProblem) -> RunV3Band(
+            RunV3BandIcon.Offline, stringResource(R.string.run_crew_offline_band), action = stringResource(R.string.run_crew_reconnect_again),
+            tag = "run-crew-offline",
+        ) to { com.stepup.android.core.ServiceLocator.crewRepository.wakeParty() }
+        crewRun && crewLinkNow == CrewLink.Closed -> RunV3Band(
+            RunV3BandIcon.People,
+            stringResource(if (crewLiveUi.lastOne) R.string.run_crew_closed_band_last else R.string.run_crew_closed_band),
+            tag = "run-crew-closed",
+        ) to null
+        crewRun && crewLinkNow == CrewLink.Detached -> RunV3Band(
+            RunV3BandIcon.Link, stringResource(R.string.run_crew_detached_band), tag = "run-crew-detached",
+        ) to null
+        freeBandNow == FreeBand.Weak -> RunV3Band(
+            RunV3BandIcon.Gps, stringResource(R.string.rv3_gps_weak_title), stringResource(R.string.rv3_gps_weak_body), tag = "run-gps-weak",
+        ) to null
+        freeBandNow == FreeBand.Approx -> RunV3Band(
+            RunV3BandIcon.Gps, stringResource(R.string.run_gps_approx), action = stringResource(R.string.run_free_settings),
+            tag = "run-location-approx",
+        ) to { ExternalIntents.openAppSettings(context) }
+        crewRun && crewLiveUi.pool?.empty == true && !session.isPaused -> RunV3Band(
+            RunV3BandIcon.Heart, stringResource(R.string.rv3_pool_empty_title), stringResource(R.string.rv3_pool_empty_body),
+            tag = "run-crew-pool-empty", tone = RunV3BandTone.Violet,
+        ) to null
+        freeBandNow == FreeBand.Worn -> RunV3Band(
+            RunV3BandIcon.Shoe, stringResource(R.string.rv3_worn_title),
+            if (shoeRules.stats.earnsWhenWorn) stringResource(R.string.rv3_worn_body_some, shoeRules.stats.wornPercent)
+            else stringResource(R.string.rv3_worn_body_none),
+            tag = "run-shoe-worn", tone = RunV3BandTone.Red, tappable = true,
+        ) to null
+        else -> null
+    }
+    val v3Ui = v3Mode?.let { mode ->
+        val solo = mode == RunV3Mode.Solo
+        RunV3Ui(
+            mode = mode,
+            crewName = crewTitle,
+            monogram = runCrewId.takeIf { it.isNotBlank() }?.let { com.stepup.android.core.ServiceLocator.crewRepository.crewOf(it)?.monogram },
+            crewModeKnown = !mode.crew || v3Linked,
+            time = formatDuration(session.elapsedSec),
+            // 혼자 러닝은 예전 자유 러닝처럼 GPS 로 잰 거리 · 그 평균 페이스, 모임 러닝은 정산과 같은 거리
+            distance = if (solo) (freeDist as? FreeDistance.Km)?.let { "%.2f".format(it.km) } ?: "—" else liveKmText,
+            pace = if (solo) freeAveragePaceSec(freeGpsKm, session.elapsedSec)?.let { formatPacePrime(it) } ?: "—" else crewPace,
+            paused = session.isPaused,
+            track = v3Track,
+            pool = if (mode.crew) crewLiveUi.pool?.fraction else null,
+            poolEmpty = mode.crew && crewLiveUi.pool?.empty == true,
+            shoe = equipped.takeIf { solo },
+            shoePercent = freeDurability,
+            band = v3Band?.first,
+            lockGoal = when (mode) {
+                RunV3Mode.Solo -> null
+                RunV3Mode.Flash -> v3MyKm?.let { it to v3MyGoal }
+                else -> v3MyKm?.let { it to v3Shared }
+            },
+        )
+    }
+    return RunV3Prep(v3Ui, v3Band?.second, v3Linked, v3Me, v3Others, v3MyKm)
+}
+
+/** 혼자 러닝 결과 3판(after-15) — 큰 거리 + 혼자 러닝 알약 · 시간 · 평균 페이스 · 걸음 · 받은 SUP · 신은 신발 */
+@Composable
+private fun SoloResultV3(
+    session: WalkSessionState,
+    geoTrack: List<com.stepup.android.domain.GeoPoint>,
+    shoeRules: com.stepup.android.domain.ShoeRules,
+    lastServerPoints: Double?,
+    lastUpload: String?,
+    voidText: String,
+    equipped: com.stepup.android.domain.Sneaker?,
+    freeDurability: Int?,
+    deleteFailed: String?,
+    deleting: Boolean,
+    onReason: () -> Unit,
+    onHistory: () -> Unit,
+    onShare: () -> Unit,
+    onDone: () -> Unit,
+    onRecords: () -> Unit,
+    onDelete: () -> Unit,
+    onRetryDelete: () -> Unit,
+    onDeleteBack: () -> Unit,
+    onRepair: (Long) -> Unit,
+) {
+    // 거리는 예전 자유 러닝 결과처럼 GPS 로 잰 거리만(걸음으로 셈한 거리로 채우지 않는다)
+    val km = freeResultKm(session.lastGpsKm)
+    val lastTrackBreaks = remember(session.track) { com.stepup.android.domain.segmentBreaks(session.track) }
+    val penalty = if (session.lastOverspeedStopped) stringResource(R.string.run_overspeed_result) else null
+    val shoeNote = if (session.lastShoeWornOut) shoeWornResultText(shoeRules) else null
+    // 패널티 · 신발 줄은 위 알림 줄이 말한다 — 보상 칸에서 다시 적지 않는다
+    val reward = finishReward(session, lastServerPoints, lastUpload, voidText)
+        .let { r -> r.copy(notes = r.notes.filter { it != penalty && it != shoeNote }) }
+    RunV3Result(
+        ui = RunV3ResultUi(
+            kind = RunV3ResultKind.Solo,
+            title = stringResource(R.string.run_result_title),
+            pill = stringResource(R.string.rv3_chip_solo),
+            distance = km?.let { "%.2f".format(it) } ?: "—",
+            time = formatDuration(session.lastElapsedSec),
+            pace = freeAveragePaceSec(km, session.lastElapsedSec)?.let { formatPacePrime(it) } ?: "—",
+            steps = session.lastSessionSteps.takeIf { it > 0 }?.let { "%,d".format(it) },
+            alerts = listOfNotNull(penalty?.let { it to "run-result-overspeed" }, shoeNote?.let { it to "run-result-shoe-worn" }),
+        ),
+        reward = reward,
+        map = if (geoTrack.size >= 2) ({
+            LiveRouteMap(
+                points = geoTrack, modifier = Modifier.fillMaxSize().testTag("run-result-map"), breaks = lastTrackBreaks,
+                routeColor = FreeRunRoute, routeOutline = FreeRunRouteOutline,
+                markers = com.stepup.android.ui.components.RouteMarkers.Pin,
+            )
+        }) else null,
+        onReason = onReason,
+        onHistory = onHistory,
+        onShare = onShare,
+        shareLabel = stringResource(R.string.run_share_record),
+        onDone = onDone,
+        onRecords = onRecords,
+        onDelete = onDelete,
+        // 지우기 실패 — 기록은 그대로, 다시 시도하거나 돌아간다
+        deleteFailed = deleteFailed?.let { stringResource(R.string.run_free_try_again) },
+        deleting = deleting,
+        onRetryDelete = onRetryDelete,
+        onDeleteBack = onDeleteBack,
+        // 신은 신발 — 내구도 · 고칠 내구도가 있으면 "수리"(신발 탭과 같은 수리)
+        shoe = equipped,
+        shoePercent = freeDurability,
+        onShoeRepair = equipped?.takeIf { com.stepup.android.ui.screens.items.repairable(it) || session.lastShoeWornOut }
+            ?.let { shoe -> { onRepair(shoe.id) } },
+        modifier = Modifier.reveal(session.lastStartedAt)
+            .celebrate(if (finishConfirmed(session, lastServerPoints, lastUpload)) session.lastStartedAt else null),
+    )
+}
+
+/** 번개러닝 결과 3판(after-13) — 큰 거리 + 번개 알약 · 함께 달린 사람(각자 고른 거리 대비) · 보상 */
+@Composable
+private fun FlashResultV3(
+    session: WalkSessionState,
+    geoTrack: List<com.stepup.android.domain.GeoPoint>,
+    party: com.stepup.android.data.repo.PartyState,
+    lastServerPoints: Double?,
+    lastUpload: String?,
+    voidText: String,
+    deleteFailed: String?,
+    onReason: () -> Unit,
+    onHistory: () -> Unit,
+    onShare: () -> Unit,
+    onDone: () -> Unit,
+    onRecords: () -> Unit,
+    onDelete: () -> Unit,
+) {
+    val km = finishKm(session)
+    val reward = finishReward(session, lastServerPoints, lastUpload, voidText)
+    val lastTrackBreaks = remember(session.track) { com.stepup.android.domain.segmentBreaks(session.track) }
+    // 방이 아직 이어져 있으면(다른 사람은 달리는 중) 그 값 그대로 — 끝난 방이면 마지막으로 받은 값(달리는 중이라 적지 않는다)
+    val flashRoom = party.takeIf { it.flashPostId != null && it.members.size > 1 }
+    val roomLive = flashRoom?.isActive == true && !flashRoom.networkProblem
+    val meRow = flashRoom?.members?.firstOrNull { it.isMe }
+    val togetherRows = if (flashRoom == null) emptyList() else buildList {
+        add(RunV3Together(meRow?.id ?: "me", meRow?.name.orEmpty(), me = true, km = km, goalKm = meRow?.goalKm?.toDouble(), live = false))
+        flashRoom.members.filter { !it.isMe && (it.km != null || it.goalKm != null) }.forEach { m ->
+            add(RunV3Together(m.id, m.name, me = false, km = m.km, goalKm = m.goalKm?.toDouble(), live = roomLive))
+        }
+    }
+    ReviewAfterRun(session.lastStartedAt, reward.settle == Settle.DONE && finishConfirmed(session, lastServerPoints, lastUpload))
+    RunV3Result(
+        ui = RunV3ResultUi(
+            kind = RunV3ResultKind.Flash,
+            title = stringResource(R.string.rv3_result_flash),
+            pill = stringResource(R.string.post_cat_flash),
+            distance = "%.2f".format(km), time = formatDuration(session.lastElapsedSec),
+            pace = finishPace(session)?.let { formatPacePrime(it) } ?: "—",
+            steps = session.lastSessionSteps.takeIf { it > 0 }?.let { "%,d".format(it) },
+            basis = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null,
+            together = togetherRows.takeIf { it.size > 1 }.orEmpty(),
+        ),
+        reward = reward,
+        map = if (geoTrack.size >= 2) ({
+            LiveRouteMap(
+                points = geoTrack, modifier = Modifier.fillMaxSize().testTag("run-result-map"), breaks = lastTrackBreaks,
+                routeColor = FreeRunRoute, routeOutline = FreeRunRouteOutline,
+                markers = com.stepup.android.ui.components.RouteMarkers.Pin,
+            )
+        }) else null,
+        onReason = onReason,
+        onHistory = onHistory,
+        onShare = onShare,
+        shareLabel = stringResource(R.string.run_share_record),
+        onDone = onDone,
+        onRecords = onRecords,
+        onDelete = onDelete,
+        deleteFailed = deleteFailed,
+        modifier = Modifier.reveal(session.lastStartedAt)
+            .celebrate(if (finishConfirmed(session, lastServerPoints, lastUpload)) session.lastStartedAt else null),
+    )
+}
+
+/** 리뷰 요청 팝업(2026-11-29) — 서버가 적립을 확인한 러닝 · 러닝 3번 이상 · 30일에 한 번. 축하 연출 뒤에 */
+@Composable
+private fun ReviewAfterRun(startedAt: Long, reviewReady: Boolean) {
+    var reviewOpen by rememberSaveable(startedAt) { mutableStateOf(false) }
+    LaunchedEffect(startedAt, reviewReady) {
+        if (!reviewReady) return@LaunchedEffect
+        kotlinx.coroutines.delay(2_500)
+        val prefs = com.stepup.android.core.ServiceLocator.userPrefs
+        val today = com.stepup.android.ui.screens.review.reviewToday()
+        val runs = runCatching {
+            com.stepup.android.core.ServiceLocator.stepRepository.observeSessionCount().first()
+        }.getOrNull() ?: 0
+        if (com.stepup.android.domain.ReviewPrompt.afterRun(prefs.reviewState().shownDay, today, runs, confirmed = true)) {
+            prefs.setReviewShown(today)
+            reviewOpen = true
+        }
+    }
+    if (reviewOpen) {
+        com.stepup.android.ui.screens.review.ReviewPromptDialog(com.stepup.android.ui.screens.review.ReviewPlace.RESULT) { reviewOpen = false }
+    }
+}
 
 internal fun formatDuration(totalSec: Long): String {
     val hours = totalSec / 3600

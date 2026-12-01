@@ -91,6 +91,12 @@ internal object RunNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val paused = state.isPaused
+        // 달리는 중 제목 — 모임 러닝이면 그 모드로(after-04 "번개러닝 중"), 멈추면 늘 멈춤 제목
+        val runTitle = when (state.group) {
+            RunGroup.FLASH -> R.string.rv3_notif_flash
+            RunGroup.CREW -> R.string.rv3_notif_crew
+            else -> R.string.run_notif_title
+        }
         val toggle = PendingIntent.getService(
             context, if (paused) 2 else 1,
             Intent(context, WalkSessionService::class.java).setAction(
@@ -120,7 +126,7 @@ internal object RunNotification {
         val startedAtWall = System.currentTimeMillis() - state.elapsedSec * 1000
         if (Build.VERSION.SDK_INT >= LIVE_UPDATES_SDK) {
             builder
-                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
+                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else runTitle))
                 .setContentText(
                     listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown(),
                 )
@@ -150,7 +156,7 @@ internal object RunNotification {
             }
             builder
                 // 글로 읽는 곳(접근성 · 웨어러블)을 위한 같은 내용
-                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
+                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else runTitle))
                 .setContentText(listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown())
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(small)
