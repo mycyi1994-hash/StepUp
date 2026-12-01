@@ -14086,6 +14086,15 @@ begin
                      and not has_function_privilege('anon', 'economy.test_account_seed(text)', 'execute'),
     '시험 계정: 앱 역할은 채우기를 부르지 못한다 (0125)');
 end $$;
+-- 0133 — 시험 계정은 채운 거래가 끝나면 5판(채운 신발까지 포인트를 한 번 되돌림)
+do $$
+declare v_u uuid := 'd1250000-0000-0000-0000-000000000001';
+begin
+  perform pg_temp.ok(economy.stat_v5_for(v_u) and not economy.stat_v5_on()
+                     and not economy.stat_v5_for('d1260000-0000-0000-0000-000000000001')
+                     and not exists (select 1 from public.market_sneakers where owner_id = v_u and origin not in ('IMPORT', 'MINT') and not pts_respec),
+    '시험 계정은 능력치 5판 · 채운 신발도 다시 나눌 수 있다 — 전체 스위치는 꺼진 채 · 다른 계정은 그대로 (0133)');
+end $$;
 
 -- 이메일 계정 문(0126) — 이메일 로그인은 시험 계정 목록에 있을 때만, 구글 로그인은 그대로
 reset role;
