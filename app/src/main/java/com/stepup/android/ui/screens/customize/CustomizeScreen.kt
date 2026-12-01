@@ -208,7 +208,7 @@ fun CustomizeScreen(
             ShoeSection.MINE -> MyShoesContent(
                 load = owned, selectedId = selectedId, onSelect = { selectedId = it },
                 onOpenSneaker = onOpenSneaker, onOpenDraw = onOpenDraw, onReload = viewModel::reloadOwned,
-                modifier = Modifier.weight(1f), onOpenVault = { section = ShoeSection.VAULT },
+                modifier = Modifier.weight(1f), onOpenVault = { section = ShoeSection.VAULT }, onOpenDex = onOpenDex,
             )
             ShoeSection.VAULT -> ShoeVaultContent(
                 load = owned, selectedId = selectedId, sort = sort, filter = filter,
@@ -258,6 +258,8 @@ fun MyShoesContent(
      * 보관함은 위 글자 탭(내 신발 · 신발 보관함)으로 그대로 간다. 부르는 쪽이 넘기던 값은 받아 두기만 한다
      */
     @Suppress("UNUSED_PARAMETER") onOpenVault: () -> Unit = {},
+    /** 신발 도감 — 목록 머리의 "신발 도감"(null 이면 그 글자를 두지 않는다) */
+    onOpenDex: (() -> Unit)? = null,
 ) {
     when {
         load == OwnedLoad.Loading -> MyShoesLoading(modifier)
@@ -282,7 +284,7 @@ fun MyShoesContent(
                 top = 56.dp,
             )
         }
-        load is OwnedLoad.Ready -> MyShoesReady(load.shoes, selectedId, onSelect, onOpenSneaker, modifier, initialBasis)
+        load is OwnedLoad.Ready -> MyShoesReady(load.shoes, selectedId, onSelect, onOpenSneaker, modifier, initialBasis, onOpenDex)
     }
 }
 
@@ -300,6 +302,7 @@ private fun MyShoesReady(
     onOpenSneaker: (Long) -> Unit,
     modifier: Modifier,
     initialBasis: Boolean,
+    onOpenDex: (() -> Unit)? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -325,71 +328,29 @@ private fun MyShoesReady(
     val grid = remember(shoes, filter, sort) { vaultShown(shoes, filter, sort) }
     // 13차(2026-11-26 S-345 · S-346) — 넘기기 없이 한 화면: 위 "✓ 신고 있는 신발 … 신발 상세 ›" + 카드 한 줄, 아래 "보유 신발 … 정렬 ⌄" + 등급 칩 +
     // 보유 신발 전부 4칸 격자. 칸을 누르면 그 신발 상세(안 신은 신발이면 주 버튼 "이 신발 신기")
+    // 3판(2026-12-01 01-mine) — 위 파란 무대에 지금 신은 신발, 아래 "보유 신발 N · 정렬 ⌄" + 등급 칩 + 보유 신발 줄(능력치 넷).
+    // 줄을 누르면 그 신발 상세(안 신은 신발이면 주 버튼 "이 신발 신기")
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("my-shoes")) {
         Spacer(Modifier.height(14.dp))
         if (worn != null) {
-            Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter), verticalAlignment = Alignment.CenterVertically) {
-                Icon(Icons.Filled.Check, null, tint = c.label, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(4.dp))
-                Text(stringResource(R.string.v13_shoes_wearing_now), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.weight(1f).testTag("shoe-tab-wearing"))
-                Text(
-                    stringResource(R.string.v12_shoe_detail) + " ›", color = c.accentText, fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).feedbackClickable(role = Role.Button) { onOpenSneaker(worn.id) }
-                        .padding(6.dp).testTag("shoe-manage"),
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            WornShoeCard(worn, rules, canRepair = repairable(worn) && !forgePending.holds(worn.id),
+            MineStage(
+                worn, rules, canRepair = repairable(worn) && repairUrgent(worn, rules) && !forgePending.holds(worn.id),
                 onOpen = { onOpenSneaker(worn.id) },
                 onRepair = {
                     repairId = worn.id
                     ShoeCareStore.shared.openRepair(worn.id)
-                })
-            Spacer(Modifier.height(26.dp))
+                },
+            )
+            Spacer(Modifier.height(24.dp))
         }
-        Row(Modifier.fillMaxWidth().padding(start = StepUpUi.Gutter, end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.my_shoes_owned), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f).semantics { heading() }.testTag("shoe-owned-head"))
-            Row(
-                Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(10.dp)).feedbackClickable(role = Role.Button) { sortOpen = true }
-                    .padding(horizontal = 10.dp).testTag("vault-sort"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(itemSortRes(sort)), color = c.secondaryLabel, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
-                Icon(Icons.Filled.KeyboardArrowDown, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
-            }
-        }
-        // 등급 칩 — 전체 + 가진 갈래(실제 수)
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = StepUpUi.Gutter, vertical = 8.dp),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            tierCounts(shoes).forEach { entry ->
-                val on = entry.tier == filter
-                val label = (entry.tier?.label() ?: stringResource(R.string.vault_filter_all)) + " " + entry.count
-                Text(
-                    label, color = if (on) Color.White else c.secondaryLabel, fontSize = 15.sp,
-                    fontWeight = if (on) FontWeight.Bold else FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(if (on) c.primary else c.fill)
-                        .feedbackClickable(role = Role.Tab) { filterKey = entry.tier?.key }
-                        .semantics { this.selected = on }
-                        .padding(horizontal = 16.dp, vertical = 9.dp).testTag("vault-filter-${entry.tier?.key ?: "all"}"),
-                )
-            }
-        }
-        // 4칸 격자 — 등급은 테두리 색, 왼쪽 위 Lv, 아래 이름 · 내구도 막대 + 남은 분. 30% 아래 주황, 0분은 흐리게 + "닳음". 신은 신발은 블루 테두리 + 체크
-        Column(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).testTag("shoe-owned-row"),
-            verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            grid.chunked(4).forEach { line ->
-                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    line.forEach { shoe ->
-                        GridShoe(shoe, rules, selected = shoe.id == selectedId, modifier = Modifier.weight(1f)) {
-                            onSelect(shoe.id)
-                            onOpenSneaker(shoe.id)
-                        }
-                    }
-                    repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
+        MineListHead(shoes.size, stringResource(itemSortRes(sort)), onSort = { sortOpen = true }, onOpenDex = onOpenDex)
+        MineChips(tierCounts(shoes), filter, onPick = { filterKey = it?.key })
+        Spacer(Modifier.height(10.dp))
+        Column(Modifier.fillMaxWidth().testTag("shoe-owned-row"), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            grid.forEach { shoe ->
+                MineRow(shoe, rules, selected = shoe.id == selectedId && !shoe.equipped) {
+                    onSelect(shoe.id)
+                    onOpenSneaker(shoe.id)
                 }
             }
         }
@@ -989,107 +950,3 @@ private fun PagerArrow(icon: androidx.compose.ui.graphics.vector.ImageVector, la
     }
 }
 
-/** 신고 있는 신발 카드 한 줄(13차 S-345) — 작은 카드 96 · 이름 · 등급 칩 · Lv · 효율 · 착화감 · 내구도 막대 + 수리 */
-@Composable
-private fun WornShoeCard(
-    shoe: Sneaker, rules: com.stepup.android.domain.ShoeRules, canRepair: Boolean, onOpen: () -> Unit, onRepair: () -> Unit,
-) {
-    val c = StepUpUi.colors
-    val shape = RoundedCornerShape(18.dp)
-    val urgent = canRepair && repairUrgent(shoe, rules)
-    Row(
-        Modifier.padding(horizontal = StepUpUi.Gutter).fillMaxWidth().clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
-            .feedbackClickable(role = Role.Button, onClick = onOpen).padding(14.dp).testTag("shoe-hero"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.width(96.dp), hero = false, mini = true)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                // 긴 이름(20자까지)은 글자를 줄이고 세 줄까지 — 잘리지 않게
-                val name = shoe.shoeName()
-                Text(name, color = c.label, fontSize = if (name.length > 12) 16.sp else 20.sp, lineHeight = if (name.length > 12) 20.sp else 24.sp,
-                    fontWeight = FontWeight.ExtraBold, maxLines = 3,
-                    overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false).testTag("shoe-hero-name"))
-                Spacer(Modifier.width(6.dp))
-                val meta = shoeMeta(shoe)
-                Text(
-                    shoe.tier.label(), color = c.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.fill).padding(horizontal = 6.dp, vertical = 2.dp)
-                        .testTag("shoe-card-tag")
-                        .clearAndSetSemantics { text = androidx.compose.ui.text.AnnotatedString(meta) },
-                )
-            }
-            Text(
-                stringResource(R.string.v13_shoe_line, shoe.level,
-                    com.stepup.android.ui.screens.items.formatIndex(com.stepup.android.ui.screens.items.efficiencyIndex(shoe)),
-                    com.stepup.android.ui.screens.items.formatIndex(com.stepup.android.ui.screens.items.comfortIndex(shoe))),
-                color = c.secondaryLabel, fontSize = 14.sp, modifier = Modifier.padding(top = 2.dp),
-            )
-            Spacer(Modifier.height(10.dp))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.sdv_stat_durability), color = c.label, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f))
-                Text(com.stepup.android.ui.screens.items.durabilityText(shoe, rules), color = if (urgent) c.live else c.label,
-                    fontSize = 15.sp, fontWeight = FontWeight.Bold, modifier = Modifier.testTag("shoe-bar-durability-value"))
-                if (repairable(shoe)) {
-                    Spacer(Modifier.width(6.dp))
-                    com.stepup.android.ui.screens.items.V12RepairChip(urgent, canRepair, onRepair)
-                }
-            }
-            Spacer(Modifier.height(8.dp))
-            DurabilityBar(com.stepup.android.ui.screens.items.durabilityPercent(shoe))
-        }
-    }
-}
-
-/** "착용 중, 레어" — 화면 읽기 · 검사가 읽는 카드 이름표(예전 신발 카드와 같은 글) */
-@Composable
-private fun shoeMeta(shoe: Sneaker): String =
-    if (shoe.equipped) joinShown(stringResource(R.string.my_shoes_wearing), shoe.tier.label()) else shoe.tier.label()
-
-/** 격자 한 칸(13차 S-345) — 카드(등급 테두리) · Lv · 이름 · 효율 · 착화감 · 내구도(남은 분) */
-@Composable
-private fun GridShoe(shoe: Sneaker, rules: com.stepup.android.domain.ShoeRules, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = StepUpUi.colors
-    val worn = com.stepup.android.ui.screens.items.durabilityWornOut(shoe)
-    val name = shoe.shoeName()
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp)).feedbackClickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { this.selected = selected; contentDescription = name }
-            .testTag("shoe-choice-${shoe.id}"),
-    ) {
-        Box {
-            Box(
-                Modifier.fillMaxWidth().then(if (shoe.equipped) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier)
-                    .alpha(if (worn) .5f else 1f),
-            ) {
-                com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.fillMaxWidth(), hero = false, mini = true, miniLabels = false)
-            }
-            Text("Lv.${shoe.level}", color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.padding(start = 8.dp, top = 7.dp))
-            if (shoe.equipped) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).offset(x = 4.dp, y = (-4).dp).size(20.dp).clip(CircleShape).background(c.primary)
-                        .testTag("shoe-worn-badge"),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(13.dp)) }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(name, color = c.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-        Spacer(Modifier.height(4.dp))
-        // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "내구도만 보이는 곳이 많은데 모든 스탯이 다 보여야 함")
-        com.stepup.android.ui.screens.items.ShoeStatRows(shoe, rules, compact = true)
-    }
-}
-
-@Composable
-private fun DurabilityBar(percent: Int, height: androidx.compose.ui.unit.Dp = 6.dp) {
-    val c = StepUpUi.colors
-    val f = (percent / 100f).coerceIn(0f, 1f)
-    Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(c.fill)) {
-        if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).clip(CircleShape)
-            .background(if (percent < 30) Color(0xFFFF7A1A) else c.secondaryLabel.copy(alpha = .85f)))
-    }
-}

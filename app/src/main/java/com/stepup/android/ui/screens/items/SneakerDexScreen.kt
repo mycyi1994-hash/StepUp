@@ -5,7 +5,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,10 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material3.Icon
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -30,9 +25,30 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.res.stringResource
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.width
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.em
+import com.stepup.android.ui.components.ShoeArtThumbnail
+import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.theme.StepUpNumbers
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -44,33 +60,16 @@ import com.stepup.android.domain.Faction
 import com.stepup.android.domain.Rarity
 import com.stepup.android.domain.Sneaker
 import com.stepup.android.domain.ShoeCatalog
-import com.stepup.android.domain.tier
-import com.stepup.android.ui.components.BarMeter
-import com.stepup.android.ui.components.ShoeNameWithBadge
 import com.stepup.android.ui.components.DetailPage
-import com.stepup.android.ui.components.GlowCard
-import com.stepup.android.ui.components.PillChip
-import com.stepup.android.ui.components.SneakerFrame
 import com.stepup.android.ui.components.label
-import com.stepup.android.ui.components.quietClickable
-import com.stepup.android.ui.components.tint
 import com.stepup.android.ui.components.variantLabel
-import com.stepup.android.ui.theme.CarbonHigh
-import com.stepup.android.ui.theme.Edge
-import com.stepup.android.ui.theme.Silver
-import com.stepup.android.ui.theme.Slate
-import com.stepup.android.ui.theme.Snow
 
 /**
- * NFT 도감 — 지금 뽑기에서 나오는 새 도감(0045) 70칸 전부를 보여준다.
- * (예전 52종 · 첫 신발은 도감에서 빠졌고, 가진 것은 보관함에 그대로 있다.)
+ * 신발 도감 — 지금 뽑기에서 나오는 새 도감(0045) 70칸 전부를 보여준다(3판 2026-12-01 — 시안 13-dex).
+ * (예전 52종 · 첫 신발은 도감에서 빠졌고, 가진 것은 내 신발에 그대로 있다.)
  *
- * 보유한 신발만 보여주는 보관함과 반대다. **아직 없는 것까지 보여주는 것이
- * 도감의 일**이다. 무엇이 비어 있는지 알아야 다음에 무엇을 노릴지 정할 수 있고,
- * 그게 민팅을 한 번 더 누르게 만드는 이유가 된다.
- *
- * 가진 것은 제 색으로, 없는 것은 회색 실루엣으로 그린다. 없는 칸을 아예
- * 비워 두면 "이 자리에 무엇이 오는가"를 알 수 없어 도감이 아니라 빈칸표가 된다.
+ * 위 파란 카드(모은 모델 N / 전체 · 막대), 등급 칩(모은 / 전체) · 보유 · 미보유, 3열 격자 — 가진 모델은 그림 · 이름, 없는 모델은
+ * 회색 그림자 + "아직 없어요". 없는 칸을 아예 비워 두면 "이 자리에 무엇이 오는가"를 알 수 없어 도감이 아니라 빈칸표가 된다.
  */
 @Composable
 fun SneakerDexScreen(
@@ -79,7 +78,16 @@ fun SneakerDexScreen(
     viewModel: ItemsViewModel = viewModel(factory = ItemsViewModel.Factory),
 ) {
     val inventory by viewModel.inventory.collectAsStateWithLifecycle()
+    SneakerDexContent(inventory, onBack, onOpenSneaker)
+}
 
+/** 도감 화면 — 가진 신발을 받아 그리기만 한다(화면 캡처 검사가 바로 넣어 찍는다) */
+@Composable
+internal fun SneakerDexContent(
+    inventory: List<Sneaker>,
+    onBack: () -> Unit = {},
+    onOpenSneaker: (Long) -> Unit = {},
+) {
     var rarityFilter by rememberSaveable { mutableStateOf<String?>(null) }
     // "가진 것만" / "없는 것만" — 도감에서 가장 자주 하는 질문이다.
     var ownedFilter by rememberSaveable { mutableStateOf<Boolean?>(null) }
@@ -99,82 +107,54 @@ fun SneakerDexScreen(
 
     val ownedCount = dexSlots().count { owned.containsKey(it.key) }
     val total = dexSlots().size
-    val columns = if (LocalDensity.current.fontScale > 1.5f) 1 else 2
+    val columns = if (LocalDensity.current.fontScale > 1.5f) 2 else 3
+    val c = StepUpUi.colors
 
     DetailPage(title = stringResource(R.string.dex_title), onBack = onBack) {
-        // ── 전체 진행도 — S2: 파란 한 줄 → 가는 큰 숫자 → 얇은 막대 ──
-        item {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                com.stepup.android.ui.components.S2Kicker(stringResource(R.string.dex_progress))
-                com.stepup.android.ui.components.S2Number(
-                    "$ownedCount / $total", 56.sp, Modifier.padding(vertical = 8.dp),
-                )
-                BarMeter(
-                    fraction = ownedCount.toFloat() / total.coerceAtLeast(1),
-                    height = 4.dp,
-                )
-            }
-        }
+        item { DexProgressCard(ownedCount, total) }
 
-        // ── 필터 ──
+        // ── 거르기 — 전체 · 등급(모은 / 전체) · 보유 · 미보유 ──
         item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.testTag("dex-filters")) {
                 item {
-                    PillChip(
-                        text = stringResource(R.string.dex_filter_all),
-                        selected = rarityFilter == null && ownedFilter == null,
-                        onClick = {
-                            rarityFilter = null
-                            ownedFilter = null
-                        },
-                    )
+                    DexChip(
+                        stringResource(R.string.dex_filter_all), "$ownedCount/$total",
+                        selected = rarityFilter == null && ownedFilter == null, tag = "dex-filter-all",
+                    ) {
+                        rarityFilter = null
+                        ownedFilter = null
+                    }
                 }
-                item {
-                    PillChip(
-                        text = stringResource(R.string.dex_filter_owned),
-                        selected = ownedFilter == true,
-                        onClick = { ownedFilter = if (ownedFilter == true) null else true },
-                    )
-                }
-                item {
-                    PillChip(
-                        text = stringResource(R.string.dex_filter_missing),
-                        selected = ownedFilter == false,
-                        onClick = { ownedFilter = if (ownedFilter == false) null else false },
-                    )
-                }
-            }
-        }
-
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 items(DexRarities) { rarity ->
-                    PillChip(
-                        text = rarity.label(),
-                        selected = rarityFilter == rarity.id,
-                        onClick = {
-                            rarityFilter = if (rarityFilter == rarity.id) null else rarity.id
-                        },
-                    )
+                    val inTier = dexSlots().filter { it.rarity == rarity }
+                    DexChip(
+                        rarity.label(), "${inTier.count { owned.containsKey(it.key) }}/${inTier.size}",
+                        selected = rarityFilter == rarity.id, tag = "dex-filter-${rarity.id}",
+                    ) { rarityFilter = if (rarityFilter == rarity.id) null else rarity.id }
+                }
+                item {
+                    DexChip(stringResource(R.string.dex_filter_owned), null, selected = ownedFilter == true, tag = "dex-filter-owned") {
+                        ownedFilter = if (ownedFilter == true) null else true
+                    }
+                }
+                item {
+                    DexChip(stringResource(R.string.dex_filter_missing), null, selected = ownedFilter == false, tag = "dex-filter-missing") {
+                        ownedFilter = if (ownedFilter == false) null else false
+                    }
                 }
             }
         }
 
         if (slots.isEmpty()) {
             item {
-                GlowCard(contentPadding = PaddingValues(26.dp)) {
-                    Text(
-                        text = stringResource(R.string.dex_empty),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Slate,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
+                Text(
+                    text = stringResource(R.string.dex_empty), color = c.secondaryLabel, fontSize = 15.sp, textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().v3Card().padding(26.dp),
+                )
             }
         }
 
-        // 큰 글씨에서는 2칸, 보통 글씨에서는 3칸. LazyVerticalGrid 를 쓰지 않는 이유는 이 화면이 이미
+        // 3칸(큰 글씨에서는 2칸). LazyVerticalGrid 를 쓰지 않는 이유는 이 화면이 이미
         // LazyColumn 안이기 때문이다 — 스크롤 컨테이너를 겹치면 높이 계산이 깨진다.
         items(slots.chunked(columns)) { row ->
             Row(
@@ -195,6 +175,63 @@ fun SneakerDexScreen(
     }
 }
 
+/** 모은 모델 N / 전체 — 파란 카드(빗금) · 흰 막대 */
+@Composable
+private fun DexProgressCard(owned: Int, total: Int) {
+    val shape = RoundedCornerShape(28.dp)
+    Column(
+        Modifier.fillMaxWidth().clip(shape).background(StageMid, shape)
+            .drawBehind {
+                // 비스듬한 옅은 빗금
+                val step = 34.dp.toPx()
+                val w = 14.dp.toPx()
+                var x = -size.height
+                while (x < size.width) {
+                    drawLine(Color.White.copy(alpha = .06f), Offset(x, size.height), Offset(x + size.height * .6f, 0f), strokeWidth = w)
+                    x += step
+                }
+            }
+            .padding(horizontal = 24.dp, vertical = 22.dp).testTag("dex-progress"),
+    ) {
+        Text(stringResource(R.string.sv3a_dex_collected), color = Color.White.copy(alpha = .88f), fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.height(4.dp))
+        Text(
+            buildAnnotatedString {
+                withStyle(SpanStyle(fontFamily = StepUpNumbers, fontSize = 60.sp, fontWeight = FontWeight.SemiBold)) { append("$owned") }
+                withStyle(SpanStyle(fontFamily = StepUpNumbers, fontSize = 28.sp, fontWeight = FontWeight.Medium, color = Color.White.copy(alpha = .75f))) {
+                    append(" / $total")
+                }
+            },
+            color = Color.White, style = TextStyle(lineHeight = 1.1.em),
+        )
+        Spacer(Modifier.height(14.dp))
+        V3Bar(owned.toFloat() / total.coerceAtLeast(1), Color.White, height = 10.dp, track = Color.White.copy(alpha = .25f))
+    }
+}
+
+/** 거르기 칩 — 고른 칩은 진한 알약(어두운 테마는 흰 알약), 나머지는 흰 알약 + 옅은 선 */
+@Composable
+private fun DexChip(label: String, count: String?, selected: Boolean, tag: String, onClick: () -> Unit) {
+    val c = StepUpUi.colors
+    val shape = RoundedCornerShape(50)
+    val onBg = if (c.dark) Color.White else Color(0xFF0E1424)
+    val onInk = if (c.dark) Color(0xFF0E1424) else Color.White
+    Row(
+        Modifier.heightIn(min = 44.dp).clip(shape).background(if (selected) onBg else c.card, shape)
+            .then(if (selected) Modifier else Modifier.border(1.dp, if (c.dark) c.separator else Color(0xFFE1E5EC), shape))
+            .feedbackClickable(role = Role.Tab, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(horizontal = 18.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(label, color = if (selected) onInk else c.secondaryLabel, fontSize = 15.sp, fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold)
+        if (count != null) {
+            Spacer(Modifier.width(6.dp))
+            Text(count, color = if (selected) onInk else c.secondaryLabel, fontFamily = StepUpNumbers, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+        }
+    }
+}
+
 /** 도감 한 칸 — 새 도감의 모델 하나 */
 private data class DexSlot(val model: ShoeCatalog.Model) {
     val key: String get() = "M:${model.id}"
@@ -208,7 +245,7 @@ private val DexRarities: List<Rarity> = ShoeCatalog.models.map { it.rarity }.dis
 private fun dexSlots(): List<DexSlot> = ShoeCatalog.models.map(::DexSlot)
 
 /**
- * 도감 한 칸.
+ * 도감 한 칸 — 가진 모델은 그림 · 이름(누르면 그 신발), 없는 모델은 회색 그림자 + "아직 없어요".
  *
  * @param sneaker 가지고 있으면 그 신발, 없으면 null
  */
@@ -219,6 +256,7 @@ private fun DexCell(
     modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
+    val c = StepUpUi.colors
     val hasIt = sneaker != null
     // 없는 칸을 그릴 견본. 스탯은 쓰지 않으므로 기본값으로 둔다.
     val sample = remember(slot, sneaker) {
@@ -238,62 +276,39 @@ private fun DexCell(
             modelId = slot.model.id,
         )
     }
-
+    val shape = RoundedCornerShape(22.dp)
+    val name = sample.variantLabel()
+    val missing = stringResource(R.string.sv3a_dex_missing)
+    val rarityName = slot.rarity.label()
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(CarbonHigh)
-            .border(
-                width = if (hasIt) 1.dp else 1.dp,
-                color = if (hasIt) slot.rarity.tint().copy(alpha = 0.55f) else Edge,
-                shape = RoundedCornerShape(16.dp),
+            .then(
+                if (hasIt) Modifier.v3Card(shape)
+                else Modifier.clip(shape).background(c.card.copy(alpha = if (c.dark) .5f else .6f), shape)
+                    .border(1.dp, if (c.dark) c.separator else Color(0xFFE6E9F0), shape),
             )
-            .then(if (hasIt) Modifier.quietClickable(onClick) else Modifier)
-            .padding(8.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(5.dp),
+            .then(if (hasIt) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier)
+            .semantics(mergeDescendants = true) { contentDescription = joinShown(name, if (hasIt) rarityName else missing) }
+            .padding(8.dp)
+            .testTag("dex-cell-${slot.model.id}"),
     ) {
         Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f),
+            Modifier.fillMaxWidth().aspectRatio(1.4f).clip(RoundedCornerShape(16.dp))
+                .background(if (hasIt) c.fill else Color.Transparent),
             contentAlignment = Alignment.Center,
         ) {
-            // 없는 칸은 채도를 0으로 죽이고 어둡게 눌러 회색 실루엣으로 만든다.
-            // 형태는 남으므로 "이 자리에 무엇이 오는가"는 그대로 읽힌다.
-            SneakerFrame(
-                sneaker = sample,
-                modifier = Modifier.fillMaxSize().alpha(if (hasIt) 1f else 0.48f),
-                corner = 12.dp,
-                muted = !hasIt,
-            )
-            if (!hasIt) {
-                Icon(
-                    imageVector = Icons.Filled.Lock,
-                    contentDescription = null,
-                    tint = Slate,
-                    modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .size(13.dp),
-                )
-            }
-        }
-
-        // 이름 끝에 공통 등급 배지(2026-09-29) — 없는 칸도 같은 배지로 등급을 보인다. 두 줄 높이로 칸을 맞춘다
-        Box(Modifier.fillMaxWidth().heightIn(min = with(LocalDensity.current) { (14.sp * 1.45f * 2).toDp() })) {
-            ShoeNameWithBadge(
-                name = sample.variantLabel(), tier = sample.tier,
-                style = androidx.compose.ui.text.TextStyle(
-                    fontSize = 14.sp, fontWeight = FontWeight.Bold, color = if (hasIt) Snow else Silver,
-                ),
-                maxLines = 2, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
+            ShoeArtThumbnail(
+                sample,
+                Modifier.fillMaxSize().padding(6.dp)
+                    .then(if (hasIt) Modifier else Modifier.silhouette(if (c.dark) Color(0xFF3A4458) else Color(0xFFD3D6DC))),
+                failedTint = c.tertiaryLabel,
             )
         }
+        Spacer(Modifier.height(8.dp))
         Text(
-            // 없는 칸은 빈 줄 — 등급은 배지가 이미 알린다
-            text = if (hasIt) stringResource(R.string.level_chip, sneaker.level) else " ",
-            fontSize = 14.sp,
-            color = if (hasIt) slot.rarity.tint() else Silver,
+            if (hasIt) name else missing,
+            color = if (hasIt) c.label else c.tertiaryLabel, fontSize = 15.sp, fontWeight = if (hasIt) FontWeight.Bold else FontWeight.SemiBold,
+            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(horizontal = 4.dp, vertical = 2.dp),
         )
     }
 }
