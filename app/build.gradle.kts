@@ -61,6 +61,20 @@ android {
     namespace = "com.stepup.android"
     compileSdk = 36
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.systemProperty("shots", project.findProperty("shots")?.toString() ?: "")
+            test.systemProperty("shotsDir", rootProject.layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+            test.maxHeapSize = "3g"
+            if (project.findProperty("shots") == null) test.exclude("**/shots/**")
+            project.findProperty("robolectricDir")?.toString()?.let {
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", it)
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.stepup.android"
         minSdk = 26
@@ -325,6 +339,9 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)

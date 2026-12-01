@@ -20,7 +20,7 @@
     <string name="lb_rules_crew_title">Crew total distance</string>
     <string name="lb_rules_crew_body">Crews are compared by adding up the distance their members ran as crew runs this week. Only current members count. The number of runners who took part is shown too.</string>
     <string name="lb_rules_personal_title">Total distance this week</string>
-    <string name="lb_rules_personal_body">Everything you ran this week is added up. The gap to the runner ahead uses the records counted so far.</string>
+    <string name="lb_rules_personal_body">Everything you ran this week is added up.</string>
     <string name="lb_rules_points_title">Points earned this week</string>
     <string name="lb_rules_points_body">Only the points earned this week count. It\'s a different number from your balance. You can see the ranking among all runners and within your crew.</string>
     <string name="lb_rules_week_title">The week</string>
@@ -38,19 +38,19 @@
     <string name="lb_move_same">No change</string>
     <string name="lb_move_new">New this week</string>
     <string name="lb_crew_first">No. 1 this week</string>
-    <string name="lb_crew_winner_sub">Built together by runners: %1$d</string>
+    <string name="lb_crew_winner_sub">%1$d runners took part</string>
     <string name="lb_crew_score_caption">Crew total</string>
     <string name="lb_crew_list_head">This week\'s crew ranking</string>
     <string name="lb_crew_list_criterion">Total distance</string>
     <string name="lb_crew_runners">Runners: %1$d</string>
-    <string name="lb_crew_mine_move">My crew · %1$s</string>
+    <string name="lb_crew_mine_move">My crew: %1$s</string>
     <string name="lb_crew_mine">My crew</string>
-    <string name="lb_crew_mine_unranked">My crew · no runs yet this week</string>
+    <string name="lb_crew_mine_unranked">My crew has no runs yet this week</string>
     <string name="lb_crew_none_title">You\'re not in a crew yet</string>
     <string name="lb_crew_none_body">Join a crew to see your crew\'s rank here.</string>
     <string name="lb_crew_nearby_open">See crews around mine</string>
     <string name="lb_crew_nearby_title">Around my crew</string>
-    <string name="lb_crew_nearby_note">This week · crew total distance</string>
+    <string name="lb_crew_nearby_note">Crew total distance this week</string>
     <string name="lb_crew_empty_title">No crew runs yet this week</string>
     <string name="lb_crew_empty_body">The ranking starts when crew members run together.</string>
     <string name="lb_more">See more</string>
@@ -64,7 +64,7 @@
     <string name="lb_rise_new">First time\nranked this week</string>
     <string name="lb_rise_new_mark" translatable="false">NEW</string>
     <string name="lb_next_title">Next up: %1$s</string>
-    <string name="lb_next_sub">#%1$d · %2$s km this week</string>
+    <string name="lb_next_sub">#%1$d, %2$s km this week</string>
     <string name="lb_next_gap_caption">Gap right now</string>
     <string name="lb_next_tie">Tied</string>
     <string name="lb_next_tie_caption">Same record right now</string>
@@ -79,7 +79,7 @@
     <string name="lb_personal_runs">Runs this week: %1$d</string>
     <string name="lb_personal_records_open">See my runs this week</string>
     <string name="lb_records_title">My runs this week</string>
-    <string name="lb_records_note">Runs: %1$d · %2$s km in total</string>
+    <string name="lb_records_note">%1$d runs, %2$s km in total</string>
     <string name="lb_records_empty">No runs yet this week</string>
     <string name="lb_run_date_pattern">MMM d</string>
     <string name="lb_me_fallback">Me</string>
@@ -99,7 +99,7 @@
     <string name="lb_points_gap_open">See ranks around me</string>
     <string name="lb_points_gap_leader">You\'re No. 1</string>
     <string name="lb_points_nearby_title">Points around me</string>
-    <string name="lb_points_nearby_note">%1$s · earned this week</string>
+    <string name="lb_points_nearby_note">Earned this week, %1$s</string>
     <string name="lb_points_mine_sub">My points this week</string>
     <string name="lb_points_other_sub">Earned this week</string>
     <string name="lb_points_unavailable_title">Weekly points ranking is coming</string>

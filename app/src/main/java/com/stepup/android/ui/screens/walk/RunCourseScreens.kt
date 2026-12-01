@@ -59,6 +59,7 @@ import com.stepup.android.ui.components.RunStateArt
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /** 추천 코스 화면의 상태 — 자리 확인 중(L03) · 찾는 중(K01) · 찾음(U04 · K02) · 없음(K03) · 위치 권한 없음 */
 internal sealed interface CourseRecUi {
@@ -232,7 +233,7 @@ internal fun CourseRecommendContent(
                         listOfNotNull(
                             course.area.takeIf { it.isNotBlank() },
                             stringResource(R.string.run_course_from_here, CourseRecommendations.distanceLabel(ui.pick.toCourseMeters)),
-                        ).joinToString(" · "),
+                        ).joinShown(),
                         style = runTextStyle(14.sp, t.label, FontWeight.Medium),
                     )
                     Spacer(Modifier.height(12.dp))

@@ -53,6 +53,7 @@ import com.stepup.android.domain.CrewRules
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.crew.CrewAvatar
 import com.stepup.android.ui.screens.community.crew.CrewImage
+import com.stepup.android.ui.components.joinShown
 
 /** 채팅방 정보에서 나가는 곳 */
 class ChatInfoActions(
@@ -311,7 +312,7 @@ private fun ChatMemberRow(member: CrewMember, mine: Boolean, onClick: () -> Unit
     }
     BluePersonRow(
         name = member.name,
-        sub = labels.joinToString(" · ").ifEmpty { stringResource(R.string.chat_member_member) },
+        sub = labels.joinShown().ifEmpty { stringResource(R.string.chat_member_member) },
         onClick = onClick,
         modifier = Modifier.testTag("chat-member-${member.userId}"),
         subColor = if (labels.isEmpty()) ink.secondary else ink.info,

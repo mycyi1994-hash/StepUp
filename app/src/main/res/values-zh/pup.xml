@@ -17,7 +17,7 @@
     <string name="pup_season">第 %1$d 季</string>
     <string name="pup_badges">已养大 %1$d 只</string>
     <string name="pup_to_next">距离%1$s还差 %2$d 次</string>
-    <string name="pup_grown_body">养大了！明天喂饭就会来一只新的斯当伊。</string>
+    <string name="pup_grown_body">养大了。明天喂饭就会来一只新的斯当伊。</string>
     <string name="pup_today">今日签到</string>
     <string name="pup_snack">零食</string>
     <string name="pup_given">已喂</string>
@@ -35,11 +35,11 @@
     <string name="pup_action_wait_goal">达成目标可喂零食</string>
     <string name="pup_action_done">明天再来</string>
     <string name="pup_action_grown">明天迎接新的斯当伊</string>
-    <string name="pup_fed_meal">已喂饭 · 成长 +1</string>
-    <string name="pup_fed_snack">已喂零食 · 成长 +1</string>
-    <string name="pup_stage_up">变成了%1$s！</string>
+    <string name="pup_fed_meal">已喂饭，成长加1。</string>
+    <string name="pup_fed_snack">已喂零食，成长加1。</string>
+    <string name="pup_stage_up">变成了%1$s</string>
     <string name="pup_got_reward">获得%1$s</string>
-    <string name="pup_completed">养大了！获得徽章</string>
+    <string name="pup_completed">养大了，获得徽章</string>
     <string name="pup_sign_in">登录后即可养育斯当伊</string>
     <string name="pup_failed">加载失败</string>
     <string name="pup_retry">重试</string>

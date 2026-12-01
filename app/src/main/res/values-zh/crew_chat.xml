@@ -5,8 +5,8 @@
 
     <string name="chat_list_title">我的跑团聊天</string>
     <string name="chat_list_sub">和已加入跑团的成员聊聊吧。</string>
-    <string name="chat_list_role_member">成员 · %1$d人</string>
-    <string name="chat_list_role_owner">团长 · %1$d人</string>
+    <string name="chat_list_role_member">成员%1$d人</string>
+    <string name="chat_list_role_owner">成员%1$d人，我是团长</string>
     <string name="chat_list_new">新跑团</string>
     <string name="chat_list_empty_line">还没有聊天。先打个招呼吧。</string>
     <string name="chat_list_footer">通过跑团的头像和名称找到聊天室。</string>
@@ -14,7 +14,7 @@
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: 照片</string>
     <string name="chat_none_title">找一个一起跑的跑团吧</string>
-    <string name="chat_none_body">加入跑团后即可打开跑团聊天。\n约定集合，分享跑步故事。</string>
+    <string name="chat_none_body">加入跑团后即可打开跑团聊天。</string>
     <string name="chat_none_find">寻找跑团</string>
     <string name="chat_none_create">创建我的跑团</string>
 
@@ -102,7 +102,7 @@
     <string name="chat_photo_other">选择其他照片</string>
     <string name="chat_preview_bar">照片预览</string>
     <string name="chat_preview_count">已选择1张照片</string>
-    <string name="chat_preview_caption">随照片发送的话 · 可选</string>
+    <string name="chat_preview_caption">随照片发送的话（可选）</string>
     <string name="chat_preview_caption_hint">随照片发送的话</string>
     <string name="chat_preview_send">发送照片</string>
     <string name="chat_photo_error_title">照片未能发送</string>
@@ -110,11 +110,11 @@
     <string name="chat_photo_retry">重新发送照片</string>
     <string name="chat_photo_back">返回所选照片</string>
     <string name="chat_viewer_bar">照片</string>
-    <string name="chat_viewer_meta">%1$s · %2$s</string>
+    <string name="chat_viewer_meta">%1$s，%2$s</string>
     <string name="chat_viewer_gone">这张照片现在无法查看。</string>
 
     <string name="chat_info_bar">聊天室信息</string>
-    <string name="chat_info_sub">成员%1$d人 · %2$s</string>
+    <string name="chat_info_sub">成员%1$d人，我是%2$s</string>
     <string name="chat_role_member">成员</string>
     <string name="chat_role_owner">团长</string>
     <string name="chat_info_notices">公告</string>
@@ -162,7 +162,7 @@
     <string name="chat_remove_confirm">移出</string>
 
     <string name="chat_notice_bar">公告</string>
-    <string name="chat_notice_meta">%1$s · %2$s</string>
+    <string name="chat_notice_meta">%1$s，%2$s</string>
     <string name="chat_notice_date_pattern">M月d日</string>
     <string name="chat_notices_bar">跑团公告</string>
     <string name="chat_notices_heading">%1$s的公告</string>

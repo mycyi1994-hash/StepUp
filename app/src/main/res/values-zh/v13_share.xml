@@ -15,7 +15,7 @@
     <string name="share_daypart_evening">傍晚</string>
     <string name="share_daypart_night">夜间</string>
     <string name="share_run_title">%1$s %2$s跑步</string>
-    <string name="share_run_text">用 StepUp 跑了 %1$s km · %2$s</string>
+    <string name="share_run_text">用 StepUp 跑了 %1$s km，用时 %2$s</string>
     <string name="share_card_steps">步数</string>
     <string name="share_card_shoe">跑鞋</string>
     <string name="share_chip_map">地图</string>
@@ -29,5 +29,5 @@
     <string name="v13_rank_same">与上周排名相同</string>
     <string name="v13_rank_members">人数</string>
     <string name="v13_rank_members_value">%1$d人</string>
-    <string name="v13_rank_share_text">StepUp 本周团队排名 · %1$s 第%2$d名</string>
+    <string name="v13_rank_share_text">StepUp 本周团队排名：%1$s 第%2$d名</string>
 </resources>

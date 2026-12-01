@@ -3,9 +3,9 @@
 <resources>
     <!-- 01 クルーホーム -->
     <string name="crew5_home_header">マイクルー</string>
-    <string name="crew5_home_sub_level">Lv.%1$d · %2$s</string>
+    <string name="crew5_home_sub_level">%2$s (Lv.%1$d)</string>
     <string name="crew5_home_sub_level_only">Lv.%1$d</string>
-    <string name="crew5_home_sub_new">新しいクルー · 最初のクルーランを待っています</string>
+    <string name="crew5_home_sub_new">まだクルーランをしていない新しいクルーです</string>
     <string name="crew5_pool_title">今日のクルー耐久度</string>
     <string name="crew5_pool_today_n">今日 %1$d人</string>
     <string name="crew5_pool_reset">韓国時間の0時にリセット</string>
@@ -23,13 +23,13 @@
 
     <!-- 02 開いている待機室 -->
     <string name="crew5_rooms_header">クルーラン</string>
-    <string name="crew5_rooms_title">今日、一緒に走ろう</string>
+    <string name="crew5_rooms_title">今日開いている待機室</string>
     <string name="crew5_rooms_sub">クルーなら誰でも待機室を開けます。</string>
     <string name="crew5_rooms_count">%1$d / %2$d人</string>
     <string name="crew5_rooms_full">満員</string>
     <string name="crew5_rooms_mine">自分の待機室</string>
-    <string name="crew5_rooms_course">%1$s · %2$s km</string>
-    <string name="crew5_rooms_host">進行役 %1$s · %2$s 開始 · 準備 %3$d人</string>
+    <string name="crew5_rooms_course">%1$s %2$s km</string>
+    <string name="crew5_rooms_host">%1$sさんが%2$sに開き、%3$d人が準備しました</string>
     <string name="crew5_rooms_enter">待機室に入る</string>
     <string name="crew5_rooms_back">自分の待機室に戻る</string>
     <string name="crew5_rooms_empty_title">開いている待機室はまだありません</string>
@@ -56,7 +56,7 @@
     <string name="crew5_create_contribution_none">待機室でシューズを選ぶと表示されます</string>
     <string name="crew5_create_open">待機室を開く</string>
     <string name="crew5_create_failed_done">今日はすでにクルーランをしたため、新しい待機室を開けません。</string>
-    <string name="crew5_create_failed_network">接続が不安定です。入力はそのままです — もう一度押してください。</string>
+    <string name="crew5_create_failed_network">接続が不安定です。入力はそのままなので、もう一度押してください。</string>
     <string name="crew5_create_failed">待機室を開けませんでした。%1$s</string>
     <string name="crew5_create_note">待機室を開いただけでは今日のクルーランは使われません。進行役が出発すると始まります。</string>
 
@@ -64,20 +64,20 @@
     <string name="crew5_courses_header">コース選択</string>
     <string name="crew5_courses_mine">自分のコース</string>
     <string name="crew5_courses_shared">共有コース</string>
-    <string name="crew5_courses_item">%1$s km · %2$s</string>
+    <string name="crew5_courses_item">%1$s km（%2$s）</string>
     <string name="crew5_courses_item_km">%1$s km</string>
     <string name="crew5_courses_current">現在のコース</string>
     <string name="crew5_courses_empty_title">保存したコースがありません</string>
     <string name="crew5_courses_empty_body">共有コースから選ぶか、ランタブのおすすめコースでコースを作れます。</string>
     <string name="crew5_courses_shared_failed">共有コースを読み込めませんでした</string>
     <string name="crew5_courses_loading">共有コースを読み込み中です</string>
-    <string name="crew5_course_detail_meta">%1$s km · 白い点がスタート地点です</string>
+    <string name="crew5_course_detail_meta">%1$s kmのコースです。白い点がスタート地点です</string>
     <string name="crew5_course_pick">このコースで走る</string>
     <string name="crew5_course_other">別のコースを見る</string>
 
     <!-- 10 ~ 23 待機室 -->
     <string name="crew5_lobby_header">クルー待機室</string>
-    <string name="crew5_lobby_sub">%1$s · %2$s</string>
+    <string name="crew5_lobby_sub">%1$sが%2$sに開きました</string>
     <string name="crew5_lobby_members">一緒に走るクルー</string>
     <string name="crew5_lobby_ready_chip">%1$d/%2$d 準備</string>
     <string name="crew5_lobby_more">+%1$d</string>
@@ -144,21 +144,21 @@
     <string name="crew5_stamina_reset">リセット</string>
     <string name="crew5_stamina_reset_value">毎日 0:00 (韓国時間)</string>
     <string name="crew5_stamina_note">同じクルーのすべての待機室で共有します。シューズの残り耐久度ではなく、最大耐久度にレベル効果を加えて入れます。自分のシューズはすり減りません。</string>
-    <string name="crew5_stamina_fresh">今日はまだ誰も出発していません (0 / 0)</string>
-    <string name="crew5_goal_sheet_title">クルー目標 · レベル</string>
+    <string name="crew5_stamina_fresh">今日はまだ誰も出発していません</string>
+    <string name="crew5_goal_sheet_title">クルー目標とレベル</string>
     <string name="crew5_goal_sheet_level">現在 Lv.%1$d</string>
     <string name="crew5_goal_sheet_new">まだクルーランの記録がありません</string>
     <string name="crew5_goal_sheet_total">累計 %1$s km</string>
     <string name="crew5_goal_sheet_next">Lv.%1$d まで %2$s km</string>
-    <string name="crew5_goal_sheet_effects">クルー耐久度 +%1$s%% · クルー報酬 +%2$s%%</string>
-    <string name="crew5_goal_sheet_note">クルー各自の有効なクルーラン距離が積み上がります。待機室のコース距離とは別の目標です。レベルは下がりません。</string>
+    <string name="crew5_goal_sheet_effects">クルー耐久度 +%1$s%%、クルー報酬 +%2$s%%</string>
+    <string name="crew5_goal_sheet_note">クルーランで走った距離が積み上がります。レベルは下がりません。</string>
     <string name="crew5_goal_sheet_all">すべてのレベルを見る</string>
     <string name="crew5_levels_title">レベル 1 ~ 20</string>
     <string name="crew5_levels_level">レベル</string>
     <string name="crew5_levels_km">累計距離</string>
     <string name="crew5_levels_stamina">耐久度</string>
     <string name="crew5_levels_reward">報酬</string>
-    <string name="crew5_levels_note">累計距離はそのレベルになるためのクルー全体の距離です(段階ごとに足す距離ではありません)。</string>
+    <string name="crew5_levels_note">累計距離はそのレベルになるためのクルー全体の距離です。</string>
     <string name="crew5_bonus_title">人数ボーナス表</string>
     <string name="crew5_bonus_people">人数</string>
     <string name="crew5_bonus_value">ボーナス</string>
@@ -170,7 +170,7 @@
     <string name="crew5_roster_member_title">一緒に走るクルー</string>
     <string name="crew5_roster_ready">準備完了</string>
     <string name="crew5_roster_waiting">待機中</string>
-    <string name="crew5_roster_count">%1$d人 · 準備 %2$d人</string>
+    <string name="crew5_roster_count">%1$d人中%2$d人が準備</string>
     <string name="crew5_kick_title">%1$sさんを外しますか?</string>
     <string name="crew5_kick_body">この待機室から外れるだけで、クルーは抜けません。外した人はこの待機室に戻れません。</string>
     <string name="crew5_kick_go">外す</string>
@@ -188,7 +188,7 @@
     <string name="crew5_start_people">出発人数</string>
     <string name="crew5_start_people_n">%1$d人</string>
     <string name="crew5_start_bonus">予想合計ボーナス</string>
-    <string name="crew5_start_bonus_value">人数 +%1$s%% · Lv.%2$d +%3$s%% = +%4$s%%</string>
+    <string name="crew5_start_bonus_value">人数 +%1$s%%とLv.%2$d +%3$s%%で合計 +%4$s%%</string>
     <string name="crew5_start_add">自分が加える耐久度</string>
     <string name="crew5_start_go">一緒に出発</string>
     <string name="crew5_partial_title">準備した%1$d人で出発しますか?</string>
@@ -225,7 +225,7 @@
     <string name="crew5_courses_draw_body">通る場所を地図でタップすると、自分のコースになります。</string>
     <string name="crew5_draw_header">コースを描く</string>
     <string name="crew5_draw_hint">通る場所を順に地図でタップします。ドラッグで地図を動かせます。</string>
-    <string name="crew5_draw_summary">%1$s km · %2$d地点</string>
+    <string name="crew5_draw_summary">%1$s km、%2$d地点</string>
     <string name="crew5_draw_undo">元に戻す</string>
     <string name="crew5_draw_clear">最初から</string>
     <string name="crew5_draw_loop">スタートに戻る</string>
@@ -233,5 +233,5 @@
     <string name="crew5_draw_too_long">コースは%1$d kmまでです。</string>
     <string name="crew5_draw_too_many">地点は%1$d個までです。</string>
     <string name="crew5_draw_name">自分で描いたコース</string>
-    <string name="crew5_home_manage_sub">加入申請・メンバー・紹介・解散</string>
+    <string name="crew5_home_manage_sub">加入申請、メンバー、紹介、解散</string>
 </resources>

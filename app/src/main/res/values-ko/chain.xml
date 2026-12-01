@@ -6,7 +6,7 @@
     <string name="ca_failed_title">체인 기록을 불러오지 못했어요</string>
     <string name="ca_failed_body">연결을 확인하고 다시 불러와 주세요.</string>
     <string name="ca_signed_out_title">로그인하면 볼 수 있어요</string>
-    <string name="ca_signed_out_body">로그인한 계정의 러닝 · 신발만 체인에 기록돼요.</string>
+    <string name="ca_signed_out_body">로그인한 계정의 러닝과 신발만 체인에 기록돼요.</string>
     <string name="ca_empty_title">아직 체인 기록이 없어요</string>
     <string name="ca_empty_body">GPS로 200m 이상 달리거나, 신발을 뽑거나, 크루 러닝을 하면 여기에 쌓여요.</string>
     <string name="ca_guide_open">무엇이 기록되나 보기</string>
@@ -21,7 +21,7 @@
     <string name="ca_row_cd">%1$s, %2$s, %3$s</string>
     <string name="ca_kind_run">러닝 증명</string>
     <string name="ca_kind_course">코스 완주 증명</string>
-    <string name="ca_kind_badge">배지 · %1$s</string>
+    <string name="ca_kind_badge">%1$s 배지</string>
     <string name="ca_kind_mint">신발 NFT 발행</string>
     <string name="ca_kind_sync">신발 스탯 갱신</string>
     <string name="ca_kind_other">체인 기록</string>
@@ -47,7 +47,7 @@
     <string name="ca_badge_first_run">첫 러닝</string>
     <string name="ca_badge_distance">누적 %1$dkm</string>
     <string name="ca_badge_streak">%1$d일 연속</string>
-    <string name="ca_run_detail">%1$skm · %2$d분</string>
+    <string name="ca_run_detail">%2$d분 동안 %1$skm</string>
     <string name="ca_run_km">%1$skm</string>
     <string name="ca_sneaker">신발</string>
     <string name="ca_guide_title">어디서 무엇을 하면 기록되나</string>

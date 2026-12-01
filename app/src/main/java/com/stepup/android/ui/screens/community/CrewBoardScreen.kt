@@ -41,6 +41,7 @@ import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.theme.Silver
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
+import com.stepup.android.ui.components.SHOWN_SEP
 
 /**
  * 크루 상세 — 크루 전용 게시판.
@@ -139,7 +140,7 @@ fun CrewBoardScreen(
                                 text = stringResource(
                                     R.string.community_members,
                                     crew.memberCount,
-                                ) + crew.area.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                                ) + crew.area.takeIf { it.isNotBlank() }?.let { SHOWN_SEP + it }.orEmpty(),
                                 fontSize = 14.sp,
                                 color = Silver,
                             )

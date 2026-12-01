@@ -94,6 +94,7 @@ import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 러닝 이야기 글쓰기(코스 글쓰기 WRITE01~20 · 커뮤니티 기본 CM12~21, 2026-10-03 파란 톤)의 조각 — 기록 칸 · 장소 ·
@@ -168,12 +169,12 @@ class StoryWords(private val context: Context, private val locale: Locale) {
         else -> s(R.string.story_run_duration_s, sec.coerceAtLeast(0))
     }
 
-    /** "16분 48초 · 8′00″/km" */
-    fun detail(run: StoryRun): String = listOfNotNull(duration(run.durationSec), StoryComposeRules.pace(run.paceSecPerKm)).joinToString(" · ")
+    /** "16분 48초, 8′00″/km" */
+    fun detail(run: StoryRun): String = listOfNotNull(duration(run.durationSec), StoryComposeRules.pace(run.paceSecPerKm)).joinShown()
 
-    /** "오늘 · 3.24km · 24분 18초" — 코스 없이 붙인 기록 */
+    /** "오늘, 3.24km, 24분 18초" — 코스 없이 붙인 기록 */
     fun summary(run: StoryRun, days: Long): String =
-        listOf(shortDay(run, days), "${StoryComposeRules.km(run.distanceMeters)}km", duration(run.durationSec)).joinToString(" · ")
+        listOf(shortDay(run, days), "${StoryComposeRules.km(run.distanceMeters)}km", duration(run.durationSec)).joinShown()
 
     fun phraseLabel(phrase: StoryPhrase): String = s(
         when (phrase) {

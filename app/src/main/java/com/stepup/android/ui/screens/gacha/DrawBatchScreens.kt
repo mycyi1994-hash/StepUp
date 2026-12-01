@@ -74,6 +74,7 @@ import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.screens.walk.shareFace
 import com.stepup.android.ui.theme.StepUpDesign
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 13차 여러 번 뽑기 — 뽑는 중(S-408) · 결과(S-364) · 결과 공유(S-409), 한 번 뽑기 결과 공유(S-406 · S-407).
@@ -296,7 +297,7 @@ private fun DrawBatchShareSheet(result: DrawFlow.BatchResult, onDismiss: () -> U
     val best = result.got.best() ?: return
     val face = shareFace(best.shoe)
     val parts = result.got.tierCounts().map { (tier, n) -> stringResource(R.string.v13_draw_tier_count, tier.label(), n) }
-    val summary = parts.joinToString(" · ")
+    val summary = parts.joinShown()
     val title = stringResource(R.string.v13_draw_batch_title, result.got.size)
     val chip = stringResource(R.string.v13_draw_best)
     val options = listOf(

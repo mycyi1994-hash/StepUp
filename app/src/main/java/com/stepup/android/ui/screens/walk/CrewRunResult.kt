@@ -44,6 +44,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.coerceIn
 import androidx.compose.ui.unit.dp
@@ -80,7 +81,7 @@ internal data class CrewResultUi(
     val note: String?,
     /** 걸음으로 셈한 거리면 그 근거 */
     val basis: String?,
-    /** 그 러닝의 대기실 이름 · 코스(서버가 출발 때 적은 값, 0072) — 없으면 null */
+    /** 그 러닝의 대기실 이름(서버가 출발 때 적은 값, 0072) — 없으면 null */
     val room: String? = null,
     /** 크루 체력을 다 쓴 뒤 걸음은 상자 · 목표 보너스에 들지 않는다는 한 줄(서버 까닭이 있을 때만, 0118) — 없으면 null */
     val rewardStepsNote: String? = null,
@@ -100,8 +101,8 @@ internal fun CrewRunResult(
     onDelete: () -> Unit,
     modifier: Modifier = Modifier,
     deleteFailed: String? = null,
-    /** 크루 러닝 3판(0070) — 서버가 기록한 크루 러닝 한 줄씩(쓴 크루 체력 · 인원 · 레벨 보너스 · 레벨에 보탠 거리). 보상 설명 시트에만 둔다 */
-    crewLines: List<String> = emptyList(),
+    /** 크루 러닝 보상 설명(0070 · 2026-12-01) — 금액 줄(이름 | 값)과 꼭 필요할 때만 한 문장. 보상 설명 시트에만 둔다 */
+    breakdown: CrewRewardBreakdown = CrewRewardBreakdown(),
     /** 이 러닝으로 크루 레벨이 올랐다 — "크루 레벨 3 달성!"(크루 줄 아래 한 줄) */
     levelUp: String? = null,
 ) {
@@ -203,7 +204,7 @@ internal fun CrewRunResult(
             }, Modifier.fillMaxWidth().testTag("run-result-delete"), kind = FreeButtonKind.Danger)
         }
     }
-    if (rewardInfo) CrewRewardSheet(reward, crewLines, onClose = { rewardInfo = false })
+    if (rewardInfo) CrewRewardSheet(reward, breakdown, onClose = { rewardInfo = false })
 }
 
 /** 크루 표시 · 크루 이름 · 함께 출발한 인원(출발 명단 — 지금 남은 사람 수가 아니다). 혼자 출발했으면 "혼자 출발" */
@@ -218,17 +219,17 @@ private fun CrewResultCrewRow(ui: CrewResultUi) {
                 ui.crewName, style = runTextStyle(17.sp, c.text, FontWeight.Bold, 1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("run-result-crew-name"),
             )
+            // 한 줄 — "토요일 아침 런, 4명 함께 출발"(방 이름이 없으면 "함께 출발 4명"). 코스는 지도에 그려져 있어 따로 적지 않는다
+            val started = when {
+                ui.room != null && ui.started > 1 -> stringResource(R.string.run_crew_started_room_n, ui.room, ui.started)
+                ui.room != null -> stringResource(R.string.run_crew_started_room_solo, ui.room)
+                ui.started > 1 -> stringResource(R.string.run_crew_started_n, ui.started)
+                else -> stringResource(R.string.run_crew_started_solo)
+            }
             Text(
-                if (ui.started > 1) stringResource(R.string.run_crew_started_n, ui.started) else stringResource(R.string.run_crew_started_solo),
-                style = runTextStyle(14.sp, c.label, FontWeight.Medium, 1.35f), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                started, style = runTextStyle(14.sp, c.label, FontWeight.Medium, 1.35f), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("run-result-crew"),
             )
-            if (ui.room != null) {
-                Text(
-                    ui.room, style = runTextStyle(13.sp, c.muted, FontWeight.Medium, 1.35f), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.testTag("run-result-room"),
-                )
-            }
         }
     }
 }
@@ -306,7 +307,9 @@ private fun CrewRewardCard(reward: ResultReward, onOpen: () -> Unit, onReason: (
         val reasons = when (reward.settle) {
             Settle.PENDING -> reward.notes
             Settle.NOT_PAID -> listOf(reward.notes.firstOrNull() ?: stringResource(R.string.run_reward_not_paid_note))
-            Settle.DONE, Settle.VOID -> emptyList()
+            // 무효 — "보상이 없는 이유" 시트와 같은 한 줄
+            Settle.VOID -> listOf(reward.reason ?: stringResource(R.string.run_void_default))
+            Settle.DONE -> emptyList()
         }
         val fix = reward.settle == Settle.VOID || reward.settle == Settle.NOT_PAID || (reward.settle == Settle.PENDING && reward.signIn)
         if (reasons.isNotEmpty() || fix) {
@@ -336,7 +339,7 @@ private fun CrewRewardCard(reward: ResultReward, onOpen: () -> Unit, onReason: (
 private fun rewardLabel(reward: ResultReward): String =
     if (reward.settle == Settle.PENDING) reward.label else stringResource(R.string.run_reward_this)
 
-/** 정산 상태 알약 — 예상 · 확인 중 / 반영 완료 / 지급 제외 / 미지급(이름표는 예전 결과와 같다) */
+/** 정산 상태 알약 — 정산 중 / 반영 완료 / 보상 없음 / 미지급(이름표는 예전 결과와 같다) */
 @Composable
 private fun CrewSettleChip(settle: Settle) {
     val (text, tag) = when (settle) {
@@ -348,33 +351,62 @@ private fun CrewSettleChip(settle: Settle) {
     CrewChip(text, tag, done = settle == Settle.DONE)
 }
 
-/** 보상 설명 — 누를 때만. 지금 상태 · 금액 · 늘 붙던 안내 한 줄(확인 후 반영 · 반영됨 · 기준 미달 · 내역 확인) */
+/** 보상 설명 시트의 금액 줄 — 왼쪽 이름, 오른쪽 값("내 신발" | "38.40") */
+@Immutable
+internal data class CrewRewardRow(val label: String, val value: String, val tag: String? = null)
+
+/** 보상 설명 시트에 둘 것 — 금액 줄들과 꼭 필요할 때만 한 문장(더 늘어날 수 있음 · 크루 체력이 바닥남 · 정산 전) */
+@Immutable
+internal data class CrewRewardBreakdown(val rows: List<CrewRewardRow> = emptyList(), val sentence: String? = null)
+
+/**
+ * 보상 설명 — 누를 때만. 제목 "이번 러닝 보상" · 금액과 상태 알약 · 금액 줄(이름 | 값) · 꼭 필요할 때만 한 문장.
+ * 정산 전에는 줄 없이 "정산이 끝나면 금액이 보여요.", 무효는 까닭 한 줄, 미지급은 그 까닭 한 줄.
+ * 이미 화면에 있는 것(반영됐다는 말 · 합계 식)이나 일어나지 않은 일 · 규칙 설명은 적지 않는다.
+ */
 @Composable
-private fun CrewRewardSheet(reward: ResultReward, crewLines: List<String>, onClose: () -> Unit) {
+private fun CrewRewardSheet(reward: ResultReward, breakdown: CrewRewardBreakdown, onClose: () -> Unit) {
     val c = crewColors()
-    val hint = when (reward.settle) {
-        Settle.PENDING -> stringResource(R.string.run_reward_note)
-        Settle.DONE -> stringResource(R.string.run_reward_done_note)
-        Settle.VOID -> stringResource(R.string.run_reward_void_note)
-        Settle.NOT_PAID -> stringResource(R.string.run_reward_not_paid_note)
+    val rows = if (reward.settle == Settle.DONE) breakdown.rows else emptyList()
+    val sentence = when (reward.settle) {
+        Settle.PENDING -> stringResource(R.string.crew_reward_settle_later)
+        Settle.DONE -> breakdown.sentence
+        Settle.VOID -> reward.reason ?: stringResource(R.string.run_void_default)
+        Settle.NOT_PAID -> reward.notes.firstOrNull() ?: stringResource(R.string.run_reward_not_paid_note)
     }
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("run-result-reward-sheet")) {
-        CrewSheetTitle(rewardLabel(reward))
+        CrewSheetTitle(stringResource(R.string.crew_reward_sheet_title))
         Spacer(Modifier.height(12.dp))
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             if ((reward.settle == Settle.PENDING || reward.settle == Settle.DONE) && reward.amount.isNotBlank()) {
-                Text("${reward.amount} SUP", style = runTextStyle(24.sp, c.text, FontWeight.ExtraBold, 1.2f))
+                Text("${reward.amount} SUP", style = runTextStyle(24.sp, c.text, FontWeight.ExtraBold, 1.2f),
+                    modifier = Modifier.testTag("run-result-reward-sheet-amount"))
                 Spacer(Modifier.width(10.dp))
             }
             CrewSettleChip(reward.settle)
         }
-        Spacer(Modifier.height(10.dp))
-        Text(hint, style = runTextStyle(15.sp, c.label, FontWeight.Medium, 1.5f), modifier = Modifier.testTag("run-result-reward-hint"))
-        crewLines.forEach { line ->
-            Spacer(Modifier.height(8.dp))
-            Text(line, style = runTextStyle(15.sp, c.text, FontWeight.SemiBold, 1.5f), modifier = Modifier.testTag("run-result-crew-run"))
+        if (rows.isNotEmpty()) {
+            Spacer(Modifier.height(14.dp))
+            Column(Modifier.fillMaxWidth().testTag("run-result-crew-run")) {
+                rows.forEachIndexed { i, row ->
+                    if (i > 0) CrewLine()
+                    Row(
+                        Modifier.fillMaxWidth().heightIn(min = 44.dp).then(if (row.tag != null) Modifier.testTag(row.tag) else Modifier),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(row.label, style = runTextStyle(15.sp, c.label, FontWeight.Medium, 1.35f), modifier = Modifier.weight(1f))
+                        Spacer(Modifier.width(12.dp))
+                        Text(row.value, style = runTextStyle(16.sp, c.text, FontWeight.Bold, 1.35f), textAlign = TextAlign.End, maxLines = 1)
+                    }
+                }
+            }
         }
-        Spacer(Modifier.height(16.dp))
+        if (sentence != null) {
+            Spacer(Modifier.height(if (rows.isEmpty()) 12.dp else 10.dp))
+            Text(sentence, style = runTextStyle(14.sp, c.label, FontWeight.Medium, 1.5f),
+                modifier = Modifier.fillMaxWidth().testTag("run-result-reward-hint"))
+        }
+        Spacer(Modifier.height(18.dp))
         FreeRunButton(stringResource(R.string.common_confirm), onClose, Modifier.fillMaxWidth().testTag("run-result-reward-close"))
     }
 }

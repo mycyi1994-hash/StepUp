@@ -17,7 +17,7 @@
     <string name="pup_season">Season %1$d</string>
     <string name="pup_badges">%1$d pups raised</string>
     <string name="pup_to_next">%2$d more to %1$s</string>
-    <string name="pup_grown_body">All grown up! Feed tomorrow to meet a new pup.</string>
+    <string name="pup_grown_body">All grown up. Feed tomorrow to meet a new pup.</string>
     <string name="pup_today">Today</string>
     <string name="pup_snack">Snack</string>
     <string name="pup_given">Given</string>
@@ -35,11 +35,11 @@
     <string name="pup_action_wait_goal">Reach your goal for a snack</string>
     <string name="pup_action_done">Come back tomorrow</string>
     <string name="pup_action_grown">Meet a new pup tomorrow</string>
-    <string name="pup_fed_meal">Fed · growth +1</string>
-    <string name="pup_fed_snack">Snack given · growth +1</string>
-    <string name="pup_stage_up">Now: %1$s!</string>
+    <string name="pup_fed_meal">Fed. Growth went up by 1.</string>
+    <string name="pup_fed_snack">Snack given. Growth went up by 1.</string>
+    <string name="pup_stage_up">Now: %1$s</string>
     <string name="pup_got_reward">Received: %1$s</string>
-    <string name="pup_completed">All grown up! Badge earned</string>
+    <string name="pup_completed">All grown up. Badge earned</string>
     <string name="pup_sign_in">Sign in to raise Sdaengi</string>
     <string name="pup_failed">Couldn\'t load</string>
     <string name="pup_retry">Retry</string>

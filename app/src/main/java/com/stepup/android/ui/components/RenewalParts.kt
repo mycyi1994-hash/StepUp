@@ -235,7 +235,7 @@ fun MainHeader(
 @Composable
 private fun NotificationBell(unread: Int, onClick: () -> Unit) {
     val label = stringResource(R.string.cd_notifications) +
-        if (unread > 0) " · " + stringResource(R.string.cd_notifications_unread, unread) else ""
+        if (unread > 0) ", " + stringResource(R.string.cd_notifications_unread, unread) else ""
     Box(
         Modifier.size(StepUpDesign.TouchTarget).clip(CircleShape)
             .feedbackClickable(onClick = onClick)

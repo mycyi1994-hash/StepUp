@@ -61,7 +61,7 @@
     <string name="invite_answered_title">已回复的邀请</string>
     <string name="invite_answered_body">可在跑团页面查看加入状态。</string>
     <string name="invite_failed_title">未能接受邀请。</string>
-    <string name="invite_failed_body">未处理，可以再试一次。</string>
+    <string name="invite_failed_body">可以再试一次。</string>
     <string name="invite_retry_accept">再次接受</string>
     <string name="invite_unknown_title">无法确认回复状态。</string>
     <string name="invite_unknown_body">不确定请求是否已处理，请先确认加入状态。</string>
@@ -93,7 +93,7 @@
     <string name="invite_party_failed">无法处理，请再试一次。</string>
     <string name="reward_prev_title">以前的奖励通知</string>
     <string name="reward_check_title">需要确认奖励</string>
-    <string name="reward_check_body">仅凭此通知无法确定是否已发放。</string>
+    <string name="reward_check_body">仅凭此通知无法确定是否已收到奖励。</string>
     <string name="reward_check_where">可领取的奖励请在挑战中查看。</string>
     <string name="reward_open_challenges">查看挑战</string>
     <string name="missing_title">无法打开帖子</string>

@@ -9,5 +9,5 @@
     <string name="market_sell_none_owned">このモデルのシューズを持っていません。</string>
     <!-- 거래 멈춤(0108) -->
     <string name="market_trading_paused_short">現在、取引はお休みしています</string>
-    <string name="market_trading_paused">現在、取引はお休みしています。相場は見られます。出品・入札は「自分の注文」から取り下げられます。</string>
+    <string name="market_trading_paused">現在、取引はお休みしています。相場は見られます。出品と入札は「自分の注文」から取り下げられます。</string>
 </resources>

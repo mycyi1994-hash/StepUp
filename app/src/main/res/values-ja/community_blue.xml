@@ -73,7 +73,7 @@
     <string name="story_blue_place_public_empty">投稿に公開する場所を選んでください。</string>
     <string name="story_blue_write_hint">ランニングの話や気になることを書いてください。</string>
     <string name="story_blue_runs_title">走った記録を選ぶ</string>
-    <string name="story_blue_runs_body">今日から3日前・押すとすぐ添付されます</string>
+    <string name="story_blue_runs_body">押すとすぐ添付されます。</string>
     <string name="story_blue_runs_footer">%1$sから今日までに完了したラン</string>
     <string name="story_blue_runs_skip">記録なしで書く</string>
     <string name="story_blue_attach">添付</string>

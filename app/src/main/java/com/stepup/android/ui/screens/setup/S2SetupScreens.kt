@@ -87,6 +87,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 private const val DEFAULT_HEIGHT = 165
 private const val DEFAULT_WEIGHT = 60.0
@@ -575,8 +576,10 @@ private fun GoalStep(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(R.string.setup_goal_weeks, draft.weeks) + " · " +
+                    joinShown(
+                        stringResource(R.string.setup_goal_weeks, draft.weeks),
                         stringResource(R.string.setup_goal_weekly, "%.1f".format(weekly)),
+                    ),
                     style = runTextStyle(17.sp, t.label, FontWeight.SemiBold), textAlign = TextAlign.Center,
                 )
                 preview.goalBmi?.let {

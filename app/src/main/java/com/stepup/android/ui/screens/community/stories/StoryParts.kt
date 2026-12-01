@@ -75,6 +75,7 @@ import com.stepup.android.ui.experience.FeedbackCue
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.relativeTime
 import com.stepup.android.ui.theme.StepUpSans
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 러닝 이야기(커뮤니티 기본 CM01~44 · 코스 글쓰기 WRITE01~20, 2026-10-03 파란 톤 전달본)의 공통 조각.
@@ -444,10 +445,11 @@ fun StoryRow(
                     modifier = Modifier.weight(1f, fill = false))
                 Text(
                     listOfNotNull(
-                        "", relativeTime(post.createdAt), place?.name,
+                        relativeTime(post.createdAt), place?.name,
                         if (post.mine) stringResource(R.string.story_mine_tag) else null,
-                    ).joinToString(" · "),
+                    ).joinShown(),
                     style = runTextStyle(13.sp, t.label, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
             Spacer(Modifier.height(6.dp))

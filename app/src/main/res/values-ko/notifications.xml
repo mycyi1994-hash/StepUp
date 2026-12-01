@@ -35,7 +35,7 @@
     <string name="notice_back_to_list">공지 목록으로</string>
     <string name="notice_action_draw">신발 뽑기 보기</string>
     <string name="notice_action_history">러닝 기록 보기</string>
-    <string name="notice_action_privacy">개인정보·앱 권한 보기</string>
+    <string name="notice_action_privacy">개인정보와 앱 권한 보기</string>
     <string name="date_notice">yyyy.MM.dd</string>
     <string name="date_time_notice">yyyy.MM.dd HH:mm</string>
     <string name="date_month_day">M월 d일</string>
@@ -61,7 +61,7 @@
     <string name="invite_answered_title">응답한 초대예요</string>
     <string name="invite_answered_body">가입 상태는 크루에서 확인할 수 있어요.</string>
     <string name="invite_failed_title">초대를 수락하지 못했어요.</string>
-    <string name="invite_failed_body">처리되지 않았어요. 다시 시도할 수 있어요.</string>
+    <string name="invite_failed_body">다시 시도할 수 있어요.</string>
     <string name="invite_retry_accept">다시 수락</string>
     <string name="invite_unknown_title">응답 상태를 확인하지 못했어요.</string>
     <string name="invite_unknown_body">요청이 처리됐는지 알 수 없어요. 가입 상태를 먼저 확인해 주세요.</string>
@@ -93,7 +93,7 @@
     <string name="invite_party_failed">처리하지 못했어요. 다시 시도해 주세요.</string>
     <string name="reward_prev_title">이전 보상 알림</string>
     <string name="reward_check_title">보상 확인이 필요해요</string>
-    <string name="reward_check_body">이 알림만으로는 지급 여부를 알 수 없어요.</string>
+    <string name="reward_check_body">이 알림만으로는 보상을 받았는지 알 수 없어요.</string>
     <string name="reward_check_where">받을 수 있는 보상은 챌린지에서 확인해요.</string>
     <string name="reward_open_challenges">챌린지 보기</string>
     <string name="missing_title">글을 열 수 없어요</string>

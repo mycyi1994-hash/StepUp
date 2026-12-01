@@ -94,6 +94,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.home.crewRunRuleLines
 import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.theme.StepUpSans
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 대기실 — 3번 듀얼 레일(2026-10-24 핸드오프 장면 10 ~ 34 · 68 ~ 70, 04_DESIGN_BACKGROUND).
@@ -497,7 +498,7 @@ private fun LobbyPlanLine(party: com.stepup.android.data.repo.PartyState) {
         if (party.capacity > 0) add(stringResource(R.string.tg_lobby_capacity, party.capacity))
     }
     Text(
-        parts.joinToString(" · "), style = navyText(13.sp, LobbyInk.Text, FontWeight.SemiBold, 1.5f), maxLines = 3,
+        parts.joinShown(), style = navyText(13.sp, LobbyInk.Text, FontWeight.SemiBold, 1.5f), maxLines = 3,
         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).testTag("party-lobby-plan"),
     )
 }
@@ -1127,7 +1128,7 @@ private fun RosterSheet(
                                 stringResource(R.string.run_cr_host).takeIf { member.isHost },
                                 com.stepup.android.ui.screens.profile.runnerNameMark(runnerBadges[member.id]),
                                 stringResource(if (member.ready) R.string.crew5_roster_ready else R.string.crew5_roster_waiting),
-                            ).joinToString(" · "),
+                            ).joinShown(),
                             style = navyText(11.sp, LobbyInk.Sub, FontWeight.Normal), modifier = Modifier.padding(top = 3.dp),
                         )
                     }

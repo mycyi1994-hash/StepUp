@@ -41,6 +41,7 @@ import com.stepup.android.ui.components.formatSupDown
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 상자 받는 곳(경제 4판 · 서버 0116) — 뽑기 메인의 한 줄([BoxSourcesEntry])과 시트([BoxSourcesSheet]).
@@ -77,7 +78,7 @@ internal fun BoxSourcesEntry(boxes: BoxStatus, onOpen: () -> Unit, modifier: Mod
                         else stringResource(R.string.boxes_entry_week, steps(boxes.stepsWeek), steps(boxes.weekTarget)),
                     )
                 }
-            }.joinToString(" · ")
+            }.joinShown()
             if (summary.isNotEmpty()) {
                 Text(
                     summary, style = runTextStyle(13.sp, t.label, FontWeight.Medium), maxLines = 2,
@@ -127,7 +128,7 @@ internal fun BoxSourcesSheet(
         is BoxStep.Home -> Unit
     }
     DrawSheetFrame(
-        title = stringResource(R.string.boxes_title), subtitle = stringResource(R.string.boxes_sub),
+        title = stringResource(R.string.boxes_title),
         onDismiss = onClose, modifier = Modifier.testTag("draw-sheet-boxes"),
         actions = {
             if (boxes == null && failed) {
@@ -176,7 +177,7 @@ internal fun BoxSourcesSheet(
         SheetLine(stringResource(R.string.boxes_levels), stringResource(R.string.boxes_levels_value), tag = "boxes-levels")
         if (boxes.levelsGot.isNotEmpty()) {
             SheetBody(
-                stringResource(R.string.boxes_levels_got, boxes.levelsGot.sorted().joinToString(" · ") { "Lv$it" }),
+                stringResource(R.string.boxes_levels_got, boxes.levelsGot.sorted().joinShown { "Lv$it" }),
                 modifier = Modifier.testTag("boxes-levels-got"),
             )
         }
@@ -202,16 +203,16 @@ private fun BoxSummarySheet(boxes: BoxStatus, stepBoxNeed: Int?, runnerOn: Boole
     val normal = buildList {
         if (boxes.dailyFree > 0) add(stringResource(R.string.v13_boxes_check_in))
         val runs = boxes.runBoxViews()
-        if (runs.isNotEmpty()) add(stringResource(R.string.v13_boxes_run, runs.joinToString(" · ") { steps(it.steps) }))
+        if (runs.isNotEmpty()) add(stringResource(R.string.v13_boxes_run, runs.joinShown { steps(it.steps) }))
         if (stepBoxNeed != null) add(stringResource(R.string.v13_boxes_day_steps, steps(stepBoxNeed)))
         if (runnerOn) add(stringResource(R.string.v13_boxes_runner))
-    }.joinToString(", ")
+    }.joinToString("\n") // 받는 곳마다 한 줄 — 걸음 수의 쉼표와 섞이지 않게
     val premium = buildList {
         if (boxes.weekTarget > 0) add(stringResource(R.string.v13_boxes_week, steps(boxes.weekTarget)))
         if (boxes.streakDays > 0) add(stringResource(R.string.v13_boxes_streak, boxes.streakDays))
-        add(stringResource(R.string.v13_boxes_shoe_levels, "5 · 10 · 15 · 20"))
+        add(stringResource(R.string.v13_boxes_shoe_levels, joinShown("5", "10", "15", "20")))
         if (runnerOn) add(stringResource(R.string.v13_boxes_runner5))
-    }.joinToString(", ")
+    }.joinToString("\n")
     DrawSheetFrame(
         title = stringResource(R.string.v13_boxes_where), onDismiss = onClose,
         modifier = Modifier.testTag("draw-sheet-boxes"),

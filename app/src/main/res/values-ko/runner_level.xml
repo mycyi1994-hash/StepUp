@@ -19,25 +19,25 @@
     <string name="rl_info_not_counts">경로가 확인되지 않았거나 과속 등으로 적립이 없는 러닝의 걸음은 들어가지 않아요.</string>
     <string name="rl_info_gives">레벨이 오르면</string>
     <string name="rl_info_energy">하루 에너지 +%1$d분</string>
-    <string name="rl_info_energy_cap">하루 에너지 +%1$d분 · Lv%2$d까지</string>
+    <string name="rl_info_energy_cap">Lv%2$d까지 하루 에너지 +%1$d분</string>
     <string name="rl_info_free">일반 상자 %1$d개</string>
     <string name="rl_info_gift">%1$d레벨마다 상급 상자 1개 더</string>
-    <string name="rl_info_badges">Lv%1$s 배지 · 크루 명단에서 이름 옆에 보여요</string>
+    <string name="rl_info_badges">크루 명단의 이름 옆에 보이는 Lv%1$s 배지</string>
     <string name="rl_info_legacy">예전부터 쓰던 계정이라 하루 에너지는 %1$d분보다 줄지 않아요.</string>
     <string name="rl_info_shoes">하루 에너지는 신발 레벨이 아니라 러너 레벨로 늘어요.</string>
     <!-- 레벨이 올랐어요 -->
     <string name="rl_up_title">러너 레벨이 올랐어요</string>
     <string name="rl_up_levels">Lv %1$d → Lv %2$d</string>
     <string name="rl_up_energy">하루 에너지 %1$d분 → %2$d분</string>
-    <string name="rl_up_boxes_both">일반 상자 %1$d개 · 상급 상자 %2$d개를 받았어요</string>
+    <string name="rl_up_boxes_both">일반 상자 %1$d개와 상급 상자 %2$d개를 받았어요</string>
     <string name="rl_up_boxes_free">일반 상자 %1$d개를 받았어요</string>
     <string name="rl_up_boxes_gift">상급 상자 %1$d개를 받았어요</string>
     <string name="rl_up_badge">Lv%1$d 배지를 받았어요</string>
     <!-- 처음 본 러너 레벨(지난 러닝으로 채운 레벨) -->
     <string name="rl_welcome_title">러너 레벨이 생겼어요</string>
-    <string name="rl_welcome_both">지난 러닝으로 러너 Lv %1$d — 일반 상자 %2$d개 · 상급 상자 %3$d개를 받았어요</string>
-    <string name="rl_welcome_free">지난 러닝으로 러너 Lv %1$d — 일반 상자 %2$d개를 받았어요</string>
-    <string name="rl_welcome_gift">지난 러닝으로 러너 Lv %1$d — 상급 상자 %2$d개를 받았어요</string>
+    <string name="rl_welcome_both">지난 러닝으로 러너 Lv %1$d부터 시작하고, 일반 상자 %2$d개와 상급 상자 %3$d개를 받았어요</string>
+    <string name="rl_welcome_free">지난 러닝으로 러너 Lv %1$d부터 시작하고, 일반 상자 %2$d개를 받았어요</string>
+    <string name="rl_welcome_gift">지난 러닝으로 러너 Lv %1$d부터 시작하고, 상급 상자 %2$d개를 받았어요</string>
     <string name="rl_welcome_none">지난 러닝으로 러너 Lv %1$d부터 시작해요</string>
     <string name="rl_welcome_note">러닝으로 걸을수록 레벨이 오르고, 레벨마다 상자를 받아요. 내 정보에서 볼 수 있어요.</string>
     <!-- 신발 강화 -->

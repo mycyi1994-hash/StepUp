@@ -173,20 +173,20 @@ class TogetherRunFixTest {
     @Test
     fun `크루 러닝 결과는 확인 전에 이 폰이 셈한 금액을 보이지 않는다`() {
         val pending = ResultReward("예상 보상", "+12.40", Settle.PENDING, notes = listOf("다시 로그인해 주세요"), signIn = true)
-        val shown = crewResultReward(pending, label = "보상", pendingNote = "크루 보상은 정산이 끝나면 보여요.")
+        val shown = crewResultReward(pending, label = "보상")
         assertEquals("", shown.amount)
         assertEquals("보상", shown.label)
         assertEquals(Settle.PENDING, shown.settle)
-        assertEquals(listOf("크루 보상은 정산이 끝나면 보여요.", "다시 로그인해 주세요"), shown.notes)
+        assertEquals(listOf("다시 로그인해 주세요"), shown.notes)
         assertTrue(shown.signIn)
 
         // 확인된 금액 · 무효 · 미지급은 그대로
         val done = ResultReward("보상", "+8.10", Settle.DONE)
-        assertSame(done, crewResultReward(done, "보상", "크루 보상은 정산이 끝나면 보여요."))
+        assertSame(done, crewResultReward(done, "보상"))
         val unpaid = ResultReward("보상", "0", Settle.NOT_PAID, listOf("이번 러닝은 적립이 없어요"))
-        assertSame(unpaid, crewResultReward(unpaid, "보상", "크루 보상은 정산이 끝나면 보여요."))
+        assertSame(unpaid, crewResultReward(unpaid, "보상"))
         val void = ResultReward("보상", "0", Settle.VOID)
-        assertSame(void, crewResultReward(void, "보상", "크루 보상은 정산이 끝나면 보여요."))
+        assertSame(void, crewResultReward(void, "보상"))
     }
 
     @Test

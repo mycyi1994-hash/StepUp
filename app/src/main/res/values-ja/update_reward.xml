@@ -6,5 +6,5 @@
     <string name="update_reward_spent">上級ガチャをすべて使いました</string>
     <string name="update_reward_sheet_sub">持っている上級ボックスは上級ガチャですぐに開けられます。</string>
     <string name="update_reward_line">持っている上級ボックス</string>
-    <string name="update_reward_rules_note">上級ボックスは週の歩数・7日連続の目標達成・シューズのレベル・SUP・イベントでもらえます。</string>
+    <string name="update_reward_rules_note">上級ボックスは週の歩数、7日連続の目標達成、シューズのレベル、イベントでもらえ、SUPでも買えます。</string>
 </resources>

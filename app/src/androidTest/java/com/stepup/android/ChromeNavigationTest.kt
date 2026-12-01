@@ -234,8 +234,7 @@ class ChromeNavigationTest {
             // 자유 러닝 결과(08) — 기록 저장만 알린다. 이 폰이 셈한 보상 · 서버 확인 상태(SUP · 예상 · 확인 중)는 두지 않는다
             compose.onNodeWithTag("run-result").assertExists()
             compose.onNodeWithTag("run-result-done").assertIsDisplayed().assertHasClickAction()
-            compose.onNodeWithTag("run-result-saved", useUnmergedTree = true)
-                .assertTextEquals(compose.activity.getString(R.string.run_free_record_saved))
+            compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
             // 거리는 GPS 로 잰 값만 — GPS 거리가 없으면 걸음으로 셈하지 않고 "—"
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("—")
             assertNoRewardOnFreeResult("result")

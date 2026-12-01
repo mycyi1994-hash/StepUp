@@ -80,6 +80,7 @@ import com.stepup.android.ui.screens.walk.CrewReadyCheckSheet
 import com.stepup.android.ui.screens.walk.CrewStartConfirmSheet
 import com.stepup.android.ui.screens.walk.RunCountdownStage
 import com.stepup.android.ui.screens.walk.initialsOf
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 크루 러닝 대기실(러닝 전체 리메이크 2026-10-02 · 시안 CR04 · CR05 · CR06 · CR07 · CR08 · CR15 · CR17 · CR20).
@@ -467,7 +468,7 @@ fun PartyLobbyContent(
                 }
             }
             Text(
-                plan.joinToString(" · "), style = runTextStyle(13.sp, t.label, FontWeight.SemiBold),
+                plan.joinShown(), style = runTextStyle(13.sp, t.label, FontWeight.SemiBold),
                 modifier = Modifier.padding(top = 8.dp).testTag("party-lobby-plan"),
             )
         }

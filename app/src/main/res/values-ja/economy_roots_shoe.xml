@@ -12,7 +12,7 @@
     <string name="ers_points_help_comfort">エネルギーの消費が減ります · 1日により多く稼げます</string>
     <string name="ers_points_help_durability">より長く走れます · 満タン修理費は変わりません</string>
     <string name="ers_points_note_final">振り分けたポイントはすぐには元に戻せません。%1$dレベルごとに一度、振り直せます。</string>
-    <string name="ers_points_note_respec">振り直し 1回 · %1$dレベルごとに一度もらえます。振り分けたポイントを減らすと使います。</string>
+    <string name="ers_points_note_respec">振り直しが1回あります。%1$dレベルごとに一度もらえ、振り分けたポイントを減らすと使います。</string>
     <string name="ers_points_recommend">おすすめどおりに振り分ける</string>
     <string name="ers_points_recommend_all">最初からおすすめどおりに</string>
     <string name="ers_upg_respec">ポイントを一度振り直せます</string>

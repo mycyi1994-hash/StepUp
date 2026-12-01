@@ -10,5 +10,5 @@
     <string name="experience_motion">동작 줄이기</string>
     <string name="experience_motion_desc">화면 전환과 장식 움직임을 줄여요.</string>
     <string name="experience_preview">효과 미리 듣기</string>
-    <string name="experience_system_note">무음·방해금지와 휴대폰 설정도 함께 적용돼요. 음악을 듣는 동안에는 효과음을 내지 않아요.</string>
+    <string name="experience_system_note">무음이나 방해 금지 같은 휴대폰 설정도 함께 적용돼요. 음악을 듣는 동안에는 효과음을 내지 않아요.</string>
 </resources>

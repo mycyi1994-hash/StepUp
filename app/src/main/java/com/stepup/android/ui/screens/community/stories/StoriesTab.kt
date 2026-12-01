@@ -84,6 +84,7 @@ import com.stepup.android.ui.guide.GuideTour
 import com.stepup.android.ui.guide.guideTarget
 import com.stepup.android.ui.theme.StepUpSans
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 이야기 — 커뮤니티 첫 화면(커뮤니티 기본 CM01 · CM30~35 · CM43, 2026-10-03 파란 톤).
@@ -209,7 +210,7 @@ fun StoriesTab(
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    listOfNotNull(pendingDraft.place?.name, stringResource(R.string.story_blue_draft_saved_tag)).joinToString(" · "),
+                    listOfNotNull(pendingDraft.place?.name, stringResource(R.string.story_blue_draft_saved_tag)).joinShown(),
                     style = runTextStyle(14.sp, t.label, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }

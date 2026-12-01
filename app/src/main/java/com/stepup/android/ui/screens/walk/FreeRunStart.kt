@@ -124,6 +124,8 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.components.joinSentences
 
 /*
  * 자유러닝 시작 플로(2026-10-17 전달본 — docs/redesign/free-run-start-2026-10-17).
@@ -656,7 +658,7 @@ private fun RunItemPicker(
                 com.stepup.android.ui.screens.items.effectText(kind, items.firstOrNull { it.kind == kind }?.value)
             }
             Text(
-                effects.joinToString(" · ") + " — " + stringResource(R.string.run_items_note),
+                joinSentences(stringResource(R.string.cj_sentence_sep), listOf(effects.joinShown(), stringResource(R.string.run_items_note))),
                 style = checkText(12.sp, CheckReadyText, FontWeight.Normal), modifier = Modifier.padding(top = 8.dp),
             )
         }
@@ -734,7 +736,7 @@ private fun ShoePickRow(shoe: Sneaker, worn: Boolean, enabled: Boolean, onPick: 
             .drawBehind { drawRect(StartAccent.copy(alpha = .45f), size = size.copy(width = size.width * progress.value)) }
             .semantics(mergeDescendants = true) {
                 role = androidx.compose.ui.semantics.Role.Button
-                contentDescription = "$name · $grade"
+                contentDescription = "$name, $grade"
                 onClick(label = holdLabel) { tap(); true }
                 if (enabled) onLongClick(label = name) { pick(); true }
             }

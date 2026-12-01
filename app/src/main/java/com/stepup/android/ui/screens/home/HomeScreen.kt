@@ -93,6 +93,8 @@ import java.time.LocalTime
 import kotlin.math.roundToInt
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.components.joinSentences
 
 /*
  * 러닝 탭 첫 화면 — UI 최종 통합안(2026-10-25) `home`. 아치 · 신발 전시장 없음(클라이언트 요청).
@@ -799,7 +801,7 @@ internal fun rewardLineText(bar: com.stepup.android.domain.DailyBar): String {
         bar.goalPaid == null && streak >= 2 -> stringResource(R.string.dr_streak_if, streak)
         else -> null
     }
-    return listOfNotNull(head.takeIf { it.isNotEmpty() }, tail).joinToString(" · ")
+    return listOfNotNull(head.takeIf { it.isNotEmpty() }, tail).joinShown()
 }
 
 /**
@@ -949,8 +951,10 @@ private fun EnergyLine(earnableSteps: Int, ready: Boolean) {
         Text(
             text = when {
                 !ready -> stringResource(R.string.home_energy_loading)
-                empty -> stringResource(R.string.home_energy_empty) + " · " +
-                    stringResource(R.string.home_recharge_in, countdown)
+                empty -> joinSentences(
+                    stringResource(R.string.cj_sentence_sep),
+                    listOf(stringResource(R.string.home_energy_empty), stringResource(R.string.home_recharge_in, countdown)),
+                )
                 else -> stringResource(R.string.home_energy_can, "%,d".format(earnableSteps))
             },
             fontSize = 14.sp,

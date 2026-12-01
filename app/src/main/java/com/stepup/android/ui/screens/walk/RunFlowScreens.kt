@@ -83,6 +83,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 시작(시안 U01) — 홈의 "러닝 시작"과 첫 안내의 "러닝 시작"에서 연다. 자유 러닝 · 크루 달리기 · 러닝 챌린지 ·
@@ -468,7 +469,7 @@ private fun GoalAttemptRow(attempt: GoalAttempt, expanded: Boolean, onOpen: () -
             Column(Modifier.weight(1f)) {
                 Text(goalName(attempt.goal), style = runTextStyle(19.sp, t.text, FontWeight.ExtraBold))
                 Text(
-                    dayLabel + "  |  " + "%.2f km".format(attempt.distanceKm),
+                    joinShown(dayLabel, "%.2f km".format(attempt.distanceKm)),
                     style = runTextStyle(14.sp, t.label, FontWeight.Medium),
                 )
             }

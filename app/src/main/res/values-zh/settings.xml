@@ -56,7 +56,7 @@
     <string name="set_clear_history">清除通知记录</string>
     <string name="set_clear_history_desc">整理一般通知记录。</string>
     <string name="set_stored_heading">记录的保存方式</string>
-    <string name="set_stored_body">登录后，跑步记录和GPS路线、步数合计、SUP记录、发布的内容等会保存在StepUp服务器上。</string>
+    <string name="set_stored_body">登录后，跑步记录、GPS路线、步数合计、SUP记录、发布的内容等会保存在StepUp服务器上。</string>
     <string name="set_stored_delete_note">可以在“已连接的账号”中删除账号。</string>
     <string name="set_stored_clear_note">清除通知记录会保留需要回应的通知，只清除一般通知。</string>
     <string name="set_ok">确定</string>
@@ -91,8 +91,8 @@
     <string name="set_delete_title">要删除账号吗？</string>
     <string name="set_delete_heading">将删除服务器上保存的以下信息。</string>
     <string name="set_delete_item_runs">跑步记录和GPS路线</string>
-    <string name="set_delete_item_sup">SUP记录 · 发布的帖子和评论</string>
-    <string name="set_delete_item_places">路线 · 地点标记</string>
+    <string name="set_delete_item_sup">SUP记录、发布的帖子和评论</string>
+    <string name="set_delete_item_places">路线和地点标记</string>
     <string name="set_delete_cannot_undo">删除的信息无法恢复。</string>
     <string name="set_delete_crew_leader">如果你是跑团团长，最早加入的成员会成为团长。</string>
     <string name="set_delete_crew_chat">你在跑团聊天中留下的消息和公告会保留，发送者显示为“已注销用户”。</string>
@@ -120,7 +120,7 @@
     <string name="set_faq_q_earn">如何获得SUP？</string>
     <string name="set_faq_a_earn">走路和跑步都可以获得SUP。可在钱包的记录中查看结果。</string>
     <string name="set_faq_q_stopped">为什么停止获得了？</string>
-    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和钱包记录。如果满足条件却没有记录，请联系我们。</string>
+    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和钱包记录。如果跑够了却没有获得记录，请联系我们。</string>
     <string name="set_faq_q_grade">跑鞋等级是怎么决定的？</string>
     <string name="set_faq_a_grade">每双跑鞋都有固定的等级。点按拥有的跑鞋即可查看等级和属性。</string>
     <string name="set_faq_q_withdraw">可以从钱包提现吗？</string>
@@ -141,7 +141,7 @@
     <string name="set_goal_steps">步</string>
     <string name="set_goal_minus">− %1$s</string>
     <string name="set_goal_plus">+ %1$s</string>
-    <string name="set_goal_range">%1$s–%2$s步 · 每次调整%3$s步</string>
+    <string name="set_goal_range">%1$s–%2$s步，每次调整%3$s步</string>
     <string name="set_goal_distance">预计跑步距离</string>
     <string name="set_goal_distance_value">约%1$s公里</string>
     <string name="set_goal_bonus">目标基础奖励</string>

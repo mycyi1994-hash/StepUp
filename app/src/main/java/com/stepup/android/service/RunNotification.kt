@@ -14,6 +14,7 @@ import com.stepup.android.LockRunActivity
 import com.stepup.android.R
 import com.stepup.android.domain.RunNotificationText
 import com.stepup.android.domain.wornPercent
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 중 알림(2026-10-18 사용자 "백그라운드에서 재생할 때 잠금화면에 우리 거 나오게").
@@ -121,11 +122,11 @@ internal object RunNotification {
             builder
                 .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
                 .setContentText(
-                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinToString(" · "),
+                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown(),
                 )
                 .setSubText(status)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(
-                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }, status).joinToString(" · "),
+                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }, status).joinShown(),
                 ))
                 .setShowWhen(true)
                 .setWhen(startedAtWall)
@@ -150,7 +151,7 @@ internal object RunNotification {
             builder
                 // 글로 읽는 곳(접근성 · 웨어러블)을 위한 같은 내용
                 .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
-                .setContentText(listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinToString(" · "))
+                .setContentText(listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown())
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(small)
                 .setCustomBigContentView(big)

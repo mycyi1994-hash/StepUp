@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 홈 스댕이 배너 · 준비 중 팝업(2026-11-29 — ui/screens/pup/PupSoon.kt) -->
 <resources>
-    <string name="pup_banner_body">러닝하고, 매일 출석하면서\n스댕이를 키워 보세요!</string>
+    <string name="pup_banner_body">러닝하고, 매일 출석하면서\n스댕이를 키워 보세요.</string>
     <string name="pup_soon_chip">준비 중</string>
-    <string name="pup_soon_title">스댕이가 열심히 자라는 중이에요!</string>
-    <string name="pup_soon_body">지금은 폭신한 방석 위에서 꿀잠 자며 만날 준비를 하고 있어요.\n곧 밥 주고 간식 주며 함께 키울 수 있게 찾아올게요 🐾</string>
-    <string name="pup_soon_ok">기다릴게요!</string>
-    <string name="pup_banner_cd">스댕이 키우기 — 준비 중</string>
+    <string name="pup_soon_title">스댕이 키우기가 곧 열려요</string>
+    <string name="pup_soon_body">열리면 밥과 간식을 주며 스댕이를 키울 수 있어요.</string>
+    <string name="pup_soon_ok">확인</string>
+    <string name="pup_banner_cd">스댕이 키우기, 준비 중</string>
 </resources>

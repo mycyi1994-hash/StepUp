@@ -1006,8 +1006,9 @@ fun LiveCaption(detail: String?, modifier: Modifier = Modifier, color: Color = C
             Text("LIVE", style = type.liveCaption, color = color)
         }
         if (detail != null) {
+            if (live) Spacer(Modifier.width(10.dp))
             Text(
-                if (live) "  ·  $detail" else detail, style = type.liveCaption, color = color,
+                detail, style = type.liveCaption, color = color,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }

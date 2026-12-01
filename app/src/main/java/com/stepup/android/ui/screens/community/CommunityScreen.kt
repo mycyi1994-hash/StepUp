@@ -726,7 +726,7 @@ private fun CrewCard(
                         fontSize = 14.sp,
                         color = Slate,
                     )
-                    Text("·", fontSize = 14.sp, color = Slate)
+                    androidx.compose.foundation.layout.Spacer(Modifier.width(6.dp))
                     Text(
                         text = stringResource(R.string.community_members, crew.memberCount),
                         fontSize = 14.sp,

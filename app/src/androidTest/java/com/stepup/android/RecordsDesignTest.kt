@@ -359,7 +359,7 @@ class RecordsDesignTest {
             RunRecordContent(lookup, points, delete, zone = SEOUL)
         }
         show("s11-run-detail", "run-route", detail(DeleteState.Closed))
-        compose.onNodeWithTag("run-date").assertTextEquals("2026.09.27 · 오전 7:12")
+        compose.onNodeWithTag("run-date").assertTextEquals("2026.09.27 오전 7:12")
         compose.onNodeWithTag("run-pace", useUnmergedTree = true).assertTextEquals("7'00\"")
         compose.onNodeWithTag("run-speed", useUnmergedTree = true).assertTextEquals("8.6")
         show("s12-route-expanded", "route-map") { RunRouteMapContent(found, path, zone = SEOUL) }
@@ -367,7 +367,7 @@ class RecordsDesignTest {
         show("s13-no-gps-detail", "run-no-route", detail(DeleteState.Closed, timeOnly, emptyList()))
         compose.onNodeWithTag("run-time").assertTextContains("22:24", substring = true)
         show("s14-delete-confirm", "run-delete-sheet", detail(DeleteState.Confirm))
-        compose.onNodeWithTag("run-delete-subject", useUnmergedTree = true).assertTextEquals("9월 27일 · 3.20km · 22분 24초")
+        compose.onNodeWithTag("run-delete-subject", useUnmergedTree = true).assertTextEquals("9월 27일, 3.20km, 22분 24초")
         show("s14b-deleting", "run-delete-sheet", detail(DeleteState.Deleting))
         show("s16-delete-error", "run-delete-notice", detail(DeleteState.Failed))
         compose.onNodeWithTag("run-back-to-list").assertIsDisplayed()

@@ -1966,7 +1966,7 @@ class RunJourneyDesignTest {
         val inside = hasAnyAncestor(hasTestTag(root))
         val words = listOf("SUP") + listOf(
             R.string.run_live_void_title, R.string.run_void_banner, R.string.run_estimate_title, R.string.run_reward_note,
-            R.string.run_reward_void, R.string.run_reward_void_note, R.string.run_reward_not_paid, R.string.run_reward_done_note,
+            R.string.run_reward_void, R.string.run_void_default, R.string.run_reward_not_paid, R.string.run_crew_reward_estimate,
         ).map { label(it) }
         for (word in words) {
             compose.onAllNodes((hasText(word, substring = true) or hasContentDescription(word, substring = true)) and inside, useUnmergedTree = true)
@@ -1987,7 +1987,8 @@ class RunJourneyDesignTest {
     private fun assertFreeResult() {
         compose.onNodeWithTag("run-result-map", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("run-result-title", useUnmergedTree = true).assertTextEquals(label(R.string.finish_title))
-        compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertTextEquals(label(R.string.run_free_record_saved))
+        // 시각 · 장소 줄 — 저장했다는 말은 두지 않는다(이 화면은 저장된 뒤에만 보인다, 2026-12-01)
+        compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("run-result-time", useUnmergedTree = true).assertTextEquals("12:30")
         // 평균 페이스 12:30 ÷ 1.56km = 8분 00초/km · 평균 속도 7.5km/h — GPS 거리로만 셈한다
         compose.onNodeWithTag("run-result-pace", useUnmergedTree = true).assertTextEquals("8′00″")

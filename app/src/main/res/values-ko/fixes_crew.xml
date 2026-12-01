@@ -6,7 +6,7 @@
     <string name="fx_flash_delete_body">지금 %1$d명이 참가했어요. 참가한 사람들의 목록에서도 사라져요.</string>
     <string name="fx_post_delete_title">이 글을 지울까요?</string>
     <string name="fx_post_delete_body">지운 글은 되돌릴 수 없어요.</string>
-    <string name="fx_crew_search_hint">크루 이름 · 동네 · 소개</string>
+    <string name="fx_crew_search_hint">크루 이름, 동네, 소개로 찾기</string>
     <string name="fx_crew_search_open">크루 찾기</string>
     <string name="fx_crew_search_close">찾기 닫기</string>
     <string name="fx_crew_search_empty_title">맞는 크루가 없어요</string>

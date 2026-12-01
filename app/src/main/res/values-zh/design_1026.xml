@@ -10,7 +10,7 @@
     <string name="d26_no_crew_body">加入跑团后即可开设等候室一起跑</string>
     <string name="d26_find_crew">寻找跑团</string>
     <string name="d26_steps_goal">/ %s 步</string>
-    <string name="d26_photo_kicker">按自己的节奏</string>
+    <string name="d26_photo_kicker">自由跑</string>
     <string name="d26_photo_title">开始\n今天的跑步吧？</string>
     <string name="d26_gps_ready">GPS 已就绪</string>
     <string name="d26_gps_waiting">正在确认位置</string>
@@ -20,11 +20,11 @@
     <string name="d26_stat_week">本周跑步</string>
     <string name="d26_rooms_title">进行中的等候室</string>
     <string name="d26_rooms_count">%d个</string>
-    <string name="d26_room_status">招募中 · %s</string>
+    <string name="d26_room_status">%s 招募中</string>
     <string name="d26_mode_together">一起跑</string>
     <string name="d26_mode_remote">远程跑</string>
-    <string name="d26_room_course">%s · 设定路线</string>
-    <string name="d26_room_free">%s · 自由跑</string>
+    <string name="d26_room_course">%s，设定路线</string>
+    <string name="d26_room_free">%s，自由跑</string>
     <string name="d26_room_meet">在%s集合</string>
     <string name="d26_room_remote_line">同一时间，各自从所在位置出发</string>
     <string name="d26_room_host">主持人 %s</string>
@@ -42,7 +42,7 @@
     <string name="d26_create_mode_together_desc">在同一地点集合后一起出发。</string>
     <string name="d26_create_mode_remote_desc">各自在所在位置同时出发。</string>
     <string name="d26_create_pick_course">在地图上设定路线</string>
-    <string name="d26_create_course_km">%1$s · %2$s km</string>
+    <string name="d26_create_course_km">%1$s（%2$s km）</string>
     <string name="d26_create_course_change">更改</string>
     <string name="d26_create_course_none">选择路线</string>
     <string name="d26_create_free_info">无固定路线自由跑。\n出发后记录各自路线。</string>
@@ -52,7 +52,7 @@
     <string name="d26_create_start_place_value">从各自当前位置出发</string>
     <string name="d26_create_time">出发时间</string>
     <string name="d26_create_time_note">到时间后由主持人开始。</string>
-    <string name="d26_create_capacity">人数上限 · 含自己</string>
+    <string name="d26_create_capacity">人数上限（含自己）</string>
     <string name="d26_create_capacity_value">%d人</string>
     <string name="d26_create_crew">我的跑团</string>
     <string name="d26_create_submit">创建等候室</string>
@@ -65,8 +65,8 @@
     <string name="d26_pf_all">查看全部</string>
     <string name="d26_flash_header">快闪跑招募</string>
     <string name="d26_flash_time">出发时间</string>
-    <string name="d26_flash_when">%1$s · %2$d分钟后出发</string>
-    <string name="d26_flash_when_hours">%1$s · %2$d小时%3$d分钟后出发</string>
+    <string name="d26_flash_when">%1$s，%2$d分钟后出发</string>
+    <string name="d26_flash_when_hours">%1$s，%2$d小时%3$d分钟后出发</string>
     <string name="d26_flash_note">给跑友的话</string>
     <string name="d26_flash_optional">选填</string>
     <string name="d26_flash_note_hint">欢迎新朋友，热身后出发！</string>

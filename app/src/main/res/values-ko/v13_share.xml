@@ -15,7 +15,7 @@
     <string name="share_daypart_evening">저녁</string>
     <string name="share_daypart_night">밤</string>
     <string name="share_run_title">%1$s %2$s 러닝</string>
-    <string name="share_run_text">StepUp 으로 %1$s km · %2$s 달렸어요</string>
+    <string name="share_run_text">StepUp 으로 %2$s 동안 %1$s km 달렸어요</string>
     <string name="share_card_steps">걸음</string>
     <string name="share_card_shoe">신발</string>
     <string name="share_chip_map">지도</string>
@@ -29,5 +29,5 @@
     <string name="v13_rank_same">지난주와 같은 순위</string>
     <string name="v13_rank_members">인원</string>
     <string name="v13_rank_members_value">%1$d명</string>
-    <string name="v13_rank_share_text">StepUp 이번 주 크루 순위 · %1$s %2$d위</string>
+    <string name="v13_rank_share_text">StepUp 이번 주 크루 순위: %1$s %2$d위</string>
 </resources>

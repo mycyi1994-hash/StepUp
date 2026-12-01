@@ -6,7 +6,7 @@
     <string name="access_body_closed_beta">目前是仅限受邀者使用的封闭测试。请输入你收到的访问码。</string>
     <string name="access_body_open_beta">入选的预约用户用预约邮箱的 Google 账号登录即可直接进入。如有访问码，请输入。</string>
     <string name="access_body_sign_in">测试期间请先用 Google 登录，再输入访问码。</string>
-    <string name="access_body_revoked">此账号已暂停使用。联系 stepupofficial@stepupcrew.com</string>
+    <string name="access_body_revoked">此账号已暂停使用。请联系 stepupofficial@stepupcrew.com。</string>
     <string name="access_code_label">访问码</string>
     <string name="access_enter">进入</string>
     <string name="access_other_account">使用其他账号登录</string>
@@ -25,10 +25,10 @@
     <string name="beta_codes_make">创建邀请码</string>
     <string name="beta_codes_limit">今天可创建的邀请码已用完。</string>
     <string name="beta_codes_date">M月d日</string>
-    <string name="beta_code_used">已使用 · %1$s</string>
+    <string name="beta_code_used">已于%1$s使用</string>
     <string name="beta_code_expired">已过期</string>
     <string name="beta_code_revoked">不可用</string>
-    <string name="beta_code_open">未使用 · 有效至 %1$s</string>
+    <string name="beta_code_open">未使用，有效至 %1$s</string>
     <string name="beta_code_share_text">StepUp 测试邀请码：%1$s
 在应用中用 Google 登录后输入。
 下载应用：%2$s</string>

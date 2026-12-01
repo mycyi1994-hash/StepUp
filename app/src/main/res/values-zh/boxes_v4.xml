@@ -18,10 +18,10 @@
     <string name="boxes_steps_progress">%1$s / %2$s步</string>
     <string name="boxes_streak">连续%1$d天达成目标</string>
     <string name="boxes_streak_value">每%1$d天1个</string>
-    <string name="boxes_levels">鞋子首次达到Lv5・10・15・20时</string>
+    <string name="boxes_levels">鞋子首次达到Lv5、10、15、20时</string>
     <string name="boxes_levels_value">各1个</string>
     <string name="boxes_levels_got">已领取等级 %1$s</string>
-    <string name="boxes_buy_line">用SUP购买・%1$s SUP</string>
+    <string name="boxes_buy_line">用%1$s SUP购买</string>
     <string name="boxes_buy_today">今日已购买 %1$d / %2$d个</string>
     <string name="boxes_buy_week">本周已购买 %1$d / %2$d个</string>
     <string name="boxes_buy">购买</string>
@@ -33,7 +33,7 @@
     <string name="boxes_premium_have_note">拥有的高级箱子可以马上用高级抽取打开。</string>
     <string name="boxes_count">%1$d个</string>
     <string name="boxes_balance">我的余额</string>
-    <string name="boxes_rules_note">箱子也可通过签到、跑步、每周步数、鞋子等级和SUP获得。可在“获取箱子的方法”中查看。</string>
+    <string name="boxes_rules_note">箱子可通过签到、跑步、每周步数和鞋子等级获得，也可以用SUP购买。可在“获取箱子的方法”中查看。</string>
     <string name="boxes_confirm_title_normal">购买普通箱子</string>
     <string name="boxes_confirm_title_premium">购买高级箱子</string>
     <string name="boxes_confirm_body_normal">用%1$s SUP购买1个普通箱子。免费抽取增加1次。</string>
@@ -52,16 +52,12 @@
     <string name="boxes_refused_sign_in">重新登录后即可购买</string>
     <string name="boxes_refused_other">无法处理该请求，请稍后再试。</string>
 
-    <string name="run_luck_good">运气 %1$s・今天运气不错</string>
-    <string name="run_luck_even">运气 %1$s・和平时一样</string>
-    <string name="run_luck_low">运气 %1$s・这次稍微少了一点</string>
-
     <string name="run_check_earn_minutes">这双鞋大约可以累积%1$d分钟奖励</string>
-    <string name="run_check_energy_empty">今天的奖励上限已用完 — 这次跑步没有奖励</string>
-    <string name="run_check_energy_minutes">今天大约可以累积%1$d分钟奖励 · 之后能量用完，要等到明天才能继续累积</string>
+    <string name="run_check_energy_empty">今天的奖励上限已用完，这次跑步没有奖励</string>
+    <string name="run_check_energy_minutes">今天大约可以累积%1$d分钟奖励。之后能量用完，要等到明天才能继续累积。</string>
 
     <string name="items_boosts_paused">加成目前不出售。道具可通过活动和奖励获得。</string>
 
-    <string name="set_social_google">Google・%1$s</string>
+    <string name="set_social_google">Google（%1$s）</string>
     <string name="set_social_google_only">Google</string>
 </resources>

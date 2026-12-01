@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 기록 상세 — 적립 0 · 줄어든 까닭(서버 0089 verdict_reason, 2026-11-04) -->
 <resources>
-    <string name="run_reason_zero">獲得 0 · %1$s</string>
+    <string name="run_reason_zero">獲得できませんでした。%1$s</string>
     <string name="run_reason_none">このランは獲得になりませんでした</string>
     <string name="run_reason_mock">偽の位置情報が検出されました</string>
     <string name="run_reason_banned">速度超過で停止した後の10分以内に開始しました</string>
@@ -25,5 +25,5 @@
     <string name="run_reason_no_gps_cap">ルートなしランの1日上限に達しました</string>
     <string name="run_reason_upload_cap">1日に送れる上限に達しました</string>
     <string name="run_reason_too_old">7日以上前のランです</string>
-    <string name="run_reason_no_route_reward">経路を確認できなかったため、報酬の歩数(ボックス・目標)に入りませんでした</string>
+    <string name="run_reason_no_route_reward">経路を確認できなかったため、ボックスと目標の歩数に入りませんでした</string>
 </resources>

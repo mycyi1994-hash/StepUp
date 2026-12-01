@@ -61,7 +61,7 @@
     <string name="invite_answered_title">You answered this invite</string>
     <string name="invite_answered_body">Check your membership on the crew page.</string>
     <string name="invite_failed_title">Couldn\'t accept the invite.</string>
-    <string name="invite_failed_body">Nothing changed. You can try again.</string>
+    <string name="invite_failed_body">You can try again.</string>
     <string name="invite_retry_accept">Accept again</string>
     <string name="invite_unknown_title">Couldn\'t confirm your response.</string>
     <string name="invite_unknown_body">We can\'t tell if it went through. Check your membership first.</string>
@@ -93,7 +93,7 @@
     <string name="invite_party_failed">Couldn\'t process that. Please try again.</string>
     <string name="reward_prev_title">Earlier reward notice</string>
     <string name="reward_check_title">Reward needs checking</string>
-    <string name="reward_check_body">This notice alone can\'t tell whether it was paid.</string>
+    <string name="reward_check_body">This notice alone can\'t tell whether you got the reward.</string>
     <string name="reward_check_where">Check available rewards in Challenges.</string>
     <string name="reward_open_challenges">View challenges</string>
     <string name="missing_title">Can\'t open the post</string>

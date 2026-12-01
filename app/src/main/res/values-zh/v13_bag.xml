@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="v13_bag_count">%1$d种 · %2$d个</string>
-    <string name="v13_bag_empty">还没有 · 可通过活动奖励获得</string>
+    <string name="v13_bag_count">%1$d种%2$d个</string>
+    <string name="v13_bag_empty">还没有。可通过活动奖励获得。</string>
     <string name="v13_bag_section_run">跑步时使用的道具</string>
     <string name="v13_bag_have">持有</string>
     <string name="v13_bag_where">使用位置</string>

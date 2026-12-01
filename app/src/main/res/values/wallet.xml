@@ -51,13 +51,13 @@
     <string name="wl_info_title">About SUP</string>
     <string name="wl_info_head">This is the SUP recorded in the app</string>
     <string name="wl_info_body">You can check what you earned and spent.</string>
-    <string name="wl_info_draw_head">Premium draw chances are kept separately.</string>
+    <string name="wl_info_draw_head">Premium draw chances are counted apart from SUP.</string>
     <string name="wl_info_draw_body">Check what\'s left in Shoe Draw.</string>
     <string name="wl_linked_title">WEB3 wallet</string>
     <string name="wl_linked_head">Your wallet is connected</string>
     <string name="wl_linked_body">Check premium draw chances in Shoes.</string>
     <string name="wl_linked_plain_body">Your wallet address is linked to this STEPUP account. StepUp never holds your keys or moves your assets.</string>
-    <string name="wl_linked_gift">The connection gift appears once it\'s confirmed.</string>
+    <string name="wl_linked_gift">The connection gift arrives once it\'s confirmed.</string>
     <string name="wl_open_draw">Go to Shoe Draw</string>
     <string name="wl_benefit_title">Get premium draws for free</string>
     <string name="wl_benefit_sub">Connect a WEB3 wallet to start.</string>

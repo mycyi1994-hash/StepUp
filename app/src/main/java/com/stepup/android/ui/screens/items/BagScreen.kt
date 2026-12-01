@@ -186,8 +186,10 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
                 Spacer(Modifier.height(16.dp))
                 PrimaryButton(
                     stringResource(
-                        if (pick == ItemKind.DURABILITY_RESET) R.string.v13_bag_fill_durability else R.string.v13_bag_fill_energy,
-                    ) + " · " + stringResource(R.string.v13_bag_n, 1),
+                        R.string.cj_paren,
+                        stringResource(if (pick == ItemKind.DURABILITY_RESET) R.string.v13_bag_fill_durability else R.string.v13_bag_fill_energy),
+                        stringResource(R.string.v13_bag_n, 1),
+                    ),
                     onClick = {
                         if (using) return@PrimaryButton
                         using = true

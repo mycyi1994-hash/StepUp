@@ -12,7 +12,7 @@
     <string name="ers_points_help_comfort">Uses less energy · earn more each day</string>
     <string name="ers_points_help_durability">Run longer · the full repair cost stays the same</string>
     <string name="ers_points_note_final">Points can\'t be taken back right away. You get one reset every %1$d levels.</string>
-    <string name="ers_points_note_respec">1 reset available · you get one every %1$d levels. Lowering a stat uses it.</string>
+    <string name="ers_points_note_respec">You have 1 reset. You get one every %1$d levels, and lowering a stat uses it.</string>
     <string name="ers_points_recommend">Use suggested split</string>
     <string name="ers_points_recommend_all">Suggested split from scratch</string>
     <string name="ers_upg_respec">You can reset this shoe\'s points once</string>

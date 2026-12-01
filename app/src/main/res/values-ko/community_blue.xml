@@ -73,7 +73,7 @@
     <string name="story_blue_place_public_empty">글에 공개할 장소를 선택해주세요.</string>
     <string name="story_blue_write_hint">러닝 이야기나 궁금한 점을 적어주세요.</string>
     <string name="story_blue_runs_title">달린 기록 고르기</string>
-    <string name="story_blue_runs_body">오늘부터 3일 전 · 누르면 바로 붙어요</string>
+    <string name="story_blue_runs_body">누르면 바로 글에 붙어요.</string>
     <string name="story_blue_runs_footer">%1$s부터 오늘까지 완료한 러닝</string>
     <string name="story_blue_runs_skip">기록 없이 이야기 쓰기</string>
     <string name="story_blue_attach">붙이기</string>

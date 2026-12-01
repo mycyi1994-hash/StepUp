@@ -30,6 +30,7 @@ import com.stepup.android.ui.components.RunSheet
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import java.util.Locale
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 행운 확률 표(능력치 대격변, 서버 `luck_odds` 0131) — 세 순간(출발 · 줍기 · 보상) · 줍는 크기 · 줍는 것 · 손상 · 그 신발 등급의 특별 효과.
@@ -62,7 +63,7 @@ fun LuckOddsSheet(localShoeId: Long, onClose: () -> Unit) {
                 Text(stringResource(R.string.v5_odds_loot_head), style = runTextStyle(16.sp, t.text, FontWeight.Bold))
                 listOf("S" to R.string.v5_tier_s, "M" to R.string.v5_tier_m, "L" to R.string.v5_tier_l).forEach { (key, label) ->
                     val parts = o.loot[key].orEmpty().map { (what, p) -> lootName(what) + " " + pct(p) }
-                    if (parts.isNotEmpty()) Line(stringResource(label) + " — " + parts.joinToString(" · "))
+                    if (parts.isNotEmpty()) Line(stringResource(R.string.cj_label_value, stringResource(label), parts.joinShown()))
                 }
                 if (o.effects.isNotEmpty()) {
                     RunDivider()

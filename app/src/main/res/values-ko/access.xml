@@ -6,7 +6,7 @@
     <string name="access_body_closed_beta">지금은 초대받은 분만 쓰는 비공개 베타예요. 받은 접속 코드를 입력해 주세요.</string>
     <string name="access_body_open_beta">선정된 사전 예약자는 사전 예약한 이메일의 구글 계정으로 로그인하면 바로 들어와요. 접속 코드가 있으면 입력해 주세요.</string>
     <string name="access_body_sign_in">지금은 베타 기간이라 구글로 로그인한 뒤 접속 코드로 들어올 수 있어요.</string>
-    <string name="access_body_revoked">이 계정은 이용이 멈춰 있어요. 문의 stepupofficial@stepupcrew.com</string>
+    <string name="access_body_revoked">이 계정은 이용이 멈춰 있어요. stepupofficial@stepupcrew.com 으로 문의해 주세요.</string>
     <string name="access_code_label">접속 코드</string>
     <string name="access_enter">들어가기</string>
     <string name="access_other_account">다른 계정으로 로그인</string>
@@ -25,10 +25,10 @@
     <string name="beta_codes_make">코드 만들기</string>
     <string name="beta_codes_limit">오늘 만들 수 있는 코드를 다 만들었어요.</string>
     <string name="beta_codes_date">M월 d일</string>
-    <string name="beta_code_used">사용됨 · %1$s</string>
+    <string name="beta_code_used">%1$s에 사용됨</string>
     <string name="beta_code_expired">기한 지남</string>
     <string name="beta_code_revoked">쓸 수 없음</string>
-    <string name="beta_code_open">아직 안 씀 · %1$s까지</string>
+    <string name="beta_code_open">%1$s까지 쓸 수 있음</string>
     <string name="beta_code_share_text">StepUp 베타 초대 코드: %1$s
 앱에서 구글로 로그인한 뒤 입력해 주세요.
 앱 받기: %2$s</string>

@@ -6,7 +6,7 @@
     <string name="fx_flash_delete_body">目前有 %1$d 人参加。参加者的列表中也会消失。</string>
     <string name="fx_post_delete_title">要删除这条帖子吗？</string>
     <string name="fx_post_delete_body">删除的帖子无法恢复。</string>
-    <string name="fx_crew_search_hint">跑团名称 · 区域 · 介绍</string>
+    <string name="fx_crew_search_hint">按跑团名称、区域、介绍搜索</string>
     <string name="fx_crew_search_open">搜索跑团</string>
     <string name="fx_crew_search_close">关闭搜索</string>
     <string name="fx_crew_search_empty_title">没有匹配的跑团</string>

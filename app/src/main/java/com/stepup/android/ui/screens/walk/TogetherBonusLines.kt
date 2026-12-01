@@ -75,12 +75,3 @@ internal fun togetherResultLine(rule: TogetherRule?, outcome: CrewRunOutcome?, s
     if (outcome.bonus.status != CrewBonusStatus.CONFIRMED || outcome.bonus.count < 1) return null
     return if (rule.topupOpen(startedAtMs, nowMs)) TogetherResultLine.Counting(outcome.bonus.count) else null
 }
-
-@Composable
-internal fun togetherResultText(line: TogetherResultLine?): String? = when (line) {
-    null -> null
-    is TogetherResultLine.NotTogether -> stringResource(
-        if (line.course) R.string.tb_result_not_together_goal else R.string.tb_result_not_together, line.minutes,
-    )
-    is TogetherResultLine.Counting -> stringResource(R.string.tb_result_together_n, line.count)
-}

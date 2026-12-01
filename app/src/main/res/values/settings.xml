@@ -93,8 +93,8 @@
     <string name="set_delete_title">Delete your account?</string>
     <string name="set_delete_heading">This deletes the following from the server:</string>
     <string name="set_delete_item_runs">Runs and GPS routes</string>
-    <string name="set_delete_item_sup">SUP history · posts and comments</string>
-    <string name="set_delete_item_places">Courses · place marks</string>
+    <string name="set_delete_item_sup">SUP history, posts and comments</string>
+    <string name="set_delete_item_places">Courses and place marks</string>
     <string name="set_delete_cannot_undo">Deleted information can\'t be restored.</string>
     <string name="set_delete_crew_leader">If you lead a crew, its longest-standing member becomes the leader.</string>
     <string name="set_delete_crew_chat">Messages and notices you left in crew chats stay, shown as from a deleted user.</string>
@@ -122,7 +122,7 @@
     <string name="set_faq_q_earn">How do I earn SUP?</string>
     <string name="set_faq_a_earn">You earn SUP by walking and running. See the results in your wallet history.</string>
     <string name="set_faq_q_stopped">Why did earning stop?</string>
-    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and wallet history. If you met the conditions but see nothing, contact us.</string>
+    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and wallet history. If you ran enough to earn but see nothing, contact us.</string>
     <string name="set_faq_q_grade">How are shoe grades decided?</string>
     <string name="set_faq_a_grade">Every shoe has a set grade. Tap one of your shoes to see its grade and stats.</string>
     <string name="set_faq_q_withdraw">Can I withdraw from my wallet?</string>
@@ -143,7 +143,7 @@
     <string name="set_goal_steps">steps</string>
     <string name="set_goal_minus">− %1$s</string>
     <string name="set_goal_plus">+ %1$s</string>
-    <string name="set_goal_range">%1$s–%2$s steps · in steps of %3$s</string>
+    <string name="set_goal_range">%1$s–%2$s steps, in steps of %3$s</string>
     <string name="set_goal_distance">Estimated run distance</string>
     <string name="set_goal_distance_value">about %1$s km</string>
     <string name="set_goal_bonus">Base goal bonus</string>

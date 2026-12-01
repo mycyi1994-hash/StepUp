@@ -58,6 +58,7 @@ import com.stepup.android.data.repo.toDomain
 import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.VoltText
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 모델 하나의 장부.
@@ -315,8 +316,8 @@ private fun AskRowCard(row: AskRow, canBuy: Boolean, onBuy: () -> Unit) {
     GlowCard(contentPadding = PaddingValues(18.dp), spacing = 12.dp) {
         Text(stringResource(R.string.price_sup, formatSup(row.price)),
             style = MaterialTheme.typography.titleLarge, color = Snow)
-        Text(stringResource(R.string.market_level, row.level) + " · #${row.mintNumber} · " +
-            stringResource(R.string.market_durability, row.durability), fontSize = 14.sp, color = Silver)
+        Text(joinShown(stringResource(R.string.market_level, row.level), "#${row.mintNumber}",
+            stringResource(R.string.market_durability, row.durability)), fontSize = 14.sp, color = Silver)
         VoltButton(stringResource(R.string.market_buy_now), onBuy, Modifier.fillMaxWidth(), enabled = canBuy)
     }
 }
@@ -401,8 +402,7 @@ private fun AskDialog(
         sneakers.forEach { sneaker ->
             PreferenceChoice(
                 // 같은 줄이라도 모델이 다를 수 있어(0066 뒤 신발) 신발 탭과 같은 이름을 앞에 둔다 — 어느 켤레를 파는지 알아보게
-                title = sneaker.toDomain().shoeName() + " · " +
-                    stringResource(R.string.market_level, sneaker.level) + " · #${sneaker.mintNumber}",
+                title = joinShown(sneaker.toDomain().shoeName(), stringResource(R.string.market_level, sneaker.level), "#${sneaker.mintNumber}"),
                 description = stringResource(R.string.market_durability, sneaker.durability),
                 selected = picked?.id == sneaker.id, onClick = { picked = sneaker },
             )

@@ -51,13 +51,13 @@
     <string name="wl_info_title">SUP 안내</string>
     <string name="wl_info_head">앱에 기록된 SUP예요</string>
     <string name="wl_info_body">적립과 사용 내역을 확인할 수 있어요.</string>
-    <string name="wl_info_draw_head">상급 뽑기 기회는 별도로 관리돼요.</string>
+    <string name="wl_info_draw_head">상급 뽑기 기회는 SUP와 따로 세요.</string>
     <string name="wl_info_draw_body">남은 기회는 신발 뽑기에서 확인해요.</string>
     <string name="wl_linked_title">WEB3 지갑</string>
     <string name="wl_linked_head">지갑이 연결되어 있어요</string>
     <string name="wl_linked_body">상급 뽑기 기회는 신발에서 확인해요.</string>
     <string name="wl_linked_plain_body">이 STEPUP 계정에 지갑 주소가 연결돼 있어요. StepUp 은 개인키를 받거나 자산을 옮기지 않아요.</string>
-    <string name="wl_linked_gift">연결 선물은 지급 확인 후 반영돼요.</string>
+    <string name="wl_linked_gift">연결 선물은 확인이 끝나면 들어와요.</string>
     <string name="wl_open_draw">신발 뽑기 보기</string>
     <string name="wl_benefit_title">상급 뽑기 무료로 받기</string>
     <string name="wl_benefit_sub">WEB3 지갑을 연결하고 시작해보세요.</string>

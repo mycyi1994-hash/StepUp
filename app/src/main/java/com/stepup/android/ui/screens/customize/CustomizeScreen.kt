@@ -145,6 +145,7 @@ import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpDesign
 import kotlin.math.roundToInt
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 신발 탭(신발 화면 확정안 2026-09-28 — docs/redesign/shoes-ui-2026-09-28, 시안 01 내 신발 · 02 신발 보관함).
@@ -469,11 +470,11 @@ private fun CardThenRest(available: Dp, card: @Composable () -> Unit, rest: @Com
     }
 }
 
-/** 카드 왼쪽 위 — "착용 중 · 레어"(신고 있는 켤레) · "레어"(아닌 켤레) */
+/** 카드 왼쪽 위 — "착용 중, 레어"(신고 있는 켤레) · "레어"(아닌 켤레) */
 @Composable
 private fun shoeCardTag(shoe: Sneaker): String {
     val tier = shoe.tier.label()
-    return if (shoe.equipped) stringResource(R.string.my_shoes_wearing) + " · " + tier else tier
+    return if (shoe.equipped) joinShown(stringResource(R.string.my_shoes_wearing), tier) else tier
 }
 
 /**
@@ -562,7 +563,7 @@ private fun ShoeMeta(shoe: Sneaker, fontSize: Float, modifier: Modifier = Modifi
         buildAnnotatedString {
             append(levelNo)
             if (shoe.equipped) {
-                append(" · ")
+                append("   ")
                 withStyle(SpanStyle(color = p.accent, fontWeight = FontWeight.SemiBold)) { append(wearing) }
             }
         },
@@ -1042,10 +1043,10 @@ private fun WornShoeCard(
     }
 }
 
-/** "착용 중 · 레어" — 화면 읽기 · 검사가 읽는 카드 이름표(예전 신발 카드와 같은 글) */
+/** "착용 중, 레어" — 화면 읽기 · 검사가 읽는 카드 이름표(예전 신발 카드와 같은 글) */
 @Composable
 private fun shoeMeta(shoe: Sneaker): String =
-    if (shoe.equipped) stringResource(R.string.my_shoes_wearing) + " · " + shoe.tier.label() else shoe.tier.label()
+    if (shoe.equipped) joinShown(stringResource(R.string.my_shoes_wearing), shoe.tier.label()) else shoe.tier.label()
 
 /** 격자 한 칸(13차 S-345) — 카드(등급 테두리) · Lv · 이름 · 효율 · 착화감 · 내구도(남은 분) */
 @Composable

@@ -181,7 +181,7 @@ fun PostComposeScreen(
                     ),
                 )
                 FormField(
-                    stringResource(R.string.d26_flash_note) + " · " + stringResource(R.string.d26_flash_optional), body, { body = PostLimits.cap(it, PostLimits.BODY) },
+                    stringResource(R.string.cj_paren, stringResource(R.string.d26_flash_note), stringResource(R.string.d26_flash_optional)), body, { body = PostLimits.cap(it, PostLimits.BODY) },
                     Modifier.padding(horizontal = StepUpUi.Gutter), placeholder = stringResource(R.string.d26_flash_note_hint),
                     minLines = 3, minHeight = 96.dp,
                 )

@@ -458,7 +458,7 @@ private fun ForgeRewardLines(rewards: List<ForgeReward>, runnerEnergy: Boolean =
                     if (reward.boxAlreadyGot) R.string.v4s_upg_gain_milestone_got else R.string.v4s_upg_gain_milestone, reward.level,
                 ) to "upgrade-gain-milestone"
             }
-            Text("· $text", style = runTextStyle(14.sp, if (reward is ForgeReward.Milestone) t.cyan else t.label, FontWeight.Medium),
+            Text(text, style = runTextStyle(14.sp, if (reward is ForgeReward.Milestone) t.cyan else t.label, FontWeight.Medium),
                 modifier = Modifier.testTag(tag))
         }
         if (runnerEnergy) RunnerEnergyNote()
@@ -542,8 +542,6 @@ private fun SuccessBody(state: ShoeUpgradeState, phase: UpgradePhase.Succeeded) 
         RunDivider()
         Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
             Text(stringResource(R.string.upg_success_burned), style = runTextStyle(18.sp, t.cyan, FontWeight.Bold),
-                textAlign = TextAlign.Center)
-            Text(stringResource(R.string.upg_success_burned_body), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
                 textAlign = TextAlign.Center)
         }
         if (after != null && after.level >= after.maxLevel) {
@@ -1426,8 +1424,8 @@ private fun XpEditingButton(state: ShoeUpgradeState, actions: UpgradeActions) {
         count == 0 -> stringResource(R.string.fxp_need_pick)
         state.quoting -> stringResource(R.string.upg_quoting)
         quote == null -> stringResource(R.string.fxp_action_retry)
-        quote.levels > 0 -> stringResource(R.string.fxp_action_level_up) + "  ·  " + stringResource(R.string.v13_upg_pairs, count)
-        else -> stringResource(R.string.fxp_action_add) + "  ·  " + stringResource(R.string.v13_upg_pairs, count)
+        quote.levels > 0 -> stringResource(R.string.cj_paren, stringResource(R.string.fxp_action_level_up), stringResource(R.string.v13_upg_pairs, count))
+        else -> stringResource(R.string.cj_paren, stringResource(R.string.fxp_action_add), stringResource(R.string.v13_upg_pairs, count))
     }
     RunButton(label, actions.onXpPrimary, enabled = count > 0 && !state.quoting, busy = state.quoting,
         modifier = Modifier.testTag("upgrade-primary"))
@@ -1567,7 +1565,7 @@ private fun PreciousSheet(sheet: UpgradeSheet.Precious, actions: UpgradeActions)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                         Text(shoe.shoeName(), style = runTextStyle(15.sp, t.text, FontWeight.Bold))
                         reasons.forEach { reason ->
-                            Text("· " + preciousLabel(reason, quote), style = runTextStyle(13.sp, CartoonColors.Level.top, FontWeight.SemiBold),
+                            Text(preciousLabel(reason, quote), style = runTextStyle(13.sp, CartoonColors.Level.top, FontWeight.SemiBold),
                                 modifier = Modifier.testTag("precious-why-${shoe.id}-${reason.name.lowercase()}"))
                         }
                     }

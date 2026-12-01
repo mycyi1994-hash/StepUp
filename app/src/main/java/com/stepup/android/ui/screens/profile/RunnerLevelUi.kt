@@ -56,6 +56,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import java.util.Locale
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 러너 레벨(서버 0121, docs/runner-level-contract-2026-11-21.md) — 내 정보 카드 · 설명 시트 · 레벨이 올랐다는 알림 · 이름 옆 표시.
@@ -131,7 +132,7 @@ internal fun RunnerLevelCard(level: RunnerLevel, onOpen: () -> Unit, modifier: M
             val now = stringResource(R.string.rl_card_energy, minutes)
             val next = level.nextEnergyIfMore?.let { stringResource(R.string.rl_card_energy_next, it) }
             Text(
-                listOfNotNull(now, next).joinToString(" · "),
+                listOfNotNull(now, next).joinShown(),
                 style = StepUpUi.type.rowSubtitle, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.padding(top = 2.dp).testTag("profile-runner-energy"),
             )
@@ -149,7 +150,7 @@ internal fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
         Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
             RunSheetText(
                 stringResource(R.string.rl_info_title),
-                body = stringResource(R.string.rl_card_title, level.level) + " · " + stringResource(R.string.rl_info_steps, steps(level.steps)),
+                body = joinShown(stringResource(R.string.rl_card_title, level.level), stringResource(R.string.rl_info_steps, steps(level.steps))),
             )
             Spacer(Modifier.height(16.dp))
             InfoParagraph(stringResource(R.string.rl_info_how, steps(level.levelSteps), level.maxLevel))
@@ -163,7 +164,7 @@ internal fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
                 }
                 r.freeEveryLevel?.let { add(stringResource(R.string.rl_info_free, it)) }
                 r.giftEvery?.let { add(stringResource(R.string.rl_info_gift, it)) }
-                if (r.badgeLevels.isNotEmpty()) add(stringResource(R.string.rl_info_badges, r.badgeLevels.joinToString(" · ")))
+                if (r.badgeLevels.isNotEmpty()) add(stringResource(R.string.rl_info_badges, r.badgeLevels.joinShown { it.toString() }))
             }
             if (gives.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
@@ -171,7 +172,7 @@ internal fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
                 Spacer(Modifier.height(4.dp))
                 Column(Modifier.fillMaxWidth().testTag("runner-level-gives")) {
                     gives.forEach { line ->
-                        Text("· $line", style = runTextStyle(14.sp, t.text, FontWeight.Medium), modifier = Modifier.padding(vertical = 2.dp))
+                        Text(line, style = runTextStyle(14.sp, t.text, FontWeight.Medium), modifier = Modifier.padding(vertical = 2.dp))
                     }
                 }
                 Spacer(Modifier.height(10.dp))
@@ -232,18 +233,15 @@ internal fun RunnerLevelNoticeSheet(notice: RunnerLevelNotice, onClose: () -> Un
                     boxesLine(notice.freeBoxes, notice.giftBoxes)?.let { add(it) }
                     notice.badge?.let { add(stringResource(R.string.rl_up_badge, it)) }
                 }
+                // 왼쪽 정렬 — 제목 · Lv 줄과 같은 줄에서 시작한다. 상자 여는 방법 안내는 두지 않는다(상자 화면이 말한다)
                 if (lines.isNotEmpty()) {
                     Spacer(Modifier.height(14.dp))
-                    Column(Modifier.fillMaxWidth().testTag("runner-level-notice-lines"), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(Modifier.fillMaxWidth().testTag("runner-level-notice-lines"), horizontalAlignment = Alignment.Start) {
                         lines.forEach { line ->
-                            Text(line, style = runTextStyle(15.sp, t.text, FontWeight.SemiBold), textAlign = TextAlign.Center,
+                            Text(line, style = runTextStyle(15.sp, t.text, FontWeight.SemiBold), textAlign = TextAlign.Start,
                                 modifier = Modifier.padding(vertical = 2.dp))
                         }
                     }
-                }
-                if (notice.freeBoxes > 0 || notice.giftBoxes > 0) {
-                    Spacer(Modifier.height(6.dp))
-                    Text(stringResource(R.string.boxes_sub), style = runTextStyle(13.5.sp, t.label), textAlign = TextAlign.Center)
                 }
             }
             is RunnerLevelNotice.Welcome -> {

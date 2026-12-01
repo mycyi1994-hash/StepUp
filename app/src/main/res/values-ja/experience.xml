@@ -10,5 +10,5 @@
     <string name="experience_motion">動きを減らす</string>
     <string name="experience_motion_desc">画面の切り替えや装飾の動きを減らします。</string>
     <string name="experience_preview">効果をプレビュー</string>
-    <string name="experience_system_note">マナーモード・おやすみモードやスマホの設定も適用されます。音楽を聴いている間は効果音を鳴らしません。</string>
+    <string name="experience_system_note">マナーモードやおやすみモードなど、スマホの設定も適用されます。音楽を聴いている間は効果音を鳴らしません。</string>
 </resources>

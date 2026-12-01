@@ -80,6 +80,7 @@ import com.stepup.android.ui.components.rememberCurrentLocation
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 번개러닝 상세 — UI 최종 통합안(2026-10-25) `flash_detail` · `joined`. 카드 어디를 눌러도 여기로 들어온다.
@@ -283,7 +284,7 @@ internal fun FlashPoster(post: Post, onBack: () -> Unit, onShare: () -> Unit, on
             LiveCaption(
                 // 원격 뛰기(0076)는 모이는 곳 대신 방식을 적는다
                 listOf(status, if (post.remote) stringResource(R.string.d26_mode_remote) else post.place.ifBlank { null })
-                    .filterNotNull().joinToString(" · "),
+                    .joinShown(),
                 // LIVE 는 곧 출발할 때(10분 안)만 — "1시간 뒤 출발"에 LIVE 가 붙으면 이미 달리는 모임처럼 읽혔다(2026-11-28 디자인 점검)
                 live = !post.isClosed && post.meetAt - System.currentTimeMillis() <= FLASH_LIVE_WINDOW_MS,
             )

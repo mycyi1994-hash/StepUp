@@ -5,8 +5,8 @@
 
     <string name="chat_list_title">My crew chats</string>
     <string name="chat_list_sub">Talk with the members of your crews.</string>
-    <string name="chat_list_role_member">Member · %1$d</string>
-    <string name="chat_list_role_owner">Leader · %1$d</string>
+    <string name="chat_list_role_member">%1$d members</string>
+    <string name="chat_list_role_owner">%1$d members, you lead</string>
     <string name="chat_list_new">New crew</string>
     <string name="chat_list_empty_line">No messages yet. Say hello first.</string>
     <string name="chat_list_footer">Find a chat by the crew image and name.</string>
@@ -14,7 +14,7 @@
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: Photo</string>
     <string name="chat_none_title">Find a crew to run with</string>
-    <string name="chat_none_body">Join a crew to open its chat.\nPlan meetups and share your runs together.</string>
+    <string name="chat_none_body">Join a crew to open its chat.</string>
     <string name="chat_none_find">Find crews</string>
     <string name="chat_none_create">Create my crew</string>
 
@@ -102,7 +102,7 @@
     <string name="chat_photo_other">Choose another photo</string>
     <string name="chat_preview_bar">Photo preview</string>
     <string name="chat_preview_count">1 photo selected</string>
-    <string name="chat_preview_caption">Add a message · optional</string>
+    <string name="chat_preview_caption">Add a message (optional)</string>
     <string name="chat_preview_caption_hint">Message with the photo</string>
     <string name="chat_preview_send">Send photo</string>
     <string name="chat_photo_error_title">Couldn\'t send the photo</string>
@@ -110,11 +110,11 @@
     <string name="chat_photo_retry">Send photo again</string>
     <string name="chat_photo_back">Back to the selected photo</string>
     <string name="chat_viewer_bar">Photo</string>
-    <string name="chat_viewer_meta">%1$s · %2$s</string>
+    <string name="chat_viewer_meta">%1$s, %2$s</string>
     <string name="chat_viewer_gone">This photo isn\'t available now.</string>
 
     <string name="chat_info_bar">Chat info</string>
-    <string name="chat_info_sub">%1$d members · %2$s</string>
+    <string name="chat_info_sub">%1$d members, your role: %2$s</string>
     <string name="chat_role_member">Member</string>
     <string name="chat_role_owner">Leader</string>
     <string name="chat_info_notices">Notices</string>
@@ -162,7 +162,7 @@
     <string name="chat_remove_confirm">Remove</string>
 
     <string name="chat_notice_bar">Notice</string>
-    <string name="chat_notice_meta">%1$s · %2$s</string>
+    <string name="chat_notice_meta">%1$s, %2$s</string>
     <string name="chat_notice_date_pattern">MMM d</string>
     <string name="chat_notices_bar">Crew notices</string>
     <string name="chat_notices_heading">Notices of %1$s</string>

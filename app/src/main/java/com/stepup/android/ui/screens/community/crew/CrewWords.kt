@@ -17,6 +17,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.stepup.android.ui.components.joinShown
 
 /** 크루 화면의 글자 — 요일 · 시간 · 거리 · 분위기 · 날짜를 앱 언어로 */
 class CrewWords(private val context: Context, private val locale: Locale) {
@@ -29,14 +30,14 @@ class CrewWords(private val context: Context, private val locale: Locale) {
 
     fun day(index: Int): String = s(days[index])
 
-    /** "화·목", 모든 요일이면 "매일". 요일이 없으면 빈 글자 */
+    /** "화 목", 모든 요일이면 "매일". 요일이 없으면 빈 글자(요일 사이는 빈칸 — 가운뎃점 · 쉼표 없이, 바깥 줄의 쉼표와 섞이지 않게) */
     fun dayList(schedule: CrewSchedule): String = when {
         schedule.none -> ""
         schedule.days == 0x7F -> s(R.string.crew_every_day)
-        else -> schedule.dayIndexes.joinToString("·") { day(it) }
+        else -> schedule.dayIndexes.joinToString(" ") { day(it) }
     }
 
-    /** 카드 · 상세 — "화·목 19:30" (정해진 일정이 없으면 "정해진 일정 없어요") */
+    /** 카드 · 상세 — "화 목 19:30" (정해진 일정이 없으면 "정해진 일정 없어요") */
     fun scheduleShort(schedule: CrewSchedule): String {
         if (schedule.none) return s(R.string.crew_schedule_none)
         val time = schedule.minutes?.let { LocalTime.of(it / 60, it % 60).format(DateTimeFormatter.ofPattern("HH:mm", locale)) }
@@ -95,22 +96,22 @@ class CrewWords(private val context: Context, private val locale: Locale) {
     }
 
     /** 카드 성격 줄(푸른 글자) — 고른 분위기 */
-    fun styleLine(card: CrewCard): String = card.moods.joinToString(" · ") { moodLong(it) }
+    fun styleLine(card: CrewCard): String = card.moods.joinShown { moodLong(it) }
 
-    /** 카드 정보 줄 — "공덕 · 화·목 19:30 · 3–5km" (없는 것은 뺀다) */
+    /** 카드 정보 줄 — "공덕, 화 목 19:30, 3–5km" (없는 것은 뺀다) */
     fun infoLine(card: CrewCard): String = listOfNotNull(
         card.area.takeIf { it.isNotBlank() },
         card.schedule.takeIf { !it.none }?.let(::scheduleShort),
         card.distance?.let(::distance),
-    ).joinToString(" · ")
+    ).joinShown()
 
-    /** 상세 이름 아래 — "공덕 · 천천히 · 처음도 환영" */
+    /** 상세 이름 아래 — "공덕, 천천히, 처음도 환영" */
     fun subLine(card: CrewCard): String =
-        (listOfNotNull(card.area.takeIf { it.isNotBlank() }) + card.moods.map(::mood)).joinToString(" · ")
+        (listOfNotNull(card.area.takeIf { it.isNotBlank() }) + card.moods.map(::mood)).joinShown()
 
-    /** 상세 "한 번에" — "3–5km · 천천히 달려요" (둘 다 없으면 null) */
+    /** 상세 "한 번에" — "3–5km, 천천히 달려요" (둘 다 없으면 null) */
     fun onceLine(card: CrewCard): String? =
-        (listOfNotNull(card.distance?.let(::distance)) + card.moods.mapNotNull(::pace)).joinToString(" · ").ifEmpty { null }
+        (listOfNotNull(card.distance?.let(::distance)) + card.moods.mapNotNull(::pace)).joinShown().ifEmpty { null }
 
     /** 러닝 스타일 칩(크루장 프로필) — 거리와 분위기 */
     fun styleChips(card: CrewCard): List<String> = listOfNotNull(card.distance?.let(::distance)) + card.moods.map(::moodLong)

@@ -154,6 +154,7 @@ import com.stepup.android.ui.components.RunNoticeKind
 import com.stepup.android.ui.components.RunStat
 import com.stepup.android.ui.components.runTone
 import androidx.compose.material.icons.filled.Groups
+import com.stepup.android.ui.components.joinShown
 
 /** 랩 스냅샷(누적)을 구간값으로 변환한 것 */
 private data class LapSegment(
@@ -201,9 +202,9 @@ fun RunScreen(
     val course = viewModel.selectedCourse.collectAsStateWithLifecycle().value
     val lastUpload by viewModel.lastUpload.collectAsStateWithLifecycle()
     val lastServerPoints by viewModel.lastServerPoints.collectAsStateWithLifecycle()
-    // 서버가 확인한 이번 러닝 보상의 운(경제 4판, 0116) — 결과에 한 줄. 확인 전 · 모르면 null
-    val lastServerLuck by viewModel.lastServerLuck.collectAsStateWithLifecycle()
-    val lastLuckText = runLuckText(lastServerLuck)
+    // 서버가 적은 이번 러닝의 판정 까닭 — 무효 러닝의 "보상이 없는 이유"(카드 · 시트가 같은 글)와 크루 체력 줄
+    val lastServerReason by viewModel.lastServerReason.collectAsStateWithLifecycle()
+    val voidText = voidReasonText(lastServerReason, session.lastSimulated)
     val lastShoeSettled by viewModel.lastShoeSettled.collectAsStateWithLifecycle()
     val todaySteps by viewModel.todaySteps.collectAsStateWithLifecycle()
     val dailyGoal by viewModel.dailyGoal.collectAsStateWithLifecycle()
@@ -964,8 +965,6 @@ fun RunScreen(
                     penalty = if (session.lastOverspeedStopped) stringResource(R.string.run_overspeed_result) else null,
                     // 이 러닝에서 신발이 다 닳았다 — 그 뒤 걸음은 N%만 적립되고 걸음은 그대로 센다(0119, 예전 규칙이면 보상 없음)
                     shoeNote = if (session.lastShoeWornOut) shoeWornResultText(shoeRules) else null,
-                    // 보상의 운(0116) — 서버가 이 러닝을 확인하고 적립이 있을 때만 한 줄
-                    luckNote = lastLuckText,
                     // 다 쓴 신발을 바로 고칠 수 있게 — 신고 있는 신발의 수리 시트(신발 탭과 같은 수리)
                     // v12 — 결과의 "신은 신발" 칸 · 고칠 내구도가 있으면 "수리"(예전엔 다 닳았을 때만 글자 단추)
                     shoe = equipped,
@@ -982,20 +981,8 @@ fun RunScreen(
             finishing && crewRun -> {
                 val km = finishKm(session)
                 // 확인 전에는 금액을 적지 않는다 — 이 폰의 예상은 혼자 러닝 셈(개인 에너지 · 신은 신발)이라 크루 보상과 다르다(crewResultReward)
-                val reward = crewResultReward(
-                    finishReward(session, lastServerPoints, lastUpload),
-                    label = stringResource(R.string.result_reward), pendingNote = stringResource(R.string.crew_result_pending),
-                )
+                val reward = crewResultReward(finishReward(session, lastServerPoints, lastUpload, voidText), label = stringResource(R.string.result_reward))
                 val lastTrackBreaks = remember(session.track) { com.stepup.android.domain.segmentBreaks(session.track) }
-                // 마친 뒤의 사실 — 이 러닝을 닫은 방(결과 시각이 같은 방)에서만. 진행자가 마치면 방이 닫히고, 참가자는 방에서 나온다
-                val endedRoom = party.takeIf {
-                    it.phase == com.stepup.android.data.repo.PartyPhase.FINISHED && it.resultStartedAt == session.lastStartedAt
-                }
-                val note = when {
-                    endedRoom == null || session.lastGroupSize <= 1 -> null
-                    endedRoom.isHost -> stringResource(R.string.run_crew_result_host)
-                    else -> stringResource(R.string.run_crew_result_member)
-                }
                 // 크루 러닝 3판(0070) — 서버가 이 러닝을 기록한 뒤 읽은 크루 러닝 한 줄(크루 러닝이 아니었으면 그렇다고).
                 // 적립이 0 이어도 읽는다([recorded]) — 예전엔 적립이 있을 때만 읽어 0 SUP 크루 러닝의 까닭 줄이 끝내 보이지 않았다(2026-11-18)
                 val confirmed = finishConfirmed(session, lastServerPoints, lastUpload)
@@ -1039,42 +1026,37 @@ fun RunScreen(
                 }
                 val outcome = outcomeSlot?.value
                 val m = com.stepup.android.domain.CrewRunMath
-                val crewLines = when {
-                    !recorded || outcomeSlot == null -> emptyList()
-                    outcome == null -> listOf(stringResource(R.string.crew_result_not_crew))
+                // 보상 설명 시트(2026-12-01) — 금액 줄(이름 | 값)과 꼭 필요할 때만 한 문장. 서버가 정산하기 전에는 줄 없이 "정산이 끝나면 금액이 보여요."
+                val crewBreakdown = when {
+                    !recorded || outcomeSlot == null -> CrewRewardBreakdown()
+                    outcome == null -> CrewRewardBreakdown(sentence = stringResource(R.string.crew_result_not_crew))
                     // 서버가 아직 나누지 않았다 — 금액을 꾸며 적지 않는다
-                    !outcome.settled || outcome.base == null || outcome.total == null -> listOf(stringResource(R.string.crew_result_pending))
-                    else -> buildList {
-                        // 금액 줄(기본 · 인원 · 레벨 · 합)은 적립이 있을 때만 — 0 이면 아래 까닭 줄만 둔다
-                        if (crewMoneyLines(outcome.total)) {
-                            val counted = outcome.bonus.status == com.stepup.android.domain.CrewBonusStatus.CONFIRMED && outcome.bonus.count >= 2
-                            // 함께 달린 사람만 세는 규칙(0120) — 인원 · 보너스는 친구가 올릴 때마다 늘 수 있다. 아래 한 줄이 그것을 말한다
-                            val togetherLine = togetherResultText(
-                                togetherResultLine(togetherRule, outcome, session.lastStartedAt, System.currentTimeMillis()),
-                            )
-                            add(stringResource(R.string.crew_result_base, m.sup(outcome.base)))
-                            when {
-                                counted -> add(stringResource(R.string.crew_result_headcount, outcome.bonus.count, m.percent(outcome.headcountPct), m.sup(outcome.headcount ?: 0.0)))
-                                // "혼자 출발해"가 아니다 — 함께 출발했지만 아직 · 끝내 함께 달린 사람이 둘이 안 됐다
-                                togetherRule.fromServer && togetherRule.active -> if (togetherLine == null) add(stringResource(R.string.tb_result_headcount_none))
-                                else -> add(stringResource(R.string.crew_result_headcount_none))
+                    !outcome.settled || outcome.base == null || outcome.total == null ->
+                        CrewRewardBreakdown(sentence = stringResource(R.string.crew_reward_settle_later))
+                    else -> {
+                        val rows = buildList {
+                            // 금액 줄(내 신발 · 인원 · 레벨 · 운)은 적립이 있을 때만
+                            if (crewMoneyLines(outcome.total)) {
+                                add(CrewRewardRow(stringResource(R.string.crew_reward_row_shoe), m.sup(outcome.base), "run-result-crew-base"))
+                                val counted = outcome.bonus.status == com.stepup.android.domain.CrewBonusStatus.CONFIRMED && outcome.bonus.count >= 2
+                                if (counted) {
+                                    add(CrewRewardRow(stringResource(R.string.crew_reward_row_together, outcome.bonus.count),
+                                        "+" + m.sup(outcome.headcount ?: 0.0), "run-result-crew-headcount"))
+                                }
+                                if ((outcome.level ?: 0.0) > 0.0) {
+                                    add(CrewRewardRow(stringResource(R.string.crew_reward_row_level, outcome.levelBefore ?: 1),
+                                        "+" + m.sup(outcome.level ?: 0.0), "run-result-crew-level"))
+                                }
                             }
-                            togetherLine?.let { add(it) }
-                            add(stringResource(R.string.crew_result_level_bonus, outcome.levelBefore ?: 1, m.percent(outcome.levelPct), m.sup(outcome.level ?: 0.0)))
-                            add(stringResource(R.string.crew_result_total, m.sup(outcome.base), m.percent(outcome.headcountPct), m.percent(outcome.levelPct), m.sup(outcome.total)))
-                            // 보상의 운(0116) — 크루 적립에도 곱했다(서버가 준 값)
-                            lastLuckText?.let { add(it) }
                         }
-                        add(stringResource(R.string.crew_result_pool, m.amount(outcome.contribution), m.amount(outcome.consumed)))
-                        outcome.pool?.let { add(stringResource(R.string.crew_result_pool_now, m.amount(it.remaining), m.amount(it.total))) }
-                        add(stringResource(R.string.crew_result_personal))
-                        if (outcome.poolEmpty) add(stringResource(R.string.crew_result_pool_empty))
-                        if (outcome.terminal == com.stepup.android.domain.CrewTerminal.LAST_PARTICIPANT_END) add(stringResource(R.string.crew_result_alone))
-                        when {
-                            outcome.invalid || !outcome.xpApplied -> add(stringResource(R.string.crew_result_level_void))
-                            (outcome.xpM ?: 0.0) > 0 -> add(stringResource(R.string.crew_result_level, "%.2f".format((outcome.xpM ?: 0.0) / 1000.0)))
+                        // 함께 달린 사람만 세는 규칙(0120) — 친구가 올릴 때마다 서버가 더한다. 더해질 수 있는 동안만 한 문장
+                        val together = togetherResultLine(togetherRule, outcome, session.lastStartedAt, System.currentTimeMillis())
+                        val sentence = when {
+                            together is TogetherResultLine.Counting -> stringResource(R.string.crew_reward_more_coming)
+                            outcome.poolEmpty -> stringResource(R.string.crew_reward_pool_out)
+                            else -> null
                         }
-                        add(stringResource(R.string.crew_result_cap))
+                        CrewRewardBreakdown(rows, sentence)
                     }
                 }
                 val levelUp = outcome?.takeIf { recorded && it.levelUp }?.levelAfter
@@ -1085,7 +1067,6 @@ fun RunScreen(
                     if (com.stepup.android.core.ServiceLocator.serverEconomyOn) com.stepup.android.core.ServiceLocator.shoeRules.daily
                     else kotlinx.coroutines.flow.MutableStateFlow(null)
                 }.collectAsStateWithLifecycle()
-                val lastServerReason by viewModel.lastServerReason.collectAsStateWithLifecycle()
                 val staminaCuts = rewardStepsOn != null && !shoeRules.stats.earnsWhenWorn
                 val staminaNote = if (
                     com.stepup.android.domain.RunVerdictReason.crewStaminaOut(lastServerReason, staminaCuts) ||
@@ -1100,12 +1081,10 @@ fun RunScreen(
                         started = session.lastGroupSize.coerceAtLeast(1),
                         distance = "%.2f".format(km), time = formatDuration(session.lastElapsedSec),
                         pace = finishPace(session)?.let { formatPacePrime(it) } ?: "—",
-                        note = note,
+                        note = null,
                         basis = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null,
                         // 그 러닝의 대기실 이름 · 코스(서버가 출발 때 적은 값)
-                        room = outcome?.partyName?.let { room ->
-                            listOfNotNull(room, outcome.courseName?.let { c -> outcome.courseKm?.let { "$c ${courseKm(it)}km" } ?: c }).joinToString(" · ")
-                        },
+                        room = outcome?.partyName,
                         rewardStepsNote = staminaNote,
                     ),
                     reward = reward,
@@ -1130,17 +1109,15 @@ fun RunScreen(
                     deleteFailed = deleteFailed,
                     modifier = Modifier.reveal(session.lastStartedAt)
                         .celebrate(if (confirmed) session.lastStartedAt else null),
-                    crewLines = crewLines,
+                    breakdown = crewBreakdown,
                     levelUp = levelUp,
                 )
             }
             finishing -> {
                 val km = finishKm(session)
                 val paceSec = finishPace(session)
-                // 보상의 운(0116) — 확정(반영 완료)된 보상에만 한 줄
-                val reward = finishReward(session, lastServerPoints, lastUpload).let { r ->
-                    if (r.settle == Settle.DONE && lastLuckText != null) r.copy(luck = lastLuckText) else r
-                }
+                // 보상의 운은 화면에 보이지 않는다(2026-12-01 사용자 결정 — 운은 모르게 적용된다)
+                val reward = finishReward(session, lastServerPoints, lastUpload, voidText)
                 val datePattern = stringResource(R.string.result_date_pattern)
                 // 요일은 앱 언어로 — 앱 안에서 고른 언어가 기기 기본 언어와 다를 수 있다
                 val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -1177,7 +1154,7 @@ fun RunScreen(
                         date = null,
                         heroAbove = stringResource(R.string.run_diet_partial_line, formatDurationWords(session.lastElapsedSec), minutesTotal.toInt()),
                         heroValue = formatDurationWords(session.lastElapsedSec), heroUnit = null,
-                        heroLine = stringResource(R.string.run_diet_partial_good),
+                        heroLine = null,
                         stats = listOf(
                             RunStat(stringResource(R.string.run_label_run_distance), "%.2f".format(km), "km", tag = "run-result-distance-stat"),
                             baseStats[0], baseStats[1],
@@ -1186,7 +1163,7 @@ fun RunScreen(
                     )
                     reward.settle == Settle.NOT_PAID -> RunResultUi(
                         title = stringResource(R.string.run_result_saved_title),
-                        subtitle = stringResource(R.string.run_result_saved_sub),
+                        subtitle = null,
                         pill = null, date = date, heroValue = "%.2f".format(km), heroUnit = "km",
                         heroLine = planTitle(plan), stats = baseStats, message = null,
                     )
@@ -1203,16 +1180,16 @@ fun RunScreen(
                             else -> null
                         },
                         heroValue = "%.2f".format(km), heroUnit = "km",
+                        // 번개러닝은 제목이 이미 말한다 — 큰 수 아래 같은 말을 두지 않는다
                         heroLine = when {
-                            flashRun -> stringResource(R.string.post_cat_flash)
-                            goal != null || courseDone -> null
+                            flashRun || goal != null || courseDone -> null
                             else -> planTitle(plan)
                         },
                         stats = baseStats,
                         message = when {
                             goal != null && goalMissed -> stringResource(R.string.run_result_partial)
                             courseDone && course != null && km >= course.distanceKm * 0.98 -> stringResource(R.string.run_result_course_done)
-                            else -> stringResource(R.string.run_result_good)
+                            else -> null
                         },
                     )
                 }.copy(note = if (session.lastGpsKm <= 0.0 && km > 0.0) stringResource(R.string.run_result_steps_basis) else null)
@@ -1490,9 +1467,7 @@ fun RunScreen(
                                     kind = RunNoticeKind.Warn, action = stringResource(R.string.run_crew_reconnect),
                                     onAction = { com.stepup.android.core.ServiceLocator.crewRepository.wakeParty() }, tag = "run-crew-offline")
                                 CrewOfflineCard()
-                            } else if (session.isPaused) {
-                                RunNotice(stringResource(R.string.run_crew_others_running), icon = Icons.Filled.Groups, tag = "run-crew-others")
-                            } else if (together) {
+                            } else if (together && !session.isPaused) {
                                 TogetherRow(party.members.size) { togetherSheet = true }
                             }
                         }
@@ -1894,7 +1869,7 @@ fun RunScreen(
             onDismiss = { confirmStop = false }, modifier = Modifier.testTag("run-end-dialog"), showClose = false,
         ) {
             FreeFinishSheetContent(
-                line = freeTimeDistance(formatDuration(session.elapsedSec), freeDist),
+                time = formatDuration(session.elapsedSec), distance = freeDist,
                 onSave = {
                     confirmStop = false
                     WalkSessionService.stop(context)
@@ -2003,7 +1978,7 @@ fun RunScreen(
             onDismiss = { discardDialog = false }, modifier = Modifier.testTag("run-discard-dialog"), showClose = false,
         ) {
             FreeDiscardSheetContent(
-                line = freeTimeDistance(formatDuration(session.elapsedSec), freeDist),
+                time = formatDuration(session.elapsedSec), distance = freeDist,
                 onDiscard = {
                     discardDialog = false
                     discardFailedBand = false
@@ -2096,10 +2071,10 @@ fun RunScreen(
         }
     }
 
-    // 지급 제외 까닭(E08 자세히 보기) — 저장된 판정의 설명
+    // 보상이 없는 이유(E08 자세히 보기) — 결과 카드와 같은 한 줄(서버 까닭이 있으면 그것, 모르면 기본 글)
     if (voidReason && finishing) {
-        com.stepup.android.ui.components.RunSheet(onDismiss = { voidReason = false }) {
-            com.stepup.android.ui.components.RunSheetText(stringResource(R.string.run_reward_void), body = stringResource(R.string.run_void_body))
+        com.stepup.android.ui.components.RunSheet(onDismiss = { voidReason = false }, modifier = Modifier.testTag("run-void-sheet")) {
+            com.stepup.android.ui.components.RunSheetText(stringResource(R.string.run_void_sheet_title), body = voidText)
             Spacer(Modifier.height(20.dp))
             com.stepup.android.ui.components.RunButton(stringResource(R.string.run_close), { voidReason = false })
         }
@@ -2898,7 +2873,7 @@ private fun finishPace(session: WalkSessionState): Long? {
  * 서버가 확인하고 금액까지 읽었을 때만 "보상 · 적립 완료". 무효 · 거절 · 적립 없음은 0 과 그 까닭.
  */
 @Composable
-private fun finishReward(session: WalkSessionState, points: Double?, upload: String?): ResultReward {
+private fun finishReward(session: WalkSessionState, points: Double?, upload: String?, voidText: String): ResultReward {
     val sync by com.stepup.android.core.ServiceLocator.economySync.state.collectAsStateWithLifecycle()
     val voided = session.lastVerdict == RunVerdict.VOID
     // 걸음이 0 인 러닝은 서버에 올리지 않는다(올릴 것이 없다) — "정산 대기"로 영영 두지 않고 적립 없음으로
@@ -2911,14 +2886,13 @@ private fun finishReward(session: WalkSessionState, points: Double?, upload: Str
     // (서버 0119). 예전 규칙이면 보상에 들지 않았다
     val shoeWorn = if (session.lastShoeWornOut) shoeWornResultText() else null
     val extra = listOfNotNull(penalty, shoeWorn)
-    return finishRewardLines(session, points, upload, sync, voided, nothingToUpload, noReward, reward).let { r ->
+    return finishRewardLines(points, upload, sync, voided, nothingToUpload, noReward, reward, voidText, session).let { r ->
         if (extra.isNotEmpty()) r.copy(notes = extra + r.notes) else r
     }
 }
 
 @Composable
 private fun finishRewardLines(
-    session: WalkSessionState,
     points: Double?,
     upload: String?,
     sync: com.stepup.android.data.repo.EconomySyncState,
@@ -2926,10 +2900,12 @@ private fun finishRewardLines(
     nothingToUpload: Boolean,
     noReward: Boolean,
     reward: String,
+    voidText: String,
+    session: WalkSessionState,
 ): ResultReward {
     return when {
-        voided -> ResultReward(reward, "0", Settle.VOID,
-            listOf(stringResource(if (session.lastSimulated) R.string.finish_simulated else R.string.run_void_body)))
+        // 까닭 한 줄 — 카드와 "보상이 없는 이유" 시트가 같은 글(voidReasonText)
+        voided -> ResultReward(reward, "0", Settle.VOID, listOf(voidText), reason = voidText)
         // 따로 도는 두 흐름이 잠깐 어긋나도 "+0" 을 보이지 않게 — 확정은 서버 금액까지 읽었을 때만
         finishConfirmed(session, points, upload) && points != null -> ResultReward(reward, "+" + rewardAmount(points), Settle.DONE)
         nothingToUpload -> ResultReward(reward, "0", Settle.NOT_PAID, listOf(stringResource(R.string.finish_no_steps)))
@@ -2971,8 +2947,10 @@ private fun RunPlanPanel(
             right = distance, rightUnit = "km", dim = false,
             captions = listOf(
                 stringResource(R.string.diet_done_headline, (diet.totalSec / 60).toInt()),
-                stringResource(R.string.diet_total_run) + " " + minutesText(diet.totalRunSec) + " · " +
+                joinShown(
+                    stringResource(R.string.diet_total_run) + " " + minutesText(diet.totalRunSec),
                     stringResource(R.string.diet_total_walk) + " " + minutesText(diet.totalWalkSec),
+                ),
             ),
         )
         // D07 · D08 · D09 · D11 — 남은 구간 시간, 이번 구간 안내와 다음 구간(버튼이 아니다)
@@ -2983,8 +2961,11 @@ private fun RunPlanPanel(
                 right = stringResource(R.string.diet_total_exercise) to formatDuration(elapsedSec), rightUnit = null,
                 dim = paused, progress = dietPos.fraction,
                 captions = listOf(
-                    dietHeadline(dietPos.segment) + " · " + if (upcoming == null) stringResource(R.string.diet_next_last)
-                    else stringResource(R.string.diet_next, dietKindName(upcoming.kind), minutesText(upcoming.seconds)),
+                    joinShown(
+                        dietHeadline(dietPos.segment),
+                        if (upcoming == null) stringResource(R.string.diet_next_last)
+                        else stringResource(R.string.diet_next, dietKindName(upcoming.kind), minutesText(upcoming.seconds)),
+                    ),
                     stringResource(R.string.diet_next_auto),
                 ),
             )
@@ -3105,12 +3086,12 @@ private fun dietHeadline(segment: DietSegment): String = stringResource(when (se
     DietSegmentKind.COOLDOWN -> R.string.diet_head_cooldown
 })
 
-/** "준비 걷기 · 3분" · "달리기 · 1회 / 3회" */
+/** "준비 걷기 3분" · "달리기 1회 / 3회" */
 @Composable
 private fun dietSubtitle(segment: DietSegment, routine: DietRoutine): String = when (segment.kind) {
     DietSegmentKind.RUN, DietSegmentKind.WALK ->
         stringResource(R.string.diet_round_of, dietKindName(segment.kind), segment.round, routine.rounds)
-    else -> dietKindName(segment.kind) + " · " + minutesText(segment.seconds)
+    else -> dietKindName(segment.kind) + " " + minutesText(segment.seconds)
 }
 
 /** "3분 36초" 모양 — 남은 시간 한 줄 */
@@ -3244,7 +3225,9 @@ private fun ChallengeRunStrip(focus: com.stepup.android.ui.screens.events.Challe
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = com.stepup.android.ui.theme.VoltText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f), maxLines = 1)
-            Text("${fmt(value)} / ${fmt(focus.target)} $unit · ${(fraction * 100).toInt()}%", color = Snow, fontSize = 13.sp)
+            Text("${fmt(value)} / ${fmt(focus.target)} $unit", color = Snow, fontSize = 13.sp)
+            Spacer(Modifier.width(10.dp))
+            Text("${(fraction * 100).toInt()}%", color = Snow, fontSize = 13.sp)
         }
         BarMeter(fraction = fraction, height = 5.dp)
         Text(stringResource(R.string.challenge_run_expected), color = Slate, fontSize = 11.sp)

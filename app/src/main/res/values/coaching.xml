@@ -40,16 +40,16 @@
     <string name="coach_today_plan">Today\'s plan</string>
     <string name="coach_step_warmup">Walk</string>
     <string name="coach_step_run">Run</string>
-    <string name="coach_step_runwalk">Run · walk</string>
+    <string name="coach_step_runwalk">Run and walk</string>
     <string name="coach_step_cooldown">Walk</string>
     <string name="coach_workout_open">See workout details</string>
     <string name="coach_ai_coach_label">AI coach suggests</string>
     <string name="coach_ai_label">AI coaching</string>
     <string name="coach_ai_mock">Test response</string>
     <string name="coach_recent_title">Latest run analysis</string>
-    <string name="coach_recent_line">%1$s · %2$s</string>
+    <string name="coach_recent_line">%1$s %2$s</string>
     <string name="coach_no_records_pill">No runs yet</string>
-    <string name="coach_no_records_title">Let\'s start with\nyour first run</string>
+    <string name="coach_no_records_title">Coaching starts\nafter your first run</string>
     <string name="coach_no_records_body">One easy step today\ncan lead to a better change.</string>
     <string name="coach_no_records_later">Once you have runs</string>
     <string name="coach_no_records_analysis">Run analysis</string>
@@ -73,7 +73,7 @@
     <string name="coach_step_easy_title">Easy run</string>
     <string name="coach_step_easy_sub">Easy enough to talk</string>
     <string name="coach_step_runwalk_title">Run and walk</string>
-    <string name="coach_step_runwalk_sub">Run %1$d min · walk %2$d min × %3$d</string>
+    <string name="coach_step_runwalk_sub">Run %1$d min, walk %2$d min × %3$d</string>
     <string name="coach_step_cooldown_title">Cool down</string>
     <string name="coach_step_cooldown_sub">Walk and slow down</string>
     <string name="coach_workout_start">Start this workout</string>
@@ -92,7 +92,7 @@
     <string name="coach_splits_title">1 km split pace</string>
     <string name="coach_splits_basis">Completed 1 km splits</string>
     <string name="coach_avg_line">Avg</string>
-    <string name="coach_partial">Last %1$s km at %2$s/km — left out of the 1 km comparison</string>
+    <string name="coach_partial">The last %1$s km (%2$s/km) is left out of the 1 km comparison</string>
     <string name="coach_split_cd">Kilometer %1$d at %2$s/km</string>
     <string name="coach_splits_none_title">No split analysis</string>
     <string name="coach_gap_not_saved">This run was saved before split data was kept.</string>
@@ -130,7 +130,7 @@
     <string name="coach_cand_keep_long">Keep this pace\ncomfortable.</string>
     <string name="coach_cand_pace_sub">Try starting at %1$s/km</string>
     <string name="coach_cand_keep_sub">Aim for %1$s/km</string>
-    <string name="coach_offline_banner">Offline · saved analysis</string>
+    <string name="coach_offline_banner">You\'re offline. Showing saved analysis</string>
     <string name="coach_ai_generated_at">Analysis from %1$s</string>
     <string name="coach_offline_foot">Reconnect to see new runs.</string>
     <string name="coach_offline_none">Reconnect to see AI analysis.</string>
@@ -154,7 +154,7 @@
     <string name="coach_fact_even">Your 1 km splits\nstayed even.</string>
     <string name="coach_fact_avg_pace">You ran at %1$s/km on average.</string>
     <string name="coach_fact_streak">You\'ve kept running for %1$d weeks.</string>
-    <string name="coach_fact_week_runs_goal">%1$d runs this week · goal %2$d.</string>
+    <string name="coach_fact_week_runs_goal">%1$d runs this week. Your goal is %2$d.</string>
     <string name="coach_fact_week_runs">%1$d runs this week.</string>
     <string name="coach_fact_week_distance">You ran %1$s km this week.</string>
 
@@ -170,7 +170,7 @@
     <string name="coach_prev_week_cd">Previous week</string>
     <string name="coach_next_week_cd">Next week</string>
     <string name="coach_week_last_label">Last week</string>
-    <string name="coach_week_this_label">This week · in progress</string>
+    <string name="coach_week_this_label">This week (in progress)</string>
     <string name="coach_week_past_label">That week</string>
     <string name="coach_week_head_steady">%1$d runs,\nkept it steady.</string>
     <string name="coach_week_head_runs">%1$d runs this week.</string>
@@ -186,7 +186,7 @@
 
     <!-- Next week plan (13) -->
     <string name="coach_plan_title">Next week\'s plan</string>
-    <string name="coach_plan_pill">Suggestion · not applied</string>
+    <string name="coach_plan_pill">Not applied yet</string>
     <string name="coach_plan_applied_pill">Applied plan</string>
     <string name="coach_plan_head">%1$d runs a week,\nnice and easy.</string>
     <string name="coach_plan_day_cd">Run planned %1$s</string>
@@ -198,14 +198,14 @@
 
     <!-- First-use consent (05) · data use -->
     <string name="coach_consent_title">Start AI coaching</string>
-    <string name="coach_consent_head">Understand your runs,\nget ready for the next one</string>
+    <string name="coach_consent_head">AI reads your runs\nand suggests the next one</string>
     <string name="coach_flow_record">Run record</string>
     <string name="coach_flow_summary">Number summary</string>
     <string name="coach_flow_ai">AI coaching</string>
     <string name="coach_consent_send">What we send</string>
-    <string name="coach_consent_send_sub">Distance · time · split pace · recent summary</string>
+    <string name="coach_consent_send_sub">Distance, time, split pace, recent summary</string>
     <string name="coach_consent_not_send">What we don\'t send</string>
-    <string name="coach_consent_not_send_sub">Name · exact location · GPS route</string>
+    <string name="coach_consent_not_send_sub">Name, exact location, GPS route</string>
     <string name="coach_consent_provider">Analysis by</string>
     <string name="coach_consent_provider_name">Anthropic</string>
     <string name="coach_consent_data_link">How data is used</string>
@@ -215,8 +215,8 @@
     <string name="coach_consent_later">Later</string>
     <string name="coach_consent_unavailable">AI coaching isn\'t open yet. Run analysis and basic workouts still work.</string>
     <string name="coach_data_title">How data is used</string>
-    <string name="coach_data_send">What we send — a run\'s distance, active time and 1 km split times; a week\'s runs, distance and time; the goal you chose.</string>
-    <string name="coach_data_not_send">What we don\'t send — name, contacts, exact location, GPS route, dates, crew, rewards.</string>
+    <string name="coach_data_send">We send each run\'s distance, active time and 1 km split times, each week\'s runs, distance and time, and the goal you chose.</string>
+    <string name="coach_data_not_send">We don\'t send your name, contacts, exact location, GPS route, dates, crew or rewards.</string>
     <string name="coach_data_account">Even without your name, results stay linked to your account.</string>
     <string name="coach_data_withdraw">You can turn this off in settings anytime. Pending analyses are canceled, but requests already sent can\'t be undone.</string>
     <string name="coach_data_retention">Storage and deletion follow the finalized privacy policy.</string>
@@ -242,7 +242,7 @@
     <string name="coach_settings_weekly">Weekly report</string>
     <string name="coach_settings_weekly_sub">Separate from notification settings</string>
     <string name="coach_settings_goal">My goal</string>
-    <string name="coach_goal_summary">%1$d× a week · %2$d min</string>
+    <string name="coach_goal_summary">%1$d× a week, %2$d min each</string>
     <string name="coach_goal_unset">Not set yet</string>
     <string name="coach_target_pace">Target pace %1$s/km</string>
     <string name="coach_settings_data">Data</string>

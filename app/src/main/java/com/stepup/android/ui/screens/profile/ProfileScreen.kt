@@ -296,14 +296,22 @@ private fun ProfileHeader(
                 ) {
                     HexEmblem(size = 14.dp, glow = false)
                     Text(
-                        text = stringResource(R.string.level_chip, state.runner.level) +
-                            " · " + runnerTitle(state.runner.level).label(),
+                        text = stringResource(R.string.level_chip, state.runner.level),
+                        style = MaterialTheme.typography.bodySmall,
+                        fontWeight = FontWeight.SemiBold,
+                        color = Volt,
+                        maxLines = 1,
+                        softWrap = false,
+                    )
+                    Text(
+                        text = runnerTitle(state.runner.level).label(),
                         style = MaterialTheme.typography.bodySmall,
                         fontWeight = FontWeight.SemiBold,
                         color = Volt,
                         maxLines = 1,
                         softWrap = false,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.padding(start = 4.dp),
                     )
                 }
                 if (state.runnerUid.isNotBlank()) {
@@ -548,12 +556,6 @@ private fun RowScope.StreakCard(state: ProfileViewModel.UiState) {
             fontWeight = FontWeight.ExtraBold,
             letterSpacing = (-0.5).sp,
             color = Snow,
-        )
-        Text(
-            text = stringResource(R.string.profile_streak_great),
-            fontSize = 9.sp,
-            lineHeight = 13.sp,
-            color = Slate,
         )
         Spacer(Modifier.height(12.dp))
         Row(modifier = Modifier.fillMaxWidth()) {

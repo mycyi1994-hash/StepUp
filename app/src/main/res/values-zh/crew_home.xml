@@ -8,7 +8,7 @@
     <string name="crewhome_next">下次跑步</string>
     <string name="crewhome_today">今天</string>
     <string name="crewhome_tomorrow">明天</string>
-    <string name="crewhome_place_km">%1$s · %2$skm</string>
+    <string name="crewhome_place_km">从%1$s出发，%2$skm</string>
     <string name="crewhome_attendees">%1$d人参加</string>
     <string name="crewhome_rsvp">是否参加</string>
     <string name="crewhome_rsvp_yes">将参加</string>
@@ -56,11 +56,11 @@
 
     <string name="crewhome_members_bar">团员</string>
     <string name="crewhome_members_title">一起跑的%1$d人</string>
-    <string name="crewhome_members_sub">%1$s · 名额%2$d人</string>
+    <string name="crewhome_members_sub">%1$s，名额%2$d人</string>
     <string name="crewhome_members_search">按名字查找</string>
     <string name="crewhome_members_owner">团长</string>
     <string name="crewhome_members_member">团员</string>
-    <string name="crewhome_members_me">我 · %1$s</string>
+    <string name="crewhome_members_me">我（%1$s）</string>
     <string name="crewhome_members_found">搜索结果%1$d人</string>
     <string name="crewhome_members_found_sub">%1$s %2$s</string>
     <string name="crewhome_members_none_title">没有找到团员</string>
@@ -75,7 +75,7 @@
     <string name="crewhome_person_runs">公开的跑步记录</string>
     <string name="crewhome_person_runs_none">没有公开的跑步记录</string>
     <string name="crewhome_person_run">%1$s %2$skm</string>
-    <string name="crewhome_person_run_sub">%1$s · %2$s</string>
+    <string name="crewhome_person_run_sub">跑了%2$s，%1$s结束</string>
     <string name="crewhome_person_error">无法加载资料</string>
     <string name="crewhome_person_gone">目前不是这个跑团的团员</string>
     <string name="crewhome_duration_min">%1$d分%2$d秒</string>
@@ -91,7 +91,7 @@
     <string name="crewhome_meeting_no">这次去不了</string>
     <string name="crewhome_meeting_saving">保存中…</string>
     <string name="crewhome_meeting_change">修改是否参加</string>
-    <string name="crewhome_meeting_state_yes">将参加 ✓</string>
+    <string name="crewhome_meeting_state_yes">将参加</string>
     <string name="crewhome_meeting_state_no">不参加</string>
     <string name="crewhome_meeting_closed">这次聚会已截止报名</string>
     <string name="crewhome_meeting_full">聚会名额已满</string>
@@ -104,11 +104,11 @@
     <string name="crewhome_meeting_cancelled_body">组织者删除了这次聚会。\n请在跑团聊天里确认安排。</string>
     <string name="crewhome_meeting_to_chat">跑团聊天</string>
     <string name="crewhome_meeting_when">%1$s %2$s</string>
-    <string name="crewhome_meeting_when_place">%1$s · %2$s</string>
+    <string name="crewhome_meeting_when_place">%1$s %2$s</string>
 
     <string name="crewhome_attendees_bar">参加者</string>
     <string name="crewhome_attendees_title">一起跑的%1$d人</string>
-    <string name="crewhome_attendees_host_owner">团长 · 组织者</string>
+    <string name="crewhome_attendees_host_owner">组织者（团长）</string>
     <string name="crewhome_attendees_host">组织者</string>
     <string name="crewhome_attendees_going">将参加</string>
     <string name="crewhome_attendees_empty">还没有团员决定参加</string>
@@ -131,7 +131,7 @@
     <string name="crewhome_week_days">每天距离</string>
     <string name="crewhome_week_members">一起跑的团员</string>
     <string name="crewhome_week_members_note">只显示向跑团公开的记录。</string>
-    <string name="crewhome_week_member_last">%1$s %2$skm · %3$s</string>
+    <string name="crewhome_week_member_last">%1$s %3$s 跑了 %2$skm</string>
     <string name="crewhome_week_member_last_day">%1$s %2$skm</string>
     <string name="crewhome_week_all">查看全部参与记录</string>
     <string name="crewhome_week_empty_body">留下本周的第一次跑步吧。\n跑完后记录会汇集在这里。</string>
@@ -143,8 +143,8 @@
     <string name="crewhome_week_last">上周</string>
 
     <string name="crewhome_runs_bar">参与记录</string>
-    <string name="crewhome_runs_sub">%1$s %2$skm · %3$s %4$skm</string>
-    <string name="crewhome_runs_week_sub">%1$s %2$skm · %3$d人参与</string>
+    <string name="crewhome_runs_sub">%1$s %2$skm，%3$s %4$skm</string>
+    <string name="crewhome_runs_week_sub">%1$s %3$d人跑了%2$skm</string>
     <string name="crewhome_runs_scope_week">%1$s全部记录</string>
     <string name="crewhome_runs_scope_day">%1$s的记录</string>
     <string name="crewhome_runs_scope_user">%1$s的记录</string>
@@ -155,7 +155,7 @@
     <string name="crewhome_yesterday">昨天</string>
     <string name="crewhome_week_of_date">%1$s那一周</string>
     <string name="crewhome_run_bar">跑步记录</string>
-    <string name="crewhome_run_done">%1$s · %2$s 完成</string>
+    <string name="crewhome_run_done">%1$s %2$s 完成</string>
     <string name="crewhome_run_time">跑步时间</string>
     <string name="crewhome_run_pace">平均配速 / km</string>
     <string name="crewhome_run_shared">这是向跑团公开的记录。</string>

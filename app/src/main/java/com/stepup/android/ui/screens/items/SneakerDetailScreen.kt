@@ -651,9 +651,9 @@ private fun DetailBody(
             Spacer(Modifier.height(10.dp))
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
                 V12LinkText(stringResource(R.string.care_record), true, "shoe-care-record", onOpenRecord)
-                // 거래를 쉬는 동안은 "판매하기 · 거래 쉬는 중" 흐리게 · 화살표 없음(13차 — 둘째 줄 빼기)
+                // 거래를 쉬는 동안은 "판매하기 (거래 쉬는 중)" 흐리게 · 화살표 없음(13차 — 둘째 줄 빼기)
                 V12LinkText(
-                    if (!MarketFeature.TRADING) stringResource(R.string.care_sell) + " · " + stringResource(R.string.v13_trading_paused)
+                    if (!MarketFeature.TRADING) stringResource(R.string.cj_paren, stringResource(R.string.care_sell), stringResource(R.string.v13_trading_paused))
                     else stringResource(R.string.care_sell),
                     sellRowEnabled(shoe, care.busy), "shoe-care-sell", onSell, chevron = MarketFeature.TRADING,
                 )

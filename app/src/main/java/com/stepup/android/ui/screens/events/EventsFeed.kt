@@ -46,6 +46,7 @@ import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
 import java.time.Instant
 import java.time.ZoneId
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 이벤트 탭의 소식 — 특가 공지와 건강 뉴스.
@@ -235,7 +236,7 @@ fun NewsCard(item: NewsItemEntity, onOpen: () -> Unit) {
                 )
             }
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Eyebrow(text = item.source + " · " + newsDate(item.publishedAt))
+                Eyebrow(text = joinShown(item.source, newsDate(item.publishedAt)))
                 Text(
                     text = item.title,
                     style = MaterialTheme.typography.titleSmall,

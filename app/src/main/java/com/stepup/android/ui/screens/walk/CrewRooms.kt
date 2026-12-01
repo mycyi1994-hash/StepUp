@@ -89,6 +89,7 @@ import java.time.format.DateTimeFormatter
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 러닝 — 열린 대기실(02) · 러닝 만들기(03 · 06) · 코스 고르기(04 · 09) · 코스 상세(05). 2026-10-24 핸드오프, 서버 0072.
@@ -299,7 +300,7 @@ private fun RoomCard(room: CrewRoom, crewName: String, onOpen: () -> Unit) {
     DualRailFrame(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .then(if (canOpen) Modifier.feedbackClickable(role = Role.Button, onClick = onOpen) else Modifier.semantics { disabled() })
-            .semantics { contentDescription = "${room.name} · $enter" }
+            .semantics { contentDescription = "${room.name}, $enter" }
             .testTag("crew-room-${room.id}"),
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -330,7 +331,7 @@ private fun RoomCard(room: CrewRoom, crewName: String, onOpen: () -> Unit) {
                     Icon(Icons.Outlined.Route, contentDescription = null, tint = LobbyInk.Ice, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        stringResource(R.string.crew5_course_free) + " · " + stringResource(R.string.crew5_course_free_sub),
+                        joinShown(stringResource(R.string.crew5_course_free), stringResource(R.string.crew5_course_free_sub)),
                         style = navyText(14.sp, LobbyInk.Sub, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -931,7 +932,7 @@ internal fun CrewCourseDetailSheet(
         CrewSheetTitle(title)
         Spacer(Modifier.height(6.dp))
         Text(
-            listOfNotNull(stringResource(R.string.crew5_course_detail_meta, courseKm(course.km)), area?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            listOfNotNull(stringResource(R.string.crew5_course_detail_meta, courseKm(course.km)), area?.takeIf { it.isNotBlank() }).joinShown(),
             style = runTextStyle(13.sp, c.label, FontWeight.Medium),
         )
         if (title != course.name) {

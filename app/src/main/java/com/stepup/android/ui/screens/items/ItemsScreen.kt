@@ -87,6 +87,7 @@ import com.stepup.android.ui.theme.Volt
 
 import com.stepup.android.ui.components.reveal
 import com.stepup.android.ui.components.celebrate
+import com.stepup.android.ui.components.joinShown
 
 @Composable
 fun ItemsScreen(
@@ -549,8 +550,8 @@ private fun CopiesDialog(
                         Text(stringResource(R.string.items_equipped), fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold, color = com.stepup.android.ui.theme.VoltText)
                     }
-                    Text(stringResource(com.stepup.android.ui.components.sneakerNoRes(), copy.mintNumber) +
-                        " · +%.1f%%".format(copy.boostPercent), fontSize = 14.sp, color = Silver)
+                    Text(joinShown(stringResource(com.stepup.android.ui.components.sneakerNoRes(), copy.mintNumber),
+                        "+%.1f%%".format(copy.boostPercent)), fontSize = 14.sp, color = Silver)
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = Silver, modifier = Modifier.size(20.dp))
             }

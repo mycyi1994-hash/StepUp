@@ -11,7 +11,7 @@
     <string name="shoe_info_comfort_v2">에너지를 덜 써서 하루에 더 많이 벌어요</string>
     <string name="shoe_info_durability_v2">한 켤레로 더 오래 달려요. 포인트로 늘려도 가득 수리비는 그대로라 같은 수리비로 더 많이 벌어요</string>
     <string name="shoe_info_point_efficiency">포인트 1 = 적립 +%1$s%%</string>
-    <string name="shoe_info_point_comfort">포인트 1 = 에너지 −%1$s%% (%2$d%% 절약까지)</string>
+    <string name="shoe_info_point_comfort">포인트 1 = 에너지 −%1$s%%, 최대 %2$d%% 절약</string>
     <string name="shoe_info_point_durability">포인트 1 = +%1$s분</string>
     <string name="shoe_xp_next">다음 레벨까지 %1$s%%</string>
 </resources>
