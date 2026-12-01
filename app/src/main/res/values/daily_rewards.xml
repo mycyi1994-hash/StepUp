@@ -33,7 +33,6 @@
     <string name="dr_streak_box_today">Hit it today for the streak box</string>
     <string name="dr_streak_best">Longest streak %1$d days</string>
     <string name="dr_goal_change">Change goal</string>
-    <string name="dr_goal_day_bonus">+%1$s SUP a day</string>
     <string name="dr_goal_from_tomorrow_today">Your new goal starts tomorrow. Today stays at %1$s steps</string>
     <string name="dr_goal_from_today">You haven\'t run today, so your new goal starts today</string>
     <string name="dr_goal_next_saved">%1$s steps from tomorrow. Today stays at %2$s steps</string>

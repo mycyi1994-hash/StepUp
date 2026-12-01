@@ -129,17 +129,18 @@ class ChromeNavigationTest {
                     compose.onNodeWithTag("profile-wallet").performScrollTo().assertIsDisplayed()
                     compose.waitForIdle()
                     org.junit.Assert.assertTrue("profile destinations scroll above navigation $next", bounds("profile-wallet").bottom <= bar.top)
-                    compose.onNodeWithTag("profile-settings").performScrollTo()
+                    // 내 정보 3판(2026-12-01): 머리에 알림 종 · 설정 톱니 둘
+                    compose.onNodeWithTag("header-notifications").assertIsDisplayed()
                     // 러닝 패스(2026-09-27): 설정은 메뉴의 "설정" 줄이다. 설정 v1(2026-09-28)부터 설정 첫 목록은
                     // 다른 설정 화면처럼 상세 화면(뒤로 · 제목 머리)이고, 아래 탭은 내 정보 그대로다
-                    compose.onNodeWithTag("profile-settings").performScrollTo().performClick()
+                    compose.onNodeWithTag("header-settings").performClick()
                     compose.waitForIdle()
                     compose.onNodeWithTag("settings-goal").assertIsDisplayed()
                     assertEquals("profile settings keep navigation", bar, bounds(BOTTOM_NAV_TAG))
                     capture("${next.width}-${next.font}-${next.mode}-profile-settings")
                     pressBack()
                     compose.waitForIdle()
-                    compose.onNodeWithTag("profile-settings").assertIsDisplayed()
+                    compose.onNodeWithTag("header-settings").assertIsDisplayed()
                     assertEquals("settings Back returns to profile", logo, bounds("brand-wordmark"))
                     // 내 정보의 챌린지 줄은 뺐다(2026-10-17)
                     compose.onAllNodesWithTag("profile-challenges").assertCountEquals(0)

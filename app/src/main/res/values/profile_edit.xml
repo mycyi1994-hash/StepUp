@@ -5,12 +5,10 @@
     <string name="pe_photo_cd">Profile photo</string>
     <string name="pe_change_photo">Change photo</string>
     <string name="pe_photo_saving_chip">Saving</string>
-    <string name="pe_photo_note">Photos are saved as soon as you pick one.</string>
     <string name="pe_photo_saving">Saving your photo.</string>
     <string name="pe_nickname">Nickname</string>
     <string name="pe_nickname_placeholder">Default name</string>
     <string name="pe_nickname_clear">Clear nickname</string>
-    <string name="pe_nickname_where">This name appears on your profile and run screens.</string>
     <string name="pe_nickname_empty">Leave it empty to use the default name.</string>
     <string name="pe_nickname_limit">You can enter up to %1$d characters.</string>
     <string name="pe_count" formatted="false">%1$d / %2$d</string>

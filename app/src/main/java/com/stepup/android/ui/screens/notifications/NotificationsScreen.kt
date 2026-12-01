@@ -315,7 +315,13 @@ fun NotificationsContent(
             BlueTitleBar(
                 stringResource(R.string.notif_title), onBack = onBack, backTag = "inbox-back",
                 trailing = {
-                    BlueHeaderText(stringResource(R.string.inbox_settings), onOpenSettings, Modifier.testTag("inbox-settings"))
+                    // 모두 읽음 — 누를 때만(들어온 것만으로 읽음 처리하지 않는다). 내 알림에서 새 알림이 있을 때만
+                    if (ui.tab == NotifTab.Inbox && ui.unread > 0) {
+                        BlueHeaderText(
+                            stringResource(R.string.inbox_mark_all_read), { if (!ui.readingAll) onMarkAllRead() },
+                            Modifier.testTag("inbox-read-all"),
+                        )
+                    }
                 },
             )
             InboxTabs(ui.tab, onSelectTab)
@@ -332,42 +338,37 @@ fun NotificationsContent(
     }
 }
 
-/** 내 알림 · 공지 — 같은 폭 두 칸. 고른 쪽은 청록 글자와 글자 아래 짧은 청록 밑줄, 아래로 파란 가는 선 */
+/** 내 알림 · 공지 — 회색 판 위 흰 알약 두 칸(고른 쪽이 흰 알약) */
 @Composable
 private fun InboxTabs(selected: NotifTab, onSelect: (NotifTab) -> Unit) {
-    val t = runTone()
-    Column(Modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth()) {
-            listOf(
-                NotifTab.Inbox to R.string.inbox_tab_mine,
-                NotifTab.Notices to R.string.inbox_tab_notices,
-            ).forEach { (tab, label) ->
-                val on = tab == selected
-                Box(
-                    Modifier.weight(1f).heightIn(min = 56.dp)
-                        .feedbackClickable(role = null, cue = FeedbackCue.Select) { onSelect(tab) }
-                        .semantics {
-                            role = Role.Tab
-                            this.selected = on
-                        }
-                        .testTag("inbox-tab-${tab.name.lowercase()}"),
-                    contentAlignment = Alignment.BottomCenter,
-                ) {
-                    Column(Modifier.width(IntrinsicSize.Max), horizontalAlignment = Alignment.CenterHorizontally) {
-                        Box(Modifier.padding(top = 12.dp, bottom = 10.dp, start = 18.dp, end = 18.dp)) {
-                            // 굵은 글자의 폭을 미리 잡아 둔다 — 고를 때 밑줄이 흔들리지 않는다
-                            Text(stringResource(label), style = runTextStyle(19.sp, Color.Transparent, FontWeight.Bold),
-                                modifier = Modifier.clearAndSetSemantics { })
-                            Text(stringResource(label), style = runTextStyle(19.sp, if (on) t.cyan else t.label,
-                                if (on) FontWeight.Bold else FontWeight.SemiBold))
-                        }
-                        Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
-                            .background(if (on) t.cyan else Color.Transparent))
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(
+        Modifier.fillMaxWidth().padding(top = 4.dp, bottom = 6.dp).clip(RoundedCornerShape(22.dp))
+            .background(if (c.dark) c.fill else Color(0xFFE6E8EE)).padding(5.dp),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        listOf(
+            NotifTab.Inbox to R.string.inbox_tab_mine,
+            NotifTab.Notices to R.string.inbox_tab_notices,
+        ).forEach { (tab, label) ->
+            val on = tab == selected
+            Box(
+                Modifier.weight(1f).heightIn(min = 50.dp).clip(RoundedCornerShape(18.dp))
+                    .background(if (on) (if (c.dark) c.elevated else Color.White) else Color.Transparent)
+                    .feedbackClickable(role = null, cue = FeedbackCue.Select) { onSelect(tab) }
+                    .semantics {
+                        role = Role.Tab
+                        this.selected = on
                     }
-                }
+                    .testTag("inbox-tab-${tab.name.lowercase()}"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(label),
+                    style = runTextStyle(18.sp, if (on) c.label else c.secondaryLabel, if (on) FontWeight.Bold else FontWeight.SemiBold),
+                )
             }
         }
-        BlueRule(strong = true)
     }
 }
 
@@ -420,82 +421,67 @@ private fun InboxPane(
     }
 }
 
-/** 날짜 묶음 이름. 첫 묶음 줄에 새 알림 수와 "모두 읽음"(누를 때만 — 들어온 것만으로 읽음 처리하지 않는다) */
+/** 날짜 묶음 이름 — 오늘 · 어제 · 이전 */
 @Composable
 private fun GroupHeader(group: DayGroup, first: Boolean, unread: Int, readingAll: Boolean, onMarkAllRead: () -> Unit) {
-    val t = runTone()
-    Column(Modifier.fillMaxWidth().padding(top = if (first) 0.dp else 22.dp)) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Text(
+        stringResource(
+            when (group) {
+                DayGroup.Today -> R.string.inbox_group_today
+                DayGroup.Yesterday -> R.string.inbox_group_yesterday
+                DayGroup.Earlier -> R.string.inbox_group_earlier
+            },
+        ),
+        style = runTextStyle(17.sp, c.secondaryLabel, FontWeight.Bold),
+        modifier = Modifier.padding(start = 4.dp, top = if (first) 8.dp else 18.dp, bottom = 10.dp).semantics { heading() },
+    )
+}
+
+/** 알림 한 줄 — 카드 하나. 색 칸 아이콘 · 본문 · 시간, 읽지 않았으면 옅은 파란 면 · 파란 점. 읽지 않음을 읽어 준다 */
+@Composable
+private fun NotificationRow(entity: NotificationEntity, now: Long, zone: ZoneId, onClick: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val unreadLabel = stringResource(R.string.inbox_unread)
+    val shape = RoundedCornerShape(24.dp)
+    val face = if (entity.read) com.stepup.android.ui.screens.settings.v3Face()
+    else if (c.dark) Color(0xFF13203A) else Color(0xFFF4F7FF)
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(shape).background(face, shape)
+            .border(1.dp, com.stepup.android.ui.screens.settings.v3Edge(), shape)
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .semantics { if (!entity.read) stateDescription = unreadLabel }
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+            .testTag("notif-row-${entity.id}"),
+        verticalAlignment = Alignment.Top,
+    ) {
+        com.stepup.android.ui.screens.settings.V3IconTile(iconFor(entity.type), tintFor(entity.type), size = 50.dp)
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
             Text(
-                stringResource(
-                    when (group) {
-                        DayGroup.Today -> R.string.inbox_group_today
-                        DayGroup.Yesterday -> R.string.inbox_group_yesterday
-                        DayGroup.Earlier -> R.string.inbox_group_earlier
-                    },
-                ),
-                style = runTextStyle(19.sp, t.text, FontWeight.Bold),
-                modifier = Modifier.semantics { heading() },
+                messageFor(entity),
+                style = runTextStyle(17.sp, c.label, if (entity.read) FontWeight.SemiBold else FontWeight.Bold, 1.4f),
             )
-            if (first) {
-                Spacer(Modifier.width(16.dp))
-                Text(
-                    if (unread > 0) stringResource(R.string.inbox_new_count, unread) else stringResource(R.string.inbox_all_read),
-                    style = runTextStyle(15.sp, t.label, FontWeight.Medium),
-                    modifier = Modifier.weight(1f).testTag("inbox-summary"),
-                )
-                if (unread > 0) {
-                    Box(
-                        Modifier.heightIn(min = 48.dp).widthIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                            .feedbackClickable(enabled = !readingAll, role = Role.Button, onClick = onMarkAllRead)
-                            .padding(start = 8.dp).testTag("inbox-read-all"),
-                        contentAlignment = Alignment.CenterEnd,
-                    ) {
-                        Text(stringResource(R.string.inbox_mark_all_read),
-                            style = runTextStyle(16.sp, if (readingAll) t.muted else t.label, FontWeight.SemiBold))
-                    }
-                }
-            }
+            Text(timeLabel(entity.timestamp, now, zone), style = runTextStyle(15.sp, c.tertiaryLabel, FontWeight.Medium),
+                modifier = Modifier.padding(top = 4.dp))
         }
-        BlueRule(strong = true)
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier.padding(top = 6.dp).size(11.dp).clip(CircleShape)
+                .background(if (entity.read) Color.Transparent else c.primary)
+                .then(if (entity.read) Modifier else Modifier.testTag("notif-unread-${entity.id}")),
+        )
     }
 }
 
-/** 알림 한 줄 — 줄 전체가 누르는 곳. 선 그림 · 본문 · 시간 · 읽지 않은 청록 점 · 화살표. 읽지 않음을 읽어 준다 */
-@Composable
-private fun NotificationRow(entity: NotificationEntity, now: Long, zone: ZoneId, onClick: () -> Unit) {
-    val t = runTone()
-    val unreadLabel = stringResource(R.string.inbox_unread)
-    Column(
-        Modifier.fillMaxWidth()
-            .feedbackClickable(role = Role.Button, onClick = onClick)
-            .semantics { if (!entity.read) stateDescription = unreadLabel }
-            .testTag("notif-row-${entity.id}"),
-    ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp), contentAlignment = Alignment.Center) {
-                Icon(iconFor(entity.type), contentDescription = null, tint = t.label, modifier = Modifier.size(32.dp))
-            }
-            Spacer(Modifier.width(18.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    messageFor(entity),
-                    style = runTextStyle(18.sp, t.text, if (entity.read) FontWeight.Medium else FontWeight.Bold, 1.4f),
-                )
-                Text(timeLabel(entity.timestamp, now, zone), style = runTextStyle(15.sp, t.label, FontWeight.Medium),
-                    modifier = Modifier.padding(top = 6.dp))
-            }
-            Spacer(Modifier.width(10.dp))
-            Box(
-                Modifier.size(12.dp).clip(CircleShape)
-                    .background(if (entity.read) Color.Transparent else t.cyan)
-                    .then(if (entity.read) Modifier else Modifier.testTag("notif-unread-${entity.id}")),
-            )
-            Spacer(Modifier.width(10.dp))
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = t.label, modifier = Modifier.size(28.dp))
-        }
-        BlueRule(strong = true)
-    }
+/** 알림 종류의 색 — 크루 · 함께 뛰기 보라, 적립 · 목표 · 이벤트 초록, 댓글 주황, 그 밖 파랑 */
+internal fun tintFor(type: String): com.stepup.android.ui.screens.settings.V3Tint = when (type) {
+    NotificationType.CREW_JOINED, NotificationType.CREW_INVITE, NotificationType.PARTY_INVITE, NotificationType.PARTY_FINISHED,
+    NotificationType.PARTY_MEMBER_LEFT -> com.stepup.android.ui.screens.settings.V3Tint.Violet
+    NotificationType.REWARD_EARNED, NotificationType.GOAL_REACHED, NotificationType.EVENT_CLAIMED, NotificationType.EVENT_REWARD,
+    NotificationType.COURSE_COMPLETE -> com.stepup.android.ui.screens.settings.V3Tint.Green
+    NotificationType.COMMENT_REPLY -> com.stepup.android.ui.screens.settings.V3Tint.Amber
+    else -> com.stepup.android.ui.screens.settings.V3Tint.Blue
 }
 
 // ── 공지 ────────────────────────────────────────────────────────────
@@ -560,18 +546,22 @@ private fun NoticePane(
 /** 공지 한 줄 — 제목과 게시일. 임의의 "중요" · NEW 배지나 그림을 넣지 않는다 */
 @Composable
 private fun NoticeRow(notice: Announcement, language: String, date: DateTimeFormatter, zone: ZoneId, onClick: () -> Unit) {
-    val t = runTone()
-    Column(Modifier.fillMaxWidth().feedbackClickable(role = Role.Button, onClick = onClick).testTag("notice-row-${notice.id}")) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 92.dp).padding(vertical = 20.dp), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(notice.title(language), style = runTextStyle(20.sp, t.text, FontWeight.Bold, 1.35f))
-                Text(date.format(Instant.ofEpochMilli(notice.publishedAt).atZone(zone)),
-                    style = runTextStyle(16.sp, t.label, FontWeight.Medium), modifier = Modifier.padding(top = 8.dp))
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = t.label,
-                modifier = Modifier.padding(start = 12.dp).size(28.dp))
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val shape = RoundedCornerShape(24.dp)
+    Row(
+        Modifier.fillMaxWidth().padding(bottom = 10.dp).clip(shape).background(com.stepup.android.ui.screens.settings.v3Face(), shape)
+            .border(1.dp, com.stepup.android.ui.screens.settings.v3Edge(), shape)
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 84.dp).padding(horizontal = 20.dp, vertical = 16.dp).testTag("notice-row-${notice.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Column(Modifier.weight(1f)) {
+            Text(notice.title(language), style = runTextStyle(18.sp, c.label, FontWeight.Bold, 1.35f))
+            Text(date.format(Instant.ofEpochMilli(notice.publishedAt).atZone(zone)),
+                style = runTextStyle(15.sp, c.tertiaryLabel, FontWeight.Medium), modifier = Modifier.padding(top = 4.dp))
         }
-        BlueRule(strong = true)
+        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = c.tertiaryLabel,
+            modifier = Modifier.padding(start = 12.dp).size(24.dp))
     }
 }
 

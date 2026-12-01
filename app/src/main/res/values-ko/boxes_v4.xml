@@ -65,6 +65,4 @@
     <string name="items_boosts_paused">부스터는 지금 팔지 않아요. 아이템은 이벤트나 보상으로 받을 수 있어요.</string>
 
     <!-- 연결된 계정 — 이은 소셜 계정 -->
-    <string name="set_social_google">Google (%1$s)</string>
-    <string name="set_social_google_only">Google</string>
 </resources>

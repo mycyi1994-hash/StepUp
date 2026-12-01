@@ -3,12 +3,9 @@
 <resources>
     <string name="inbox_tab_mine">My alerts</string>
     <string name="inbox_tab_notices">Notices</string>
-    <string name="inbox_settings">Settings</string>
     <string name="inbox_group_today">Today</string>
     <string name="inbox_group_yesterday">Yesterday</string>
     <string name="inbox_group_earlier">Earlier</string>
-    <string name="inbox_new_count">%1$d new</string>
-    <string name="inbox_all_read">All caught up</string>
     <string name="inbox_mark_all_read">Mark all read</string>
     <string name="inbox_unread">Unread</string>
     <string name="inbox_marked_all">Marked all as read.</string>

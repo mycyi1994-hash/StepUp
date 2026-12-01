@@ -3,10 +3,7 @@
 <resources>
     <string name="wl_title">ウォレット</string>
     <string name="wl_info_cd">SUPについて</string>
-    <string name="wl_balance">保有SUP</string>
     <string name="wl_unit">SUP</string>
-    <string name="wl_earned">累計獲得</string>
-    <string name="wl_spent">累計使用</string>
     <string name="wl_web3">WEB3ウォレット</string>
     <string name="wl_web3_unlinked">接続するとプレミアム抽選の特典</string>
     <string name="wl_web3_unlinked_plain">ウォレットアドレスをこのアカウントに連携します</string>

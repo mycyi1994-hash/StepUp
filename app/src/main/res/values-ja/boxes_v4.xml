@@ -58,6 +58,4 @@
 
     <string name="items_boosts_paused">ブースターは現在販売していません。アイテムはイベントや報酬でもらえます。</string>
 
-    <string name="set_social_google">Google（%1$s）</string>
-    <string name="set_social_google_only">Google</string>
 </resources>

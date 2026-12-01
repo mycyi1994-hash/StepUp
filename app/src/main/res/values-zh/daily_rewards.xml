@@ -33,7 +33,6 @@
     <string name="dr_streak_box_today">今天达成可得连续箱子</string>
     <string name="dr_streak_best">最长连续 %1$d 天</string>
     <string name="dr_goal_change">更改目标</string>
-    <string name="dr_goal_day_bonus">每天 +%1$s SUP</string>
     <string name="dr_goal_from_tomorrow_today">新目标明天起生效，今天仍为 %1$s 步</string>
     <string name="dr_goal_from_today">今天还没跑步，新目标今天起生效</string>
     <string name="dr_goal_next_saved">明天起 %1$s 步，今天仍为 %2$s 步</string>

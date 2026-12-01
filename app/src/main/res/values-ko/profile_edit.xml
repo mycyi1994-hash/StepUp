@@ -5,12 +5,10 @@
     <string name="pe_photo_cd">프로필 사진</string>
     <string name="pe_change_photo">사진 변경</string>
     <string name="pe_photo_saving_chip">저장 중</string>
-    <string name="pe_photo_note">사진은 선택하면 바로 저장돼요.</string>
     <string name="pe_photo_saving">사진을 저장하고 있어요.</string>
     <string name="pe_nickname">닉네임</string>
     <string name="pe_nickname_placeholder">기본 이름으로 표시</string>
     <string name="pe_nickname_clear">닉네임 지우기</string>
-    <string name="pe_nickname_where">내 정보와 러닝 화면에 이 이름으로 보여요.</string>
     <string name="pe_nickname_empty">비워두면 기본 이름으로 표시해요.</string>
     <string name="pe_nickname_limit">최대 %1$d자까지 입력할 수 있어요.</string>
     <string name="pe_count" formatted="false">%1$d / %2$d</string>

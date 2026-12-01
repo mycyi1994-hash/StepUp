@@ -3,12 +3,9 @@
 <resources>
     <string name="inbox_tab_mine">我的通知</string>
     <string name="inbox_tab_notices">公告</string>
-    <string name="inbox_settings">设置</string>
     <string name="inbox_group_today">今天</string>
     <string name="inbox_group_yesterday">昨天</string>
     <string name="inbox_group_earlier">更早</string>
-    <string name="inbox_new_count">%1$d条新通知</string>
-    <string name="inbox_all_read">已全部读完</string>
     <string name="inbox_mark_all_read">全部已读</string>
     <string name="inbox_unread">未读</string>
     <string name="inbox_marked_all">已全部标为已读。</string>

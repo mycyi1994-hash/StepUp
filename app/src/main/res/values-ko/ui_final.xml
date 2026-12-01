@@ -47,7 +47,6 @@
     <string name="profile_stat_time">운동 시간</string>
     <string name="profile_stat_longest">최장 거리</string>
     <string name="profile_row_edit">프로필 편집</string>
-    <string name="profile_row_records">기록 보기</string>
     <string name="run_lock">화면 잠금</string>
     <string name="run_lock_title">화면이 잠겼어요</string>
     <string name="run_unlock_hold">길게 눌러 풀기</string>

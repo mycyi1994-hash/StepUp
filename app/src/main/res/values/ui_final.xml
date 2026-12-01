@@ -47,7 +47,6 @@
     <string name="profile_stat_time">Workout time</string>
     <string name="profile_stat_longest">Longest run</string>
     <string name="profile_row_edit">Edit profile</string>
-    <string name="profile_row_records">View records</string>
     <string name="run_lock">Lock screen</string>
     <string name="run_lock_title">Screen locked</string>
     <string name="run_unlock_hold">Hold to unlock</string>

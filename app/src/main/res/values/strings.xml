@@ -71,7 +71,6 @@
     <string name="profile_tab_settings">Settings</string>
 
     <!-- Common -->
-    <string name="common_view_all">View All</string>
     <string name="common_ok">OK</string>
     <string name="common_close">Close</string>
     <string name="common_cancel">Cancel</string>
@@ -92,7 +91,6 @@
     <string name="greeting_morning">Good morning,</string>
     <string name="greeting_afternoon">Good afternoon,</string>
     <string name="greeting_evening">Good evening,</string>
-    <string name="greeting_runner">Runner</string>
     <string name="greeting_named">%1$s! 👋</string>
     <string name="level_chip">Lv. %1$d</string>
 
@@ -298,31 +296,20 @@
     <string name="notif_event_claimed">You got %2$s SUP from an event reward</string>
 
     <!-- Profile -->
-    <string name="profile_hello">Hey there,</string>
     <string name="profile_next_level">%1$s / %2$s SUP</string>
-    <string name="profile_total_distance">Total Distance</string>
-    <string name="profile_lifetime_steps">Lifetime Steps</string>
     <string name="profile_current_streak">Current Streak</string>
-    <string name="profile_achievements">Achievements</string>
-    <string name="days_count">%1$d days</string>
-    <string name="ach_marathon">Marathon</string>
     <string name="ach_marathon_desc">100 km</string>
-    <string name="ach_step_king">Step King</string>
     <string name="ach_step_king_desc">1M steps</string>
-    <string name="ach_streak_master">Streak Master</string>
     <string name="ach_streak_master_desc">30 days</string>
     <string name="ach_ultra">Ultra Stride</string>
     <string name="ach_ultra_desc">500 km</string>
     <string name="ach_first_run">First Steps</string>
     <string name="ach_first_run_desc">Finish 1 run</string>
-    <string name="ach_collector">Collector</string>
     <string name="ach_collector_desc">Own 3 sneakers</string>
     <string name="ach_party_animal">Party Animal</string>
     <string name="ach_party_animal_desc">Join a crew</string>
     <string name="ach_rich">SUP Whale</string>
     <string name="ach_rich_desc">Hold 1,000 SUP</string>
-    <string name="ach_locked">Locked</string>
-    <string name="ach_all_title">All Achievements</string>
     <string name="ach_progress">%1$d of %2$d unlocked</string>
     <string name="profile_my_sneakers">My Sneakers</string>
     <string name="profile_owned_count">%1$d owned</string>
@@ -412,7 +399,6 @@
     <string name="cd_pause">Pause</string>
     <string name="cd_resume">Resume</string>
     <string name="cd_stop">Stop</string>
-    <string name="cd_profile">Profile</string>
     <string name="cd_language">Language</string>
     <string name="cd_theme_to_light">Switch to the light background</string>
     <string name="cd_theme_to_dark">Switch to the dark background</string>
@@ -594,7 +580,6 @@
     <string name="notif_party_member_left">%1$s left the party</string>
 
     <!-- Achievement grades -->
-    <string name="ach_total_progress">Overall progress</string>
     <string name="ach_grade_bronze">BRONZE</string>
     <string name="ach_grade_silver">SILVER</string>
     <string name="ach_grade_gold">GOLD</string>
@@ -632,8 +617,6 @@
     <string name="ach_goal_level">Raise a sneaker to Lv.%1$s</string>
 
     <!-- Profile identity -->
-    <string name="profile_edit_avatar">Change avatar</string>
-    <string name="profile_uid">ID %1$s</string>
 
     <!-- 걸음 거리 비교 문구 (1km 단위, 100종) -->
     <string-array name="distance_facts">
@@ -832,10 +815,6 @@ Start running with StepUp.</string>
     <string name="tour12_body">From Bronze to Diamond — a year of steady running unlocks them all. That\'s the tour, enjoy StepUp!</string>
 
     <!-- Runner level -->
-    <string name="profile_level_progress">%1$s / %2$s km</string>
-    <string name="profile_level_max">MAX LEVEL</string>
-    <string name="profile_level_hint">%1$s km to the next level</string>
-    <string name="profile_level_hint_max">Every kilometre you walk is your XP. You\'ve reached the top level.</string>
     <string name="profile_sneaker_level">Sneaker tune</string>
 
     <!-- Comments -->
@@ -853,8 +832,6 @@ Start running with StepUp.</string>
     <!-- Seed comments -->
 
     <!-- Language -->
-    <string name="language_zh">Chinese</string>
-    <string name="language_ja">Japanese</string>
 
     <!-- Runner titles -->
     <string name="tier_rookie">Rookie</string>
@@ -895,19 +872,7 @@ Start running with StepUp.</string>
     <string name="flash_joined_cta">Joined · tap to cancel</string>
 
     <!-- Profile redesign -->
-    <string name="profile_my_records">My records</string>
-    <string name="profile_total_calories">Total calories</string>
-    <string name="profile_total_time">Total workout time</string>
-    <string name="profile_earth">You\'ve walked %1$s%% of the way around the Earth</string>
-    <string name="profile_streak_title">Streak</string>
     <string name="profile_streak_great">Your streak looks great! 🔥</string>
-    <string name="profile_recent_summary">Recent activity</string>
-    <string name="profile_week_runs">This week</string>
-    <string name="profile_times_unit">%1$d runs</string>
-    <string name="profile_longest_distance">Longest distance</string>
-    <string name="profile_longest_time">Longest session</string>
-    <string name="profile_avg_pace">Average pace</string>
-    <string name="profile_badges">Runner badges</string>
 
     <!-- Live run -->
     <string name="run_live">LIVE RUN</string>
@@ -1343,7 +1308,6 @@ Start running with StepUp.</string>
     <string name="run_stop_confirm_no">Keep running</string>
     <string name="settings_demo">Demo mode</string>
     <string name="settings_demo_note">Browse with sample races, articles and items without a server. Nothing is saved to your points or the server.</string>
-    <string name="settings_inbox">Notifications inbox</string>
 
     <!-- 디자인 패키지 적용 — 캐릭터 그림 · 러닝 중 · 러닝 완료 · 커뮤니티 -->
     <string name="avatar_art_wearing">Wearing %1$s</string>
@@ -1502,8 +1466,6 @@ Start running with StepUp.</string>
     <string name="run_countdown_kicker_course">Starting · %1$s</string>
     <string name="run_countdown_tap">Tap to start now</string>
     <string name="run_countdown_gps_on">Location found. Recording your route</string>
-    <string name="settings_body">Body info &amp; goal</string>
-    <string name="settings_body_clear">Delete all</string>
     <string name="settings_mode">Mode</string>
     <string name="setup_next">Next</string>
     <string name="setup_continue">Continue</string>
@@ -1937,8 +1899,6 @@ Start running with StepUp.</string>
     <string name="me_path_retry">Try again</string>
     <string name="me_path_records">View my running records</string>
     <string name="me_path_wallet">Wallet</string>
-    <string name="me_path_balance">%1$s SUP</string>
-    <string name="me_path_edit">Edit profile</string>
     <plurals name="me_path_runs"><item quantity="one">%1$d run logged so far.</item><item quantity="other">%1$d runs logged so far.</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->

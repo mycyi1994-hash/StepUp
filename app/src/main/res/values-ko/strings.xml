@@ -69,7 +69,6 @@
     <string name="profile_tab_settings">설정</string>
 
     <!-- Common -->
-    <string name="common_view_all">전체 보기</string>
     <string name="common_ok">확인</string>
     <string name="common_close">닫기</string>
     <string name="common_cancel">취소</string>
@@ -90,7 +89,6 @@
     <string name="greeting_morning">좋은 아침,</string>
     <string name="greeting_afternoon">활기찬 오후,</string>
     <string name="greeting_evening">멋진 저녁,</string>
-    <string name="greeting_runner">러너님</string>
     <string name="greeting_named">%1$s님! 👋</string>
     <string name="level_chip">Lv. %1$d</string>
 
@@ -296,31 +294,20 @@
     <string name="notif_event_claimed">이벤트 보상으로 %2$s SUP를 받았어요</string>
 
     <!-- Profile -->
-    <string name="profile_hello">반가워요,</string>
     <string name="profile_next_level">%1$s / %2$s SUP</string>
-    <string name="profile_total_distance">누적 거리</string>
-    <string name="profile_lifetime_steps">누적 걸음</string>
     <string name="profile_current_streak">현재 스트릭</string>
-    <string name="profile_achievements">업적</string>
-    <string name="days_count">%1$d일</string>
-    <string name="ach_marathon">마라토너</string>
     <string name="ach_marathon_desc">100 km</string>
-    <string name="ach_step_king">스텝 킹</string>
     <string name="ach_step_king_desc">100만 걸음</string>
-    <string name="ach_streak_master">스트릭 마스터</string>
     <string name="ach_streak_master_desc">30일 연속</string>
     <string name="ach_ultra">울트라 스트라이드</string>
     <string name="ach_ultra_desc">500 km</string>
     <string name="ach_first_run">첫 걸음</string>
     <string name="ach_first_run_desc">러닝 1회 완료</string>
-    <string name="ach_collector">컬렉터</string>
     <string name="ach_collector_desc">스니커즈 3켤레 보유</string>
     <string name="ach_party_animal">파티 애니멀</string>
     <string name="ach_party_animal_desc">크루 가입</string>
     <string name="ach_rich">SUP 고래</string>
     <string name="ach_rich_desc">1,000 SUP 보유</string>
-    <string name="ach_locked">잠김</string>
-    <string name="ach_all_title">전체 업적</string>
     <string name="ach_progress">%2$d개 중 %1$d개 달성</string>
     <string name="profile_my_sneakers">내 스니커즈</string>
     <string name="profile_owned_count">%1$d켤레 보유</string>
@@ -410,7 +397,6 @@
     <string name="cd_pause">일시정지</string>
     <string name="cd_resume">재개</string>
     <string name="cd_stop">종료</string>
-    <string name="cd_profile">프로필</string>
     <string name="cd_language">언어</string>
     <string name="cd_theme_to_light">밝은 배경으로 바꾸기</string>
     <string name="cd_theme_to_dark">어두운 배경으로 바꾸기</string>
@@ -592,7 +578,6 @@
     <string name="notif_party_member_left">%1$s님이 파티에서 나갔어요</string>
 
     <!-- Achievement grades -->
-    <string name="ach_total_progress">전체 진행도</string>
     <string name="ach_grade_bronze">브론즈</string>
     <string name="ach_grade_silver">실버</string>
     <string name="ach_grade_gold">골드</string>
@@ -630,8 +615,6 @@
     <string name="ach_goal_level">스니커즈를 Lv.%1$s까지 강화</string>
 
     <!-- Profile identity -->
-    <string name="profile_edit_avatar">아바타 변경</string>
-    <string name="profile_uid">ID %1$s</string>
 
     <!-- 걸음 거리 비교 문구 (1km 단위, 100종) -->
     <string-array name="distance_facts">
@@ -830,10 +813,6 @@ StepUp과 함께 달려보세요.</string>
     <string name="tour12_body">브론즈부터 다이아까지, 1년 꾸준히 달리면 전부 달성할 수 있어요. 투어는 여기까지 — 이제 달려볼까요!</string>
 
     <!-- Runner level -->
-    <string name="profile_level_progress">%1$s / %2$s km</string>
-    <string name="profile_level_max">최고 레벨</string>
-    <string name="profile_level_hint">다음 레벨까지 %1$s km</string>
-    <string name="profile_level_hint_max">걸은 거리가 곧 경험치예요. 최고 레벨에 도달했어요.</string>
     <string name="profile_sneaker_level">신발 강화</string>
 
     <!-- Comments -->
@@ -851,8 +830,6 @@ StepUp과 함께 달려보세요.</string>
     <!-- Seed comments -->
 
     <!-- Language -->
-    <string name="language_zh">중국어</string>
-    <string name="language_ja">일본어</string>
 
     <!-- Runner titles -->
     <string name="tier_rookie">루키</string>
@@ -893,19 +870,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="flash_joined_cta">참가 중 · 눌러서 취소</string>
 
     <!-- Profile redesign -->
-    <string name="profile_my_records">나의 기록</string>
-    <string name="profile_total_calories">누적 칼로리</string>
-    <string name="profile_total_time">총 운동 시간</string>
-    <string name="profile_earth">지구 둘레의 %1$s%%를 걸었어요</string>
-    <string name="profile_streak_title">연속 활동</string>
     <string name="profile_streak_great">연속 기록이 멋져요! 🔥</string>
-    <string name="profile_recent_summary">최근 활동 요약</string>
-    <string name="profile_week_runs">이번 주</string>
-    <string name="profile_times_unit">%1$d회</string>
-    <string name="profile_longest_distance">가장 긴 거리</string>
-    <string name="profile_longest_time">가장 긴 시간</string>
-    <string name="profile_avg_pace">평균 페이스</string>
-    <string name="profile_badges">러너 배지</string>
 
     <!-- Live run -->
     <string name="run_live">LIVE RUN</string>
@@ -1341,7 +1306,6 @@ StepUp과 함께 달려보세요.</string>
     <string name="run_stop_confirm_no">계속 달리기</string>
     <string name="settings_demo">데모 모드</string>
     <string name="settings_demo_note">서버 없이 예시 대회, 기사, 상품으로 둘러봐요. 포인트나 서버에는 아무것도 저장되지 않아요.</string>
-    <string name="settings_inbox">알림함</string>
 
     <!-- 디자인 패키지 적용 — 캐릭터 그림 · 러닝 중 · 러닝 완료 · 커뮤니티 -->
     <string name="avatar_art_wearing">%1$s 착용 중</string>
@@ -1500,8 +1464,6 @@ StepUp과 함께 달려보세요.</string>
     <string name="run_countdown_kicker_course">러닝 시작 · %1$s</string>
     <string name="run_countdown_tap">화면을 누르면 바로 시작해요</string>
     <string name="run_countdown_gps_on">위치를 잡았어요. 경로를 기록해요</string>
-    <string name="settings_body">신체 정보와 목표</string>
-    <string name="settings_body_clear">모두 지우기</string>
     <string name="settings_mode">모드</string>
     <string name="setup_next">다음</string>
     <string name="setup_continue">계속</string>
@@ -1935,8 +1897,6 @@ StepUp과 함께 달려보세요.</string>
     <string name="me_path_retry">다시 시도</string>
     <string name="me_path_records">내 러닝 기록 보기</string>
     <string name="me_path_wallet">지갑</string>
-    <string name="me_path_balance">%1$s SUP</string>
-    <string name="me_path_edit">프로필 수정</string>
     <plurals name="me_path_runs"><item quantity="other">%1$d번의 러닝을 기록했어요.</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->
