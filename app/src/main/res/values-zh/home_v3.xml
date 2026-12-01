@@ -15,6 +15,7 @@
     <string name="hv3_faces_two">%1$s，%2$s</string>
     <string name="hv3_faces_more">%1$s，%2$s等%3$d人</string>
     <string name="hv3_no_room">还没有计划中的跑团跑步</string>
+    <string name="hv3_rooms_failed">无法加载跑团跑步</string>
     <string name="hv3_nearby_crew">附近的跑团</string>
     <string name="hv3_find_title">找一个一起跑的跑团</string>
     <string name="hv3_find_crew">寻找跑团</string>

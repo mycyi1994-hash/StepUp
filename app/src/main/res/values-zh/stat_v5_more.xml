@@ -3,6 +3,7 @@
 <resources>
     <string name="v5_odds_title">幸运概率</string>
     <string name="v5_odds_open">查看幸运概率</string>
+    <string name="v5_odds_failed">无法加载幸运概率，请稍后再打开。</string>
     <string name="v5_odds_luck">当前幸运 %1$s</string>
     <string name="v5_odds_start">出发幸运 %1$s</string>
     <string name="v5_odds_find">每消耗 %1$d 能量拾取 %2$s</string>

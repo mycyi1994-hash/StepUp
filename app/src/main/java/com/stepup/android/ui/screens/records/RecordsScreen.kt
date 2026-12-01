@@ -238,6 +238,8 @@ fun RecordsContent(
                                     stringResource(R.string.run_rec_period_empty_title), stringResource(R.string.run_rec_period_empty_body),
                                     Modifier.testTag("records-period-empty"), actionLabel = stringResource(R.string.rec_show_all),
                                     onAction = onShowAll, actionTag = "records-show-all", art = RecordArt.Period,
+                                    // 목록(LazyColumn) 안이라 높이가 끝이 없다 — 스크롤 · 남은 자리 채우기 없이 차례로(넣으면 무한 높이로 멈춘다)
+                                    scroll = false,
                                 )
                             }
                         }

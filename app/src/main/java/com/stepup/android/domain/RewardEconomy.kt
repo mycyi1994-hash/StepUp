@@ -277,7 +277,13 @@ fun Sneaker.earningMultiplierWith(stats: StatRule): Double {
     return if (s.durabilityFactor <= 0.0 && stats.earnsWhenWorn) base * stats.wornRate else base * s.durabilityFactor
 }
 
-val Sneaker.wearPoints: Int get() = server?.takeIf { it.upgradable }?.points?.efficiency?.coerceAtLeast(0) ?: 0
+/**
+ * 닳는 속도 · 에너지 배수를 정하는 효율 포인트(0119). 5판(0130 · 0131) 신발은 효율에 부작용이 없다 — 서버 `wear_mult` · `energy_mult` 가 1
+ * 이므로 0(내구도 분 · 달리는 중 닳음 · 오늘 적립 걸음을 예전 배수로 줄여 보이지 않게)
+ */
+val Sneaker.wearPoints: Int get() =
+    if (StatV5Live.state.value?.shoe(id) != null) 0
+    else server?.takeIf { it.upgradable }?.points?.efficiency?.coerceAtLeast(0) ?: 0
 
 /** 이 신발이 닳는 속도의 배수(서버 `economy.wear_mult`) — 효율 포인트가 없으면 1 */
 fun ShoeRules.wearMultOf(shoe: Sneaker): Double = stats.wearMult(grade(shoe.rarity).pointRateBps, shoe.wearPoints)

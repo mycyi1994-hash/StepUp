@@ -17,10 +17,12 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicText
 import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.Build
@@ -436,6 +438,8 @@ internal fun SoloStartConfirmContent(
         Column(
             Modifier.widthIn(max = 440.dp).fillMaxWidth().clip(shape).background(if (c.dark) c.card else Color.White)
                 .border(2.dp, if (c.dark) ConfirmEdgeDark else ConfirmEdge, shape)
+                // 가로 화면 · 큰 글씨 — 창이 화면보다 길면 안에서 넘겨 "출발"까지 닿는다
+                .verticalScroll(rememberScrollState())
                 .padding(24.dp).testTag("run-start-confirm"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {

@@ -16,6 +16,7 @@
     <string name="hv3_faces_two">%1$s and %2$s</string>
     <string name="hv3_faces_more">%1$s, %2$s and %3$d more</string>
     <string name="hv3_no_room">No crew runs planned</string>
+    <string name="hv3_rooms_failed">Couldn\'t load crew runs</string>
     <string name="hv3_nearby_crew">Crews nearby</string>
     <string name="hv3_find_title">Find a crew to run with</string>
     <string name="hv3_find_crew">Find a crew</string>

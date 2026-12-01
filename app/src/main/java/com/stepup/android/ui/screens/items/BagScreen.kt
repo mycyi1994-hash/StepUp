@@ -185,7 +185,11 @@ fun BagScreen(
             onAction = { card ->
                 when (card) {
                     is BagCard.Item -> { selected = card.item.kind; useStep = true; request = null; message = null }
-                    is BagCard.Box -> opening = card.kind
+                    is BagCard.Box -> {
+                        // 장면을 닫은 뒤에 온 거절(시작 안 됨)이 남아 있으면 새로 연 장면이 바로 "멈춤"으로 뜬다 — 열 때 지운다
+                        if (drawNotice is DrawNotice.NotStarted) draw.consumeNotice()
+                        opening = card.kind
+                    }
                 }
             },
             onOpenShoes = onOpenShoes,

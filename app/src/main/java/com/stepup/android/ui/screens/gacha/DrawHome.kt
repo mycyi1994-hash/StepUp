@@ -97,7 +97,7 @@ internal fun DrawHome(
         val fontScale = LocalDensity.current.fontScale
         // 무대는 남은 높이를 채운다 — 아래 흰 카드(줄마다 64) · 틈을 뺀 만큼. 작은 화면 · 큰 글씨면 최소 높이로 두고 넘긴다
         val menuHeight = if (menu.isEmpty()) 0.dp else (menu.size * 64).dp * fontScale.coerceAtLeast(1f) + 14.dp
-        val stageHeight = (maxHeight - menuHeight - 30.dp).coerceIn(420.dp * fontScale.coerceAtLeast(1f), 640.dp)
+        val stageHeight = drawStageHeight(maxHeight - menuHeight - 30.dp, fontScale)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("draw-scroll").padding(horizontal = 16.dp),
         ) {
@@ -169,8 +169,17 @@ private fun DrawStage(
             )
         }
         Spacer(Modifier.height(16.dp))
-        StageButtons(card, status, actions, onSheet, key)
+        StageButtons(card, status, actions, onSheet, key, web3)
     }
+}
+
+/**
+ * 뽑기 무대 높이 — 남은 높이 [available] 를 420(큰 글씨면 그 배율만큼) ~ 640 안으로. 글씨가 아주 크면(× 1.53 넘게) 아래 끝이 위 끝을 넘어
+ * coerceIn 이 멈추므로(IllegalArgumentException) 그때는 위 끝을 아래 끝까지 올린다 — 무대는 최소 높이로 두고 화면이 넘긴다
+ */
+internal fun drawStageHeight(available: Dp, fontScale: Float): Dp {
+    val min = 420.dp * fontScale.coerceAtLeast(1f)
+    return available.coerceIn(min, maxOf(640.dp, min))
 }
 
 private fun stageCaption(): TextStyle = TextStyle(
@@ -255,12 +264,19 @@ private fun panelDetail(card: DrawHomeCard, status: DrawStatus?, web3: Boolean):
 
 /** 무대 아래 버튼 — 뽑을 수 있으면 "N회 뽑기"(반투명) + "1회 뽑기"(흰), 아니면 그 상태의 행동 하나 */
 @Composable
-private fun StageButtons(card: DrawHomeCard, status: DrawStatus?, actions: DrawActions, onSheet: (DrawSheet) -> Unit, key: String) {
+private fun StageButtons(
+    card: DrawHomeCard,
+    status: DrawStatus?,
+    actions: DrawActions,
+    onSheet: (DrawSheet) -> Unit,
+    key: String,
+    web3: Boolean,
+) {
     val tag = Modifier.testTag("draw-$key-action")
     when (card.action) {
         DrawCardAction.Draw -> {
             // 남은 수(서버 값)가 둘 이상이면 왼쪽에 "N회 뽑기"(남은 수까지, 10회까지). 하나면 한 번 뽑기만
-            val many = status?.shownLeft(card.kind, com.stepup.android.BuildConfig.WEB3)?.coerceAtMost(DrawViewModel.BATCH) ?: 0
+            val many = status?.shownLeft(card.kind, web3)?.coerceAtMost(DrawViewModel.BATCH) ?: 0
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 if (many >= 2) {
                     StagePill(

@@ -269,6 +269,38 @@ class RunStartFlowTest {
         assertEquals(1, starts)
     }
 
+    /**
+     * 기록이 켜진 뒤 연출 중 뒤로 가기 — 아래 러닝을 멈추지 않고(이 겹이 받는다) 3·2·1 을 건너뛰어 바로 펼친다(2026-12-01 점검:
+     * 예전엔 러닝 화면의 뒤로 가기가 러닝을 멈춰 "StepUP!" 뒤에 멈춘 러닝이 드러났다)
+     */
+    @Test fun freeStartBackWhileCountingSkipsToTheRun() {
+        var finished = 0
+        var cancels = 0
+        var active by mutableStateOf(false)
+        var shown by mutableStateOf(true)
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
+                if (shown) {
+                    FreeRunStartSequence(
+                        sessionActive = active, startRefusals = 0,
+                        onStartSession = { active = true; true },
+                        onFinished = { finished++; shown = false },
+                        onFailed = {},
+                        onCancel = { cancels++ },
+                    )
+                }
+            } }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(300)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        // 펼침(650ms)만 남는다 — 숫자를 끝까지 세지 않는다
+        compose.mainClock.advanceTimeBy(1_200)
+        assertEquals(1, finished)
+        assertEquals(0, cancels)
+    }
+
     /** 시작이 거절됐다(끝나지 않은 러닝 · 저장 공간) — 지도를 펼치지 않고 거둔다. 실패한 러닝을 시작한 것처럼 보이지 않는다 */
     @Test fun freeStartRefusedStartDoesNotReveal() {
         var failed = 0

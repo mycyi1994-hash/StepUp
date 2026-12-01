@@ -3,6 +3,7 @@
 <resources>
     <string name="v5_odds_title">Luck odds</string>
     <string name="v5_odds_open">See luck odds</string>
+    <string name="v5_odds_failed">Couldn\'t load luck odds. Try again later.</string>
     <string name="v5_odds_luck">Luck now %1$s</string>
     <string name="v5_odds_start">Start luck %1$s</string>
     <string name="v5_odds_find">Finds every %1$d energy: %2$s</string>

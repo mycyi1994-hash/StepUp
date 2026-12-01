@@ -138,7 +138,6 @@ import com.stepup.android.ui.screens.items.ShoeStatePanel
 import com.stepup.android.ui.screens.items.formatDurability
 import com.stepup.android.ui.screens.items.holds
 import com.stepup.android.ui.screens.items.itemSortRes
-import com.stepup.android.ui.screens.items.repairUrgent
 import com.stepup.android.ui.screens.items.repairable
 import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.theme.StepUpColors
@@ -334,7 +333,8 @@ private fun MyShoesReady(
         Spacer(Modifier.height(14.dp))
         if (worn != null) {
             MineStage(
-                worn, rules, canRepair = repairable(worn) && repairUrgent(worn, rules) && !forgePending.holds(worn.id),
+                // 고칠 내구도가 있으면 늘(2026-11-07 사용자 "수리 버튼 앞으로" — 곧 닳을 때만 두면 수리하려고 상세까지 가야 했다)
+                worn, rules, canRepair = repairable(worn) && !forgePending.holds(worn.id),
                 onOpen = { onOpenSneaker(worn.id) },
                 onRepair = {
                     repairId = worn.id

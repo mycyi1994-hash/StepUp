@@ -15,6 +15,7 @@
     <string name="hv3_faces_two">%1$s, %2$s</string>
     <string name="hv3_faces_more">%1$s, %2$s 외 %3$d명</string>
     <string name="hv3_no_room">예정된 크루 러닝이 없어요</string>
+    <string name="hv3_rooms_failed">크루 러닝을 불러오지 못했어요</string>
     <string name="hv3_nearby_crew">근처 크루</string>
     <string name="hv3_find_title">같이 달릴 크루를 찾아요</string>
     <string name="hv3_find_crew">크루 찾기</string>

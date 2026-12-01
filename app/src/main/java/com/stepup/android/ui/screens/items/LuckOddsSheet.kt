@@ -94,7 +94,8 @@ internal fun ColumnScope.LuckOddsContent(odds: LuckOdds?, loaded: Boolean, onClo
     Column(Modifier.weight(1f, fill = false).fillMaxWidth().verticalScroll(rememberScrollState())) {
         val o = odds
         if (o == null) {
-            if (loaded) Text(stringResource(R.string.v5_bottle_failed), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
+            if (loaded) Text(stringResource(R.string.v5_odds_failed), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
+                modifier = Modifier.testTag("luck-odds-failed"))
         } else {
             LuckValueCard(o.luck)
             Spacer(Modifier.height(10.dp))

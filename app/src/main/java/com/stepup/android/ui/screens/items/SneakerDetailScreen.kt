@@ -160,6 +160,8 @@ fun SneakerDetailScreen(
     onOpenOwned: () -> Unit = onBack,
     /** 강화하기 · 강화 결과 확인 — 독립 강화 화면으로. 강화는 거기서만 한다 */
     onUpgrade: (Long) -> Unit = {},
+    /** 관리 시트(⋯)의 "신발 거래소" — 시세판(거래를 쉬는 동안에도 시세 · 내 매물 · 입찰 거두기). null 이면 줄이 없다 */
+    onOpenMarket: (() -> Unit)? = null,
     viewModel: ItemsViewModel = viewModel(factory = ItemsViewModel.Factory),
 ) {
     val context = LocalContext.current
@@ -290,6 +292,7 @@ fun SneakerDetailScreen(
         pointsPreview = pointsPreview,
         // 처음 포인트가 생긴 사람 — 포인트 ⓘ 에 "나눈 포인트는 되돌릴 수 없어요"를 함께(한 번 나누면 더 보이지 않는다)
         firstPoints = (owned as? OwnedLoad.Ready)?.shoes?.let(::firstPointsOf) ?: false,
+        onOpenMarket = onOpenMarket,
     )
     val v5Shoe = (state as? ShoeDetailState.Ready)?.shoe
     val v5Open = v5Points
@@ -335,6 +338,8 @@ fun ShoeDetailContent(
     firstPoints: Boolean = false,
     /** 포인트 미리보기(서버 0119) — 있으면 포인트 시트가 "1포인트 = 하루 약 +N SUP" · 추천대로 나누기를 보인다 */
     pointsPreview: com.stepup.android.domain.PointsPreview? = null,
+    /** 관리 시트(⋯)의 "신발 거래소" — null 이면 줄이 없다 */
+    onOpenMarket: (() -> Unit)? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(initialSheet?.let(DetailSheet::valueOf) ?: DetailSheet.None) }
     var artAttempt by rememberSaveable { mutableIntStateOf(0) }
@@ -495,6 +500,7 @@ fun ShoeDetailContent(
                     onSell(shoe)
                 },
                 onOpenRecord = { sheet = DetailSheet.Record },
+                onOpenMarket = onOpenMarket?.let { open -> { sheet = DetailSheet.None; open() } },
                 onPoints = {
                     sheet = DetailSheet.None
                     pointsActions.onOpen()
@@ -545,7 +551,8 @@ fun ShoeDetailContent(
 @Composable
 private fun CareActions(shoe: Sneaker, busy: Boolean, onPoints: () -> Unit, onSell: () -> Unit, onRecord: () -> Unit) {
     val t = runTone()
-    val entry = pointsEntryOf(shoe)
+    val luckPoints = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)?.pointsLuck ?: 0
+    val entry = pointsEntryOf(shoe, luckPoints)
     val available = pointsAvailable(shoe)
     Column(Modifier.fillMaxWidth().testTag("shoe-care-actions")) {
         Text(
@@ -767,6 +774,7 @@ private fun ManageSheet(
     onSell: () -> Unit,
     onOpenRecord: () -> Unit,
     onPoints: () -> Unit,
+    onOpenMarket: (() -> Unit)? = null,
 ) {
     val t = runTone()
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("shoe-manage-sheet")) {
@@ -789,7 +797,8 @@ private fun ManageSheet(
                 tag = "shoe-manage-sell",
             )
             // 스탯 포인트(0059) — 포인트가 있는 신발만. 남은 포인트 · 다시 나누기 · 다 나눔을 설명으로
-            val entry = pointsEntryOf(shoe)
+            val luckPoints = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)?.pointsLuck ?: 0
+            val entry = pointsEntryOf(shoe, luckPoints)
             if (entry != PointsEntry.None) {
                 val available = pointsAvailable(shoe)
                 CareMenuRow(
@@ -809,6 +818,10 @@ private fun ManageSheet(
                 )
             }
             CareMenuRow(stringResource(R.string.care_record), null, enabled = true, onClick = onOpenRecord, tag = "shoe-row-info")
+            // 시세판 입구 — 신발 탭 위 칸이 둘(내 신발 · 뽑기)이 된 뒤로 거래소로 가는 길이 없었다. 거래는 쉬는 중이어도 시세 · 거두기는 된다
+            if (onOpenMarket != null) {
+                CareMenuRow(stringResource(R.string.sv3c_market_title), null, enabled = true, onClick = onOpenMarket, tag = "shoe-manage-market")
+            }
             // 이 NFT 정보(이전 상세의 설명) — 네 속성 이야기라 예전 52종에만
             if (shoe.modelId == null) {
                 Text(stringResource(R.string.sneaker_about_body), style = runTextStyle(13.sp, t.label, FontWeight.Medium, 1.45f),
@@ -1022,16 +1035,25 @@ private fun V13StatsSheet(shoe: Sneaker, onClose: () -> Unit) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
     val rules = rememberShoeRules()
     val newMeaning = newStatMeaning(rules)
+    // 5판(0130) 신발 — 효율에 부작용이 없고 행운이 있다: 포인트 시트(ShoePointsSheetV5)와 같은 뜻 글. 예전 글(효율 = 빨리 닳음)을 보이지 않는다
+    val v5 = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("shoe-stats-sheet")) {
         Text(stringResource(R.string.v13_stats_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(end = 40.dp).semantics { heading() })
         Spacer(Modifier.height(10.dp))
-        listOf(
+        val stats: List<Pair<String, String>> = if (v5 != null) listOf(
+            stringResource(R.string.my_shoes_stat_efficiency) to stringResource(R.string.v5_hint_efficiency),
+            stringResource(R.string.sdv_stat_comfort) to stringResource(R.string.v5_hint_comfort),
+            stringResource(R.string.sdv_stat_durability) to stringResource(R.string.v5_hint_durability),
+            stringResource(R.string.v5_stat_luck) to stringResource(R.string.v5_hint_luck),
+        ) else listOf(
             stringResource(R.string.my_shoes_stat_efficiency) to stringResource(statMeaningRes(PointStat.EFFICIENCY, newMeaning)),
             stringResource(R.string.sdv_stat_comfort) to stringResource(statMeaningRes(PointStat.COMFORT, newMeaning)),
             stringResource(R.string.sdv_stat_durability) to stringResource(statMeaningRes(PointStat.DURABILITY, newMeaning)),
-            stringResource(R.string.sdv_info_level) to stringResource(R.string.v13_stats_level, rules.grade(shoe.rarity).pointsPerLevel),
-        ).forEachIndexed { i, (name, body) ->
+        )
+        val level = stringResource(R.string.sdv_info_level) to stringResource(R.string.v13_stats_level, rules.grade(shoe.rarity).pointsPerLevel)
+        val rows = stats + level
+        rows.forEachIndexed { i, (name, body) ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
             Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
                 Text(name, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
