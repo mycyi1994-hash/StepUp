@@ -179,9 +179,11 @@ internal fun CrewOpenFlow(crewId: String, onBack: () -> Unit, onCreated: (crewId
     var placeLat by rememberSaveable { mutableStateOf<Double?>(null) }
     var placeLng by rememberSaveable { mutableStateOf<Double?>(null) }
     var course by rememberSaveable(stateSaver = RoomCourseSaverV3) { mutableStateOf<RoomCourse?>(null) }
-    var day by rememberSaveable { mutableLongStateOf(LocalDate.now().toEpochDay()) }
+    // 날짜와 시각을 같은 기본 출발 시각에서 — 밤 늦게 열면 기본 출발이 다음 날이라, 날짜만 오늘로 두면 하루 전 시각이 되어 만들기가 막혔다
+    val defaultStart = remember { Instant.ofEpochMilli(defaultPlanAt()).atZone(ZoneId.systemDefault()) }
+    var day by rememberSaveable { mutableLongStateOf(defaultStart.toLocalDate().toEpochDay()) }
     var minuteOfDay by rememberSaveable {
-        mutableIntStateOf(Instant.ofEpochMilli(defaultPlanAt()).atZone(ZoneId.systemDefault()).toLocalTime().let { it.hour * 60 + it.minute })
+        mutableIntStateOf(defaultStart.toLocalTime().let { it.hour * 60 + it.minute })
     }
     var capacity by rememberSaveable { mutableIntStateOf(MEET_CAPACITY_DEFAULT) }
     var sheet by rememberSaveable { mutableStateOf("") }
