@@ -1,12 +1,5 @@
 package com.stepup.android.ui.screens.community.chat
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
-import android.net.Uri
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.PickVisualMediaRequest
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.widthIn
@@ -64,11 +57,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.FileProvider
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.android.R
-import com.stepup.android.data.repo.CrewPhotos
 import com.stepup.android.domain.ChatItem
 import com.stepup.android.domain.ChatKind
 import com.stepup.android.domain.ChatMessage
@@ -78,7 +69,6 @@ import com.stepup.android.domain.CrewCard
 import com.stepup.android.ui.components.SettingsToast
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.crew.CrewImage
-import java.io.File
 import java.time.ZoneId
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -103,13 +93,12 @@ class ChatRoomActions(
  * 기기 검사 — OS 사진 선택기 · 카메라(다른 앱 화면이라 검사가 누를 수 없다) 대신 고른 사진([answer])이나 사진 접근 불가
  * ([unavailable]). 앱에서는 늘 비어 있다.
  */
-object ChatPhotoPickerForTest {
-    @Volatile var answer: Uri? = null
-    @Volatile var unavailable: Boolean = false
+/** 기기 검사 — 보낼 기록 목록을 이 값으로 바꾼다(폰 DB 없이 26 · 42 장면을 찍게). null 이면 내 기록 */
+object ChatRecordPickerForTest {
+    @Volatile var rows: List<com.stepup.android.data.local.RunRecordRow>? = null
 }
 
 private const val PROBLEM_BROKEN = "broken"
-private const val PROBLEM_DENIED = "denied"
 
 /**
  * 02 크루원 · 03 크루장 대화 — 같은 대화를 작성자와 지금 사용자가 같은지로 좌우를 나눈다(크루장이라고 모두 오른쪽이 아니다).
@@ -129,7 +118,6 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
     var toast by remember { mutableStateOf<String?>(null) }
     var resumed by remember { mutableStateOf(false) }
     var photoProblem by rememberSaveable { mutableStateOf("") }
-    var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     val ownerLostText = stringResource(R.string.chat_owner_lost)
 
     LifecycleResumeEffect(viewModel) {
@@ -169,61 +157,26 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
         }
     }
 
-    // 고른 사진 → 보낼 모양으로 → 26 확인. 읽을 수 없거나 접근이 막혔으면 안내(글 대화는 그대로)
-    fun handlePicked(uri: Uri, taken: File? = null) {
+    // 사진은 내 러닝 기록 카드만 보낸다(2026-12-01 — 갤러리 · 카메라 사진은 받지 않는다). 기록을 고르면 앱이 카드 그림을 그려
+    // 보낼 모양으로 → 26 확인. 그리지 못하면 안내(글 대화는 그대로)
+    val cardLabels = com.stepup.android.ui.components.RunShareCard.Labels(
+        distance = stringResource(R.string.share_card_distance),
+        time = stringResource(R.string.share_card_time),
+        pace = stringResource(R.string.share_card_pace),
+        footer = stringResource(R.string.share_card_footer),
+    )
+    val sendRecord: (com.stepup.android.data.local.RunRecordRow) -> Unit = { row ->
+        viewModel.closeSheet()
         scope.launch {
-            val loaded = prepareChatPhoto(context, crewId, uri)
-            // 카메라로 찍은 원본은 보낼 모양으로 옮긴 뒤 지운다(캐시에 쌓이지 않게)
-            taken?.delete()
-            when (loaded) {
-                is CrewPhotos.Loaded.Ok -> {
-                    // 첨부 시트 창이 닫히는 프레임이 지난 뒤에 26 으로 — 닫히는 창과 새 화면이 한 프레임에 겹치지 않게
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    actions.onPhoto()
-                }
-                CrewPhotos.Loaded.Broken -> photoProblem = PROBLEM_BROKEN
-                CrewPhotos.Loaded.Denied -> photoProblem = PROBLEM_DENIED
-            }
-        }
-    }
-    val picker = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri ->
-        // 고르지 않고 돌아오면 쓰던 글 그대로
-        if (uri != null) handlePicked(uri)
-    }
-    val camera = rememberLauncherForActivityResult(ActivityResultContracts.TakePicture()) { ok ->
-        val file = cameraPath?.let(::File)
-        cameraPath = null
-        val uri = if (ok && file != null) runCatching { FileProvider.getUriForFile(context, "${context.packageName}.share", file) }.getOrNull() else null
-        if (uri != null) handlePicked(uri, taken = file) else file?.delete()
-    }
-    val cameraMissing = stringResource(R.string.chat_camera_missing)
-    val pickPhoto: () -> Unit = {
-        viewModel.closeSheet()
-        val staged = ChatPhotoPickerForTest.answer
-        when {
-            ChatPhotoPickerForTest.unavailable -> photoProblem = PROBLEM_DENIED
-            staged != null -> handlePicked(staged)
-            else -> runCatching { picker.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) }
-                .onFailure { photoProblem = PROBLEM_BROKEN }
-        }
-    }
-    val takePhoto: () -> Unit = {
-        viewModel.closeSheet()
-        val file = runCatching {
-            File(context.cacheDir, "camera").apply { mkdirs() }.let { dir -> File(dir, "chat-${System.currentTimeMillis()}.jpg") }
-        }.getOrNull()
-        val uri = file?.let { runCatching { FileProvider.getUriForFile(context, "${context.packageName}.share", it) }.getOrNull() }
-        if (file == null || uri == null) {
-            toast = cameraMissing
-        } else {
-            cameraPath = file.path
-            try {
-                camera.launch(uri)
-            } catch (_: ActivityNotFoundException) {
-                toast = cameraMissing
-            } catch (_: SecurityException) {
-                photoProblem = PROBLEM_DENIED
+            val photo = recordChatPhoto(context, row, cardLabels)
+            if (photo == null) {
+                photoProblem = PROBLEM_BROKEN
+            } else {
+                ChatPhotoDraft.put(crewId, photo)
+                // 시트 창이 닫히는 프레임이 지난 뒤에 26 으로 — 닫히는 창과 새 화면이 한 프레임에 겹치지 않게
+                withFrameNanos { }
+                withFrameNanos { }
+                actions.onPhoto()
             }
         }
     }
@@ -290,23 +243,13 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
         }
     }
 
-    ChatRoomSheets(sheet, ui, viewModel, actions, context, pickPhoto, takePhoto)
+    ChatRoomSheets(sheet, ui, viewModel, actions, context, sendRecord)
     when (photoProblem) {
-        PROBLEM_BROKEN, PROBLEM_DENIED -> ChatPhotoProblemSheet(
-            denied = photoProblem == PROBLEM_DENIED,
+        PROBLEM_BROKEN -> ChatPhotoProblemSheet(
+            denied = false,
             onPrimary = {
-                val denied = photoProblem == PROBLEM_DENIED
                 photoProblem = ""
-                if (denied) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
-                                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
-                        )
-                    }
-                } else {
-                    pickPhoto()
-                }
+                viewModel.openAttach()
             },
             onDismiss = { photoProblem = "" },
         )
@@ -487,8 +430,7 @@ private fun ChatRoomSheets(
     viewModel: ChatRoomViewModel,
     actions: ChatRoomActions,
     context: android.content.Context,
-    onPick: () -> Unit,
-    onCamera: () -> Unit,
+    onRecord: (com.stepup.android.data.local.RunRecordRow) -> Unit,
 ) {
     val owner = ui.meta?.owner == true
     when (sheet) {
@@ -560,8 +502,7 @@ private fun ChatRoomSheets(
         )
         is ChatSheet.Report -> ChatReportSheet(sheet, onPick = viewModel::pickReason, onSend = viewModel::confirmReport, onDismiss = viewModel::closeSheet)
         ChatSheet.Attach -> ChatMenuSheet(stringResource(R.string.chat_attach_title), "chat-attach-sheet", viewModel::closeSheet) {
-            ChatSheetRow(stringResource(R.string.chat_attach_pick), onPick, "chat-attach-pick")
-            ChatSheetRow(stringResource(R.string.chat_attach_camera), onCamera, "chat-attach-camera")
+            ChatRecordList(onRecord)
             Spacer(Modifier.height(18.dp))
             Text(stringResource(R.string.chat_attach_note), style = blueText(15.sp, blueInk().secondary, FontWeight.Medium))
         }

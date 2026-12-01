@@ -41,7 +41,7 @@
     <string name="chat_author_deleted">탈퇴한 사용자</string>
     <string name="chat_input_hint">메시지 입력</string>
     <string name="chat_input_offline_hint">연결되면 보낼 수 있어요</string>
-    <string name="chat_attach">사진 첨부</string>
+    <string name="chat_attach">기록 보내기</string>
     <string name="chat_send">메시지 보내기</string>
     <string name="chat_reply_cancel">답장 취소</string>
     <string name="chat_reconnecting">다시 연결하고 있어요. 입력 내용은 남아 있어요.</string>
@@ -95,11 +95,8 @@
     <string name="chat_back_to_room">대화로 돌아가기</string>
 
     <!-- 25 사진 첨부 · 26 사진 미리보기 · 42 사진 전송 실패 · 41 받은 사진 -->
-    <string name="chat_attach_title">사진 보내기</string>
-    <string name="chat_attach_pick">사진에서 선택</string>
-    <string name="chat_attach_camera">사진 촬영</string>
-    <string name="chat_attach_note">선택한 사진을 확인한 뒤 보낼 수 있어요.</string>
-    <string name="chat_camera_missing">사진을 찍을 수 있는 앱이 없어요.</string>
+    <string name="chat_attach_title">내 러닝 기록 보내기</string>
+    <string name="chat_attach_note">기록을 고르면 기록 카드로 만들어 확인한 뒤 보낼 수 있어요. 갤러리 · 카메라 사진은 보낼 수 없어요.</string>
     <string name="chat_photo_broken_title">사진을 읽을 수 없어요</string>
     <string name="chat_photo_broken_body">다른 사진을 골라 주세요.\n글로 하는 대화는 그대로 할 수 있어요.</string>
     <string name="chat_photo_denied_title">사진에 접근할 수 없어요</string>
@@ -216,4 +213,6 @@
 
     <string name="chat_open">크루 채팅 열기</string>
     <string name="chat_row_crew_chat">크루 채팅</string>
+    <string name="chat_record_empty">아직 보낼 러닝 기록이 없어요.</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>

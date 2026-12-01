@@ -585,7 +585,8 @@ private fun OwnedThumb(shoe: Sneaker, height: Dp, selected: Boolean, onClick: ()
             .size(width = height * GradeArtRatio + ThumbRing * 2, height = height + ThumbRing * 2)
             .clip(RoundedCornerShape(14.dp))
             .then(if (selected) Modifier.border(2.dp, ring, RoundedCornerShape(14.dp)) else Modifier)
-            .feedbackClickable(role = Role.RadioButton, onClick = onClick)
+            // 다른 신발 카드로 넘김(sfx_shoe_swipe) — 배치표 2026-11-26
+            .feedbackClickable(role = Role.RadioButton, cue = com.stepup.android.ui.experience.FeedbackCue.ShoeSwipe, onClick = onClick)
             .semantics {
                 this.selected = selected
                 contentDescription = "$name, $tierName, $levelNo"

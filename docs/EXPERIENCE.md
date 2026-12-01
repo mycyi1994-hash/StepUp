@@ -18,16 +18,20 @@ identity, artwork, reward rules and repository architecture remain its foundatio
 
 ## Controls
 
-Profile → **Sound & motion** controls sound, haptics and reduced motion separately.
-The settings persist in DataStore and are localized in English, Korean, Japanese
-and Chinese. A preview plays the same reward cue used in the app.
+Profile → **Sound & motion** controls sound effects, background music, the button
+tap sound, haptics and reduced motion separately (effects and music on by default,
+tap sound off — 2026-11-26 sound sheet). The settings persist in DataStore and are
+localized in English, Korean, Japanese and Chinese. A preview plays the achievement cue.
 
-SoundPool is owned by the Activity composition. Sounds are bundled mono PCM
-earcons, 70–705 ms long, with short attack/release envelopes and headroom. They do
-not request audio focus or change volume. Background state, app mute, system
-touch-sound mute, silent/vibrate mode, Do Not Disturb, zero system volume and
-active music playback suppress audio. Existing streams stop on pause/disposal
-or app mute. Android's haptic setting controls vibration independently.
+SoundPool is owned by the Activity composition and plays up to four sounds at
+once; each file is already loudness-matched, so the app plays it at 1.0. Background
+state, app mute, system touch-sound mute, silent/vibrate mode, Do Not Disturb and
+zero system volume suppress audio. If another app is playing music, a sound briefly
+ducks it (transient may-duck focus) instead of being skipped. The pup-room music
+loops only on the pup screen and fades out over 0.5 s when you leave. The 1 km and
+run-warning sounds come from the run service so they play with the screen off.
+Existing streams stop on pause/disposal or app mute. Android's haptic setting
+controls vibration independently.
 
 System animation scale zero and the in-app reduced-motion option remove screen
 travel, number interpolation and decorative loops. Decorative transitions are
@@ -41,8 +45,9 @@ Pretendard 400/500/600/700/800 is bundled for body copy and headings. Barlow
 600/700 provides distinct, tabular workout figures. The platform supplies glyphs
 outside each font's coverage, including emoji. No font request is made at runtime.
 Original font files, upstream commit links and SIL OFL licenses are included in
-`app/src/main/assets/licenses/`. The original sounds can be reproduced with
-`python tools/build_experience_assets.py`.
+`app/src/main/assets/licenses/`. Sound effects and the pup-room music come from
+the 2026-11-26 sound pack (`design/sound-2026-11-26/` — which sound plays where,
+playback rules); the app files are `app/src/main/res/raw/*.ogg`.
 
 ## Validation
 
@@ -57,7 +62,7 @@ Chinese, plus eight compact-phone / 160% text captures and six navigation captur
 The dashboard fixture includes 12,840 steps so numeric clipping is visible.
 Navigation is exercised with motion enabled; reduced-motion metrics are checked
 separately. The tests also verify settings persistence, disabled controls and
-Android decoding of all nine sounds.
+Android decoding of every bundled sound.
 
 The **Experience QA** workflow requires all 114 PNGs to be preserved, along with
 Android test results, lint reports and the debug APK. Its emulator-only command

@@ -217,6 +217,16 @@ internal fun CrewLobbyContent(
         }
     }
     val lobby = party.phase == PartyPhase.LOBBY || party.phase == PartyPhase.IDLE
+    // 누가 「준비」하면(나 · 다른 사람) 소리 한 번(sfx_crew_ready) — 대기실에 들어온 첫 값은 울리지 않는다
+    val readyFeedback = com.stepup.android.ui.experience.LocalFeedback.current
+    var readySeen by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(party.readyCount, lobby) {
+        val before = readySeen
+        readySeen = party.readyCount
+        if (lobby && before != null && party.readyCount > before) {
+            readyFeedback?.play(com.stepup.android.ui.experience.FeedbackCue.CrewReady)
+        }
+    }
     // 빈 화면 상태(불러오기 실패 · 나옴 · 닫힘 · 찼음 · 출발함) — 방 화면 대신 앱 바탕의 한 화면(69 · 70)
     val terminal = lobbyTerminal(party)
     if (terminal != null) {

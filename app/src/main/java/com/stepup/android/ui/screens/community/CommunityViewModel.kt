@@ -493,7 +493,12 @@ class CommunityViewModel(
         _crewNotice.value = when (result) {
             is CrewActionResult.Failed -> if (result.signIn) CrewNotice.SIGN_IN else CrewNotice.FAILED
             else -> {
-                ExperienceEvents.emit(FeedbackCue.Success)
+                // 배치표(2026-11-26): 가입됨 · 신청 수락 = sfx_crew_join, 나가기 = sfx_ui_delete, 그 밖은 저장 · 신청 보냄 = sfx_ui_success
+                ExperienceEvents.emit(when (success) {
+                    CrewNotice.JOINED, CrewNotice.APPROVED -> FeedbackCue.CrewJoin
+                    CrewNotice.LEFT -> FeedbackCue.Delete
+                    else -> FeedbackCue.Success
+                })
                 success
             }
         }

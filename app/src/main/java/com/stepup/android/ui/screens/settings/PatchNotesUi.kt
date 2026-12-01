@@ -105,7 +105,12 @@ fun UpdateNewsHost(allowed: Boolean, onOpenHistory: () -> Unit) {
         decided = true
     }
     if (!decided || !show || !allowed || release == null) return
-    LaunchedEffect(release.version) { runCatching { ServiceLocator.userPrefs.setPatchNotesSeen(current) } }
+    val feedback = com.stepup.android.ui.experience.LocalFeedback.current
+    LaunchedEffect(release.version) {
+        // 창이 뜰 때 한 번(sfx_update_open)
+        feedback?.play(com.stepup.android.ui.experience.FeedbackCue.UpdateOpen)
+        runCatching { ServiceLocator.userPrefs.setPatchNotesSeen(current) }
+    }
     UpdateNewsDialog(
         release, testBuild,
         onClose = { show = false },

@@ -242,6 +242,14 @@ class ChatRoomViewModel(
         // (지웠거나 숨겨 rev 가 오른 것 · 그 답장)는 받아 둔 것만 바꾼다
         val oldest = if (sync.reset) ChatRules.oldestSeq(sync.messages) else _ui.value.oldestSeq
         val merged = if (sync.reset) ChatRules.replace(current, sync.messages) else ChatRules.merge(current, sync.messages, oldest)
+        // 열려 있는 방에 남이 보낸 새 메시지가 오면 소리 한 번(sfx_chat_in) — 처음 불러올 때 · 내가 보낸 것은 울리지 않는다
+        if (!sync.reset && _ui.value.load == ChatRoomLoad.READY) {
+            val lastSeq = current.mapNotNull { it.seq }.maxOrNull() ?: Long.MAX_VALUE
+            val mine = current.mapNotNull { it.clientId }.toSet()
+            if (sync.messages.any { (it.seq ?: 0L) > lastSeq && it.clientId !in mine && it.state == com.stepup.android.domain.ChatState.VISIBLE }) {
+                com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ChatIn)
+            }
+        }
         lastRev = sync.lastRev
         readSent = maxOf(readSent, sync.meta.myReadSeq)
         // 크루장 권한만 사라졌다 — 크루원 화면으로 돌아가고 한 번 알린다(소속은 그대로)

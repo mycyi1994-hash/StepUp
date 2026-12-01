@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="experience_sound">音效</string>
-    <string name="experience_sound_desc">用声音提示按钮和跑步状态。</string>
-    <string name="experience_ambience">场景环境音</string>
-    <string name="experience_ambience_desc">在支持的画面播放背景声音。</string>
+    <string name="experience_sound_desc">用简短的声音提示跑步、跑鞋、抽取和奖励。</string>
+    <string name="experience_ambience">背景音乐</string>
+    <string name="experience_ambience_desc">在斯当伊的房间播放背景音乐。</string>
     <string name="experience_haptic">触感反馈</string>
     <string name="experience_haptic_desc">点按按钮时轻微振动。</string>
     <string name="experience_motion">减少动态效果</string>
     <string name="experience_motion_desc">减少画面切换和装饰动效。</string>
     <string name="experience_preview">预览反馈</string>
+    <string name="experience_tap_sound">按钮点击音</string>
+    <string name="experience_tap_sound_desc">按下按钮时也播放简短的声音。</string>
 </resources>

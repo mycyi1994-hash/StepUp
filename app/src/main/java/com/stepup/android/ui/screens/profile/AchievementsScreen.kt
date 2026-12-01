@@ -232,7 +232,17 @@ class AchievementsViewModel(
         combine(current, trusted, prefs.achievementBest(who).distinctUntilChanged()) { m, trust, best ->
             val raised = AchievementBook.raised(m, best, trust)
             if (raised.isNotEmpty()) prefs.raiseAchievementBest(who, raised)
-            AchievementBook.build(m, AchievementBook.mergeBest(best, raised))
+            val book = AchievementBook.build(m, AchievementBook.mergeBest(best, raised))
+            // 새로 열린 업적이 있으면 소리 한 번(sfx_achievement) — 이 폰에서 처음 세는 때(최고값이 비었다)는 울리지 않는다
+            val opened = raised.any { (id, value) ->
+                val before = best[id] ?: 0.0
+                com.stepup.android.domain.AchievementCategory.entries.firstOrNull { it.id == id }
+                    ?.tiers?.any { it > before && it <= value } == true
+            }
+            if (opened && best.isNotEmpty()) {
+                com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Achievement)
+            }
+            book
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 

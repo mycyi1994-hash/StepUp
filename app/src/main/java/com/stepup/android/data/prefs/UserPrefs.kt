@@ -30,7 +30,10 @@ data class ExperiencePreferences(
     val sounds: Boolean = true,
     val haptics: Boolean = true,
     val reducedMotion: Boolean = false,
-    val ambience: Boolean = false,
+    /** 배경음(스댕이 방) — 기본 켬(배치표 2026-11-26) */
+    val ambience: Boolean = true,
+    /** 버튼 누름 소리 — 기본 끔(배치표 2026-11-26: 진동 대신 소리를 켠 사람만) */
+    val tapSounds: Boolean = false,
 )
 
 /**
@@ -58,6 +61,7 @@ class UserPrefs(
     private object Keys {
         val SOUNDS = booleanPreferencesKey("experience_sounds")
         val AMBIENCE = booleanPreferencesKey("experience_ambience")
+        val TAP_SOUNDS = booleanPreferencesKey("experience_tap_sounds")
         val HAPTICS = booleanPreferencesKey("experience_haptics")
         val REDUCED_MOTION = booleanPreferencesKey("experience_reduced_motion")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
@@ -297,12 +301,14 @@ class UserPrefs(
             sounds = it[Keys.SOUNDS] ?: true,
             haptics = it[Keys.HAPTICS] ?: true,
             reducedMotion = it[Keys.REDUCED_MOTION] ?: false,
-            ambience = it[Keys.AMBIENCE] ?: false,
+            ambience = it[Keys.AMBIENCE] ?: true,
+            tapSounds = it[Keys.TAP_SOUNDS] ?: false,
         )
     }
 
     suspend fun setSounds(enabled: Boolean) { store.edit { it[Keys.SOUNDS] = enabled } }
     suspend fun setAmbience(enabled: Boolean) { store.edit { it[Keys.AMBIENCE] = enabled } }
+    suspend fun setTapSounds(enabled: Boolean) { store.edit { it[Keys.TAP_SOUNDS] = enabled } }
     suspend fun setHaptics(enabled: Boolean) { store.edit { it[Keys.HAPTICS] = enabled } }
     suspend fun setReducedMotion(enabled: Boolean) { store.edit { it[Keys.REDUCED_MOTION] = enabled } }
 

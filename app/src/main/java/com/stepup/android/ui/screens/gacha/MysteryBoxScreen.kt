@@ -97,7 +97,6 @@ fun MysteryBoxScreen(
     boxes: com.stepup.android.domain.BoxStatus? = null,
 ) {
     val feedback = LocalFeedback.current
-    LaunchedEffect(feedback) { feedback?.play(FeedbackCue.DrawEnter) }
     val motion = LocalMotion.current
     val status = (state as? DrawScreenState.Ready)?.status
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
@@ -202,7 +201,7 @@ fun MysteryBoxScreen(
     val close = { sheet = null }
     when (notice) {
         is DrawNotice.NotStarted -> {
-            LaunchedEffect(notice) { feedback?.play(FeedbackCue.DrawFail) }
+            LaunchedEffect(notice) { feedback?.play(FeedbackCue.Error) }
             // 스토어 판에는 지갑 · 발행이 없다 — 그 까닭은 "남은 상급 뽑기가 없어요"로(0112)
             val stop = notice.stop.shownIn(web3)
             NotStartedSheet(

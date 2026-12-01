@@ -863,7 +863,9 @@ internal fun CrewConfirmSheet(
         }
         Spacer(Modifier.height(28.dp))
         CrewButton(
-            confirm, onConfirm, Modifier.testTag("$tag-yes"),
+            // 빨간 확정(나가기 · 내보내기 · 삭제)은 삭제 소리(sfx_ui_delete)
+            confirm, { if (danger) com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Delete); onConfirm() },
+            Modifier.testTag("$tag-yes"),
             if (danger) CrewButtonKind.DANGER else CrewButtonKind.PRIMARY, busy = busy,
         )
         Spacer(Modifier.height(4.dp))

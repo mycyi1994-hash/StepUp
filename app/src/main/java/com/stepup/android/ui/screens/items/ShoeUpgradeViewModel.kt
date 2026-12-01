@@ -391,6 +391,7 @@ class ShoeUpgradeViewModel(
         busy = true
         quoteJob?.cancel()
         val snapshot = xpMaterialsOf(quote.materialIds)
+        ExperienceEvents.emit(FeedbackCue.UpgradeCharge)
         _state.update { it.copy(sheet = UpgradeSheet.None, phase = UpgradePhase.Running, xpRunning = snapshot, xpQuote = quote, notice = null) }
         viewModelScope.launch {
             try {
@@ -478,6 +479,7 @@ class ShoeUpgradeViewModel(
         if (busy || runningNow) return
         busy = true
         val snapshot = materialsOf(quote.materialIds)
+        ExperienceEvents.emit(FeedbackCue.UpgradeCharge)
         _state.update { it.copy(sheet = UpgradeSheet.None, phase = UpgradePhase.Running, running = snapshot, quote = quote) }
         viewModelScope.launch {
             try {
@@ -525,7 +527,7 @@ class ShoeUpgradeViewModel(
                 reload()
             }
             is ForgeOutcome.Done -> {
-                ExperienceEvents.emit(if (outcome.result.success) FeedbackCue.Success else FeedbackCue.Error)
+                ExperienceEvents.emit(if (outcome.result.success) FeedbackCue.UpgradeSuccess else FeedbackCue.UpgradeFail)
                 val before = _state.value.quote?.before ?: _state.value.info?.stats
                 _state.update {
                     it.copy(
@@ -541,7 +543,7 @@ class ShoeUpgradeViewModel(
                 _state.update { it.copy(shoe = localShoe(it.targetId) ?: it.shoe) }
             }
             is ForgeOutcome.XpDone -> {
-                ExperienceEvents.emit(FeedbackCue.Success)
+                ExperienceEvents.emit(FeedbackCue.UpgradeSuccess)
                 val s = _state.value
                 val target = s.xp?.target?.takeIf { it.id == outcome.result.targetId }
                 val stats = targetStats(s.shoe, outcome.result.levelBefore, target?.maxLevel)

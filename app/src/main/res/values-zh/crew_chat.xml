@@ -39,7 +39,7 @@
     <string name="chat_author_deleted">已注销用户</string>
     <string name="chat_input_hint">输入消息</string>
     <string name="chat_input_offline_hint">连接后即可发送</string>
-    <string name="chat_attach">添加照片</string>
+    <string name="chat_attach">发送记录</string>
     <string name="chat_send">发送消息</string>
     <string name="chat_reply_cancel">取消回复</string>
     <string name="chat_reconnecting">正在重新连接。已输入的内容会保留。</string>
@@ -89,11 +89,8 @@
     <string name="chat_report_sent_body">我们会核实所选消息和理由。</string>
     <string name="chat_back_to_room">返回聊天</string>
 
-    <string name="chat_attach_title">发送照片</string>
-    <string name="chat_attach_pick">从相册选择</string>
-    <string name="chat_attach_camera">拍照</string>
-    <string name="chat_attach_note">确认所选照片后即可发送。</string>
-    <string name="chat_camera_missing">没有可以拍照的应用。</string>
+    <string name="chat_attach_title">发送我的跑步记录</string>
+    <string name="chat_attach_note">选择记录后会生成记录卡片，确认后即可发送。无法发送相册或相机中的照片。</string>
     <string name="chat_photo_broken_title">无法读取照片</string>
     <string name="chat_photo_broken_body">请选择其他照片。\n文字聊天仍可继续。</string>
     <string name="chat_photo_denied_title">无法访问照片</string>
@@ -205,4 +202,6 @@
 
     <string name="chat_open">打开跑团聊天</string>
     <string name="chat_row_crew_chat">跑团聊天</string>
+    <string name="chat_record_empty">还没有可以发送的跑步记录。</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>

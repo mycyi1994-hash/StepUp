@@ -511,6 +511,7 @@ fun SettingsSheet(
  */
 @Composable
 fun SettingsToast(message: String?, modifier: Modifier = Modifier, success: Boolean = true) {
+    com.stepup.android.ui.experience.ToastCue(message)
     val p = settingsPalette()
     val motion = LocalMotion.current
     AnimatedVisibility(

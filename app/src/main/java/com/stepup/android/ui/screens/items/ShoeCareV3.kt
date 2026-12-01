@@ -215,7 +215,7 @@ internal fun PointStepper(
 private fun StepCircle(mark: String, bg: Color, fg: Color, enabled: Boolean, onClick: () -> Unit, cd: String, tag: String) {
     Box(
         Modifier.size(48.dp).clip(CircleShape)
-            .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .feedbackClickable(enabled = enabled, role = Role.Button, cue = com.stepup.android.ui.experience.FeedbackCue.Stepper, onClick = onClick)
             .semantics { contentDescription = cd }
             .testTag(tag),
         contentAlignment = Alignment.Center,

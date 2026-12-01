@@ -114,7 +114,7 @@ internal suspend fun sendPoints(sending: PointsPhase.Sending): PointsPhase {
     } catch (_: Exception) {
         null
     }
-    ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.Success else FeedbackCue.Error)
+    ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.ShoeLevelUp else FeedbackCue.Error)
     return pointsAfterSend(sending, outcome, latest, reloaded)
 }
 

@@ -207,6 +207,7 @@ internal fun ButtonPair(
  */
 @Composable
 internal fun BlueToast(message: String?, modifier: Modifier = Modifier, success: Boolean = true) {
+    com.stepup.android.ui.experience.ToastCue(message)
     val t = runTone()
     val motion = LocalMotion.current
     AnimatedVisibility(

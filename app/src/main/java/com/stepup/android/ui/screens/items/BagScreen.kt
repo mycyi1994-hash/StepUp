@@ -309,6 +309,7 @@ fun BagScreen(
                                             useStep = false
                                             message = null
                                             used = kind
+                                            com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ItemUse)
                                         }
                                         is ServerResult.Rejected -> {
                                             request = null
@@ -452,6 +453,7 @@ internal data class BagToast(val text: String, val retry: (() -> Unit)? = null)
 
 @Composable
 private fun BagToastBar(toast: BagToast, modifier: Modifier, onAction: () -> Unit) {
+    com.stepup.android.ui.experience.ToastCue(toast)
     val c = StepUpUi.colors
     Row(
         modifier.fillMaxWidth().heightIn(min = 52.dp).clip(RoundedCornerShape(14.dp)).background(c.elevated)

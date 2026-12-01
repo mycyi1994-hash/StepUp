@@ -165,7 +165,7 @@ fun ShoePointsSheetV5(shoe: Sneaker, basis: V5Basis, onClose: () -> Unit) {
                         } catch (_: Exception) {
                             EconomyOutcome.Offline
                         }
-                        ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.Success else FeedbackCue.Error)
+                        ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.ShoeLevelUp else FeedbackCue.Error)
                         if (outcome == EconomyOutcome.Ok) {
                             runCatching { ServiceLocator.statV5.refresh() }
                             phase = V5Phase.Done

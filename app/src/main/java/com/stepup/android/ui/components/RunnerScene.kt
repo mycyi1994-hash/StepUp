@@ -30,10 +30,6 @@ object WardrobeBackgrounds {
 
 // 홈 바탕 사진은 HomePhotos(한국 풍경 30장)가 맡는다.
 
-/** A running session keeps one scene from preparation through its result. */
-object RunBackgrounds {
-    val settings = listOf(RunnerSetting.RunNight, RunnerSetting.RunSunset)
-}
 
 /** Grounded scenery compatible with the profile bench; artwork and controls stay separate. */
 object ProfileBackgrounds {
