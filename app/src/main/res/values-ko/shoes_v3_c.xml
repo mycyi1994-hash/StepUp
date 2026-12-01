@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sv3c_points_title">포인트 나누기</string>
+    <string name="sv3c_points_day">이렇게 나누면 하루 약</string>
+    <string name="sv3c_points_recommend">추천대로</string>
+    <string name="sv3c_points_save">저장</string>
+    <string name="sv3c_repair_free">무료 수리</string>
+    <string name="sv3c_forge_next">다음 레벨까지</string>
+    <string name="sv3c_forge_materials">넣을 신발</string>
+    <string name="sv3c_bottle_have">가진 경험치</string>
+    <string name="sv3c_bottle_pick">부을 신발</string>
+    <string name="sv3c_bottle_pour">%1$s 붓기</string>
+    <string name="sv3c_market_title">신발 거래소</string>
+    <string name="sv3c_market_all">전체</string>
+    <string name="sv3c_market_last">마지막 거래</string>
+    <string name="sv3c_market_no_trade">아직 거래 없음</string>
+    <string name="sv3c_market_reclaim">올린 매물과 입찰은 아래에서 거둘 수 있어요</string>
+</resources>
