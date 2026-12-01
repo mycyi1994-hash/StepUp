@@ -1604,7 +1604,11 @@ fun RunScreen(
                     energyNow, checkShoe, shoeRules,
                     com.stepup.android.domain.RunItemPicks.energyFactor(pickedItems, bag),
                 ),
-                runItems = bag?.runPicks.orEmpty(),
+                // 배번 칸 셋(2026-12-01 solo-02) — 하나라도 가졌으면 세 가지 모두(없는 것은 0개로 흐리게), 하나도 없으면 칸을 두지 않는다
+                runItems = bag?.takeIf { it.runPicks.isNotEmpty() }?.let { b ->
+                    com.stepup.android.domain.ItemKind.entries.filter { it.runPick }
+                        .map { com.stepup.android.domain.BagItem(it, b.value(it), b.qty(it)) }
+                }.orEmpty(),
                 pickedItems = pickedItems,
                 onPickItem = itemsRepo::toggle,
                 // 보상 이벤트 · 24시간 부스터가 이미 켜져 있으면 그보다 크지 않은 배수 아이템은 고르지 못한다(쓰면 아이템만 사라진다)
@@ -1678,7 +1682,7 @@ fun RunScreen(
         // 3-2-1 을 시작한 순간의 러닝 종류로 끝까지 — 기록이 시작된 뒤 모습이 바뀌어도(챌린지로 묶임 등) 연출이 끊기지 않게
         val freeLaunch = rememberSaveable(countingDown) { countingDown && freeRunNow }
         if (countingDown && freeLaunch) {
-            // 자유러닝 StepUP! → 지도 펼침(2026-10-17 전달본 — 3·2·1 숫자는 2026-11-26 에 뺐다). 러닝 기록은 누른 순간 한 번 시작한다
+            // 자유러닝 3·2·1·0 → StepUP! → 지도 펼침(2026-10-17 전달본). 러닝 기록은 누른 순간 한 번 시작하고(2026-11-26) 연출은 그 위에 다 보인다(2026-12-01)
             val refusals by WalkSessionService.startRefusals.collectAsStateWithLifecycle()
             FreeRunStartSequence(
                 sessionActive = session.isActive,
@@ -1700,13 +1704,37 @@ fun RunScreen(
                     onBack()
                 },
             )
-        } else if (countingDown && !session.isActive) {
-            // 챌린지 · 코스 · 다이어트도 누른 순간 기록을 켠다(2026-11-26 테스터 "누르자마자 측정되게") — 예전 3-2-1(RunCountdown)은
-            // 앱이 뒤로 가면 멈춰, 그 사이 화면을 끄거나 다른 러닝 앱으로 넘어가면 기록이 시작되지 않았다
-            LaunchedEffect(Unit) {
+        } else if (countingDown) {
+            // 챌린지 · 코스 · 다이어트도 누른 순간 기록을 켠다(2026-11-26 테스터 "누르자마자 측정되게") — 3-2-1 은 그 위에 보이기만 한다
+            // (2026-12-01 사용자 "연출은 보여야"). 예전 3-2-1 은 다 센 뒤에 기록을 켜, 그 사이 화면을 끄거나 다른 러닝 앱으로 넘어가면
+            // 기록이 시작되지 않았다
+            val refusals by WalkSessionService.startRefusals.collectAsStateWithLifecycle()
+            var refusalsAtStart by rememberSaveable { mutableStateOf<Int?>(null) }
+            val stop = {
                 countingDown = false
-                if (!WalkSessionService.state.value.isActive) WalkSessionService.start(context)
+                com.stepup.android.core.ServiceLocator.itemsRepository.clearPicks()
             }
+            LaunchedEffect(Unit) {
+                if (refusalsAtStart != null) return@LaunchedEffect
+                // 이미 달리는 러닝으로 돌아왔다(되살린 러닝) — 3-2-1 을 다시 보이지 않는다
+                if (WalkSessionService.state.value.isActive) {
+                    countingDown = false
+                    return@LaunchedEffect
+                }
+                refusalsAtStart = refusals
+                if (runCatching { WalkSessionService.start(context) }.isFailure) stop()
+            }
+            // 시작이 거절됐다(끝나지 않은 러닝 · 저장 공간) — 안내는 서비스 · 앱이 띄운다. 연출만 거둔다
+            val refusedAt = refusalsAtStart
+            if (refusedAt != null && refusals != refusedAt) LaunchedEffect(Unit) { stop() }
+            val servicesOn = remember { locationServicesOn(context) }
+            RunCountdown(
+                courseName = course?.name,
+                locationAllowed = locationAllowed,
+                locationServicesOn = servicesOn,
+                title = planTitle(plan),
+                onDone = { countingDown = false },
+            )
         }
     }
 

@@ -57,17 +57,17 @@ import kotlinx.coroutines.flow.first
 // 러닝 시작 전 권한 안내는 RunPermissionFlow.kt(시작·로그인·첫 사용 v1 시안 13~19)로 옮겼다 — 예전 한 장짜리 안내(S2 시안 23)를 대신한다.
 
 /**
- * 혼자 러닝 3-2-1(시안 R01). 끝나면 [onGo] 가 한 번만 불린다.
- * 화면을 누르면 바로 시작하고, 시작 취소나 뒤로 가기는 아무것도 시작하지 않는다(기록이 생기지 않는다).
- * 권한(정확한 위치)과 휴대폰 위치 기능을 확인한 뒤 바로 온다 — 위치 신호는 기다리지 않는다(2026-10-16 "안 뜨게"). 3-2-1 동안
- * 위치를 찾기 시작해 러닝이 이어 받는다. 위치를 모르면 지도를 그리지 않는다.
+ * 챌린지 · 코스 · 다이어트의 3-2-1(시안 R01) — 기록은 이미 켜져 있다(누른 순간 — 2026-11-26), 이 화면은 그 위에 보이기만 한다
+ * (2026-12-01 사용자 "연출은 보여야 · 기록은 먼저"). 끝나면 [onDone] 이 한 번만 불린다.
+ * 화면을 누르거나 뒤로 가면 바로 러닝 화면으로(기록은 그대로). 시작 취소는 없다 — 이미 달리는 중이다.
+ * 3-2-1 도중 앱을 떠났다 돌아오면 숫자를 이어 세지 않고 러닝 화면으로 — 그동안에도 기록은 돌았다.
+ * 위치는 기다리지 않는다(2026-10-16 "안 뜨게") — 지금 자리를 알면 뒤에 지도를 깐다.
  */
 @Composable
 internal fun RunCountdown(
     courseName: String?,
     locationAllowed: Boolean,
-    onGo: () -> Unit,
-    onCancel: () -> Unit,
+    onDone: () -> Unit,
     /** 휴대폰 위치 기능이 켜져 있는가(권한과 별개) */
     locationServicesOn: Boolean = true,
     /** 이번 러닝 이름 — "10분 챌린지" · 코스 이름(시안 R01 제목). 자유러닝은 FreeRunStartSequence(2026-10-17 전달본)가 센다 */
@@ -76,47 +76,46 @@ internal fun RunCountdown(
     val feedback = LocalFeedback.current
     var remaining by rememberSaveable { mutableIntStateOf(3) }
     var fired by remember { mutableStateOf(false) }
-    val go = {
+    val done = {
         if (!fired) {
             fired = true
-            onGo()
+            onDone()
         }
     }
-    BackHandler { if (!fired) onCancel() }
-    // 앱이 화면에 없으면 세지 않는다 — 백그라운드에서 러닝 서비스를 띄우면 안드로이드 12+ 가
-    // 막아 앱이 죽는다(ForegroundServiceStartNotAllowedException). 돌아오면 남은 숫자부터 잇는다.
+    BackHandler { done() }
     val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(Unit) {
+        fun shown() = lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
         suspend fun awaitShown() {
             lifecycle.currentStateFlow.first { it.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED) }
         }
         while (remaining > 0) {
-            awaitShown()
+            if (!shown()) break
             feedback?.play(FeedbackCue.Countdown)
             delay(1_000)
-            // 그 1초 사이에 앱을 벗어났으면 세지 않는다 — 마지막 1초에 벗어났다가 (몇 시간 뒤에) 돌아오는
-            // 순간 카운트 없이 러닝이 시작되지 않게, 돌아오면 그 숫자를 다시 센다
-            if (lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)) remaining -= 1
+            if (!shown()) break
+            remaining -= 1
         }
+        // 다 셌거나 앱을 떠났다 — 돌아온 뒤 러닝 화면으로(기록은 이미 돈다)
         awaitShown()
-        go()
+        done()
     }
-    val tapToStart = stringResource(R.string.run_countdown_tap)
+    val skip = stringResource(R.string.solo_countdown_skip)
     val here = rememberCurrentLocation(enabled = locationAllowed && locationServicesOn)
     val caption = if (locationAllowed && locationServicesOn) stringResource(R.string.run_countdown_gps_on) else null
-    val stageModifier = Modifier.semantics { contentDescription = tapToStart }
+    val stageModifier = Modifier.semantics { contentDescription = skip }
         .clickable(
             interactionSource = remember { MutableInteractionSource() },
             indication = null, role = Role.Button,
-        ) { go() }
+        ) { done() }
     RunCountdownStage(
         title = title,
         subtitle = courseName?.takeIf { it.isNotBlank() },
-        kicker = stringResource(R.string.run_countdown_soon),
+        kicker = stringResource(R.string.run_countdown_kicker),
         digit = remaining.coerceAtLeast(1),
         caption = caption,
         here = here,
-        onCancel = { if (!fired) onCancel() },
+        onCancel = null,
         modifier = stageModifier,
     )
 }

@@ -23,9 +23,23 @@ class FreeRunStartMotionTest {
         assertEquals(0, m.digitAt(3_179))
         assertEquals(3_180L, m.LAUNCH_AT)
         assertEquals(3_000L, m.digitOnset(3_100))
-        // 정상 타임라인 — 펼침(기록 시작) 3,760 · 러닝 화면 전체 4,410
+        // 정상 타임라인 — 펼침 3,760 · 러닝 화면 전체 4,410
         assertEquals(3_760L, m.REVEAL_AT)
         assertEquals(4_410L, m.REVEAL_AT + m.REVEAL_MS)
+    }
+
+    @Test fun `recording starts at the tap and the show starts from 3`() {
+        // 2026-12-01 — 기록은 "출발"을 누른 순간(t = 0), 연출은 그 위에 3 부터 다 보인다(예전 2026-11-26 판은 StepUP! 부터)
+        assertEquals(0L, m.RECORD_AT)
+        assertEquals(3, m.digitAt(m.RECORD_AT))
+        assertTrue("기록이 펼침보다 먼저", m.RECORD_AT < m.REVEAL_AT)
+    }
+
+    @Test fun `coming back mid countdown skips the numbers but never goes back in time`() {
+        assertEquals(m.LAUNCH_AT, m.afterAway(0))
+        assertEquals(m.LAUNCH_AT, m.afterAway(1_500))
+        assertEquals(3_500L, m.afterAway(3_500))
+        assertEquals(m.REVEAL_AT + 100, m.afterAway(m.REVEAL_AT + 100))
     }
 
     @Test fun `the arc turns once a second without restarting at each number`() {
