@@ -91,10 +91,12 @@ import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
 
 /**
- * 커뮤니티 — 두 개의 세그먼트로 나뉜다.
+ * 함께 뛰기(2026-12-01 리디자인 — docs/redesign/together-2026-12-01) — 큰 제목 "함께 뛰기" + 찾기 원, 위 탭 셋 번개러닝 · 크루 · 커뮤니티.
  *
- * **게시판**: 앱 사용자 전체가 쓰는 열린 공간. 번개러닝(가까운 순) · 자유 · 꿀팁.
- * **크루**: 내가 속한 소규모 커뮤니티. 모임 만들기와 크루 전용 게시판.
+ * **번개러닝**: 곧 출발하는 방 · 다른 방 · "번개러닝 열기"(입력 없이 방을 연다 — [FlashRunsTab]).
+ * **크루**: 크루 칸([crewContent] 이 없으면 예전 크루 찾기 · 모집 목록).
+ * **커뮤니티**: 러닝 뒤 올린 이야기(지역 · 최신 · 이야기 카드 · "이야기 쓰기").
+ * 크루 채팅은 머리에 두지 않는다(시안) — 크루 화면 안의 입구와 채팅 화면에서 돌아오는 길([ChatListFocus])은 그대로 둔다.
  */
 @Composable
 fun CommunityScreen(
@@ -115,27 +117,29 @@ fun CommunityScreen(
     onOpenStoryRegion: () -> Unit = {},
     /** 크루 모집(확정 2번 명함 목록)에서 나가는 곳 — 없으면 누르는 곳이 아무 데도 가지 않는다(화면 검사용) */
     crewActions: com.stepup.android.ui.screens.community.crew.CrewListActions? = null,
-    /** 크루 채팅(세 번째 글자 탭) — 방 열기 */
+    /** 크루 채팅 — 방 열기 */
     onOpenChat: (String) -> Unit = {},
-    /** 모집 중 — 고른 크루 대기실(crewId, 방 번호) · 새 크루 대기실 · 번개러닝 모집 글(2026-10-26 함께 뛰기 한 탭) */
+    /** 크루 대기실(crewId, 방 번호) · 새 크루 대기실 — 크루 칸이 쓴다 */
     onOpenRoom: (String, Long) -> Unit = { _, _ -> },
     onCreateCrewRoom: (String) -> Unit = {},
+    /** 예전 번개러닝 모집 글쓰기 — 서버에 바로 열기(0132)가 없을 때만 */
     onCreateFlash: () -> Unit = {},
+    /** 번개러닝 대기실(글 번호) — 목록의 "들어가기" · "번개러닝 열기"로 연 방 */
+    onOpenFlashLobby: (Long) -> Unit = {},
+    /** 크루 칸 — 새 크루 탭을 꽂는 자리. null 이면 예전 크루 찾기 · 모집 목록 */
+    crewContent: (@Composable () -> Unit)? = null,
     viewModel: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory),
     storiesViewModel: com.stepup.android.ui.screens.community.stories.StoriesViewModel =
         viewModel(factory = com.stepup.android.ui.screens.community.stories.StoriesViewModel.Factory),
 ) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
-    // UI 최종 통합안(2026-10-25) — 큰 제목 "함께 뛰기" + 세그먼트 셋(모집 중 · 이야기 · 크루 — 2026-11-07 순서). 크루 채팅은 머리의 말풍선 원 버튼으로
-    // 옮겼다(예전 세 번째 글자 탭). 번개 모임(예전 "함께 뛰기" · 크루 모집 목록 끝 안쪽)은 첫 세그먼트로 나왔다.
     var segment by rememberSaveable { mutableStateOf(SEGMENT_MEETUPS) }
     // 채팅을 닫으면 돌아갈 세그먼트
     var lastSegment by rememberSaveable { mutableStateOf(SEGMENT_MEETUPS) }
     var allMeetups by rememberSaveable { mutableStateOf(false) }
-    // 크루 채팅 원 버튼은 가입한 크루가 있을 때만 — 크루 목록(내 크루)과 크루 명함(역할)을 함께 본다
-    val joinedCrews by viewModel.crews.collectAsStateWithLifecycle()
-    val crewCards by ServiceLocator.crewCards.cards.collectAsStateWithLifecycle()
-    val hasCrew = joinedCrews.any { it.joined || it.owned } || crewCards.any { it.joined || it.owned }
+    // 머리의 찾기 — 지금 칸의 목록을 이름 · 글로 거른다
+    var searching by rememberSaveable { mutableStateOf(false) }
+    var query by rememberSaveable { mutableStateOf("") }
     LaunchedEffect(GuideTour.active) {
         if (GuideTour.active) { viewModel.selectTab(CommunityTab.BOARD); segment = SEGMENT_MEETUPS; allMeetups = false }
     }
@@ -148,12 +152,12 @@ fun CommunityScreen(
             com.stepup.android.ui.screens.community.crew.CrewListFocus.requested = false
         }
     }
-    // 러닝 시작 메뉴의 "크루"로 왔다 — 모집 중 칸(크루 러닝 · 번개러닝 목록)
+    // 러닝 시작 메뉴의 "크루"로 왔다 — 크루 칸(크루 러닝은 크루 칸에 있다)
     val togetherRequested = TogetherFocus.requested
     LaunchedEffect(togetherRequested) {
         if (togetherRequested) {
             viewModel.selectTab(CommunityTab.BOARD)
-            segment = SEGMENT_MEETUPS; allMeetups = false
+            segment = SEGMENT_CREWS; allMeetups = false
             TogetherFocus.requested = false
         }
     }
@@ -167,20 +171,21 @@ fun CommunityScreen(
             com.stepup.android.ui.screens.community.chat.ChatListFocus.requested = false
         }
     }
-    BackHandler(enabled = tab == CommunityTab.CREW || allMeetups || segment == SEGMENT_CHAT) {
+    val closeSearch = { searching = false; query = "" }
+    BackHandler(enabled = tab == CommunityTab.CREW || allMeetups || segment == SEGMENT_CHAT || searching) {
         when {
             tab == CommunityTab.CREW -> viewModel.selectTab(CommunityTab.BOARD)
             allMeetups -> allMeetups = false
+            searching -> closeSearch()
             else -> segment = lastSegment
         }
     }
-    // 순서는 모집 중 · 이야기 · 크루(2026-11-07) — 크루 찾기 · 모집은 덜 쓰니 셋째, 내 크루 대기실은 모집 중 맨 위에 있다
-    val segments = listOf(
-        stringResource(R.string.ui_seg_meetups),
-        stringResource(R.string.ui_seg_stories),
-        stringResource(R.string.ui_seg_crews),
-    )
-    val openChat = { if (segment != SEGMENT_CHAT) lastSegment = segment; segment = SEGMENT_CHAT }
+    // 크루 칸의 찾기는 크루 목록이 쓰는 찾기와 같은 값(같은 뷰모델)
+    val crewList: com.stepup.android.ui.screens.community.crew.CrewListViewModel =
+        viewModel(factory = com.stepup.android.ui.screens.community.crew.CrewListViewModel.Factory)
+    LaunchedEffect(query, segment, crewContent == null) {
+        if (segment == SEGMENT_CREWS && crewContent == null) crewList.setSearch(query)
+    }
 
     // 댓글 창은 어느 세그먼트에 있든 같은 뷰모델이 열고 닫는다
     CommentSheetHost(viewModel)
@@ -199,11 +204,11 @@ fun CommunityScreen(
                 )
             }
             allMeetups -> com.stepup.android.ui.components.NavHeader(
-                title = stringResource(R.string.ui_seg_meetups),
+                title = stringResource(R.string.tv3_all_flashes),
                 onBack = { allMeetups = false },
                 backDescription = stringResource(R.string.cd_back),
             ) {
-                // 번개 · 코스 지도 — 목록 위 지도 카드 대신 함께 뛰기 머리와 같은 지도 원 버튼
+                // 번개 · 코스 지도 — 모든 번개러닝 목록의 머리에
                 com.stepup.android.ui.components.CircleIconButton(
                     Icons.Outlined.Map, stringResource(R.string.community_map_title),
                     onClick = onOpenMap,
@@ -216,19 +221,17 @@ fun CommunityScreen(
                 backDescription = stringResource(R.string.cd_back),
             )
             else -> {
-                // 글쓰기 연필은 뺐다 — 쓰기는 세그먼트마다 아래 주 버튼 하나
-                TogetherTopBar(
-                    onMap = { if (segment == SEGMENT_STORIES) onOpenStoryMap(null) else onOpenMap() },
-                    onChat = if (hasCrew) openChat else null,
+                TogetherHeaderV3(
+                    searching = searching,
+                    query = query,
+                    onQuery = { query = it },
+                    onSearch = { searching = true },
+                    onCloseSearch = closeSearch,
                 )
-                TogetherTitle()
-                com.stepup.android.ui.components.StepUpTabs(
-                    items = segments,
+                TogetherTabsV3(
                     selected = segment.coerceIn(0, 2),
                     onSelect = { segment = it },
-                    tags = listOf("community-tab-meetups", "community-tab-stories", "community-tab-crews"),
-                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp, bottom = 4.dp)
-                        .guideTarget(GuideTour.Targets.COMMUNITY_SEGMENTS),
+                    modifier = Modifier.padding(top = 6.dp).guideTarget(GuideTour.Targets.COMMUNITY_SEGMENTS),
                 )
             }
         }
@@ -244,28 +247,25 @@ fun CommunityScreen(
             )
             allMeetups -> BoardTab(
                 viewModel = viewModel,
-                // 러닝 이야기가 따로 있으므로 여기는 "다른 모임 보기"(번개만)다
+                // 지난 · 찬 번개까지 모은 예전 목록(번개 상세로 들어간다)
                 onlyFlash = true,
                 onOpenRanking = onOpenRanking,
-                // 번개만 모은 목록이라 아래 글쓰기도 번개러닝 모집 글(함께 뛰기 만들기 › 누구나와 같은 길). 자유 · 꿀팁은 크루 게시판에서
                 onWritePost = onCreateFlash,
                 onOpenFlash = onOpenFlash,
             )
-            // 모집 중(2026-10-26) — 내 크루들의 대기실과 번개러닝을 한 목록에, 아래 "함께 뛰기 만들기" 하나
-            segment == SEGMENT_MEETUPS -> TogetherRoomsSegment(
+            segment == SEGMENT_MEETUPS -> FlashRunsTab(
                 viewModel = viewModel,
-                onOpenFlash = onOpenFlash,
-                onOpenRoom = onOpenRoom,
-                onCreateCrewRoom = onCreateCrewRoom,
-                onCreateFlash = onCreateFlash,
-                onAllMeetups = { allMeetups = true },
-                onFindCrews = { segment = SEGMENT_CREWS; allMeetups = false },
+                query = query.trim(),
+                onOpenLobby = onOpenFlashLobby,
+                onCompose = onCreateFlash,
+                onAllFlashes = { allMeetups = true },
             )
-            segment == SEGMENT_CREWS -> com.stepup.android.ui.screens.community.crew.CrewListTab(
+            segment == SEGMENT_CREWS -> crewContent?.invoke() ?: com.stepup.android.ui.screens.community.crew.CrewListTab(
                 actions = crewActions ?: com.stepup.android.ui.screens.community.crew.CrewListActions(
                     onOpenCrew = {}, onOpenImage = {}, onOpenMembers = {}, onOpenLeader = { _, _ -> }, onOpenGoal = {},
                     onOpenResult = { _, _ -> }, onRecruitEntry = {}, onCreate = {}, onOpenRegion = {},
                 ),
+                viewModel = crewList,
             )
             segment == SEGMENT_CHAT -> com.stepup.android.ui.screens.community.chat.ChatListTab(
                 com.stepup.android.ui.screens.community.chat.ChatListActions(
@@ -281,6 +281,7 @@ fun CommunityScreen(
                 onWrite = onWriteStory,
                 onOpenLocation = onOpenStoryLocation,
                 onOpenRegion = onOpenStoryRegion,
+                query = query.trim(),
             )
         }
     }
@@ -820,10 +821,10 @@ private fun SearchField(
     }
 }
 
-/** 함께 뛰기 세그먼트 — 모집 중 / 이야기 / 크루(2026-11-07 순서), 크루 채팅(머리 말풍선 버튼으로 여는 안쪽 화면) */
-private const val SEGMENT_MEETUPS = 0
-private const val SEGMENT_STORIES = 1
-private const val SEGMENT_CREWS = 2
+/** 함께 뛰기 위 탭 — 번개러닝 / 크루 / 커뮤니티(2026-12-01 순서), 크루 채팅(채팅 화면에서 돌아오는 안쪽 화면) */
+private const val SEGMENT_MEETUPS = TOGETHER_TAB_FLASH
+private const val SEGMENT_CREWS = TOGETHER_TAB_CREW
+private const val SEGMENT_STORIES = TOGETHER_TAB_COMMUNITY
 private const val SEGMENT_CHAT = 3
 
 /**

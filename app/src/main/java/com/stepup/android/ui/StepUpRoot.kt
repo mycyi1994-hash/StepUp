@@ -999,6 +999,8 @@ private fun MainScaffoldContent(
                     onOpenRoom = { crewId, id -> navController.navigate(Routes.room(crewId, id)) { launchSingleTop = true } },
                     onCreateCrewRoom = { crewId -> navController.navigate(Routes.crewRoomNew(crewId)) { launchSingleTop = true } },
                     onCreateFlash = { navController.navigate(Routes.postCompose("", flash = true)) { launchSingleTop = true } },
+                    // 번개러닝 목록의 "들어가기" · "번개러닝 열기"(2026-12-01) — 그 번개의 대기실
+                    onOpenFlashLobby = { postId -> navController.navigate(Routes.flashLobby(postId)) { launchSingleTop = true } },
                 )
             }
             composable(

@@ -85,6 +85,9 @@ sealed interface CrewRequestsState {
     data object Failed : CrewRequestsState
 }
 
+/** 번개러닝 목록에서 "들어가기"를 누른 결말 — 대기실로 · 정원이 찼다 · 그 밖(알림은 게시판 알림이 맡는다) */
+enum class FlashEnter { ENTER, FULL, FAILED }
+
 /** 커뮤니티 최상단 세그먼트 */
 enum class CommunityTab { BOARD, CREW }
 
@@ -507,6 +510,64 @@ class CommunityViewModel(
 
     fun toggleJoinFlash(postId: Long) {
         viewModelScope.launch { noticeFailure(communityRepository.toggleJoinFlash(postId)) }
+    }
+
+    /**
+     * 번개러닝 목록의 "들어가기"(2026-12-01) — 참가하지 않았으면 먼저 참가한 뒤 그 번개의 대기실로.
+     * 정원이 찼으면 들어가지 않고 [FlashEnter.FULL](화면은 한 줄 알림), 그 밖의 거절 · 끊김은 게시판 알림 그대로.
+     */
+    fun enterFlash(postId: Long, onResult: (FlashEnter) -> Unit) {
+        viewModelScope.launch {
+            val post = communityRepository.posts.value.firstOrNull { it.id == postId }
+            when {
+                post == null -> onResult(FlashEnter.FAILED)
+                post.joined || post.mine -> onResult(FlashEnter.ENTER)
+                post.isFull -> onResult(FlashEnter.FULL)
+                else -> when (val result = communityRepository.toggleJoinFlash(postId)) {
+                    is BoardResult.Ok -> onResult(FlashEnter.ENTER)
+                    is BoardResult.Failed -> {
+                        val now = communityRepository.posts.value.firstOrNull { it.id == postId }
+                        if (result.reason.contains("정원") || now?.isFull == true) {
+                            onResult(FlashEnter.FULL)
+                        } else {
+                            noticeFailure(result)
+                            onResult(FlashEnter.FAILED)
+                        }
+                    }
+                    else -> onResult(FlashEnter.FAILED)
+                }
+            }
+        }
+    }
+
+    /**
+     * "번개러닝 열기"(2026-12-01) — 입력 없이 방을 연다(서버 0132 flash_open_quick). 열리면 글을 다시 받아 두고 [onOpened] 에 글 번호.
+     * 서버에 아직 그 함수가 없으면 [onFallback](예전 번개 글쓰기), 끊겼거나 거절되면 게시판 알림 + [onFailed].
+     * [request] 는 누를 때마다 만든 요청 번호 — 답을 잃고 다시 눌러도 방은 하나다(부르는 쪽이 같은 번호를 다시 넘긴다)
+     */
+    fun openFlashQuick(request: String, onOpened: (Long) -> Unit, onFallback: () -> Unit, onFailed: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = crewRepository.openFlashQuick(request)) {
+                is ServerResult.Ok -> {
+                    communityRepository.refresh()
+                    onOpened(result.value.postId)
+                }
+                is ServerResult.Rejected -> if (result.reason.contains("flash_open_quick") || result.reason.contains("PGRST202")) {
+                    onFallback()
+                } else {
+                    _boardNotice.value = BoardNotice.Rejected(result.reason)
+                    onFailed()
+                }
+                is ServerResult.SignInRequired -> {
+                    _boardNotice.value = BoardNotice.SignIn
+                    onFailed()
+                }
+                is ServerResult.Retry -> {
+                    _boardNotice.value = BoardNotice.Failed
+                    onFailed()
+                }
+            }
+        }
     }
 
     fun deletePost(postId: Long) {

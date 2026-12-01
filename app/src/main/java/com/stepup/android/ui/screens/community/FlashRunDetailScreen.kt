@@ -388,7 +388,7 @@ internal fun FlashJoined(post: Post, onClose: () -> Unit, onInvite: () -> Unit, 
 
 /** 친구 부르기 · 공유(13차 S-419) — 보내는 글은 예전 그대로(제목 · 시각 · 장소, 아래 줄에 그 번개 링크 `/f/<글 번호>`) */
 @Composable
-private fun FlashInviteShareSheet(post: Post, onDismiss: () -> Unit) {
+internal fun FlashInviteShareSheet(post: Post, onDismiss: () -> Unit) {
     val where = if (post.remote) stringResource(R.string.d26_room_remote_line) else post.place.ifBlank { "—" }
     val link = com.stepup.android.core.InviteLinks.flashLink(post.id)
     val text = stringResource(R.string.flash_share_text, post.title, meetClock(post.meetAt), where) + "\n" + link

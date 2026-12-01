@@ -295,6 +295,11 @@ data class PartyState(
     val autoStart: Boolean = false,
     /** 만나는 곳의 좌표(0074 — 같이 뛰기 방에 연 사람이 고른 자리). 없으면 null */
     val meetPoint: GeoPoint? = null,
+    /**
+     * 준비 완료를 마감까지 누르지 않아 서버가 방에서 뺐다(0132 party_state 의 ready_timeout) — [PartyProblem.REMOVED] 와 함께 온다.
+     * 진행자가 내보낸 것과 화면 글이 다르다(번개러닝 대기실의 "방에서 나왔어요")
+     */
+    val readyTimeout: Boolean = false,
 ) {
     /** 로비 · 달리는 중 어디서든 서버에 닿지 못하고 있다 */
     val networkProblem: Boolean get() = problem == PartyProblem.NETWORK || liveOffline
@@ -416,6 +421,11 @@ class CrewRepository(
      * 기본은 러닝 상태 알림이 적어 둔 방([CrewRunLedger])
      */
     private val ranParty: (Long) -> Boolean = { CrewRunLedger.ran(it) },
+    /**
+     * 저절로 출발하는 랜선 방(0132)의 대기실에서 보낼 내 자리 — 서버는 다른 사람에게 약 5km 칸으로만 보인다.
+     * 모르면 null(보내지 않는다). 기본은 보내지 않는다
+     */
+    private val lobbyLocation: () -> GeoPoint? = { null },
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -638,6 +648,9 @@ class CrewRepository(
 
     /** 마지막으로 방 상태를 받은 때(단조 ms) — 물음이 걸려 있는 동안에도 [watchLink] 가 이것으로 끊김을 잰다 */
     @Volatile private var heardAt = 0L
+
+    /** 저절로 출발하는 방의 대기실에서 마지막으로 자리를 보낸 때(단조 ms) — [LOBBY_PING_MS] 마다 한 번 */
+    @Volatile private var lobbyPingAt = 0L
 
     /** 답을 받지 못한 준비 · 준비 취소의 누른 값 — 다음 방 상태가 같으면 닿은 것, 다르면 닿지 않았다([lobbyProblem]) */
     @Volatile private var readyTap: Boolean? = null
@@ -1120,6 +1133,15 @@ class CrewRepository(
                         reached = live !is ServerResult.Retry
                     }
                 }
+                // 저절로 출발하는 랜선 방(0132)의 대기실 — 서로 어디서 달리는지 보이게 대략 자리를 가끔 보낸다(서버가 약 5km 칸으로 줄인다)
+                if (reached && before.phase == PartyPhase.LOBBY && before.autoStart && monotonicMs() - lobbyPingAt >= LOBBY_PING_MS) {
+                    val spot = lobbyLocation()
+                    if (spot != null) {
+                        val sent = ask { partyApi.ping(partyId, spot.lat, spot.lng) } ?: continue
+                        reached = sent !is ServerResult.Retry
+                        if (reached) lobbyPingAt = monotonicMs()
+                    }
+                }
                 // 위치 공유 선택이 아직 서버에 닿지 않았으면 다시 보낸다(서버 값이 같아질 때까지)
                 val share = before.pendingShare
                 if (reached && share != null) {
@@ -1209,7 +1231,10 @@ class CrewRepository(
                 now.phase == PartyPhase.LOBBY -> {
                     val problem = pollRefusal(reason)
                     if (problem == PartyProblem.LEFT_BEHIND) leftBehind = now.flashPostId
-                    now.copy(partyId = null, members = emptyList(), problem = problem, liveOffline = false)
+                    now.copy(
+                        partyId = null, members = emptyList(), problem = problem, liveOffline = false,
+                        readyTimeout = readyTimedOut(reason),
+                    )
                 }
                 else -> now.copy(problem = PartyProblem.REMOVED, liveOffline = false)
             }
@@ -1541,6 +1566,13 @@ class CrewRepository(
      * 대기실에서 내가 달릴 거리를 고른다(0132 — 3 · 5 · 7 · 10km). 화면은 바로 바꾸고 서버에는 뒤에서 보낸다 —
      * 닿지 않았으면 다음 방 상태가 서버 값으로 되돌린다(다시 누르면 다시 보낸다).
      */
+    /**
+     * 번개러닝을 입력 없이 연다(0132 flash_open_quick) — 서버가 랜선 번개 글과 대기실을 만들고 나를 넣는다.
+     * [request] 가 같으면(답을 잃고 다시 누름) 같은 방이 돌아온다. 돌아온 글 번호로 번개 대기실([openFlashLobby])을 연다
+     */
+    suspend fun openFlashQuick(request: String): ServerResult<com.stepup.android.data.remote.FlashQuickRow> =
+        partyApi.flashQuickOpen(request)
+
     fun setMyGoal(km: Int) {
         val state = _party.value
         if (state.phase != PartyPhase.LOBBY) return
@@ -1875,6 +1907,9 @@ class CrewRepository(
         const val RELEASE_TRIES = 12
 
         private const val LOBBY_POLL_MS = 2_000L
+
+        /** 저절로 출발하는 방의 대기실에서 내 대략 자리를 보내는 간격 */
+        private const val LOBBY_PING_MS = 30_000L
         private const val RUN_POLL_MS = 5_000L
         private const val LINK_CHECK_MS = 1_000L
         private const val OPEN_RETRY_MS = 2_000L
@@ -1957,6 +1992,9 @@ internal fun readyRefusal(reason: String): PartyProblem? =
  * 대기실을 보지 않았다) · 닫혔다(room_closed) · 진행자가 내보냈다. 예전 서버는 모두 "들어와 있지 않습니다"라 가르지 못한다 —
  * 그때는 예전처럼 [PartyProblem.REMOVED] 다.
  */
+/** 준비 완료를 마감까지 누르지 않아 빠졌다(0132 ready_timeout) — 화면은 [PartyProblem.REMOVED] 에 이 표시를 더해 가른다 */
+internal fun readyTimedOut(reason: String): Boolean = reason.contains("ready_timeout")
+
 internal fun pollRefusal(reason: String): PartyProblem = when {
     reason.contains("room_started") -> PartyProblem.LEFT_BEHIND
     reason.contains("room_closed") -> PartyProblem.CLOSED

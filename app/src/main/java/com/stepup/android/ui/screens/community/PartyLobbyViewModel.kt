@@ -55,6 +55,9 @@ class PartyLobbyViewModel(
 
     fun setReady(ready: Boolean) = crewRepository.setMyReady(ready)
 
+    /** 대기실에서 내가 달릴 거리(3 · 5 · 7 · 10km — 0132) */
+    fun setGoal(km: Int) = crewRepository.setMyGoal(km)
+
     /** 달리는 동안 내 위치 · 거리 보이기 — 다음 방에서도 이 값으로 시작한다 */
     fun setShare(share: Boolean) {
         crewRepository.setMyShare(share)
