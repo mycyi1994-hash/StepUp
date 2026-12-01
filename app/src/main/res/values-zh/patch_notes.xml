@@ -41,4 +41,13 @@
     <string name="pn_122_draw10">抽10次：从小卡片开始一张张翻开</string>
     <string name="pn_122_share">分享：跑步、排名、新鞋、跑团、闪电跑、邀请码都用同一个分享窗口</string>
     <string name="pn_122_items">道具与钱包新设计：大道具卡片、钱包标志</string>
+    <string name="pn_123_together">一键发起闪电跑</string>
+    <string name="pn_123_together_body">在等候室各自设定距离，大家一起出发</string>
+    <string name="pn_123_crew">跑团活动可线下也可线上</string>
+    <string name="pn_123_crew_body">在约定的地点和时间集合，或在各自的位置一起跑</string>
+    <string name="pn_123_shoe">全新的跑鞋页</string>
+    <string name="pn_123_shoe_body">一眼看到所有跑鞋，在详情里直接查看属性和修理</string>
+    <string name="pn_123_me">更简洁的我的页面</string>
+    <string name="pn_123_codes">测试邀请码每周一个</string>
+    <string name="pn_123_more">此外，首页、开始跑步和道具页面也焕然一新</string>
 </resources>

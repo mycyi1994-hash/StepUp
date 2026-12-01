@@ -41,4 +41,13 @@
     <string name="pn_122_draw10">10回引き：小さいカードから1枚ずつめくります</string>
     <string name="pn_122_share">共有：ラン、順位、新しいシューズ、クルー、フラッシュラン、招待コードを同じ共有画面で</string>
     <string name="pn_122_items">アイテムとウォレットの新デザイン：大きいアイテムカード、ウォレットのロゴ</string>
+    <string name="pn_123_together">フラッシュランをワンタップで</string>
+    <string name="pn_123_together_body">待機室でそれぞれ距離を決めて、みんなで一緒にスタート</string>
+    <string name="pn_123_crew">クルーランは集まって、またはオンラインで</string>
+    <string name="pn_123_crew_body">決めた場所と時間に集まるか、それぞれの場所から一緒に走ります</string>
+    <string name="pn_123_shoe">新しくなったシューズタブ</string>
+    <string name="pn_123_shoe_body">持っているシューズをひと目で確認し、詳細から能力値と修理へすぐに</string>
+    <string name="pn_123_me">シンプルになったマイページ</string>
+    <string name="pn_123_codes">ベータ招待コードは週に1つ</string>
+    <string name="pn_123_more">ほかにもホーム、ラン開始、アイテム画面が新しくなりました</string>
 </resources>

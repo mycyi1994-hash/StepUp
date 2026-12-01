@@ -53497,7 +53497,7 @@ insert into public.economy_settings (key, value) values
   ('flash_quick_lead_min', '10'),
   ('flash_quick_capacity', '10'),
   -- 준비 마감 · 저절로 출발을 아는 앱의 스토어 번호(versionCode % 1000) — 이보다 낮은 앱으로 들어온 사람은 마감으로 빼지 않는다
-  ('room_auto_min_version', '31'),
+  ('room_auto_min_version', '32'),
   -- 만나서 방이 "모이는 때"에 들어서는 출발 전 분(앱 SITE_LOBBY_MS 와 같다)
   ('room_gather_min', '30')
 on conflict (key) do nothing;
@@ -53535,7 +53535,7 @@ revoke all on function economy.request_app_version() from public, anon, authenti
 
 create or replace function economy.room_auto_min_version() returns int
 language sql stable security definer set search_path = public, economy as $$
-  select economy.fx('room_auto_min_version', 31)::int
+  select economy.fx('room_auto_min_version', 32)::int
 $$;
 revoke all on function economy.room_auto_min_version() from public, anon, authenticated;
 

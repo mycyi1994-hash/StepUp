@@ -14676,8 +14676,8 @@ end $$;
 -- ════════════════════════════════════════════════════════════════════
 \echo '── 함께 뛰기 리디자인(0132) ───────────────────────────────────'
 reset role;
--- 새 앱(스토어 번호 31)의 머리글 — 준비 마감 · 저절로 출발은 새 앱의 물음에서만 돈다
-select set_config('request.headers', '{"x-stepup-version": "31"}', false);
+-- 새 앱(스토어 번호 32)의 머리글 — 준비 마감 · 저절로 출발은 새 앱의 물음에서만 돈다
+select set_config('request.headers', '{"x-stepup-version": "32"}', false);
 do $$
 declare v_a uuid := 'a1320000-0000-0000-0000-000000000001'; v_b uuid := 'a1320000-0000-0000-0000-000000000002';
   v_c uuid := 'a1320000-0000-0000-0000-000000000003'; v_d uuid := 'a1320000-0000-0000-0000-000000000004';
@@ -14725,7 +14725,7 @@ begin
   insert into public.flash_participants (post_id, user_id) values (v_post, v_b) on conflict do nothing;
   perform set_config('request.jwt.claim.sub', v_b::text, false);
   perform pg_temp.ok(public.party_open(null, v_post) = v_party, '참가자는 같은 대기실로 (0132)');
-  perform pg_temp.ok((select app_version = 31 from public.party_members where party_id = v_party and user_id = v_b),
+  perform pg_temp.ok((select app_version = 32 from public.party_members where party_id = v_party and user_id = v_b),
     '들어온 사람의 앱 판을 적는다 (0132)');
   -- 준비를 풀면 마감을 다시 잰다(5 · a — 풀자마자 빠지지 않는다)
   perform public.party_ready(v_party, true);
@@ -14775,7 +14775,7 @@ begin
   perform pg_temp.ok(v_st ->> 'status' = 'LOBBY' and json_array_length(v_st -> 'members') = 3
       and (select bool_and((x ->> 'ready_by') is null) from json_array_elements(v_st -> 'members') x where x ->> 'user_id' = v_d::text),
     format('예전 앱의 물음은 출발 · 마감을 일으키지 않고, 예전 앱으로 들어온 사람에게는 마감이 없다 (%s) (0132 — b)', v_st ->> 'status'));
-  perform set_config('request.headers', '{"x-stepup-version": "31"}', false);
+  perform set_config('request.headers', '{"x-stepup-version": "32"}', false);
   perform set_config('request.jwt.claim.sub', v_b::text, false);
   perform public.party_goal_set(v_party, 10);
 
