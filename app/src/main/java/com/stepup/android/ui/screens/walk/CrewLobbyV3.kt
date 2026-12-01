@@ -25,6 +25,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -167,15 +168,16 @@ internal fun CrewLobbyV3(
         return
     }
     val remote = party.roomMode == RoomMode.REMOTE
-    val site = !remote && (party.planAtLocal <= 0L || party.planAtLocal - nowMs <= SITE_LOBBY_MS || party.phase != PartyPhase.LOBBY)
+    val site = !remote && (party.planAtLocal <= 0L || party.msToPlan(nowMs) <= SITE_LOBBY_MS || party.phase != PartyPhase.LOBBY)
     val loading = party.partyId == null
     Box(Modifier.fillMaxSize()) {
     when {
         loading -> CrewV3Page(modifier = Modifier.testTag("party-loading"), top = { CrewV3Top(title, actions.onLeave) }) {
             Box(Modifier.fillMaxWidth().padding(top = 120.dp), contentAlignment = Alignment.Center) { RunSpinner(Modifier.size(40.dp)) }
         }
-        remote -> CrewRemoteLobby(party, title, nowMs, actions, onMenu = { menu = true }, crewToday = crewToday)
-        site -> CrewSiteLobby(party, nowMs, actions, onMenu = { menu = true }, onRoster = { sheet = "roster" })
+        // 왼쪽 위 ← 도 시스템 뒤로와 같이 나가기를 한 번 묻는다(확인 없이 나가 준비 · 진행자를 잃던 것)
+        remote -> CrewRemoteLobby(party, title, nowMs, actions, onMenu = { menu = true }, crewToday = crewToday, onLeaveAsk = { sheet = "leave" })
+        site -> CrewSiteLobby(party, nowMs, actions, onMenu = { menu = true }, onRoster = { sheet = "roster" }, onLeaveAsk = { sheet = "leave" })
         else -> CrewMeetRoom(
             party = party, nowMs = nowMs,
             onBack = actions.onStepAway, onMenu = { menu = true }, onRoster = { sheet = "roster" },
@@ -250,7 +252,7 @@ private fun LobbyLineNotices(party: PartyState, crewToday: CrewRunToday?, shoeFa
         party.problem == PartyProblem.FAILED -> stringResource(R.string.crew5_lobby_failed)
         party.problem == PartyProblem.DONE_TODAY || crewToday?.mine?.usedToday == true -> stringResource(R.string.crew5_lobby_done_today)
         party.problem == PartyProblem.COURSE_CHANGED -> stringResource(R.string.tlf_course_changed)
-        party.problem == PartyProblem.NEED_TWO -> stringResource(R.string.fxc_need_two)
+        party.problem == PartyProblem.NEED_TWO || party.needTwo -> stringResource(R.string.fxc_need_two)
         shoeFailed -> stringResource(R.string.crew5_shoes_failed)
         courseFailed -> stringResource(R.string.crew5_course_change_failed)
         else -> null
@@ -283,23 +285,28 @@ internal fun CrewRemoteLobby(
     onMenu: () -> Unit,
     crewToday: CrewRunToday? = null,
     here: GeoPoint? = rememberCurrentLocation(),
+    /** 왼쪽 위 ← — 나가기를 한 번 묻는다. 기본은 바로 나가기 */
+    onLeaveAsk: () -> Unit = actions.onLeave,
 ) {
     val ink = crewV3Ink()
     val me = party.members.firstOrNull { it.isMe }
     val myGoal = me?.goalKm
     val doneToday = crewToday?.mine?.usedToday == true
-    val left = if (party.planAtLocal > 0) party.planAtLocal - nowMs else -1L
+    // 남은 시간은 서버 시계로(폰 시계가 틀려도 0 이 될 때 서버가 출발시킨다)
+    val left = party.msToPlan(nowMs)
     val screenH = LocalConfiguration.current.screenHeightDp
     CrewV3Page(
         modifier = Modifier.testTag("party-lobby"),
         top = {
             CrewV3Top(
-                party.roomName.ifBlank { title }, actions.onLeave,
+                party.roomName.ifBlank { title }, onLeaveAsk,
                 kicker = stringResource(R.string.crew3_kicker_remote, party.crewName.ifBlank { title }),
                 action = { CrewV3IconButton(Icons.Outlined.MoreHoriz, stringResource(R.string.crew3_menu), onMenu, filled = true) },
             )
         },
         bottom = {
+            // 준비 마감(0132 — 3분) — 글 없이 버튼 위 줄어드는 막대로만(대기실에 경고 글은 두지 않는다)
+            ReadyDeadlineBar(party, me, nowMs, CrewV3.Violet)
             ReadyButton(party, doneToday, onReady = {
                 if (myGoal == null) actions.onGoal(5)
                 actions.onReady()
@@ -334,7 +341,7 @@ internal fun CrewRemoteLobby(
         val span = (party.planAtLocal - party.roomCreatedAt).takeIf { party.roomCreatedAt > 0 && it > 0 }
         CrewCountdownCard(
             clock = clockText(left), caption = stringResource(if (left > 0) R.string.crew3_until_start else R.string.crew3_starting),
-            fraction = span?.let { ((nowMs - party.roomCreatedAt).toFloat() / it).coerceIn(0f, 1f) },
+            fraction = span?.let { ((party.serverNow(nowMs) - party.roomCreatedAt).toFloat() / it).coerceIn(0f, 1f) },
         ) {
             Column(horizontalAlignment = Alignment.End) {
                 val readyKeys = party.members.filter { it.ready }.map { it.id }
@@ -420,6 +427,26 @@ private fun ReadyButton(party: PartyState, doneToday: Boolean, onReady: () -> Un
             tappableWhenDone = true,
             modifier = Modifier.fillMaxWidth().testTag(if (party.myReady) "party-cancel-ready" else "party-ready"),
         )
+    }
+}
+
+/** 준비 마감을 재는 길이 — 서버 room_ready_sec 기본값(0132). 막대의 꽉 찬 길이일 뿐, 마감은 서버 값([PartyMember.readyByLocal]) */
+internal const val READY_WINDOW_MS = 180_000L
+
+/**
+ * 준비 마감(0132) — 준비 전인 내게만, 마감까지 남은 몫만큼 줄어드는 얇은 막대. 글은 두지 않는다(사용자 결정 — 대기실에 경고 글 없음).
+ * 마감을 모르는 방(진행자가 출발하는 방 · 예전 앱으로 들어옴)이면 그리지 않는다
+ */
+@Composable
+internal fun ReadyDeadlineBar(party: PartyState, me: PartyMember?, nowMs: Long, color: Color) {
+    val by = me?.readyByLocal ?: 0L
+    if (me == null || me.ready || by <= 0L || party.phase != PartyPhase.LOBBY || !party.autoStart) return
+    val fraction = ((by - nowMs).toFloat() / READY_WINDOW_MS).coerceIn(0f, 1f)
+    Box(
+        Modifier.fillMaxWidth(0.6f).height(5.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.18f))
+            .progressSemantics(fraction).testTag("party-ready-deadline"),
+    ) {
+        Box(Modifier.fillMaxWidth(fraction).height(5.dp).clip(RoundedCornerShape(50)).background(color))
     }
 }
 
@@ -621,12 +648,14 @@ private fun CrewSiteLobby(
     actions: CrewLobbyV3Actions,
     onMenu: () -> Unit,
     onRoster: () -> Unit,
+    /** 왼쪽 위 ← — 나가기를 한 번 묻는다 */
+    onLeaveAsk: () -> Unit = actions.onLeave,
 ) {
     val ink = crewV3Ink()
     val screenH = LocalConfiguration.current.screenHeightDp
     val ready = party.members.filter { it.ready }
     val waiting = party.members.filterNot { it.ready }
-    val left = if (party.planAtLocal > 0) party.planAtLocal - nowMs else -1L
+    val left = party.msToPlan(nowMs)
     // 진행자 — 준비 전이면 준비부터 하고 준비가 닿으면 바로 출발한다
     var startAfterReady by remember(party.partyId) { mutableStateOf(false) }
     LaunchedEffect(startAfterReady, party.myReady) {
@@ -639,7 +668,7 @@ private fun CrewSiteLobby(
         modifier = Modifier.testTag("party-lobby"),
         top = {
             CrewV3Top(
-                party.crewName.ifBlank { party.roomName }, { actions.onLeave() },
+                party.crewName.ifBlank { party.roomName }, onLeaveAsk,
                 action = { CrewV3IconButton(Icons.Outlined.MoreHoriz, stringResource(R.string.crew3_menu), onMenu, Modifier.testTag("crew3-room-menu-open")) },
             )
         },

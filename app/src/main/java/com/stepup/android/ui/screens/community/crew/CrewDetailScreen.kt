@@ -137,6 +137,8 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
             card = current,
             words = rememberCrewWords(),
             onBack = actions.onBack,
+            // 크루 초대 공유(13차 S-410 — 리디자인에서 빠졌던 것을 되살림): 카드 미리보기 · 보낼 곳 · 링크 복사
+            onShare = { sheet = SHEET_SHARE },
             onMore = { sheet = if (current.role == CrewRole.OWNER) { actions.onSettings(); "" } else SHEET_MENU },
             onMembers = actions.onOpenMembers,
             banner = current.unseenResult?.let { result ->
@@ -189,6 +191,7 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
 
     when (sheet) {
         SHEET_LEVEL -> current?.let { CrewLevelSheet(it) { sheet = "" } }
+        SHEET_SHARE -> current?.let { CrewInviteShareSheet(it, onDismiss = { sheet = "" }) }
         SHEET_MENU -> current?.let { crew ->
             if (crew.role == CrewRole.MEMBER) {
                 CrewMenuSheet(
@@ -240,6 +243,7 @@ private const val SHEET_MENU = "menu"
 private const val SHEET_REPORT = "report"
 private const val SHEET_LEAVE = "leave"
 private const val SHEET_JOIN = "join"
+private const val SHEET_SHARE = "share"
 
 /**
  * 크루 상세 본문 — UI 최종 통합안 `crewdetail`. 위 사진 포스터(크루 사진, 없으면 활동 지역 사진 · 유리 원 버튼 ← · 공유 · ⋯) 아래쪽에

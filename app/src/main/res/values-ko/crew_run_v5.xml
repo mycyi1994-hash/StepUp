@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">대기실을 불러오지 못했어요</string>
     <string name="crew5_rooms_reload">다시 불러오기</string>
     <string name="crew5_rooms_new">새 대기실 만들기</string>
-    <string name="crew5_rooms_done_today">오늘 크루 러닝을 이미 했어요. 크루를 옮겨도 하루 한 번이라 새 대기실은 내일 00:00(한국 시간)부터 열 수 있어요.</string>
+    <string name="crew5_rooms_done_today">오늘 크루 러닝을 이미 했어요. 오늘 출발하는 러닝은 내일 00:00(한국 시간)부터 다시 할 수 있고, 다른 날 만나는 러닝은 지금 열 수 있어요.</string>
 
     <!-- 03 · 06 러닝 만들기 -->
     <string name="crew5_create_header">러닝 만들기</string>

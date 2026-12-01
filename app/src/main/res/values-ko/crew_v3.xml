@@ -130,6 +130,7 @@
     <string name="crew3_find_empty_near">이 근처에는 크루가 없어요. 전국으로 넓혀 보세요.</string>
     <string name="crew3_make">크루 만들기</string>
     <string name="crew3_make_failed">크루를 만들지 못했어요. 다시 눌러 주세요.</string>
+    <string name="crew3_make_policy_failed">크루는 만들었는데 바로 가입 설정을 저장하지 못했어요. 다시 눌러 주세요.</string>
     <string name="crew3_make_color">크루 색</string>
     <string name="crew3_make_name">이름</string>
     <string name="crew3_make_name_hint">크루 이름</string>

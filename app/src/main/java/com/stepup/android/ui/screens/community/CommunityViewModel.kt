@@ -548,11 +548,12 @@ class CommunityViewModel(
     /**
      * "번개러닝 열기"(2026-12-01) — 입력 없이 방을 연다(서버 0132 flash_open_quick). 열리면 글을 다시 받아 두고 [onOpened] 에 글 번호.
      * 서버에 아직 그 함수가 없으면 [onFallback](예전 번개 글쓰기), 끊겼거나 거절되면 게시판 알림 + [onFailed].
-     * [request] 는 누를 때마다 만든 요청 번호 — 답을 잃고 다시 눌러도 방은 하나다(부르는 쪽이 같은 번호를 다시 넘긴다)
+     * [request] 는 누를 때마다 만든 요청 번호 — 답을 잃고 다시 눌러도 방은 하나다(부르는 쪽이 같은 번호를 다시 넘긴다).
+     * [title] 은 번개 글의 제목 — 이 폰의 언어로 고른 기본 제목(flash_title_templates, 서버가 한국어로 짓지 않게)
      */
-    fun openFlashQuick(request: String, onOpened: (Long) -> Unit, onFallback: () -> Unit, onFailed: () -> Unit) {
+    fun openFlashQuick(request: String, title: String?, onOpened: (Long) -> Unit, onFallback: () -> Unit, onFailed: () -> Unit) {
         viewModelScope.launch {
-            when (val result = crewRepository.openFlashQuick(request)) {
+            when (val result = crewRepository.openFlashQuick(request, title)) {
                 is ServerResult.Ok -> {
                     communityRepository.refresh()
                     onOpened(result.value.postId)

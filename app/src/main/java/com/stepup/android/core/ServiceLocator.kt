@@ -596,12 +596,6 @@ object ServiceLocator {
             shareByDefault = { userPrefs.partyShareLocation.first() },
             exitedParties = { userPrefs.exitedParties.first() },
             rememberExit = { userPrefs.addExitedParty(it) },
-            // 저절로 출발하는 랜선 방(0132)의 대기실 — 대기실이 미리 잡아 둔 위치(LocationWarmup, 1분 안 · 오차 1km 안)만.
-            // 서버가 다른 사람에게는 약 5km 칸으로 줄여 보인다
-            lobbyLocation = {
-                LocationWarmup.fresh(60_000L)?.takeIf { !it.hasAccuracy() || it.accuracy <= 1_000f }
-                    ?.let { com.stepup.android.domain.GeoPoint(it.latitude, it.longitude) }
-            },
         )
         // 계정이 바뀌면(다시 로그인 · 계정 삭제 · 새 로그인) 앞 계정의 대기실 · 가입 표시를 지운다 — 옛 방을 새 계정으로
         // 계속 묻거나, 앞 계정이 가입한 크루를 내 크루처럼 보이지 않게

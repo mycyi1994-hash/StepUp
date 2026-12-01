@@ -393,8 +393,8 @@ private fun NoRoomCard(state: StartCrew.NoRoom, actions: RunStartActions, modifi
         }
         BandOrGap(fill, keys)
         CardButton(
+            // 오늘 이미 했어도 다른 날 만나는 러닝은 열 수 있다(오늘 출발하는 랜선은 서버가 까닭과 함께 막는다)
             stringResource(R.string.crew3_open_title), CrewV3.Violet, { actions.onOpenCrewRun(state.crew.id) }, "run-start-open-crew-run",
-            enabled = !state.doneToday,
         )
     }
 }

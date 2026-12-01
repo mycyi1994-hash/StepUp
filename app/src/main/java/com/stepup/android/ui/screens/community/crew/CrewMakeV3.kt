@@ -73,6 +73,10 @@ import kotlinx.coroutines.launch
 /** 새 크루의 정원 — 서버가 꼭 받는다(1 ~ 9999) */
 internal const val DEFAULT_CAPACITY = 50
 
+/** 만든 뒤 가입 방식(바로)을 보내는 횟수 · 사이 */
+private const val OPEN_JOIN_TRIES = 3
+private const val OPEN_JOIN_RETRY_MS = 1_000L
+
 @Composable
 internal fun CrewMakeV3Screen(onBack: () -> Unit, onCreated: (String) -> Unit) {
     var bg by rememberSaveable { mutableIntStateOf(0) }
@@ -81,32 +85,54 @@ internal fun CrewMakeV3Screen(onBack: () -> Unit, onCreated: (String) -> Unit) {
     var open by rememberSaveable { mutableStateOf(true) }
     var busy by remember { mutableStateOf(false) }
     var failed by remember { mutableStateOf(false) }
+    // 만든 크루 — 가입 방식을 보내지 못했으면 다시 누를 때 크루를 다시 만들지 않고 가입 방식만 다시 보낸다
+    var created by rememberSaveable { mutableStateOf<String?>(null) }
+    var policyFailed by remember { mutableStateOf(false) }
     val key = rememberSaveable { UUID.randomUUID().toString() }
     val scope = rememberCoroutineScope()
     CrewMakeV3Content(
-        bg = bg, name = name, intro = intro, open = open, busy = busy, failed = failed,
+        bg = bg, name = name, intro = intro, open = open, busy = busy, failed = failed, policyFailed = policyFailed,
         onBg = { bg = it }, onName = { name = it; failed = false }, onIntro = { intro = it; failed = false }, onOpen = { open = it },
         onBack = onBack,
         onCreate = {
             if (busy || !CrewRules.nameOk(name)) return@CrewMakeV3Content
             busy = true
             failed = false
+            policyFailed = false
             scope.launch {
                 val cards = ServiceLocator.crewCards
-                val result = cards.create(
-                    CrewDraft(name = name.trim(), tagline = intro.trim(), image = CrewImageChoice.Named(bg), capacity = DEFAULT_CAPACITY.toString(), clientKey = key),
-                )
-                when (result) {
-                    is com.stepup.android.data.repo.CrewOutcome.Ok -> {
-                        if (open) cards.setOpenJoin(result.value, true)
-                        busy = false
-                        onCreated(result.value)
+                val crewId = created ?: when (
+                    val result = cards.create(
+                        CrewDraft(name = name.trim(), tagline = intro.trim(), image = CrewImageChoice.Named(bg), capacity = DEFAULT_CAPACITY.toString(), clientKey = key),
+                    )
+                ) {
+                    is com.stepup.android.data.repo.CrewOutcome.Ok -> result.value.also { created = it }
+                    is com.stepup.android.data.repo.CrewOutcome.Failed -> null
+                }
+                if (crewId == null) {
+                    busy = false
+                    failed = true
+                    return@launch
+                }
+                // 크루는 승인 후 가입으로 생긴다 — "바로"를 골랐으면 가입 방식을 보낸다. 못 보냈으면 두 번 더 해 보고, 그래도 안 되면
+                // 이 화면에 남아 알린다(예전엔 결과를 보지 않아 "바로"를 골라도 승인 후 가입 크루가 됐다)
+                if (open) {
+                    var ok = false
+                    for (attempt in 0 until OPEN_JOIN_TRIES) {
+                        if (attempt > 0) kotlinx.coroutines.delay(OPEN_JOIN_RETRY_MS)
+                        if (cards.setOpenJoin(crewId, true) is com.stepup.android.data.repo.CrewOutcome.Ok) {
+                            ok = true
+                            break
+                        }
                     }
-                    is com.stepup.android.data.repo.CrewOutcome.Failed -> {
+                    if (!ok) {
                         busy = false
-                        failed = true
+                        policyFailed = true
+                        return@launch
                     }
                 }
+                busy = false
+                onCreated(crewId)
             }
         },
     )
@@ -126,14 +152,17 @@ internal fun CrewMakeV3Content(
     onOpen: (Boolean) -> Unit,
     onBack: () -> Unit,
     onCreate: () -> Unit,
+    /** 크루는 만들었는데 "바로 가입"을 서버가 받지 못했다 — 다시 누르면 가입 방식만 다시 보낸다 */
+    policyFailed: Boolean = false,
 ) {
     val ink = crewV3Ink()
     CrewV3Page(
         modifier = Modifier.imePadding().testTag("crew-draft-create-identity"),
         top = { CrewV3Top(stringResource(R.string.crew3_make), onBack) },
         bottom = {
-            if (failed) {
-                Text(stringResource(R.string.crew3_make_failed), style = v3Text(14.sp, StepUpUi.colors.live, FontWeight.SemiBold),
+            if (failed || policyFailed) {
+                Text(stringResource(if (policyFailed) R.string.crew3_make_policy_failed else R.string.crew3_make_failed),
+                    style = v3Text(14.sp, StepUpUi.colors.live, FontWeight.SemiBold),
                     modifier = Modifier.fillMaxWidth().testTag("crew-make-error"))
             }
             PrimaryButton(

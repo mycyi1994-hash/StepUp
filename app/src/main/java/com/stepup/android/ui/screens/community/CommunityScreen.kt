@@ -180,11 +180,12 @@ fun CommunityScreen(
             else -> segment = lastSegment
         }
     }
-    // 크루 칸의 찾기는 크루 목록이 쓰는 찾기와 같은 값(같은 뷰모델)
+    // 크루 칸의 찾기는 크루 목록이 쓰는 찾기와 같은 값(같은 뷰모델) — 새 크루 칸(CrewTabV3)도 이 값으로 거른다.
+    // 예전엔 새 크루 칸일 때 넘기지 않아 찾기 칸에 쳐도 아무것도 바뀌지 않았다
     val crewList: com.stepup.android.ui.screens.community.crew.CrewListViewModel =
         viewModel(factory = com.stepup.android.ui.screens.community.crew.CrewListViewModel.Factory)
-    LaunchedEffect(query, segment, crewContent == null) {
-        if (segment == SEGMENT_CREWS && crewContent == null) crewList.setSearch(query)
+    LaunchedEffect(query, segment) {
+        if (segment == SEGMENT_CREWS) crewList.setSearch(query)
     }
 
     // 댓글 창은 어느 세그먼트에 있든 같은 뷰모델이 열고 닫는다

@@ -108,6 +108,10 @@ fun PartyLobbyScreen(
     onOpenChat: (String) -> Unit = {},
     /** 고른 방이 닫혔다 · 내보내졌다 · 찼다 · 출발했다 — 같은 크루의 열린 대기실 목록으로 */
     onOtherRooms: (String) -> Unit = {},
+    /** 크루 방의 출발을 놓쳤다(meet-16) — "혼자 달리기"(자유 러닝). null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — 그 크루의 홈. null 이면 같은 크루의 대기실 목록 */
+    onCrewHome: ((String) -> Unit)? = null,
     viewModel: PartyLobbyViewModel = viewModel(factory = PartyLobbyViewModel.Factory),
     community: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory),
 ) {
@@ -290,6 +294,8 @@ fun PartyLobbyScreen(
         onShareRoom = flashPost?.let { { sharing = true } },
         // 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" — 대기실에서 나와 함께 뛰기 번개러닝 목록으로
         onOtherFlashes = leave,
+        onSoloRun = onSoloRun,
+        onCrewHome = onCrewHome?.let { home -> party.crewId?.takeIf { it.isNotBlank() }?.let { id -> { home(id) } } },
     )
     if (readyCheck && party.phase == PartyPhase.LOBBY) {
         CrewReadyCheckSheet(
@@ -393,6 +399,10 @@ fun PartyLobbyContent(
     onShareRoom: (() -> Unit)? = null,
     /** 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" */
     onOtherFlashes: () -> Unit = onLeave,
+    /** 크루 방의 놓친 출발(meet-16) — "혼자 달리기". null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — null 이면 같은 크루의 대기실 목록 */
+    onCrewHome: (() -> Unit)? = null,
 ) {
     val t = runTone()
     // 크루 대기실 · 동시 출발은 크루 달리기 v2 모습(2026-10-16). 번개러닝 대기실은 아래 예전 모습 그대로
@@ -404,6 +414,7 @@ fun PartyLobbyContent(
             onReconnect = onReconnect, crewToday = crewToday, room = room, shoes = shoes, onPickShoe = onPickShoe,
             shoeFailed = shoeFailed, onOtherRooms = onOtherRooms, onChangeCourse = onChangeCourse, courseFailed = courseFailed,
             onAcknowledgeCourse = onAcknowledgeCourse, overlay = overlay, together = together,
+            onSoloRun = onSoloRun, onCrewHome = onCrewHome,
         )
         return
     }
@@ -662,12 +673,21 @@ private fun ShareRow(share: Boolean, onShare: (Boolean) -> Unit) {
  * 나를 빼고 출발한 번개는 "새 대기실 열기"를 눌러야만 새 방이 열린다(다시 시도가 말없이 새 방에 넣지 않는다 — 2026-11-18 점검).
  */
 @Composable
-internal fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconnect: () -> Unit, onLeave: () -> Unit) {
+internal fun ProblemNotice(
+    problem: PartyProblem,
+    onRetry: () -> Unit,
+    onReconnect: () -> Unit,
+    onLeave: () -> Unit,
+    /** 나를 빼고 출발했을 때 "새 대기실 열기"를 둘까 — 바로 연 번개(저절로 출발)는 출발한 뒤 새 대기실을 열지 않는다(서버 0132) */
+    reopen: Boolean = true,
+) {
     val message = stringResource(
         when (problem) {
             PartyProblem.SIGN_IN -> R.string.party_problem_sign_in
-            // 고른 방이 찼거나 출발한 것(0072)은 크루 대기실에서만 — 번개러닝 대기실은 빠진 것과 같다
-            PartyProblem.REMOVED, PartyProblem.FULL, PartyProblem.STARTED -> R.string.party_problem_removed
+            // 고른 방이 찬 것(0072)은 크루 대기실에서만 — 번개러닝 대기실은 빠진 것과 같다
+            PartyProblem.REMOVED, PartyProblem.FULL -> R.string.party_problem_removed
+            // 이미 출발한 번개(0132 — 바로 연 번개는 출발한 뒤 새 대기실을 열지 않는다)
+            PartyProblem.STARTED -> R.string.crew5_started_title
             PartyProblem.NETWORK -> R.string.party_problem_network
             PartyProblem.CLOSED -> R.string.party_problem_closed
             PartyProblem.FAILED -> R.string.party_problem_failed
@@ -685,11 +705,12 @@ internal fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconne
     val action = when (problem) {
         PartyProblem.CLOSED, PartyProblem.REMOVED -> stringResource(R.string.crew_retry)
         PartyProblem.NETWORK -> stringResource(R.string.run_crew_reconnect)
-        PartyProblem.LEFT_BEHIND -> stringResource(R.string.tlf_open_new_lobby)
+        PartyProblem.LEFT_BEHIND -> stringResource(R.string.tlf_open_new_lobby).takeIf { reopen }
         else -> null
     }
     val onAction = when (problem) {
-        PartyProblem.CLOSED, PartyProblem.REMOVED, PartyProblem.LEFT_BEHIND -> onRetry
+        PartyProblem.CLOSED, PartyProblem.REMOVED -> onRetry
+        PartyProblem.LEFT_BEHIND -> onRetry.takeIf { reopen }
         PartyProblem.NETWORK -> onReconnect
         else -> null
     }

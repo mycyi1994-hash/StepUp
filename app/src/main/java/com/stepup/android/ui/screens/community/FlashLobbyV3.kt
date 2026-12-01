@@ -133,7 +133,8 @@ internal fun FlashLobbyV3(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
                 if (party.problem != null && !kicked) {
-                    ProblemNotice(party.problem, onRetry, onReconnect, onLeave)
+                    // 바로 연 번개(저절로 출발)는 출발한 뒤 새 대기실을 열지 않는다(서버 0132) — "새 대기실 열기"를 두지 않는다
+                    ProblemNotice(party.problem, onRetry, onReconnect, onLeave, reopen = !party.autoStart)
                 }
                 FlashLobbyMap(party.members, here, Modifier.fillMaxWidth().weight(1f).heightIn(min = 180.dp))
                 FlashCountdownCard(party, planFallback, now)
@@ -142,6 +143,12 @@ internal fun FlashLobbyV3(
                     enabled = canAct,
                     onGoal = onGoal,
                 )
+            }
+            // 준비 마감(0132 — 3분) — 글 없이 버튼 위 줄어드는 막대로만(대기실에 경고 글은 두지 않는다)
+            if (canAct) {
+                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
+                    com.stepup.android.ui.screens.walk.ReadyDeadlineBar(party, me, now, c.primary)
+                }
             }
             Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 14.dp, bottom = 12.dp)) {
                 when {
@@ -281,9 +288,10 @@ private fun FlashCountdownCard(party: PartyState, planFallback: Long, now: Long)
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(26.dp)
     val plan = party.planAtLocal.takeIf { it > 0 } ?: planFallback
-    val left = if (plan > 0) plan - now else -1L
+    // 남은 시간은 서버 시계로 — 폰 시계가 틀려도 0 이 될 때 서버가 출발시킨다
+    val left = party.msToPlan(now, plan)
     val opened = party.roomCreatedAt.takeIf { it in 1 until plan } ?: (plan - 10 * 60_000L)
-    val fraction = if (plan > 0 && plan > opened) ((now - opened).toFloat() / (plan - opened)).coerceIn(0f, 1f) else 0f
+    val fraction = if (plan > 0 && plan > opened) ((party.serverNow(now) - opened).toFloat() / (plan - opened)).coerceIn(0f, 1f) else 0f
     val ready = party.members.filter { it.ready }
     Column(
         Modifier.fillMaxWidth().clip(shape).background(c.primary).stepUpRim(shape, RimKind.Primary)
