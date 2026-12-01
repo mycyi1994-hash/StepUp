@@ -53,6 +53,7 @@ import com.stepup.android.sync.SessionUploadWorker
 import com.stepup.android.core.Analytics
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
@@ -855,13 +856,18 @@ class WalkSessionService : Service() {
     override fun onCreate() {
         super.onCreate()
         val sounds = RunSounds(this).also { runSounds = it }
+        // 설정 파일을 못 읽어도(지워짐 · 깨짐) 러닝 서비스는 죽지 않는다 — 소리만 켜 둔 값 그대로
         scope.launch {
-            ServiceLocator.userPrefs.experience.collect { sounds.enabled = it.sounds }
+            ServiceLocator.userPrefs.experience
+                .catch { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .collect { sounds.enabled = it.sounds }
         }
         scope.launch {
             var previous = _state.value
             _state.collect { current ->
-                val cue = RunSounds.cueOf(previous, current, wornAlerted = ShoeDurabilityAlerts.canAlert(this@WalkSessionService))
+                val cue = runCatching {
+                    RunSounds.cueOf(previous, current, wornAlerted = ShoeDurabilityAlerts.canAlert(this@WalkSessionService))
+                }.getOrNull()
                 previous = current
                 when (cue) {
                     RunSound.LAP -> sounds.lap()
