@@ -144,8 +144,9 @@ class ExperienceUiTest {
                     for (index in 0..30) {
                         compose.runOnIdle { language = locale; dark = night; large = enlarged; screen = index }
                         compose.waitForIdle()
+                        // 메인(2026-12-01) — 걸음 수는 시트에, 홈에는 스댕이 장면
                         if (index == 0) compose.waitUntil(5_000) {
-                            compose.onAllNodesWithText("12,840", substring = true).fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithTag("home-pup-scene", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                         }
                         val name = "$locale-${if (night) "dark" else "light"}-${if (enlarged) "large" else "normal"}-${index.toString().padStart(2, '0')}"
                         capture(name)
