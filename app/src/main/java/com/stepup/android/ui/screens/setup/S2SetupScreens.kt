@@ -792,6 +792,7 @@ private fun RepeatButton(icon: ImageVector, description: String, onStep: () -> U
     val t = runTone()
     val step by rememberUpdatedState(onStep)
     val scope = rememberCoroutineScope()
+    val feedback = com.stepup.android.ui.experience.LocalFeedback.current
     Box(
         Modifier.size(56.dp)
             .semantics {
@@ -801,6 +802,8 @@ private fun RepeatButton(icon: ImageVector, description: String, onStep: () -> U
             }
             .pointerInput(Unit) {
                 detectTapGestures(onPress = {
+                    // 스테퍼 소리는 누를 때 한 번(길게 눌러 빨리 넘길 때는 내지 않는다)
+                    feedback?.play(com.stepup.android.ui.experience.FeedbackCue.Stepper)
                     step()
                     val repeat = scope.launch {
                         delay(400)

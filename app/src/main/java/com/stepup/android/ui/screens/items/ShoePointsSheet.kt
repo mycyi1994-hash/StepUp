@@ -129,7 +129,7 @@ internal suspend fun sendPoints(sending: PointsPhase.Sending): PointsPhase {
     } catch (_: Exception) {
         null
     }
-    ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.Success else FeedbackCue.Error)
+    ExperienceEvents.emit(if (outcome == EconomyOutcome.Ok) FeedbackCue.ShoeLevelUp else FeedbackCue.Error)
     return pointsAfterSend(sending, outcome, latest, reloaded)
 }
 
@@ -516,7 +516,7 @@ internal fun StepButton(
 ) {
     Box(
         Modifier.size(48.dp).clip(CircleShape)
-            .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick)
+            .feedbackClickable(enabled = enabled, role = Role.Button, cue = com.stepup.android.ui.experience.FeedbackCue.Stepper, onClick = onClick)
             .semantics { contentDescription = description }
             .testTag(tag),
         contentAlignment = Alignment.Center,

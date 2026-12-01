@@ -78,7 +78,11 @@ val LocalOpenForgeWith = staticCompositionLocalOf<((target: Long, material: Long
 internal fun DrawRequestScreen(kind: DrawKind, onBack: () -> Unit) {
     val t = runTone()
     val feedback = LocalFeedback.current
-    LaunchedEffect(kind) { feedback?.play(FeedbackCue.DrawCharge) }
+    // 결과가 올 때까지 섞는 소리를 반복하고, 이 화면을 떠나면(결과가 옴 · 뒤로) 멈춘다(배치표 2026-11-26)
+    androidx.compose.runtime.DisposableEffect(kind) {
+        feedback?.play(FeedbackCue.DrawShuffle)
+        onDispose { feedback?.stop(FeedbackCue.DrawShuffle) }
+    }
     Column(Modifier.fillMaxSize().testTag("draw-requesting")) {
         DrawFlowBar(stringResource(R.string.dv2_check_header), onBack)
         Column(
@@ -104,7 +108,7 @@ internal fun DrawRequestScreen(kind: DrawKind, onBack: () -> Unit) {
 internal fun DrawOpeningScreen(result: DrawnShoe, onFinish: () -> Unit, frozenAt: Float? = null) {
     val t = runTone()
     val feedback = LocalFeedback.current
-    LaunchedEffect(result.shoe.id) { feedback?.play(FeedbackCue.DrawBoxOpen) }
+    LaunchedEffect(result.shoe.id) { feedback?.play(FeedbackCue.DrawFlip) }
     Column(Modifier.fillMaxSize().testTag("draw-opening")) {
         DrawFlowBar(
             stringResource(if (result.kind == DrawKind.FREE) R.string.dv2_free else R.string.dv2_premium), onBack = onFinish,
@@ -333,5 +337,5 @@ private fun Rarity.revealCue(): FeedbackCue = when (this) {
     Rarity.COMMON -> FeedbackCue.DrawCommon
     Rarity.RARE -> FeedbackCue.DrawRare
     Rarity.EPIC -> FeedbackCue.DrawEpic
-    Rarity.LEGENDARY, Rarity.REDLINE, Rarity.FINISH -> FeedbackCue.DrawLegendary
+    Rarity.LEGENDARY, Rarity.REDLINE, Rarity.FINISH -> FeedbackCue.DrawEpic
 }

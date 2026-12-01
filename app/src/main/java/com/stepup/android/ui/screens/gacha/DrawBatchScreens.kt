@@ -102,14 +102,18 @@ internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: 
     val t = runTone()
     val feedback = LocalFeedback.current
     val reduced = LocalMotion.current.reduced
-    LaunchedEffect(Unit) { feedback?.play(FeedbackCue.DrawCharge) }
+    androidx.compose.runtime.DisposableEffect(Unit) {
+        feedback?.play(FeedbackCue.DrawShuffle)
+        onDispose { feedback?.stop(FeedbackCue.DrawShuffle) }
+    }
     val best = batch.got.best()
     val bigTurn = remember { Animatable(0f) }
     LaunchedEffect(batch.done, best?.shoe?.id) {
         if (!batch.done || best == null) return@LaunchedEffect
         // 작은 카드가 다 뒤집힐 틈을 준 뒤 큰 카드
         if (!reduced) delay(FLIP_MS + FLIP_GAP_MS)
-        feedback?.play(FeedbackCue.DrawBoxOpen)
+        feedback?.stop(FeedbackCue.DrawShuffle)
+        feedback?.play(FeedbackCue.DrawFlip)
         if (reduced) bigTurn.snapTo(1f) else bigTurn.animateTo(1f, tween(BIG_FLIP_MS, easing = FastOutSlowInEasing))
         feedback?.play(best.shoe.rarity.batchCue())
         delay(if (reduced) 200L else AFTER_MS)
@@ -345,5 +349,5 @@ private fun com.stepup.android.domain.Rarity.batchCue(): FeedbackCue = when (thi
     com.stepup.android.domain.Rarity.COMMON -> FeedbackCue.DrawCommon
     com.stepup.android.domain.Rarity.RARE -> FeedbackCue.DrawRare
     com.stepup.android.domain.Rarity.EPIC -> FeedbackCue.DrawEpic
-    else -> FeedbackCue.DrawLegendary
+    else -> FeedbackCue.DrawEpic
 }

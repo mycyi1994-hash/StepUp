@@ -162,7 +162,7 @@ class EventsViewModel(
                 // 닿지 못했거나 답을 못 받았다 — 다시 눌러도 서버는 기간마다 한 번만 준다
                 EventClaimResult.Failed, EventClaimResult.Unconfirmed -> ClaimResult.Failed
             }
-            ExperienceEvents.emit(if (result is ClaimResult.Success) FeedbackCue.Reward else FeedbackCue.Error)
+            ExperienceEvents.emit(if (result is ClaimResult.Success) FeedbackCue.SupReceive else FeedbackCue.Error)
             claimResult.value = result
           } catch (cancelled: kotlinx.coroutines.CancellationException) {
               throw cancelled

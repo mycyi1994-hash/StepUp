@@ -849,6 +849,29 @@ class WalkSessionService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** 1km · 경고 소리 — 화면이 꺼져 있어도 이 서비스가 낸다(배치표 2026-11-26, [RunSounds]) */
+    private var runSounds: RunSounds? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val sounds = RunSounds(this).also { runSounds = it }
+        scope.launch {
+            ServiceLocator.userPrefs.experience.collect { sounds.enabled = it.sounds }
+        }
+        scope.launch {
+            var previous = _state.value
+            _state.collect { current ->
+                val cue = RunSounds.cueOf(previous, current, wornAlerted = ShoeDurabilityAlerts.canAlert(this@WalkSessionService))
+                previous = current
+                when (cue) {
+                    RunSound.LAP -> sounds.lap()
+                    RunSound.WARNING -> sounds.warning()
+                    null -> Unit
+                }
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> startSession(
@@ -1472,6 +1495,8 @@ class WalkSessionService : Service() {
     override fun onDestroy() {
         stopLocation()
         scope.cancel()
+        runSounds?.close()
+        runSounds = null
         super.onDestroy()
     }
 

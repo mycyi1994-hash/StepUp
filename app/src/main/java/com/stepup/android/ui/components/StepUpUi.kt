@@ -1234,7 +1234,7 @@ private fun StepperKey(symbol: String, enabled: Boolean, onClick: () -> Unit, de
     val c = StepUpUi.colors
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-            .pressable(enabled = enabled, cue = FeedbackCue.Select, onClick = onClick)
+            .pressable(enabled = enabled, cue = FeedbackCue.Stepper, onClick = onClick)
             .semantics { if (description != null) contentDescription = description }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         contentAlignment = Alignment.Center,
@@ -1272,6 +1272,10 @@ fun HoldToEndButton(
     icon: ImageVector? = null,
     /** 짧게 눌렀을 때 읽기 도구가 읽는 이름("길게 눌러 종료해요") */
     hintLabel: String? = null,
+    /** 누르기 시작할 때 내는 소리 — 손을 떼면 멈춘다(배치표 2026-11-26 sfx_run_hold_end). 다 차면 끝까지 */
+    pressCue: FeedbackCue? = FeedbackCue.HoldEnd,
+    /** 다 찼을 때 내는 소리(잠금 풀기 sfx_run_lock). 종료는 러닝이 끝난 뒤 결과 소리가 따로 난다 */
+    endCue: FeedbackCue? = null,
 ) {
     val c = StepUpUi.colors
     val haptic = LocalHapticFeedback.current
@@ -1294,7 +1298,7 @@ fun HoldToEndButton(
                 if (enabled) {
                     onClick(label = hintLabel) { hint(); true }
                     onLongClick(label = contentDescription) {
-                        if (!done) { done = true; feedback?.play(FeedbackCue.Finish); end() }
+                        if (!done) { done = true; (endCue ?: pressCue)?.let { feedback?.play(it) }; end() }
                         true
                     }
                 }
@@ -1304,17 +1308,19 @@ fun HoldToEndButton(
                 detectTapGestures(onPress = {
                     holding(true)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pressCue?.let { feedback?.play(it) }
                     val job = scope.launch {
                         progress.animateTo(1f, tween(holdMillis, easing = LinearEasing))
                         done = true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        feedback?.play(FeedbackCue.Finish)
+                        endCue?.let { feedback?.play(it) }
                         end()
                     }
                     tryAwaitRelease()
                     holding(false)
                     if (progress.value < 1f) {
                         job.cancel()
+                        pressCue?.let { feedback?.stop(it) }
                         scope.launch { progress.animateTo(0f, tween(200)) }
                         hint()
                     }

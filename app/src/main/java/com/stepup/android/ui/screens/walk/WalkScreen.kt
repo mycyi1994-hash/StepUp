@@ -201,6 +201,18 @@ fun RunScreen(
     val course = viewModel.selectedCourse.collectAsStateWithLifecycle().value
     val lastUpload by viewModel.lastUpload.collectAsStateWithLifecycle()
     val lastServerPoints by viewModel.lastServerPoints.collectAsStateWithLifecycle()
+    // 서버가 적립을 확인한 순간에만 sfx_sup_receive(배치표 2026-11-26 — 예상값일 때는 내지 않는다).
+    // 이 화면에서 "확인 전"을 본 뒤 확인됐을 때만 — 지난 러닝 결과를 다시 열 때는 울리지 않는다
+    val supFeedback = com.stepup.android.ui.experience.LocalFeedback.current
+    var supPending by remember { mutableStateOf(false) }
+    LaunchedEffect(lastServerPoints) {
+        val points = lastServerPoints
+        if (points == null) supPending = true
+        else if (supPending) {
+            supPending = false
+            if (points > 0.0) supFeedback?.play(com.stepup.android.ui.experience.FeedbackCue.SupReceive)
+        }
+    }
     // 서버가 확인한 이번 러닝 보상의 운(경제 4판, 0116) — 결과에 한 줄. 확인 전 · 모르면 null
     val lastServerLuck by viewModel.lastServerLuck.collectAsStateWithLifecycle()
     val lastLuckText = runLuckText(lastServerLuck)
@@ -373,22 +385,8 @@ fun RunScreen(
         // 구간이 바뀌면 소리로도 알린다 — 화면을 보지 않고 달려도 알 수 있게
         if (dietPos != null && dietPos.index > 0 && running) cues?.play(com.stepup.android.ui.experience.FeedbackCue.Lap)
     }
-    LaunchedEffect(session.still) {
-        // 30초 넘게 서 있으면(RunStill) 소리 · 진동으로 한 번 알린다 — 화면을 보지 않고 서 있어도 알 수 있게(2026-10-17)
-        if (session.still && running) cues?.play(com.stepup.android.ui.experience.FeedbackCue.Error)
-    }
-    LaunchedEffect(session.shoeWornOut) {
-        // 신발 내구도를 다 썼다 — 이제부터 걸음은 일부만 적립된다(서버 0119 — 걸음은 그대로 센다. 그 전 규칙이면 보상이 없다).
-        // 소리 · 진동으로 한 번(2026-10-19 "내구도 다 소모하면 따로 안내") — 글은 띠 · 알림이 규칙에 맞게 말한다(shoeWornBandText)
-        // 알림을 띄울 수 있으면 소리 · 진동은 서비스의 신발 알림(ShoeDurabilityAlerts)이 낸다 — 두 번 울리지 않게
-        if (session.shoeWornOut && running && !com.stepup.android.service.ShoeDurabilityAlerts.canAlert(context)) {
-            cues?.play(com.stepup.android.ui.experience.FeedbackCue.Error)
-        }
-    }
-    LaunchedEffect(session.overspeed?.since) {
-        // 과속이 시작됐다(RunOverspeed) — 소리 · 진동으로 한 번. 30초 이어지면 러닝이 멈추고 패널티가 있다(2026-10-17)
-        if (session.overspeed != null && running) cues?.play(com.stepup.android.ui.experience.FeedbackCue.Error)
-    }
+    // 오래 멈춤(RunStill) · 신발 다 씀 · 과속(RunOverspeed) 경고 소리는 러닝 서비스가 낸다(RunSounds — 화면이 꺼져 있어도, 2026-11-26 배치표).
+    // 신발을 다 썼을 때 알림을 띄울 수 있으면 소리는 신발 알림(ShoeDurabilityAlerts)이 낸다 — 두 번 울리지 않게
     var dietDoneFor by rememberSaveable { mutableLongStateOf(0L) }
     LaunchedEffect(dietDone, session.startedAt) {
         // 루틴을 다 마치면 한 번 멈추고 완료 화면(D10)을 보인다 — 저장은 사용자가 누른다
@@ -810,7 +808,7 @@ fun RunScreen(
     }
     LaunchedEffect(crewAloneNow?.startedAt) {
         // 화면을 보고 있으면 여기서도 소리 · 진동으로 한 번 — 알림을 꺼 둔 사람도 알 수 있게
-        if (crewAloneNow != null) cues?.play(com.stepup.android.ui.experience.FeedbackCue.Error)
+        if (crewAloneNow != null) cues?.play(com.stepup.android.ui.experience.FeedbackCue.RunWarning)
     }
     // 크루 달리기 판 — 거리는 다른 러닝(결과 · 정산)과 같은 기준, 위치 없이 기록하면 거리 · 페이스 · 진행률을 적지 않는다
     val crewPace = if (!timeOnly && liveKm >= 0.05 && session.elapsedSec > 0) formatPacePrime((session.elapsedSec / liveKm).toLong()) else "—"
@@ -1605,7 +1603,10 @@ fun RunScreen(
                 ),
                 runItems = bag?.runPicks.orEmpty(),
                 pickedItems = pickedItems,
-                onPickItem = itemsRepo::toggle,
+                onPickItem = { kind ->
+                    com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ItemSet)
+                    itemsRepo.toggle(kind)
+                },
                 // 보상 이벤트 · 24시간 부스터가 이미 켜져 있으면 그보다 크지 않은 배수 아이템은 고르지 못한다(쓰면 아이템만 사라진다)
                 coveredRewardMult = bag?.activeRewardMult(System.currentTimeMillis()) ?: 1.0,
                 shoe = checkShoe,
