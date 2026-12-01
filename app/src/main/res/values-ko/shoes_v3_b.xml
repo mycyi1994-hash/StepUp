@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 신발 탭 리디자인(2026-12-01, docs/redesign/shoes-2026-12-01) 뽑기 쪽 — 네 언어를 함께 고친다 -->
+<resources>
+    <string name="sb_history">기회 내역</string>
+    <string name="sb_draw_one">1회 뽑기</string>
+    <string name="sb_today_run">오늘 러닝</string>
+    <string name="sb_week_run">한 주 러닝</string>
+    <string name="sb_steps_value">%1$s보</string>
+    <string name="sb_runner_level">러너 레벨</string>
+    <string name="sb_shoe_level">신발 레벨</string>
+    <string name="sb_lv">Lv.%1$d</string>
+    <string name="sb_buy_with_sup">SUP로 상자 사기</string>
+    <string name="sb_box_shop">상자 사기</string>
+    <string name="sb_left_today">오늘 %1$d번 남음</string>
+    <string name="sb_left_week">이번 주 %1$d번 남음</string>
+    <string name="sb_hist_free_left">무료 남은 기회</string>
+    <string name="sb_hist_premium_left">상급 남은 기회</string>
+    <string name="sb_filter_all">전체</string>
+    <string name="sb_filter_free">무료</string>
+    <string name="sb_filter_premium">상급</string>
+    <string name="sb_today">오늘</string>
+    <string name="sb_yesterday">어제</string>
+    <string name="sb_hist_empty">최근 3일 동안 받은 상자가 없어요</string>
+    <string name="sb_hist_run_box">러닝 걸음</string>
+    <string name="sb_hist_streak">연속 목표 달성</string>
+    <string name="sb_odds_shoes">나오는 신발</string>
+    <string name="sb_premium_n">상급 뽑기 %1$d회</string>
+</resources>
