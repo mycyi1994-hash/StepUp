@@ -59,8 +59,7 @@
     <string name="run_resume_short">再開</string>
     <string name="run_share_record">記録を共有</string>
     <string name="run_discard_from_details">保存せずに終了</string>
-    <string name="flash_seats_left">残り%1$d枠です。ホストは%2$sさんです。</string>
-    <string name="flash_seats_none">満員です。ホストは%1$sさんです。</string>
+    <string name="flash_hosted_by">%1$sさんが募集しています</string>
     <string name="flash_join_go">一緒に走る</string>
     <string name="flash_joined_done">参加完了</string>
     <string name="flash_route">経路</string>

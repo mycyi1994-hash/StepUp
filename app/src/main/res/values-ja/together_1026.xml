@@ -5,10 +5,10 @@
     <string name="tg_story_write">ストーリーを書く</string>
     <string name="tg_pick_title">誰と走りますか？</string>
     <string name="tg_pick_crew">%sのメンバーと</string>
-    <string name="tg_pick_crew_body">共有スタミナで走り、クルー報酬を受け取ります</string>
+    <string name="tg_pick_crew_body">クルーメンバーと同じ時刻に一緒に走ります</string>
     <string name="tg_pick_crew_done">今日のクルーランはもう走りました</string>
     <string name="tg_pick_anyone">誰とでもフラッシュラン</string>
-    <string name="tg_pick_anyone_body">近くのランナー誰とでも、一緒にまたはリモートで走ります</string>
+    <string name="tg_pick_anyone_body">集まって走るか、それぞれの場所で走ります</string>
     <string name="tg_section_crew">クルーラン</string>
     <string name="tg_section_flash">フラッシュラン</string>
     <string name="tg_flash_status">フラッシュ（%s）</string>

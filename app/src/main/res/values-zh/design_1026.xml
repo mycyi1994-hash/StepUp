@@ -23,7 +23,6 @@
     <string name="d26_room_status">%s 招募中</string>
     <string name="d26_mode_together">一起跑</string>
     <string name="d26_mode_remote">远程跑</string>
-    <string name="d26_room_course">%s，设定路线</string>
     <string name="d26_room_free">%s，自由跑</string>
     <string name="d26_room_meet">在%s集合</string>
     <string name="d26_room_remote_line">同一时间，各自从所在位置出发</string>
@@ -65,8 +64,8 @@
     <string name="d26_pf_all">查看全部</string>
     <string name="d26_flash_header">快闪跑招募</string>
     <string name="d26_flash_time">出发时间</string>
-    <string name="d26_flash_when">%1$s，%2$d分钟后出发</string>
-    <string name="d26_flash_when_hours">%1$s，%2$d小时%3$d分钟后出发</string>
+    <string name="d26_flash_when">%1$d分钟后出发</string>
+    <string name="d26_flash_when_hours">%1$d小时%2$d分钟后出发</string>
     <string name="d26_flash_note">给跑友的话</string>
     <string name="d26_flash_optional">选填</string>
     <string name="d26_flash_note_hint">欢迎新朋友，热身后出发！</string>

@@ -59,8 +59,7 @@
     <string name="run_resume_short">Resume</string>
     <string name="run_share_record">Share</string>
     <string name="run_discard_from_details">End without saving</string>
-    <string name="flash_seats_left">%1$d spots left. Hosted by %2$s.</string>
-    <string name="flash_seats_none">Full. Hosted by %1$s.</string>
+    <string name="flash_hosted_by">Hosted by %1$s</string>
     <string name="flash_join_go">Run together</string>
     <string name="flash_joined_done">Joined</string>
     <string name="flash_route">Directions</string>

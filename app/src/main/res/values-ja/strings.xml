@@ -448,7 +448,7 @@
     <string name="post_km_away">ここから %1$s km</string>
     <string name="flash_unknown">—</string>
     <string name="flash_from_me">ここから</string>
-    <string name="post_flash_no_location">位置を取得できませんでした。距離なしで投稿されます。</string>
+    <string name="post_flash_no_location">位置を取得できませんでした。</string>
     <string name="post_run_km">%1$s km ラン</string>
     <string name="post_place_tbd">場所未定</string>
     <string name="post_slots">%1$d / %2$d 人</string>
@@ -2079,14 +2079,11 @@ StepUp と走り出そう。</string>
     <string name="story_note_failed">投稿できませんでした。書いた内容は残っています。</string>
     <string name="story_note_expired">本文と場所は残っています。コースだけ整理してください。</string>
     <string name="story_note_invalid">本文と場所は残っています。別の記録を選ぶか、コースだけ外してください。</string>
-    <string name="story_note_need_place_run">場所を選ぶと記録と一緒に投稿できます。</string>
-    <string name="story_note_need_place">場所を選ぶと投稿できます。</string>
     <string name="story_note_need_text">ひとことを選ぶか、直接書いてください。</string>
     <string name="story_note_kept">投稿済みの記録はそのまま残ります。</string>
     <string name="story_note_summary">コースの地図なしで距離と時間だけ投稿されます。</string>
     <string name="story_note_deadline_today">%1$d日前の記録も今日まで添付できます。</string>
     <string name="story_note_deadline">この記録は%1$sまで添付できます。</string>
-    <string name="story_note_never">コースなしでも投稿できます。</string>
     <string name="story_note_old">コースなしで前のランの話も投稿できます。</string>
     <string name="story_note_error">記録なしで、いま書いた話は投稿できます。</string>
     <string name="story_note_waiting">書いている話はそのまま残ります。</string>

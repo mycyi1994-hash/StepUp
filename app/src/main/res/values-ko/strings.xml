@@ -447,7 +447,7 @@
     <string name="post_km_away">%1$s km 거리</string>
     <string name="flash_unknown">—</string>
     <string name="flash_from_me">나와의 거리</string>
-    <string name="post_flash_no_location">위치를 잡지 못했어요. 거리 표시 없이 올라갑니다.</string>
+    <string name="post_flash_no_location">위치를 잡지 못했어요.</string>
     <string name="post_run_km">%1$s km 달리기</string>
     <string name="post_place_tbd">장소 미정</string>
     <string name="post_slots">%1$d / %2$d명</string>
@@ -2078,14 +2078,11 @@ StepUp과 함께 달려보세요.</string>
     <string name="story_note_failed">올리지 못했어요. 작성 내용은 남아 있어요.</string>
     <string name="story_note_expired">글과 장소는 남아 있어요. 코스만 정리해 주세요.</string>
     <string name="story_note_invalid">글과 장소는 남아 있어요. 다른 기록을 고르거나 코스만 빼 주세요.</string>
-    <string name="story_note_need_place_run">장소를 고르면 기록과 함께 올릴 수 있어요.</string>
-    <string name="story_note_need_place">장소를 고르면 올릴 수 있어요.</string>
     <string name="story_note_need_text">한 줄 이야기를 고르거나 직접 적어 주세요.</string>
     <string name="story_note_kept">이미 올린 글의 기록은 그대로 남아요.</string>
     <string name="story_note_summary">코스 그림 없이 거리와 시간만 함께 올라가요.</string>
     <string name="story_note_deadline_today">%1$d일 전 기록도 오늘까지 붙일 수 있어요.</string>
     <string name="story_note_deadline">이 기록은 %1$s까지 붙일 수 있어요.</string>
-    <string name="story_note_never">코스 없이도 이야기를 올릴 수 있어요.</string>
     <string name="story_note_old">코스 없이 지난 러닝 이야기도 올릴 수 있어요.</string>
     <string name="story_note_error">기록 없이 지금 쓴 이야기는 올릴 수 있어요.</string>
     <string name="story_note_waiting">쓰던 이야기는 그대로 남아요.</string>

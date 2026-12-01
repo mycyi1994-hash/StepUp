@@ -23,7 +23,6 @@
     <string name="d26_room_status">%s 募集中</string>
     <string name="d26_mode_together">一緒に走る</string>
     <string name="d26_mode_remote">リモートで走る</string>
-    <string name="d26_room_course">%s、設定したコース</string>
     <string name="d26_room_free">%s、フリーラン</string>
     <string name="d26_room_meet">%sで集合</string>
     <string name="d26_room_remote_line">同じ時間に、それぞれの場所から出発します</string>
@@ -65,8 +64,8 @@
     <string name="d26_pf_all">すべて見る</string>
     <string name="d26_flash_header">グループラン募集</string>
     <string name="d26_flash_time">出発時刻</string>
-    <string name="d26_flash_when">%1$s、%2$d分後に出発</string>
-    <string name="d26_flash_when_hours">%1$s、%2$d時間%3$d分後に出発</string>
+    <string name="d26_flash_when">%1$d分後に出発</string>
+    <string name="d26_flash_when_hours">%1$d時間%2$d分後に出発</string>
     <string name="d26_flash_note">参加者へのひとこと</string>
     <string name="d26_flash_optional">任意</string>
     <string name="d26_flash_note_hint">初めてでも大丈夫。軽くほぐしてから出発！</string>

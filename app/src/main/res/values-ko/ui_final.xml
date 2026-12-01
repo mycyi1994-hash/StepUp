@@ -59,8 +59,7 @@
     <string name="run_resume_short">재개</string>
     <string name="run_share_record">기록 공유</string>
     <string name="run_discard_from_details">저장하지 않고 종료</string>
-    <string name="flash_seats_left">%1$d자리 남았어요. 호스트는 %2$s 님이에요.</string>
-    <string name="flash_seats_none">자리가 다 찼어요. 호스트는 %1$s 님이에요.</string>
+    <string name="flash_hosted_by">%1$s 님이 열었어요</string>
     <string name="flash_join_go">같이 달리기</string>
     <string name="flash_joined_done">참여 완료</string>
     <string name="flash_route">길찾기</string>

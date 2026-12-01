@@ -155,12 +155,12 @@ class TogetherShotsTest {
 
     // ── 그리기 · 찍기 ──
 
-    private fun app(dark: Boolean = false, route: String? = null) {
+    private fun app(dark: Boolean = false, route: String? = null, width: Int = 393, fontScale: Float = 1f) {
         compose.setContent {
-            CompositionLocalProvider(LocalDensity provides Density(3f, 1f)) {
+            CompositionLocalProvider(LocalDensity provides Density(3f, fontScale)) {
                 StepUpTheme(if (dark) ThemeMode.DARK else ThemeMode.LIGHT) {
                     val t = runTone()
-                    Box(Modifier.requiredSize(393.dp, 852.dp).background(t.screen).testTag("shot-root")) {
+                    Box(Modifier.requiredSize(width.dp, 852.dp).background(t.screen).testTag("shot-root")) {
                         ExperienceProvider {
                             if (route == null) MainScaffold(initialTab = Screen.Community) else MainScaffold(initialRoute = route)
                         }
@@ -253,6 +253,9 @@ class TogetherShotsTest {
     @Test fun t09b_allFlashes() { app(); tap("community-all-meetups"); save("T09b_번개러닝모두보기") }
 
     @Test fun t07_crewHome() { app(route = CrewHomeRoutes.home("afterwork")); save("T07_크루홈") }
+
+    /** 좁은 폭 · 큰 글자(360dp · 130%) — 머리 카드 인원 · 다음 러닝 시각이 잘리지 않는지 */
+    @Test fun t07b_crewHomeNarrow() { app(route = CrewHomeRoutes.home("afterwork"), width = 360, fontScale = 1.3f); save("T07b_크루홈_360f130") }
 
     @Test fun t08_crewChat() { app(route = ChatRoutes.room("afterwork")); save("T08_크루채팅") }
 

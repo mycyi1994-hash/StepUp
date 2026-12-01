@@ -4,7 +4,6 @@
     <!-- 00 홈 · 23 모임 없음 · 26 불러오기 실패 · 28 · 29 응답 뒤 -->
     <string name="crewhome_bar">내 크루</string>
     <string name="crewhome_chat">크루 채팅</string>
-    <string name="crewhome_chat_new">새 메시지가 있어요</string>
     <string name="crewhome_chat_quiet">크루원과 이야기해요</string>
     <string name="crewhome_next">다음 러닝</string>
     <string name="crewhome_today">오늘</string>

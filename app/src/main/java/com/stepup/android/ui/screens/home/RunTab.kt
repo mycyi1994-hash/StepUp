@@ -253,15 +253,16 @@ internal fun RoomRow(room: CrewRoom, crewName: String, onOpen: () -> Unit, showC
         )
         val time = if (room.planAtMs > 0) whenText(room.planAtMs) else stringResource(R.string.d26_when_open, whenText(room.createdAtMs))
         val course = room.course
+        // 코스가 있으면 그 이름 · 거리(예전에는 "직접 설정한 코스"로만 적고 이름은 만나는 곳이 없을 때 셋째 줄에만 보였다)
         Text(
-            if (course != null) stringResource(R.string.d26_room_course, time) else stringResource(R.string.d26_room_free, time),
+            if (course != null) joinShown(time, course.name, "${com.stepup.android.ui.screens.walk.courseKm(course.km)}km")
+            else stringResource(R.string.d26_room_free, time),
             style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
         )
         val third = when {
             room.mode == RoomMode.REMOTE -> stringResource(R.string.d26_room_remote_line)
             room.meetPlace != null -> stringResource(R.string.d26_room_meet, room.meetPlace)
-            course != null -> joinShown(course.name, "${com.stepup.android.ui.screens.walk.courseKm(course.km)}km")
             else -> stringResource(R.string.d26_room_host, room.hostName)
         }
         Text(

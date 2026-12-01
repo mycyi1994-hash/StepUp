@@ -449,7 +449,7 @@
     <string name="post_km_away">%1$s km away</string>
     <string name="flash_unknown">—</string>
     <string name="flash_from_me">From you</string>
-    <string name="post_flash_no_location">Couldn\'t get your location. The post will go up without a distance.</string>
+    <string name="post_flash_no_location">Couldn\'t get your location.</string>
     <string name="post_run_km">%1$s km run</string>
     <string name="post_place_tbd">Place TBD</string>
     <string name="post_slots">%1$d / %2$d joined</string>
@@ -2080,14 +2080,11 @@ Start running with StepUp.</string>
     <string name="story_note_failed">Couldn\'t post. Your writing is still here.</string>
     <string name="story_note_expired">Your text and place are kept. Just sort out the course.</string>
     <string name="story_note_invalid">Your text and place are kept. Pick another run or remove the course.</string>
-    <string name="story_note_need_place_run">Choose a place to post with the run.</string>
-    <string name="story_note_need_place">Choose a place to post.</string>
     <string name="story_note_need_text">Pick a one-line story or write your own.</string>
     <string name="story_note_kept">The run on your post stays as it was.</string>
     <string name="story_note_summary">Only distance and time are shared, without a course map.</string>
     <string name="story_note_deadline_today">Runs from %1$d days ago can still be attached today.</string>
     <string name="story_note_deadline">This run can be attached until %1$s.</string>
-    <string name="story_note_never">You can post a story without a course.</string>
     <string name="story_note_old">You can share a past run story without a course.</string>
     <string name="story_note_error">You can still post what you wrote, without a run.</string>
     <string name="story_note_waiting">What you wrote stays here.</string>

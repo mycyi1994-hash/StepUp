@@ -23,7 +23,6 @@
     <string name="d26_room_status">%s 모집 중</string>
     <string name="d26_mode_together">같이 뛰기</string>
     <string name="d26_mode_remote">원격 뛰기</string>
-    <string name="d26_room_course">%s, 직접 설정한 코스</string>
     <string name="d26_room_free">%s, 자유 러닝</string>
     <string name="d26_room_meet">%s에서 만나요</string>
     <string name="d26_room_remote_line">같은 시간에, 각자의 위치에서 출발해요</string>
@@ -65,8 +64,8 @@
     <string name="d26_pf_all">전체 보기</string>
     <string name="d26_flash_header">번개러닝 모집</string>
     <string name="d26_flash_time">출발 시각</string>
-    <string name="d26_flash_when">%1$s, %2$d분 뒤 출발</string>
-    <string name="d26_flash_when_hours">%1$s, %2$d시간 %3$d분 뒤 출발</string>
+    <string name="d26_flash_when">%1$d분 뒤 출발</string>
+    <string name="d26_flash_when_hours">%1$d시간 %2$d분 뒤 출발</string>
     <string name="d26_flash_note">함께 뛰는 분께</string>
     <string name="d26_flash_optional">선택</string>
     <string name="d26_flash_note_hint">처음 오셔도 좋아요. 가볍게 몸을 풀고 출발해요!</string>

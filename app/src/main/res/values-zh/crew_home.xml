@@ -3,7 +3,6 @@
 <resources>
     <string name="crewhome_bar">我的跑团</string>
     <string name="crewhome_chat">跑团聊天</string>
-    <string name="crewhome_chat_new">有新消息</string>
     <string name="crewhome_chat_quiet">和团员聊聊吧</string>
     <string name="crewhome_next">下次跑步</string>
     <string name="crewhome_today">今天</string>

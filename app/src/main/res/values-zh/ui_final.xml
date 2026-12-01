@@ -59,8 +59,7 @@
     <string name="run_resume_short">继续</string>
     <string name="run_share_record">分享记录</string>
     <string name="run_discard_from_details">不保存并结束</string>
-    <string name="flash_seats_left">还剩 %1$d 个名额，发起人是 %2$s。</string>
-    <string name="flash_seats_none">名额已满，发起人是 %1$s。</string>
+    <string name="flash_hosted_by">由 %1$s 发起</string>
     <string name="flash_join_go">一起跑</string>
     <string name="flash_joined_done">已参加</string>
     <string name="flash_route">路线</string>

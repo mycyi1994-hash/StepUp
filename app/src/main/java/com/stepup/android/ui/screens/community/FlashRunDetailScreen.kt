@@ -155,9 +155,9 @@ fun FlashRunDetailScreen(
                 FlashPoster(post, onBack = onBack, onShare = share, onMore = { more = true })
                 Spacer(Modifier.height(20.dp))
                 FlashStats(post, here)
+                // 남은 자리 · 참여 수는 위 숫자 줄과 아래 버튼이 이미 말한다 — 여기서는 연 사람만
                 Text(
-                    if (post.capacity > 0 && !post.isFull) stringResource(R.string.flash_seats_left, post.capacity - post.joinedCount, post.author)
-                    else stringResource(R.string.flash_seats_none, post.author),
+                    stringResource(R.string.flash_hosted_by, post.author),
                     style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp).testTag("flash-seats"),
                 )
@@ -306,12 +306,12 @@ internal fun FlashPoster(post: Post, onBack: () -> Unit, onShare: () -> Unit, on
 internal fun FlashStats(post: Post, here: GeoPoint?) {
     val away = post.awayKmFrom(here)
     Box(Modifier.popOnChange(post.joinedCount)) {
+        // 나와의 거리는 알 때만 — 모르는 값을 "—" 로 세우지 않는다(원격 번개 · 위치 없음)
         StatRow(
-            listOf(
+            listOfNotNull(
                 StatItem(stringResource(R.string.flash_est_distance), if (post.distanceKm > 0.0) "%.1f".format(post.distanceKm) else "—",
                     if (post.distanceKm > 0.0) "km" else null, tag = "flash-distance"),
-                StatItem(stringResource(R.string.flash_from_me), away?.let { "%.1f".format(it) } ?: "—", if (away != null) "km" else null,
-                    tag = "flash-away"),
+                away?.let { StatItem(stringResource(R.string.flash_from_me), "%.1f".format(it), "km", tag = "flash-away") },
                 StatItem(stringResource(R.string.flash_count_label), "${post.joinedCount}/${post.capacity}", tag = "flash-count"),
             ),
             numberStyle = StepUpUi.type.numberStat.copy(fontSize = 40.sp),

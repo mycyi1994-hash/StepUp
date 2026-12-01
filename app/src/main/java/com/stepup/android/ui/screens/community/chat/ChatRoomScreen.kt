@@ -13,6 +13,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import com.stepup.android.ui.components.RunSpinner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -254,7 +259,7 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
                             pinned.title, meta.owner,
                             onOpen = { actions.onNotice(pinned.id) },
                             onManage = { actions.onManageNotice(pinned.id) },
-                            modifier = Modifier.padding(horizontal = ChatGutter).padding(top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(horizontal = ChatGutter).padding(top = 4.dp, bottom = 8.dp),
                         )
                     }
                     if (!ui.online) ChatReconnectBanner(Modifier.padding(horizontal = ChatGutter).padding(top = 8.dp))
@@ -371,8 +376,19 @@ private fun ChatMessages(ui: ChatRoomUi, viewModel: ChatRoomViewModel, actions: 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val maxBubble = (maxWidth * 0.68f).coerceIn(180.dp, 420.dp)
+        // 위로 더 있는 대화는 목록 위 끝에서 흐려지며 사라진다 — 공지 바로 밑에서 말풍선이 칼같이 잘려 공지에 덮인 것처럼 보이지 않게
+        val fadeTop = listState.canScrollForward
         LazyColumn(
-            Modifier.fillMaxSize().testTag("chat-messages"),
+            Modifier.fillMaxSize()
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    if (fadeTop) {
+                        val edge = (ChatTopFade.toPx() / size.height).coerceIn(0f, 1f)
+                        drawRect(Brush.verticalGradient(0f to Color.Transparent, edge to Color.Black), blendMode = BlendMode.DstIn)
+                    }
+                }
+                .testTag("chat-messages"),
             state = listState,
             reverseLayout = true,
             contentPadding = PaddingValues(top = 4.dp, bottom = 10.dp),
@@ -625,3 +641,6 @@ private fun ChatPhotoProblemSheet(denied: Boolean, onPrimary: () -> Unit, onDism
         Spacer(Modifier.height(8.dp))
     }
 }
+
+/** 대화 목록 위 끝의 흐려지는 높이 */
+private val ChatTopFade = 28.dp

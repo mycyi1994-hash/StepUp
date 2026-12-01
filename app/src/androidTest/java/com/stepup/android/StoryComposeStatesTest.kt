@@ -179,13 +179,13 @@ class StoryComposeStatesTest {
         assertCount("story-src-RECENT", 0)
         assertCount("story-src-COURSE", 0)
         compose.onNodeWithTag("story-compose-submit").assertIsNotEnabled()
-        assertNote(context.getString(R.string.story_note_need_place))
+        assertNoNote()
         shot("01-never-run-empty")
         pickFromList("여의도공원")
         tapTag("story-phrase-START")
         awaitTextField("story-compose-text", "러닝을 시작해요.\n처음에는 얼마나 뛰면 좋을까요?")
         compose.onNodeWithTag("story-compose-submit").assertIsEnabled()
-        assertNote(context.getString(R.string.story_note_never))
+        assertNoNote()
         shot("01-never-run")
         leaveDiscarding()
 
@@ -273,7 +273,7 @@ class StoryComposeStatesTest {
         compose.onNodeWithTag("story-compose-place", useUnmergedTree = true)
             .assertTextEquals(context.getString(R.string.story_compose_place_empty))
         compose.onNodeWithTag("story-compose-submit").assertIsNotEnabled()
-        assertNote(context.getString(R.string.story_note_need_place_run))
+        assertNoNote()
         assertCount("story-src-COURSE", 0)
         shot("05-run-without-gps")
 
@@ -453,6 +453,12 @@ class StoryComposeStatesTest {
         compose.waitUntil(10_000) {
             runCatching { compose.onNodeWithTag(tag, useUnmergedTree = true).assertTextEquals(expected) }.isSuccess
         }
+    }
+
+    /** 장소가 없을 때 · 코스 없이 쓸 때는 안내 줄이 없다(꺼진 올리기 버튼 · 장소 칸이 말한다) */
+    private fun assertNoNote() {
+        compose.waitForIdle()
+        compose.onAllNodesWithTag("story-compose-note", useUnmergedTree = true).assertCountEquals(0)
     }
 
     private fun assertCount(tag: String, count: Int) {

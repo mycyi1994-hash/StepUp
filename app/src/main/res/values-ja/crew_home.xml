@@ -3,7 +3,6 @@
 <resources>
     <string name="crewhome_bar">マイクルー</string>
     <string name="crewhome_chat">クルーチャット</string>
-    <string name="crewhome_chat_new">新しいメッセージがあります</string>
     <string name="crewhome_chat_quiet">クルーと話しましょう</string>
     <string name="crewhome_next">次のラン</string>
     <string name="crewhome_today">今日</string>

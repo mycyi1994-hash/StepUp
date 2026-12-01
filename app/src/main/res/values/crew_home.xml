@@ -3,7 +3,6 @@
 <resources>
     <string name="crewhome_bar">My crew</string>
     <string name="crewhome_chat">Crew chat</string>
-    <string name="crewhome_chat_new">You have new messages</string>
     <string name="crewhome_chat_quiet">Talk with your crew</string>
     <string name="crewhome_next">Next run</string>
     <string name="crewhome_today">Today</string>

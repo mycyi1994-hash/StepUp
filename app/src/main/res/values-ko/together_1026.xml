@@ -5,10 +5,10 @@
     <string name="tg_story_write">이야기 쓰기</string>
     <string name="tg_pick_title">누구와 달릴까요?</string>
     <string name="tg_pick_crew">%s 크루원과</string>
-    <string name="tg_pick_crew_body">공용 체력으로 달리고 크루 보상을 받아요</string>
+    <string name="tg_pick_crew_body">크루원끼리 같은 시각에 함께 달려요</string>
     <string name="tg_pick_crew_done">오늘 크루 러닝은 이미 했어요</string>
     <string name="tg_pick_anyone">누구나와 번개러닝</string>
-    <string name="tg_pick_anyone_body">근처 러너 누구나와 같이 뛰거나 원격으로 뛰어요</string>
+    <string name="tg_pick_anyone_body">만나서 뛰거나 각자 자리에서 달려요</string>
     <string name="tg_section_crew">크루 러닝</string>
     <string name="tg_section_flash">번개러닝</string>
     <string name="tg_flash_status">번개러닝 %s</string>

@@ -23,7 +23,6 @@
     <string name="d26_room_status">%s, recruiting</string>
     <string name="d26_mode_together">Run together</string>
     <string name="d26_mode_remote">Run remotely</string>
-    <string name="d26_room_course">%s, set course</string>
     <string name="d26_room_free">%s, free run</string>
     <string name="d26_room_meet">Meet at %s</string>
     <string name="d26_room_remote_line">Same time, each from where you are</string>
@@ -65,8 +64,8 @@
     <string name="d26_pf_all">See all</string>
     <string name="d26_flash_header">Group run</string>
     <string name="d26_flash_time">Start time</string>
-    <string name="d26_flash_when">%1$s, starts in %2$d min</string>
-    <string name="d26_flash_when_hours">%1$s, starts in %2$dh %3$dm</string>
+    <string name="d26_flash_when">Starts in %1$d min</string>
+    <string name="d26_flash_when_hours">Starts in %1$dh %2$dm</string>
     <string name="d26_flash_note">Note to runners</string>
     <string name="d26_flash_optional">Optional</string>
     <string name="d26_flash_note_hint">Everyone welcome. Light warm-up first!</string>

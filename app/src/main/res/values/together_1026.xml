@@ -6,10 +6,10 @@
     <string name="tg_story_write">Write a story</string>
     <string name="tg_pick_title">Who will you run with?</string>
     <string name="tg_pick_crew">With %s</string>
-    <string name="tg_pick_crew_body">Run on shared stamina and earn crew rewards</string>
+    <string name="tg_pick_crew_body">Run with crewmates at the same time</string>
     <string name="tg_pick_crew_done">You already did today\'s crew run</string>
     <string name="tg_pick_anyone">A flash run with anyone</string>
-    <string name="tg_pick_anyone_body">Run with any nearby runner, together or remotely</string>
+    <string name="tg_pick_anyone_body">Meet up, or run from wherever you are</string>
     <string name="tg_section_crew">Crew runs</string>
     <string name="tg_section_flash">Flash runs</string>
     <string name="tg_flash_status">Flash run (%s)</string>

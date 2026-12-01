@@ -447,7 +447,7 @@
     <string name="post_km_away">距你 %1$s km</string>
     <string name="flash_unknown">—</string>
     <string name="flash_from_me">距离你</string>
-    <string name="post_flash_no_location">无法获取位置，帖子将不显示距离。</string>
+    <string name="post_flash_no_location">无法获取位置。</string>
     <string name="post_run_km">跑 %1$s km</string>
     <string name="post_place_tbd">地点待定</string>
     <string name="post_slots">%1$d / %2$d 人</string>
@@ -2078,14 +2078,11 @@
     <string name="story_note_failed">发布失败。写的内容仍然保留。</string>
     <string name="story_note_expired">正文和地点仍然保留。请只整理路线。</string>
     <string name="story_note_invalid">正文和地点仍然保留。请选择其他记录或只移除路线。</string>
-    <string name="story_note_need_place_run">选择地点后即可与记录一起发布。</string>
-    <string name="story_note_need_place">选择地点后即可发布。</string>
     <string name="story_note_need_text">请选择一句话或直接写。</string>
     <string name="story_note_kept">已发布帖子的记录保持不变。</string>
     <string name="story_note_summary">不附路线图，只分享距离和时间。</string>
     <string name="story_note_deadline_today">%1$d天前的记录今天也还能附上。</string>
     <string name="story_note_deadline">这条记录可附到%1$s。</string>
-    <string name="story_note_never">没有路线也能发布故事。</string>
     <string name="story_note_old">没有路线也能分享过去跑步的故事。</string>
     <string name="story_note_error">没有记录也能发布现在写的故事。</string>
     <string name="story_note_waiting">正在写的故事会保留。</string>
