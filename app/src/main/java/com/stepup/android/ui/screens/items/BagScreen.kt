@@ -373,7 +373,7 @@ fun BagScreen(
         LaunchedEffect(drawFlow) { if (drawFlow is DrawFlow.Opening) draw.finishOpening() }
         val feedback = com.stepup.android.ui.experience.LocalFeedback.current
         LaunchedEffect(phase is BoxPhase.Result) {
-            if (phase is BoxPhase.Result) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawBoxOpen)
+            if (phase is BoxPhase.Result) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawFlip)
         }
         val closeScene = {
             when (drawFlow) {
