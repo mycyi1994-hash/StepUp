@@ -151,8 +151,8 @@ class RunJourneyDesignTest {
             compose.onNodeWithTag("nav-label-${Screen.Customize.route}", useUnmergedTree = true).performClick()
             awaitTag("shoe-hero-name")
             // v12(2026-11-26) — 이름 바꾸기는 신발 상세의 "이름 바꾸기"로 옮겼다
-            tap("shoe-manage")
-            tap("shoe-name") // 13차 — 카드(이름)를 누르면 이름 바꾸기
+            tap("shoe-hero") // 3판 — 위 파란 무대(지금 신은 신발)를 누르면 신발 상세
+            tap("shoe-rename") // 3판 — 상세의 네 칸 가운데 "이름"
             awaitTag("shoe-rename-sheet")
             compose.onNodeWithTag("shoe-rename-field").performTextClearance()
             compose.onNodeWithTag("shoe-rename-field").performTextInput("나의 아주 긴 첫 레이싱화 이름이에요 정말로")
@@ -557,7 +557,7 @@ class RunJourneyDesignTest {
                     .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue("${next.label}: the whole name shows (${layouts.map { it.lineCount }})", layouts.none { it.hasVisualOverflow })
                 // 이름 바꾸기는 신발 상세로(v12 2026-11-26) — 신발 탭에서는 상세로 가는 주 버튼이 보인다
-                compose.onNodeWithTag("shoe-manage").assertIsDisplayed()
+                compose.onNodeWithTag("shoe-hero").assertIsDisplayed()
                 shot("SHOES-long-name-${next.label}")
             }
         } finally {

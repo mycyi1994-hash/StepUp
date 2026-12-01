@@ -311,7 +311,7 @@ class MyShoesDesignTest {
         assertEquals("my shoes must not scroll at ${viewport.label}", 0f, scroll.maxValue(), 1f)
         val nav = bounds(BOTTOM_NAV_TAG)
         val frame = bounds(VIEWPORT)
-        val manage = bounds("shoe-manage")
+        val manage = bounds("shoe-owned-head")
         for (tag in listOf("shoe-hero-name", "shoe-hero", "shoe-owned-row")) {
             val b = bounds(tag)
             assertTrue("$tag inside the screen at ${viewport.label}: $b in $frame", b.top >= frame.top - 1 && b.bottom <= frame.bottom + 1)

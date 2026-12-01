@@ -253,7 +253,8 @@ internal fun FreeRunShoeCheckContent(
         item.kind.group == "REWARD" && coveredRewardMult > 1.0 && (item.value ?: 1.0) <= coveredRewardMult
     Column(modifier.fillMaxWidth().verticalScroll(rememberScrollState()).testTag("run-shoe-check")) {
         if (picking) {
-            V13ShoePick(
+            // 3판(2026-12-01 12-shoe-pick) — 2열 카드, 1초 꾹 눌러 신는다(착용은 예전 그대로 onWear)
+            ShoePickV3(
                 shoes = shoes, current = shoe?.id, wearing = wearing, failed = pickFailed,
                 onPick = { id ->
                     if (id == shoe?.id) {
@@ -263,6 +264,7 @@ internal fun FreeRunShoeCheckContent(
                         onWear(id) { worn -> if (worn) picking = false else pickFailed = true }
                     }
                 },
+                onBack = { picking = false },
             )
         } else {
             Text(
@@ -341,68 +343,6 @@ internal fun FreeRunShoeCheckContent(
         val applied = runItems.filter { it.kind in pickedItems && it.qty > 0 && !covered(it) }.map { it.kind }.sortedBy { it.ordinal }
         SoloStartConfirm(shoe, applied, onGo = go, onCancel = { confirming = false })
     }
-}
-
-/**
- * 신발 교체(13차 S-400) — 내 신발 줄(작은 카드 · 이름 · 내구도 막대 · 남은 / 가득 분), 신고 있는 신발은 "✓ 착용 중".
- * 줄을 눌러 고르고 아래 "○○로 교체"로 신는다(예전 1초 꾹 누르기 대신 — 고른 뒤 한 번 더 누르니 스치듯 바뀌지 않는다).
- */
-@Composable
-private fun V13ShoePick(shoes: List<Sneaker>, current: Long?, wearing: Boolean, failed: Boolean, onPick: (Long) -> Unit) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val rules = rememberShoeRules()
-    var chosen by rememberSaveable { mutableStateOf(current) }
-    Text(stringResource(R.string.run_shoe_pick_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
-        modifier = Modifier.padding(end = 40.dp).semantics { heading() }.testTag("run-shoe-pick-title"))
-    if (failed) {
-        Text(stringResource(R.string.run_shoe_pick_failed), color = c.live, fontSize = 13.sp,
-            modifier = Modifier.padding(top = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("run-shoe-pick-hint"))
-    }
-    Spacer(Modifier.height(12.dp))
-    Column(Modifier.heightIn(max = 420.dp).verticalScroll(rememberScrollState())) {
-        shoes.forEach { item ->
-            val on = item.id == chosen
-            Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
-                    .feedbackClickable(enabled = !wearing, role = androidx.compose.ui.semantics.Role.RadioButton) { chosen = item.id }
-                    .semantics { selected = on }
-                    .padding(vertical = 10.dp).testTag("run-shoe-pick-${item.id}"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                androidx.compose.foundation.layout.Box(
-                    if (on) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier.padding(4.dp),
-                ) {
-                    com.stepup.android.ui.components.V12ShoeCard(item, Modifier.width(76.dp), hero = false, mini = true)
-                }
-                Spacer(Modifier.width(14.dp))
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(item.shoeName(), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                            overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-                        if (item.id == current) {
-                            Text("✓ " + stringResource(R.string.run_shoe_pick_wearing), color = c.accentText, fontSize = 13.sp,
-                                fontWeight = FontWeight.Bold)
-                        }
-                    }
-                    Spacer(Modifier.height(10.dp))
-                    // 효율 · 착화감 · 내구도 모두(2026-11-29 사용자 "모든 스탯이 다 보여야 함")
-                    com.stepup.android.ui.screens.items.ShoeStatRows(item, rules, compact = true)
-                }
-            }
-        }
-    }
-    Spacer(Modifier.height(16.dp))
-    val target = shoes.firstOrNull { it.id == chosen }
-    val changing = target != null && target.id != current
-    com.stepup.android.ui.components.PrimaryButton(
-        if (changing) stringResource(R.string.v13_check_change_to, withRo(target!!.shoeName())) else stringResource(R.string.v13_items_done),
-        { chosen?.let(onPick) },
-        state = when {
-            wearing -> com.stepup.android.ui.components.ButtonState.Loading
-            else -> com.stepup.android.ui.components.ButtonState.Idle
-        },
-        modifier = Modifier.fillMaxWidth().testTag("run-shoe-pick-confirm"),
-    )
 }
 
 /** 신발 그림 — 카드 안쪽 여백까지 조금 넓혀(좌우 12dp) 그림자 위에 놓는다. 그림의 보이는 부분만 맞춘다 */
@@ -925,13 +865,3 @@ internal suspend fun prefetchRunMapTiles(context: Context, here: GeoPoint, width
     }
 }
 
-/** 한국어 "로 / 으로" — 받침이 없거나 ㄹ 받침이면 "로". 한국어 화면에서만 붙인다(다른 언어는 문자열이 문장을 짠다) */
-@Composable
-private fun withRo(word: String): String {
-    val korean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]?.language == "ko"
-    if (!korean) return word
-    val last = word.trim().lastOrNull() ?: return word
-    if (last !in '가'..'힣') return word + "(으)로"
-    val jong = (last - '가') % 28
-    return word + if (jong == 0 || jong == 8) "로" else "으로"
-}

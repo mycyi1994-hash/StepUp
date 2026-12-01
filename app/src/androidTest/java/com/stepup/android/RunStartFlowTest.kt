@@ -364,12 +364,13 @@ class RunStartFlowTest {
         }
         compose.onNodeWithTag("run-shoe-check-change").assertIsDisplayed().performClick()
         compose.onNodeWithTag("run-shoe-pick-title").assertIsDisplayed()
-        // 13차(S-400) — 줄을 눌러 고르고 아래 "○○로 교체"로 신는다. 고르기만으로는 바뀌지 않는다
-        compose.onNodeWithTag("run-shoe-pick-${other.id}").performClick().assertIsSelected()
+        // 3판(2026-12-01 12-shoe-pick) — 짧게 누르면 바뀌지 않고, 1초 꾹(길게 누름) 눌러야 그 신발을 신는다
+        compose.onNodeWithTag("run-shoe-pick-${other.id}").performClick()
         compose.waitForIdle()
-        assertEquals("고르기만으로는 바뀌지 않는다", 0, worn.size)
+        assertEquals("짧게 누르기만으로는 바뀌지 않는다", 0, worn.size)
         capture("run-shoe-pick.png")
-        compose.onNodeWithTag("run-shoe-pick-confirm").performClick()
+        compose.onNodeWithTag("run-shoe-pick-${other.id}")
+            .performTouchInput { longClick(durationMillis = 1_300) }
         compose.waitUntil(3_000) { worn.isNotEmpty() }
         assertEquals(listOf(other.id), worn)
         // 착용이 확인되면 점검으로 돌아온다
