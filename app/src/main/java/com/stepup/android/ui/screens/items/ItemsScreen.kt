@@ -181,6 +181,15 @@ fun ItemsScreen(
             else -> list
         }
     }
+    // 신발 탭의 거래소 입구(marketOnly) — 3판(2026-12-01 시안 18) 시세판 한 장
+    if (marketOnly) {
+        com.stepup.android.ui.screens.market.MarketBoardScreen(
+            board = board, message = marketMessage, onBack = onBack ?: {}, onOpenModel = onOpenMarketModel,
+            onCancelListing = marketViewModel::cancelListing, onCancelBid = marketViewModel::cancelBid,
+            onRetry = marketViewModel::refresh, onConsumeMessage = marketViewModel::consumeMessage,
+        )
+        return
+    }
     val gridColumns = when {
         LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 360 -> 1
         LocalConfiguration.current.screenWidthDp >= 600 -> 3

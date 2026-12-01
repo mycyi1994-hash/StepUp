@@ -282,18 +282,16 @@ fun ShoeUpgradeContent(state: ShoeUpgradeState, actions: UpgradeActions) {
         val catalog = state.xp
         if (xpEditing && catalog != null) {
             val selected = state.xpSelection.ids
-            // 13차(S-342 · S-343) — 재료는 4칸 격자: 고르면 블루 테두리 + 체크, 못 넣는 신발(닳음 등)은 흐리게 + 까닭
-            items(catalog.items.chunked(4), key = { line -> "xp-line-${line.first().id}" }) { line ->
-                Row(Modifier.fillMaxWidth().padding(bottom = 12.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    line.forEach { material ->
-                        V13MaterialCell(
-                            material = material, selected = material.id in selected, full = state.xpSelection.full,
-                            precious = material.preciousWith(state.nicknames).isNotEmpty(),
-                            modifier = Modifier.weight(1f), onClick = { actions.onXpToggle(material.id) },
-                        )
-                    }
-                    repeat(4 - line.size) { Spacer(Modifier.weight(1f)) }
-                }
+            // 3판(2026-12-01 시안 08) — 재료는 줄마다 그림 · 이름 · 등급 · Lv · +경험치 · 체크. 못 넣는 신발(닳음 · 착용 등)은 흐리게 + 까닭
+            items(catalog.items, key = { m -> "xp-row-${m.id}" }) { material ->
+                val block = material.blockOrNull()
+                XpMaterialRowV3(
+                    material = material, selected = material.id in selected, full = state.xpSelection.full,
+                    precious = material.preciousWith(state.nicknames).isNotEmpty(),
+                    blockText = block?.let { blockLabel(it) }, max = catalog.maxMaterials,
+                    onClick = { actions.onXpToggle(material.id) },
+                )
+                Spacer(Modifier.height(10.dp))
             }
             item(key = "xp-foot") { XpEditingFoot(state) }
         }
@@ -1206,13 +1204,13 @@ private fun XpEditingHead(state: ShoeUpgradeState, actions: UpgradeActions) {
     val picked = state.xpSelection.ids
     val preview = catalog.preview(picked)
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        // 13차(S-342) — 작은 카드 + 이름 + 등급 칩 + "Lv. 1 / 20"(큰 카드 · 큰 Lv 글씨 없음)
-        V13TargetRow(state.shoe, stringResource(R.string.upg_level_of, target.level, target.maxLevel))
         if (state.notice == UpgradeNotice.QuoteChanged) {
             RunNotice(stringResource(R.string.fxp_quote_changed), kind = com.stepup.android.ui.components.RunNoticeKind.Warn,
                 action = stringResource(R.string.common_close), onAction = actions.onDismissNotice, tag = "upgrade-quote-changed")
         }
-        V13XpBar(target.bar, target.maxLevel, quote, preview)
+        // 3판(2026-12-01 시안 08) — 흰 카드 안 경험치 고리 · 신발 · Lv · %, 다음 레벨까지
+        val pickedGain = picked.sumOf { id -> (catalog.item(id)?.value ?: 0).toLong() }
+        XpTargetCard(state.shoe, target.bar, target.maxLevel, quote, preview, pickedGain)
         // 레벨이 오르면(견적 · 미리 보기) — "Lv.2가 되면" 스탯 포인트 +N · 나눌 곳(효율 · 착화감 · 내구도). 빛나는 막대 셋은 뺐다(13차)
         val levels = quote?.levels?.takeIf { it > 0 } ?: if (preview?.fills == true) 1 else null
         if (levels != null && !target.bar.maxed) {
@@ -1221,7 +1219,7 @@ private fun XpEditingHead(state: ShoeUpgradeState, actions: UpgradeActions) {
             val boxes = rememberBoxStatus()
             val milestones = ((target.level + 1)..toLevel).filter { it % 5 == 0 }
             val c = com.stepup.android.ui.components.StepUpUi.colors
-            Column(Modifier.fillMaxWidth().testTag("upgrade-rewards")) {
+            Column(Modifier.fillMaxWidth().careCard(22.dp).padding(horizontal = 18.dp, vertical = 14.dp).testTag("upgrade-rewards")) {
                 Text(stringResource(R.string.v13_upg_when_level, toLevel), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.height(6.dp))
                 // 레벨 — 견적이 말한 최소 레벨("3 → 4+")
@@ -1250,7 +1248,7 @@ private fun XpEditingHead(state: ShoeUpgradeState, actions: UpgradeActions) {
         // 재료 머리(13차) — "재료 신발 2 / 10" · 오른쪽 "남는 신발 넣기 ›"(자동 고르기)
         val c = com.stepup.android.ui.components.StepUpUi.colors
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(R.string.fxp_materials_title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(stringResource(R.string.sv3c_forge_materials), style = com.stepup.android.ui.components.StepUpUi.type.section, color = c.label)
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.fxp_count, picked.size, catalog.maxMaterials), color = c.secondaryLabel, fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f).testTag("upgrade-count"))
@@ -1289,129 +1287,6 @@ private fun XpEditingFoot(state: ShoeUpgradeState) {
         }
         Text(stringResource(R.string.v13_upg_burn), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
             modifier = Modifier.testTag("upgrade-burn-note"))
-    }
-}
-
-/**
- * 통 — "경험치 · 39.7% → 73.0%" · 막대(지금 + 넣으면) · "넣으면 최소 +33.3%". 견적이 레벨업이면 "→ 레벨업"과 오르는 레벨(최소).
- * 견적이 오기 전에는 서버가 준 재료 값만 더한다(통이 차면 레벨업만 — 몇 레벨인지는 견적이 말한다).
- */
-@Composable
-private fun XpBarPanel(bar: ForgeBar, maxLevel: Int, quote: XpQuote?, preview: com.stepup.android.domain.XpPreview?, picked: Boolean) {
-    val t = runTone()
-    val now = bar.shownTenths
-    val nowText = now?.let(ForgeXp::formatPct) ?: stringResource(R.string.upg_rate_unknown)
-    val levelUp = stringResource(R.string.fxp_bar_level_up)
-    val (afterText, afterFraction, caption) = when {
-        quote != null && quote.levels > 0 -> Triple(
-            levelUp, 1f,
-            if (quote.after.maxed) stringResource(R.string.fxp_bar_after_min, stringResource(R.string.upg_level_of, quote.after.level, maxLevel))
-            else stringResource(R.string.fxp_bar_after_levels_min, quote.after.level, ForgeXp.formatPct(quote.after.shownTenths ?: 0)),
-        )
-        quote != null -> Triple(
-            quote.after.shownTenths?.let(ForgeXp::formatPct), quote.after.fraction,
-            stringResource(R.string.fxp_bar_after_min, ForgeXp.formatGain(ForgeXp.tenths(quote.gain, bar.need) ?: 0)),
-        )
-        preview != null -> Triple(
-            if (preview.fills) levelUp else ForgeXp.formatPct(preview.afterTenths),
-            if (preview.fills) 1f else preview.afterTenths / 1000f,
-            stringResource(R.string.fxp_bar_after_min, ForgeXp.formatGain(preview.gainTenths)),
-        )
-        else -> Triple(null, null, if (picked) null else stringResource(R.string.fxp_bar_pick_hint))
-    }
-    val label = stringResource(R.string.fxp_bar_title)
-    val valueText = if (afterText != null) "$nowText → $afterText" else nowText
-    Column(
-        Modifier.fillMaxWidth().background(CartoonColors.Cell, RoundedCornerShape(14.dp))
-            .semantics(mergeDescendants = true) { contentDescription = "$label $valueText" + (caption?.let { ", $it" } ?: "") }
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-            .testTag("upgrade-xp-bar"),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = runTextStyle(16.sp, CartoonColors.Text, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-            Text(
-                buildAnnotatedString {
-                    append(nowText)
-                    if (afterText != null) {
-                        append(" → ")
-                        withStyle(SpanStyle(color = CartoonColors.Level.top, fontWeight = FontWeight.ExtraBold)) { append(afterText) }
-                    }
-                },
-                style = runTextStyle(16.sp, CartoonColors.Text, FontWeight.SemiBold).copy(fontFeatureSettings = "tnum"),
-                modifier = Modifier.testTag("upgrade-xp-value"),
-            )
-        }
-        CartoonStatBar(bar.fraction, CartoonColors.Level, Modifier.fillMaxWidth().height(28.dp), preview = afterFraction)
-        if (caption != null) {
-            Text(caption, style = runTextStyle(14.sp, CartoonColors.Number, FontWeight.Medium), modifier = Modifier.testTag("upgrade-xp-caption"))
-        }
-    }
-}
-
-/** 재료 한 줄 — 그림 · 이름 · 등급 · Lv · ★ · 내구도 · (막힌 까닭 · 아까운 신발), 오른쪽 +% · 체크 */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun XpMaterialRow(material: XpMaterial, selected: Boolean, full: Boolean, max: Int, precious: Boolean, onClick: () -> Unit) {
-    val t = runTone()
-    val shoe = material.shoe
-    val usable = material.usable
-    val gain = ForgeXp.formatGain(material.tenths)
-    val blockText = if (!usable) blockLabel(material.block ?: ForgeMaterialBlock.NO_VALUE) else null
-    val stateText = when {
-        blockText != null -> blockText
-        selected -> stringResource(R.string.upg_pick_selected)
-        full -> stringResource(R.string.fxp_row_full, max)
-        else -> stringResource(R.string.upg_pick_not_selected)
-    }
-    val description = stringResource(R.string.fxp_row_cd, shoe.shoeName(), shoe.tier.label(), shoe.level, if (usable) gain else stateText)
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 88.dp).then(slotSurface(selected))
-            .feedbackClickable(enabled = (usable && !full) || selected, role = Role.Checkbox, onClick = onClick)
-            .semantics { this.selected = selected; stateDescription = stateText; contentDescription = description }
-            .alpha(if (usable || selected) 1f else 0.5f)
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-            .testTag("xp-row-${shoe.id}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.width(84.dp).aspectRatio(1.45f)) { SneakerVisual(shoe, Modifier.fillMaxSize()) }
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-            Text(shoe.shoeName(), style = runTextStyle(15.sp, t.text, FontWeight.Bold, 1.25f), maxLines = 2)
-            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                ShoeGradeBadge(shoe.tier, decorative = true, modifier = Modifier.align(Alignment.CenterVertically))
-                Text(stringResource(R.string.upg_level, shoe.level), style = runTextStyle(13.sp, t.label, FontWeight.Medium),
-                    modifier = Modifier.align(Alignment.CenterVertically))
-                material.stars?.let { stars ->
-                    Text("★".repeat(stars), style = runTextStyle(13.sp, t.cyan, FontWeight.Bold),
-                        modifier = Modifier.align(Alignment.CenterVertically).testTag("xp-stars-${shoe.id}"))
-                }
-                material.durabilityPct?.let { pct ->
-                    Text(stringResource(R.string.fxp_row_durability, kotlin.math.floor(pct).toInt().coerceIn(0, 100)),
-                        style = runTextStyle(13.sp, t.label, FontWeight.Medium), modifier = Modifier.align(Alignment.CenterVertically))
-                }
-            }
-            when {
-                blockText != null -> Text(blockText, style = runTextStyle(13.sp, t.dangerText, FontWeight.SemiBold),
-                    modifier = Modifier.testTag("xp-block-${shoe.id}"))
-                precious -> Text(stringResource(R.string.fxp_precious_tag), style = runTextStyle(13.sp, CartoonColors.Level.top, FontWeight.SemiBold),
-                    modifier = Modifier.testTag("xp-precious-${shoe.id}"))
-            }
-        }
-        Spacer(Modifier.width(8.dp))
-        if (usable) {
-            Text(gain, style = runTextStyle(16.sp, t.cyan, FontWeight.ExtraBold).copy(fontFeatureSettings = "tnum"), softWrap = false,
-                modifier = Modifier.testTag("xp-gain-${shoe.id}"))
-            Spacer(Modifier.width(8.dp))
-        }
-        Box(
-            Modifier.size(30.dp).clip(CircleShape)
-                .background(if (selected) t.cobalt else Color.Transparent)
-                .border(1.5.dp, if (selected) t.cobalt else t.panelEdge, CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (selected) Icon(Icons.Filled.Check, contentDescription = null, tint = Color.White, modifier = Modifier.size(20.dp))
-        }
     }
 }
 
@@ -1661,68 +1536,6 @@ private fun RejectedSheet(code: String, xpMax: Int?, actions: UpgradeActions) {
     }
 }
 
-/** 강화 대상 한 줄(13차) — 작은 카드 · 이름 · 등급 칩 · "Lv. 1 / 20" */
-@Composable
-private fun V13TargetRow(shoe: Sneaker?, levelText: String) {
-    if (shoe == null) return
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    Row(Modifier.fillMaxWidth().testTag("upgrade-target"), verticalAlignment = Alignment.CenterVertically) {
-        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.width(64.dp), hero = false, mini = true, miniLabels = false)
-        Spacer(Modifier.width(14.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(shoe.shoeName(), color = c.label, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                    modifier = Modifier.weight(1f, fill = false).testTag("care-shoe-name"))
-                Spacer(Modifier.width(6.dp))
-                Text(shoe.tier.label(), color = c.label, fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.fill).padding(horizontal = 6.dp, vertical = 2.dp))
-            }
-            Text(levelText, color = c.secondaryLabel, fontSize = 15.sp, modifier = Modifier.padding(top = 2.dp).testTag("care-shoe-level"))
-        }
-    }
-}
-
-/** 경험치 막대(13차) — "경험치 · 0% → Lv.2 · 35%" · 6px 막대 하나(넣을 몫은 옅은 블루로 미리) */
-@Composable
-private fun V13XpBar(bar: ForgeBar, maxLevel: Int, quote: XpQuote?, preview: com.stepup.android.domain.XpPreview?) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val nowText = bar.shownTenths?.let(ForgeXp::formatPct) ?: stringResource(R.string.upg_rate_unknown)
-    val (after, afterFraction) = when {
-        quote != null && quote.levels > 0 ->
-            (if (quote.after.maxed) stringResource(R.string.upg_level_of, quote.after.level, maxLevel)
-            else stringResource(R.string.v13_upg_after_level, quote.after.level, ForgeXp.formatPct(quote.after.shownTenths ?: 0))) to 1f
-        quote != null -> quote.after.shownTenths?.let(ForgeXp::formatPct) to quote.after.fraction
-        preview != null -> (if (preview.fills) stringResource(R.string.fxp_bar_level_up) else ForgeXp.formatPct(preview.afterTenths)) to
-            (if (preview.fills) 1f else preview.afterTenths / 1000f)
-        else -> null to null
-    }
-    val label = stringResource(R.string.fxp_bar_title)
-    val value = if (after != null) "$nowText → $after" else nowText
-    Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "$label $value" }.testTag("upgrade-xp-bar")) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(label, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            Text(value, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.testTag("upgrade-xp-value"))
-        }
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(c.fill)) {
-            afterFraction?.let { f -> Box(Modifier.fillMaxWidth(f.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
-                .background(c.primary.copy(alpha = .38f))) }
-            if (bar.fraction > 0f) Box(Modifier.fillMaxWidth(bar.fraction.coerceIn(0f, 1f)).height(6.dp).clip(RoundedCornerShape(3.dp))
-                .background(c.primary))
-        }
-        // 넣으면 최소 얼마(서버 견적 · 재료 값) — 한 줄
-        val caption = when {
-            quote != null && quote.levels > 0 -> null
-            quote != null -> stringResource(R.string.fxp_bar_after_min, ForgeXp.formatGain(ForgeXp.tenths(quote.gain, bar.need) ?: 0))
-            preview != null -> stringResource(R.string.fxp_bar_after_min, ForgeXp.formatGain(preview.gainTenths))
-            else -> null
-        }
-        if (caption != null) {
-            Text(caption, color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.padding(top = 6.dp).testTag("upgrade-xp-caption"))
-        }
-    }
-}
-
 @Composable
 private fun V13UpgRow(name: String, value: String, tag: String?) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
@@ -1730,52 +1543,5 @@ private fun V13UpgRow(name: String, value: String, tag: String?) {
         Text(name, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
         Text(value, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold,
             modifier = if (tag != null) Modifier.testTag(tag) else Modifier)
-    }
-}
-
-/** 재료 한 칸(13차) — 작은 카드 · 아래 Lv(못 넣으면 까닭) · 고르면 블루 테두리 + 체크 */
-@Composable
-private fun V13MaterialCell(material: XpMaterial, selected: Boolean, full: Boolean, precious: Boolean, modifier: Modifier, onClick: () -> Unit) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val shoe = material.shoe
-    val usable = material.usable
-    val blockText = if (!usable) blockLabel(material.block ?: ForgeMaterialBlock.NO_VALUE) else null
-    val description = stringResource(R.string.fxp_row_cd, shoe.shoeName(), shoe.tier.label(), shoe.level,
-        if (usable) ForgeXp.formatGain(material.tenths) else blockText.orEmpty())
-    Column(
-        modifier.clip(RoundedCornerShape(12.dp))
-            .feedbackClickable(enabled = (usable && !full) || selected, role = Role.Checkbox, onClick = onClick)
-            .semantics(mergeDescendants = true) { this.selected = selected; contentDescription = description }
-            .testTag("xp-row-${shoe.id}"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Box {
-            Box(
-                Modifier.fillMaxWidth()
-                    .then(if (selected) Modifier.border(2.dp, c.primary, RoundedCornerShape(12.dp)).padding(2.dp) else Modifier)
-                    .alpha(if (usable || selected) 1f else .4f),
-            ) { com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.fillMaxWidth(), hero = false, mini = true, miniLabels = false) }
-            if (selected) {
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(5.dp).size(18.dp).clip(CircleShape).background(c.primary),
-                    contentAlignment = Alignment.Center,
-                ) { Icon(Icons.Filled.Check, null, tint = Color.White, modifier = Modifier.size(12.dp)) }
-            }
-        }
-        Spacer(Modifier.height(6.dp))
-        Text(
-            blockText ?: stringResource(R.string.upg_level, shoe.level), color = if (blockText != null) c.tertiaryLabel else c.label,
-            fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
-            modifier = if (blockText != null) Modifier.testTag("xp-block-${shoe.id}") else Modifier,
-        )
-        // 넣으면 오르는 몫(서버 값) · 아까운 재료 표시
-        if (usable) {
-            Text(ForgeXp.formatGain(material.tenths), color = c.accentText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                modifier = Modifier.testTag("xp-gain-${shoe.id}"))
-        }
-        if (precious && blockText == null) {
-            Text(stringResource(R.string.fxp_precious_tag), color = CartoonColors.Level.top, fontSize = 11.sp, fontWeight = FontWeight.SemiBold,
-                maxLines = 1, modifier = Modifier.testTag("xp-precious-${shoe.id}"))
-        }
     }
 }
