@@ -14784,6 +14784,13 @@ begin
       and (select revoked_at is not null from economy.access_codes where code = c1)
       and (select count(*) from economy.access_codes where created_by = 'a1340000-0000-0000-0000-000000000001' and revoked_at is null) = 1,
     '새 코드를 만들면 앞 코드는 끝 — 살아 있는 코드는 늘 하나(0134)');
+  -- 기한이 이미 지난 코드는 "기한 지남" 그대로 — 닫힘(revoked)으로 바꾸지 않는다
+  c1 := economy.access_norm(v2 ->> 'code');
+  update economy.access_codes set created_at = created_at - interval '8 days', expires_at = now() - interval '1 hour'
+   where code = c1;
+  perform public.access_code_issue_v2();
+  perform pg_temp.ok((select revoked_at is null from economy.access_codes where code = c1),
+    '기한이 지난 앞 코드는 닫지 않는다(0134)');
 end $$;
 call pg_temp.login(null);
 do $$ begin

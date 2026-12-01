@@ -59,7 +59,8 @@ begin
   end if;
   if coalesce(economy.setting('access_code_rule') #>> '{}', 'WEEKLY_ONE') = 'WEEKLY_ONE' then
     update economy.access_codes set revoked_at = now(), revoked_reason = 'next_code'
-     where kind = 'USER' and created_by = p_user and revoked_at is null and used_count < max_uses;
+     where kind = 'USER' and created_by = p_user and revoked_at is null and used_count < max_uses
+       and (expires_at is null or expires_at > now());   -- 기한이 지난 코드는 "기한 지남" 그대로 둔다
   end if;
   v_code := economy.access_new_code();
   insert into economy.access_codes (code, kind, created_by, max_uses, expires_at)

@@ -53762,16 +53762,21 @@ create constraint trigger test_accounts_v5 after insert on economy.test_accounts
   deferrable initially deferred
   for each row execute function economy.test_account_v5();
 
--- 이미 있는 시험 계정 — 아직 5판이 아닌 계정만(다시 올려도 두 번 되돌리지 않는다)
+-- 이미 있는 시험 계정 — 한 번만(표시 test_accounts_v5_0133). 다시 올려도 운영자가 stat_v5_tester(…, false) 로 끈 계정을 다시 켜지 않는다
 do $$
 declare
   r record;
 begin
+  if exists (select 1 from public.economy_settings where key = 'test_accounts_v5_0133') then
+    return;
+  end if;
   for r in select t.user_id from economy.test_accounts t
             where not exists (select 1 from economy.stat_v5_users u where u.user_id = t.user_id) loop
     insert into economy.stat_v5_users (user_id) values (r.user_id) on conflict do nothing;
     perform economy.v5_reset_shoes(r.user_id);
   end loop;
+  insert into public.economy_settings (key, value) values ('test_accounts_v5_0133', 'true'::jsonb)
+  on conflict (key) do nothing;
 end $$;
 
 -- ══════════════════════════════════════════════════════════════════
@@ -53839,7 +53844,8 @@ begin
   end if;
   if coalesce(economy.setting('access_code_rule') #>> '{}', 'WEEKLY_ONE') = 'WEEKLY_ONE' then
     update economy.access_codes set revoked_at = now(), revoked_reason = 'next_code'
-     where kind = 'USER' and created_by = p_user and revoked_at is null and used_count < max_uses;
+     where kind = 'USER' and created_by = p_user and revoked_at is null and used_count < max_uses
+       and (expires_at is null or expires_at > now());   -- 기한이 지난 코드는 "기한 지남" 그대로 둔다
   end if;
   v_code := economy.access_new_code();
   insert into economy.access_codes (code, kind, created_by, max_uses, expires_at)
