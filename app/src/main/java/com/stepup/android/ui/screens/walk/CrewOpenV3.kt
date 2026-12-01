@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.RunBackButton
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.automirrored.filled.ArrowForward
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.Draw
@@ -693,13 +693,7 @@ internal fun CrewPlacePickerContent(
                 }
                 PupFace(64.dp, Modifier.align(Alignment.Center).offset(x = (-96).dp, y = 40.dp), ring = Color.White, ringWidth = 3.dp)
                 Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(52.dp).clip(CircleShape).background(ink.card).feedbackClickable(role = Role.Button, onClick = onBack)
-                            .testTag("crew3-back"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), tint = ink.label, modifier = Modifier.size(24.dp))
-                    }
+                    RunBackButton(onBack, tag = "crew3-back", tint = ink.label, size = 52.dp, background = ink.card)
                     Spacer(Modifier.width(10.dp))
                     Row(
                         Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(50)).background(ink.card).padding(horizontal = 18.dp),

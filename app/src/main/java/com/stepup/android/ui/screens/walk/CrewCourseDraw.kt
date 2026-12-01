@@ -1,10 +1,10 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.RunBackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.PrimaryButton
 import androidx.compose.foundation.layout.Arrangement
@@ -170,13 +170,7 @@ internal fun CrewCourseDrawContent(
                     ) { plan -> drawDrawnCourse(plan, points, here) }
                 }
                 Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(52.dp).clip(CircleShape).background(ink.card).feedbackClickable(role = Role.Button, onClick = onBack)
-                            .testTag("crew3-back"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), tint = ink.label, modifier = Modifier.size(24.dp))
-                    }
+                    RunBackButton(onBack, tag = "crew3-back", tint = ink.label, size = 52.dp, background = ink.card)
                     Spacer(Modifier.width(10.dp))
                     Row(
                         Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(50)).background(ink.card).padding(horizontal = 20.dp)

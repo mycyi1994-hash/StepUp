@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.community.crew
 
+import com.stepup.android.ui.components.RunBackButton
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Place
@@ -88,7 +88,7 @@ internal fun CrewCoverV3(card: CrewCard, onBack: () -> Unit, onMore: (() -> Unit
             TrackScene(Modifier.fillMaxSize())
             if (!inCard) {
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                    CoverButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), onBack, "crew3-back")
+                    RunBackButton(onBack, tag = "crew3-back", tint = Color(0xFF10192C), size = 52.dp, iconSize = 26.dp, background = Color.White)
                     Spacer(Modifier.weight(1f))
                     if (onMore != null) CoverButton(Icons.Rounded.MoreHoriz, stringResource(R.string.common_more), onMore, "crew-more")
                 }

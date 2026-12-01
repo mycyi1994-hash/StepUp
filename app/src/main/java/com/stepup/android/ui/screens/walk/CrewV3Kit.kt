@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.RunBackButton
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -25,7 +26,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Person
@@ -289,15 +289,16 @@ internal fun CrewV3Top(
         Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(start = 4.dp, end = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (onBack != null) {
-            val back = stringResource(if (close) R.string.common_close else R.string.cd_back)
+        if (onBack != null && !close) {
+            RunBackButton(onBack, tag = "crew3-back", tint = ink.label, iconSize = 26.dp)
+        } else if (onBack != null) {
+            val back = stringResource(R.string.common_close)
             Box(
                 Modifier.size(48.dp).clip(CircleShape).feedbackClickable(role = Role.Button, onClick = onBack)
                     .semantics { contentDescription = back }.testTag("crew3-back"),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(if (close) Icons.Rounded.Close else Icons.AutoMirrored.Filled.ArrowBack, contentDescription = null, tint = ink.label,
-                    modifier = Modifier.size(26.dp))
+                Icon(Icons.Rounded.Close, contentDescription = null, tint = ink.label, modifier = Modifier.size(26.dp))
             }
         } else {
             Spacer(Modifier.width(12.dp))
