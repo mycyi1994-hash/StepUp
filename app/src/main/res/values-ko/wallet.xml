@@ -3,10 +3,7 @@
 <resources>
     <string name="wl_title">지갑</string>
     <string name="wl_info_cd">SUP 안내</string>
-    <string name="wl_balance">보유 SUP</string>
     <string name="wl_unit">SUP</string>
-    <string name="wl_earned">누적 적립</string>
-    <string name="wl_spent">누적 사용</string>
     <string name="wl_web3">WEB3 지갑</string>
     <string name="wl_web3_unlinked">연결하면 상급 뽑기 혜택</string>
     <string name="wl_web3_unlinked_plain">지갑 주소를 이 계정에 연결해요</string>

@@ -1,11 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 설정 v1(2026-09-28 전달본, docs/redesign/settings-v1) — 설정 첫 목록 · 알림 · 개인정보 · 계정 · 테마 · 언어 · 도움말 · 목표 -->
 <resources>
-    <string name="set_group_running">ランニングと通知</string>
-    <string name="set_group_app">アプリの使い方</string>
-    <string name="set_group_account">アカウントとヘルプ</string>
-    <string name="set_group_more">その他</string>
-    <string name="set_group_about">アプリ情報</string>
     <string name="set_goal">1日のラン目標</string>
     <string name="set_goal_value">%1$s歩</string>
     <string name="set_notifications">通知</string>
@@ -23,10 +18,7 @@
     <string name="set_saved_on_phone">このスマホに保存しました</string>
     <string name="set_save_failed">設定を保存できませんでした</string>
     <string name="set_save_failed_body">以前の設定のままです。もう一度押してください。</string>
-    <string name="set_saves_right_away">変えるとすぐに保存されます。</string>
-    <string name="set_notif_intro">受け取りたい通知を選んでください。</string>
     <string name="set_notif_push">すべてのプッシュ通知</string>
-    <string name="set_notif_push_desc">オフにすると、下の通知も届きません</string>
     <string name="set_notif_goal">目標リマインダー</string>
     <string name="set_notif_goal_desc">1日の目標が残っているときにお知らせ</string>
     <string name="set_notif_invite">ランの招待</string>
@@ -54,7 +46,6 @@
     <string name="set_perm_approximate">おおよその位置</string>
     <string name="set_perm_denied">許可されていません</string>
     <string name="set_clear_history">通知履歴を消去</string>
-    <string name="set_clear_history_desc">一般の通知履歴を整理します。</string>
     <string name="set_stored_heading">記録の保管について</string>
     <string name="set_stored_body">ログインすると、ランの記録、GPSルート、歩数の合計、SUP履歴、投稿などはStepUpのサーバーに保管されます。</string>
     <string name="set_stored_delete_note">アカウントの削除は「連携アカウント」からできます。</string>
@@ -72,18 +63,13 @@
     <string name="set_clear_failed">通知履歴を消去できませんでした</string>
     <string name="set_clear_failed_body">もう一度試すか、閉じることができます。</string>
     <string name="set_clear_again">もう一度消去</string>
-    <string name="set_connected_intro">ログインと外部サービスの連携状態です。</string>
-    <string name="set_group_login">ログイン</string>
     <string name="set_social_account">ソーシャルアカウント</string>
-    <string name="set_signed_in">ログイン中</string>
     <string name="set_not_connected">未連携</string>
     <string name="set_checking">確認中</string>
-    <string name="set_group_external">外部サービス</string>
     <string name="set_web3_wallet">WEB3ウォレット</string>
     <string name="set_wallet_linked">連携済み</string>
     <string name="set_wallet_connect">連携する</string>
     <string name="set_wallet_unknown">確認できません</string>
-    <string name="set_external_note">利用できる連携機能が準備できたらお知らせします。</string>
     <string name="set_delete_account">アカウントを削除</string>
     <string name="set_logout">ログアウト</string>
     <string name="set_logout_title">ログアウトしますか？</string>
@@ -106,15 +92,12 @@
     <string name="set_contact_options">お問い合わせ方法を見る</string>
     <string name="set_close">閉じる</string>
     <string name="set_theme_preview">画面プレビュー</string>
-    <string name="set_theme_preview_label">これまでに走った距離</string>
     <string name="set_theme_system">端末の設定に従う</string>
     <string name="set_theme_system_desc">スマホの画面テーマに合わせます。</string>
     <string name="set_theme_dark">ダーク</string>
     <string name="set_theme_dark_desc">暗い背景で表示します。</string>
     <string name="set_theme_light">ライト</string>
     <string name="set_theme_light_desc">明るい背景で表示します。</string>
-    <string name="set_theme_note">選ぶとすぐに変わり、次回も保たれます。</string>
-    <string name="set_language_intro">選んだ言語にすぐ切り替わります。</string>
     <string name="set_language_note">投稿と名前は原文のままです。</string>
     <string name="set_faq">よくある質問</string>
     <string name="set_faq_q_earn">SUPはどうやって貯めますか？</string>
@@ -125,8 +108,8 @@
     <string name="set_faq_a_grade">シューズごとにグレードが決まっています。所持シューズを押すと、そのシューズのグレードと能力値を確認できます。</string>
     <string name="set_faq_q_withdraw">ウォレットから出金できますか？</string>
     <string name="set_faq_a_withdraw">現在はSUPの残高と利用履歴を確認できます。外部ウォレットへの送金はまだ対応していません。</string>
-    <string name="set_faq_q_draw">無料ガチャはどう使いますか？</string>
-    <string name="set_faq_a_draw">初めて登録すると無料ガチャ10回がもらえ、毎日3回の無料ガチャが届きます。\n\nWEB3ウォレットを連携すると上級ガチャが10回追加されます。連携中は1km走るごとに上級ガチャが1回もらえます。</string>
+    <string name="set_faq_q_draw">無料ガチャはどうやってもらえますか？</string>
+    <string name="set_faq_a_draw">初めて登録すると無料ガチャ10回がもらえます。\n\nその後は箱を開けてガチャの回数を受け取ります。通常の箱はアプリへの出席、ランの歩数、1日6,000歩で、上級の箱は1週間のラン、7日連続の目標達成、シューズのレベルでもらえます。SUPで箱を買うこともできます。</string>
     <string name="set_guide">アプリの使い方</string>
     <string name="set_guide_desc">アプリガイドをもう一度見られます。</string>
     <string name="set_contact_mail">メールでお問い合わせ</string>
@@ -139,12 +122,6 @@
     <string name="set_mail_open_failed_body">アドレスをコピーして、お使いのメールに貼り付けてください。</string>
     <string name="set_mail_subject">StepUpへのお問い合わせ</string>
     <string name="set_goal_steps">歩</string>
-    <string name="set_goal_minus">− %1$s</string>
-    <string name="set_goal_plus">+ %1$s</string>
-    <string name="set_goal_range">%1$s〜%2$s歩、%3$s歩ずつ調整</string>
-    <string name="set_goal_distance">予想ラン距離</string>
-    <string name="set_goal_distance_value">約%1$s km</string>
-    <string name="set_goal_bonus">目標の基本ボーナス</string>
     <string name="set_goal_bonus_value">%1$s SUP</string>
     <string name="set_goal_note">目標は変えるとすぐに保存されます。</string>
     <string name="set_goal_save_failed">目標を保存できませんでした。保存済みの目標を表示しています。</string>

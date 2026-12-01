@@ -70,7 +70,6 @@
     <string name="profile_tab_settings">設定</string>
 
     <!-- Common -->
-    <string name="common_view_all">すべて見る</string>
     <string name="common_ok">OK</string>
     <string name="common_close">閉じる</string>
     <string name="common_cancel">キャンセル</string>
@@ -91,7 +90,6 @@
     <string name="greeting_morning">おはよう、</string>
     <string name="greeting_afternoon">こんにちは、</string>
     <string name="greeting_evening">こんばんは、</string>
-    <string name="greeting_runner">ランナーさん</string>
     <string name="greeting_named">%1$sさん！ 👋</string>
     <string name="level_chip">Lv. %1$d</string>
 
@@ -297,31 +295,20 @@
     <string name="notif_event_claimed">イベント報酬で%2$s SUPを受け取りました</string>
 
     <!-- Profile -->
-    <string name="profile_hello">やあ、</string>
     <string name="profile_next_level">%1$s / %2$s SUP</string>
-    <string name="profile_total_distance">累計距離</string>
-    <string name="profile_lifetime_steps">累計歩数</string>
     <string name="profile_current_streak">現在のストリーク</string>
-    <string name="profile_achievements">アチーブメント</string>
-    <string name="days_count">%1$d日</string>
-    <string name="ach_marathon">マラソン</string>
     <string name="ach_marathon_desc">100 km</string>
-    <string name="ach_step_king">ステップキング</string>
     <string name="ach_step_king_desc">100万歩</string>
-    <string name="ach_streak_master">ストリークマスター</string>
     <string name="ach_streak_master_desc">30日連続</string>
     <string name="ach_ultra">ウルトラストライド</string>
     <string name="ach_ultra_desc">500 km</string>
     <string name="ach_first_run">ファーストステップ</string>
     <string name="ach_first_run_desc">ランを1回完了</string>
-    <string name="ach_collector">コレクター</string>
     <string name="ach_collector_desc">スニーカーを3足所持</string>
     <string name="ach_party_animal">パーティーアニマル</string>
     <string name="ach_party_animal_desc">クルーに参加</string>
     <string name="ach_rich">SUPクジラ</string>
     <string name="ach_rich_desc">1,000 SUP を保有</string>
-    <string name="ach_locked">ロック中</string>
-    <string name="ach_all_title">すべてのアチーブメント</string>
     <string name="ach_progress">%2$d個中%1$d個を達成</string>
     <string name="profile_my_sneakers">マイスニーカー</string>
     <string name="profile_owned_count">%1$d足所持</string>
@@ -411,7 +398,6 @@
     <string name="cd_pause">一時停止</string>
     <string name="cd_resume">再開</string>
     <string name="cd_stop">停止</string>
-    <string name="cd_profile">プロフィール</string>
     <string name="cd_language">言語</string>
     <string name="cd_theme_to_light">明るい背景に切り替え</string>
     <string name="cd_theme_to_dark">暗い背景に切り替え</string>
@@ -593,7 +579,6 @@
     <string name="notif_party_member_left">%1$s さんがパーティから抜けました</string>
 
     <!-- Achievement grades -->
-    <string name="ach_total_progress">全体の進行度</string>
     <string name="ach_grade_bronze">ブロンズ</string>
     <string name="ach_grade_silver">シルバー</string>
     <string name="ach_grade_gold">ゴールド</string>
@@ -631,8 +616,6 @@
     <string name="ach_goal_level">スニーカーを Lv.%1$s まで育てる</string>
 
     <!-- Profile identity -->
-    <string name="profile_edit_avatar">アバターを変更</string>
-    <string name="profile_uid">ID %1$s</string>
 
     <!-- 걸음 거리 비교 문구 (1km 단위, 100종) -->
     <string-array name="distance_facts">
@@ -831,10 +814,6 @@ StepUp と走り出そう。</string>
     <string name="tour12_body">ブロンズからダイヤまで、1年続ければ全解除。ツアーはここまで — さあ走ろう！</string>
 
     <!-- Runner level -->
-    <string name="profile_level_progress">%1$s / %2$s km</string>
-    <string name="profile_level_max">最大レベル</string>
-    <string name="profile_level_hint">次のレベルまで %1$s km</string>
-    <string name="profile_level_hint_max">歩いた距離がそのまま経験値。最大レベルに到達しました。</string>
     <string name="profile_sneaker_level">スニーカー強化</string>
 
     <!-- Comments -->
@@ -852,8 +831,6 @@ StepUp と走り出そう。</string>
     <!-- Seed comments -->
 
     <!-- Language -->
-    <string name="language_zh">中国語</string>
-    <string name="language_ja">日本語</string>
 
     <!-- Runner titles -->
     <string name="tier_rookie">ルーキー</string>
@@ -894,19 +871,7 @@ StepUp と走り出そう。</string>
     <string name="flash_joined_cta">参加中 · タップで取消</string>
 
     <!-- Profile redesign -->
-    <string name="profile_my_records">マイ記録</string>
-    <string name="profile_total_calories">累計カロリー</string>
-    <string name="profile_total_time">総運動時間</string>
-    <string name="profile_earth">地球一周の %1$s%% を歩きました</string>
-    <string name="profile_streak_title">連続活動</string>
     <string name="profile_streak_great">連続記録がすばらしい！🔥</string>
-    <string name="profile_recent_summary">最近のアクティビティ</string>
-    <string name="profile_week_runs">今週</string>
-    <string name="profile_times_unit">%1$d回</string>
-    <string name="profile_longest_distance">最長距離</string>
-    <string name="profile_longest_time">最長時間</string>
-    <string name="profile_avg_pace">平均ペース</string>
-    <string name="profile_badges">ランナーバッジ</string>
 
     <!-- Live run -->
     <string name="run_live">LIVE RUN</string>
@@ -1342,7 +1307,6 @@ StepUp と走り出そう。</string>
     <string name="run_stop_confirm_no">走り続ける</string>
     <string name="settings_demo">デモモード</string>
     <string name="settings_demo_note">サーバーなしでサンプルの大会、記事、商品を見られます。ポイントやサーバーには何も保存されません。</string>
-    <string name="settings_inbox">通知一覧</string>
 
     <!-- 디자인 패키지 적용 — 캐릭터 그림 · 러닝 중 · 러닝 완료 · 커뮤니티 -->
     <string name="avatar_art_wearing">%1$s を着用中</string>
@@ -1501,8 +1465,6 @@ StepUp と走り出そう。</string>
     <string name="run_countdown_kicker_course">ラン開始 · %1$s</string>
     <string name="run_countdown_tap">タップですぐ開始</string>
     <string name="run_countdown_gps_on">位置情報を取得しました。ルートを記録します</string>
-    <string name="settings_body">身体情報と目標</string>
-    <string name="settings_body_clear">すべて削除</string>
     <string name="settings_mode">モード</string>
     <string name="setup_next">次へ</string>
     <string name="setup_continue">続ける</string>
@@ -1936,8 +1898,6 @@ StepUp と走り出そう。</string>
     <string name="me_path_retry">もう一度試す</string>
     <string name="me_path_records">ランの記録を見る</string>
     <string name="me_path_wallet">ウォレット</string>
-    <string name="me_path_balance">%1$s SUP</string>
-    <string name="me_path_edit">プロフィール編集</string>
     <plurals name="me_path_runs"><item quantity="other">%1$d回のランを記録しました。</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->

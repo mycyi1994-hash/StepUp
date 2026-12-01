@@ -119,7 +119,6 @@ object AppChromePolicy {
         Destination(Routes.SETTINGS_LANGUAGE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_EXPERIENCE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_THEME, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_BODY, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_MODE, Screen.Profile, Header.Detail),
         Destination(Routes.INVITE, Screen.Profile, Header.Detail),
         Destination(Routes.BETA_CODES, Screen.Profile, Header.Detail),

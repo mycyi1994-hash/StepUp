@@ -30,10 +30,10 @@ private data class LanguageOption(val tag: String, val nativeName: String?, val 
 
 private val OPTIONS = listOf(
     LanguageOption(AppLocale.SYSTEM, null, R.string.set_theme_system),
-    LanguageOption("en", "English", null),
     LanguageOption("ko", "한국어", null),
-    LanguageOption("zh", "中文", R.string.language_zh),
-    LanguageOption("ja", "日本語", R.string.language_ja),
+    LanguageOption("en", "English", null),
+    LanguageOption("ja", "日本語", null),
+    LanguageOption("zh", "中文", null),
 )
 
 /**
@@ -59,20 +59,18 @@ fun LanguageScreen(onBack: () -> Unit = {}) {
 @Composable
 fun LanguageContent(selected: String, onBack: () -> Unit = {}, onPick: (String) -> Unit = {}) {
     BluePage(title = stringResource(R.string.set_language), onBack = onBack) {
-        item { BlueNote(stringResource(R.string.set_language_intro), intro = true) }
         item {
-            BlueGroup {
+            V3Group {
                 OPTIONS.forEach { option ->
                     val label = option.labelRes?.let { stringResource(it) } ?: option.nativeName.orEmpty()
-                    BlueChoiceRow(
+                    V3ChoiceRow(
                         label, selected = option.tag == selected, onClick = { onPick(option.tag) },
-                        description = option.nativeName?.takeIf { option.labelRes != null && it != label },
                         modifier = Modifier.testTag("language-${option.tag.ifEmpty { "system" }}"),
                     )
                 }
             }
         }
         // 사람이 쓴 글 · 이름은 번역하지 않는다
-        item { BlueNote(stringResource(R.string.set_language_note)) }
+        item { BlueNote(stringResource(R.string.set_language_note), Modifier.padding(top = 2.dp)) }
     }
 }

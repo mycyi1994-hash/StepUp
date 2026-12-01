@@ -7,6 +7,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -78,122 +80,147 @@ fun rememberRunnerEnergy(): Boolean = rememberRunnerLevel() != null
 
 private fun steps(n: Long): String = String.format(Locale.ROOT, "%,d", n)
 
-// ── 내 정보 카드 ─────────────────────────────────────────────────────
+// ── 러너 레벨 시트(2026-12-01 3판 — docs/redesign/profile-2026-12-01 02) ─────────────────
+
+/** 다음 보상 한 줄 — 어느 레벨에서 무엇을 받나(서버 `rewards` 로만 센다) */
+internal enum class RunnerRewardKind { FREE_BOX, GIFT_BOX, BADGE }
 
 /**
- * 러너 Lv N(· LvN 배지) · 다음 레벨까지 막대 · "다음 레벨까지 N걸음" · "하루 에너지 N분(· 다음 레벨 N분)". 누르면 설명 시트.
- * 다음 레벨 분은 실제로 늘 때만(예전 보장이 더 크면 늘지 않는다 — 계약 "legacy_floor").
+ * 지금 레벨 다음에 오는 보상 — 일반 상자(레벨마다), 상급 상자(N레벨마다), 배지(서버가 준 레벨). 만렙을 넘는 것 · 서버가 주지 않는 것은 뺀다.
+ * 레벨 순으로 셋까지
  */
-@Composable
-internal fun RunnerLevelCard(level: RunnerLevel, onOpen: () -> Unit, modifier: Modifier = Modifier) {
-    val c = StepUpUi.colors
-    val shape = RoundedCornerShape(StepUpUi.GroupedRadius)
-    val info = stringResource(R.string.rl_card_info)
-    Column(
-        modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter)
-            .clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
-            .feedbackClickable(role = Role.Button, onClick = onOpen)
-            .semantics(mergeDescendants = true) {}
-            .padding(horizontal = 16.dp, vertical = 14.dp)
-            .testTag("profile-runner-level"),
-    ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                stringResource(R.string.rl_card_title, level.level),
-                style = StepUpUi.type.rowTitle.copy(fontSize = 17.sp, fontWeight = FontWeight.Bold), color = c.label,
-                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f, fill = false).testTag("profile-runner-title"),
-            )
-            if (level.badge > 0) {
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    stringResource(R.string.rl_card_badge, level.badge), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
-                    maxLines = 1, modifier = Modifier.testTag("profile-runner-badge"),
-                )
-            }
-            Spacer(Modifier.weight(1f))
-            Icon(
-                Icons.Outlined.Info, contentDescription = info, tint = c.tertiaryLabel,
-                modifier = Modifier.size(18.dp).testTag("profile-runner-info"),
-            )
-        }
-        Spacer(Modifier.height(10.dp))
-        Box(Modifier.fillMaxWidth().height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.fill).testTag("profile-runner-bar")) {
-            Box(Modifier.fillMaxWidth(level.progress).height(5.dp).clip(RoundedCornerShape(3.dp)).background(c.primary))
-        }
-        Spacer(Modifier.height(8.dp))
-        val toNext = level.stepsToNext
-        Text(
-            if (toNext != null) stringResource(R.string.rl_card_to_next, steps(toNext)) else stringResource(R.string.rl_card_max),
-            style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.testTag("profile-runner-next"),
-        )
-        level.energyMinutes?.let { minutes ->
-            val now = stringResource(R.string.rl_card_energy, minutes)
-            val next = level.nextEnergyIfMore?.let { stringResource(R.string.rl_card_energy_next, it) }
-            Text(
-                listOfNotNull(now, next).joinShown(),
-                style = StepUpUi.type.rowSubtitle, color = c.label, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp).testTag("profile-runner-energy"),
-            )
-        }
+internal fun runnerNextRewards(level: RunnerLevel): List<Pair<Int, RunnerRewardKind>> {
+    if (level.isMax) return emptyList()
+    val r = level.rewards
+    val next = level.level + 1
+    val out = mutableListOf<Pair<Int, RunnerRewardKind>>()
+    if ((r.freeEveryLevel ?: 0) > 0) out += next to RunnerRewardKind.FREE_BOX
+    r.giftEvery?.takeIf { it > 0 }?.let { every ->
+        val at = ((level.level / every) + 1) * every
+        if (at <= level.maxLevel) out += at to RunnerRewardKind.GIFT_BOX
     }
+    r.badgeLevels.firstOrNull { it > level.level && it <= level.maxLevel }?.let { out += it to RunnerRewardKind.BADGE }
+    return out.sortedBy { it.first }.take(3)
 }
 
-// ── 설명 시트 ───────────────────────────────────────────────────────
+private val SheetViolet = androidx.compose.ui.graphics.Color(0xFF7B5CFF)
+private val SheetVioletSoft = androidx.compose.ui.graphics.Color(0xFFF0ECFF)
 
-/** 무엇이 걸음으로 세지나 · 레벨이 주는 것(서버 `rewards`) · 예전 보장. 주 행동은 "확인" 하나 */
+/** 러너 레벨 — 보라 카드(Lv · 다음 레벨까지 걸음 · 막대), 하루 에너지 · 러너 걸음 두 칸, 다음 보상. 주 행동은 "확인" 하나 */
 @Composable
 internal fun RunnerLevelInfoSheet(level: RunnerLevel, onClose: () -> Unit) {
-    val t = runTone()
-    RunSheet(onDismiss = onClose, modifier = Modifier.testTag("runner-level-info")) {
-        Column(Modifier.fillMaxWidth().verticalScroll(rememberScrollState())) {
-            RunSheetText(
-                stringResource(R.string.rl_info_title),
-                body = joinShown(stringResource(R.string.rl_card_title, level.level), stringResource(R.string.rl_info_steps, steps(level.steps))),
+    val c = StepUpUi.colors
+    com.stepup.android.ui.components.BlueSheet(
+        title = stringResource(R.string.rl_info_title), onDismiss = onClose, compactTitle = true,
+        modifier = Modifier.testTag("runner-level-info"),
+        actions = { RunButton(stringResource(R.string.common_ok), onClose, Modifier.testTag("runner-level-info-ok")) },
+    ) {
+        RunnerLevelSheetBody(level)
+    }
+}
+
+/** 러너 레벨 시트 본문 — 상태 없는 그림(화면 캡처 검사가 바로 그린다) */
+@Composable
+internal fun RunnerLevelSheetBody(level: RunnerLevel) {
+    val c = StepUpUi.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
+        Row(
+            Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp)).background(SheetViolet)
+                .padding(horizontal = 22.dp, vertical = 20.dp).semantics(mergeDescendants = true) {}.testTag("runner-level-card"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text(
+                "Lv.${level.level}", style = StepUpUi.type.numberStat.copy(fontSize = 56.sp, lineHeight = 58.sp),
+                color = androidx.compose.ui.graphics.Color.White, maxLines = 1,
             )
-            Spacer(Modifier.height(16.dp))
-            InfoParagraph(stringResource(R.string.rl_info_how, steps(level.levelSteps), level.maxLevel))
-            InfoParagraph(stringResource(R.string.rl_info_counts))
-            InfoParagraph(stringResource(R.string.rl_info_not_counts))
-            val r = level.rewards
-            val gives = buildList {
-                // 레벨이 올라도 하루 에너지가 늘지 않는 계정(상한 레벨에 닿음 · 예전 보장이 이미 상한만큼)에는 "+2분"을 말하지 않는다
-                r.energyMinutesPerLevel?.takeIf { level.energyRisesWithLevel }?.let { m ->
-                    add(level.energyCapLevel?.let { cap -> stringResource(R.string.rl_info_energy_cap, m, cap) } ?: stringResource(R.string.rl_info_energy, m))
-                }
-                r.freeEveryLevel?.let { add(stringResource(R.string.rl_info_free, it)) }
-                r.giftEvery?.let { add(stringResource(R.string.rl_info_gift, it)) }
-                if (r.badgeLevels.isNotEmpty()) add(stringResource(R.string.rl_info_badges, r.badgeLevels.joinShown { it.toString() }))
-            }
-            if (gives.isNotEmpty()) {
-                Spacer(Modifier.height(6.dp))
-                Text(stringResource(R.string.rl_info_gives), style = runTextStyle(15.sp, t.text, FontWeight.Bold), modifier = Modifier.fillMaxWidth())
-                Spacer(Modifier.height(4.dp))
-                Column(Modifier.fillMaxWidth().testTag("runner-level-gives")) {
-                    gives.forEach { line ->
-                        Text(line, style = runTextStyle(14.sp, t.text, FontWeight.Medium), modifier = Modifier.padding(vertical = 2.dp))
-                    }
-                }
+            Spacer(Modifier.width(18.dp))
+            Column(Modifier.weight(1f)) {
+                val toNext = level.stepsToNext
+                Text(
+                    if (toNext != null) stringResource(R.string.rl_card_to_next, steps(toNext)) else stringResource(R.string.rl_card_max),
+                    style = runTextStyle(16.sp, androidx.compose.ui.graphics.Color.White, FontWeight.Bold), maxLines = 2,
+                    modifier = Modifier.testTag("runner-level-next"),
+                )
                 Spacer(Modifier.height(10.dp))
+                Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(5.dp)).background(androidx.compose.ui.graphics.Color.White.copy(alpha = .3f))) {
+                    Box(Modifier.fillMaxWidth(level.progress).height(10.dp).clip(RoundedCornerShape(5.dp)).background(androidx.compose.ui.graphics.Color.White))
+                }
             }
-            if (level.legacyFloor) {
-                level.energyMinutes?.let { InfoParagraph(stringResource(R.string.rl_info_legacy, it), tag = "runner-level-legacy") }
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            level.energyMinutes?.let { minutes ->
+                LevelFact(stringResource(R.string.pv3_rl_energy), minutes.toString(), stringResource(R.string.pv3_unit_min),
+                    Modifier.weight(1f).testTag("runner-level-energy"))
             }
-            InfoParagraph(stringResource(R.string.rl_info_shoes))
-            Spacer(Modifier.height(12.dp))
-            RunButton(stringResource(R.string.common_ok), onClose, Modifier.testTag("runner-level-info-ok"))
+            LevelFact(stringResource(R.string.pv3_rl_steps), steps(level.steps), null, Modifier.weight(1f).testTag("runner-level-steps"))
+        }
+        val next = runnerNextRewards(level)
+        if (next.isNotEmpty()) {
+            Text(
+                stringResource(R.string.pv3_rl_next), style = StepUpUi.type.section.copy(fontSize = 20.sp), color = c.label,
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+            )
+            Column(Modifier.fillMaxWidth().testTag("runner-level-gives")) {
+                next.forEachIndexed { index, (at, kind) ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
+                    RewardLine(at, kind)
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun InfoParagraph(text: String, tag: String? = null) {
-    val t = runTone()
-    Text(
-        text, style = runTextStyle(14.sp, t.label, FontWeight.Normal, 1.5f), textAlign = TextAlign.Start,
-        modifier = Modifier.fillMaxWidth().padding(bottom = 8.dp).then(if (tag != null) Modifier.testTag(tag) else Modifier),
-    )
+private fun LevelFact(label: String, value: String, unit: String?, modifier: Modifier) {
+    val c = StepUpUi.colors
+    Column(
+        modifier.clip(RoundedCornerShape(20.dp)).background(c.fillSecondary).padding(horizontal = 18.dp, vertical = 14.dp)
+            .semantics(mergeDescendants = true) {},
+    ) {
+        Text(label, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.SemiBold))
+        Spacer(Modifier.height(4.dp))
+        com.stepup.android.ui.screens.settings.V3Number(value, unit, c.label, c.label, 28.sp, 15.sp)
+    }
+}
+
+@Composable
+private fun RewardLine(at: Int, kind: RunnerRewardKind) {
+    val c = StepUpUi.colors
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 78.dp).padding(vertical = 8.dp).semantics(mergeDescendants = true) {},
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(58.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                .background(if (c.dark) SheetViolet.copy(alpha = .22f) else SheetVioletSoft),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text("Lv.$at", style = StepUpUi.type.numberStat.copy(fontSize = 18.sp, lineHeight = 20.sp), color = SheetViolet)
+        }
+        Spacer(Modifier.width(16.dp))
+        Text(
+            stringResource(
+                when (kind) {
+                    RunnerRewardKind.FREE_BOX -> R.string.boxes_normal
+                    RunnerRewardKind.GIFT_BOX -> R.string.boxes_premium
+                    RunnerRewardKind.BADGE -> R.string.pv3_rl_badge
+                },
+            ),
+            style = runTextStyle(19.sp, c.label, FontWeight.Bold), modifier = Modifier.weight(1f),
+        )
+        when (kind) {
+            RunnerRewardKind.BADGE -> Box(
+                Modifier.size(42.dp).clip(androidx.compose.foundation.shape.CircleShape)
+                    .background(androidx.compose.ui.graphics.Brush.linearGradient(listOf(androidx.compose.ui.graphics.Color(0xFFF5B640), androidx.compose.ui.graphics.Color(0xFFE08A12)))),
+            )
+            else -> androidx.compose.foundation.Image(
+                androidx.compose.ui.res.painterResource(
+                    if (kind == RunnerRewardKind.GIFT_BOX) R.drawable.draw_box_closed_premium else R.drawable.draw_box_closed_free,
+                ),
+                contentDescription = null, modifier = Modifier.size(width = 76.dp, height = 52.dp),
+            )
+        }
+    }
 }
 
 // ── 레벨이 올랐어요 ─────────────────────────────────────────────────

@@ -3,12 +3,9 @@
 <resources>
     <string name="inbox_tab_mine">내 알림</string>
     <string name="inbox_tab_notices">공지</string>
-    <string name="inbox_settings">설정</string>
     <string name="inbox_group_today">오늘</string>
     <string name="inbox_group_yesterday">어제</string>
     <string name="inbox_group_earlier">이전</string>
-    <string name="inbox_new_count">새 알림 %1$d개</string>
-    <string name="inbox_all_read">모두 읽었어요</string>
     <string name="inbox_mark_all_read">모두 읽음</string>
     <string name="inbox_unread">읽지 않음</string>
     <string name="inbox_marked_all">모두 읽음으로 표시했어요.</string>

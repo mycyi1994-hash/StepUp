@@ -3,10 +3,7 @@
 <resources>
     <string name="wl_title">钱包</string>
     <string name="wl_info_cd">SUP 说明</string>
-    <string name="wl_balance">持有 SUP</string>
     <string name="wl_unit">SUP</string>
-    <string name="wl_earned">累计获得</string>
-    <string name="wl_spent">累计使用</string>
     <string name="wl_web3">WEB3 钱包</string>
     <string name="wl_web3_unlinked">连接后可获得高级抽取福利</string>
     <string name="wl_web3_unlinked_plain">将钱包地址关联到此账号</string>

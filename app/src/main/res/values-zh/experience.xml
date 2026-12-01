@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="experience_intro">按你习惯的方式调整。</string>
     <string name="experience_sound">音效</string>
     <string name="experience_sound_desc">用声音提示按钮和跑步状态。</string>
     <string name="experience_ambience">场景环境音</string>
@@ -10,5 +9,4 @@
     <string name="experience_motion">减少动态效果</string>
     <string name="experience_motion_desc">减少画面切换和装饰动效。</string>
     <string name="experience_preview">预览反馈</string>
-    <string name="experience_system_note">静音、勿扰模式和手机设置同样生效。播放音乐时不会播放音效。</string>
 </resources>

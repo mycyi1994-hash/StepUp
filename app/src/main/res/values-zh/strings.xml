@@ -69,7 +69,6 @@
     <string name="profile_tab_settings">设置</string>
 
     <!-- Common -->
-    <string name="common_view_all">查看全部</string>
     <string name="common_ok">好的</string>
     <string name="common_close">关闭</string>
     <string name="common_cancel">取消</string>
@@ -90,7 +89,6 @@
     <string name="greeting_morning">早上好，</string>
     <string name="greeting_afternoon">下午好，</string>
     <string name="greeting_evening">晚上好，</string>
-    <string name="greeting_runner">跑者</string>
     <string name="greeting_named">%1$s！👋</string>
     <string name="level_chip">Lv. %1$d</string>
 
@@ -296,31 +294,20 @@
     <string name="notif_event_claimed">领取活动奖励 %2$s SUP</string>
 
     <!-- Profile -->
-    <string name="profile_hello">嗨，</string>
     <string name="profile_next_level">%1$s / %2$s SUP</string>
-    <string name="profile_total_distance">累计距离</string>
-    <string name="profile_lifetime_steps">累计步数</string>
     <string name="profile_current_streak">当前连续天数</string>
-    <string name="profile_achievements">成就</string>
-    <string name="days_count">%1$d 天</string>
-    <string name="ach_marathon">马拉松</string>
     <string name="ach_marathon_desc">100 km</string>
-    <string name="ach_step_king">步数之王</string>
     <string name="ach_step_king_desc">100 万步</string>
-    <string name="ach_streak_master">连击大师</string>
     <string name="ach_streak_master_desc">30 天</string>
     <string name="ach_ultra">超级步伐</string>
     <string name="ach_ultra_desc">500 km</string>
     <string name="ach_first_run">第一步</string>
     <string name="ach_first_run_desc">完成 1 次跑步</string>
-    <string name="ach_collector">收藏家</string>
     <string name="ach_collector_desc">拥有 3 双球鞋</string>
     <string name="ach_party_animal">派对达人</string>
     <string name="ach_party_animal_desc">加入一个跑团</string>
     <string name="ach_rich">SUP 巨鲸</string>
     <string name="ach_rich_desc">持有 1,000 SUP</string>
-    <string name="ach_locked">未解锁</string>
-    <string name="ach_all_title">全部成就</string>
     <string name="ach_progress">已解锁 %1$d / %2$d</string>
     <string name="profile_my_sneakers">我的球鞋</string>
     <string name="profile_owned_count">拥有 %1$d 双</string>
@@ -410,7 +397,6 @@
     <string name="cd_pause">暂停</string>
     <string name="cd_resume">继续</string>
     <string name="cd_stop">停止</string>
-    <string name="cd_profile">个人资料</string>
     <string name="cd_language">语言</string>
     <string name="cd_theme_to_light">切换到浅色背景</string>
     <string name="cd_theme_to_dark">切换到深色背景</string>
@@ -592,7 +578,6 @@
     <string name="notif_party_member_left">%1$s 已离开队伍</string>
 
     <!-- Achievement grades -->
-    <string name="ach_total_progress">总进度</string>
     <string name="ach_grade_bronze">青铜</string>
     <string name="ach_grade_silver">白银</string>
     <string name="ach_grade_gold">黄金</string>
@@ -630,8 +615,6 @@
     <string name="ach_goal_level">把球鞋升到 Lv.%1$s</string>
 
     <!-- Profile identity -->
-    <string name="profile_edit_avatar">更换头像</string>
-    <string name="profile_uid">ID %1$s</string>
 
     <!-- 걸음 거리 비교 문구 (1km 단위, 100종) -->
     <string-array name="distance_facts">
@@ -830,10 +813,6 @@
     <string name="tour12_body">从青铜到钻石，坚持一年就能全部解锁。导览到此结束，开跑吧！</string>
 
     <!-- Runner level -->
-    <string name="profile_level_progress">%1$s / %2$s km</string>
-    <string name="profile_level_max">满级</string>
-    <string name="profile_level_hint">距离下一级还有 %1$s km</string>
-    <string name="profile_level_hint_max">你走过的每一公里都是经验值。已经满级了。</string>
     <string name="profile_sneaker_level">球鞋强化</string>
 
     <!-- Comments -->
@@ -851,8 +830,6 @@
     <!-- Seed comments -->
 
     <!-- Language -->
-    <string name="language_zh">中文</string>
-    <string name="language_ja">日语</string>
 
     <!-- Runner titles -->
     <string name="tier_rookie">新秀</string>
@@ -893,19 +870,7 @@
     <string name="flash_joined_cta">已加入 · 点按取消</string>
 
     <!-- Profile redesign -->
-    <string name="profile_my_records">我的记录</string>
-    <string name="profile_total_calories">累计卡路里</string>
-    <string name="profile_total_time">总运动时间</string>
-    <string name="profile_earth">你已走完地球周长的 %1$s%%</string>
-    <string name="profile_streak_title">连续活动</string>
     <string name="profile_streak_great">连续记录太棒了！🔥</string>
-    <string name="profile_recent_summary">近期活动摘要</string>
-    <string name="profile_week_runs">本周</string>
-    <string name="profile_times_unit">%1$d 次</string>
-    <string name="profile_longest_distance">最长距离</string>
-    <string name="profile_longest_time">最长时间</string>
-    <string name="profile_avg_pace">平均配速</string>
-    <string name="profile_badges">跑者徽章</string>
 
     <!-- Live run -->
     <string name="run_live">LIVE RUN</string>
@@ -1341,7 +1306,6 @@
     <string name="run_stop_confirm_no">继续跑</string>
     <string name="settings_demo">演示模式</string>
     <string name="settings_demo_note">无需服务器，用示例赛事、文章和商品浏览。不会保存到积分或服务器。</string>
-    <string name="settings_inbox">通知中心</string>
 
     <!-- 디자인 패키지 적용 — 캐릭터 그림 · 러닝 중 · 러닝 완료 · 커뮤니티 -->
     <string name="avatar_art_wearing">正在穿着%1$s</string>
@@ -1500,8 +1464,6 @@
     <string name="run_countdown_kicker_course">开始跑步 · %1$s</string>
     <string name="run_countdown_tap">轻触立即开始</string>
     <string name="run_countdown_gps_on">已获取位置，正在记录路线</string>
-    <string name="settings_body">身体信息与目标</string>
-    <string name="settings_body_clear">全部删除</string>
     <string name="settings_mode">模式</string>
     <string name="setup_next">下一步</string>
     <string name="setup_continue">继续</string>
@@ -1935,8 +1897,6 @@
     <string name="me_path_retry">重试</string>
     <string name="me_path_records">查看我的跑步记录</string>
     <string name="me_path_wallet">钱包</string>
-    <string name="me_path_balance">%1$s SUP</string>
-    <string name="me_path_edit">编辑资料</string>
     <plurals name="me_path_runs"><item quantity="other">已记录 %1$d 次跑步。</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->

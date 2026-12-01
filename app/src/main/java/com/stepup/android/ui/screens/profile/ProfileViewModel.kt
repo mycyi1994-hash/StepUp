@@ -35,7 +35,15 @@ class ProfileViewModel(
     private val prefs: UserPrefs,
     /** 러너 레벨(서버 0121) — 없으면(앱이 준비되지 않음) 카드를 두지 않는다 */
     private val runnerLevels: com.stepup.android.data.repo.RunnerLevelRepository? = null,
+    /** 내 러닝 기록(최근 러닝 줄) — 없으면 줄을 두지 않는다 */
+    private val runRecords: com.stepup.android.data.repo.RunRecordsRepository? = null,
 ) : ViewModel() {
+
+    /** 이번 주 월요일 0시(이 휴대폰 시간대) */
+    private fun weekStartMillis(): Long {
+        val zone = java.time.ZoneId.systemDefault()
+        return java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli()
+    }
 
     /** 러너 레벨 — 서버가 켠 값을 받았을 때만, 아니면 null(카드를 숨긴다) */
     val runnerLevel: StateFlow<com.stepup.android.domain.RunnerLevel?> =
@@ -74,6 +82,19 @@ class ProfileViewModel(
     val latest: StateFlow<com.stepup.android.data.local.WalkSessionEntity?> = stepRepository.observeLatestSession()
         .catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 이번 주(이 휴대폰 시간대의 월요일 0시부터) 달린 거리(m) — 못 읽으면 null(줄을 두지 않는다) */
+    val weekMeters: StateFlow<Double?> = stepRepository.observeRunTotalsSince(weekStartMillis())
+        .map<com.stepup.android.data.local.RunTotals, Double?> { it.meters }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 최근 러닝 셋(내 정보 "최근 러닝") — 읽기 전 · 못 읽으면 null(카드를 두지 않는다) */
+    val recent: StateFlow<List<com.stepup.android.data.local.RunRecordRow>?> =
+        (runRecords?.rows(com.stepup.android.domain.TimeRange(0L, Long.MAX_VALUE), 3) ?: kotlinx.coroutines.flow.flowOf(null))
+            .map<List<com.stepup.android.data.local.RunRecordRow>?, List<com.stepup.android.data.local.RunRecordRow>?> { it }
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun retryRecords() {
         recordAttempt.value++
@@ -199,6 +220,7 @@ class ProfileViewModel(
                     ServiceLocator.sneakerRepository,
                     ServiceLocator.userPrefs,
                     runCatching { ServiceLocator.runnerLevel }.getOrNull(),
+                    runCatching { ServiceLocator.runRecordsRepository }.getOrNull(),
                 )
             }
         }

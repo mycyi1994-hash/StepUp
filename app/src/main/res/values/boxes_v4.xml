@@ -59,6 +59,4 @@
 
     <string name="items_boosts_paused">Boosters are not on sale right now. Items come from events and rewards.</string>
 
-    <string name="set_social_google">Google (%1$s)</string>
-    <string name="set_social_google_only">Google</string>
 </resources>

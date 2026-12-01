@@ -33,7 +33,6 @@
     <string name="dr_streak_box_today">오늘 채우면 연속 상자</string>
     <string name="dr_streak_best">가장 긴 연속 %1$d일</string>
     <string name="dr_goal_change">목표 바꾸기</string>
-    <string name="dr_goal_day_bonus">하루 +%1$s SUP</string>
     <string name="dr_goal_from_tomorrow_today">바꾼 목표는 내일부터 적용돼요. 오늘은 %1$s걸음 그대로예요</string>
     <string name="dr_goal_from_today">오늘 아직 달리지 않아 바꾼 목표가 오늘부터 적용돼요</string>
     <string name="dr_goal_next_saved">내일부터 %1$s걸음이에요. 오늘은 %2$s걸음 그대로예요</string>

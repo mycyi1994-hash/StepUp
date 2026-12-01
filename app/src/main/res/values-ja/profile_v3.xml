@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 정보 · 설정 3판(2026-12-01, docs/redesign/profile-2026-12-01) -->
+<resources>
+    <string name="pv3_runs">ラン</string>
+    <string name="pv3_unit_times">回</string>
+    <string name="pv3_this_week">今週</string>
+    <string name="pv3_today_at">今日 %1$s</string>
+    <string name="pv3_yesterday_at">昨日 %1$s</string>
+    <string name="pv3_date">M月d日</string>
+    <string name="pv3_date_year">yyyy年M月d日</string>
+    <string name="pv3_unit_min">分</string>
+    <string name="pv3_unit_count">個</string>
+    <string name="pv3_rl_energy">1日のエネルギー</string>
+    <string name="pv3_rl_steps">ランナー歩数</string>
+    <string name="pv3_rl_next">次の報酬</string>
+    <string name="pv3_rl_badge">バッジ</string>
+    <string name="pv3_group_running">ランニング</string>
+    <string name="pv3_group_app">アプリ</string>
+    <string name="pv3_group_account">アカウント</string>
+    <string name="pv3_group_help">ヘルプ</string>
+    <string name="pv3_goal_as_distance">距離にすると</string>
+    <string name="pv3_goal_when_met">達成すると</string>
+    <string name="pv3_about">約</string>
+    <string name="pv3_bc_week">今週作れるコード</string>
+    <string name="pv3_bc_next">%1$sからまた作れます</string>
+    <string name="pv3_bc_made">作ったコード</string>
+    <string name="pv3_bc_send">送る</string>
+    <string name="pv3_bc_used">使用済み</string>
+    <string name="pv3_bc_expired">期限切れ</string>
+    <string name="pv3_bc_closed">終了</string>
+    <string name="pv3_theme_system_desc">端末のテーマに合わせます</string>
+    <string name="pv3_faq_q_worn">シューズがすり減るとどうなりますか？</string>
+    <string name="pv3_faq_a_worn">耐久度を使い切った後に走った歩数は一部だけ貯まります。シューズ画面で修理すると、また全部の歩数が貯まります。</string>
+    <string name="pv3_mail_desc">メールで返信します</string>
+    <string name="pv3_ach_earned">獲得した実績</string>
+    <string name="pv3_ach_run">ランニング</string>
+    <string name="pv3_ach_shoes">シューズ</string>
+    <string name="pv3_ach_crew">クルー</string>
+    <string name="pv3_wallet_have">保有SUP</string>
+    <string name="pv3_wallet_earned">貯めたSUP</string>
+    <string name="pv3_wallet_spent">使ったSUP</string>
+    <string name="pv3_wallet_linked">ウォレット連携済み</string>
+    <string name="pv3_photo_change">写真を変える</string>
+    <string name="pv3_nickname">ニックネーム</string>
+    <string name="pv3_default_images">基本の画像</string>
+    <string name="pv3_group_records">記録</string>
+    <string name="pv3_privacy_policy">プライバシーポリシー</string>
+    <string name="pv3_terms">利用規約</string>
+    <string name="pv3_google_signed_in">ログイン中</string>
+</resources>

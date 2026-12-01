@@ -4,6 +4,22 @@ import android.content.Context
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import com.stepup.android.ui.experience.feedbackClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -87,8 +103,8 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
         val now = ServiceLocator.sessionHolder.isSignedIn()
         signedIn = now
         account = if (now) socialAccountOf(runCatching { ServiceLocator.sessionHolder.currentUser() }.getOrNull())?.let { linked ->
-            if (linked.email != null) context.getString(R.string.set_social_google, linked.email)
-            else context.getString(R.string.set_social_google_only)
+            // 카드 이름이 "Google" — 아래 줄은 이은 이메일(모르면 "로그인됨")
+            linked.email ?: context.getString(R.string.pv3_google_signed_in)
         } else null
         wallet = when {
             !now -> WalletLink.SignedOut
@@ -195,65 +211,60 @@ fun ConnectedAccountsContent(
     onLogout: () -> Unit = {},
     onCloseLogout: () -> Unit = {},
 ) {
-    BluePage(title = stringResource(R.string.set_connected), onBack = onBack, subtitle = stringResource(R.string.set_connected_intro)) {
-        item {
-            BlueGroupLabel(stringResource(R.string.set_group_login))
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(Modifier.fillMaxSize().padding(horizontal = com.stepup.android.ui.components.RunSpec.Gutter)) {
+        com.stepup.android.ui.components.BluePageHeader(stringResource(R.string.set_connected), onBack)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             // 소셜 계정은 읽기 전용 — 이 휴대폰의 로그인 상태만
-            BlueGroup {
-                BlueStatusRow(
-                    stringResource(R.string.set_social_account), account.takeIf { signedIn == true },
-                    stringResource(
-                        when (signedIn) {
-                            null -> R.string.set_checking
-                            true -> R.string.set_signed_in
-                            false -> R.string.set_not_connected
+            AccountCard(
+                leading = { GoogleMark() },
+                title = if (signedIn == true && account != null) "Google" else stringResource(R.string.set_social_account),
+                subtitle = account?.takeIf { signedIn == true },
+                modifier = Modifier.semantics(mergeDescendants = true) {}.testTag("connected-social"),
+                trailing = {
+                    when (signedIn) {
+                        true -> V3Chip(stringResource(R.string.set_wallet_linked), V3Tint.Green)
+                        null -> V3Chip(stringResource(R.string.set_checking), V3Tint.Gray)
+                        false -> V3Chip(stringResource(R.string.set_not_connected), V3Tint.Amber)
+                    }
+                },
+            )
+            // 지갑 주소 연결은 모든 판에(WALLET_LINK, 2026-10-29) — 스토어 판도 서명으로 계정에 잇기만 한다
+            if (com.stepup.android.BuildConfig.WALLET_LINK) {
+                val canConnect = wallet == WalletLink.NotLinked || wallet == WalletLink.Unknown
+                AccountCard(
+                    leading = { V3IconTile(Icons.Outlined.AccountBalanceWallet, V3Tint.Amber, size = 56.dp) },
+                    title = stringResource(R.string.set_web3_wallet),
+                    subtitle = if (wallet == WalletLink.Linked) null else stringResource(
+                        when (wallet) {
+                            WalletLink.Linked -> R.string.set_wallet_linked
+                            WalletLink.Checking -> R.string.set_checking
+                            WalletLink.NotLinked -> R.string.set_wallet_connect
+                            WalletLink.Unknown -> R.string.set_wallet_unknown
+                            WalletLink.SignedOut -> R.string.set_not_connected
                         },
                     ),
-                    Modifier.testTag("connected-social"), strong = false,
+                    // SET33 · SET34 — 연결 전이거나 서버에서 읽지 못했으면 지갑 고르기로(탭만으로 연결됨을 보이지 않는다)
+                    onClick = if (canConnect) onConnectWallet else null,
+                    modifier = Modifier.testTag("connected-wallet"),
+                    trailing = if (wallet == WalletLink.Linked) ({ V3Chip(stringResource(R.string.set_wallet_linked), V3Tint.Green) }) else null,
                 )
             }
+            // 건강 앱 연결은 아직 없다 — 쓸 수 없는 줄("준비 중")을 두지 않는다(2026-10-26)
         }
-        item {
-            BlueGroupLabel(stringResource(R.string.set_group_external))
-            BlueGroup {
-                // 지갑 주소 연결은 모든 판에(WALLET_LINK, 2026-10-29) — 스토어 판도 서명으로 계정에 잇기만 한다
-                if (com.stepup.android.BuildConfig.WALLET_LINK) when (wallet) {
-                    // SET33 · SET34 — 연결 전이거나 서버에서 읽지 못했으면 웹 지갑 페이지에서 확인 · 연결한다(탭만으로 연결됨을 보이지 않는다)
-                    WalletLink.NotLinked, WalletLink.Unknown -> BlueNavRow(
-                        stringResource(R.string.set_web3_wallet), onClick = onConnectWallet,
-                        value = stringResource(if (wallet == WalletLink.NotLinked) R.string.set_wallet_connect else R.string.set_wallet_unknown),
-                        valueAccent = wallet == WalletLink.NotLinked,
-                        modifier = Modifier.testTag("connected-wallet"),
-                    )
-                    else -> BlueStatusRow(
-                        stringResource(R.string.set_web3_wallet), null,
-                        stringResource(
-                            when (wallet) {
-                                WalletLink.Linked -> R.string.set_wallet_linked
-                                WalletLink.Checking -> R.string.set_checking
-                                else -> R.string.set_not_connected
-                            },
-                        ),
-                        Modifier.testTag("connected-wallet"), strong = wallet == WalletLink.Linked,
-                    )
-                }
-                // 건강 앱 연결은 아직 없다 — 쓸 수 없는 줄("준비 중")을 두지 않는다(2026-10-26)
-            }
-        }
-        item { BlueNote(stringResource(R.string.set_external_note), Modifier.padding(top = 2.dp)) }
         // 로그인이 확인된 사람에게만 — 확인 중이거나 로그인 전이면 숨긴다
         if (signedIn == true) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(runTone().divider))
-                    BlueNavRow(
-                        stringResource(R.string.set_logout), onClick = onAskLogout, plain = true,
-                        modifier = Modifier.padding(top = 4.dp).testTag("connected-logout"),
-                    )
-                    BlueNavRow(
-                        stringResource(R.string.set_delete_account), onClick = onAskDelete, danger = true, plain = true,
-                        modifier = Modifier.padding(top = 4.dp).testTag("connected-delete"),
-                    )
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                V3OutlinedButton(stringResource(R.string.set_logout), onAskLogout, Modifier.testTag("connected-logout"))
+                Box(
+                    Modifier.padding(top = 6.dp).heightIn(min = 48.dp).fillMaxWidth()
+                        .feedbackClickable(role = Role.Button, onClick = onAskDelete).testTag("connected-delete"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(stringResource(R.string.set_delete_account), style = runTextStyle(17.sp, Color(0xFFE5484D), FontWeight.Bold))
                 }
             }
         }
@@ -403,4 +414,49 @@ private fun hasNetwork(context: Context): Boolean {
     val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
     val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
     return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
+/** 계정 카드 — 왼쪽 표시 · 이름 · 한 줄 · 오른쪽 칩(또는 누를 수 있으면 ">") */
+@Composable
+private fun AccountCard(
+    leading: @Composable () -> Unit,
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(
+        modifier.fillMaxWidth().v3Card(v3Face(), v3Edge())
+            .then(if (onClick != null) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 96.dp).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        leading()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = runTextStyle(20.sp, c.label, FontWeight.Bold), maxLines = 1)
+            if (subtitle != null) {
+                Text(subtitle, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.Medium), maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        when {
+            trailing != null -> trailing()
+            onClick != null -> Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = c.tertiaryLabel, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** 구글 표시 — 흰 원 안 파란 G(글자 그림 — 로고 파일이 없다) */
+@Composable
+private fun GoogleMark() {
+    Box(
+        Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White)
+            .border(1.dp, Color(0xFFE3E6EC), androidx.compose.foundation.shape.CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("G", style = runTextStyle(26.sp, Color(0xFF4285F4), FontWeight.ExtraBold))
+    }
 }

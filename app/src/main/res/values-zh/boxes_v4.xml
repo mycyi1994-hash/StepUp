@@ -58,6 +58,4 @@
 
     <string name="items_boosts_paused">加成目前不出售。道具可通过活动和奖励获得。</string>
 
-    <string name="set_social_google">Google（%1$s）</string>
-    <string name="set_social_google_only">Google</string>
 </resources>

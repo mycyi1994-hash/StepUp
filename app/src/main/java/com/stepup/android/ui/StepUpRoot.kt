@@ -266,7 +266,6 @@ object Routes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_EXPERIENCE = "settings/experience"
     const val SETTINGS_THEME = "settings/theme"
-    const val SETTINGS_BODY = "settings/body"
     const val SETTINGS_MODE = "settings/mode"
     const val INVITE = "invite"
     const val BETA_CODES = "beta_codes"
@@ -1167,14 +1166,9 @@ private fun MainScaffoldContent(
             composable(Screen.Profile.route) { entry ->
                 val nicknameSaved by entry.savedStateHandle.getStateFlow(Routes.NICKNAME_SAVED, false).collectAsState()
                 ProfileScreen(
-                    onChangeBackground = {
-                        profileSetting = com.stepup.android.ui.components.ProfileBackgrounds.next(profileSetting)
-                    },
-                    onOpenCustomize = { navController.switchTab(Screen.Customize) },
-                    onOpenChallenges = { navController.navigate(Routes.EVENTS) },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
                     onOpenAnalytics = { navController.navigate(Routes.RECORDS) },
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenRun = { id -> navController.navigate(Routes.runRecord(id)) },
                     onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
                     onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
                     onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
@@ -1204,11 +1198,8 @@ private fun MainScaffoldContent(
                     onOpenConnected = { navController.navigate(Routes.SETTINGS_CONNECTED) },
                     onOpenSupport = { navController.navigate(Routes.SETTINGS_SUPPORT) },
                     onOpenUpdates = { navController.navigate(Routes.UPDATE_HISTORY) },
-                    onOpenInbox = { navController.navigate(Routes.NOTIFICATIONS) },
-                    onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
                     onOpenInvite = { navController.navigate(Routes.INVITE) },
                     onOpenBetaCodes = { navController.navigate(Routes.BETA_CODES) },
-                    onOpenBody = { navController.navigate(Routes.SETTINGS_BODY) },
                     onOpenMode = { navController.navigate(Routes.SETTINGS_MODE) },
                 )
             }
@@ -1646,9 +1637,6 @@ private fun MainScaffoldContent(
             }
             composable(Routes.SETTINGS_EXPERIENCE) {
                 com.stepup.android.ui.screens.settings.ExperienceSettingsScreen { navController.popBackStack() }
-            }
-            composable(Routes.SETTINGS_BODY) {
-                com.stepup.android.ui.screens.setup.BodySettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.CHALLENGE_HISTORY) {
                 com.stepup.android.ui.screens.events.ChallengeHistoryScreen(
