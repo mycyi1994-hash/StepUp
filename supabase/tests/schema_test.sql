@@ -14657,6 +14657,85 @@ begin
     '앱은 시험 계정 켜기 · 내부 셈을 부를 수 없다 (0131)');
 end $$;
 
+-- ════════════════════════════════════════════════════════════════════
+--  함께 뛰기 리디자인(0132) — 번개 바로 열기 · 대기실 거리 · 준비 마감 · 저절로 출발
+-- ════════════════════════════════════════════════════════════════════
+\echo '── 함께 뛰기 리디자인(0132) ───────────────────────────────────'
+do $$
+declare v_a uuid := 'a1320000-0000-0000-0000-000000000001'; v_b uuid := 'a1320000-0000-0000-0000-000000000002';
+  v_req uuid := 'a1320000-0000-0000-0000-0000000000aa'; j json; j2 json; v_post bigint; v_party bigint; v_st json;
+begin
+  insert into auth.users (id, email) values (v_a, 'u132_1@test.invalid'), (v_b, 'u132_2@test.invalid') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform public.economy_bootstrap();
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.economy_bootstrap();
+  update public.profiles set created_at = now() - interval '40 days', display_name = '소라' where id = v_a;
+
+  j := public.flash_open_quick(v_req);
+  v_post := (j ->> 'post_id')::bigint; v_party := (j ->> 'party_id')::bigint;
+  j2 := public.flash_open_quick(v_req);
+  perform pg_temp.ok(v_post is not null and v_party is not null and (j2 ->> 'party_id')::bigint = v_party and (j2 ->> 'post_id')::bigint = v_post,
+    format('번개 바로 열기 — 같은 요청이면 같은 방 (%s) (0132)', j));
+  perform pg_temp.ok((select run_mode = 'REMOTE' and title = '소라님의 번개러닝' and capacity = 10 and meet_at > now() + interval '9 minutes'
+                        from public.posts where id = v_post),
+    '번개 바로 열기 — 랜선 · 기본 제목 · 정원 10 · 출발은 10분 뒤 (0132)');
+
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok((v_st ->> 'auto_start')::boolean and (v_st -> 'members' -> 0 ->> 'ready_by') is not null
+      and (v_st -> 'members' -> 0 ->> 'goal_km') is null,
+    format('대기실 — 저절로 출발 · 준비 마감이 보인다 (%s) (0132)', v_st -> 'members'));
+  perform public.party_goal_set(v_party, 5);
+  perform pg_temp.ok((public.party_state(v_party) -> 'members' -> 0 ->> 'goal_km')::int = 5, '내 거리 5km (0132)');
+  call pg_temp.must_fail(format('select public.party_goal_set(%s, 4)', v_party), '거리는 3, 5, 7, 10km 만 (0132)');
+
+  -- 다른 사람이 들어오고 3분 동안 준비하지 않으면 빠진다
+  insert into public.flash_participants (post_id, user_id) values (v_post, v_b) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform pg_temp.ok(public.party_open(null, v_post) = v_party, '참가자는 같은 대기실로 (0132)');
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.party_ready(v_party, true);
+  update public.party_members set joined_at = now() - interval '4 minutes' where party_id = v_party and user_id = v_b;
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(json_array_length(v_st -> 'members') = 1
+      and exists (select 1 from economy.party_ready_drops where party_id = v_party and user_id = v_b),
+    '준비 완료를 3분 안에 누르지 않으면 빠진다 · 준비한 사람은 남는다 (0132)');
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  begin
+    perform public.party_state(v_party);
+    raise exception 'FAIL  빠진 사람에게 까닭을 알려야 한다 (0132)';
+  exception when others then
+    perform pg_temp.ok(sqlerrm = 'ready_timeout', format('빠진 사람은 ready_timeout (%s) (0132)', sqlerrm));
+  end;
+  j2 := json_build_object('party', public.party_open(null, v_post));
+  perform pg_temp.ok((j2 ->> 'party')::bigint = v_party
+      and not exists (select 1 from economy.party_ready_drops where party_id = v_party and user_id = v_b),
+    format('다시 들어오면 빠진 기록이 지워진다 (%s, %s, %s) (0132)', j2, v_party,
+           (select count(*) from economy.party_ready_drops where party_id = v_party and user_id = v_b)));
+  perform public.party_ready(v_party, true);
+  perform public.party_goal_set(v_party, 10);
+
+  -- 출발 시각이 되면 누가 묻든 저절로 출발한다(진행자가 누르지 않는다)
+  update public.parties set plan_at = now() - interval '1 second' where id = v_party;
+  update public.party_members set last_seen = now() where party_id = v_party;
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(v_st ->> 'status' = 'COUNTDOWN' and (v_st ->> 'starts_at') is not null
+      and (select count(*) from public.party_runs where party_id = v_party) = 2
+      and (select bool_or((x ->> 'is_me')::boolean and x ->> 'user_id' = v_b::text) from json_array_elements(v_st -> 'members') x),
+    format('출발 시각 — 저절로 출발 · 물은 사람은 그대로 나 (%s) (0132)', v_st ->> 'status'));
+  perform pg_temp.ok(auth.uid() = v_b, '저절로 출발한 뒤 로그인한 사람이 바뀌지 않는다 (0132)');
+
+  -- 스위치를 끄면 예전처럼
+  update public.economy_settings set value = '0' where key = 'auto_room_on';
+  perform pg_temp.ok(not (public.party_state(v_party) ->> 'auto_start')::boolean, '끄면 저절로 출발하지 않는다 (0132)');
+  update public.economy_settings set value = '1' where key = 'auto_room_on';
+
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.flash_open_quick(uuid)', 'execute')
+      and has_function_privilege('authenticated', 'public.party_goal_set(bigint, integer)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.party_auto_tick(bigint)', 'execute'),
+    '권한 — 앱은 바로 열기 · 거리만, 출발 셈은 서버 안 (0132)');
+end $$;
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
