@@ -22,6 +22,10 @@ data class PartyMemberRow(
     val share: Boolean = false,
     /** 앱이 보낸 화면용 거리(km). 공유하지 않은 다른 사람이면 null */
     val km: Double? = null,
+    /** 대기실에서 고른 내 거리(km, 3 · 5 · 7 · 10 — 0132). 아직 고르지 않았으면 null */
+    @SerialName("goal_km") val goalKm: Int? = null,
+    /** 이때까지 준비 완료를 누르지 않으면 방에서 빠진다(0132 — 들어온 뒤 3분). 준비했거나 진행자면 null */
+    @SerialName("ready_by") val readyBy: String? = null,
 )
 
 /** 파티 방의 지금 — `party_state` */
@@ -51,6 +55,8 @@ data class PartyStateRow(
     @SerialName("meet_place") val meetPlace: String? = null,
     @SerialName("plan_at") val planAt: String? = null,
     val capacity: Int? = null,
+    /** 출발 예정 시각이 되면 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 누르는 방이면 false */
+    @SerialName("auto_start") val autoStart: Boolean = false,
 )
 
 /** 열린 대기실 하나 — `party_rooms` 의 rooms 한 줄(0072) */
@@ -83,6 +89,13 @@ data class PartyRoomRow(
     @SerialName("plan_at") val planAt: String? = null,
     /** 들어온 사람 이름 앞 넷(0074) — 목록의 머리글자 */
     @SerialName("member_names") val memberNames: List<String> = emptyList(),
+)
+
+/** 번개러닝을 바로 연 결과 — `flash_open_quick`(0132) */
+@Serializable
+data class FlashQuickRow(
+    @SerialName("post_id") val postId: Long,
+    @SerialName("party_id") val partyId: Long,
 )
 
 /** 크루의 열린 대기실 목록 — `party_rooms`(0072) */
@@ -227,6 +240,24 @@ class PartyApi(
         jsonBody {
             put("p_party", partyId)
             put("p_ready", ready)
+        },
+    ) { }
+
+    /**
+     * 번개러닝을 입력 없이 연다(0132) — 서버가 랜선 번개 글(기본 제목 · 정원 10 · 출발은 지금부터 설정한 분 뒤)과 대기실을 만들고
+     * 나를 넣는다. 같은 [request] 로 다시 보내면 같은 방을 돌려준다(응답을 잃은 경우)
+     */
+    suspend fun flashQuickOpen(request: String): ServerResult<FlashQuickRow> = rpc(
+        "flash_open_quick",
+        jsonBody { put("p_request", request) },
+    ) { serverJson.decodeFromString<FlashQuickRow>(it) }
+
+    /** 대기실에서 내가 달릴 거리를 고른다(0132 — 3 · 5 · 7 · 10km). 준비 완료와 따로 바꿀 수 있다 */
+    suspend fun goal(partyId: Long, km: Int): ServerResult<Unit> = rpc(
+        "party_goal_set",
+        jsonBody {
+            put("p_party", partyId)
+            put("p_km", km)
         },
     ) { }
 

@@ -139,6 +139,10 @@ data class PartyMember(
     /** 화면용 거리(km) — 본인이거나 공유를 켠 사람만 */
     val km: Double? = null,
     val sharing: Boolean = false,
+    /** 대기실에서 고른 거리(km — 0132). 아직 고르지 않았으면 null */
+    val goalKm: Int? = null,
+    /** 이 폰 시각으로 고친 준비 완료 마감 — 넘기면 방에서 빠진다(0132). 없으면 0 */
+    val readyByLocal: Long = 0L,
 ) {
     /**
      * 대기실을 보고 있지 않다 — [AWAY_SEC] 넘게 대기실에 묻지 않았다(폰이 잠들었거나 앱을 떠났다). 서버는 출발할 때 이런 준비 인원을
@@ -287,6 +291,8 @@ data class PartyState(
      * 인원 보너스는 번개 글 하나에 한 번이라(서버 0117) 이 방에서는 보너스를 약속하지 않는다
      */
     val reopened: Boolean = false,
+    /** 출발 예정 시각에 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 출발을 누르는 방이면 false */
+    val autoStart: Boolean = false,
 ) {
     /** 로비 · 달리는 중 어디서든 서버에 닿지 못하고 있다 */
     val networkProblem: Boolean get() = problem == PartyProblem.NETWORK || liveOffline
@@ -1290,6 +1296,8 @@ class CrewRepository(
     private suspend fun applyRoom(row: PartyStateRow, askedAt: Long = monotonicMs()) {
         val before = _party.value
         if (before.partyId != row.id) return
+        // 고른 거리가 서버에 닿았으면 기다림을 푼다(닿기 전에는 화면이 고른 값을 보인다)
+        myGoal?.let { (party, km) -> if (party != row.id || row.members.firstOrNull { it.isMe }?.goalKm == km) myGoal = null }
         // 출발 시각(카운트다운)만 서버와 이 폰 시계의 차이로 고친다. 방을 연 시각 · 정해 둔 출발 시각은 화면에 적는 시각이라
         // 그대로 둔다 — 폰 시계가 서버보다 조금 늦으면 "19:00"으로 정한 방이 "18:59"로 보였다(2026-11-18 점검)
         val offset = row.serverNow.isoToMillis() - System.currentTimeMillis()
@@ -1316,6 +1324,8 @@ class CrewRepository(
                 point = point,
                 km = m.km,
                 sharing = if (m.isMe && pendingShare != null) pendingShare else m.share,
+                goalKm = if (m.isMe) myGoal?.takeIf { it.first == row.id }?.second ?: m.goalKm else m.goalKm,
+                readyByLocal = m.readyBy?.isoToMillis()?.takeIf { it > 0 }?.minus(offset) ?: 0L,
             )
         }
 
@@ -1380,6 +1390,7 @@ class CrewRepository(
                 meetPlace = row.meetPlace?.takeIf { it.isNotBlank() },
                 planAtLocal = row.planAt?.isoToMillis()?.takeIf { it > 0 } ?: 0L,
                 capacity = row.capacity ?: now.capacity,
+                autoStart = row.autoStart,
                 // 크루 목록을 받기 전에 로비를 열었으면 이름이 비어 있다
                 crewName = now.crewName.ifBlank { row.crewId?.let { crewOf(it)?.name }.orEmpty() },
                 crewId = row.crewId ?: now.crewId,
@@ -1485,6 +1496,26 @@ class CrewRepository(
      *
      * 준비 · 준비 취소는 한 번에 하나씩 보낸다([sendReady]) — 보내는 사이 다시 누르면 가장 나중 값만 이어서 보낸다.
      */
+    /** 대기실에서 고른 거리 — 서버가 받기 전까지 화면이 이 값을 보인다(방 번호, km) */
+    @Volatile private var myGoal: Pair<Long, Int>? = null
+
+    /**
+     * 대기실에서 내가 달릴 거리를 고른다(0132 — 3 · 5 · 7 · 10km). 화면은 바로 바꾸고 서버에는 뒤에서 보낸다 —
+     * 닿지 않았으면 다음 방 상태가 서버 값으로 되돌린다(다시 누르면 다시 보낸다).
+     */
+    fun setMyGoal(km: Int) {
+        val state = _party.value
+        if (state.phase != PartyPhase.LOBBY) return
+        val id = state.partyId ?: return
+        myGoal = id to km
+        _party.update { now ->
+            if (now.partyId != id) now else now.copy(members = now.members.map { if (it.isMe) it.copy(goalKm = km) else it })
+        }
+        scope.launch {
+            if (partyApi.goal(id, km) !is ServerResult.Ok && myGoal == (id to km)) myGoal = null
+        }
+    }
+
     fun setMyReady(ready: Boolean) {
         val state = _party.value
         if (state.phase != PartyPhase.LOBBY) return
