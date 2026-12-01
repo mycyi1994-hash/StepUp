@@ -1695,6 +1695,11 @@ private fun MainScaffoldContent(
                     onCreated = { id ->
                         navController.navigate(Routes.room(crewId, id)) { popUpTo(Routes.CREW_ROOM_NEW) { inclusive = true } }
                     },
+                    // 열기에서 크루를 바꿔 열었으면 그 크루의 방으로 — 처음 크루 번호로 가면 이름이 틀리고, 다시 그릴 때 그 방에서
+                    // 나왔다 다시 들어가 준비 · 진행자를 잃었다(혼자면 방이 닫혔다)
+                    onCreatedIn = { crew, id ->
+                        navController.navigate(Routes.room(crew, id)) { popUpTo(Routes.CREW_ROOM_NEW) { inclusive = true } }
+                    },
                 )
             }
             composable(
@@ -1707,10 +1712,33 @@ private fun MainScaffoldContent(
                     },
                 ),
             ) { entry ->
+                val lobbyScope = rememberCoroutineScope()
                 PartyLobbyScreen(
                     crewId = entry.arguments?.getString("crewId").orEmpty(),
                     partyId = entry.arguments?.getLong("party")?.takeIf { it > 0 },
                     onBack = { navController.popBackStack() },
+                    // 놓친 출발(meet-16)의 "혼자 달리기" — 고른 코스를 풀고 자유 러닝(크루 달리기 입구의 자유 러닝과 같다)
+                    onSoloRun = {
+                        lobbyScope.launch {
+                            try {
+                                com.stepup.android.core.ServiceLocator.courseRepository.clearSelection()
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                            }
+                            com.stepup.android.ui.screens.events.ChallengeRunFocus.clear()
+                            com.stepup.android.domain.RunPlans.set(com.stepup.android.domain.RunPlan.Free)
+                            navController.navigate(Routes.RUN_NOW) {
+                                popUpTo(Routes.LOBBY) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    // 놓친 출발 · 취소된 방의 "크루 홈으로" — 대기실은 걷는다
+                    onCrewHome = { id ->
+                        navController.popBackStack(Routes.LOBBY, inclusive = true)
+                        navController.openCrewHome(id)
+                    },
                     // 고른 방에 더 있을 수 없다 — 같은 크루의 열린 대기실 목록(대기실은 걷는다)
                     onOtherRooms = { crewId ->
                         navController.navigate(Routes.crewRooms(crewId)) {

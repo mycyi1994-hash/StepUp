@@ -255,7 +255,8 @@ internal fun CrewRoomPreviewContent(
         primary = {
             PrimaryButton(
                 stringResource(if (room.full) R.string.crew3_room_full else R.string.crew3_join), onJoin,
-                state = if (room.full || doneToday) ButtonState.Disabled else ButtonState.Idle,
+                // 오늘 크루 러닝을 이미 했으면 오늘 출발하는 방만 막는다(다른 날 만나는 방은 들어간다)
+                state = if (room.full || (doneToday && room.startsToday(nowMs))) ButtonState.Disabled else ButtonState.Idle,
                 modifier = Modifier.fillMaxWidth().testTag("crew3-room-join"),
             )
         },
@@ -339,7 +340,8 @@ internal fun CrewRoomsV3Content(
             } else {
                 PrimaryButton(
                     stringResource(R.string.crew3_open_title), onCreate,
-                    state = if (ready == null || done) ButtonState.Disabled else ButtonState.Idle,
+                    // 오늘 이미 했어도 다른 날 만나는 러닝은 열 수 있다(오늘 출발하는 랜선은 서버가 까닭과 함께 막는다)
+                    state = if (ready == null) ButtonState.Disabled else ButtonState.Idle,
                     modifier = Modifier.fillMaxWidth().testTag("crew-rooms-new"),
                 )
             }

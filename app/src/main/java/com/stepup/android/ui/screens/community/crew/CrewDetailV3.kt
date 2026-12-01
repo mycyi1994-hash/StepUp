@@ -26,6 +26,7 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.IosShare
 import androidx.compose.material.icons.rounded.MoreHoriz
 import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Icon
@@ -81,7 +82,15 @@ import com.stepup.android.ui.screens.walk.v3Text
 
 /** 머리 그림 — 트랙 · 뒤로 · ⋯ · 스댕이, 아래에 크루 색 큰 첫 글자 */
 @Composable
-internal fun CrewCoverV3(card: CrewCard, onBack: () -> Unit, onMore: (() -> Unit)?, height: Dp = 206.dp, inCard: Boolean = false) {
+internal fun CrewCoverV3(
+    card: CrewCard,
+    onBack: () -> Unit,
+    onMore: (() -> Unit)?,
+    height: Dp = 206.dp,
+    inCard: Boolean = false,
+    /** 크루 초대 공유(링크 · 카드) — null 이면 버튼을 두지 않는다 */
+    onShare: (() -> Unit)? = null,
+) {
     val emblem = if (inCard) 96.dp else 112.dp
     Box(Modifier.fillMaxWidth().height(height + emblem / 2)) {
         Box(Modifier.fillMaxWidth().height(height)) {
@@ -90,6 +99,10 @@ internal fun CrewCoverV3(card: CrewCard, onBack: () -> Unit, onMore: (() -> Unit
                 Row(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 12.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                     RunBackButton(onBack, tag = "crew3-back", tint = Color(0xFF10192C), size = 52.dp, iconSize = 26.dp, background = Color.White)
                     Spacer(Modifier.weight(1f))
+                    if (onShare != null) {
+                        CoverButton(Icons.Outlined.IosShare, stringResource(R.string.crew_share), onShare, "crew-share")
+                        if (onMore != null) Spacer(Modifier.width(10.dp))
+                    }
                     if (onMore != null) CoverButton(Icons.Rounded.MoreHoriz, stringResource(R.string.common_more), onMore, "crew-more")
                 }
             }
@@ -156,12 +169,14 @@ internal fun CrewDetailV3Content(
     activity: (@Composable () -> Unit)?,
     banner: (@Composable () -> Unit)?,
     footer: @Composable () -> Unit,
+    /** 크루 초대 공유 — 머리 그림의 공유 버튼(크루를 링크로 알린다). null 이면 두지 않는다 */
+    onShare: (() -> Unit)? = null,
 ) {
     val ink = crewV3Ink()
     Box(Modifier.fillMaxSize().background(ink.screen).testTag("crew-detail")) {
         Column(Modifier.fillMaxSize()) {
             Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-                CrewCoverV3(card, onBack, onMore)
+                CrewCoverV3(card, onBack, onMore, onShare = onShare)
                 Spacer(Modifier.height(10.dp))
                 CrewTitleV3(card)
                 Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp)) {

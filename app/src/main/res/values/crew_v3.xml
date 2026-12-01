@@ -130,6 +130,7 @@
     <string name="crew3_find_empty_near">No crews nearby. Try nationwide.</string>
     <string name="crew3_make">Create a crew</string>
     <string name="crew3_make_failed">Couldn\'t create the crew. Please try again.</string>
+    <string name="crew3_make_policy_failed">The crew is made, but the join setting didn\'t save. Please tap again.</string>
     <string name="crew3_make_color">Crew color</string>
     <string name="crew3_make_name">Name</string>
     <string name="crew3_make_name_hint">Crew name</string>

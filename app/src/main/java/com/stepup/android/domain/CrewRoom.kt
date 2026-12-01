@@ -83,6 +83,13 @@ data class CrewRoom(
 ) {
     val open: Boolean get() = status == "LOBBY"
     val full: Boolean get() = members >= capacity
+
+    /**
+     * 오늘(한국 날짜) 출발하는 방인가 — 정한 시각이 없으면 지금 출발하는 방이라 오늘이다. 크루 러닝은 하루 한 번이라
+     * "오늘 이미 했어요"는 이 방만 막는다(며칠 뒤 만나서 방은 들어갈 수 있다 — 서버 0132 도 출발하는 날로 본다)
+     */
+    fun startsToday(nowMs: Long = System.currentTimeMillis()): Boolean =
+        planAtMs <= 0L || CrewRunMath.gameDay(planAtMs) == CrewRunMath.gameDay(nowMs)
 }
 
 /**

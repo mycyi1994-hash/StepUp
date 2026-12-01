@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">待機室を読み込めませんでした</string>
     <string name="crew5_rooms_reload">再読み込み</string>
     <string name="crew5_rooms_new">新しい待機室を作る</string>
-    <string name="crew5_rooms_done_today">今日はすでにクルーランをしました。クルーを移っても1日1回なので、新しい待機室は明日0:00(韓国時間)から開けます。</string>
+    <string name="crew5_rooms_done_today">今日はすでにクルーランをしました。今日出発するランは明日0:00(韓国時間)からまたできます。別の日に集まるランは今すぐ開けます。</string>
 
     <!-- 03 · 06 ラン作成 -->
     <string name="crew5_create_header">ランを作る</string>

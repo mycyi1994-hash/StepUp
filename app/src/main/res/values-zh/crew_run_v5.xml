@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">无法加载等候室</string>
     <string name="crew5_rooms_reload">重新加载</string>
     <string name="crew5_rooms_new">新建等候室</string>
-    <string name="crew5_rooms_done_today">今天已经进行过团队跑。即使更换团队也是每天一次，新的等候室可从明天 00:00(韩国时间)起开设。</string>
+    <string name="crew5_rooms_done_today">今天已经进行过团队跑。今天出发的跑步可从明天 00:00(韩国时间)起再参加，其他日子的约跑现在就可以开设。</string>
 
     <!-- 03 · 06 创建跑步 -->
     <string name="crew5_create_header">创建跑步</string>

@@ -269,6 +269,8 @@ internal fun FlashRunsTab(
     // "번개러닝 열기" 요청 번호 — 답을 잃고 다시 눌러도 같은 방(열리면 새 번호)
     var request by rememberSaveable { mutableStateOf(UUID.randomUUID().toString()) }
     var opening by remember { mutableStateOf(false) }
+    // 바로 여는 번개의 제목 — 이 폰의 언어로 된 기본 제목 가운데 하나(서버가 한국어로 짓지 않게)
+    val flashTitles = androidx.compose.ui.res.stringArrayResource(R.array.flash_title_templates)
     val enter: (Post) -> Unit = { post ->
         if (entering == null) {
             if (post.isFull && !post.joined && !post.mine) {
@@ -301,6 +303,7 @@ internal fun FlashRunsTab(
                 opening = true
                 viewModel.openFlashQuick(
                     request,
+                    flashTitles.randomOrNull(),
                     onOpened = { postId ->
                         opening = false
                         request = UUID.randomUUID().toString()

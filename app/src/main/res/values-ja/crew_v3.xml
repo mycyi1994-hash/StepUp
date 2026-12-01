@@ -130,6 +130,7 @@
     <string name="crew3_find_empty_near">この近くにはクルーがいません。全国に広げてみてください。</string>
     <string name="crew3_make">クルーを作る</string>
     <string name="crew3_make_failed">クルーを作れませんでした。もう一度お試しください。</string>
+    <string name="crew3_make_policy_failed">クルーは作れましたが、すぐ参加の設定を保存できませんでした。もう一度押してください。</string>
     <string name="crew3_make_color">クルーの色</string>
     <string name="crew3_make_name">名前</string>
     <string name="crew3_make_name_hint">クルー名</string>

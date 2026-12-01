@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">Couldn\'t load the lobbies</string>
     <string name="crew5_rooms_reload">Reload</string>
     <string name="crew5_rooms_new">Open a new lobby</string>
-    <string name="crew5_rooms_done_today">You already ran with a crew today. It\'s once a day even if you switch crews, so you can open a new lobby from 00:00 tomorrow (Korea time).</string>
+    <string name="crew5_rooms_done_today">You already ran with a crew today. Runs starting today open again from 00:00 tomorrow (Korea time), and you can still open a run for another day.</string>
 
     <!-- 03 · 06 create run -->
     <string name="crew5_create_header">Create a run</string>

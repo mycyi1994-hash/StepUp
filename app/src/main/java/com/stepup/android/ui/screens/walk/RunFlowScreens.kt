@@ -199,6 +199,8 @@ fun RunStartMenuScreen(
     var fullOf by remember { mutableStateOf<String?>(null) }
     var opening by remember { mutableStateOf(false) }
     var request by rememberSaveable { mutableStateOf(java.util.UUID.randomUUID().toString()) }
+    // 바로 여는 번개의 제목 — 이 폰의 언어로 된 기본 제목 가운데 하나(서버가 한국어로 짓지 않게)
+    val flashTitles = androidx.compose.ui.res.stringArrayResource(R.array.flash_title_templates)
     val enterFlash: (com.stepup.android.domain.Post) -> Unit = { post ->
         if (entering == null) {
             if (post.isFull && !post.joined && !post.mine) {
@@ -221,6 +223,7 @@ fun RunStartMenuScreen(
             opening = true
             community.openFlashQuick(
                 request,
+                flashTitles.randomOrNull(),
                 onOpened = { postId ->
                     opening = false
                     request = java.util.UUID.randomUUID().toString()

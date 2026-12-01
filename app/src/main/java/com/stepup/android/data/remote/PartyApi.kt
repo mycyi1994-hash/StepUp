@@ -60,6 +60,13 @@ data class PartyStateRow(
     @SerialName("meet_lng") val meetLng: Double? = null,
     /** 출발 예정 시각이 되면 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 누르는 방이면 false */
     @SerialName("auto_start") val autoStart: Boolean = false,
+    /** 출발 시각이 지났는데 함께 출발할 크루원(준비 · 대기실을 보고 있음)이 둘이 안 된다(0132 — 크루 랜선 방). 서버는 기다린다 */
+    @SerialName("need_two") val needTwo: Boolean = false,
+    /**
+     * 이 물음으로 방금 방에서 빠졌다(0132) — ready_timeout(준비 마감) · room_started(나를 빼고 출발) · room_closed.
+     * 서버는 예외 대신 이 표시를 돌려준다(예외면 뺌 · 출발까지 되돌려졌다). 있으면 명단 · 상태는 쓰지 않는다
+     */
+    val gone: String? = null,
 )
 
 /** 열린 대기실 하나 — `party_rooms` 의 rooms 한 줄(0072) */
@@ -195,9 +202,12 @@ class PartyApi(
         /** 만나는 곳의 좌표 — 같이 뛰기 방만, 둘 다 있거나 둘 다 없다(서버가 그렇게 받는다) */
         meetLat: Double? = null,
         meetLng: Double? = null,
+        /** 출발 시각에 서버가 저절로 출발시키는 방(0132 — 랜선 방). false 면 칸을 보내지 않는다(예전 서버 · 예전 방) */
+        auto: Boolean = false,
     ): ServerResult<Long> = rpc(
         "party_create_v2",
         jsonBody {
+            if (auto) put("p_auto", true)
             put("p_crew", crewId)
             put("p_name", name)
             put("p_course_name", courseName ?: JsonNull)
@@ -253,12 +263,16 @@ class PartyApi(
     ) { }
 
     /**
-     * 번개러닝을 입력 없이 연다(0132) — 서버가 랜선 번개 글(기본 제목 · 정원 10 · 출발은 지금부터 설정한 분 뒤)과 대기실을 만들고
+     * 번개러닝을 입력 없이 연다(0132) — 서버가 랜선 번개 글([title] · 정원 10 · 출발은 지금부터 설정한 분 뒤)과 대기실을 만들고
      * 나를 넣는다. 같은 [request] 로 다시 보내면 같은 방을 돌려준다(응답을 잃은 경우)
      */
-    suspend fun flashQuickOpen(request: String): ServerResult<FlashQuickRow> = rpc(
+    suspend fun flashQuickOpen(request: String, title: String?): ServerResult<FlashQuickRow> = rpc(
         "flash_open_quick",
-        jsonBody { put("p_request", request) },
+        jsonBody {
+            put("p_request", request)
+            // 번개 글의 제목 — 이 폰의 언어로 고른 기본 제목(서버가 한국어로 짓지 않게)
+            title?.trim()?.takeIf { it.isNotEmpty() }?.let { put("p_title", it) }
+        },
     ) { serverJson.decodeFromString<FlashQuickRow>(it) }
 
     /** 대기실에서 내가 달릴 거리를 고른다(0132 — 3 · 5 · 7 · 10km). 준비 완료와 따로 바꿀 수 있다 */

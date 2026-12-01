@@ -130,6 +130,7 @@
     <string name="crew3_find_empty_near">附近没有团队，试试全国范围。</string>
     <string name="crew3_make">创建团队</string>
     <string name="crew3_make_failed">未能创建团队，请再试一次。</string>
+    <string name="crew3_make_policy_failed">团队已创建，但未能保存直接加入的设置，请再点一次。</string>
     <string name="crew3_make_color">团队颜色</string>
     <string name="crew3_make_name">名称</string>
     <string name="crew3_make_name_hint">团队名称</string>

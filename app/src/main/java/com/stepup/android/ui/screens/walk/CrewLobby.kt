@@ -184,7 +184,8 @@ internal fun CrewLobbyContent(
                         onRoster = null, action = {}, primary = {}, tag = "party-lobby-closed",
                     )
                     CrewCancelledDialog(
-                        hostName = party.host?.takeUnless { it.isMe }?.name.orEmpty(),
+                        // 닫힌 방은 명단을 비운다 — 닫은 진행자 이름은 따로 남겨 둔 것(closedHostName)
+                        hostName = party.closedHostName.ifBlank { party.host?.takeUnless { it.isMe }?.name.orEmpty() },
                         detail = com.stepup.android.ui.components.joinShown(meetWhenText(party.planAtLocal), party.meetPlace),
                         onOk = toCrew,
                     )
@@ -485,12 +486,13 @@ internal enum class LobbyMenu { Roster, Course, Call, Rules, Leave }
  * 대기실 대신 보이는 한 화면 — 불러오기 실패(69) · 나옴(70) · 닫힘 · 찼음 · 출발함 · 출발을 놓침 · 로그인 ·
  * 나를 빼고 출발함 · 크루원이 아님 · 이 폰이 러닝을 켜지 못함(2026-11-18 점검)
  */
-internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED }
+internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED, READY_TIMEOUT }
 
 /** 이 상태면 방 화면 대신 한 화면 — 방에 들어가기 전의 연결 실패 · 다시 들어갈 수 없는 까닭 */
 internal fun lobbyTerminal(party: PartyState): LobbyTerminal? = when (party.problem) {
     PartyProblem.SIGN_IN -> LobbyTerminal.SIGN_IN
-    PartyProblem.REMOVED -> LobbyTerminal.REMOVED
+    // 준비 완료를 마감까지 누르지 않아 서버가 뺐다(0132 — 랜선 크루 방) — "진행자가 내보냈어요"가 아니다
+    PartyProblem.REMOVED -> if (party.readyTimeout) LobbyTerminal.READY_TIMEOUT else LobbyTerminal.REMOVED
     // FLASH_CLOSED 는 번개러닝 대기실의 것 — 크루 대기실에는 오지 않는다
     PartyProblem.CLOSED, PartyProblem.FLASH_CLOSED -> LobbyTerminal.CLOSED
     PartyProblem.FULL -> LobbyTerminal.FULL
@@ -518,6 +520,8 @@ private fun CrewLobbyTerminal(
     val (titleRes, bodyRes) = when (terminal) {
         LobbyTerminal.FAILED -> R.string.crew5_failed_title to R.string.crew5_failed_body
         LobbyTerminal.REMOVED -> R.string.crew5_removed_title to R.string.crew5_removed_body
+        // 랜선 방의 준비 마감(0132) — 번개러닝 대기실과 같은 글("방에서 나왔어요")
+        LobbyTerminal.READY_TIMEOUT -> R.string.tv3_kicked_title to R.string.tv3_kicked_body
         LobbyTerminal.CLOSED -> R.string.crew5_closed_title to R.string.crew5_closed_body
         LobbyTerminal.FULL -> R.string.crew5_full_title to R.string.crew5_full_body
         LobbyTerminal.STARTED -> R.string.crew5_started_title to R.string.crew5_started_body

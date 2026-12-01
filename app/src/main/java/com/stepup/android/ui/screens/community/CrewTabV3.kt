@@ -58,7 +58,6 @@ import com.stepup.android.domain.CrewCard
 import com.stepup.android.domain.CrewRole
 import com.stepup.android.domain.CrewRooms
 import com.stepup.android.domain.CrewRules
-import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.components.joinShown
@@ -127,6 +126,9 @@ internal fun CrewTabV3(
         onPauseOrDispose {}
     }
     val mine = all.filter { it.role == CrewRole.MEMBER || it.role == CrewRole.OWNER }
+    // 함께 뛰기 머리의 찾기 칸(같은 뷰모델의 search) — 글자가 있으면 내 크루까지 이름 · 동네 · 소개로 거른 찾기 목록을 보인다
+    val search by viewModel.search.collectAsStateWithLifecycle()
+    val searching = search.isNotBlank()
     var picked by rememberSaveable { mutableStateOf<String?>(null) }
     var finding by rememberSaveable { mutableStateOf(false) }
     var recruitingOnly by rememberSaveable { mutableStateOf(false) }
@@ -152,7 +154,9 @@ internal fun CrewTabV3(
     }
 
     val loading = all.isEmpty() && (sync == CrewSyncState.Loading || sync == CrewSyncState.Idle)
-    if (crew != null && !finding) {
+    // "다른 크루 찾기"에서 시스템 뒤로 — 탭을 떠나지 않고 내 크루로 돌아온다(찾기 칸에 글자가 있으면 바깥이 찾기를 닫는다)
+    androidx.activity.compose.BackHandler(enabled = finding && crew != null && !searching) { finding = false }
+    if (crew != null && !finding && !searching) {
         CrewTabMine(
             crew = crew, multi = mine.size > 1, rooms = rooms, roomsFailed = roomsFailed,
             onHome = { onOpenCrewHome(crew.id) },
@@ -163,7 +167,8 @@ internal fun CrewTabV3(
             modifier = modifier,
         )
     } else {
-        val list = visible.filter { it.role == CrewRole.VISITOR || it.role == CrewRole.PENDING }
+        // 찾는 중이면 내 크루도 함께(누르면 크루 홈) — 아니면 가입 전 크루만
+        val list = visible.filter { searching || it.role == CrewRole.VISITOR || it.role == CrewRole.PENDING }
             .filter { !recruitingOnly || (it.recruiting && !it.full) }
         CrewTabFind(
             crews = list, loading = loading, failed = sync is CrewSyncState.Failed && all.isEmpty(),
@@ -173,7 +178,7 @@ internal fun CrewTabV3(
             onRecruiting = { recruitingOnly = !recruitingOnly },
             onOpen = onOpenCrew,
             onCreate = onCreateCrew,
-            onMine = if (crew != null) ({ finding = false }) else null,
+            onMine = if (crew != null && !searching) ({ finding = false }) else null,
             onRetry = viewModel::refresh,
             modifier = modifier,
         )
@@ -248,8 +253,8 @@ internal fun CrewTabMine(
         }
         Box(Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp)) {
             PrimaryButton(
+                // 오늘 이미 했어도 다른 날 만나는 러닝은 열 수 있다(오늘 출발하는 랜선은 서버가 까닭과 함께 막는다)
                 stringResource(R.string.crew3_open_title), onOpenRun,
-                state = if (done) ButtonState.Disabled else ButtonState.Idle,
                 modifier = Modifier.fillMaxWidth().testTag("crew3-tab-open-run"),
             )
         }
