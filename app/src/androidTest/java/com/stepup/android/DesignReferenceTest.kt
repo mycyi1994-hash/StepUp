@@ -460,24 +460,18 @@ class DesignReferenceTest {
         }
         if (s == Scene.RUN_GPS_LOST) compose.onAllNodesWithTag("run-gps-lost").assertCountEquals(0)
         if (s == Scene.RUN_FINISH) {
-            // 자유 러닝 결과(08) — 기록 저장만 알린다. 예상 보상 · 정산 대기 · SUP 글은 두지 않는다(보상 상태와 상관없이 같은 모습)
+            // 자유 러닝 결과(3판 — 혼자 · 번개 · 크루가 같은 틀) — 보상 줄은 있지만 서버가 확인하기 전에는 "받은 SUP"가 아니다
             compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("run-result-done").assertExists()
             // 거리는 GPS 로 잰 값(lastGpsKm)만 — 걸음으로 셈한 거리가 아니다
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("%.2f".format(3.2))
-            listOf(
-                "run-result-reward", "run-result-reward-card", "run-result-reward-label", "run-result-reward-note",
-                "run-result-settle-pending", "run-result-settle-done", "run-result-settle-void", "run-result-settle-rejected",
-                "run-result-void-reason", "run-result-shoe", "run-result-note", "run-result-basis", "run-result-message",
-                "run-result-scroll",
-            ).forEach { tag ->
-                assertTrue("free run result must not show $tag",
-                    compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            }
-            assertTrue("free run result must not mention SUP",
-                compose.onAllNodesWithText("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            assertTrue("free run result must not read SUP aloud",
-                compose.onAllNodesWithContentDescription("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue("free run result shows the reward row",
+                compose.onAllNodesWithTag("run-result-reward-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            val received = compose.activity.getString(R.string.rv3_received)
+            assertTrue("free run result must not say \"$received\" before the server confirms",
+                compose.onAllNodesWithText(received, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue("free run result has no confirmed amount",
+                compose.onAllNodesWithTag("run-result-settle-done", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         }
     }
 
