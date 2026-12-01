@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 달리는 중 3판, 도착, 결과(2026-12-01 함께 뛰기 리디자인 run-01 ~ after-15) -->
+<resources>
+    <string name="rv3_chip_solo">혼자 러닝</string>
+    <string name="rv3_chip_crew_meet">%1$s, 만나서</string>
+    <string name="rv3_chip_crew_remote">%1$s, 랜선</string>
+    <string name="rv3_meet">만나서</string>
+    <string name="rv3_remote">랜선</string>
+    <string name="rv3_resume">다시 달리기</string>
+    <string name="rv3_stopping">끝내는 중</string>
+    <string name="rv3_crew_pool">크루 체력</string>
+    <string name="rv3_me">나</string>
+    <string name="rv3_runner_goal">%1$s %2$s/%3$skm</string>
+    <string name="rv3_runner_km">%1$s %2$skm</string>
+    <string name="rv3_pack">%1$d명 함께 %2$skm</string>
+    <string name="rv3_track_end_flash">도착</string>
+    <string name="rv3_km">%1$skm</string>
+    <string name="rv3_km_sign">%1$dkm</string>
+    <string name="rv3_track_end_course">%1$skm 코스</string>
+    <string name="rv3_goal_km">목표 %1$skm</string>
+    <string name="rv3_show_result">결과 보기</string>
+    <string name="rv3_together_live">함께 달리는 사람</string>
+    <string name="rv3_together_ran">함께 달린 사람</string>
+    <string name="rv3_saved">기록 저장됨</string>
+    <string name="rv3_of_goal">%1$skm 중 %2$skm</string>
+    <string name="rv3_arrived">도착</string>
+    <string name="rv3_running">달리는 중</string>
+    <string name="rv3_received">받은 SUP</string>
+    <string name="rv3_result_flash">번개러닝 결과</string>
+    <string name="rv3_result_crew">크루 러닝 결과</string>
+    <string name="rv3_overspeed_title">속도가 너무 빨라요</string>
+    <string name="rv3_overspeed_left">%1$d초 뒤 러닝이 멈춰요</string>
+    <string name="rv3_worn_title">신발을 다 썼어요</string>
+    <string name="rv3_worn_body_some">지금부터 걸음은 %1$d%%만 적립돼요</string>
+    <string name="rv3_worn_body_none">지금부터 걸음은 적립되지 않아요</string>
+    <string name="rv3_gps_weak_title">위치 신호가 약해요</string>
+    <string name="rv3_gps_weak_body">신호가 잡히면 거리를 이어서 재요</string>
+    <string name="rv3_pool_empty_title">크루 체력을 다 썼어요</string>
+    <string name="rv3_pool_empty_body">기록은 계속되고 적립은 멈춰요</string>
+    <string name="rv3_alone_title">크루원이 모두 끝냈어요</string>
+    <string name="rv3_alone_left">%1$s 뒤 러닝이 끝나요</string>
+    <string name="rv3_arrived_title">%1$skm 도착</string>
+    <string name="rv3_notif_flash">번개러닝 중</string>
+    <string name="rv3_notif_crew">크루 러닝 중</string>
+    <string name="rv3_course_done">코스를 다 돌았어요</string>
+</resources>

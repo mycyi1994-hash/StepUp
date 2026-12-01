@@ -18,6 +18,8 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.stepup.android.core.ServiceLocator
@@ -158,30 +160,38 @@ class RunLiveShotsTest {
         startSneakerId = shoe.id,
     )
 
-    private fun member(id: String, name: String, f: Double?, kmNow: Double?, host: Boolean = false) = PartyMember(
+    private fun member(id: String, name: String, f: Double?, kmNow: Double?, host: Boolean = false, goal: Int? = null) = PartyMember(
         id = id, name = name, ready = true, isMe = id == ME, isHost = host, seenSec = 2,
-        point = f?.let { at(it) }, km = kmNow, sharing = f != null,
+        point = f?.let { at(it) }, km = kmNow, sharing = f != null, goalKm = goal,
     )
 
-    private fun crewParty() = PartyState(
-        phase = PartyPhase.RUNNING, partyId = 8801, crewId = "afterwork", crewName = "반포 새벽 러너스",
-        members = listOf(
-            member(JUNHO, "준호", 0.9, 1.86, host = true),
+    /** 크루 러닝 — [remote] 면 랜선(같은 목표 5km), 아니면 만나서(3.2km 코스를 함께) */
+    private fun crewParty(remote: Boolean = false) = PartyState(
+        phase = PartyPhase.RUNNING, partyId = 8801, crewId = "afterwork", crewName = "퇴근런 크루",
+        members = if (remote) listOf(
+            member(JUNHO, "준호", 0.9, 2.7, host = true, goal = 5),
+            member(ME, "도윤", 1.0, km, goal = 5),
+            member(JIYEON, "지연", 0.72, 4.0, goal = 5),
+            member(MINSU, "현우", 0.5, 1.0, goal = 5),
+        ) else listOf(
+            member(JUNHO, "준호", 0.98, 2.03, host = true),
             member(ME, "도윤", 1.0, km),
-            member(JIYEON, "지연", 0.72, 1.49),
-            member(MINSU, "민수", null, null),
+            member(JIYEON, "지연", 0.97, 2.01),
+            member(MINSU, "현우", 0.96, 1.99),
         ),
         roomName = "토요일 아침 런", capacity = 10,
+        roomMode = if (remote) com.stepup.android.domain.RoomMode.REMOTE else com.stepup.android.domain.RoomMode.TOGETHER,
+        course = if (remote) null else com.stepup.android.domain.RoomCourse(rev = 1, name = "한강 한 바퀴", km = 3.2),
     )
 
-    private fun flashParty() = PartyState(
+    /** 번개러닝 — 각자 고른 거리(3 · 5 · 7 · 10km). [myGoal] 을 낮추면 도착한 뒤 */
+    private fun flashParty(myGoal: Int = 5) = PartyState(
         phase = PartyPhase.RUNNING, partyId = 9901, flashPostId = 501,
         members = listOf(
-            member("u-sora", "소라", 0.92, 1.89, host = true),
-            member(ME, "도윤", 1.0, km),
-            member("u-ara", "아라", 0.8, 1.64),
-            member("u-hyun", "현우", 0.66, 1.35),
-            member("u-jae", "재민", null, null),
+            member("u-sora", "소라", 0.92, 4.3, host = true, goal = 7),
+            member(ME, "도윤", 1.0, km, goal = myGoal),
+            member("u-ara", "지연", 0.8, 7.8, goal = 10),
+            member("u-hyun", "준호", 0.66, 0.4, goal = 3),
         ),
         capacity = 8,
     )
@@ -258,51 +268,137 @@ class RunLiveShotsTest {
 
     // ── 화면 ──
 
-    /** [bonusSheet] 가 false 면 출발 2분 뒤 한 번 뜨는 "인원 보너스 확정" 시트를 닫고 찍는다(러닝마다 한 번 — 그 뒤 화면) */
-    private fun crew(name: String, dark: Boolean, paused: Boolean = false, bonusSheet: Boolean = false) {
-        server.paused = paused
-        WalkSessionService.showStateForTest(running(RunGroup.CREW, "afterwork", "반포 새벽 러너스", 4, paused))
-        ServiceLocator.crewRepository.showPartyForTest(crewParty())
-        runBlocking { crewRun.beat(8801, if (paused) CrewRunState.PAUSED else CrewRunState.RUNNING) }
-        app(dark)
-        if (!bonusSheet && compose.onAllNodesWithTag("run-crew-bonus-ok").fetchSemanticsNodes().isNotEmpty()) {
+    /** 출발 2분 뒤 한 번 뜨는 "인원 보너스 확정" 시트를 닫는다(러닝마다 한 번 — 그 뒤 화면) */
+    private fun closeBonus() {
+        if (compose.onAllNodesWithTag("run-crew-bonus-ok").fetchSemanticsNodes().isNotEmpty()) {
             compose.onAllNodesWithTag("run-crew-bonus-ok").onFirst().performClick()
             settle(4)
         }
+    }
+
+    private fun crew(name: String, dark: Boolean, remote: Boolean = false, paused: Boolean = false, bonusSheet: Boolean = false,
+                     state: (WalkSessionState) -> WalkSessionState = { it }) {
+        server.paused = paused
+        WalkSessionService.showStateForTest(state(running(RunGroup.CREW, "afterwork", "퇴근런 크루", 4, paused)))
+        ServiceLocator.crewRepository.showPartyForTest(crewParty(remote))
+        runBlocking { crewRun.beat(8801, if (paused) CrewRunState.PAUSED else CrewRunState.RUNNING) }
+        app(dark)
+        if (!bonusSheet) closeBonus()
         save(name, dark)
     }
 
-    private fun flash(dark: Boolean) {
-        WalkSessionService.showStateForTest(running(RunGroup.FLASH, name = "반포 한강 야간 번개 5km", size = 5))
+    private fun flash(name: String, dark: Boolean, paused: Boolean = false, state: (WalkSessionState) -> WalkSessionState = { it }) {
+        WalkSessionService.showStateForTest(state(running(RunGroup.FLASH, name = "반포 한강 야간 번개", size = 4, paused = paused)))
         ServiceLocator.crewRepository.showPartyForTest(flashParty())
         app(dark)
-        save("R2_번개러닝_달리는중", dark)
+        save(name, dark)
     }
 
-    private fun solo(dark: Boolean) {
-        WalkSessionService.showStateForTest(running(RunGroup.NONE))
+    private fun solo(name: String, dark: Boolean, state: (WalkSessionState) -> WalkSessionState = { it }) {
+        WalkSessionService.showStateForTest(state(running(RunGroup.NONE)))
         ServiceLocator.crewRepository.showPartyForTest(PartyState())
         app(dark)
-        save("R3_자유러닝_달리는중", dark)
+        save(name, dark)
     }
 
-    @Test fun r1_crewLight() = crew("R1_크루러닝_달리는중", false)
+    @Test fun r1_crewMeetLight() = crew("R1_크루만나서_달리는중", false)
 
-    @Test fun r1_crewDark() = crew("R1_크루러닝_달리는중", true)
+    @Test fun r1_crewMeetDark() = crew("R1_크루만나서_달리는중", true)
 
     @Test fun r1b_crewBonusSheet() = crew("R1b_크루러닝_인원보너스확정시트", false, bonusSheet = true)
 
-    @Test fun r2_flashLight() = flash(false)
+    @Test fun r1r_crewRemoteLight() = crew("R1r_크루랜선_달리는중", false, remote = true)
 
-    @Test fun r2_flashDark() = flash(true)
+    @Test fun r1r_crewRemoteDark() = crew("R1r_크루랜선_달리는중", true, remote = true)
 
-    @Test fun r3_soloLight() = solo(false)
+    @Test fun r2_flashLight() = flash("R2_번개러닝_달리는중", false)
 
-    @Test fun r3_soloDark() = solo(true)
+    @Test fun r2_flashDark() = flash("R2_번개러닝_달리는중", true)
 
-    @Test fun r4_crewPausedLight() = crew("R4_크루러닝_일시정지", false, paused = true)
+    @Test fun r3_soloLight() = solo("R3_혼자러닝_달리는중", false)
+
+    @Test fun r3_soloDark() = solo("R3_혼자러닝_달리는중", true)
+
+    @Test fun r4_flashPausedLight() = flash("R4_번개러닝_일시정지", false, paused = true)
 
     @Test fun r4_crewPausedDark() = crew("R4_크루러닝_일시정지", true, paused = true)
+
+    /** 정지를 누르고 있는 동안(0.5초) — 일시정지가 동그라미로 줄고 "끝내는 중"이 찬다 */
+    @Test fun r5_stopHold() {
+        WalkSessionService.showStateForTest(running(RunGroup.NONE))
+        ServiceLocator.crewRepository.showPartyForTest(PartyState())
+        app(false)
+        compose.onNodeWithTag("run-finish").performTouchInput { down(center) }
+        compose.mainClock.advanceTimeBy(500)
+        compose.waitForIdle()
+        save("R5_혼자러닝_정지길게누르는중", false)
+        compose.onNodeWithTag("run-finish").performTouchInput { up() }
+    }
+
+    private fun locked(dark: Boolean) {
+        WalkSessionService.showStateForTest(running(RunGroup.FLASH, name = "반포 한강 야간 번개", size = 4))
+        ServiceLocator.crewRepository.showPartyForTest(flashParty())
+        app(dark)
+        compose.onNodeWithTag("run-lock").performClick()
+        settle(3)
+        save("R6_번개러닝_화면잠금", dark)
+    }
+
+    @Test fun r6_lockLight() = locked(false)
+
+    @Test fun r6_lockDark() = locked(true)
+
+    @Test fun r7_overspeed() = flash("R7_과속경고", false) {
+        it.copy(overspeed = com.stepup.android.domain.RunOverspeed.Streak(since = now - 6_000, lastAt = now - 500))
+    }
+
+    @Test fun r8_still() = flash("R8_30초멈춤", false) { it.copy(still = true) }
+
+    @Test fun r9_shoeWorn() = solo("R9_신발다씀", false) { it.copy(shoeLifeSec = 600) }
+
+    @Test fun r10_gpsWeak() = solo("R10_위치신호약함", false) { it.copy(gpsLost = true) }
+
+    @Test fun r11_crewPoolEmpty() {
+        server.poolEmpty = true
+        crew("R11_크루체력다씀", false, remote = true)
+    }
+
+    @Test fun r12_crewAlone() {
+        WalkSessionService.showStateForTest(running(RunGroup.CREW, "afterwork", "퇴근런 크루", 4))
+        ServiceLocator.crewRepository.showPartyForTest(crewParty(remote = true))
+        runBlocking { crewRun.beat(8801, CrewRunState.RUNNING) }
+        val field = CrewRunRepository::class.java.getDeclaredField("_alone").apply { isAccessible = true }
+        @Suppress("UNCHECKED_CAST")
+        (field.get(crewRun) as kotlinx.coroutines.flow.MutableStateFlow<com.stepup.android.domain.CrewAloneGrace?>).value =
+            com.stepup.android.domain.CrewAloneGrace(startedAt, android.os.SystemClock.elapsedRealtime() + 48_000)
+        app(false)
+        closeBonus()
+        save("R12_크루원모두끝냄", false)
+    }
+
+    /** 번개 — 고른 거리(2km)에 닿으면 멈추고 도착 화면. 서비스는 켜지 않으니 멈춘 상태는 검사가 넣는다 */
+    @Test fun r13_flashArrived() {
+        val run = running(RunGroup.FLASH, name = "반포 한강 야간 번개", size = 4)
+        WalkSessionService.showStateForTest(run)
+        ServiceLocator.crewRepository.showPartyForTest(flashParty(myGoal = 2))
+        app(false)
+        WalkSessionService.showStateForTest(run.copy(isPaused = true))
+        settle(3)
+        save("R13_번개러닝_도착", false)
+    }
+
+    @Test fun r14_crewCourseDone() {
+        val run = running(RunGroup.CREW, "afterwork", "퇴근런 크루", 4).copy(gpsKm = 3.24)
+        WalkSessionService.showStateForTest(run)
+        ServiceLocator.crewRepository.showPartyForTest(crewParty())
+        runBlocking { crewRun.beat(8801, CrewRunState.RUNNING) }
+        app(false)
+        closeBonus()
+        WalkSessionService.showStateForTest(run.copy(isPaused = true))
+        settle(3)
+        closeBonus()
+        save("R14_크루만나서_코스완주", false)
+    }
 
     // ── 흉내 서버 ──
 
@@ -319,12 +415,13 @@ class RunLiveShotsTest {
     class LiveServer : HttpPoster {
         @Volatile var startedAt = 0L
         @Volatile var paused = false
+        @Volatile var poolEmpty = false
         val calls = java.util.concurrent.CopyOnWriteArrayList<String>()
         private val zone = ZoneId.of("Asia/Seoul")
         private val today: LocalDate get() = LocalDate.now(zone)
 
         private fun pool(): JsonObject = buildJsonObject {
-            put("day", today.toString()); put("total", 1240.0); put("remaining", 612.4); put("consumed", 627.6); put("contributors", 4)
+            put("day", today.toString()); put("total", 1240.0); put("remaining", if (poolEmpty) 0.0 else 612.4); put("consumed", if (poolEmpty) 1240.0 else 627.6); put("contributors", 4)
             put("active_runners", if (paused) 3 else 4); put("version", 12); put("as_of", Instant.now().toString())
         }
 
@@ -338,7 +435,7 @@ class RunLiveShotsTest {
                 put("count", 4); put("pct", 0.3)
             })
             put("level", buildJsonObject { put("level", 3); put("pct", 0.04) })
-            put("earning_state", if (paused) "PAUSED" else "ACCRUING")
+            put("earning_state", if (paused) "PAUSED" else if (poolEmpty) "POOL_EMPTY" else "ACCRUING")
         }
 
         private fun room(): JsonObject = buildJsonObject {

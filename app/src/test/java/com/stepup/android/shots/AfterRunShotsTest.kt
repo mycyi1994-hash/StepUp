@@ -47,15 +47,17 @@ import com.stepup.android.ui.screens.review.ReviewPlace
 import com.stepup.android.ui.screens.review.ReviewPromptDialog
 import com.stepup.android.ui.screens.walk.CrewAloneSheet
 import com.stepup.android.ui.screens.walk.CrewResultCard
-import com.stepup.android.ui.screens.walk.CrewResultUi
-import com.stepup.android.ui.screens.walk.CrewRunResult
 import com.stepup.android.ui.screens.walk.DeleteSheetContent
 import com.stepup.android.ui.screens.walk.FreeDistance
 import com.stepup.android.ui.screens.walk.FreeFinishSheetContent
 import com.stepup.android.ui.screens.walk.FreeLiveMode
 import com.stepup.android.ui.screens.walk.FreeRunLive
 import com.stepup.android.ui.screens.walk.FreeRunNumbers
-import com.stepup.android.ui.screens.walk.FreeRunResult
+import com.stepup.android.ui.screens.walk.RunV3Result
+import com.stepup.android.ui.screens.walk.RunV3ResultKind
+import com.stepup.android.ui.screens.walk.RunV3ResultUi
+import com.stepup.android.ui.screens.walk.RunV3Together
+import com.stepup.android.ui.screens.walk.formatPacePrime
 import com.stepup.android.ui.screens.walk.FreeRunRoute
 import com.stepup.android.ui.screens.walk.FreeRunRouteOutline
 import com.stepup.android.ui.screens.walk.ResultReward
@@ -227,13 +229,17 @@ class AfterRunShotsTest {
 
     @Composable
     private fun FreeResult(penalty: Boolean = false) {
-        FreeRunResult(
-            numbers = if (penalty) freeNumbers.copy(durability = 0) else freeNumbers, map = resultMap, onDone = {}, onShare = {}, onRecords = {}, onDelete = {},
-            penalty = if (penalty) stringResource(R.string.run_overspeed_result) else null,
-            shoeNote = if (penalty) shoeWornResultText() else null,
-            shoe = if (penalty) shoe.copy(durability = 0, server = shoe.server!!.copy(durabilityPts = 0.0, durabilityNow = 0)) else shoe,
-            onShoeRepair = {},
-            startedAt = startedAt, place = "반포 한강공원",
+        val worn = shoe.copy(durability = 0, server = shoe.server!!.copy(durabilityPts = 0.0, durabilityNow = 0))
+        RunV3Result(
+            ui = RunV3ResultUi(
+                kind = RunV3ResultKind.Solo, title = stringResource(R.string.run_result_title), pill = stringResource(R.string.rv3_chip_solo),
+                distance = "%.2f".format(km), time = formatDurationPlain(elapsed), pace = formatPacePrime(paceSec), steps = "5,380",
+                alerts = if (penalty) listOf(stringResource(R.string.run_overspeed_result) to "run-result-overspeed",
+                    shoeWornResultText() to "run-result-shoe-worn") else emptyList(),
+            ),
+            reward = ResultReward(stringResource(R.string.result_reward), "+40.07", Settle.DONE),
+            map = resultMap, onDone = {}, onRecords = {}, onDelete = {}, onShare = {}, shareLabel = stringResource(R.string.run_share_record),
+            shoe = if (penalty) worn else shoe, shoePercent = if (penalty) 0 else 42, onShoeRepair = {},
         )
     }
 
@@ -303,14 +309,6 @@ class AfterRunShotsTest {
         }
     }
 
-    private val crewUi: CrewResultUi
-        @Composable get() = CrewResultUi(
-            crewName = "반포 새벽 러너스", monogram = "BR", started = 4,
-            distance = "%.2f".format(km), time = formatDuration(elapsed), pace = com.stepup.android.ui.screens.walk.formatPacePrime(paceSec),
-            note = null, basis = null,
-            room = "토요일 아침 런",
-        )
-
     @Composable
     private fun crewBreakdown(): CrewRewardBreakdown {
         val m = CrewRunMath
@@ -325,37 +323,35 @@ class AfterRunShotsTest {
     }
 
     @Composable
-    private fun CrewDone(crewLinesOn: Boolean = true) {
-        CrewRunResult(
-            ui = crewUi,
-            reward = ResultReward(stringResource(R.string.result_reward), "+54.53", Settle.DONE),
-            map = resultMap, onReason = {}, onHistory = {}, onShare = {}, shareLabel = stringResource(R.string.run_crew_share),
-            onDone = {}, onRecords = {}, onDelete = {},
-            breakdown = if (crewLinesOn) crewBreakdown() else CrewRewardBreakdown(),
-            levelUp = stringResource(R.string.crew_result_level_up, 4),
+    private fun CrewV3(reward: ResultReward, crewLinesOn: Boolean = true) {
+        val b = if (crewLinesOn) crewBreakdown() else CrewRewardBreakdown()
+        RunV3Result(
+            ui = RunV3ResultUi(
+                kind = RunV3ResultKind.Crew, title = stringResource(R.string.rv3_result_crew),
+                crewLine = stringResource(R.string.run_crew_started_room_n, "퇴근런 크루", 4), pill = stringResource(R.string.rv3_meet),
+                distance = "3.20", time = "21:05", pace = formatPacePrime(395), steps = "3,488",
+                notes = listOf(stringResource(R.string.crew_result_level_up, 4) to "run-result-level-up"),
+            ),
+            reward = reward, rows = b.rows, sentence = b.sentence.takeIf { reward.settle == Settle.DONE },
+            map = resultMap, onDone = {}, onRecords = {}, onDelete = {},
+            onShare = {}, shareLabel = stringResource(R.string.run_crew_share), sharePrimary = true,
         )
     }
+
+    @Composable
+    private fun CrewDone(crewLinesOn: Boolean = true) =
+        CrewV3(ResultReward(stringResource(R.string.result_reward), "+54.53", Settle.DONE), crewLinesOn)
 
     @Test fun s07_crewConfirmed() = shot("07_크루러닝결과") { CrewDone() }
 
     @Test fun s07b_crewPending() = shot("07b_크루러닝결과_정산전") {
-        CrewRunResult(
-            ui = crewUi,
-            reward = crewResultReward(
-                ResultReward(stringResource(R.string.result_estimated_reward), "+40.20", Settle.PENDING),
-                label = stringResource(R.string.result_reward),
-            ),
-            map = resultMap, onReason = {}, onHistory = {}, onShare = {}, shareLabel = stringResource(R.string.run_crew_share),
-            onDone = {}, onRecords = {}, onDelete = {},
-        )
+        CrewV3(crewResultReward(
+            ResultReward(stringResource(R.string.result_estimated_reward), "+40.20", Settle.PENDING),
+            label = stringResource(R.string.result_reward),
+        ))
     }
 
-    @Test fun s07c_crewRewardSheet() {
-        render(false, content = { CrewDone() })
-        compose.onNodeWithTag("run-result-reward-open").performClick()
-        settle()
-        save("07c_크루러닝_보상설명시트", false)
-    }
+    @Test fun s07c_crewBottom() = scrolled("07c_크루러닝결과_아래") { CrewDone() }
 
     @Test fun s07d_crewMore() {
         render(false, content = { CrewDone() })
@@ -448,32 +444,34 @@ class AfterRunShotsTest {
         ChallengeResult(voidReward())
     }
 
-    /** 크루 보상 시트 — 정산 전(줄 없이 한 문장) */
-    @Test fun s07f_crewPendingSheet() {
-        render(false, content = {
-            CrewRunResult(
-                ui = crewUi,
-                reward = crewResultReward(
-                    ResultReward(stringResource(R.string.result_estimated_reward), "+40.20", Settle.PENDING),
-                    label = stringResource(R.string.result_reward),
-                ),
-                map = resultMap, onReason = {}, onHistory = {}, onShare = {}, shareLabel = stringResource(R.string.run_crew_share),
-                onDone = {}, onRecords = {}, onDelete = {},
-            )
-        })
-        compose.onNodeWithTag("run-result-reward-open").performClick()
-        settle()
-        save("07f_크루러닝_보상설명시트_정산전", false)
-    }
-
     /** 크루 결과 — 보상 없음(무효) */
-    @Test fun s07g_crewVoid() = shot("07g_크루러닝결과_보상없음") {
-        CrewRunResult(
-            ui = crewUi, reward = voidReward(),
-            map = resultMap, onReason = {}, onHistory = {}, onShare = {}, shareLabel = stringResource(R.string.run_crew_share),
-            onDone = {}, onRecords = {}, onDelete = {},
+    @Test fun s07g_crewVoid() = shot("07g_크루러닝결과_보상없음") { CrewV3(voidReward()) }
+
+    @Composable
+    private fun FlashV3() {
+        RunV3Result(
+            ui = RunV3ResultUi(
+                kind = RunV3ResultKind.Flash, title = stringResource(R.string.rv3_result_flash), pill = stringResource(R.string.post_cat_flash),
+                distance = "5.00", time = "31:40", pace = formatPacePrime(380), steps = "5,412",
+                together = listOf(
+                    RunV3Together("me", "도윤", me = true, km = 5.0, goalKm = 5.0, live = false),
+                    RunV3Together("u-junho", "준호", me = false, km = 3.0, goalKm = 3.0, live = true),
+                    RunV3Together("u-sora", "소라", me = false, km = 4.8, goalKm = 7.0, live = true),
+                    RunV3Together("u-jiyeon", "지연", me = false, km = 8.4, goalKm = 10.0, live = true),
+                ),
+            ),
+            reward = ResultReward(stringResource(R.string.result_reward), "+54.53", Settle.DONE),
+            map = resultMap, onDone = {}, onRecords = {}, onDelete = {}, onShare = {}, shareLabel = stringResource(R.string.run_share_record),
         )
     }
+
+    @Test fun s13_flashV3() = shot("13_번개러닝결과") { FlashV3() }
+
+    @Test fun s13_flashV3Dark() = shot("13_번개러닝결과", dark = true) { FlashV3() }
+
+    @Test fun s13b_flashV3Bottom() = scrolled("13b_번개러닝결과_아래") { FlashV3() }
+
+    @Test fun s14_crewDark() = shot("07_크루러닝결과", dark = true) { CrewDone() }
 
     @Test fun s11_runnerLevelUp() = shot("11_러너레벨업") {
         androidx.compose.foundation.layout.Column(Modifier.fillMaxSize()) {
