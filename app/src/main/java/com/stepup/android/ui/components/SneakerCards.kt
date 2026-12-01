@@ -279,7 +279,7 @@ fun SneakerCollectionCard(
         )
         if (sneaker.equipped) Text(stringResource(R.string.items_equipped), style = MaterialTheme.typography.bodyMedium, color = com.stepup.android.ui.theme.VoltText)
         if (count > 1) Text("×$count", style = MaterialTheme.typography.bodyMedium, color = Snow)
-        Text(stringResource(R.string.level_chip, sneaker.level) + " · +%.1f%%".format(sneaker.boostPercent), style = MaterialTheme.typography.bodyMedium, color = Snow)
+        Text(joinShown(stringResource(R.string.level_chip, sneaker.level), "+%.1f%%".format(sneaker.boostPercent)), style = MaterialTheme.typography.bodyMedium, color = Snow)
         Text(stringResource(sneakerNoRes(), sneaker.mintNumber), style = MaterialTheme.typography.bodyMedium, color = Silver)
     }
 }
@@ -370,8 +370,7 @@ fun EquippedSneakerCard(
             modifier = Modifier.fillMaxWidth(),
         )
         androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-        S2Subtitle(stringResource(sneakerNoRes(), sneaker.mintNumber) + " · " +
-            stringResource(R.string.level_chip, sneaker.level))
+        S2Subtitle(joinShown(stringResource(sneakerNoRes(), sneaker.mintNumber), stringResource(R.string.level_chip, sneaker.level)))
         androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
         S2ShoeStage(sneaker, Modifier.fillMaxWidth(0.86f))
         androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))

@@ -5,12 +5,10 @@
     <string name="pe_photo_cd">プロフィール写真</string>
     <string name="pe_change_photo">写真を変更</string>
     <string name="pe_photo_saving_chip">保存中</string>
-    <string name="pe_photo_note">写真は選ぶとすぐに保存されます。</string>
     <string name="pe_photo_saving">写真を保存しています。</string>
     <string name="pe_nickname">ニックネーム</string>
     <string name="pe_nickname_placeholder">デフォルトの名前で表示</string>
     <string name="pe_nickname_clear">ニックネームを消去</string>
-    <string name="pe_nickname_where">マイ情報とランニング画面にこの名前で表示されます。</string>
     <string name="pe_nickname_empty">空欄にするとデフォルトの名前で表示します。</string>
     <string name="pe_nickname_limit">最大%1$d文字まで入力できます。</string>
     <string name="pe_count" formatted="false">%1$d / %2$d</string>

@@ -38,16 +38,16 @@
     <string name="coach_today_plan">今日计划</string>
     <string name="coach_step_warmup">步行</string>
     <string name="coach_step_run">跑步</string>
-    <string name="coach_step_runwalk">跑 · 走</string>
+    <string name="coach_step_runwalk">跑和走</string>
     <string name="coach_step_cooldown">步行</string>
     <string name="coach_workout_open">查看训练详情</string>
     <string name="coach_ai_coach_label">AI 教练的建议</string>
     <string name="coach_ai_label">AI 教练</string>
     <string name="coach_ai_mock">测试回复</string>
     <string name="coach_recent_title">最近跑步分析</string>
-    <string name="coach_recent_line">%1$s · %2$s</string>
+    <string name="coach_recent_line">%1$s %2$s</string>
     <string name="coach_no_records_pill">还没有跑步记录</string>
-    <string name="coach_no_records_title">从第一次跑步\n一起开始吧</string>
+    <string name="coach_no_records_title">完成第一次跑步后\n开始教练指导</string>
     <string name="coach_no_records_body">今天轻轻迈出一步,\n会带来更好的变化。</string>
     <string name="coach_no_records_later">有了记录之后</string>
     <string name="coach_no_records_analysis">跑步分析</string>
@@ -70,7 +70,7 @@
     <string name="coach_step_easy_title">轻松跑</string>
     <string name="coach_step_easy_sub">能说话的程度</string>
     <string name="coach_step_runwalk_title">跑步与步行</string>
-    <string name="coach_step_runwalk_sub">跑%1$d分钟 · 走%2$d分钟 × %3$d次</string>
+    <string name="coach_step_runwalk_sub">跑%1$d分钟，走%2$d分钟 × %3$d次</string>
     <string name="coach_step_cooldown_title">放松</string>
     <string name="coach_step_cooldown_sub">放慢速度步行</string>
     <string name="coach_workout_start">开始这个训练</string>
@@ -88,7 +88,7 @@
     <string name="coach_splits_title">1km 分段配速</string>
     <string name="coach_splits_basis">已完成的 1km 分段</string>
     <string name="coach_avg_line">平均</string>
-    <string name="coach_partial">最后 %1$skm 为 %2$s/km — 未计入 1km 分段比较</string>
+    <string name="coach_partial">最后 %1$skm（%2$s/km）未计入 1km 分段比较</string>
     <string name="coach_split_cd">第 %1$d 公里 %2$s/km</string>
     <string name="coach_splits_none_title">无法进行分段分析</string>
     <string name="coach_gap_not_saved">这是在保存分段信息之前记录的跑步。</string>
@@ -126,7 +126,7 @@
     <string name="coach_cand_keep_long">保持现在的配速,\n轻松地跑下去。</string>
     <string name="coach_cand_pace_sub">试着以 %1$s/km 开始</string>
     <string name="coach_cand_keep_sub">以 %1$s/km 为目标</string>
-    <string name="coach_offline_banner">离线 · 已保存的分析</string>
+    <string name="coach_offline_banner">当前离线，显示已保存的分析</string>
     <string name="coach_ai_generated_at">%1$s生成的分析</string>
     <string name="coach_offline_foot">连接网络后可以查看新的记录。</string>
     <string name="coach_offline_none">连接网络后可以查看 AI 分析。</string>
@@ -149,7 +149,7 @@
     <string name="coach_fact_even">各 1km 分段\n配速均匀。</string>
     <string name="coach_fact_avg_pace">平均配速 %1$s/km。</string>
     <string name="coach_fact_streak">已连续跑步 %1$d 周。</string>
-    <string name="coach_fact_week_runs_goal">每周 %1$d 次 · 目标 %2$d 次。</string>
+    <string name="coach_fact_week_runs_goal">本周跑了 %1$d 次，目标是 %2$d 次。</string>
     <string name="coach_fact_week_runs">这周跑了 %1$d 次。</string>
     <string name="coach_fact_week_distance">这周跑了 %1$skm。</string>
 
@@ -163,7 +163,7 @@
     <string name="coach_prev_week_cd">上一周</string>
     <string name="coach_next_week_cd">下一周</string>
     <string name="coach_week_last_label">上周记录</string>
-    <string name="coach_week_this_label">本周记录 · 进行中</string>
+    <string name="coach_week_this_label">本周记录（进行中）</string>
     <string name="coach_week_past_label">那一周的记录</string>
     <string name="coach_week_head_steady">每周 %1$d 次,\n坚持下来了。</string>
     <string name="coach_week_head_runs">这周跑了 %1$d 次。</string>
@@ -178,7 +178,7 @@
     <string name="coach_week_ai_progress">本周结束后,AI 会为你总结这一周。</string>
 
     <string name="coach_plan_title">下周计划</string>
-    <string name="coach_plan_pill">建议 · 尚未应用</string>
+    <string name="coach_plan_pill">尚未应用的建议</string>
     <string name="coach_plan_applied_pill">已应用的计划</string>
     <string name="coach_plan_head">每周 %1$d 次,\n轻松地坚持吧。</string>
     <string name="coach_plan_day_cd">%1$s 的跑步计划</string>
@@ -189,14 +189,14 @@
     <string name="coach_plan_need_goal">请先设定教练目标。</string>
 
     <string name="coach_consent_title">开始 AI 教练</string>
-    <string name="coach_consent_head">理解你的记录,\n为下次跑步做准备</string>
+    <string name="coach_consent_head">AI 查看你的记录\n并建议下一次跑步</string>
     <string name="coach_flow_record">跑步记录</string>
     <string name="coach_flow_summary">数字摘要</string>
     <string name="coach_flow_ai">AI 教练</string>
     <string name="coach_consent_send">会发送的信息</string>
-    <string name="coach_consent_send_sub">距离 · 时间 · 分段配速 · 最近记录摘要</string>
+    <string name="coach_consent_send_sub">距离、时间、分段配速、最近记录摘要</string>
     <string name="coach_consent_not_send">不会发送的信息</string>
-    <string name="coach_consent_not_send_sub">姓名 · 精确位置 · GPS 路线</string>
+    <string name="coach_consent_not_send_sub">姓名、精确位置、GPS 路线</string>
     <string name="coach_consent_provider">分析提供方</string>
     <string name="coach_consent_provider_name">Anthropic</string>
     <string name="coach_consent_data_link">数据使用说明</string>
@@ -206,8 +206,8 @@
     <string name="coach_consent_later">以后再说</string>
     <string name="coach_consent_unavailable">AI 教练尚未开放。记录分析和基础训练仍可使用。</string>
     <string name="coach_data_title">数据使用说明</string>
-    <string name="coach_data_send">会发送的信息 — 单次跑步的距离 · 运动时间 · 1km 分段时间,一周的次数 · 距离 · 时间,你选择的目标。</string>
-    <string name="coach_data_not_send">不会发送的信息 — 姓名 · 联系方式 · 精确位置 · GPS 路线 · 日期 · 跑团 · 奖励。</string>
+    <string name="coach_data_send">会发送每次跑步的距离、运动时间、1km 分段时间，一周的次数、距离、时间，以及你选择的目标。</string>
+    <string name="coach_data_not_send">不会发送姓名、联系方式、精确位置、GPS 路线、日期、跑团和奖励。</string>
     <string name="coach_data_account">即使不发送姓名,分析结果也会关联到你的账号。</string>
     <string name="coach_data_withdraw">可以随时在设置中关闭。关闭后等待中的分析会被取消,但已发送的请求无法撤回。</string>
     <string name="coach_data_retention">保存与删除标准以最终确定的隐私政策为准。</string>
@@ -231,7 +231,7 @@
     <string name="coach_settings_weekly">每周报告</string>
     <string name="coach_settings_weekly_sub">与通知设置分开</string>
     <string name="coach_settings_goal">我的目标</string>
-    <string name="coach_goal_summary">每周 %1$d 次 · %2$d 分钟</string>
+    <string name="coach_goal_summary">每周 %1$d 次，每次 %2$d 分钟</string>
     <string name="coach_goal_unset">尚未设定</string>
     <string name="coach_target_pace">目标配速 %1$s/km</string>
     <string name="coach_settings_data">数据</string>

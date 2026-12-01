@@ -3,12 +3,11 @@
 <resources>
     <string name="crewhome_bar">My crew</string>
     <string name="crewhome_chat">Crew chat</string>
-    <string name="crewhome_chat_new">You have new messages</string>
     <string name="crewhome_chat_quiet">Talk with your crew</string>
     <string name="crewhome_next">Next run</string>
     <string name="crewhome_today">Today</string>
     <string name="crewhome_tomorrow">Tomorrow</string>
-    <string name="crewhome_place_km">%1$s · %2$skm</string>
+    <string name="crewhome_place_km">%2$skm from %1$s</string>
     <string name="crewhome_attendees">%1$d going</string>
     <string name="crewhome_rsvp">RSVP</string>
     <string name="crewhome_rsvp_yes">Going</string>
@@ -56,11 +55,11 @@
 
     <string name="crewhome_members_bar">Members</string>
     <string name="crewhome_members_title">%1$d running together</string>
-    <string name="crewhome_members_sub">%1$s · up to %2$d</string>
+    <string name="crewhome_members_sub">%1$s, up to %2$d</string>
     <string name="crewhome_members_search">Search by name</string>
     <string name="crewhome_members_owner">Leader</string>
     <string name="crewhome_members_member">Member</string>
-    <string name="crewhome_members_me">Me · %1$s</string>
+    <string name="crewhome_members_me">Me (%1$s)</string>
     <string name="crewhome_members_found">%1$d found</string>
     <string name="crewhome_members_found_sub">%1$s %2$s</string>
     <string name="crewhome_members_none_title">No member found</string>
@@ -75,7 +74,7 @@
     <string name="crewhome_person_runs">Shared runs</string>
     <string name="crewhome_person_runs_none">No shared runs yet</string>
     <string name="crewhome_person_run">%1$s %2$skm</string>
-    <string name="crewhome_person_run_sub">%1$s · %2$s</string>
+    <string name="crewhome_person_run_sub">Finished at %1$s after %2$s</string>
     <string name="crewhome_person_error">Couldn\'t load the profile</string>
     <string name="crewhome_person_gone">Not a member of this crew now</string>
     <string name="crewhome_duration_min">%1$dm %2$ds</string>
@@ -91,7 +90,7 @@
     <string name="crewhome_meeting_no">Can\'t make it</string>
     <string name="crewhome_meeting_saving">Saving…</string>
     <string name="crewhome_meeting_change">Change RSVP</string>
-    <string name="crewhome_meeting_state_yes">Going ✓</string>
+    <string name="crewhome_meeting_state_yes">Going</string>
     <string name="crewhome_meeting_state_no">Not going</string>
     <string name="crewhome_meeting_closed">RSVPs for this run are closed</string>
     <string name="crewhome_meeting_full">This run is full</string>
@@ -104,11 +103,11 @@
     <string name="crewhome_meeting_cancelled_body">The host removed this run.\nCheck the plan in the crew chat.</string>
     <string name="crewhome_meeting_to_chat">Crew chat</string>
     <string name="crewhome_meeting_when">%1$s %2$s</string>
-    <string name="crewhome_meeting_when_place">%1$s · %2$s</string>
+    <string name="crewhome_meeting_when_place">%1$s %2$s</string>
 
     <string name="crewhome_attendees_bar">Going</string>
     <string name="crewhome_attendees_title">%1$d running together</string>
-    <string name="crewhome_attendees_host_owner">Leader · host</string>
+    <string name="crewhome_attendees_host_owner">Host (leader)</string>
     <string name="crewhome_attendees_host">Host</string>
     <string name="crewhome_attendees_going">Going</string>
     <string name="crewhome_attendees_empty">No one has said yes yet</string>
@@ -131,7 +130,7 @@
     <string name="crewhome_week_days">By day</string>
     <string name="crewhome_week_members">Members who ran</string>
     <string name="crewhome_week_members_note">Only runs shared with the crew are shown.</string>
-    <string name="crewhome_week_member_last">%1$s %2$skm · %3$s</string>
+    <string name="crewhome_week_member_last">%2$skm, %1$s at %3$s</string>
     <string name="crewhome_week_member_last_day">%1$s %2$skm</string>
     <string name="crewhome_week_all">See all runs</string>
     <string name="crewhome_week_empty_body">Log this week\'s first run.\nFinished runs gather here.</string>
@@ -143,9 +142,9 @@
     <string name="crewhome_week_last">Last week</string>
 
     <string name="crewhome_runs_bar">Crew runs</string>
-    <string name="crewhome_runs_sub">%1$s %2$skm · %3$s %4$skm</string>
-    <string name="crewhome_runs_week_sub">%1$s %2$skm · %3$d ran</string>
-    <string name="crewhome_runs_scope_week">All runs · %1$s</string>
+    <string name="crewhome_runs_sub">%1$s %2$skm, %3$s %4$skm</string>
+    <string name="crewhome_runs_week_sub">%1$s: %3$d ran %2$skm</string>
+    <string name="crewhome_runs_scope_week">All runs for %1$s</string>
     <string name="crewhome_runs_scope_day">Runs on %1$s</string>
     <string name="crewhome_runs_scope_user">Runs by %1$s</string>
     <string name="crewhome_runs_row_sub">%1$s %2$s</string>
@@ -155,7 +154,7 @@
     <string name="crewhome_yesterday">Yesterday</string>
     <string name="crewhome_week_of_date">Week of %1$s</string>
     <string name="crewhome_run_bar">Run</string>
-    <string name="crewhome_run_done">%1$s · finished %2$s</string>
+    <string name="crewhome_run_done">Finished %1$s %2$s</string>
     <string name="crewhome_run_time">Time</string>
     <string name="crewhome_run_pace">Avg pace / km</string>
     <string name="crewhome_run_shared">Shared with the crew.</string>

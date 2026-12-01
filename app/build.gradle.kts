@@ -48,7 +48,7 @@ val buildCommitTime = (findProperty("stepupCommitTime") as String?)?.toLongOrNul
 val buildCommit = gitOutput("rev-parse", "--short=7", "HEAD") ?: ""
 
 // 스토어 빌드(release)의 versionCode — 출시할 때 손으로 올린다
-val releaseVersionCode = 31
+val releaseVersionCode = 32
 
 // 앱 안 Room 데이터베이스의 판(AppDatabase 의 @Database(version = …)). 테스트 · 개발 빌드의 versionCode 에 담는다(아래 androidComponents)
 val roomSchemaVersion: Int = Regex("""(?m)^\s*version\s*=\s*(\d+)\s*,?\s*$""")
@@ -61,12 +61,26 @@ android {
     namespace = "com.stepup.android"
     compileSdk = 36
 
+    testOptions {
+        unitTests.isIncludeAndroidResources = true
+        unitTests.all { test ->
+            test.systemProperty("shots", project.findProperty("shots")?.toString() ?: "")
+            test.systemProperty("shotsDir", rootProject.layout.buildDirectory.dir("shots").get().asFile.absolutePath)
+            test.maxHeapSize = "3g"
+            if (project.findProperty("shots") == null) test.exclude("**/shots/**")
+            project.findProperty("robolectricDir")?.toString()?.let {
+                test.systemProperty("robolectric.offline", "true")
+                test.systemProperty("robolectric.dependency.dir", it)
+            }
+        }
+    }
+
     defaultConfig {
         applicationId = "com.stepup.android"
         minSdk = 26
         targetSdk = 36
         versionCode = releaseVersionCode
-        versionName = "1.22.0"
+        versionName = "1.23.0"
 
         // 러닝 증명을 받을 서버 주소. 배포 전에는 비어 있고, 비어 있으면 앱은
         // 업로드를 시도하지 않고 세션을 대기열에 쌓아 둔다.
@@ -325,6 +339,9 @@ dependencies {
     implementation(libs.firebase.messaging)
 
     testImplementation(libs.junit)
+    testImplementation("org.robolectric:robolectric:4.14.1")
+    testImplementation(platform(libs.androidx.compose.bom))
+    testImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(platform(libs.androidx.compose.bom))
     androidTestImplementation(libs.androidx.compose.ui.test.junit4)
     androidTestImplementation(libs.androidx.test.ext.junit)

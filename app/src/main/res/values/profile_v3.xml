@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 정보 · 설정 3판(2026-12-01, docs/redesign/profile-2026-12-01) -->
+<resources>
+    <string name="pv3_runs">Runs</string>
+    <string name="pv3_unit_times"></string>
+    <string name="pv3_this_week">This week</string>
+    <string name="pv3_today_at">Today %1$s</string>
+    <string name="pv3_yesterday_at">Yesterday %1$s</string>
+    <string name="pv3_date">MMM d</string>
+    <string name="pv3_date_year">MMM d, yyyy</string>
+    <string name="pv3_unit_min">min</string>
+    <string name="pv3_unit_count"></string>
+    <string name="pv3_rl_energy">Daily energy</string>
+    <string name="pv3_rl_steps">Runner steps</string>
+    <string name="pv3_rl_next">Next rewards</string>
+    <string name="pv3_rl_badge">Badge</string>
+    <string name="pv3_group_running">Running</string>
+    <string name="pv3_group_app">App</string>
+    <string name="pv3_group_account">Account</string>
+    <string name="pv3_group_help">Help</string>
+    <string name="pv3_goal_as_distance">As distance</string>
+    <string name="pv3_goal_when_met">When reached</string>
+    <string name="pv3_about">About</string>
+    <string name="pv3_bc_week">Codes you can make this week</string>
+    <string name="pv3_bc_next">You can make one again from %1$s</string>
+    <string name="pv3_bc_made">Your codes</string>
+    <string name="pv3_bc_send">Send</string>
+    <string name="pv3_bc_used">Used</string>
+    <string name="pv3_bc_expired">Expired</string>
+    <string name="pv3_bc_closed">Closed</string>
+    <string name="pv3_theme_system_desc">Follows your phone</string>
+    <string name="pv3_faq_q_worn">What happens when my shoes wear out?</string>
+    <string name="pv3_faq_a_worn">Steps you run after the durability runs out earn only part of the reward. Repair the shoes on the shoe screen and every step earns again.</string>
+    <string name="pv3_mail_desc">We reply by email</string>
+    <string name="pv3_ach_earned">Achievements earned</string>
+    <string name="pv3_ach_run">Running</string>
+    <string name="pv3_ach_shoes">Shoes</string>
+    <string name="pv3_ach_crew">Crew</string>
+    <string name="pv3_wallet_have">SUP balance</string>
+    <string name="pv3_wallet_earned">Earned</string>
+    <string name="pv3_wallet_spent">Spent</string>
+    <string name="pv3_wallet_linked">Wallet connected</string>
+    <string name="pv3_photo_change">Change photo</string>
+    <string name="pv3_nickname">Nickname</string>
+    <string name="pv3_default_images">Default images</string>
+    <string name="pv3_group_records">Records</string>
+    <string name="pv3_privacy_policy">Privacy policy</string>
+    <string name="pv3_terms">Terms of service</string>
+    <string name="pv3_google_signed_in">Signed in</string>
+</resources>

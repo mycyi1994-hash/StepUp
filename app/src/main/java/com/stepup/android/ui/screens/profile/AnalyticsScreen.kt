@@ -94,6 +94,7 @@ import java.util.Locale
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.stateIn
+import com.stepup.android.ui.components.joinShown
 
 class AnalyticsViewModel(private val stepRepository: StepRepository) : ViewModel() {
 
@@ -463,7 +464,7 @@ private fun SessionRow(session: WalkSessionEntity) {
                 color = Snow,
             )
             Text(
-                text = duration + " · " + stringResource(R.string.notification_steps, session.steps),
+                text = joinShown(duration, stringResource(R.string.notification_steps, session.steps)),
                 style = MaterialTheme.typography.bodyMedium,
                 color = Slate,
             )
@@ -895,7 +896,7 @@ private fun MonthlyBreakdownCard(days: List<DailyStepsEntity>) {
                             color = Snow,
                         )
                         Text(
-                            text = "%,d".format(steps) + " · " + "%.0f km".format(km),
+                            text = joinShown(stringResource(R.string.v12_run_steps, "%,d".format(steps)), "%.0f km".format(km)),
                             fontSize = 14.sp,
                             color = Silver,
                         )

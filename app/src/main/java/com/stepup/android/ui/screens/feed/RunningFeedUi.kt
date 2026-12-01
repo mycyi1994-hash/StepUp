@@ -52,6 +52,7 @@ import java.time.LocalDate
 import java.time.OffsetDateTime
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 이벤트·뉴스 화면이 함께 쓰는 조각들.
@@ -300,7 +301,7 @@ fun EventCard(row: EventRow, onOpen: () -> Unit, onToggleSave: () -> Unit, modif
             Text(row.title, style = MaterialTheme.typography.titleLarge, color = Snow, modifier = Modifier.weight(1f).quietClickable(onOpen))
             FeedSaveButton(row.saved, onToggleSave)
         }
-        Text(listOf(row.region, row.venue).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { stringResource(R.string.feed_place_unknown) }, style = MaterialTheme.typography.bodyMedium, color = Silver)
+        Text(listOf(row.region, row.venue).joinShown().ifBlank { stringResource(R.string.feed_place_unknown) }, style = MaterialTheme.typography.bodyMedium, color = Silver)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             row.disciplineNames.forEach { FeedTag(it) }
         }
@@ -346,7 +347,7 @@ fun NewsCard(row: NewsRow, onOpen: () -> Unit, onToggleSave: () -> Unit, modifie
             if (isDemo(row.id)) FeedTag(stringResource(R.string.demo_example_news), accent = true)
             FeedTag(stringResource(categoryRes(row.category)), accent = true)
         }
-        Text(listOfNotNull(row.publisherName.ifBlank { row.publisherDomain }, parseDay(row.publishedAt)?.format(DAY_SHORT)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Silver)
+        Text(listOfNotNull(row.publisherName.ifBlank { row.publisherDomain }, parseDay(row.publishedAt)?.format(DAY_SHORT)).joinShown(), style = MaterialTheme.typography.bodyMedium, color = Silver)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(row.title, style = MaterialTheme.typography.titleLarge, color = Snow, modifier = Modifier.weight(1f).quietClickable(onOpen))
             FeedSaveButton(row.saved, onToggleSave)

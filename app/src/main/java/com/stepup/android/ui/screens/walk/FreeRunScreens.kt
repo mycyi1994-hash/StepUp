@@ -113,6 +113,7 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 자유 러닝 — 2026-10-14 v2 전달본(사용자가 고른 4번 모습, 보상 UI 없음).
@@ -312,13 +313,17 @@ internal data class FreeRunNumbers(
 private class FreeTags(val time: String, val pace: String, val distance: String, val speed: String, val durability: String)
 
 private val LiveTags = FreeTags("run-hero-value", "run-pace-value", "run-distance-value", "run-speed-value", "run-durability-value")
-private val ResultTags = FreeTags("run-result-time", "run-result-pace", "run-result-distance", "run-result-speed", "run-result-durability")
 /** 3-2-1 의 판(00:00 | —) — 러닝 중 화면의 이름표와 겹치지 않게 */
 
-/** 시트 · 실패 화면의 한 줄 — "24:18 · 3.24 km". 거리를 모르면 시간만 */
-internal fun freeTimeDistance(time: String, distance: FreeDistance): String = when (distance) {
-    is FreeDistance.Km -> "$time · ${"%.2f".format(distance.km)} km"
-    else -> time
+/** 시트의 시간 · 거리 — 두 값을 띄워 나란히("24:18   3.24 km"). 거리를 모르면 시간만 */
+@Composable
+internal fun FreeTimeDistance(time: String, distance: FreeDistance, modifier: Modifier = Modifier) {
+    val c = freeRunColors()
+    Row(modifier.semantics(mergeDescendants = true) {}, horizontalArrangement = Arrangement.spacedBy(16.dp),
+        verticalAlignment = Alignment.CenterVertically) {
+        Text(time, style = runTextStyle(16.sp, c.label, FontWeight.SemiBold))
+        if (distance is FreeDistance.Km) Text("${"%.2f".format(distance.km)} km", style = runTextStyle(16.sp, c.label, FontWeight.SemiBold))
+    }
 }
 
 // ── 러닝 중 · 저장 중 · 저장 실패 ───────────────────────────────────
@@ -545,7 +550,7 @@ private fun FreeRunMapLive(
                         com.stepup.android.ui.components.BackButton(onBack, modifier = Modifier.testTag("run-back"))
                         Spacer(Modifier.width(8.dp))
                     }
-                    // 13차(S-362) — 상태 알약 "● 기록 중"(빨간 점) · "● 일시정지"(회색) · 잠그면 "● 기록 중 · 잠김"
+                    // 13차(S-362) — 상태 알약 "● 기록 중"(빨간 점) · "● 일시정지"(회색) · 잠그면 뒤에 "잠김"을 따로(가운뎃점 없이)
                     Row(
                         Modifier.heightIn(min = 40.dp).clip(RoundedCornerShape(50)).background(c.card.copy(alpha = .94f))
                             .stepUpRim(RoundedCornerShape(50), RimKind.Surface).padding(horizontal = 14.dp),
@@ -554,10 +559,17 @@ private fun FreeRunMapLive(
                         Box(Modifier.size(8.dp).clip(CircleShape).background(if (paused) c.tertiaryLabel else c.live))
                         Spacer(Modifier.width(7.dp))
                         Text(
-                            if (locked) title + " · " + stringResource(R.string.v13_run_locked) else title,
+                            title,
                             style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.ExtraBold), color = c.label, maxLines = 1,
                             modifier = Modifier.semantics { heading() }.then(if (titleTag != null) Modifier.testTag(titleTag) else Modifier),
                         )
+                        if (locked) {
+                            Spacer(Modifier.width(10.dp))
+                            Text(
+                                stringResource(R.string.v13_run_locked),
+                                style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.SemiBold), color = c.secondaryLabel, maxLines = 1,
+                            )
+                        }
                     }
                     Spacer(Modifier.weight(1f))
                     when {
@@ -988,7 +1000,7 @@ internal fun liveTop(
 
 @Composable
 private fun GpsLine(place: String?) {
-    val text = stringResource(R.string.run_gps_connected) + (place?.let { " · $it" } ?: "")
+    val text = joinShown(stringResource(R.string.run_gps_connected), place)
     FreeStatusLine(text, "run-gps-line", FreeLineKind.Ok)
 }
 
@@ -1084,181 +1096,13 @@ private fun FreeStats(numbers: FreeRunNumbers, tags: FreeTags) {
     )
 }
 
-// ── 결과 ───────────────────────────────────────────────────────────
-
-/**
- * 러닝 완료(시안 result) — 위 ← · 러닝 완료 · ⋯ → "기록 저장 완료 · 시각 · 장소" → 큰 거리 → 시간 · 평균 페이스 · 평균 속도 →
- * 둥근 지도(달린 길 블루 실선) → 알림 줄(패널티 · 내구도) → 기록 공유 | 완료. 보상 상태와 상관없이 같은 모습이다.
- * 덜 쓰는 "내 러닝 기록 보기" · "삭제"는 ⋯ 안에(지우지 않는다). [map] 이 null 이면 저장된 경로가 없다 — 지도를 꾸미지 않는다.
- * [deleteFailed] — 기록 삭제가 실패. 기록은 그대로 있고 다시 시도하거나 돌아간다.
- */
-@Composable
-internal fun FreeRunResult(
-    numbers: FreeRunNumbers,
-    map: (@Composable BoxScope.() -> Unit)?,
-    onDone: () -> Unit,
-    onShare: () -> Unit,
-    onRecords: () -> Unit,
-    onDelete: () -> Unit,
-    modifier: Modifier = Modifier,
-    deleteFailed: Boolean = false,
-    deleting: Boolean = false,
-    onRetryDelete: () -> Unit = {},
-    onDeleteBack: () -> Unit = {},
-    /** 과속이 30초 이어져 앱이 멈춘 러닝 — 패널티 안내(내구도 절반 · 10분 러닝 금지) */
-    penalty: String? = null,
-    /** 이 러닝에서 신발 내구도를 다 썼다 — 그 뒤 걸음은 일부만 적립된다는 안내(예전 규칙이면 보상에 들지 않았다는 안내) */
-    shoeNote: String? = null,
-    /** [shoeNote] 아래 "수리하기" 글자 단추 — 신고 있는 신발의 수리 시트를 연다(null 이면 두지 않는다) */
-    onShoeRepair: (() -> Unit)? = null,
-    /** 시작 시각(ms) · 시작 자리 근처 장소 — 위 한 줄 */
-    startedAt: Long = 0L,
-    place: String? = null,
-    /** 서버가 확인한 보상의 운 한 줄(경제 4판 — "운 ×1.12 · 오늘 운이 좋았어요"). 확인 전 · 모르면 null */
-    luckNote: String? = null,
-    /** 신은 신발(v12 시제품 — "신은 신발" 칸 · 내구도 · 수리) */
-    shoe: com.stepup.android.domain.Sneaker? = null,
-) {
-    val c = StepUpUi.colors
-    var more by rememberSaveable { mutableStateOf(false) }
-    FreeRunScaffold(
-        rootTag = "run-result",
-        title = stringResource(R.string.finish_title), titleTag = "run-result-title",
-        onBack = onDone.takeIf { !deleteFailed }, onMore = if (deleteFailed) null else ({ more = true }),
-        moreLabel = stringResource(R.string.run_free_more), moreTag = "run-result-more",
-        status = {
-            Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 26.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(stringResource(R.string.run_free_record_saved), style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp),
-                    color = c.secondaryLabel, maxLines = 1, modifier = Modifier.testTag("run-result-saved"))
-                val rest = listOfNotNull(
-                    startedAt.takeIf { it > 0 }?.let {
-                        java.time.Instant.ofEpochMilli(it).atZone(java.time.ZoneId.systemDefault()).toLocalTime()
-                            .format(java.time.format.DateTimeFormatter.ofLocalizedTime(java.time.format.FormatStyle.SHORT))
-                    },
-                    place,
-                )
-                if (rest.isNotEmpty()) {
-                    Text(rest.joinToString(" · ", prefix = " · "), style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp),
-                        color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-        },
-        hero = { DistanceHero(numbers.distance, ResultTags.distance, centered = false) },
-        statsFirst = true,
-        map = {
-            if (map != null) {
-                map()
-            } else {
-                Box(Modifier.fillMaxSize().background(c.mapBackground)) {
-                    RunMapPlaceholder(
-                        Icons.Outlined.Map, stringResource(R.string.rec_no_route_title), stringResource(R.string.run_free_no_route_body),
-                        Modifier.testTag("run-result-no-route"),
-                    )
-                }
-            }
-        },
-        mapTag = null,
-        stats = { FreeStats(numbers, ResultTags) },
-        notes = {
-            if (deleteFailed) ResultNote(stringResource(R.string.run_free_delete_failed), stringResource(R.string.run_free_try_again), "run-delete-failed")
-            if (penalty != null) ResultNote(penalty, null, "run-result-overspeed")
-            if (luckNote != null) ResultInfoNote(luckNote, "run-result-luck")
-            // v12 시제품 — "신은 신발" 칸(내구도 · 수리)
-            if (shoe != null) {
-                Text(stringResource(R.string.v12_run_shoe_worn), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = c.label,
-                    modifier = Modifier.padding(start = 20.dp, top = 18.dp, bottom = 8.dp))
-                RunShoeStrip(shoe, numbers.durability, Modifier.padding(horizontal = 16.dp), onRepair = onShoeRepair)
-            }
-            if (shoeNote != null) {
-                ResultNote(shoeNote, null, "run-result-shoe-worn")
-                // 다 쓴 신발을 바로 고치는 길 — 글자 단추 하나(신발 칸이 있으면 그 칸의 "수리")
-                if (onShoeRepair != null && shoe == null) {
-                    Box(
-                        Modifier.padding(horizontal = 20.dp).heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp))
-                            .feedbackClickable(onClick = onShoeRepair).padding(horizontal = 6.dp).testTag("run-result-shoe-repair"),
-                        contentAlignment = Alignment.CenterStart,
-                    ) {
-                        Text(stringResource(R.string.care_repair), style = StepUpUi.type.smallButton, color = StepUpUi.colors.accentText,
-                            maxLines = 1)
-                    }
-                }
-            }
-        },
-        controls = {
-            BottomActionBar {
-                if (deleteFailed) {
-                    FreeRunButton(stringResource(R.string.runflow_discard_back), onDeleteBack, Modifier.weight(.42f).testTag("run-delete-back"),
-                        kind = FreeButtonKind.Secondary, enabled = !deleting)
-                    FreeRunButton(stringResource(R.string.run_free_retry), onRetryDelete, Modifier.weight(.58f).testTag("run-delete-retry"),
-                        busy = deleting)
-                } else {
-                    // v12 시제품 — 주 버튼 하나 "처음 화면으로". 기록 공유는 ⋯ 안으로
-                    com.stepup.android.ui.components.PrimaryButton(
-                        stringResource(R.string.runflow_result_home), onDone, modifier = Modifier.weight(1f).testTag("run-result-done"),
-                    )
-                }
-            }
-        },
-    )
-    if (more && !deleteFailed) {
-        RunSheet(onDismiss = { more = false }, modifier = Modifier.testTag("run-result-more-sheet")) {
-            FreeRunButton(stringResource(R.string.run_share_record), {
-                more = false
-                onShare()
-            }, Modifier.fillMaxWidth().testTag("run-result-share"), kind = FreeButtonKind.Secondary, icon = Icons.Outlined.IosShare)
-            Spacer(Modifier.height(10.dp))
-            FreeRunButton(stringResource(R.string.run_open_records), {
-                more = false
-                onRecords()
-            }, Modifier.fillMaxWidth().testTag("run-result-records"), kind = FreeButtonKind.Secondary)
-            Spacer(Modifier.height(10.dp))
-            FreeRunButton(stringResource(R.string.run_delete), {
-                more = false
-                onDelete()
-            }, Modifier.fillMaxWidth().testTag("run-result-delete"), kind = FreeButtonKind.Danger)
-        }
-    }
-}
-
-/** 결과 알림 줄(시안 result 빨간 줄) — 옅은 빨강 면 · 경고 아이콘 · 굵은 글 + 작은 글 */
-@Composable
-private fun ResultNote(title: String, body: String?, tag: String) {
-    val c = StepUpUi.colors
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(c.errorFill)
-            .padding(horizontal = 16.dp, vertical = 13.dp).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Filled.Error, contentDescription = null, tint = c.live, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Column(Modifier.weight(1f)) {
-            Text(title, style = StepUpUi.type.rowTitle.copy(fontSize = 14.5.sp), color = c.live)
-            if (body != null) Text(body, style = StepUpUi.type.caption.copy(fontSize = 12.5.sp), color = c.live.copy(alpha = .85f))
-        }
-    }
-}
-
-/** 알림이 아닌 한 줄(보상의 운) — 오류 면(빨강) 대신 묶음 면 · 파란 그림 */
-@Composable
-private fun ResultInfoNote(text: String, tag: String) {
-    val c = StepUpUi.colors
-    Row(
-        Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(top = 12.dp).clip(RoundedCornerShape(16.dp)).background(c.fill)
-            .padding(horizontal = 16.dp, vertical = 13.dp).testTag(tag),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.Outlined.Info, contentDescription = null, tint = c.accentText, modifier = Modifier.size(20.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = StepUpUi.type.rowTitle.copy(fontSize = 14.5.sp), color = c.label, modifier = Modifier.weight(1f))
-    }
-}
-
 // ── 시트 ───────────────────────────────────────────────────────────
 
 /** 04 — 러닝을 마칠까요? 저장하고 종료(주) · 계속 달리기 · 저장하지 않고 종료(빨간 글, 지울 수 있을 때만) */
 @Composable
 internal fun ColumnScope.FreeFinishSheetContent(
-    line: String,
+    time: String,
+    distance: FreeDistance,
     onSave: () -> Unit,
     onContinue: () -> Unit,
     onDiscard: (() -> Unit)?,
@@ -1266,8 +1110,7 @@ internal fun ColumnScope.FreeFinishSheetContent(
     val c = freeRunColors()
     RunSheetText(stringResource(R.string.run_finish_title))
     Spacer(Modifier.height(6.dp))
-    Text(line, style = runTextStyle(16.sp, c.label, FontWeight.SemiBold), textAlign = TextAlign.Center,
-        modifier = Modifier.testTag("run-end-line"))
+    FreeTimeDistance(time, distance, Modifier.align(Alignment.Start).testTag("run-end-line"))
     Spacer(Modifier.height(18.dp))
     FreeRunButton(stringResource(R.string.run_free_save_finish), onSave, Modifier.fillMaxWidth().testTag("run-end-save"))
     Spacer(Modifier.height(10.dp))
@@ -1288,11 +1131,11 @@ internal fun ColumnScope.FreeFinishSheetContent(
 
 /** 05 — 저장하지 않고 종료할까요? 돌아가기 | 저장 없이 종료(빨강). 돌아가면 04 로, 러닝은 멈춘 채 */
 @Composable
-internal fun ColumnScope.FreeDiscardSheetContent(line: String, onDiscard: () -> Unit, onCancel: () -> Unit) {
+internal fun ColumnScope.FreeDiscardSheetContent(time: String, distance: FreeDistance, onDiscard: () -> Unit, onCancel: () -> Unit) {
     val c = freeRunColors()
     RunSheetText(stringResource(R.string.run_free_discard_title), note = stringResource(R.string.run_free_discard_body))
     Spacer(Modifier.height(8.dp))
-    Text(line, style = runTextStyle(16.sp, c.label, FontWeight.SemiBold), textAlign = TextAlign.Center)
+    FreeTimeDistance(time, distance, Modifier.align(Alignment.Start))
     Spacer(Modifier.height(18.dp))
     FreeButtonRow {
         FreeRunButton(stringResource(R.string.runflow_discard_back), onCancel, Modifier.weight(1f).testTag("run-discard-back"),
@@ -1344,8 +1187,11 @@ private fun FreeRunScaffold(
                     CircleIconButton(Icons.Rounded.MoreHoriz, moreLabel, onMore, modifier = Modifier.align(Alignment.CenterEnd).testTag(moreTag))
                 }
             }
+            // 늘 넘길 수 있게 — 높은 화면(640dp 이상)이라도 알림 줄 · 신발 칸이 많으면 아래가 잘렸다(2026-12-01). 다 들면 넘어가지 않는다.
+            // 컨트롤(주 버튼)은 이 칸 밖이라 늘 아래에 붙어 있다
             Column(
-                Modifier.fillMaxWidth().weight(1f).then(if (tall) Modifier else Modifier.verticalScroll(rememberScrollState())),
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
+                    .then(if (rootTag == "run-result") Modifier.testTag("run-result-scroll") else Modifier),
             ) {
                 status()
                 if (statsFirst) Spacer(Modifier.height(2.dp)) else Spacer(Modifier.height(4.dp))
@@ -1370,7 +1216,7 @@ private fun FreeRunScaffold(
                     stats()
                 }
                 notes()
-                if (tall) Spacer(Modifier.weight(1f)) else Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(if (tall) 12.dp else 8.dp))
             }
             controls()
         }

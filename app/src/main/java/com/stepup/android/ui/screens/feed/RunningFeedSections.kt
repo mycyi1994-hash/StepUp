@@ -12,6 +12,7 @@ import com.stepup.android.data.remote.EventRow
 import com.stepup.android.data.remote.NewsRow
 import com.stepup.android.data.remote.SourceRow
 import com.stepup.android.ui.theme.Silver
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 뉴스 탭 안의 두 자리.
@@ -184,7 +185,7 @@ fun LazyListScope.runningNewsSection(
             } else {
                 stringResource(
                     R.string.feed_sources_note,
-                    connected.joinToString(" · ") { it.name },
+                    connected.joinShown { it.name },
                 )
             },
             modifier = Modifier.padding(horizontal = 4.dp),

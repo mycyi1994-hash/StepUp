@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 정보 · 설정 3판(2026-12-01, docs/redesign/profile-2026-12-01) -->
+<resources>
+    <string name="pv3_runs">跑步</string>
+    <string name="pv3_unit_times">次</string>
+    <string name="pv3_this_week">本周</string>
+    <string name="pv3_today_at">今天 %1$s</string>
+    <string name="pv3_yesterday_at">昨天 %1$s</string>
+    <string name="pv3_date">M月d日</string>
+    <string name="pv3_date_year">yyyy年M月d日</string>
+    <string name="pv3_unit_min">分钟</string>
+    <string name="pv3_unit_count">个</string>
+    <string name="pv3_rl_energy">每日能量</string>
+    <string name="pv3_rl_steps">跑者步数</string>
+    <string name="pv3_rl_next">下一个奖励</string>
+    <string name="pv3_rl_badge">徽章</string>
+    <string name="pv3_group_running">跑步</string>
+    <string name="pv3_group_app">应用</string>
+    <string name="pv3_group_account">账户</string>
+    <string name="pv3_group_help">帮助</string>
+    <string name="pv3_goal_as_distance">换算距离</string>
+    <string name="pv3_goal_when_met">完成后</string>
+    <string name="pv3_about">约</string>
+    <string name="pv3_bc_week">本周可以创建</string>
+    <string name="pv3_bc_next">%1$s起可以再创建</string>
+    <string name="pv3_bc_made">我的邀请码</string>
+    <string name="pv3_bc_send">发送</string>
+    <string name="pv3_bc_used">已使用</string>
+    <string name="pv3_bc_expired">已过期</string>
+    <string name="pv3_bc_closed">已关闭</string>
+    <string name="pv3_theme_system_desc">跟随手机主题</string>
+    <string name="pv3_faq_q_worn">鞋子磨损完会怎样？</string>
+    <string name="pv3_faq_a_worn">耐久度用完后跑的步数只能获得部分奖励。在鞋子页面修理后，所有步数都会重新计入奖励。</string>
+    <string name="pv3_mail_desc">我们会通过邮件回复</string>
+    <string name="pv3_ach_earned">已获得的成就</string>
+    <string name="pv3_ach_run">跑步</string>
+    <string name="pv3_ach_shoes">鞋子</string>
+    <string name="pv3_ach_crew">跑团</string>
+    <string name="pv3_wallet_have">持有SUP</string>
+    <string name="pv3_wallet_earned">累计获得</string>
+    <string name="pv3_wallet_spent">累计使用</string>
+    <string name="pv3_wallet_linked">钱包已连接</string>
+    <string name="pv3_photo_change">更换照片</string>
+    <string name="pv3_nickname">昵称</string>
+    <string name="pv3_default_images">默认图片</string>
+    <string name="pv3_group_records">记录</string>
+    <string name="pv3_privacy_policy">隐私政策</string>
+    <string name="pv3_terms">服务条款</string>
+    <string name="pv3_google_signed_in">已登录</string>
+</resources>

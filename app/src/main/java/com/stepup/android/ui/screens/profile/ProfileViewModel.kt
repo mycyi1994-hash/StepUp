@@ -12,6 +12,7 @@ import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.onStart
 import com.stepup.android.data.local.DailyStepsEntity
 import com.stepup.android.data.prefs.UserPrefs
@@ -35,7 +36,21 @@ class ProfileViewModel(
     private val prefs: UserPrefs,
     /** 러너 레벨(서버 0121) — 없으면(앱이 준비되지 않음) 카드를 두지 않는다 */
     private val runnerLevels: com.stepup.android.data.repo.RunnerLevelRepository? = null,
+    /** 내 러닝 기록(최근 러닝 줄) — 없으면 줄을 두지 않는다 */
+    private val runRecords: com.stepup.android.data.repo.RunRecordsRepository? = null,
 ) : ViewModel() {
+
+    /**
+     * 이번 주 월요일 0시(이 휴대폰 시간대) — 1분마다 보고 바뀌면 다시 낸다.
+     * 탭을 오가도 이 뷰모델은 남으므로, 한 번만 정하면 앱을 켜 둔 채 월요일을 넘겼을 때 지난주가 "이번 주"로 남는다.
+     */
+    private val weekStart: kotlinx.coroutines.flow.Flow<Long> = kotlinx.coroutines.flow.flow {
+        while (true) {
+            val zone = java.time.ZoneId.systemDefault()
+            emit(java.time.LocalDate.now(zone).with(java.time.DayOfWeek.MONDAY).atStartOfDay(zone).toInstant().toEpochMilli())
+            kotlinx.coroutines.delay(60_000)
+        }
+    }.distinctUntilChanged()
 
     /** 러너 레벨 — 서버가 켠 값을 받았을 때만, 아니면 null(카드를 숨긴다) */
     val runnerLevel: StateFlow<com.stepup.android.domain.RunnerLevel?> =
@@ -74,6 +89,20 @@ class ProfileViewModel(
     val latest: StateFlow<com.stepup.android.data.local.WalkSessionEntity?> = stepRepository.observeLatestSession()
         .catch { emit(null) }
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 이번 주(이 휴대폰 시간대의 월요일 0시부터) 달린 거리(m) — 못 읽으면 null(줄을 두지 않는다) */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val weekMeters: StateFlow<Double?> = weekStart.flatMapLatest { stepRepository.observeRunTotalsSince(it) }
+        .map<com.stepup.android.data.local.RunTotals, Double?> { it.meters }
+        .catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+
+    /** 최근 러닝 셋(내 정보 "최근 러닝") — 읽기 전 · 못 읽으면 null(카드를 두지 않는다) */
+    val recent: StateFlow<List<com.stepup.android.data.local.RunRecordRow>?> =
+        (runRecords?.rows(com.stepup.android.domain.TimeRange(0L, Long.MAX_VALUE), 3) ?: kotlinx.coroutines.flow.flowOf(null))
+            .map<List<com.stepup.android.data.local.RunRecordRow>?, List<com.stepup.android.data.local.RunRecordRow>?> { it }
+            .catch { emit(null) }
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     fun retryRecords() {
         recordAttempt.value++
@@ -199,6 +228,7 @@ class ProfileViewModel(
                     ServiceLocator.sneakerRepository,
                     ServiceLocator.userPrefs,
                     runCatching { ServiceLocator.runnerLevel }.getOrNull(),
+                    runCatching { ServiceLocator.runRecordsRepository }.getOrNull(),
                 )
             }
         }

@@ -89,6 +89,7 @@ import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.experience.feedbackClickable
 import java.time.LocalTime
 import kotlin.math.min
+import com.stepup.android.ui.components.joinShown
 
 // ─────────────────────────────────────────────────────────────
 // 25 모집할 크루 선택
@@ -152,7 +153,7 @@ private fun CrewOwnedRow(crew: CrewCard, onClick: () -> Unit) {
             val members = if (crew.capacity != null) stringResource(R.string.crew_members_of, crew.memberCount, crew.capacity)
             else stringResource(R.string.crew_members_only, crew.memberCount)
             val status = stringResource(if (crew.recruiting) R.string.crew_recruit_open else R.string.crew_recruit_paused)
-            Text("$members · $status", color = ink.text.copy(alpha = 0.86f), fontSize = 16.sp, maxLines = 1)
+            Text(joinShown(members, status), color = ink.text.copy(alpha = 0.86f), fontSize = 16.sp, maxLines = 1)
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = ink.link, modifier = Modifier.size(24.dp))
     }
@@ -751,7 +752,7 @@ private fun CrewPreview(draft: CrewDraft, words: CrewWords) {
     Spacer(Modifier.height(28.dp))
     val lines = listOfNotNull(
         stringResource(R.string.crew_preview_leader, me),
-        card.moods.joinToString(" · ") { words.moodLong(it) }.ifEmpty { null },
+        card.moods.joinShown { words.moodLong(it) }.ifEmpty { null },
         stringResource(if (card.recruiting) R.string.crew_preview_approval else R.string.crew_preview_paused),
     )
     lines.forEach { line ->

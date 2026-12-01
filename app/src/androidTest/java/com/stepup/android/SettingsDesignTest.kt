@@ -93,8 +93,8 @@ class SettingsDesignTest {
             // 앱(MainActivity)처럼 지금 고른 테마로 그린다 — 17 에서 "밝게"를 고르면 화면이 실제로 밝아져야 한다
             AppTheme.change(ThemeMode.DARK)
             compose.setContent { StepUpTheme(AppTheme.mode) { ExperienceProvider { MainScaffold(initialTab = Screen.Profile) } } }
-            awaitTag("profile-settings")
-            compose.onNodeWithTag("profile-settings").performScrollTo().performClick()
+            awaitTag("header-settings")
+            compose.onNodeWithTag("header-settings").performClick()
             awaitTag("settings-goal")
             compose.onNodeWithTag("settings-goal").assertIsDisplayed()
             shot("01-settings-home")
@@ -190,9 +190,11 @@ class SettingsDesignTest {
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("contact-sheet").fetchSemanticsNodes().isEmpty() }
             back()
 
-            // 설정 첫 목록의 "더 보기" — 예전 목록에만 있던 길이 남아 있다
-            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("settings-inbox"))
-            compose.onNodeWithTag("settings-inbox").assertIsDisplayed()
+            // 설정 첫 목록 3판(2026-12-01) — 도움 묶음 끝(평가하기)까지. 알림함 · 업적 · 신체 정보 줄은 없다
+            compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasTestTag("settings-rate"))
+            compose.onNodeWithTag("settings-rate").assertIsDisplayed()
+            compose.onAllNodesWithTag("settings-inbox").assertCountEquals(0)
+            compose.onAllNodesWithTag("settings-body").assertCountEquals(0)
             shot("01b-settings-more")
         } finally {
             runBlocking {

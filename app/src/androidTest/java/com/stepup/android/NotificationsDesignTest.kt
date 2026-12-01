@@ -115,7 +115,7 @@ class NotificationsDesignTest {
             awaitTag("notif-unread-${ids.getValue(NotificationType.REWARD_EARNED)}")
             compose.onNodeWithTag("notif-row-${ids.getValue(NotificationType.REWARD_EARNED)}")
                 .assert(SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, korean(R.string.inbox_unread)))
-            compose.onNodeWithTag("inbox-summary").assertTextEquals(korean(R.string.inbox_new_count).format(3))
+            compose.onNodeWithTag("inbox-read-all").assertExists()
             shot("01-inbox")
             assertEquals(3, runBlocking { dao.observeUnreadCount().first() })
 
@@ -157,7 +157,7 @@ class NotificationsDesignTest {
             awaitTag("settings-toast")
             compose.waitUntil(5_000) { runBlocking { dao.observeUnreadCount().first() } == 0 }
             shot("02-read-all")
-            compose.onNodeWithTag("inbox-summary").assertTextEquals(korean(R.string.inbox_all_read))
+            compose.onAllNodesWithTag("inbox-read-all").assertCountEquals(0)
             runBlocking {
                 val rows = dao.observeAll(100).first()
                 assertEquals(4, rows.size)
@@ -174,19 +174,12 @@ class NotificationsDesignTest {
             tap("inbox-tab-inbox")
             awaitTag("inbox-list")
 
-            // 설정 → 기존 알림 설정
-            tap("inbox-settings")
-            compose.waitUntil(10_000) {
-                listOf("notif-push", "settings-loading", "settings-load-failed")
-                    .any { compose.onAllNodesWithTag(it).fetchSemanticsNodes().isNotEmpty() }
-            }
-            back()
-            awaitTag("inbox-list")
+            // 알림 설정은 설정 › 알림(내 정보 3판 2026-12-01 — 알림함 머리에는 "모두 읽음"만)
 
             // 다시 들어와도(앱을 다시 그려도) 읽음 상태는 저장된 그대로
             compose.runOnIdle { restart++ }
             awaitTag("inbox-list")
-            compose.onNodeWithTag("inbox-summary").assertTextEquals(korean(R.string.inbox_all_read))
+            compose.onAllNodesWithTag("inbox-read-all").assertCountEquals(0)
             compose.onAllNodesWithTag("notif-unread-${ids.getValue(NotificationType.COMMENT_REPLY)}", useUnmergedTree = true)
                 .assertCountEquals(0)
         } finally {
@@ -252,7 +245,7 @@ class NotificationsDesignTest {
         // 13 — 읽음 저장 실패: 점과 새 알림 수는 저장된 그대로
         show("13-read-error", "settings-toast",
             list(ui.copy(toast = InboxToast(R.string.inbox_mark_all_failed, success = false, seq = 2))))
-        compose.onNodeWithTag("inbox-summary").assertTextEquals(korean(R.string.inbox_new_count).format(3))
+        compose.onNodeWithTag("inbox-read-all").assertExists()
         show("10-empty-inbox", "inbox-empty", list(ui.copy(inbox = InboxLoad.Ready(emptyList(), 0), unread = 0)))
         show("11-inbox-loading", "inbox-loading", list(ui.copy(inbox = InboxLoad.Loading)))
         compose.onAllNodesWithTag("inbox-empty").assertCountEquals(0)

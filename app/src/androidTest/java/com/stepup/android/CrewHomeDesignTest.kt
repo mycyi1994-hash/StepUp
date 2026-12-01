@@ -113,7 +113,7 @@ class CrewHomeDesignTest {
         launch(DOYUN)
         guard {
             openHome()
-            awaitText("공덕역 2번 출구 · 3km")
+            awaitText("공덕역 2번 출구에서 3km")
             awaitText("8명 참석")
             awaitTag("chat-unread")
             shot("00-home", settle = 1_500)
@@ -147,7 +147,7 @@ class CrewHomeDesignTest {
             // 04 크루원 → 27 이름 검색 → 06 크루원(지연) · 05 크루장
             tapTag("home-members")
             awaitTag("home-member-$JIYEON")
-            awaitText("나 · 크루원")
+            awaitText("나(크루원)")
             shot("04-members")
             typeInto("home-members-search", "지연")
             awaitTag("home-members-found")
@@ -206,7 +206,7 @@ class CrewHomeDesignTest {
 
             pressBack()
             awaitText("9명 참석")
-            awaitText("참석 예정 ✓")
+            awaitText("참석 예정")
             shot("28-home-yes", settle = 1_200)
 
             // 10 참석 여부 변경 → 25 저장 실패(9명 · 참석 그대로) → 12 불참(8명) → 29 홈

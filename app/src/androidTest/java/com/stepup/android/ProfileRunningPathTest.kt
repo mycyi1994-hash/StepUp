@@ -98,13 +98,15 @@ class ProfileRunningPathTest {
                 runCatching { compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals(km) }.isSuccess
             }
             // v12 시제품(2026-11-26) — 기록한 러닝 · 운동 시간 · 최장 거리 줄은 뺐다(내 러닝 기록에 있다)
-            compose.onAllNodesWithTag("profile-runs", useUnmergedTree = true).assertCountEquals(0)
+            // 내 정보 3판(2026-12-01) — 카드 안 러닝 수 · 이번 주 거리
+            compose.onNodeWithTag("profile-runs", useUnmergedTree = true).assertExists()
             if (before.runs == 0) {
                 // 앞선 기록이 없으면 시안과 같은 값이다
                 compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals("34.2")
             }
             // 순서(UI 최종 통합안 me): 프로필 → 기록 카드 → 지갑 · 프로필 수정 · 내 러닝 기록 · 설정(챌린지 줄은 2026-10-17 뺐다)
-            val order = listOf("profile-name", "profile-record-card", "profile-wallet", "profile-edit", "profile-records", "profile-achievements", "profile-settings")
+            // 내 정보 3판(2026-12-01): 이름 · 연필 → 기록 카드 → 지갑 · 업적 → 최근 러닝(전체 보기). 설정은 머리의 톱니
+            val order = listOf("profile-edit", "profile-record-card", "profile-wallet", "profile-records")
                 .map { compose.onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y }
             assertTrue("running-path order $order", order == order.sorted())
             shot("01-profile")
@@ -132,15 +134,15 @@ class ProfileRunningPathTest {
             awaitTag("wl-list")
             shot("05-wallet")
             pressBack()
-            awaitTag("profile-settings")
+            awaitTag("header-settings")
 
-            tapTag("profile-settings")
+            tapTag("header-settings")
             awaitText(context.getString(R.string.set_experience), scroll = true)
             compose.onAllNodesWithTag("profile-record-card").assertCountEquals(0)
             shot("06-settings")
             pressBack()
             awaitTag("profile-record-card")
-            compose.onNodeWithTag("profile-settings").assertIsDisplayed()
+            compose.onNodeWithTag("header-settings").assertIsDisplayed()
         } finally {
             ServiceLocator.database.openHelper.writableDatabase
                 .execSQL("DELETE FROM walk_sessions WHERE startedAt >= $MARKER")
@@ -169,7 +171,7 @@ class ProfileRunningPathTest {
                                 item {
                                     ProfileHome(
                                         state = profile, records = records, onRetryRecords = {}, onEditProfile = {},
-                                        onOpenRecords = {}, onOpenWallet = {}, onOpenSettings = {},
+                                        onOpenRecords = {}, onOpenWallet = {}, recent = emptyList(),
                                     )
                                 }
                             }

@@ -64,10 +64,13 @@ class StatV5Repository(
         return (fetchOdds(serverIdOf(localId)) as? PupCall.Ok)?.value
     }
 
-    /** 경험치 병을 그 신발에 붓고 다시 읽는다 — 못 보냈으면 null */
+    /**
+     * 경험치 병을 그 신발에 붓고 다시 읽는다 — 못 보냈으면 null. 답을 잃었어도 서버에서는 부어졌을 수 있어 그때도 다시 읽는다
+     * (예전엔 붓고 난 병이 화면에 그대로 남아 다시 붓기를 눌렀다)
+     */
     suspend fun pourBottle(localId: Long): BottlePour? {
-        val r = (pour(serverIdOf(localId)) as? PupCall.Ok)?.value ?: return null
-        if (r.ok) refresh()
+        val r = (pour(serverIdOf(localId)) as? PupCall.Ok)?.value
+        runCatching { refresh() }
         return r
     }
 

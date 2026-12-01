@@ -170,8 +170,8 @@ class ShoeGradeFrameTest {
                     }
                 }
             }
-            awaitSingle("grade-stage-legendary")
-            keepsRatio(stageBounds("grade-stage-legendary"), "draw result stage")
+            // 2026-12-01 리디자인 14 — 결과는 남색 빛줄기 위 신발 · 등급 칩(등급 무대 틀 없이)
+            awaitSingle("draw-result-stage")
             compose.onNodeWithTag("draw-result-shoes").assertIsDisplayed()
             shot("15-draw-result-legendary", settle = 1_500)
         } finally {

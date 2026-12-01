@@ -64,7 +64,7 @@
     <string name="dv2_run_until">次の上級ガチャまで</string>
     <string name="dv2_run_start">ランニング開始</string>
     <string name="dv2_km">%1$skm</string>
-    <string name="dv2_run_reward">ランニングを反映しました · 上級ガチャ +%1$d回</string>
+    <string name="dv2_run_reward">ランで上級ガチャを%1$d回もらいました</string>
 
     <string name="dv2_wait">少々お待ちください。</string>
     <string name="dv2_skip">スキップ</string>

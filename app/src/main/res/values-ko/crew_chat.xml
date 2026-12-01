@@ -6,8 +6,8 @@
     <!-- 01 내 크루 대화 · 31 가입한 크루가 없는 상태 -->
     <string name="chat_list_title">내 크루 대화</string>
     <string name="chat_list_sub">가입한 크루원끼리 이야기해요.</string>
-    <string name="chat_list_role_member">크루원 · %1$d명</string>
-    <string name="chat_list_role_owner">크루장 · %1$d명</string>
+    <string name="chat_list_role_member">크루원 %1$d명</string>
+    <string name="chat_list_role_owner">크루원 %1$d명, 내가 크루장</string>
     <string name="chat_list_new">새 크루</string>
     <string name="chat_list_empty_line">아직 대화가 없어요. 첫 인사를 남겨보세요.</string>
     <string name="chat_list_footer">크루의 대표 이미지와 이름으로 채팅방을 찾아요.</string>
@@ -15,7 +15,7 @@
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: 사진</string>
     <string name="chat_none_title">함께 달릴 크루를 찾아보세요</string>
-    <string name="chat_none_body">크루에 가입하면 크루 채팅이 열려요.\n모임 약속도, 달린 이야기도 함께 나눠요.</string>
+    <string name="chat_none_body">크루에 가입하면 크루 채팅이 열려요.</string>
     <string name="chat_none_find">크루 찾아보기</string>
     <string name="chat_none_create">내 크루 만들기</string>
 
@@ -105,7 +105,7 @@
     <string name="chat_photo_other">다른 사진 고르기</string>
     <string name="chat_preview_bar">사진 미리보기</string>
     <string name="chat_preview_count">선택한 사진 1장</string>
-    <string name="chat_preview_caption">사진과 함께 보낼 말 · 선택</string>
+    <string name="chat_preview_caption">사진과 함께 보낼 말(선택)</string>
     <string name="chat_preview_caption_hint">사진과 함께 보낼 말</string>
     <string name="chat_preview_send">사진 보내기</string>
     <string name="chat_photo_error_title">사진을 보내지 못했어요</string>
@@ -113,12 +113,12 @@
     <string name="chat_photo_retry">사진 다시 보내기</string>
     <string name="chat_photo_back">선택한 사진으로 돌아가기</string>
     <string name="chat_viewer_bar">사진</string>
-    <string name="chat_viewer_meta">%1$s · %2$s</string>
+    <string name="chat_viewer_meta">%1$s, %2$s</string>
     <string name="chat_viewer_gone">이 사진은 지금 볼 수 없어요.</string>
 
     <!-- 04 · 05 채팅방 정보 · 24 채팅 알림 · 37 기기 알림 권한 -->
     <string name="chat_info_bar">채팅방 정보</string>
-    <string name="chat_info_sub">크루원 %1$d명 · %2$s</string>
+    <string name="chat_info_sub">크루원 %1$d명, 나는 %2$s</string>
     <string name="chat_role_member">크루원</string>
     <string name="chat_role_owner">크루장</string>
     <string name="chat_info_notices">공지</string>
@@ -168,7 +168,7 @@
 
     <!-- 08 공지 · 09 공지 모아보기 · 10 · 11 등록/수정 · 12 삭제 · 43 저장 실패 · 44 초안 -->
     <string name="chat_notice_bar">공지</string>
-    <string name="chat_notice_meta">%1$s · %2$s</string>
+    <string name="chat_notice_meta">%1$s, %2$s</string>
     <string name="chat_notice_date_pattern">M월 d일</string>
     <string name="chat_notices_bar">크루 공지</string>
     <string name="chat_notices_heading">%1$s의 공지</string>

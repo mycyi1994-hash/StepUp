@@ -64,7 +64,7 @@
     <string name="dv2_run_until">距离下次高级抽取</string>
     <string name="dv2_run_start">开始跑步</string>
     <string name="dv2_km">%1$s公里</string>
-    <string name="dv2_run_reward">跑步已计入 · 高级抽取 +%1$d次</string>
+    <string name="dv2_run_reward">跑步获得了%1$d次高级抽取</string>
 
     <string name="dv2_wait">请稍候。</string>
     <string name="dv2_skip">跳过</string>

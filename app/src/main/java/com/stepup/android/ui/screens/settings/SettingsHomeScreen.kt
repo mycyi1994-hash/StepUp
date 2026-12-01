@@ -1,10 +1,26 @@
 package com.stepup.android.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
+import androidx.compose.material.icons.automirrored.outlined.ShowChart
+import androidx.compose.material.icons.automirrored.outlined.VolumeUp
+import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.DarkMode
+import androidx.compose.material.icons.outlined.Language
+import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Person
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Shield
+import androidx.compose.material.icons.outlined.StarOutline
+import androidx.compose.material.icons.outlined.SystemUpdate
+import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.layout.width
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,11 +79,11 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 
 /**
- * 설정 첫 화면(설정 v1 01 → 파란 톤 v4 SET01 · SET29) — 러닝과 알림 · 앱 사용 · 계정과 도움말, 세 묶음의 짧은 목록.
+ * 설정 첫 화면 3판(2026-12-01 — docs/redesign/profile-2026-12-01 06). 네 묶음: 러닝(하루 러닝 목표 · 알림 · 개인정보와 앱 권한) ·
+ * 앱(언어 · 화면 테마 · 소리, 진동, 동작 · 모드) · 계정(연결된 계정 · 베타 초대 코드 — 만들 수 있는 사람만) ·
+ * 도움(도움말과 문의 · 업데이트 내역 · StepUp 평가하기), 맨 아래 판 정보.
  *
- * 줄마다 이름과 현재 값만 두고, 자세한 설명은 들어간 화면에서 한다. 프로필 수정과 지갑은 내 정보 첫 화면(러닝 패스)에
- * 그대로 있어 여기 다시 두지 않는다. 예전 설정 목록에 있던 알림함 · 업적 · 친구 초대 · 신체 정보 · 모드와 앱 정보(버전 ·
- * 데모 모드)는 지우지 않고 세 그룹 아래 "더 보기" · "앱 정보"로 옮겼다(덜 쓰는 기능은 안쪽으로).
+ * 알림함은 내 정보 머리의 종, 업적은 내 정보 첫 화면에 있어 여기 두지 않는다. 신체 정보는 그것을 쓰는 다이어트 모드가 그 안에서 묻는다.
  */
 @Composable
 fun SettingsHomeScreen(
@@ -79,108 +95,145 @@ fun SettingsHomeScreen(
     onOpenExperience: () -> Unit = {},
     onOpenConnected: () -> Unit = {},
     onOpenSupport: () -> Unit = {},
-    /** 업데이트 내역(2026-11-26 v12 S-338) — 「계정과 도움말」 맨 아래 줄 */
+    /** 업데이트 내역(2026-11-26 v12 S-338) */
     onOpenUpdates: () -> Unit = {},
-    onOpenInbox: () -> Unit = {},
-    onOpenAchievements: () -> Unit = {},
     onOpenInvite: () -> Unit = {},
     onOpenBetaCodes: () -> Unit = {},
-    onOpenBody: () -> Unit = {},
     onOpenMode: () -> Unit = {},
 ) {
     val goal by ServiceLocator.userPrefs.dailyGoal.collectAsStateWithLifecycle(initialValue = null)
     val demo by ServiceLocator.userPrefs.demoMode.collectAsStateWithLifecycle(initialValue = false)
     val scope = rememberCoroutineScope()
     var goalOpen by rememberSaveable { mutableStateOf(false) }
+    // 연결된 계정 줄의 값 — 구글로 로그인했을 때만 "Google"(익명 · 로그인 전이면 비운다)
+    var google by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        google = runCatching {
+            ServiceLocator.sessionHolder.isSignedIn() && socialAccountOf(ServiceLocator.sessionHolder.currentUser()) != null
+        }.getOrDefault(false)
+    }
+    val access by com.stepup.android.core.AccessGate.state.collectAsState()
+    SettingsHomeContent(
+        goal = goal, demo = demo, google = google, canIssue = access?.canIssue == true,
+        onDemo = { on -> scope.launch { ServiceLocator.userPrefs.setDemoMode(on) } },
+        onBack = onBack, onOpenGoal = { goalOpen = true }, onOpenNotificationSettings = onOpenNotificationSettings,
+        onOpenPrivacy = onOpenPrivacy, onOpenLanguage = onOpenLanguage, onOpenTheme = onOpenTheme, onOpenExperience = onOpenExperience,
+        onOpenConnected = onOpenConnected, onOpenSupport = onOpenSupport, onOpenUpdates = onOpenUpdates, onOpenInvite = onOpenInvite,
+        onOpenBetaCodes = onOpenBetaCodes, onOpenMode = onOpenMode,
+    )
+    if (goalOpen) {
+        DailyGoalSheet(onDismiss = { goalOpen = false })
+    }
+}
 
+/** 설정 첫 화면 — 상태 없는 그림(화면 캡처 검사가 바로 그린다). [goal] 은 읽기 전 null */
+@Composable
+fun SettingsHomeContent(
+    goal: Int?,
+    demo: Boolean,
+    google: Boolean,
+    canIssue: Boolean,
+    onDemo: (Boolean) -> Unit = {},
+    onBack: () -> Unit = {},
+    onOpenGoal: () -> Unit = {},
+    onOpenNotificationSettings: () -> Unit = {},
+    onOpenPrivacy: () -> Unit = {},
+    onOpenLanguage: () -> Unit = {},
+    onOpenTheme: () -> Unit = {},
+    onOpenExperience: () -> Unit = {},
+    onOpenConnected: () -> Unit = {},
+    onOpenSupport: () -> Unit = {},
+    onOpenUpdates: () -> Unit = {},
+    onOpenInvite: () -> Unit = {},
+    onOpenBetaCodes: () -> Unit = {},
+    onOpenMode: () -> Unit = {},
+    showTestLine: Boolean = com.stepup.android.core.TestUpdates.enabled,
+) {
     BluePage(title = stringResource(R.string.profile_tab_settings), onBack = onBack) {
         item {
-            BlueGroupLabel(stringResource(R.string.set_group_running))
-            BlueGroup {
-                BlueNavRow(
-                    stringResource(R.string.set_goal), onClick = { goalOpen = true },
+            V3GroupLabel(stringResource(R.string.pv3_group_running))
+            V3Group {
+                V3NavRow(
+                    stringResource(R.string.set_goal), onClick = onOpenGoal,
+                    icon = Icons.AutoMirrored.Outlined.ShowChart, tint = V3Tint.Blue,
                     // 읽기 전에는 "—"(예시 숫자를 실제 목표처럼 보이지 않는다)
                     value = goal?.let { stringResource(R.string.set_goal_value, "%,d".format(it)) } ?: "—",
                     modifier = Modifier.testTag("settings-goal"),
                 )
-                BlueNavRow(stringResource(R.string.set_notifications), onClick = onOpenNotificationSettings,
-                    modifier = Modifier.testTag("settings-notifications"))
-                BlueNavRow(stringResource(R.string.set_privacy), onClick = onOpenPrivacy,
-                    modifier = Modifier.testTag("settings-privacy"))
+                V3NavRow(stringResource(R.string.set_notifications), onClick = onOpenNotificationSettings,
+                    icon = Icons.Outlined.Notifications, tint = V3Tint.Violet, modifier = Modifier.testTag("settings-notifications"))
+                V3NavRow(stringResource(R.string.set_privacy), onClick = onOpenPrivacy,
+                    icon = Icons.Outlined.Shield, tint = V3Tint.Green, modifier = Modifier.testTag("settings-privacy"))
             }
         }
         item {
-            BlueGroupLabel(stringResource(R.string.set_group_app))
-            BlueGroup {
-                BlueNavRow(stringResource(R.string.set_language), onClick = onOpenLanguage,
+            V3GroupLabel(stringResource(R.string.pv3_group_app))
+            V3Group {
+                V3NavRow(stringResource(R.string.set_language), onClick = onOpenLanguage, icon = Icons.Outlined.Language, tint = V3Tint.Blue,
                     value = languageValue(), modifier = Modifier.testTag("settings-language"))
-                BlueNavRow(stringResource(R.string.set_theme), onClick = onOpenTheme,
+                V3NavRow(stringResource(R.string.set_theme), onClick = onOpenTheme, icon = Icons.Outlined.DarkMode, tint = V3Tint.Violet,
                     value = themeValue(AppTheme.mode), modifier = Modifier.testTag("settings-theme"))
-                BlueNavRow(stringResource(R.string.set_experience), onClick = onOpenExperience,
-                    modifier = Modifier.testTag("settings-experience"))
+                V3NavRow(stringResource(R.string.set_experience), onClick = onOpenExperience,
+                    icon = Icons.AutoMirrored.Outlined.VolumeUp, tint = V3Tint.Amber, modifier = Modifier.testTag("settings-experience"))
+                // 모드(라이트 · 러너) — 사용자가 곧 다시 정한다(2026-12-01). 줄은 그대로 둔다
+                V3NavRow(stringResource(R.string.settings_mode), onClick = onOpenMode, icon = Icons.Outlined.Tune, tint = V3Tint.Gray,
+                    modifier = Modifier.testTag("settings-mode"))
             }
         }
         item {
-            BlueGroupLabel(stringResource(R.string.set_group_account))
-            BlueGroup {
-                BlueNavRow(stringResource(R.string.set_connected), onClick = onOpenConnected,
-                    modifier = Modifier.testTag("settings-connected"))
-                BlueNavRow(stringResource(R.string.set_support), onClick = onOpenSupport,
-                    modifier = Modifier.testTag("settings-support"))
-                BlueNavRow(stringResource(R.string.pn_settings_row), onClick = onOpenUpdates,
-                    modifier = Modifier.testTag("settings-updates"))
+            V3GroupLabel(stringResource(R.string.pv3_group_account))
+            V3Group {
+                V3NavRow(stringResource(R.string.set_connected), onClick = onOpenConnected, icon = Icons.Outlined.Person, tint = V3Tint.Gray,
+                    value = if (google) "Google" else null, modifier = Modifier.testTag("settings-connected"))
+                // 베타 초대 코드(0079) — 비공개 · 공개 베타에서 코드를 만들 수 있는 사람에게만
+                if (canIssue) {
+                    V3NavRow(stringResource(R.string.beta_codes_title), onClick = onOpenBetaCodes, icon = Icons.Outlined.ConfirmationNumber,
+                        tint = V3Tint.Blue, modifier = Modifier.testTag("settings-beta-codes"))
+                }
+                // 친구 초대(0036) — 베타 동안 멈춤(서버 0085 invite_enabled). 화면 · 길은 그대로 두고 줄만 숨긴다
+                if (InviteFeature.ENABLED) {
+                    V3NavRow(stringResource(R.string.invite_title), onClick = onOpenInvite, icon = Icons.Outlined.PersonAdd, tint = V3Tint.Green,
+                        modifier = Modifier.testTag("settings-invite"))
+                }
+            }
+        }
+        item {
+            V3GroupLabel(stringResource(R.string.pv3_group_help))
+            V3Group {
+                V3NavRow(stringResource(R.string.set_support), onClick = onOpenSupport, icon = Icons.AutoMirrored.Outlined.HelpOutline,
+                    tint = V3Tint.Green, modifier = Modifier.testTag("settings-support"))
+                V3NavRow(stringResource(R.string.pn_settings_row), onClick = onOpenUpdates, icon = Icons.Outlined.SystemUpdate,
+                    tint = V3Tint.Violet, modifier = Modifier.testTag("settings-updates"))
                 // StepUp 평가하기 — 누르면 Play 스토어의 이 앱(리뷰 쓰는 곳). 언제든 스스로(2026-11-29)
                 val rateContext = androidx.compose.ui.platform.LocalContext.current
-                BlueNavRow(stringResource(R.string.review_settings_row),
+                V3NavRow(stringResource(R.string.review_settings_row), icon = Icons.Outlined.StarOutline, tint = V3Tint.Amber,
                     onClick = { com.stepup.android.ui.screens.review.openStoreReview(rateContext) },
                     modifier = Modifier.testTag("settings-rate"))
             }
         }
-        // SET29 — 예전 설정 목록에만 있던 길(덜 쓰는 기능은 안쪽으로, 지우지 않는다)
-        item {
-            BlueGroupLabel(stringResource(R.string.set_group_more))
-            BlueGroup {
-                BlueNavRow(stringResource(R.string.settings_inbox), onClick = onOpenInbox,
-                    modifier = Modifier.testTag("settings-inbox"))
-                BlueNavRow(stringResource(R.string.profile_achievements), onClick = onOpenAchievements,
-                    modifier = Modifier.testTag("settings-achievements"))
-                // 친구 초대(0036) — 베타 동안 멈춤(서버 0085 invite_enabled). 화면 · 길은 그대로 두고 줄만 숨긴다
-                if (InviteFeature.ENABLED) {
-                    BlueNavRow(stringResource(R.string.invite_title), onClick = onOpenInvite, modifier = Modifier.testTag("settings-invite"))
-                }
-                // 베타 초대 코드(0079) — 비공개 · 공개 베타에서 코드를 만들 수 있는 사람에게만
-                val access by com.stepup.android.core.AccessGate.state.collectAsState()
-                if (access?.canIssue == true) {
-                    BlueNavRow(stringResource(R.string.beta_codes_title), onClick = onOpenBetaCodes, modifier = Modifier.testTag("settings-beta-codes"))
-                }
-                BlueNavRow(stringResource(R.string.settings_body), onClick = onOpenBody, modifier = Modifier.testTag("settings-body"))
-                BlueNavRow(stringResource(R.string.settings_mode), onClick = onOpenMode, modifier = Modifier.testTag("settings-mode"))
-            }
-        }
-        item {
-            BlueGroupLabel(stringResource(R.string.set_group_about))
-            BlueGroup {
-                // 데모 모드 — 서버 없이 화면을 둘러보는 모드. 새로 켜는 줄은 두지 않는다(2026-10-26 사용자 "데모 같은 말 다 빼") —
-                // 예전에 켜 둔 사람만 끌 수 있게 켜져 있을 때만 보인다
-                if (demo) {
-                    BlueSwitchRow(
+        // 데모 모드 — 서버 없이 화면을 둘러보는 모드. 새로 켜는 줄은 두지 않는다(2026-10-26 사용자 "데모 같은 말 다 빼") —
+        // 예전에 켜 둔 사람만 끌 수 있게 켜져 있을 때만 보인다
+        if (demo) {
+            item {
+                V3Group {
+                    V3SwitchRow(
                         stringResource(R.string.settings_demo), stringResource(R.string.settings_demo_note), demo,
-                        onCheckedChange = { on -> scope.launch { ServiceLocator.userPrefs.setDemoMode(on) } },
+                        onCheckedChange = onDemo,
                         modifier = Modifier.testTag("settings-demo"),
                     )
                 }
+            }
+        }
+        item {
+            Column(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 // 실제 빌드 이름(시안의 1.0.0 은 예시)
                 AboutLine(stringResource(R.string.about_version), "StepUp " + com.stepup.android.core.TestUpdates.buildLabel)
                 // 테스트 APK 에서만 — 운영 빌드에는 나타나지 않는다
-                if (com.stepup.android.core.TestUpdates.enabled) com.stepup.android.ui.components.TestUpdateSettingsLine()
+                if (showTestLine) com.stepup.android.ui.components.TestUpdateSettingsLine()
                 // 블록체인 안내는 블록체인 기능이 있는 판에만(스토어 판은 WEB3 = false)
                 if (com.stepup.android.BuildConfig.WEB3) AboutLine(stringResource(R.string.about_network), stringResource(R.string.about_network_value))
             }
         }
-    }
-
-    if (goalOpen) {
-        DailyGoalSheet(onDismiss = { goalOpen = false })
     }
 }
 
@@ -202,18 +255,17 @@ internal fun themeValue(mode: ThemeMode): String = stringResource(
     },
 )
 
+/** 판 정보 한 줄 — 가운데 작은 회색 글자(이름과 값을 한 줄에 Text 둘) */
 @Composable
 private fun AboutLine(label: String, value: String) {
-    val t = runTone()
+    val c = com.stepup.android.ui.components.StepUpUi.colors
     Row(
-        Modifier.fillMaxWidth().background(blueListColors().face).heightIn(min = 60.dp)
-            .padding(horizontal = 20.dp, vertical = 12.dp).semantics(mergeDescendants = true) {},
+        Modifier.heightIn(min = 36.dp).semantics(mergeDescendants = true) {},
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text(label, style = runTextStyle(18.sp, t.text, FontWeight.SemiBold), modifier = Modifier.weight(1f, fill = false))
-        Spacer(Modifier.width(12.dp))
-        Text(value, style = runTextStyle(15.sp, t.label, FontWeight.Medium), textAlign = TextAlign.End)
+        Text(label, style = runTextStyle(14.sp, c.tertiaryLabel, FontWeight.Medium))
+        Text(value, style = runTextStyle(14.sp, c.secondaryLabel, FontWeight.SemiBold))
     }
 }
 
@@ -272,93 +324,118 @@ fun DailyGoalSheet(
         pending = next
     }
 
-    val t = runTone()
+    // 언제부터 — 서버 상태를 알면: 오늘 달렸으면 내일부터(오늘 목표 그대로), 아직이면 오늘부터. 서버가 내일 목표를 적었으면 그 값
+    val today = com.stepup.android.domain.DailyRewards.gameDay(System.currentTimeMillis())
+    val state = daily
+    val note = when {
+        failed -> stringResource(R.string.set_goal_save_failed)
+        state == null -> stringResource(R.string.set_goal_note)
+        !state.isFor(today) -> stringResource(R.string.dr_goal_rule)
+        state.goalNext != null -> stringResource(R.string.dr_goal_next_saved, "%,d".format(state.goalNext), "%,d".format(state.goal))
+        state.rewardStepsToday > 0 -> stringResource(R.string.dr_goal_from_tomorrow_today, "%,d".format(state.goal))
+        else -> stringResource(R.string.dr_goal_from_today)
+    }
     BlueSheet(
         title = stringResource(R.string.set_goal),
         onDismiss = onDismiss,
         modifier = Modifier.testTag("goal-sheet"),
-        centered = true, compactTitle = true,
-        actions = { RunButton(stringResource(R.string.set_close), onDismiss, Modifier.testTag("goal-close")) },
+        compactTitle = true,
+        actions = { RunButton(stringResource(R.string.common_ok), onDismiss, Modifier.testTag("goal-close")) },
     ) {
-        Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            // 읽기 전엔 "—" — 기본값을 저장된 목표처럼 보이지 않는다
-            RunNumber(
-                current?.let { "%,d".format(it) } ?: "—", size = 60.sp, color = t.cyan,
-                valueTag = "goal-value",
-            )
-            Text(stringResource(R.string.set_goal_steps), style = runTextStyle(18.sp, t.label, FontWeight.Medium),
-                modifier = Modifier.padding(bottom = 10.dp))
-        }
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-            // 한 번에 바꾸는 걸음 · 범위는 서버 규칙(ShoeRules.goal) 그대로 — 글자에 박지 않는다
-            val step = "%,d".format(rule.step)
-            val decrease = stringResource(R.string.set_goal_decrease, step)
-            val increase = stringResource(R.string.set_goal_increase, step)
+        GoalSheetBody(current, rule, note, failed, onMinus = { change(-rule.step) }, onPlus = { change(rule.step) })
+    }
+}
+
+/** 하루 러닝 목표 시트 본문 — 상태 없는 그림(화면 캡처 검사가 바로 그린다). [current] 는 읽기 전 null */
+@Composable
+internal fun GoalSheetBody(
+    current: Int?,
+    rule: com.stepup.android.domain.GoalRule,
+    note: String,
+    failed: Boolean,
+    onMinus: () -> Unit = {},
+    onPlus: () -> Unit = {},
+) {
+    val t = runTone()
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        // 한 번에 바꾸는 걸음 · 범위는 서버 규칙(ShoeRules.goal) 그대로 — 글자에 박지 않는다
+        val step = "%,d".format(rule.step)
+        val decrease = stringResource(R.string.set_goal_decrease, step)
+        val increase = stringResource(R.string.set_goal_increase, step)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
             GoalStep(
-                stringResource(R.string.set_goal_minus, step), onClick = { change(-rule.step) },
-                enabled = current != null && current > rule.min,
-                modifier = Modifier.weight(1f).semantics { contentDescription = decrease }.testTag("goal-minus"),
+                "−", onClick = onMinus, enabled = current != null && current > rule.min, primary = false,
+                modifier = Modifier.semantics { contentDescription = decrease }.testTag("goal-minus"),
             )
+            Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                // 읽기 전엔 "—" — 기본값을 저장된 목표처럼 보이지 않는다
+                Text(
+                    current?.let { "%,d".format(it) } ?: "—",
+                    style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 62.sp, lineHeight = 64.sp),
+                    color = c.label, maxLines = 1, modifier = Modifier.testTag("goal-value"),
+                )
+                Text(stringResource(R.string.set_goal_steps), style = runTextStyle(17.sp, c.secondaryLabel, FontWeight.SemiBold))
+            }
             GoalStep(
-                stringResource(R.string.set_goal_plus, step), onClick = { change(rule.step) },
-                enabled = current != null && current < rule.max,
-                modifier = Modifier.weight(1f).semantics { contentDescription = increase }.testTag("goal-plus"),
+                "+", onClick = onPlus, enabled = current != null && current < rule.max, primary = true,
+                modifier = Modifier.semantics { contentDescription = increase }.testTag("goal-plus"),
             )
         }
-        Text(stringResource(R.string.set_goal_range, "%,d".format(rule.min), "%,d".format(rule.max), "%,d".format(rule.step)),
-            style = runTextStyle(14.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center)
-        // 계산 안내 — 기존 계산식의 예상이며 지급 확정이 아니다. 읽기 전엔 "—"
-        BlueSheetDivider()
-        GoalFact(stringResource(R.string.set_goal_distance),
-            current?.let { stringResource(R.string.set_goal_distance_value, "%.1f".format(RewardEconomy.distanceMeters(it) / 1000)) } ?: "—")
-        BlueSheetDivider()
-        GoalFact(stringResource(R.string.set_goal_bonus),
-            current?.let {
-                stringResource(R.string.dr_goal_day_bonus, com.stepup.android.domain.DailyRewardsBar.supText(RewardEconomy.goalBaseBonus(it)))
-            } ?: "—")
-        BlueSheetDivider()
-        // 언제부터 — 서버 상태를 알면: 오늘 달렸으면 내일부터(오늘 목표 그대로), 아직이면 오늘부터. 서버가 내일 목표를 적었으면 그 값
-        val today = com.stepup.android.domain.DailyRewards.gameDay(System.currentTimeMillis())
-        val state = daily
-        val note = when {
-            failed -> stringResource(R.string.set_goal_save_failed)
-            state == null -> stringResource(R.string.set_goal_note)
-            !state.isFor(today) -> stringResource(R.string.dr_goal_rule)
-            state.goalNext != null -> stringResource(R.string.dr_goal_next_saved, "%,d".format(state.goalNext), "%,d".format(state.goal))
-            state.rewardStepsToday > 0 -> stringResource(R.string.dr_goal_from_tomorrow_today, "%,d".format(state.goal))
-            else -> stringResource(R.string.dr_goal_from_today)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            GoalFact(
+                stringResource(R.string.pv3_goal_as_distance),
+                current?.let { "%.1f".format(RewardEconomy.distanceMeters(it) / 1000) }, "km",
+                prefix = stringResource(R.string.pv3_about), modifier = Modifier.weight(1f),
+            )
+            GoalFact(
+                stringResource(R.string.pv3_goal_when_met),
+                current?.let { "+" + com.stepup.android.domain.DailyRewardsBar.supText(RewardEconomy.goalBaseBonus(it)) }, "SUP",
+                modifier = Modifier.weight(1f),
+            )
         }
         Text(
             note,
-            style = runTextStyle(15.sp, if (failed) t.dangerText else t.label, if (failed) FontWeight.SemiBold else FontWeight.Medium),
+            style = runTextStyle(15.sp, if (failed) t.dangerText else c.secondaryLabel, if (failed) FontWeight.SemiBold else FontWeight.Medium),
             textAlign = TextAlign.Center,
             modifier = Modifier.fillMaxWidth().semantics { liveRegion = LiveRegionMode.Polite }.testTag("goal-note"),
         )
     }
 }
 
-/** −500 · +500 — 파란 테두리 칸. 끝값이면 누를 수 없다 */
+/** − · + 둥근 버튼(64) — − 는 회색 면, + 는 파란 면. 끝값이면 누를 수 없다 */
 @Composable
-private fun GoalStep(label: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    val t = runTone()
-    val c = blueListColors()
-    val shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
+private fun GoalStep(label: String, onClick: () -> Unit, enabled: Boolean, primary: Boolean, modifier: Modifier = Modifier) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val face = when {
+        !enabled -> c.fill.copy(alpha = .6f)
+        primary -> c.primary
+        else -> c.fill
+    }
     Box(
-        modifier.heightIn(min = 60.dp).clip(shape).background(c.face, shape)
-            .border(1.5.dp, if (enabled) t.secondaryEdge else t.divider, shape)
+        modifier.size(64.dp).clip(androidx.compose.foundation.shape.CircleShape).background(face)
             .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick),
         contentAlignment = Alignment.Center,
     ) {
-        Text(label, style = runTextStyle(26.sp, if (enabled) t.text else t.muted, FontWeight.Bold))
+        Text(label, style = runTextStyle(32.sp, if (!enabled) c.tertiaryLabel else if (primary) Color.White else c.label, FontWeight.Bold))
     }
 }
 
+/** 거리로 · 채우면 칸 — 이름 위, 숫자(Saira) · 작은 단위 아래. 읽기 전엔 "—" */
 @Composable
-private fun GoalFact(label: String, value: String) {
-    val t = runTone()
-    Row(Modifier.fillMaxWidth().heightIn(min = 40.dp).semantics(mergeDescendants = true) {}, verticalAlignment = Alignment.CenterVertically) {
-        Text(label, style = runTextStyle(16.sp, t.text, FontWeight.SemiBold), modifier = Modifier.weight(1f))
-        Text(value, style = runTextStyle(16.sp, t.text, FontWeight.Medium))
+private fun GoalFact(label: String, value: String?, unit: String, modifier: Modifier = Modifier, prefix: String? = null) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(
+        modifier.clip(androidx.compose.foundation.shape.RoundedCornerShape(20.dp)).background(c.fillSecondary)
+            .heightIn(min = 84.dp).padding(horizontal = 18.dp, vertical = 14.dp).semantics(mergeDescendants = true) {},
+    ) {
+        Text(label, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.SemiBold))
+        Row(Modifier.padding(top = 4.dp), verticalAlignment = Alignment.Bottom) {
+            if (prefix != null && value != null) {
+                Text(prefix, style = runTextStyle(19.sp, c.label, FontWeight.Bold), modifier = Modifier.alignByBaseline().padding(end = 6.dp))
+            }
+            V3Number(value ?: "—", if (value != null) unit else null, c.label, c.label, 26.sp, 15.sp, modifier = Modifier.alignByBaseline())
+        }
     }
 }
 

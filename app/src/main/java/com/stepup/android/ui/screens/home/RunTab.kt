@@ -73,6 +73,8 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.components.SHOWN_SEP
 
 /*
  * 러닝 탭 — 2026-10-26 전체 시안 `run`. 혼자 달리기만 둔다: 오늘 걸음(고리) · 사람 없는 배경 사진(15장 중 하나) · GPS 준비 ·
@@ -236,10 +238,10 @@ internal fun RoomRow(room: CrewRoom, crewName: String, onOpen: () -> Unit, showC
             Spacer(Modifier.width(6.dp))
             Text(
                 when {
-                    room.mine -> stringResource(R.string.crew5_rooms_mine) + " · " + modeText
-                    room.full -> stringResource(R.string.crew5_rooms_full) + " · " + modeText
+                    room.mine -> joinShown(stringResource(R.string.crew5_rooms_mine), modeText)
+                    room.full -> joinShown(stringResource(R.string.crew5_rooms_full), modeText)
                     else -> stringResource(R.string.d26_room_status, modeText)
-                } + if (showCrew && crewName.isNotBlank()) " · $crewName" else "",
+                } + if (showCrew && crewName.isNotBlank()) SHOWN_SEP + crewName else "",
                 style = StepUpUi.type.caption.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
                 color = if (room.full && !room.mine) c.secondaryLabel else c.accentText,
                 modifier = Modifier.testTag("crew-room-mode-${room.mode.name.lowercase()}"),
@@ -251,15 +253,16 @@ internal fun RoomRow(room: CrewRoom, crewName: String, onOpen: () -> Unit, showC
         )
         val time = if (room.planAtMs > 0) whenText(room.planAtMs) else stringResource(R.string.d26_when_open, whenText(room.createdAtMs))
         val course = room.course
+        // 코스가 있으면 그 이름 · 거리(예전에는 "직접 설정한 코스"로만 적고 이름은 만나는 곳이 없을 때 셋째 줄에만 보였다)
         Text(
-            if (course != null) stringResource(R.string.d26_room_course, time) else stringResource(R.string.d26_room_free, time),
+            if (course != null) joinShown(time, course.name, "${com.stepup.android.ui.screens.walk.courseKm(course.km)}km")
+            else stringResource(R.string.d26_room_free, time),
             style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.padding(top = 6.dp),
         )
         val third = when {
             room.mode == RoomMode.REMOTE -> stringResource(R.string.d26_room_remote_line)
             room.meetPlace != null -> stringResource(R.string.d26_room_meet, room.meetPlace)
-            course != null -> "${course.name} · ${com.stepup.android.ui.screens.walk.courseKm(course.km)}km"
             else -> stringResource(R.string.d26_room_host, room.hostName)
         }
         Text(
@@ -283,7 +286,7 @@ internal fun RoomRow(room: CrewRoom, crewName: String, onOpen: () -> Unit, showC
                     label, style = StepUpUi.type.smallButton, color = c.label,
                     modifier = Modifier.heightIn(min = 40.dp).pressable(onClick = onOpen).clip(shape).border(1.dp, c.separator, shape)
                         .padding(horizontal = 16.dp, vertical = 10.dp)
-                        .semantics { contentDescription = "${room.name} · $label" }
+                        .semantics { contentDescription = "${room.name}, $label" }
                         .testTag("crew-room-open-${room.id}"),
                 )
             }

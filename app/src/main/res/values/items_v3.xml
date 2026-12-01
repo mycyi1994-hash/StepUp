@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Items tab v3 (2026-12-01 together redesign, round 2). Keep the four languages together -->
+<resources>
+    <string name="iv3_have">Items you have</string>
+    <string name="iv3_unit">items</string>
+    <string name="iv3_filter_all">All</string>
+    <string name="iv3_filter_run">Run</string>
+    <string name="iv3_filter_now">Instant</string>
+    <string name="iv3_filter_box">Boxes</string>
+    <string name="iv3_eff_energy_half">Half energy</string>
+    <string name="iv3_eff_energy_pct">%1$d%% energy</string>
+    <string name="iv3_eff_durability">Full durability</string>
+    <string name="iv3_eff_energy_full">Full energy</string>
+    <string name="iv3_open">Open</string>
+    <string name="iv3_desc_reward">Multiplies the SUP you earn on your next solo run by %1$s.</string>
+    <string name="iv3_desc_drink_half">Your next solo run uses only half the energy.</string>
+    <string name="iv3_desc_drink_pct">Your next solo run uses only %1$d%% of the energy.</string>
+    <string name="iv3_desc_durability">Fills the durability of the shoes you are wearing.</string>
+    <string name="iv3_desc_energy">Refills the energy you used today.</string>
+    <string name="iv3_row_run">Used on</string>
+    <string name="iv3_row_run_value">Solo runs</string>
+    <string name="iv3_row_where">Picked in</string>
+    <string name="iv3_row_where_value">Pre-run check</string>
+    <string name="iv3_row_have">You have</string>
+    <string name="iv3_row_energy">Today\'s energy</string>
+    <string name="iv3_none">You don\'t have any</string>
+    <string name="iv3_use_title">Use %1$s</string>
+    <string name="iv3_worn">Shoes you are wearing</string>
+    <string name="iv3_durability">Durability</string>
+    <string name="iv3_used_durability">Durability is full</string>
+    <string name="iv3_used_energy">Energy is full</string>
+    <string name="iv3_tap_open">Tap to open</string>
+    <string name="iv3_box_of">1 of your %2$d %1$s</string>
+    <string name="iv3_open_more">Open another</string>
+</resources>

@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 홈 스댕이 배너 · 준비 중 팝업(2026-11-29 — ui/screens/pup/PupSoon.kt) -->
 <resources>
-    <string name="pup_banner_body">跑步、每天签到\n一起养大斯当伊吧！</string>
+    <string name="pup_banner_body">跑步、每天签到，\n一起养大斯当伊。</string>
     <string name="pup_soon_chip">准备中</string>
-    <string name="pup_soon_title">斯当伊正在努力长大！</string>
-    <string name="pup_soon_body">它正趴在软软的垫子上睡午觉，准备和你见面。\n很快就能喂饭、给零食，一起养大它啦 🐾</string>
-    <string name="pup_soon_ok">我会等你！</string>
-    <string name="pup_banner_cd">养育斯当伊 — 准备中</string>
+    <string name="pup_soon_title">养育斯当伊即将开放</string>
+    <string name="pup_soon_body">开放后，可以喂饭、给零食，养大斯当伊。</string>
+    <string name="pup_soon_ok">好的</string>
+    <string name="pup_banner_cd">养育斯当伊，准备中</string>
 </resources>

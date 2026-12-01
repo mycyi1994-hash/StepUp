@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 신발 탭 리디자인(2026-12-01, docs/redesign/shoes-2026-12-01) 뽑기 쪽 — 네 언어를 함께 고친다 -->
+<resources>
+    <string name="sb_history">チャンス履歴</string>
+    <string name="sb_draw_one">1回引く</string>
+    <string name="sb_today_run">今日のラン</string>
+    <string name="sb_week_run">今週のラン</string>
+    <string name="sb_steps_value">%1$s歩</string>
+    <string name="sb_runner_level">ランナーレベル</string>
+    <string name="sb_shoe_level">シューズレベル</string>
+    <string name="sb_lv">Lv.%1$d</string>
+    <string name="sb_buy_with_sup">SUPでボックスを買う</string>
+    <string name="sb_box_shop">ボックスを買う</string>
+    <string name="sb_left_today">今日あと%1$d回</string>
+    <string name="sb_left_week">今週あと%1$d回</string>
+    <string name="sb_hist_free_left">無料の残り</string>
+    <string name="sb_hist_premium_left">上級の残り</string>
+    <string name="sb_filter_all">すべて</string>
+    <string name="sb_filter_free">無料</string>
+    <string name="sb_filter_premium">上級</string>
+    <string name="sb_today">今日</string>
+    <string name="sb_yesterday">昨日</string>
+    <string name="sb_hist_empty">この3日間に受け取ったボックスはありません</string>
+    <string name="sb_hist_run_box">ランの歩数</string>
+    <string name="sb_hist_streak">目標の連続達成</string>
+    <string name="sb_odds_shoes">出るシューズ</string>
+    <string name="sb_premium_n">上級ガチャ%1$d回</string>
+</resources>

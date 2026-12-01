@@ -77,6 +77,7 @@ import com.stepup.android.ui.theme.Slate
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
 import kotlin.math.round
+import com.stepup.android.ui.components.joinShown
 
 /** 지도 위에 꽂힌 것 하나 — 번개 또는 코스 출발점 */
 private sealed interface Pin {
@@ -370,7 +371,7 @@ private fun NearbyCard(
                                 post.place.ifBlank { null },
                                 away?.let { stringResource(R.string.map_away_km, formatKm(it)) },
                                 stringResource(R.string.map_flash_people, post.joinedCount, post.capacity),
-                            ).joinToString(" · "),
+                            ).joinShown(),
                             style = type.rowSubtitle, color = c.secondaryLabel, maxLines = 1,
                         )
                     }

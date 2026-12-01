@@ -74,15 +74,27 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.Spacer
 import com.stepup.android.domain.Bag
+import androidx.compose.runtime.saveable.rememberSaveable
+import com.stepup.android.domain.DrawKind
+import com.stepup.android.ui.screens.gacha.DrawFlow
+import com.stepup.android.ui.screens.gacha.DrawNotice
+import com.stepup.android.ui.screens.gacha.DrawScreenState
+import com.stepup.android.ui.screens.gacha.DrawViewModel
+import com.stepup.android.ui.screens.gacha.premiumPanelShown
+import com.stepup.android.ui.screens.gacha.shownIn
 
 /**
- * 아이템 탭(2026-11-17, 서버 0106 · 13차 S-355 · S-356). 제목 "아이템"과 오른쪽 "N종 · N개", 보상 이벤트 띠(켜져 있을 때),
- * 러닝할 때 쓰는 아이템 큰 그림 카드 셋, 바로 쓰는 아이템 큰 그림 카드 둘. 카드를 누르면 아래 시트(S-357 · S-358 · S-411) —
- * 러닝 아이템은 보유 · 쓰는 곳 · 한 러닝에 하나와 "러닝 시작"(쓰는 것은 출발 전 신발 확인에서 고른다), 바로 쓰는 것은
- * 쓰면 어떻게 되는지와 "내구도 채우기 · 1개" 같은 주 버튼 하나. 개수 · 효과 값은 서버 값 그대로다(못 읽으면 다시 시도).
+ * 아이템 탭(2026-11-17, 서버 0106 · 3판 2026-12-01 함께 뛰기 리디자인 2차 items-01 ~ 08). 제목 "아이템", 어두운 머리 카드(가진 아이템 N개 ·
+ * 밤 스댕이 · 전체 / 러닝 / 바로 / 상자), 3열 카드. 러닝 아이템(부스터 · 2배권 · 드링크)은 탭에서 쓰지 않는다 — 누르면 자세히 시트만
+ * (고르는 것은 출발 전 확인). 바로 쓰는 것은 "쓰기"(쓰기 시트 → 다 찼어요), 상자는 "열기"(여는 장면 → 받은 신발).
+ * 아이템 수 · 효과는 서버 가방(items_me), 상자는 뽑기 기회(draw_status — 일반 상자 = 무료 뽑기, 상급 상자 = 상급 뽑기)이고
+ * 여는 것은 뽑기 화면과 같은 DrawViewModel(draw_free · premium_draw, 결과를 모르면 확인)이다.
  */
 @Composable
-fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
+fun BagScreen(
+    @Suppress("UNUSED_PARAMETER") onStartRun: () -> Unit = {},
+    onOpenShoes: () -> Unit = {},
+) {
     val items = ServiceLocator.itemsRepository
     val bag by items.bag.collectAsStateWithLifecycle()
     val scope = rememberCoroutineScope()
@@ -90,12 +102,17 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
     var failed by remember { mutableStateOf(false) }
     // 로그인하지 않아 못 읽었다 — "불러오기 실패 · 다시 시도"가 아니라 다시 로그인(2026-11-28 디자인 점검)
     var signIn by remember { mutableStateOf(false) }
+    var filter by rememberSaveable { mutableStateOf(BagFilter.ALL) }
     var selected by remember { mutableStateOf<ItemKind?>(null) }
+    // 시트가 쓰기 단계인가(카드의 "쓰기" · 자세히의 "쓰기") — 아니면 자세히
+    var useStep by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     // 한 번 누른 사용 — 응답을 잃고 다시 눌러도 같은 번호면 서버가 한 번만 쓴다. 다른 아이템을 고르면 새 번호
     var request by remember { mutableStateOf<String?>(null) }
-    // 13차 S-440 · S-441 — 쓴 뒤 아래 알림(쓴 것 · 남은 수 / 실패 · 다시 시도). 다시 시도는 같은 요청 번호로
+    // 쓴 뒤 "다 찼어요" 화면(items-05)
+    var used by remember { mutableStateOf<ItemKind?>(null) }
+    // 13차 S-441 — 끊겨 쓰지 못했으면 아래 알림 · 다시 시도(같은 요청 번호)
     var toast by remember { mutableStateOf<BagToast?>(null) }
     LaunchedEffect(toast) { if (toast != null) { kotlinx.coroutines.delay(if (toast?.retry != null) 6_000 else 3_000); toast = null } }
 
@@ -110,25 +127,104 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
     LaunchedEffect(Unit) { load() }
 
     val shoe by ServiceLocator.sneakerRepository.equipped.collectAsStateWithLifecycle(initialValue = null)
-    // 서버가 준 하루 에너지를 아직 받지 못했으면 null — 폰 기본값(10)으로 "남은 에너지 N칸"을 보이지 않는다(2026-11-22 경제 점검)
+    // 서버가 준 하루 에너지를 아직 받지 못했으면 null — 폰 기본값(10)으로 "남은 에너지"를 보이지 않는다(2026-11-22 경제 점검)
     val energy by ServiceLocator.stepRepository.energyKnown.collectAsStateWithLifecycle(initialValue = null)
+    val energyMax by ServiceLocator.userPrefs.serverEnergyMax.collectAsStateWithLifecycle(initialValue = null)
+
+    // 상자 = 뽑기 기회 — 뽑기 화면과 같은 규칙(서버 draw_status · 결과를 모르면 확인)
+    val draw: DrawViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = DrawViewModel.Factory)
+    val drawState by draw.state.collectAsStateWithLifecycle()
+    val drawFlow by draw.flow.collectAsStateWithLifecycle()
+    val drawPending by draw.pending.collectAsStateWithLifecycle()
+    val drawNotice by draw.notice.collectAsStateWithLifecycle()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        draw.refresh()
+        onPauseOrDispose { }
+    }
+    val web3 = com.stepup.android.BuildConfig.WEB3
+    val drawStatus = (drawState as? DrawScreenState.Ready)?.status
+    var opening by rememberSaveable { mutableStateOf<DrawKind?>(null) }
 
     val errFull = stringResource(R.string.bag_err_full)
     val errEnergy = stringResource(R.string.bag_err_no_energy)
     val errShoe = stringResource(R.string.bag_err_no_shoe)
     val errNone = stringResource(R.string.bag_err_none)
     val errGeneric = stringResource(R.string.bag_err_generic)
-    val usedToast = stringResource(R.string.v13_bag_used_toast)
     val failedToast = stringResource(R.string.v13_bag_use_failed)
 
+    val current = bag
+    val boxCards = buildList {
+        add(DrawKind.FREE)
+        if (drawStatus != null && premiumPanelShown(web3, drawStatus, drawPending?.kind)) add(DrawKind.PREMIUM)
+    }.map { kind ->
+        BagCard.Box(
+            kind = kind,
+            qty = drawStatus?.shownLeft(kind, web3) ?: -1,
+            canOpen = drawPending == null && drawStatus?.canDraw(kind, web3) == true,
+            checking = drawPending?.kind == kind,
+        )
+    }
+    val cards: List<BagCard>? = when {
+        current != null -> ItemKind.entries.map { kind ->
+            val item = current.items.firstOrNull { it.kind == kind } ?: BagItem(kind, null, 0)
+            BagCard.Item(item, noShoe = kind == ItemKind.DURABILITY_RESET && shoe == null && item.qty > 0)
+        } + boxCards
+        // 못 읽었으면 칸만(수 "–", 누르지 못함)
+        failed -> ItemKind.entries.map { BagCard.Item(BagItem(it, null, -1)) } + boxCards
+        else -> null
+    }
+    val total = current?.let { bag -> bag.total + boxCards.sumOf { it.qty.coerceAtLeast(0) } }
+    val context = androidx.compose.ui.platform.LocalContext.current
+
     Box(Modifier.fillMaxSize().testTag("bag-screen")) {
-        val current = bag
-        BagList(
-            current = current, loading = loading, failed = failed, selected = selected, signIn = signIn,
+        BagBodyV3(
+            cards = cards, total = total, filter = filter, onFilter = { filter = it },
+            onCard = { card ->
+                if (card is BagCard.Item) { selected = card.item.kind; useStep = false; request = null; message = null }
+            },
+            onAction = { card ->
+                when (card) {
+                    is BagCard.Item -> { selected = card.item.kind; useStep = true; request = null; message = null }
+                    is BagCard.Box -> {
+                        // 장면을 닫은 뒤에 온 거절(시작 안 됨)이 남아 있으면 새로 연 장면이 바로 "멈춤"으로 뜬다 — 열 때 지운다
+                        if (drawNotice is DrawNotice.NotStarted) draw.consumeNotice()
+                        opening = card.kind
+                    }
+                }
+            },
+            onOpenShoes = onOpenShoes,
+            loading = loading,
             bottomRoom = 28.dp,
-            onSelect = { kind -> selected = kind; request = null; message = null },
-            onRetry = { scope.launch { load() } },
-            hasShoe = shoe != null, onOpenShoes = onOpenShoes,
+            problem = if (current == null && failed && !loading) {
+                {
+                    // S-438 — 못 읽었다: 머리 아래 한 줄 + 다시 시도(로그인하지 않았으면 다시 로그인)
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = StepUpUi.TitleGutter).padding(top = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(
+                            stringResource(if (signIn) R.string.v13_bag_sign_in else R.string.v13_bag_load_failed),
+                            style = StepUpUi.type.rowSubtitle, color = StepUpUi.colors.label,
+                            modifier = Modifier.weight(1f).testTag(if (signIn) "bag-sign-in" else "bag-load-failed"),
+                        )
+                        Text(
+                            stringResource(if (signIn) R.string.session_sign_in_again else R.string.bag_retry),
+                            color = StepUpUi.colors.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                            modifier = Modifier.clip(RoundedCornerShape(50)).background(StepUpUi.colors.fill)
+                                .feedbackClickable(role = Role.Button, onClick = {
+                                    if (signIn) scope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn(context) } }
+                                    else scope.launch { load() }
+                                })
+                                .padding(horizontal = 14.dp, vertical = 7.dp).testTag(if (signIn) "bag-sign-in-again" else "bag-retry"),
+                        )
+                    }
+                }
+            } else null,
+            extra = {
+                current?.event?.let { event -> EventLine(event.mult, event.endsAtMillis) }
+                // 경험치 병(대격변 0131) — 5판이고 병이 있을 때만
+                XpBottleCard(Modifier.padding(horizontal = StepUpUi.Gutter).padding(top = 10.dp))
+            },
         )
         toast?.let { t ->
             BagToastBar(t, Modifier.align(Alignment.BottomCenter).padding(horizontal = StepUpUi.Gutter).padding(bottom = 14.dp)) {
@@ -138,306 +234,203 @@ fun BagScreen(onStartRun: () -> Unit = {}, onOpenShoes: () -> Unit = {}) {
         }
     }
 
+    // ── 자세히 · 쓰기 시트 ──
     val pick = selected
-    val current = bag
     if (current != null && pick != null) {
         val qty = current.qty(pick)
-        val itemNameText = itemName(pick)
-        val close = { if (!using) { selected = null; message = null } }
-        com.stepup.android.ui.components.RunSheet(onDismiss = close, modifier = Modifier.testTag("bag-sheet"), dismissible = !using) {
-            BagSheetHead(pick, current.value(pick))
-            Spacer(Modifier.height(14.dp))
-            if (pick.runPick) {
-                BagSheetLine(stringResource(R.string.v13_bag_have), stringResource(R.string.v13_bag_n, qty), "bag-sheet-have")
-                BagSheetLine(stringResource(R.string.v13_bag_where), stringResource(R.string.v13_bag_where_run))
-                BagSheetLine(stringResource(R.string.v13_bag_per_run), stringResource(R.string.v13_bag_per_run_value))
-                Spacer(Modifier.height(16.dp))
-                PrimaryButton(
-                    stringResource(R.string.v13_bag_start_run),
-                    onClick = { selected = null; onStartRun() },
-                    modifier = Modifier.fillMaxWidth().testTag("bag-start-run"),
-                )
-            } else {
-                val worn = shoe
-                val left = energy
-                // 쓰면 어떻게 되는지 — 신은 신발 내구도(서버 값) · 남은 에너지(서버 값). 모르면 효과 글만
-                val change = when {
-                    pick == ItemKind.DURABILITY_RESET && worn != null ->
-                        stringResource(R.string.bag_use_durability_detail, (worn.server?.durabilityPts ?: worn.durability.toDouble()).toInt().coerceIn(0, 100))
-                    pick == ItemKind.ENERGY_RESET && left != null ->
-                        stringResource(R.string.bag_use_energy_detail, formatValue(Math.round(left * 10) / 10.0))
-                    else -> effectText(pick, current.value(pick))
-                }
-                BagSheetLine(stringResource(R.string.v13_bag_have), stringResource(R.string.v13_bag_n, qty), "bag-sheet-have")
-                Text(
-                    change, style = StepUpUi.type.rowSubtitle, color = StepUpUi.colors.secondaryLabel,
-                    modifier = Modifier.fillMaxWidth().padding(top = 6.dp).testTag("bag-sheet-change"),
-                )
-                if (qty > 0) {
-                    Text(
-                        stringResource(R.string.v13_bag_after, itemName(pick), qty - 1), style = StepUpUi.type.caption,
-                        color = StepUpUi.colors.tertiaryLabel, modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+        val value = current.value(pick)
+        val close = { if (!using) { selected = null; message = null; useStep = false } }
+        val worn = shoe
+        val wornName = worn?.shoeName()
+        val durability = worn?.let { (it.server?.durabilityPts ?: it.durability.toDouble()).coerceIn(0.0, 100.0) }
+        val left = energy
+        val max = energyMax
+        com.stepup.android.ui.components.RunSheet(onDismiss = close, modifier = Modifier.testTag("bag-sheet"), dismissible = !using, showClose = false) {
+            if (!useStep || pick.runPick) {
+                val rows = when {
+                    pick.runPick -> listOf(
+                        stringResource(R.string.iv3_row_run) to stringResource(R.string.iv3_row_run_value),
+                        stringResource(R.string.iv3_row_where) to stringResource(R.string.iv3_row_where_value),
+                        stringResource(R.string.iv3_row_have) to stringResource(R.string.v13_bag_n, qty),
+                    )
+                    pick == ItemKind.DURABILITY_RESET -> listOfNotNull(
+                        wornName?.let { stringResource(R.string.iv3_worn) to it },
+                        durability?.let { stringResource(R.string.iv3_durability) to "${it.toInt()}%" },
+                    )
+                    else -> listOfNotNull(
+                        left?.let { stringResource(R.string.iv3_row_energy) to energyText(it, max) },
                     )
                 }
-                message?.let {
-                    Text(it, style = StepUpUi.type.rowSubtitle, color = StepUpUi.colors.label,
-                        modifier = Modifier.fillMaxWidth().padding(top = 10.dp).testTag("bag-sheet-message"))
-                }
-                Spacer(Modifier.height(16.dp))
-                PrimaryButton(
-                    stringResource(
-                        if (pick == ItemKind.DURABILITY_RESET) R.string.v13_bag_fill_durability else R.string.v13_bag_fill_energy,
-                    ) + " · " + stringResource(R.string.v13_bag_n, 1),
-                    onClick = {
-                        if (using) return@PrimaryButton
-                        using = true
-                        val id = request ?: UUID.randomUUID().toString().also { request = it }
-                        val kind = pick
-                        val name = itemNameText
-                        fun send(key: String) {
-                            scope.launch {
-                                val result = items.use(kind, key, null)
-                                using = false
-                                when (result) {
-                                    is ServerResult.Ok -> {
-                                        request = null
-                                        selected = null
-                                        message = null
-                                        com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ItemUse)
-                                        toast = BagToast(usedToast.format(name, result.value))
-                                    }
-                                    is ServerResult.Rejected -> {
-                                        request = null
-                                        message = when {
-                                            "가득" in result.reason -> errFull
-                                            "에너지" in result.reason -> errEnergy
-                                            "신발" in result.reason -> errShoe
-                                            "없습니다" in result.reason -> errNone
-                                            else -> errGeneric
+                BagDetailContent(
+                    kind = pick, qty = qty, value = value, rows = rows,
+                    action = if (pick.runPick) null else ({
+                        val noShoe = pick == ItemKind.DURABILITY_RESET && worn == null && qty > 0
+                        when {
+                            noShoe -> PrimaryButton(
+                                stringResource(R.string.v13_bag_pick_shoe), { selected = null; onOpenShoes() },
+                                Modifier.fillMaxWidth().testTag("bag-pick-shoe"), arrow = false,
+                            )
+                            qty > 0 -> PrimaryButton(
+                                stringResource(R.string.v12_bag_use), { useStep = true; message = null },
+                                Modifier.fillMaxWidth().testTag("bag-detail-use"), arrow = false,
+                            )
+                            else -> PrimaryButton(
+                                stringResource(R.string.iv3_none), {}, Modifier.fillMaxWidth().testTag("bag-detail-none"),
+                                state = ButtonState.Disabled, arrow = false,
+                            )
+                        }
+                    }),
+                )
+            } else {
+                val durabilityItem = pick == ItemKind.DURABILITY_RESET
+                BagUseContent(
+                    kind = pick,
+                    shoe = if (durabilityItem) worn else null,
+                    shoeName = if (durabilityItem) wornName else null,
+                    label = stringResource(if (durabilityItem) R.string.iv3_durability else R.string.iv3_row_energy),
+                    valueText = if (durabilityItem) durability?.let { "${it.toInt()}%" } else left?.let { energyText(it, max) },
+                    fraction = if (durabilityItem) durability?.let { (it / 100).toFloat() }
+                        else if (left != null && max != null && max > 0) (left / max).toFloat() else null,
+                    from = if (durabilityItem) durability?.let { "${it.toInt()}%" } else left?.let { formatValue(Math.round(it * 10) / 10.0) },
+                    to = if (durabilityItem) "100%" else max?.let { formatValue(Math.round(it * 10) / 10.0) },
+                    message = message,
+                    using = using,
+                    canUse = qty > 0 && (!durabilityItem || worn != null),
+                    onClose = close,
+                    onUse = {
+                        if (!using) {
+                            using = true
+                            val id = request ?: UUID.randomUUID().toString().also { request = it }
+                            val kind = pick
+                            fun send(key: String) {
+                                scope.launch {
+                                    val result = items.use(kind, key, null)
+                                    using = false
+                                    when (result) {
+                                        is ServerResult.Ok -> {
+                                            request = null
+                                            selected = null
+                                            useStep = false
+                                            message = null
+                                            used = kind
+                                            com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ItemUse)
                                         }
-                                    }
-                                    // 끊겼다 — 같은 번호로 다시 보내면 서버가 한 번만 쓴다
-                                    else -> {
-                                        selected = null
-                                        toast = BagToast(failedToast, retry = { using = true; send(key) })
+                                        is ServerResult.Rejected -> {
+                                            request = null
+                                            message = when {
+                                                "가득" in result.reason -> errFull
+                                                "에너지" in result.reason -> errEnergy
+                                                "신발" in result.reason -> errShoe
+                                                "없습니다" in result.reason -> errNone
+                                                else -> errGeneric
+                                            }
+                                        }
+                                        // 끊겼다 — 같은 번호로 다시 보내면 서버가 한 번만 쓴다
+                                        else -> {
+                                            selected = null
+                                            useStep = false
+                                            toast = BagToast(failedToast, retry = { using = true; send(key) })
+                                        }
                                     }
                                 }
                             }
+                            send(id)
                         }
-                        send(id)
                     },
-                    state = when {
-                        using -> ButtonState.Loading
-                        qty <= 0 -> ButtonState.Disabled
-                        else -> ButtonState.Idle
-                    },
-                    arrow = false,
-                    modifier = Modifier.fillMaxWidth().testTag("bag-use"),
                 )
             }
         }
     }
-}
 
-/** 시트 머리 — 그림(남색 칸) · 이름 · 효과 */
-@Composable
-private fun BagSheetHead(kind: ItemKind, value: Double?) {
-    Row(Modifier.fillMaxWidth().padding(end = 40.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(72.dp).clip(RoundedCornerShape(16.dp)).background(Brush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
-            contentAlignment = Alignment.Center,
-        ) { Image(painterResource(itemArt(kind)), null, Modifier.fillMaxSize(.86f)) }
-        Spacer(Modifier.width(14.dp))
-        Column {
-            Text(itemName(kind), style = StepUpUi.type.largeTitle.copy(fontSize = 22.sp), color = StepUpUi.colors.label,
-                modifier = Modifier.semantics { heading() })
-            Text(effectText(kind, value), style = StepUpUi.type.rowSubtitle, color = StepUpUi.colors.secondaryLabel)
+    // ── 다 찼어요(items-05) — 서버가 쓴 것을 확인한 뒤에만 ──
+    used?.let { kind ->
+        FullScreenLayer(onDismiss = { used = null }) {
+            val durabilityItem = kind == ItemKind.DURABILITY_RESET
+            BagUsedScreen(
+                headline = stringResource(if (durabilityItem) R.string.iv3_used_durability else R.string.iv3_used_energy),
+                big = if (durabilityItem) "100%" else energyMax?.let { formatValue(Math.round(it * 10) / 10.0) },
+                sub = if (durabilityItem) shoe?.shoeName() else stringResource(R.string.iv3_row_energy),
+                shoe = if (durabilityItem) shoe else null,
+                kind = kind,
+                onOk = { used = null },
+            )
         }
     }
-}
 
-@Composable
-private fun BagSheetLine(label: String, value: String, tag: String? = null) {
-    Row(
-        Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics(mergeDescendants = true) {}
-            .then(if (tag != null) Modifier.testTag(tag) else Modifier),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(label, style = StepUpUi.type.rowSubtitle, color = StepUpUi.colors.secondaryLabel, modifier = Modifier.weight(1f))
-        Text(value, style = StepUpUi.type.rowTitle, color = StepUpUi.colors.label)
-    }
-}
-
-/**
- * 아이템 탭 본문(13차 S-355 · S-356) — 제목 · "N종 · N개", 러닝할 때 쓰는 아이템(큰 그림 카드 셋), 바로 쓰는 아이템(큰 그림 카드 둘 · 쓰기).
- * 모두 없으면 제목 아래 "아직 없음 · 이벤트 보상으로 받아요". 개수가 0 인 카드는 흐린 그림 · "없음".
- */
-@Composable
-internal fun BagList(
-    current: Bag?,
-    loading: Boolean,
-    failed: Boolean,
-    selected: ItemKind?,
-    bottomRoom: androidx.compose.ui.unit.Dp,
-    onSelect: (ItemKind) -> Unit,
-    onRetry: () -> Unit,
-    /** 신은 신발이 있는가 — 없으면 내구도 초기화권 칸이 "신은 신발 없음 · 신발 고르기"(S-439) */
-    hasShoe: Boolean = true,
-    onOpenShoes: () -> Unit = {},
-    /** 로그인하지 않아 못 읽었다 — 다시 시도 대신 다시 로그인 */
-    signIn: Boolean = false,
-) {
-    val c = StepUpUi.colors
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val signInScope = rememberCoroutineScope()
-    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(bottom = bottomRoom)) {
-        item {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = StepUpUi.TitleGutter).padding(top = 10.dp).testTag("bag-head"),
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(stringResource(R.string.tab_items), style = StepUpUi.type.largeTitle.copy(fontSize = 30.sp), color = c.label,
-                    modifier = Modifier.weight(1f).semantics { heading() })
-                if (current != null && current.total > 0) {
-                    Text(
-                        stringResource(R.string.v13_bag_count, current.items.count { it.qty > 0 }, current.total),
-                        style = StepUpUi.type.caption, color = c.secondaryLabel, modifier = Modifier.padding(bottom = 6.dp).testTag("bag-count"),
-                    )
-                }
-            }
-            current?.event?.let { event -> EventLine(event.mult, event.endsAtMillis) }
-            // 경험치 병(대격변 0131) — 5판이고 병이 있을 때만
-            XpBottleCard(Modifier.padding(horizontal = StepUpUi.TitleGutter).padding(top = 8.dp))
-            if (current != null && current.total == 0) {
-                Text(stringResource(R.string.v13_bag_empty), style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
-                    modifier = Modifier.padding(horizontal = StepUpUi.TitleGutter).padding(top = 4.dp).testTag("bag-empty"))
-            }
-            if (current == null && failed && !loading) {
-                // S-438 — 못 읽었다: 제목 아래 한 줄 + 다시 시도, 칸은 수 없이("–")
-                Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.TitleGutter).padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(if (signIn) R.string.v13_bag_sign_in else R.string.v13_bag_load_failed),
-                        style = StepUpUi.type.rowSubtitle, color = c.label,
-                        modifier = Modifier.weight(1f).testTag(if (signIn) "bag-sign-in" else "bag-load-failed"))
-                    Text(stringResource(if (signIn) R.string.session_sign_in_again else R.string.bag_retry),
-                        color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(c.fill)
-                            .feedbackClickable(role = Role.Button, onClick = {
-                                if (signIn) signInScope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn(context) } }
-                                else onRetry()
-                            })
-                            .padding(horizontal = 14.dp, vertical = 7.dp).testTag(if (signIn) "bag-sign-in-again" else "bag-retry"))
-                }
-            }
-        }
-        when {
-            current == null && loading -> item {
-                Box(Modifier.fillMaxWidth().padding(top = 80.dp), contentAlignment = Alignment.Center) { StepUpSpinner() }
-            }
-            current != null || failed -> {
-                // 못 읽었으면 칸만(수 "–", 누르지 못함)
-                fun itemOf(kind: ItemKind): BagItem = current?.items?.firstOrNull { it.kind == kind } ?: BagItem(kind, null, if (current == null) -1 else 0)
-                item {
-                    SectionHead(stringResource(R.string.v13_bag_section_run), stringResource(R.string.bag_section_run_hint))
-                    Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ItemKind.entries.filter { it.runPick }.forEach { kind ->
-                            val item = itemOf(kind)
-                            V13ItemCard(item, selected == kind, wide = false, Modifier.weight(1f)) { onSelect(kind) }
-                        }
-                    }
-                }
-                item {
-                    SectionHead(stringResource(R.string.bag_section_now), null)
-                    Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                        ItemKind.entries.filter { !it.runPick }.forEach { kind ->
-                            val item = itemOf(kind)
-                            val noShoe = kind == ItemKind.DURABILITY_RESET && !hasShoe && item.qty > 0
-                            V13ItemCard(item, selected == kind, wide = true, Modifier.weight(1f), noShoe = noShoe, onOpenShoes = onOpenShoes) { onSelect(kind) }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/**
- * 13차 아이템 카드 — 남색 면에 큰 그림, 오른쪽 위 ×개수(없으면 "없음"), 아래 이름 · 효과. 바로 쓰는 것([wide])은 오른쪽 아래 "쓰기".
- * 그림이 어두운 바탕에 맞춰 그려져 카드는 두 테마 모두 남색이다.
- */
-@Composable
-private fun V13ItemCard(
-    item: BagItem,
-    selected: Boolean,
-    wide: Boolean,
-    modifier: Modifier,
-    noShoe: Boolean = false,
-    onOpenShoes: () -> Unit = {},
-    onClick: () -> Unit,
-) {
-    val shape = RoundedCornerShape(18.dp)
-    val has = item.qty > 0
-    val unknown = item.qty < 0
-    Box(
-        modifier.aspectRatio(if (wide) .98f else .7f).clip(shape)
-            .background(Brush.verticalGradient(listOf(Color(0xFF22346A), Color(0xFF131D42))))
-            .border(if (selected) 2.dp else 1.dp, if (selected) Color(0xFF6C9BFF) else Color(0x33FFFFFF), shape)
-            .feedbackClickable(enabled = !unknown, role = Role.Button, onClick = onClick)
-            .semantics { this.selected = selected }.testTag("bag-item-${item.kind.id}"),
-    ) {
-        Text(
-            when {
-                unknown -> "–"
-                has -> stringResource(R.string.item_qty, item.qty)
-                else -> stringResource(R.string.v12_bag_zero)
-            },
-            color = Color.White.copy(alpha = if (has) 1f else .6f), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-            modifier = Modifier.align(Alignment.TopEnd).padding(8.dp),
-        )
-        Column(Modifier.fillMaxSize().padding(10.dp)) {
-            Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
-                Image(
-                    painterResource(itemArt(item.kind)), null,
-                    Modifier.fillMaxWidth(if (wide) .7f else .92f).aspectRatio(1f).alpha(if (has) 1f else .35f),
+    // ── 상자 열기(items-06 · 07) ──
+    opening?.let { kind ->
+        val notice = drawNotice
+        val phase: BoxPhase = when {
+            notice is DrawNotice.NotStarted && notice.kind == kind -> BoxPhase.Stopped(drawStopText(notice.stop.shownIn(web3)))
+            else -> when (val f = drawFlow) {
+                is DrawFlow.Requesting -> BoxPhase.Opening
+                is DrawFlow.Checking -> BoxPhase.Checking(busy = f.busy, unknown = f.tried && !f.busy)
+                is DrawFlow.Opening -> BoxPhase.Result(f.result.shoe, f.result.shoe.shoeName(), canMore = false)
+                is DrawFlow.Result -> BoxPhase.Result(
+                    f.result.shoe, f.result.shoe.shoeName(),
+                    canMore = drawPending == null && (f.result.left ?: 0) > 0 && drawStatus?.canDraw(f.result.kind, web3) == true,
                 )
+                else -> if (drawPending != null) BoxPhase.Checking(busy = false, unknown = false) else BoxPhase.Ready
             }
-            Row(verticalAlignment = Alignment.Bottom) {
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        itemName(item.kind), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.ExtraBold, maxLines = 2,
-                        lineHeight = 17.sp,
-                    )
-                    Text(
-                        if (noShoe) stringResource(R.string.v13_bag_no_shoe) else effectText(item.kind, item.value),
-                        color = Color(0xFFB8C4E0), fontSize = 11.sp, maxLines = 1,
-                    )
-                }
-                if (noShoe) {
-                    Text(
-                        stringResource(R.string.v13_bag_pick_shoe), color = Color(0xFF13204A), fontSize = 12.sp, fontWeight = FontWeight.Bold,
-                        maxLines = 1,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White)
-                            .feedbackClickable(role = Role.Button, onClick = onOpenShoes)
-                            .padding(horizontal = 10.dp, vertical = 5.dp).testTag("bag-pick-shoe"),
-                    )
-                } else if (wide && has) {
-                    Text(
-                        stringResource(R.string.v12_bag_use), color = Color(0xFF13204A), fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                        modifier = Modifier.clip(RoundedCornerShape(14.dp)).background(Color.White).padding(horizontal = 12.dp, vertical = 5.dp),
-                    )
-                }
+        }
+        // 서버가 결과를 확인했다 — 뽑기 화면의 상자 열기 연출 대신 받은 카드로 바로
+        LaunchedEffect(drawFlow) { if (drawFlow is DrawFlow.Opening) draw.finishOpening() }
+        val feedback = com.stepup.android.ui.experience.LocalFeedback.current
+        LaunchedEffect(phase is BoxPhase.Result) {
+            if (phase is BoxPhase.Result) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawFlip)
+        }
+        val closeScene = {
+            when (drawFlow) {
+                is DrawFlow.Result, is DrawFlow.Opening -> draw.closeResult()
+                is DrawFlow.Requesting, is DrawFlow.Checking -> draw.leaveFlow()
+                else -> Unit
             }
+            if (notice is DrawNotice.NotStarted) draw.consumeNotice()
+            opening = null
+        }
+        FullScreenLayer(onDismiss = closeScene) {
+            BoxOpenScene(
+                kind = kind,
+                left = drawStatus?.shownLeft(kind, web3) ?: 1,
+                phase = phase,
+                onOpen = { draw.draw(kind) },
+                onCheck = { draw.checkPending() },
+                onMore = { draw.draw(kind) },
+                onClose = closeScene,
+            )
         }
     }
 }
 
+/** 오늘 에너지 — "2.1 / 10"(최대치를 모르면 남은 것만). 둘 다 서버 값 */
+private fun energyText(left: Double, max: Double?): String {
+    val l = formatValue(Math.round(left * 10) / 10.0)
+    return if (max != null && max > 0) "$l / ${formatValue(Math.round(max * 10) / 10.0)}" else l
+}
+
 @Composable
-private fun SectionHead(title: String, hint: String?) {
-    Row(
-        Modifier.fillMaxWidth().padding(start = StepUpUi.TitleGutter, end = StepUpUi.TitleGutter, top = 22.dp, bottom = 10.dp),
-        verticalAlignment = Alignment.Bottom,
+private fun drawStopText(stop: com.stepup.android.ui.screens.gacha.DrawStop): String = stringResource(
+    when (stop) {
+        com.stepup.android.ui.screens.gacha.DrawStop.Network -> R.string.dv2_stop_network
+        com.stepup.android.ui.screens.gacha.DrawStop.NoFree -> R.string.dv2_stop_no_free
+        com.stepup.android.ui.screens.gacha.DrawStop.NoPremium -> R.string.dv2_stop_no_premium
+        com.stepup.android.ui.screens.gacha.DrawStop.Wallet -> R.string.dv2_stop_wallet
+        com.stepup.android.ui.screens.gacha.DrawStop.MintLimit -> R.string.toast_mint_limit
+        com.stepup.android.ui.screens.gacha.DrawStop.ChainPaused -> R.string.draw_chain_paused
+        com.stepup.android.ui.screens.gacha.DrawStop.SignIn -> R.string.dv2_stop_sign_in
+        com.stepup.android.ui.screens.gacha.DrawStop.Other -> R.string.dv2_stop_other
+    },
+)
+
+/** 앱 머리 · 하단 탭까지 덮는 한 장(다 찼어요 · 상자 열기). 잠금 화면 덮개가 덮고 있으면 띄우지 않는다(LockCover) */
+@Composable
+private fun FullScreenLayer(onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
+    androidx.compose.ui.window.Dialog(
+        onDismissRequest = onDismiss,
+        properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false, decorFitsSystemWindows = false),
     ) {
-        Text(title, style = StepUpUi.type.rowTitle, color = StepUpUi.colors.label, modifier = Modifier.weight(1f).semantics { heading() })
-        if (hint != null) Text(hint, style = StepUpUi.type.caption, color = StepUpUi.colors.tertiaryLabel)
+        Box(Modifier.fillMaxSize()) { content() }
     }
 }
 

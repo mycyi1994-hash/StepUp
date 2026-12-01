@@ -55,7 +55,6 @@ fun StoryPinsMap(
     fitPins: Boolean = true,
     extraFocus: List<GeoPoint> = emptyList(),
     picked: GeoPoint? = null,
-    dotSeparator: Boolean = false,
     onPin: ((StoryPin) -> Unit)? = null,
     onTapMap: ((GeoPoint) -> Unit)? = null,
     /** 확대 · 축소 · 제자리 버튼의 읽는 이름 — [interactive] 지도에서 */
@@ -111,7 +110,7 @@ fun StoryPinsMap(
         pins.forEach { pin ->
             val at = plan.toScreen(pin.place.point)
             val text = if (pin.count > 0) {
-                if (dotSeparator) "${pin.place.name} · ${pin.count}" else "${pin.place.name}  ${pin.count}"
+                "${pin.place.name}  ${pin.count}"
             } else {
                 pin.place.name
             }

@@ -226,16 +226,17 @@ fun MainHeader(
         Wordmark(modifier = Modifier.height(20.dp).width(115.dp))
         Spacer(Modifier.weight(1f))
         if (showBalance) SupPill(balance = balance, onClick = onOpenWallet, modifier = balanceModifier)
+        // 내 정보(2026-12-01 3판)는 종 · 톱니 둘 — 새 알림 점은 빨강
+        if (onOpenNotifications != null) NotificationBell(unread, onOpenNotifications, red = trailing != null)
         if (trailing != null) trailing()
-        else if (onOpenNotifications != null) NotificationBell(unread, onOpenNotifications)
     }
 }
 
 /** 머리글의 알림 종 — 회색 원 36(터치 48), 읽지 않은 알림이 있으면 오른쪽 위 작은 파란 점(수는 알림함에서) */
 @Composable
-private fun NotificationBell(unread: Int, onClick: () -> Unit) {
+private fun NotificationBell(unread: Int, onClick: () -> Unit, red: Boolean = false) {
     val label = stringResource(R.string.cd_notifications) +
-        if (unread > 0) " · " + stringResource(R.string.cd_notifications_unread, unread) else ""
+        if (unread > 0) ", " + stringResource(R.string.cd_notifications_unread, unread) else ""
     Box(
         Modifier.size(StepUpDesign.TouchTarget).clip(CircleShape)
             .feedbackClickable(onClick = onClick)
@@ -249,7 +250,7 @@ private fun NotificationBell(unread: Int, onClick: () -> Unit) {
         if (unread > 0) {
             Box(
                 Modifier.align(Alignment.Center).offset(x = 9.dp, y = (-10).dp).size(8.dp).clip(CircleShape)
-                    .background(StepUpUi.colors.primary).testTag("header-notifications-dot"),
+                    .background(if (red) Color(0xFFE5484D) else StepUpUi.colors.primary).testTag("header-notifications-dot"),
             )
         }
     }

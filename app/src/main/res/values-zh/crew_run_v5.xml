@@ -3,9 +3,9 @@
 <resources>
     <!-- 01 团队主页 -->
     <string name="crew5_home_header">我的团队</string>
-    <string name="crew5_home_sub_level">Lv.%1$d · %2$s</string>
+    <string name="crew5_home_sub_level">%2$s (Lv.%1$d)</string>
     <string name="crew5_home_sub_level_only">Lv.%1$d</string>
-    <string name="crew5_home_sub_new">新团队 · 等待第一次团队跑</string>
+    <string name="crew5_home_sub_new">还没有团队跑的新团队</string>
     <string name="crew5_pool_title">今日团队耐久度</string>
     <string name="crew5_pool_today_n">今日 %1$d人</string>
     <string name="crew5_pool_reset">韩国时间零点重置</string>
@@ -23,13 +23,13 @@
 
     <!-- 02 开放的等候室 -->
     <string name="crew5_rooms_header">团队跑</string>
-    <string name="crew5_rooms_title">今天，一起跑吧</string>
+    <string name="crew5_rooms_title">今天开放的等候室</string>
     <string name="crew5_rooms_sub">任何团队成员都可以开设等候室。</string>
     <string name="crew5_rooms_count">%1$d / %2$d人</string>
     <string name="crew5_rooms_full">已满</string>
     <string name="crew5_rooms_mine">我的等候室</string>
-    <string name="crew5_rooms_course">%1$s · %2$s km</string>
-    <string name="crew5_rooms_host">主持人 %1$s · %2$s 开设 · 准备 %3$d人</string>
+    <string name="crew5_rooms_course">%1$s %2$s km</string>
+    <string name="crew5_rooms_host">%1$s 在 %2$s 开设，%3$d人已准备</string>
     <string name="crew5_rooms_enter">进入等候室</string>
     <string name="crew5_rooms_back">回到我的等候室</string>
     <string name="crew5_rooms_empty_title">还没有开放的等候室</string>
@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">无法加载等候室</string>
     <string name="crew5_rooms_reload">重新加载</string>
     <string name="crew5_rooms_new">新建等候室</string>
-    <string name="crew5_rooms_done_today">今天已经进行过团队跑。即使更换团队也是每天一次，新的等候室可从明天 00:00(韩国时间)起开设。</string>
+    <string name="crew5_rooms_done_today">今天已经进行过团队跑。今天出发的跑步可从明天 00:00(韩国时间)起再参加，其他日子的约跑现在就可以开设。</string>
 
     <!-- 03 · 06 创建跑步 -->
     <string name="crew5_create_header">创建跑步</string>
@@ -56,7 +56,7 @@
     <string name="crew5_create_contribution_none">在等候室选择跑鞋后显示</string>
     <string name="crew5_create_open">开设等候室</string>
     <string name="crew5_create_failed_done">今天已经进行过团队跑，无法开设新的等候室。</string>
-    <string name="crew5_create_failed_network">网络不稳定。输入内容已保留 — 请再点一次。</string>
+    <string name="crew5_create_failed_network">网络不稳定。输入内容已保留，请再点一次。</string>
     <string name="crew5_create_failed">无法开设等候室。%1$s</string>
     <string name="crew5_create_note">仅开设等候室不会占用今日的团队跑。主持人出发后才开始。</string>
 
@@ -64,20 +64,20 @@
     <string name="crew5_courses_header">选择路线</string>
     <string name="crew5_courses_mine">我的路线</string>
     <string name="crew5_courses_shared">共享路线</string>
-    <string name="crew5_courses_item">%1$s km · %2$s</string>
+    <string name="crew5_courses_item">%1$s km（%2$s）</string>
     <string name="crew5_courses_item_km">%1$s km</string>
     <string name="crew5_courses_current">当前路线</string>
     <string name="crew5_courses_empty_title">没有保存的路线</string>
     <string name="crew5_courses_empty_body">可从共享路线中选择，或在跑步页的推荐路线中创建路线。</string>
     <string name="crew5_courses_shared_failed">无法加载共享路线</string>
     <string name="crew5_courses_loading">正在加载共享路线</string>
-    <string name="crew5_course_detail_meta">%1$s km · 白点是起点</string>
+    <string name="crew5_course_detail_meta">%1$s km 路线，白点是起点</string>
     <string name="crew5_course_pick">跑这条路线</string>
     <string name="crew5_course_other">查看其他路线</string>
 
     <!-- 10 ~ 23 等候室 -->
     <string name="crew5_lobby_header">团队等候室</string>
-    <string name="crew5_lobby_sub">%1$s · %2$s</string>
+    <string name="crew5_lobby_sub">%1$s 于 %2$s 开设</string>
     <string name="crew5_lobby_members">一起跑的成员</string>
     <string name="crew5_lobby_ready_chip">%1$d/%2$d 准备</string>
     <string name="crew5_lobby_more">+%1$d</string>
@@ -144,21 +144,21 @@
     <string name="crew5_stamina_reset">重置</string>
     <string name="crew5_stamina_reset_value">每天 00:00 (韩国时间)</string>
     <string name="crew5_stamina_note">同一团队的所有等候室共用。加入的是跑鞋的最大耐久度加上等级效果，而不是剩余耐久度。个人跑鞋不会磨损。</string>
-    <string name="crew5_stamina_fresh">今天还没有成员出发 (0 / 0)</string>
-    <string name="crew5_goal_sheet_title">团队目标 · 等级</string>
+    <string name="crew5_stamina_fresh">今天还没有成员出发</string>
+    <string name="crew5_goal_sheet_title">团队目标和等级</string>
     <string name="crew5_goal_sheet_level">当前 Lv.%1$d</string>
     <string name="crew5_goal_sheet_new">还没有团队跑记录</string>
     <string name="crew5_goal_sheet_total">累计 %1$s km</string>
     <string name="crew5_goal_sheet_next">距 Lv.%1$d 还差 %2$s km</string>
-    <string name="crew5_goal_sheet_effects">团队耐久度 +%1$s%% · 团队奖励 +%2$s%%</string>
-    <string name="crew5_goal_sheet_note">每位成员的有效团队跑距离会累积。这与等候室的路线距离是不同的目标。等级不会下降。</string>
+    <string name="crew5_goal_sheet_effects">团队耐久度 +%1$s%%，团队奖励 +%2$s%%</string>
+    <string name="crew5_goal_sheet_note">成员团队跑的距离会累积。等级不会下降。</string>
     <string name="crew5_goal_sheet_all">查看全部等级</string>
     <string name="crew5_levels_title">等级 1 ~ 20</string>
     <string name="crew5_levels_level">等级</string>
     <string name="crew5_levels_km">累计距离</string>
     <string name="crew5_levels_stamina">耐久度</string>
     <string name="crew5_levels_reward">奖励</string>
-    <string name="crew5_levels_note">累计距离是达到该等级所需的团队总距离(不是每级额外增加的距离)。</string>
+    <string name="crew5_levels_note">累计距离是达到该等级所需的团队总距离。</string>
     <string name="crew5_bonus_title">人数加成表</string>
     <string name="crew5_bonus_people">人数</string>
     <string name="crew5_bonus_value">加成</string>
@@ -170,7 +170,7 @@
     <string name="crew5_roster_member_title">一起跑的成员</string>
     <string name="crew5_roster_ready">准备完成</string>
     <string name="crew5_roster_waiting">等待中</string>
-    <string name="crew5_roster_count">%1$d人 · 准备 %2$d人</string>
+    <string name="crew5_roster_count">%1$d人中%2$d人已准备</string>
     <string name="crew5_kick_title">要移出 %1$s 吗?</string>
     <string name="crew5_kick_body">只是离开本等候室，不会退出团队。被移出的人无法再次进入本等候室。</string>
     <string name="crew5_kick_go">移出</string>
@@ -188,7 +188,7 @@
     <string name="crew5_start_people">出发人数</string>
     <string name="crew5_start_people_n">%1$d人</string>
     <string name="crew5_start_bonus">预计合计加成</string>
-    <string name="crew5_start_bonus_value">人数 +%1$s%% · Lv.%2$d +%3$s%% = +%4$s%%</string>
+    <string name="crew5_start_bonus_value">人数 +%1$s%% 加 Lv.%2$d +%3$s%%，共 +%4$s%%</string>
     <string name="crew5_start_add">我将加入的耐久度</string>
     <string name="crew5_start_go">一起出发</string>
     <string name="crew5_partial_title">与准备好的 %1$d 人出发吗?</string>
@@ -225,7 +225,7 @@
     <string name="crew5_courses_draw_body">在地图上点出要经过的地方，就成了你的路线。</string>
     <string name="crew5_draw_header">画路线</string>
     <string name="crew5_draw_hint">按顺序点地图上要经过的地方。拖动可以移动地图。</string>
-    <string name="crew5_draw_summary">%1$s km · %2$d 个点</string>
+    <string name="crew5_draw_summary">%1$s km，%2$d 个点</string>
     <string name="crew5_draw_undo">撤销</string>
     <string name="crew5_draw_clear">重新开始</string>
     <string name="crew5_draw_loop">回到起点</string>
@@ -233,5 +233,5 @@
     <string name="crew5_draw_too_long">路线最长 %1$d km。</string>
     <string name="crew5_draw_too_many">最多可以点 %1$d 个点。</string>
     <string name="crew5_draw_name">我画的路线</string>
-    <string name="crew5_home_manage_sub">加入申请 · 成员 · 简介 · 解散</string>
+    <string name="crew5_home_manage_sub">加入申请、成员、简介、解散</string>
 </resources>

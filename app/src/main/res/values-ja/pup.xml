@@ -17,7 +17,7 @@
     <string name="pup_season">シーズン %1$d</string>
     <string name="pup_badges">育てきったスデンイ %1$d匹</string>
     <string name="pup_to_next">%1$sまであと%2$d回</string>
-    <string name="pup_grown_body">育てきりました！明日ごはんをあげると新しいスデンイが来ます。</string>
+    <string name="pup_grown_body">育てきりました。明日ごはんをあげると新しいスデンイが来ます。</string>
     <string name="pup_today">今日の出席</string>
     <string name="pup_snack">おやつ</string>
     <string name="pup_given">あげました</string>
@@ -35,11 +35,11 @@
     <string name="pup_action_wait_goal">目標達成でおやつ</string>
     <string name="pup_action_done">また明日</string>
     <string name="pup_action_grown">明日新しいスデンイに会えます</string>
-    <string name="pup_fed_meal">ごはんをあげました · 成長 +1</string>
-    <string name="pup_fed_snack">おやつをあげました · 成長 +1</string>
-    <string name="pup_stage_up">%1$sになりました！</string>
+    <string name="pup_fed_meal">ごはんをあげました。成長が1上がりました。</string>
+    <string name="pup_fed_snack">おやつをあげました。成長が1上がりました。</string>
+    <string name="pup_stage_up">%1$sになりました</string>
     <string name="pup_got_reward">%1$sを受け取りました</string>
-    <string name="pup_completed">育てきりました！バッジを獲得</string>
+    <string name="pup_completed">育てきってバッジを獲得しました</string>
     <string name="pup_sign_in">ログインするとスデンイを育てられます</string>
     <string name="pup_failed">読み込めませんでした</string>
     <string name="pup_retry">再試行</string>

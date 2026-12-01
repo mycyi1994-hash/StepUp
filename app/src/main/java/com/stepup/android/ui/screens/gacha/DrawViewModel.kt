@@ -172,6 +172,7 @@ class DrawViewModel(
         if (sending != null || checking != null || _pending.value != null) return
         val status = (_state.value as? DrawScreenState.Ready)?.status ?: return
         if (!status.canDraw(kind, web3)) return
+        if (othersPending()) return
         readyResult = null
         replied = false
         _pending.value = DrawPending(kind, ready = false)
@@ -239,6 +240,7 @@ class DrawViewModel(
         if (sending != null || checking != null || _pending.value != null) return
         val status = (_state.value as? DrawScreenState.Ready)?.status ?: return
         if (!status.canDraw(kind, web3)) return
+        if (othersPending()) return
         val n = count.coerceAtMost(status.shownLeft(kind, web3))
         if (n < 2) {
             draw(kind)
@@ -500,7 +502,17 @@ class DrawViewModel(
         }
     }
 
-    /** 앞 실행이 남긴 요청 — 같은 계정 · 하루 안의 것만 이어서 확인한다 */
+    /**
+     * 다른 화면의 뽑기가 보내고 아직 확인하지 못한 요청이 있다 — 뽑기 탭과 아이템 탭은 뷰모델이 따로지만 적어 두는 자리([DrawMemory])는 하나다.
+     * 새로 보내면 그 표시를 덮어써 그 뽑기를 확인할 수 없게 되므로 보내지 않고, 앱을 다시 연 때처럼 그 요청부터 확인한다
+     */
+    private fun othersPending(): Boolean {
+        if (source.memory.pending() == null) return false
+        restorePending()
+        return true
+    }
+
+    /** 앞 실행(또는 다른 화면)이 남긴 요청 — 같은 계정 · 하루 안의 것만 이어서 확인한다 */
     private fun restorePending() {
         val marker = source.memory.pending() ?: return
         if (!source.ready()) return

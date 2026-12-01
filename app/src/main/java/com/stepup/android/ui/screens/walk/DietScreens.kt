@@ -430,7 +430,7 @@ internal fun DietPreparingContent(onBack: () -> Unit) {
         onBack = onBack,
         modifier = Modifier.testTag("diet-preparing"),
         title = stringResource(R.string.runflow_diet),
-        subtitle = stringResource(R.string.run_diet_preparing_sub),
+        subtitle = null,
         display = true,
         bottom = { RunButton(stringResource(R.string.run_diet_back_to_input), onBack, modifier = Modifier.testTag("diet-preparing-back")) },
     ) {
@@ -474,7 +474,7 @@ internal fun DietFailedContent(onRetry: () -> Unit, onCheck: () -> Unit) {
         onBack = onCheck,
         modifier = Modifier.testTag("diet-failed"),
         title = stringResource(R.string.runflow_diet),
-        subtitle = stringResource(R.string.run_diet_failed_sub),
+        subtitle = null,
         display = true,
         bottom = {
             RunButton(stringResource(R.string.run_diet_retry), onRetry, modifier = Modifier.testTag("diet-failed-retry"))

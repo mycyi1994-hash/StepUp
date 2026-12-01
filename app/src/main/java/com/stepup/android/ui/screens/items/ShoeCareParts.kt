@@ -166,9 +166,9 @@ fun CareSheetTitle(title: String, subtitle: String?, modifier: Modifier = Modifi
     }
 }
 
-/** 시트 · 상세의 "이름 · No. 0007" */
+/** 시트 · 상세의 "이름 No. 0007" — 번호는 이름 뒤에 빈칸 하나로 */
 @Composable
-fun Sneaker.nameAndNumber(): String = shoeName() + " · " + formatShoeNumber(mintNumber)
+fun Sneaker.nameAndNumber(): String = shoeName() + " " + formatShoeNumber(mintNumber)
 
 /** 관리 시트의 한 줄 — 둥근 파란 칸, 제목 · 설명 · 오른쪽 화살표. 누를 수 없으면 흐리게, 까닭은 설명으로 */
 @Composable

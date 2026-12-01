@@ -36,6 +36,17 @@ data class PatchRelease(
 object PatchNotes {
     val releases: List<PatchRelease> = listOf(
         PatchRelease(
+            "1.23.0", "2026.12.01",
+            listOf(
+                PatchNote(R.string.pn_123_together, R.string.pn_123_together_body, PatchArt.RUN, isNew = true),
+                PatchNote(R.string.pn_123_crew, R.string.pn_123_crew_body, PatchArt.RUN),
+                PatchNote(R.string.pn_123_shoe, R.string.pn_123_shoe_body, PatchArt.SHOE),
+                PatchNote(R.string.pn_123_me),
+                PatchNote(R.string.pn_123_codes),
+            ),
+            more = R.string.pn_123_more,
+        ),
+        PatchRelease(
             "1.22.0", "2026.11.26",
             listOf(
                 PatchNote(R.string.pn_122_run, R.string.pn_122_run_body, PatchArt.RUN),

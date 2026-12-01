@@ -3,12 +3,11 @@
 <resources>
     <string name="crewhome_bar">マイクルー</string>
     <string name="crewhome_chat">クルーチャット</string>
-    <string name="crewhome_chat_new">新しいメッセージがあります</string>
     <string name="crewhome_chat_quiet">クルーと話しましょう</string>
     <string name="crewhome_next">次のラン</string>
     <string name="crewhome_today">今日</string>
     <string name="crewhome_tomorrow">明日</string>
-    <string name="crewhome_place_km">%1$s · %2$skm</string>
+    <string name="crewhome_place_km">%1$sから%2$skm</string>
     <string name="crewhome_attendees">%1$d人参加</string>
     <string name="crewhome_rsvp">出欠</string>
     <string name="crewhome_rsvp_yes">参加予定</string>
@@ -56,11 +55,11 @@
 
     <string name="crewhome_members_bar">メンバー</string>
     <string name="crewhome_members_title">いっしょに走る%1$d人</string>
-    <string name="crewhome_members_sub">%1$s · 定員%2$d人</string>
+    <string name="crewhome_members_sub">%1$s、定員%2$d人</string>
     <string name="crewhome_members_search">名前で探す</string>
     <string name="crewhome_members_owner">リーダー</string>
     <string name="crewhome_members_member">メンバー</string>
-    <string name="crewhome_members_me">自分 · %1$s</string>
+    <string name="crewhome_members_me">自分（%1$s）</string>
     <string name="crewhome_members_found">検索結果%1$d人</string>
     <string name="crewhome_members_found_sub">%1$s %2$s</string>
     <string name="crewhome_members_none_title">該当するメンバーがいません</string>
@@ -75,7 +74,7 @@
     <string name="crewhome_person_runs">公開したラン記録</string>
     <string name="crewhome_person_runs_none">公開したラン記録はありません</string>
     <string name="crewhome_person_run">%1$s %2$skm</string>
-    <string name="crewhome_person_run_sub">%1$s · %2$s</string>
+    <string name="crewhome_person_run_sub">%2$s走って%1$sに終了</string>
     <string name="crewhome_person_error">プロフィールを読み込めませんでした</string>
     <string name="crewhome_person_gone">現在このクルーのメンバーではありません</string>
     <string name="crewhome_duration_min">%1$d分%2$d秒</string>
@@ -91,7 +90,7 @@
     <string name="crewhome_meeting_no">今回は難しいです</string>
     <string name="crewhome_meeting_saving">保存中…</string>
     <string name="crewhome_meeting_change">出欠を変更</string>
-    <string name="crewhome_meeting_state_yes">参加予定 ✓</string>
+    <string name="crewhome_meeting_state_yes">参加予定</string>
     <string name="crewhome_meeting_state_no">不参加</string>
     <string name="crewhome_meeting_closed">出欠の受付は終了しました</string>
     <string name="crewhome_meeting_full">定員に達しました</string>
@@ -104,11 +103,11 @@
     <string name="crewhome_meeting_cancelled_body">進行役が集まりを削除しました。\nクルーチャットで予定を確認してください。</string>
     <string name="crewhome_meeting_to_chat">クルーチャット</string>
     <string name="crewhome_meeting_when">%1$s %2$s</string>
-    <string name="crewhome_meeting_when_place">%1$s · %2$s</string>
+    <string name="crewhome_meeting_when_place">%1$s %2$s</string>
 
     <string name="crewhome_attendees_bar">参加者</string>
     <string name="crewhome_attendees_title">いっしょに走る%1$d人</string>
-    <string name="crewhome_attendees_host_owner">リーダー · 進行</string>
+    <string name="crewhome_attendees_host_owner">進行（リーダー）</string>
     <string name="crewhome_attendees_host">進行</string>
     <string name="crewhome_attendees_going">参加予定</string>
     <string name="crewhome_attendees_empty">まだ参加するメンバーはいません</string>
@@ -131,7 +130,7 @@
     <string name="crewhome_week_days">曜日別の距離</string>
     <string name="crewhome_week_members">いっしょに走ったメンバー</string>
     <string name="crewhome_week_members_note">クルーに公開した記録だけが表示されます。</string>
-    <string name="crewhome_week_member_last">%1$s %2$skm · %3$s</string>
+    <string name="crewhome_week_member_last">%1$s %3$sに%2$skm</string>
     <string name="crewhome_week_member_last_day">%1$s %2$skm</string>
     <string name="crewhome_week_all">参加記録をすべて見る</string>
     <string name="crewhome_week_empty_body">今週最初のランを記録しましょう。\n走り終えると記録がここに集まります。</string>
@@ -143,8 +142,8 @@
     <string name="crewhome_week_last">先週</string>
 
     <string name="crewhome_runs_bar">参加記録</string>
-    <string name="crewhome_runs_sub">%1$s %2$skm · %3$s %4$skm</string>
-    <string name="crewhome_runs_week_sub">%1$s %2$skm · %3$d人参加</string>
+    <string name="crewhome_runs_sub">%1$s %2$skm、%3$s %4$skm</string>
+    <string name="crewhome_runs_week_sub">%1$s %3$d人で%2$skm</string>
     <string name="crewhome_runs_scope_week">%1$sの全記録</string>
     <string name="crewhome_runs_scope_day">%1$sの記録</string>
     <string name="crewhome_runs_scope_user">%1$sの記録</string>
@@ -155,7 +154,7 @@
     <string name="crewhome_yesterday">昨日</string>
     <string name="crewhome_week_of_date">%1$sの週</string>
     <string name="crewhome_run_bar">ラン記録</string>
-    <string name="crewhome_run_done">%1$s · %2$s 完了</string>
+    <string name="crewhome_run_done">%1$s %2$sに終了</string>
     <string name="crewhome_run_time">ラン時間</string>
     <string name="crewhome_run_pace">平均ペース / km</string>
     <string name="crewhome_run_shared">クルーに公開した記録です。</string>

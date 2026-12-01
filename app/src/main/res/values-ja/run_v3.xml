@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 달리는 중 3판, 도착, 결과(2026-12-01 함께 뛰기 리디자인 run-01 ~ after-15) -->
+<resources>
+    <string name="rv3_chip_solo">ひとりラン</string>
+    <string name="rv3_chip_crew_meet">%1$s、集まって</string>
+    <string name="rv3_chip_crew_remote">%1$s、オンライン</string>
+    <string name="rv3_meet">集まって</string>
+    <string name="rv3_remote">オンライン</string>
+    <string name="rv3_resume">また走る</string>
+    <string name="rv3_stopping">終了中</string>
+    <string name="rv3_crew_pool">クルー体力</string>
+    <string name="rv3_me">自分</string>
+    <string name="rv3_runner_goal">%1$s %2$s/%3$skm</string>
+    <string name="rv3_runner_km">%1$s %2$skm</string>
+    <string name="rv3_pack">%1$d人で %2$skm</string>
+    <string name="rv3_track_end_flash">ゴール</string>
+    <string name="rv3_km">%1$skm</string>
+    <string name="rv3_km_sign">%1$dkm</string>
+    <string name="rv3_track_end_course">%1$skmコース</string>
+    <string name="rv3_goal_km">目標 %1$skm</string>
+    <string name="rv3_show_result">結果を見る</string>
+    <string name="rv3_together_live">一緒に走っている人</string>
+    <string name="rv3_together_ran">一緒に走った人</string>
+    <string name="rv3_saved">記録を保存</string>
+    <string name="rv3_of_goal">%1$skm中 %2$skm</string>
+    <string name="rv3_arrived">ゴール</string>
+    <string name="rv3_running">走行中</string>
+    <string name="rv3_received">獲得SUP</string>
+    <string name="rv3_result_flash">フラッシュラン結果</string>
+    <string name="rv3_result_crew">クルーラン結果</string>
+    <string name="rv3_overspeed_title">スピードが速すぎます</string>
+    <string name="rv3_overspeed_left">%1$d秒後にランが止まります</string>
+    <string name="rv3_worn_title">シューズを使い切りました</string>
+    <string name="rv3_worn_body_some">ここからの歩数は%1$d%%だけ貯まります</string>
+    <string name="rv3_worn_body_none">ここからの歩数は貯まりません</string>
+    <string name="rv3_gps_weak_title">位置情報の信号が弱いです</string>
+    <string name="rv3_gps_weak_body">信号が戻ると距離の計測を続けます</string>
+    <string name="rv3_pool_empty_title">クルー体力を使い切りました</string>
+    <string name="rv3_pool_empty_body">記録は続き、貯まるのは止まります</string>
+    <string name="rv3_alone_title">クルーメンバー全員が終えました</string>
+    <string name="rv3_alone_left">%1$s後にランが終わります</string>
+    <string name="rv3_arrived_title">%1$skm ゴール</string>
+    <string name="rv3_notif_flash">フラッシュラン中</string>
+    <string name="rv3_notif_crew">クルーラン中</string>
+    <string name="rv3_course_done">コースを走り切りました</string>
+</resources>

@@ -164,7 +164,7 @@ interface WalkSessionDao {
     /** 기간 안의 러닝 한 쪽 — 경로 글자는 빼고 가져온다(썸네일은 줄마다 따로). 최근 먼저 */
     @Query(
         """
-        SELECT id, startedAt, endedAt, durationSec, distanceMeters, steps, uploadState, length(track) > 0 AS hasTrack
+        SELECT id, startedAt, endedAt, durationSec, distanceMeters, steps, uploadState, length(track) > 0 AS hasTrack, crewId, partySize
           FROM walk_sessions
          WHERE recordingOwner IN (:owner, 'legacy') AND startedAt >= :from AND startedAt < :until
          ORDER BY startedAt DESC, id DESC
@@ -261,7 +261,7 @@ interface WalkSessionDao {
     /** 분석을 고를 수 있는 기록 — 최근 먼저(분석 탭의 기록 전환) */
     @Query(
         """
-        SELECT id, startedAt, endedAt, durationSec, distanceMeters, steps, uploadState, length(track) > 0 AS hasTrack
+        SELECT id, startedAt, endedAt, durationSec, distanceMeters, steps, uploadState, length(track) > 0 AS hasTrack, crewId, partySize
           FROM walk_sessions
          WHERE recordingOwner = :owner AND distanceMeters > 0 AND durationSec > 0
          ORDER BY startedAt DESC, id DESC
@@ -291,6 +291,10 @@ data class RunRecordRow(
     val steps: Int,
     val uploadState: String,
     val hasTrack: Boolean,
+    /** 크루 러닝이었다면 그 크루 — 혼자 · 번개는 빈 글자(내 기록의 보라 줄 · 배번) */
+    val crewId: String = "",
+    /** 함께 출발한 인원 — 2 이상이고 크루가 아니면 번개러닝 */
+    val partySize: Int = 1,
 )
 
 /** 기간 전체 합계 — [WalkSessionDao.observeRecordTotals] */

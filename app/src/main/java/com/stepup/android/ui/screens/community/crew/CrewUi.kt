@@ -102,6 +102,7 @@ import com.stepup.android.ui.experience.FeedbackCue
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpSans
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 화면(둘러보기 · 가입 · 만들기 · 운영)이 함께 쓰는 부품 — 2026-10 파란 톤 전달본(v19 크루 95장).
@@ -709,7 +710,7 @@ internal fun CrewIdentityStrip(card: CrewCard, modifier: Modifier = Modifier, su
 @Composable
 internal fun crewAreaLeader(card: CrewCard): String {
     val leader = stringResource(R.string.crew_leader_named, card.leaderName)
-    return listOf(card.area.takeIf { it.isNotBlank() }, leader).filterNotNull().joinToString(" · ")
+    return listOf(card.area.takeIf { it.isNotBlank() }, leader).joinShown()
 }
 
 /** 큰 제목 · 설명(목록 · 명단 · 만들기 화면 위) */

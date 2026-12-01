@@ -9694,6 +9694,11 @@ insert into public.waitlist_entries (email, consented_at, receipt_hash) values
   ('early@test', now() - interval '3 days', 'r-early'), ('late@test', now(), 'r-late');
 
 -- 로그인한 사람의 요청을 흉내 — 문지기가 보는 역할 · 경로
+-- 접속 코드 절(0079 · 0113)은 0134 이전 규칙(7일 3개 · 14일 기한 · 앞 코드 그대로)으로 돈다 — 0134 는 맨 끝 절
+reset role;
+update public.economy_settings set value = '3' where key = 'access_user_weekly_codes';
+update public.economy_settings set value = '14' where key = 'access_user_code_days';
+update public.economy_settings set value = '"OLD"' where key = 'access_code_rule';
 create or replace procedure pg_temp.as_app(p_user uuid, p_path text)
 language plpgsql as $$
 begin
@@ -14086,6 +14091,15 @@ begin
                      and not has_function_privilege('anon', 'economy.test_account_seed(text)', 'execute'),
     '시험 계정: 앱 역할은 채우기를 부르지 못한다 (0125)');
 end $$;
+-- 0133 — 시험 계정은 채운 거래가 끝나면 5판(채운 신발까지 포인트를 한 번 되돌림)
+do $$
+declare v_u uuid := 'd1250000-0000-0000-0000-000000000001';
+begin
+  perform pg_temp.ok(economy.stat_v5_for(v_u) and not economy.stat_v5_on()
+                     and not economy.stat_v5_for('d1260000-0000-0000-0000-000000000001')
+                     and not exists (select 1 from public.market_sneakers where owner_id = v_u and origin not in ('IMPORT', 'MINT') and not pts_respec),
+    '시험 계정은 능력치 5판 · 채운 신발도 다시 나눌 수 있다 — 전체 스위치는 꺼진 채 · 다른 계정은 그대로 (0133)');
+end $$;
 
 -- 이메일 계정 문(0126) — 이메일 로그인은 시험 계정 목록에 있을 때만, 구글 로그인은 그대로
 reset role;
@@ -14656,6 +14670,339 @@ begin
       and not has_function_privilege('anon', 'public.crew_luck_preview(bigint)', 'execute'),
     '앱은 시험 계정 켜기 · 내부 셈을 부를 수 없다 (0131)');
 end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  함께 뛰기 리디자인(0132) — 번개 바로 열기 · 대기실 거리 · 준비 마감 · 저절로 출발 (+ 같은 날 점검 고침)
+-- ════════════════════════════════════════════════════════════════════
+\echo '── 함께 뛰기 리디자인(0132) ───────────────────────────────────'
+reset role;
+-- 새 앱(스토어 번호 32)의 머리글 — 준비 마감 · 저절로 출발은 새 앱의 물음에서만 돈다
+select set_config('request.headers', '{"x-stepup-version": "32"}', false);
+do $$
+declare v_a uuid := 'a1320000-0000-0000-0000-000000000001'; v_b uuid := 'a1320000-0000-0000-0000-000000000002';
+  v_c uuid := 'a1320000-0000-0000-0000-000000000003'; v_d uuid := 'a1320000-0000-0000-0000-000000000004';
+  v_req uuid := 'a1320000-0000-0000-0000-0000000000aa'; j json; j2 json; v_post bigint; v_party bigint; v_st json;
+  v_post2 bigint; v_party2 bigint; v_post3 bigint; v_party3 bigint; v_room bigint; v_err text;
+begin
+  insert into auth.users (id, email) values (v_a, 'u132_1@test.invalid'), (v_b, 'u132_2@test.invalid'),
+    (v_c, 'u132_3@test.invalid'), (v_d, 'u132_4@test.invalid') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_d::text, false);
+  perform public.economy_bootstrap();
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  perform public.economy_bootstrap();
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform public.economy_bootstrap();
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.economy_bootstrap();
+  update public.profiles set created_at = now() - interval '40 days' where id in (v_a, v_b, v_c, v_d);
+  update public.profiles set display_name = '소라' where id = v_a;
+
+  j := public.flash_open_quick(v_req);
+  v_post := (j ->> 'post_id')::bigint; v_party := (j ->> 'party_id')::bigint;
+  j2 := public.flash_open_quick(v_req);
+  perform pg_temp.ok(v_post is not null and v_party is not null and (j2 ->> 'party_id')::bigint = v_party and (j2 ->> 'post_id')::bigint = v_post,
+    format('번개 바로 열기 — 같은 요청이면 같은 방 (%s) (0132)', j));
+  perform pg_temp.ok((select run_mode = 'REMOTE' and title = '소라님의 번개러닝' and capacity = 10 and meet_at > now() + interval '9 minutes'
+                        from public.posts where id = v_post)
+      and (select auto_start from public.parties where id = v_party),
+    '번개 바로 열기 — 랜선 · 제목 없이 부르면 예전 제목 · 정원 10 · 출발은 10분 뒤 · 저절로 출발하는 방 (0132)');
+
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok((v_st ->> 'auto_start')::boolean and (v_st -> 'members' -> 0 ->> 'ready_by') is not null
+      and (v_st -> 'members' -> 0 ->> 'goal_km') is null and not (v_st ->> 'need_two')::boolean,
+    format('대기실 — 저절로 출발 · 준비 마감이 보인다 (%s) (0132)', v_st -> 'members'));
+  perform public.party_goal_set(v_party, 5);
+  perform pg_temp.ok((public.party_state(v_party) -> 'members' -> 0 ->> 'goal_km')::int = 5, '내 거리 5km (0132)');
+  call pg_temp.must_fail(format('select public.party_goal_set(%s, 4)', v_party), '거리는 3, 5, 7, 10km 만 (0132)');
+
+  -- 대기실에서 보낸 위치는 적지 않는다(13 — 대기실에서 남의 자리는 보이지 않는다)
+  perform public.party_ping(v_party, 37.55, 126.98);
+  perform pg_temp.ok((select lat is null and lng is null and pinged_at is null and last_seen > now() - interval '5 seconds'
+                        from public.party_members where party_id = v_party and user_id = v_a),
+    '대기실의 위치 보내기는 소식만 남기고 자리는 적지 않는다 (0132 — 13)');
+
+  -- 다른 사람이 들어오고 3분 동안 준비하지 않으면 빠진다
+  insert into public.flash_participants (post_id, user_id) values (v_post, v_b) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform pg_temp.ok(public.party_open(null, v_post) = v_party, '참가자는 같은 대기실로 (0132)');
+  perform pg_temp.ok((select app_version = 32 from public.party_members where party_id = v_party and user_id = v_b),
+    '들어온 사람의 앱 판을 적는다 (0132)');
+  -- 준비를 풀면 마감을 다시 잰다(5 · a — 풀자마자 빠지지 않는다)
+  perform public.party_ready(v_party, true);
+  update public.party_members set ready_clock = now() - interval '4 minutes', joined_at = now() - interval '4 minutes'
+   where party_id = v_party and user_id = v_b;
+  perform public.party_ready(v_party, false);
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.party_ready(v_party, true);
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(json_array_length(v_st -> 'members') = 2
+      and (select ready_clock > now() - interval '5 seconds' from public.party_members where party_id = v_party and user_id = v_b),
+    '준비를 풀면 준비 마감을 다시 잰다 — 3분 넘게 있었어도 바로 빠지지 않는다 (0132 — 5)');
+  update public.party_members set ready_clock = now() - interval '4 minutes' where party_id = v_party and user_id = v_b;
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(json_array_length(v_st -> 'members') = 1
+      and exists (select 1 from economy.party_ready_drops where party_id = v_party and user_id = v_b),
+    '준비 완료를 3분 안에 누르지 않으면 빠진다 · 준비한 사람은 남는다 (0132)');
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  begin
+    perform public.party_state(v_party);
+    raise exception 'FAIL  빠진 사람에게 까닭을 알려야 한다 (0132)';
+  exception when others then
+    perform pg_temp.ok(sqlerrm = 'ready_timeout', format('빠진 사람은 ready_timeout (%s) (0132)', sqlerrm));
+  end;
+  j2 := json_build_object('party', public.party_open(null, v_post));
+  perform pg_temp.ok((j2 ->> 'party')::bigint = v_party
+      and not exists (select 1 from economy.party_ready_drops where party_id = v_party and user_id = v_b),
+    format('다시 들어오면 빠진 기록이 지워진다 (%s, %s, %s) (0132)', j2, v_party,
+           (select count(*) from economy.party_ready_drops where party_id = v_party and user_id = v_b)));
+  -- 들어가 있는데 다시 열면(앱을 다시 켬) 준비 마감을 다시 잰다
+  update public.party_members set ready_clock = now() - interval '2 minutes' where party_id = v_party and user_id = v_b;
+  perform public.party_open(null, v_post);
+  perform pg_temp.ok((select ready_clock > now() - interval '5 seconds' from public.party_members where party_id = v_party and user_id = v_b),
+    '다시 들어오면 준비 마감을 다시 잰다 (0132)');
+
+  -- 예전 앱(머리글 없음)으로 들어온 사람은 마감으로 빼지 않고, 예전 앱의 물음은 저절로 출발을 일으키지 않는다(b)
+  insert into public.flash_participants (post_id, user_id) values (v_post, v_d) on conflict do nothing;
+  perform set_config('request.headers', '', false);
+  perform set_config('request.jwt.claim.sub', v_d::text, false);
+  perform public.party_open(null, v_post);
+  update public.party_members set ready_clock = now() - interval '10 minutes' where party_id = v_party and user_id = v_d;
+  update public.parties set plan_at = now() - interval '1 second' where id = v_party;
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform public.party_ready(v_party, true);
+  perform set_config('request.jwt.claim.sub', v_d::text, false);
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY' and json_array_length(v_st -> 'members') = 3
+      and (select bool_and((x ->> 'ready_by') is null) from json_array_elements(v_st -> 'members') x where x ->> 'user_id' = v_d::text),
+    format('예전 앱의 물음은 출발 · 마감을 일으키지 않고, 예전 앱으로 들어온 사람에게는 마감이 없다 (%s) (0132 — b)', v_st ->> 'status'));
+  perform set_config('request.headers', '{"x-stepup-version": "32"}', false);
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform public.party_goal_set(v_party, 10);
+
+  -- 출발 시각이 되면 누가 묻든 저절로 출발한다(진행자가 누르지 않는다)
+  update public.party_members set last_seen = now() where party_id = v_party;
+  v_st := public.party_state(v_party);
+  perform pg_temp.ok(v_st ->> 'status' = 'COUNTDOWN' and (v_st ->> 'starts_at') is not null
+      and (select count(*) from public.party_runs where party_id = v_party) = 2
+      and (select bool_or((x ->> 'is_me')::boolean and x ->> 'user_id' = v_b::text) from json_array_elements(v_st -> 'members') x)
+      and (select plan_at < now() from public.parties where id = v_party),
+    format('출발 시각 — 저절로 출발 · 물은 사람은 그대로 나 (%s) (0132)', v_st ->> 'status'));
+  perform pg_temp.ok(auth.uid() = v_b, '저절로 출발한 뒤 로그인한 사람이 바뀌지 않는다 (0132)');
+  -- 출발한 뒤 위치는 적는다(달리는 중 위치 · 곁 판정은 그대로)
+  perform public.party_ping(v_party, 37.55, 126.98);
+  perform pg_temp.ok((select lat is not null and pinged_at is not null from public.party_members where party_id = v_party and user_id = v_b),
+    '출발한 뒤 보낸 위치는 적는다 (0132 — 13)');
+
+  -- 이미 출발한 바로 연 번개에는 새 대기실을 열지 않는다(19)
+  insert into public.flash_participants (post_id, user_id) values (v_post, v_c) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  begin
+    perform public.party_open(null, v_post);
+    v_err := 'opened';
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  perform pg_temp.ok(v_err = 'room_started' and not exists (select 1 from public.parties where flash_post_id = v_post and id <> v_party),
+    format('출발한 바로 연 번개에 들어가면 room_started — 새 대기실을 열지 않는다 (%s) (0132 — 19)', v_err));
+
+  -- 스위치를 끄면 예전처럼
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  update public.economy_settings set value = '0' where key = 'auto_room_on';
+  perform pg_temp.ok(not (public.party_state(v_party) ->> 'auto_start')::boolean, '끄면 저절로 출발하지 않는다 (0132)');
+  update public.economy_settings set value = '1' where key = 'auto_room_on';
+
+  -- 혼자 남은 사람이 제 물음으로 빠진다 — 예외가 아니라 표시로 돌려받아 뺌 · 닫힘이 남는다(되돌려지지 않는다) (1)
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  j := public.flash_open_quick('a1320000-0000-0000-0000-0000000000bb', '  오늘   같이 달려요 ');
+  v_post2 := (j ->> 'post_id')::bigint; v_party2 := (j ->> 'party_id')::bigint;
+  perform pg_temp.ok((select title from public.posts where id = v_post2) = '오늘 같이 달려요',
+    '번개 바로 열기 — 앱이 고른 기본 제목으로 (0132 — 12)');
+  update public.party_members set ready_clock = now() - interval '4 minutes' where party_id = v_party2;
+  v_st := public.party_state(v_party2);
+  perform pg_temp.ok(v_st ->> 'gone' = 'ready_timeout'
+      and not exists (select 1 from public.party_members where party_id = v_party2)
+      and exists (select 1 from economy.party_ready_drops where party_id = v_party2 and user_id = v_c)
+      and (select status from public.parties where id = v_party2) = 'FINISHED',
+    format('혼자인 사람이 제 물음으로 빠지면 표시(gone)를 돌려받고 뺌 · 닫힘은 남는다 (%s) (0132 — 1)', v_st));
+  begin
+    perform public.party_state(v_party2);
+    v_err := 'ok';
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  perform pg_temp.ok(v_err = 'ready_timeout', format('다음 물음부터는 ready_timeout (%s) (0132 — 1)', v_err));
+
+  -- 준비하지 않은 사람의 물음이 출발을 일으켜도 출발은 남는다 — 그 사람은 표시(gone = room_started)
+  perform set_config('request.jwt.claim.sub', v_d::text, false);
+  j := public.flash_open_quick('a1320000-0000-0000-0000-0000000000cd', '같이 달려요');
+  v_post3 := (j ->> 'post_id')::bigint; v_party3 := (j ->> 'party_id')::bigint;
+  insert into public.flash_participants (post_id, user_id) values (v_post3, v_c) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  perform public.party_open(null, v_post3);
+  perform public.party_ready(v_party3, true);
+  update public.parties set plan_at = now() - interval '1 second' where id = v_party3;
+  perform set_config('request.jwt.claim.sub', v_d::text, false);
+  v_st := public.party_state(v_party3);
+  perform pg_temp.ok(v_st ->> 'gone' = 'room_started'
+      and (select status from public.parties where id = v_party3) = 'COUNTDOWN'
+      and exists (select 1 from public.party_runs where party_id = v_party3 and user_id = v_c),
+    format('나를 빼고 출발했으면 표시(gone = room_started) — 출발은 남는다 (%s) (0132 — 1)', v_st));
+
+  -- 예전 앱의 원격 번개(글쓰기 · party_open)는 저절로 출발하지 않는다(11 · b)
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  v_post2 := public.post_create('FLASH', null, '예전 앱 원격 번개', '', '', 5, now() + interval '3 hours', 6, null, null, null, 'REMOTE');
+  v_room := public.party_open(null, v_post2);
+  v_st := public.party_state(v_room);
+  perform pg_temp.ok(not (v_st ->> 'auto_start')::boolean and (v_st -> 'members' -> 0 ->> 'ready_by') is null
+      and not (select auto_start from public.parties where id = v_room),
+    '글쓰기로 연 원격 번개는 예전처럼 — 저절로 출발 · 준비 마감 없음 (0132 — 11)');
+  perform public.party_leave(v_room);
+
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.flash_open_quick(uuid, text)', 'execute')
+      and has_function_privilege('authenticated', 'public.flash_open_quick(uuid, text)', 'execute')
+      and has_function_privilege('authenticated', 'public.party_goal_set(bigint, integer)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.party_auto_tick(bigint)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.party_far(public.parties)', 'execute'),
+    '권한 — 앱은 바로 열기 · 거리만, 출발 셈은 서버 안 (0132)');
+end $$;
+
+-- 크루 방 — 만나서 방은 다른 방에 들어가도 남는다 · 진행자를 넘기지 않는다 · 출발 날로 "오늘 이미 함" · 랜선 방의 need_two
+do $$
+declare v_a uuid := 'a1320000-0000-0000-0000-000000000001'; v_b uuid := 'a1320000-0000-0000-0000-000000000002';
+  v_c uuid := 'a1320000-0000-0000-0000-000000000003'; v_crew uuid := 'a1320000-0000-0000-0000-0000000000cc';
+  v_far bigint; v_near bigint; v_room bigint; v_old bigint; v_err text; v_st json; v_plan timestamptz;
+begin
+  insert into public.crews (id, owner_id, name) values (v_crew, v_a, '함께 크루') on conflict do nothing;
+  insert into public.crew_members (crew_id, user_id, role) values (v_crew, v_a, 'OWNER'), (v_crew, v_b, 'MEMBER'), (v_crew, v_c, 'MEMBER')
+  on conflict do nothing;
+
+  -- 오늘 크루 러닝을 한 사람도 며칠 뒤 만나서 방은 연다 — 오늘 출발하는 방만 막는다(7)
+  insert into economy.crew_runs (user_id, day, crew_id, party_id, started_at) values (v_c, economy.game_day(now()), v_crew, 0, now() - interval '3 hours');
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  v_old := public.party_create_v2(v_crew, '토요일 아침', null, null, null, gen_random_uuid(), 'TOGETHER', '시청', null, null,
+                                  now() + interval '3 days', 10);
+  perform pg_temp.ok(v_old is not null, '오늘 달렸어도 며칠 뒤 만나서 방은 열린다 (0132 — 7)');
+  begin
+    perform public.party_create_v2(v_crew, '지금 랜선', null, null, null, gen_random_uuid(), 'REMOTE', null, null, null,
+                                   now() + interval '10 minutes', 20, true);
+    v_err := 'opened';
+  exception when others then
+    v_err := sqlerrm;
+  end;
+  perform pg_temp.ok(v_err = 'crew_run_done_today', format('오늘 출발하는 방은 오늘 이미 했으면 막는다 (%s) (0132 — 7)', v_err));
+  perform public.party_leave(v_old);
+
+  -- 며칠 뒤 만나서 방에 있는 사람이 다른 방을 열어도 그 방에 남는다 — 곧 출발하는 방에서만 나온다(2)
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  v_far := public.party_create_v2(v_crew, '모레 만나서', null, null, null, gen_random_uuid(), 'TOGETHER', '망원', null, null,
+                                  now() + interval '2 days', 10);
+  v_near := public.party_create_v2(v_crew, '곧 만나서', null, null, null, gen_random_uuid(), 'TOGETHER', '합정', null, null,
+                                   now() + interval '10 minutes', 10);
+  v_room := public.party_create_v2(v_crew, '랜선', null, null, null, gen_random_uuid(), 'REMOTE', null, null, null,
+                                   now() + interval '10 minutes', 20, true);
+  perform pg_temp.ok(exists (select 1 from public.party_members where party_id = v_far and user_id = v_b)
+      and (select status from public.parties where id = v_far) = 'LOBBY'
+      and (select status from public.parties where id = v_near) = 'FINISHED'
+      and (select auto_start from public.parties where id = v_room),
+    '모이는 때가 먼 만나서 방은 다른 방을 열어도 남는다 · 곧 출발하는 방에서는 나온다 (0132 — 2)');
+
+  -- 며칠 뒤 만나서 방은 진행자가 안 보고 있어도 넘기지 않는다 — 모이는 때(30분 전)부터 넘긴다(4)
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.party_join(v_far);
+  update public.party_members set last_seen = now() - interval '1 hour' where party_id = v_far and user_id = v_b;
+  perform public.party_state(v_far);
+  perform pg_temp.ok((select host_id from public.parties where id = v_far) = v_b,
+    '며칠 뒤 만나서 방 — 진행자가 안 보고 있어도 넘기지 않는다 (0132 — 4)');
+  update public.parties set plan_at = now() + interval '10 minutes' where id = v_far;
+  perform public.party_state(v_far);
+  perform pg_temp.ok((select host_id from public.parties where id = v_far) = v_a,
+    '모이는 때에 들어서면 안 보는 진행자를 넘긴다 (0132 — 4)');
+  perform public.party_leave(v_far);
+
+  -- 랜선 방 — 진행자가 코스를 바꿔 준비가 풀린 사람은 마감을 다시 잰다(a)
+  perform public.party_join(v_room);
+  perform public.party_ready(v_room, true);
+  update public.party_members set ready_clock = now() - interval '4 minutes' where party_id = v_room and user_id = v_a;
+  perform set_config('request.jwt.claim.sub', v_b::text, false);
+  perform public.party_set_course(v_room, '한강 5km', 5.0, '37.5,126.9;37.51,126.91');
+  perform public.party_ready(v_room, true);
+  v_st := public.party_state(v_room);
+  perform pg_temp.ok(json_array_length(v_st -> 'members') = 2
+      and (select not ready and ready_clock > now() - interval '5 seconds' from public.party_members where party_id = v_room and user_id = v_a),
+    '코스를 바꿔 준비가 풀린 사람은 준비 마감을 다시 잰다 (0132 — a)');
+
+  -- 출발 시각이 지났는데 함께 출발할 크루원이 하나뿐 — 출발 시각을 미루지 않고 need_two(6)
+  update public.parties set plan_at = now() - interval '5 seconds' where id = v_room returning plan_at into v_plan;
+  v_st := public.party_state(v_room);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY' and (v_st ->> 'need_two')::boolean
+      and (select plan_at from public.parties where id = v_room) = v_plan,
+    format('준비한 크루원이 하나면 기다린다 — 출발 시각 그대로 · need_two (%s) (0132 — 6)', v_st ->> 'need_two'));
+  perform set_config('request.jwt.claim.sub', v_a::text, false);
+  perform public.party_ready(v_room, true);
+  update public.party_members set last_seen = now() where party_id = v_room;
+  v_st := public.party_state(v_room);
+  perform pg_temp.ok(v_st ->> 'status' = 'COUNTDOWN' and not (v_st ->> 'need_two')::boolean,
+    format('둘째가 준비하면 바로 출발 (%s) (0132 — 6)', v_st ->> 'status'));
+
+  -- 예전 앱(1.17.1)의 party_create_v2 랜선 방은 예전처럼 진행자가 출발을 누른다(b)
+  perform set_config('request.jwt.claim.sub', v_c::text, false);
+  v_old := public.party_create_v2(v_crew, '예전 앱 랜선', null, null, null, gen_random_uuid(), 'REMOTE', null, null, null,
+                                  now() + interval '2 days', 8);
+  perform pg_temp.ok(not (select auto_start from public.parties where id = v_old)
+      and not (public.party_state(v_old) ->> 'auto_start')::boolean,
+    '예전 앱이 연 랜선 크루 방은 저절로 출발하지 않는다 (0132 — b)');
+  perform public.party_leave(v_old);
+end $$;
+select set_config('request.headers', '', false);
+
+\echo '── 베타 초대 코드 일주일에 하나 · 새 코드면 앞 코드 끝(0134) ─────────────'
+reset role;
+call pg_temp.login(null);
+select set_config('request.jwt.claims', '', false);
+update public.economy_settings set value = '1' where key = 'access_user_weekly_codes';
+update public.economy_settings set value = '1' where key = 'access_user_daily_codes';
+update public.economy_settings set value = '7' where key = 'access_user_code_days';
+update public.economy_settings set value = '"WEEKLY_ONE"' where key = 'access_code_rule';
+update public.economy_settings set value = '"CLOSED_BETA"' where key = 'access_mode';
+update public.economy_settings set value = '["CODE"]' where key = 'access_issue_sources';
+insert into auth.users (id, email) values ('a1340000-0000-0000-0000-000000000001', 'weekly134@test') on conflict do nothing;
+insert into economy.access_grants (user_id, source) values ('a1340000-0000-0000-0000-000000000001', 'CODE') on conflict do nothing;
+call pg_temp.as_app('a1340000-0000-0000-0000-000000000001', '/rpc/access_code_issue_v2');
+do $$
+declare v jsonb; v2 jsonb; c1 text; r text;
+begin
+  v := public.access_code_issue_v2();
+  c1 := economy.access_norm(v ->> 'code');
+  perform pg_temp.ok(v ->> 'code' is not null and (v ->> 'expires_at')::timestamptz between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour',
+    format('코드 하나 — 7일 기한(%s)(0134)', v));
+  begin
+    perform public.access_code_issue_v2();
+    r := 'made';
+  exception when sqlstate '23514' then
+    get stacked diagnostics r = pg_exception_hint;
+  end;
+  perform pg_temp.ok(r in ('weekly_limit', 'daily_limit'), format('같은 주에 둘째는 거절(%s)(0134)', r));
+  -- 8일 뒤 — 한 자리가 열리고, 새 코드를 만들면 앞의 안 쓴 코드는 끝난다
+  update economy.access_codes set created_at = created_at - interval '8 days', expires_at = expires_at + interval '30 days' where code = c1;
+  v2 := public.access_code_issue_v2();
+  perform pg_temp.ok(v2 ->> 'code' is not null
+      and (select revoked_at is not null from economy.access_codes where code = c1)
+      and (select count(*) from economy.access_codes where created_by = 'a1340000-0000-0000-0000-000000000001' and revoked_at is null) = 1,
+    '새 코드를 만들면 앞 코드는 끝 — 살아 있는 코드는 늘 하나(0134)');
+  -- 기한이 이미 지난 코드는 "기한 지남" 그대로 — 닫힘(revoked)으로 바꾸지 않는다
+  c1 := economy.access_norm(v2 ->> 'code');
+  update economy.access_codes set created_at = created_at - interval '8 days', expires_at = now() - interval '1 hour'
+   where code = c1;
+  perform public.access_code_issue_v2();
+  perform pg_temp.ok((select revoked_at is null from economy.access_codes where code = c1),
+    '기한이 지난 앞 코드는 닫지 않는다(0134)');
+end $$;
+call pg_temp.login(null);
+do $$ begin
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.access_weekly_one_0134()', 'execute'),
+    '한 번 바꾸기 함수는 앱이 부르지 못한다(0134)');
+end $$;
+update public.economy_settings set value = '"OPEN"' where key = 'access_mode';
 
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'

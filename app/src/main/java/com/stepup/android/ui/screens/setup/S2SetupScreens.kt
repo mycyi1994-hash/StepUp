@@ -87,6 +87,7 @@ import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 private const val DEFAULT_HEIGHT = 165
 private const val DEFAULT_WEIGHT = 60.0
@@ -133,7 +134,7 @@ private fun rememberBodyLoad(attempt: Int): BodyLoad {
  * - 목표를 건너뛰면 목표를 새로 저장하지 않는다. 이미 저장한 몸 정보는 지우지 않는다.
  * - 모드의 계속은 고른 모드와 "첫 설정 봤음"을 저장한 뒤 나간다. 건너뛰기는 임시 선택을 버리고 저장된 모드(처음은 라이트)를 그대로 둔다.
  * - 뒤로는 실제로 지나온 단계로 간다 — 몸 정보를 건너뛰고 모드에 왔으면 몸 정보로(입력하지 않은 몸 정보로 목표를 열지 않는다).
- * 내 정보 › 설정에서 다시 여는 몸 정보 · 모드([BodySettingsScreen] · [ModeSettingsScreen])는 단계 번호 · 건너뛰기가 없는 다른 맥락이다.
+ * 내 정보 › 설정에서 다시 여는 모드([ModeSettingsScreen])는 단계 번호 · 건너뛰기가 없는 다른 맥락이다.
  */
 @Composable
 fun S2SetupFlow(onDone: () -> Unit) {
@@ -249,71 +250,6 @@ fun S2SetupFlow(onDone: () -> Unit) {
                         },
                         busy = saving, failed = saveFailed,
                     )
-                }
-            }
-        }
-    }
-}
-
-/** 내 정보 › 설정 › 신체 정보 · 목표 — 첫 설정과 같은 두 화면, 끝에 저장. 모두 지울 수 있다(단계 번호 · 건너뛰기 없음). */
-@Composable
-fun BodySettingsScreen(onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val prefs = ServiceLocator.userPrefs
-    var attempt by remember { mutableIntStateOf(0) }
-    val load = rememberBodyLoad(attempt)
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    var saving by remember { mutableStateOf(false) }
-    var saveFailed by remember { mutableStateOf(false) }
-    val loaded = (load as? BodyLoad.Ready)?.profile
-    val draft = remember(loaded == null, loaded == BodyProfile()) { loaded?.let { BodyDraft(it) } }
-    fun persist(next: BodyProfile) {
-        if (saving) return
-        saving = true
-        saveFailed = false
-        scope.launch {
-            try {
-                prefs.setBodyProfile(next)
-                onBack()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                saveFailed = true
-            } finally {
-                saving = false
-            }
-        }
-    }
-    BackHandler(enabled = step > 0) { step = 0 }
-    Box(Modifier.fillMaxSize().testTag("settings-body")) {
-        RunBackdrop(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            SetupTitleBar(stringResource(R.string.settings_body), onBack = { if (step > 0) step = 0 else onBack() }, progress = null)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    load is BodyLoad.Loading -> SetupWaiting()
-                    loaded == null || draft == null -> SetupLoadFailed(onRetry = { attempt++ }, onSkip = null)
-                    step == 0 -> BodyStep(
-                        draft = draft,
-                        primaryLabel = stringResource(R.string.setup_next),
-                        onPrimary = {
-                            if (loaded.goalWeightKg == null) draft.goal = draft.weight
-                            step = 1
-                        },
-                        endLabel = if (loaded != BodyProfile()) stringResource(R.string.settings_body_clear) else null,
-                        onEnd = { persist(BodyProfile()) },
-                        busy = saving, failed = saveFailed,
-                    )
-                    else -> {
-                        val body = draft.body(loaded)
-                        GoalStep(
-                            draft = draft, profile = body,
-                            primaryLabel = stringResource(R.string.setup_save),
-                            onPrimary = { persist(draft.withGoal(body)) },
-                            endLabel = null, onEnd = {},
-                            busy = saving, failed = saveFailed,
-                        )
-                    }
                 }
             }
         }
@@ -575,8 +511,10 @@ private fun GoalStep(
                 }
                 Spacer(Modifier.height(6.dp))
                 Text(
-                    stringResource(R.string.setup_goal_weeks, draft.weeks) + " · " +
+                    joinShown(
+                        stringResource(R.string.setup_goal_weeks, draft.weeks),
                         stringResource(R.string.setup_goal_weekly, "%.1f".format(weekly)),
+                    ),
                     style = runTextStyle(17.sp, t.label, FontWeight.SemiBold), textAlign = TextAlign.Center,
                 )
                 preview.goalBmi?.let {

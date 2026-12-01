@@ -70,6 +70,7 @@ import com.stepup.android.ui.components.SettingsToast
 import com.stepup.android.ui.screens.community.chat.ChatFace
 import com.stepup.android.ui.screens.community.chat.ChatRetryState
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /** "9월 29일 화요일 · 19:30" */
 @Composable
@@ -331,7 +332,7 @@ private fun AttendanceSheet(
             listOfNotNull(
                 at?.let { stringResource(R.string.crewhome_meeting_when, meetingDayLabel(it), homeClock(it)) },
                 meeting.place.takeIf { it.isNotBlank() },
-            ).joinToString(" · "),
+            ).joinShown(),
             style = blueText(16.sp, ink.text.copy(alpha = 0.9f), FontWeight.Medium),
         )
         Spacer(Modifier.height(22.dp))

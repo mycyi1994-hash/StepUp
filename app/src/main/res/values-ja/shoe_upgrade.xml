@@ -13,7 +13,7 @@
     <string name="upg_add">シューズ追加</string>
     <string name="upg_add_cd">素材シューズ%1$dを追加</string>
     <string name="upg_remove_cd">%1$sを外す</string>
-    <string name="upg_lv_no">Lv. %1$d · No. %2$04d</string>
+    <string name="upg_lv_no">Lv. %1$d No. %2$04d</string>
     <string name="upg_changes">成功時の変化</string>
     <string name="upg_rate">強化成功率</string>
     <string name="upg_rate_preview">現在の予想成功率</string>

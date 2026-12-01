@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 신발 탭 3판(2026-12-01 — docs/redesign/shoes-2026-12-01): 내 신발 · 상세 · 이름 · 행운 · 신발 바꾸기 · 도감. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="sv3a_tile_upgrade">Upgrade</string>
+    <string name="sv3a_tile_points">Points</string>
+    <string name="sv3a_tile_name">Name</string>
+    <string name="sv3a_luck_card">This shoe\'s luck</string>
+    <string name="sv3a_luck_start">Start luck</string>
+    <string name="sv3a_luck_start_when">When a run starts</string>
+    <string name="sv3a_luck_find">Finds</string>
+    <string name="sv3a_luck_find_when">Every %1$d energy while running</string>
+    <string name="sv3a_luck_reward">Reward luck</string>
+    <string name="sv3a_luck_reward_when">When a run ends</string>
+    <string name="sv3a_luck_crew">Crew luck</string>
+    <string name="sv3a_luck_crew_when">Always on crew runs</string>
+    <string name="sv3a_pick_title">Change shoes</string>
+    <string name="sv3a_pick_hint">Press and hold the shoe you want to wear</string>
+    <string name="sv3a_dex_collected">Models collected</string>
+    <string name="sv3a_dex_missing">Not yet</string>
+</resources>

@@ -6,7 +6,7 @@
     <string name="fx_flash_delete_body">Joined so far: %1$d. It will disappear from their lists too.</string>
     <string name="fx_post_delete_title">Delete this post?</string>
     <string name="fx_post_delete_body">A deleted post can\'t be restored.</string>
-    <string name="fx_crew_search_hint">Crew name, area or intro</string>
+    <string name="fx_crew_search_hint">Search by crew name, area or intro</string>
     <string name="fx_crew_search_open">Search crews</string>
     <string name="fx_crew_search_close">Close search</string>
     <string name="fx_crew_search_empty_title">No matching crews</string>

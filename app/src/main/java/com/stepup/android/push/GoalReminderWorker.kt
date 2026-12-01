@@ -26,6 +26,7 @@ import java.time.LocalTime
 import java.time.ZoneId
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.flow.first
+import com.stepup.android.ui.components.joinSentences
 
 /**
  * 목표 알림 — 저녁에 오늘 걸음이 목표에 못 미치면 한 번 알려 준다.
@@ -238,7 +239,7 @@ class GoalReminderWorker(
  * 금액 · 연속 일수는 서버 값 그대로(RewardNews).
  */
 fun rewardNewsText(context: Context, news: com.stepup.android.domain.RewardNews): String =
-    news.items.joinToString(" · ") { item ->
+    joinSentences(context.getString(R.string.cj_sentence_sep), news.items.map { item ->
         val body = when (item.kind) {
             com.stepup.android.domain.RecentRewardKind.RUN_BOX ->
                 if (item.count > 1) context.getString(R.string.dr_news_run_boxes, item.count) else context.getString(R.string.dr_news_run_box)
@@ -265,4 +266,4 @@ fun rewardNewsText(context: Context, news: com.stepup.android.domain.RewardNews)
                 (item.day ?: news.today.minusDays(ago)).format(java.time.format.DateTimeFormatter.ofPattern("M/d")), body,
             )
         }
-    }
+    })

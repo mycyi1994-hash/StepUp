@@ -123,7 +123,7 @@ fun V12ShoeCard(
         Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             // 화면 읽기 · 검사는 "착용 중 · 레어"로 읽는다(눈에는 등급 칩만 — 착용 중은 카드 아래 줄)
             val tierText = shoe.tier.label()
-            val meta = if (shoe.equipped) androidx.compose.ui.res.stringResource(R.string.my_shoes_wearing) + " · " + tierText else tierText
+            val meta = if (shoe.equipped) androidx.compose.ui.res.stringResource(R.string.my_shoes_wearing) + SHOWN_SEP + tierText else tierText
             Text(
                 tierText, color = Color(0xFF1B2433), fontSize = 13.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = .82f))

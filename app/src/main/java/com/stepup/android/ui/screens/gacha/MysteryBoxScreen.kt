@@ -67,6 +67,9 @@ private val ToastRoom = 60.dp
 /** 메인 위에서 여닫는 안내창 — 여닫아도 기회를 쓰지 않는다(10 · 13 · 14 · 15 · 16 · 17) */
 enum class DrawSheet { FreeChances, PremiumChances, Rules, WalletBenefit, FreeEmpty, RunChances, Boxes }
 
+/** 메인 위 꽉 찬 화면 창 — 기회 내역(17) · 상자 사기(16) */
+enum class DrawPage { History, BoxShop }
+
 /**
  * 신발 뽑기 — 하단 가운데 "뽑기" 탭(2026-10-03 파란 톤 통합 전달본 v4, stepup-draw-blue-claude-v19 · DRAW00~33).
  * 무료 패널과 상급 패널을 한 화면에 함께 두고(예전 무료 / 상급 글자 탭 대신), 각 패널에 상자 · 남은 수 · 주 버튼 하나. 로고 · 잔액 머리와
@@ -87,6 +90,7 @@ fun MysteryBoxScreen(
     initialSheet: DrawSheet? = null,
     initialTab: DrawKind? = null,
     openingAt: Float? = null,
+    initialPage: DrawPage? = null,
     /** 블록체인 기능이 있는 판인가 — 스토어 판(false)은 상급 칸 · 안내에 선물로 받은 상급 뽑기만 보인다(0112) */
     web3: Boolean = com.stepup.android.BuildConfig.WEB3,
     /** 상자 현황(경제 4판, 서버 0116 box_status) — 있으면 메인에 "상자 받는 곳" 줄을 둔다. 모르면 null(줄이 없다) */
@@ -96,13 +100,15 @@ fun MysteryBoxScreen(
     val motion = LocalMotion.current
     val status = (state as? DrawScreenState.Ready)?.status
     var sheet by rememberSaveable { mutableStateOf(initialSheet) }
-    // 상급 패널을 화면 안으로 옮길 때마다 하나씩 는다(예전에는 상급 탭을 골랐다) — 상급 요청의 결과 확인 · 시작 실패 · 지갑 연결 확인
-    var premiumFocus by remember { mutableIntStateOf(if (initialTab == DrawKind.PREMIUM) 1 else 0) }
-    LaunchedEffect(pending?.kind) { if (pending?.kind == DrawKind.PREMIUM) premiumFocus++ }
+    // 무대 안에서 고른 종류(2026-12-01 — 무료 / 상급 탭). 상급 요청의 결과 확인 · 시작 실패 · 지갑 연결 확인이면 상급 탭으로
+    var tab by rememberSaveable { mutableStateOf(initialTab ?: DrawKind.FREE) }
+    LaunchedEffect(pending?.kind) { if (pending?.kind == DrawKind.PREMIUM) tab = DrawKind.PREMIUM }
     LaunchedEffect(notice) {
         val premium = notice is DrawNotice.Linked || (notice is DrawNotice.NotStarted && notice.kind == DrawKind.PREMIUM)
-        if (premium) premiumFocus++
+        if (premium) tab = DrawKind.PREMIUM
     }
+    // 기회 내역(17) · 상자 사기(16) — 메인 위 꽉 찬 화면 창
+    var page by rememberSaveable { mutableStateOf<DrawPage?>(initialPage) }
 
     BackHandler(enabled = flow !is DrawFlow.Home) {
         when (flow) {
@@ -144,7 +150,9 @@ fun MysteryBoxScreen(
                     pending = pending,
                     actions = actions,
                     onSheet = { sheet = it },
-                    premiumFocus = premiumFocus,
+                    tab = tab,
+                    onTab = { tab = it },
+                    onHistory = { page = DrawPage.History },
                     web3 = web3,
                     boxes = boxes,
                 )
@@ -240,36 +248,67 @@ fun MysteryBoxScreen(
     val canPremium = pending == null && status.canDraw(DrawKind.PREMIUM, web3)
     val premiumShown = premiumPanelShown(web3, status, pending?.kind)
     val toRules = { sheet = DrawSheet.Rules }
-    when (sheet) {
-        DrawSheet.FreeChances -> FreeChancesSheet(status, canFree, onDraw = { close(); actions.onDraw(DrawKind.FREE) }, onRules = toRules, onClose = close)
-        DrawSheet.PremiumChances -> PremiumChancesSheet(
-            status, canPremium, onDraw = { close(); actions.onDraw(DrawKind.PREMIUM) }, onRules = toRules, onClose = close, web3 = web3,
+    // ── 꽉 찬 화면 창(16 · 17) — 안내창은 그 위에 뜬다 ─────────────────────────
+    when (page) {
+        DrawPage.History -> ChanceHistoryPage(
+            status = status, premiumShown = premiumShown, web3 = web3,
+            recent = dailyRewardsNow()?.recent,
+            onKind = { sheet = if (it == DrawKind.FREE) DrawSheet.FreeChances else DrawSheet.PremiumChances },
+            onClose = { page = null },
         )
-        // 상급 칸이 보이는 동안은 상급 확률도(스토어 판은 선물로 받은 상급 뽑기가 있을 때)
-        DrawSheet.Rules -> RulesSheet(status, onClose = close, web3 = web3, premiumShown = premiumShown)
-        DrawSheet.WalletBenefit -> WalletBenefitSheet(status, onConnect = { close(); actions.onConnectWallet() }, onClose = close)
-        // DRAW16 → "상급 뽑기 보기"는 같은 화면의 상급 패널로(글자 탭을 새로 만들지 않는다)
-        DrawSheet.FreeEmpty -> FreeEmptySheet(status, onSeePremium = { close(); premiumFocus++ }, onClose = close, premiumShown = premiumShown)
-        DrawSheet.RunChances -> RunChancesSheet(status, onStartRun = { close(); actions.onStartRun() }, onClose = close)
-        // 상자 받는 곳(0116) — 현황은 서버 box_status, 사기는 확인 뒤 box_buy 한 번(요청 번호)
-        DrawSheet.Boxes -> {
+        DrawPage.BoxShop -> {
             val shop: BoxShopViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = BoxShopViewModel.Factory)
             LaunchedEffect(shop) { shop.open() }
             val shopBoxes by shop.boxes.collectAsStateWithLifecycle()
             val shopStep by shop.step.collectAsStateWithLifecycle()
             val shopLoading by shop.loading.collectAsStateWithLifecycle()
             val shopFailed by shop.failed.collectAsStateWithLifecycle()
-            // 하루 걸음 상자(0128) 기준 · 러너 레벨 켜짐 — 서버 값. 못 읽으면 그 줄이 없다
-            val stepBoxNeed by androidx.compose.runtime.produceState<Int?>(null) {
-                value = runCatching { com.stepup.android.core.ServiceLocator.stepBoxClaim() }.getOrNull()
-                    ?.let { (it as? com.stepup.android.data.remote.ServerResult.Ok)?.value }
-                    ?.takeIf { it.on }?.need
-            }
-            val runnerOn = remember { runCatching { com.stepup.android.core.ServiceLocator.runnerLevel.now != null }.getOrDefault(false) }
-            BoxSourcesSheet(
-                stepBoxNeed = stepBoxNeed, runnerOn = runnerOn,
+            BoxShopPage(
                 boxes = shopBoxes, step = shopStep, loading = shopLoading, failed = shopFailed,
                 onAsk = shop::ask, onConfirm = { shop.confirm(actions.onBoxesBought) }, onCancel = shop::cancel,
+                onReload = shop::reload,
+                onClose = {
+                    shop.cancel()
+                    page = null
+                },
+            )
+        }
+        null -> Unit
+    }
+    when (sheet) {
+        DrawSheet.FreeChances -> FreeChancesSheet(status, canFree, onDraw = { close(); actions.onDraw(DrawKind.FREE) }, onRules = toRules, onClose = close)
+        DrawSheet.PremiumChances -> PremiumChancesSheet(
+            status, canPremium, onDraw = { close(); actions.onDraw(DrawKind.PREMIUM) }, onRules = toRules, onClose = close, web3 = web3,
+        )
+        // 상급 칸이 보이는 동안은 상급 확률도(스토어 판은 선물로 받은 상급 뽑기가 있을 때)
+        DrawSheet.Rules -> RulesSheet(status, onClose = close, web3 = web3, premiumShown = premiumShown, initialKind = tab)
+        DrawSheet.WalletBenefit -> WalletBenefitSheet(status, onConnect = { close(); actions.onConnectWallet() }, onClose = close)
+        // DRAW16 → "상급 뽑기 보기"는 같은 화면의 상급 패널로(글자 탭을 새로 만들지 않는다)
+        DrawSheet.FreeEmpty -> FreeEmptySheet(status, onSeePremium = { close(); tab = DrawKind.PREMIUM }, onClose = close, premiumShown = premiumShown)
+        DrawSheet.RunChances -> RunChancesSheet(status, onStartRun = { close(); actions.onStartRun() }, onClose = close)
+        // 상자 받는 곳(0116) — 현황은 서버 box_status, 사기는 확인 뒤 box_buy 한 번(요청 번호)
+        // 상자 받는 곳(04) — 현황은 서버 box_status · 하루 걸음 상자(step_box_claim) · 오늘의 보상(연속). 사기는 상자 사기 판(16)에서
+        DrawSheet.Boxes -> {
+            val shop: BoxShopViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = BoxShopViewModel.Factory)
+            LaunchedEffect(shop) { shop.open() }
+            val shopBoxes by shop.boxes.collectAsStateWithLifecycle()
+            val shopLoading by shop.loading.collectAsStateWithLifecycle()
+            val shopFailed by shop.failed.collectAsStateWithLifecycle()
+            // 하루 걸음 상자(0128) · 러너 레벨 켜짐 — 서버 값. 못 읽으면 그 줄이 없다
+            val stepBox by androidx.compose.runtime.produceState<com.stepup.android.data.remote.StepBox?>(null) {
+                value = runCatching { com.stepup.android.core.ServiceLocator.stepBoxClaim() }.getOrNull()
+                    ?.let { (it as? com.stepup.android.data.remote.ServerResult.Ok)?.value }
+                    ?.takeIf { it.on }
+            }
+            val runnerOn = remember { runCatching { com.stepup.android.core.ServiceLocator.runnerLevel.now != null }.getOrDefault(false) }
+            val daily = dailyRewardsNow()
+            BoxSourcesSheet(
+                boxes = shopBoxes, loading = shopLoading, failed = shopFailed,
+                stepBox = stepBox, runnerOn = runnerOn, daily = daily,
+                onShop = {
+                    close()
+                    page = DrawPage.BoxShop
+                },
                 onReload = shop::reload,
                 onClose = {
                     shop.cancel()
@@ -281,6 +320,13 @@ fun MysteryBoxScreen(
     }
 }
 
+/** 오늘의 보상(서버 0118 box_status — 최근 받은 상자 · 연속) — 앱 셸이 동기화 때 읽은 값. 없으면 null */
+@Composable
+private fun dailyRewardsNow(): com.stepup.android.domain.DailyRewards? {
+    val flow = remember { runCatching { com.stepup.android.core.ServiceLocator.shoeRules.daily }.getOrNull() } ?: return null
+    return flow.collectAsStateWithLifecycle().value
+}
+
 // ── 예전 이름 ────────────────────────────────────────────────────
 
 /**
@@ -289,13 +335,8 @@ fun MysteryBoxScreen(
  */
 @Composable
 fun DrawResultDialog(sneaker: Sneaker, onOpenShoes: () -> Unit, onClose: () -> Unit) {
-    Box(Modifier.fillMaxSize()) {
-        DrawBackdrop(Modifier.fillMaxSize())
-        Box(Modifier.fillMaxSize().systemBarsPadding()) {
-            DrawResultScreen(
-                result = DrawnShoe(DrawKind.FREE, sneaker), canDrawAgain = false,
-                onOpenShoes = onOpenShoes, onDrawAgain = {}, onClose = onClose,
-            )
-        }
-    }
+    DrawResultScreen(
+        result = DrawnShoe(DrawKind.FREE, sneaker), canDrawAgain = false,
+        onOpenShoes = onOpenShoes, onDrawAgain = {}, onClose = onClose,
+    )
 }

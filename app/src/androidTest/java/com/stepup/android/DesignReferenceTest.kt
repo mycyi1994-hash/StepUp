@@ -289,8 +289,9 @@ class DesignReferenceTest {
                     capture("$name-open")
                 }
                 if (s == Scene.RANKING) {
-                    // 리더보드(2026-10-17) — 크루 판에서 시작해 개인 · 포인트 판으로(CI 기기는 로그인 전이라 각 판은 로그인 안내 · 준비 중)
-                    compose.onNodeWithTag("lb-board-1").performClick()
+                    // 크루 순위(2026-12-01 ranking-01) → "개인 순위"는 예전 리더보드의 개인 판(CI 기기는 로그인 전이라 로그인 안내)
+                    compose.onNodeWithTag("crew-rank-personal").performClick()
+                    compose.waitUntil(5_000) { compose.onAllNodesWithTag("lb-board-1").fetchSemanticsNodes().isNotEmpty() }
                     compose.waitForIdle()
                     capture("$name-personal")
                     // 주간 포인트 판은 서버가 순위를 줄 때만 있다(2026-10-26 — 없으면 판째 숨는다)
@@ -416,7 +417,7 @@ class DesignReferenceTest {
             Scene.COURSES -> "courses-title"
             Scene.EXPLORE_MAP -> "bottom-nav"
             // 리더보드는 하단 탭 없는 남색 전면 화면(2026-10-17)
-            Scene.RANKING -> "lb-board-0"
+            Scene.RANKING -> "crew-rank"
             Scene.RUN_MENU -> "run-menu-free"
             Scene.RUN_GOALS -> "run-goal-10min"
             Scene.RUN_GOAL_TIME, Scene.RUN_GOAL_KM -> "run-hero-value"
@@ -431,16 +432,14 @@ class DesignReferenceTest {
         // Clickable cards merge child text for accessibility; readiness may target that child.
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(readyTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         if (s == Scene.HOME) {
-            // 러닝 홈(2026-09-29 전달본 02)은 오늘의 걸음을 큰 수로 쓴다("12,840 걸음")
-            compose.waitUntil(5_000) { compose.onAllNodesWithText("12,840", substring = true).fetchSemanticsNodes().isNotEmpty() }
+            // 메인(2026-12-01) — 오늘 걸음 수는 스댕이 장면을 누르면 여는 시트에, 홈에는 장면 · 신은 신발 · 러닝 시작
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("home-pup-scene", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         }
         when (s) {
             Scene.RUN_ACTIVE, Scene.RUN_PAUSED, Scene.RUN_NO_GPS, Scene.RUN_FINISH, Scene.LOGIN, Scene.POST_COMPOSE, Scene.CREW_CREATE,
             // 러닝 시작 메뉴는 13차(S-361)부터 하단 탭이 보인다 — else 가지
             Scene.RUN_GOALS, Scene.RUN_GOAL_TIME, Scene.RUN_GOAL_KM, Scene.RUN_GOAL_HISTORY,
-            Scene.RUN_DIET_INPUT, Scene.RUN_DIET_PLAN, Scene.RUN_DIET_ACTIVE, Scene.RUN_DIET_DONE, Scene.RUN_GPS_LOST, Scene.COURSES,
-            // 리더보드(2026-10-17)는 하단 탭 없는 남색 전면 화면
-            Scene.RANKING ->
+            Scene.RUN_DIET_INPUT, Scene.RUN_DIET_PLAN, Scene.RUN_DIET_ACTIVE, Scene.RUN_DIET_DONE, Scene.RUN_GPS_LOST, Scene.COURSES ->
                 compose.onNodeWithTag(BOTTOM_NAV_TAG).assertDoesNotExist()
             else -> compose.onNodeWithTag(BOTTOM_NAV_TAG).assertExists()
         }
@@ -461,24 +460,18 @@ class DesignReferenceTest {
         }
         if (s == Scene.RUN_GPS_LOST) compose.onAllNodesWithTag("run-gps-lost").assertCountEquals(0)
         if (s == Scene.RUN_FINISH) {
-            // 자유 러닝 결과(08) — 기록 저장만 알린다. 예상 보상 · 정산 대기 · SUP 글은 두지 않는다(보상 상태와 상관없이 같은 모습)
+            // 자유 러닝 결과(3판 — 혼자 · 번개 · 크루가 같은 틀) — 보상 줄은 있지만 서버가 확인하기 전에는 "받은 SUP"가 아니다
             compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("run-result-done").assertExists()
             // 거리는 GPS 로 잰 값(lastGpsKm)만 — 걸음으로 셈한 거리가 아니다
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("%.2f".format(3.2))
-            listOf(
-                "run-result-reward", "run-result-reward-card", "run-result-reward-label", "run-result-reward-note",
-                "run-result-settle-pending", "run-result-settle-done", "run-result-settle-void", "run-result-settle-rejected",
-                "run-result-void-reason", "run-result-shoe", "run-result-note", "run-result-basis", "run-result-message",
-                "run-result-scroll",
-            ).forEach { tag ->
-                assertTrue("free run result must not show $tag",
-                    compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            }
-            assertTrue("free run result must not mention SUP",
-                compose.onAllNodesWithText("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
-            assertTrue("free run result must not read SUP aloud",
-                compose.onAllNodesWithContentDescription("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue("free run result shows the reward row",
+                compose.onAllNodesWithTag("run-result-reward-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty())
+            val received = compose.activity.getString(R.string.rv3_received)
+            assertTrue("free run result must not say \"$received\" before the server confirms",
+                compose.onAllNodesWithText(received, useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
+            assertTrue("free run result has no confirmed amount",
+                compose.onAllNodesWithTag("run-result-settle-done", useUnmergedTree = true).fetchSemanticsNodes().isEmpty())
         }
     }
 

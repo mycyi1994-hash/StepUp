@@ -139,6 +139,10 @@ data class PartyMember(
     /** 화면용 거리(km) — 본인이거나 공유를 켠 사람만 */
     val km: Double? = null,
     val sharing: Boolean = false,
+    /** 대기실에서 고른 거리(km — 0132). 아직 고르지 않았으면 null */
+    val goalKm: Int? = null,
+    /** 이 폰 시각으로 고친 준비 완료 마감 — 넘기면 방에서 빠진다(0132). 없으면 0 */
+    val readyByLocal: Long = 0L,
 ) {
     /**
      * 대기실을 보고 있지 않다 — [AWAY_SEC] 넘게 대기실에 묻지 않았다(폰이 잠들었거나 앱을 떠났다). 서버는 출발할 때 이런 준비 인원을
@@ -287,7 +291,31 @@ data class PartyState(
      * 인원 보너스는 번개 글 하나에 한 번이라(서버 0117) 이 방에서는 보너스를 약속하지 않는다
      */
     val reopened: Boolean = false,
+    /** 출발 예정 시각에 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 출발을 누르는 방이면 false */
+    val autoStart: Boolean = false,
+    /** 만나는 곳의 좌표(0074 — 같이 뛰기 방에 연 사람이 고른 자리). 없으면 null */
+    val meetPoint: GeoPoint? = null,
+    /**
+     * 준비 완료를 마감까지 누르지 않아 서버가 방에서 뺐다(0132 party_state 의 ready_timeout) — [PartyProblem.REMOVED] 와 함께 온다.
+     * 진행자가 내보낸 것과 화면 글이 다르다(번개러닝 대기실의 "방에서 나왔어요")
+     */
+    val readyTimeout: Boolean = false,
+    /** 출발 시각이 지났는데 함께 출발할 크루원이 둘이 안 돼 서버가 기다린다(0132 need_two — 크루 랜선 방) */
+    val needTwo: Boolean = false,
+    /**
+     * 서버 시계 − 이 폰 시계(ms, 마지막 방 상태에서). 출발 예정 시각까지 남은 시간은 서버 시계로 잰다([msToPlan]) —
+     * 폰 시계가 틀리면 남은 시간이 0 이 돼도 출발하지 않거나 그 전에 출발했다
+     */
+    val clockOffsetMs: Long = 0L,
+    /** 진행자가 출발 전에 닫은 방이면 그 진행자 이름(닫힌 방은 명단을 비운다 — 취소 창이 이름을 잃지 않게). 모르거나 나면 빈 값 */
+    val closedHostName: String = "",
 ) {
+    /** 출발 예정 시각([planAt], 서버 시각)까지 남은 ms — 서버 시계로 잰다. 시각이 없으면 -1 */
+    fun msToPlan(nowMs: Long, planAt: Long = planAtLocal): Long = if (planAt > 0L) planAt - (nowMs + clockOffsetMs) else -1L
+
+    /** 이 폰의 지금([nowMs])을 서버 시각으로 */
+    fun serverNow(nowMs: Long): Long = nowMs + clockOffsetMs
+
     /** 로비 · 달리는 중 어디서든 서버에 닿지 못하고 있다 */
     val networkProblem: Boolean get() = problem == PartyProblem.NETWORK || liveOffline
 
@@ -729,17 +757,27 @@ class CrewRepository(
         meetPlace: String?,
         planAtMs: Long?,
         capacity: Int?,
+        /** 만나는 곳의 좌표(같이 뛰기만) — 지도에서 고른 자리 */
+        meetPoint: GeoPoint? = null,
     ): ServerResult<Long> {
-        val result = partyApi.createV2(
+        val together = mode == com.stepup.android.domain.RoomMode.TOGETHER
+        suspend fun send(auto: Boolean) = partyApi.createV2(
             crewId, name, course?.name, course?.km, course?.encodeTrack(), requestKey,
             mode = mode.wire,
-            meetPlace = meetPlace?.trim()?.takeIf { it.isNotEmpty() && mode == com.stepup.android.domain.RoomMode.TOGETHER },
+            meetPlace = meetPlace?.trim()?.takeIf { it.isNotEmpty() && together },
             planAt = planAtMs?.let { java.time.Instant.ofEpochMilli(it).toString() },
             capacity = capacity,
+            meetLat = meetPoint?.lat?.takeIf { together },
+            meetLng = meetPoint?.lng?.takeIf { together },
+            auto = auto,
         )
-        if (result is ServerResult.Rejected && result.reason.contains("party_create_v2") && result.reason.contains("function")) {
-            return createRoom(crewId, name, course, requestKey)
-        }
+        // 랜선 방은 출발 시각에 서버가 저절로 출발시키는 방으로 연다(0132 p_auto — 예전 앱이 연 랜선 방은 진행자가 출발을 누른다)
+        val auto = mode == com.stepup.android.domain.RoomMode.REMOTE
+        var result = send(auto)
+        val missing = { r: ServerResult<Long> -> r is ServerResult.Rejected && r.reason.contains("party_create_v2") && r.reason.contains("function") }
+        // 0132 전 서버 — p_auto 칸을 모른다. 칸 없이 한 번 더(그래도 없으면 예전 party_create)
+        if (auto && missing(result)) result = send(false)
+        if (missing(result)) return createRoom(crewId, name, course, requestKey)
         return result
     }
 
@@ -1107,6 +1145,7 @@ class CrewRepository(
                         reached = live !is ServerResult.Retry
                     }
                 }
+                // 대기실에서는 자리를 보내지 않는다(사용자 결정 2026-12-01 — 대기실에서 남의 자리는 보이지 않는다. 서버도 적지 않는다, 0132)
                 // 위치 공유 선택이 아직 서버에 닿지 않았으면 다시 보낸다(서버 값이 같아질 때까지)
                 val share = before.pendingShare
                 if (reached && share != null) {
@@ -1120,6 +1159,12 @@ class CrewRepository(
                 when (result) {
                     is ServerResult.Ok -> {
                         heardAt = monotonicMs()
+                        // 이 물음으로 방금 빠졌다(준비 마감 · 나를 빼고 출발 — 0132). 서버는 예외 대신 표시를 준다(예외면 뺌 · 출발이
+                        // 되돌려졌다). 거절과 같이 까닭을 가려 적고 더 묻지 않는다
+                        result.value.gone?.let { reason ->
+                            stopPoll(partyId, reason)
+                            return
+                        }
                         applyRoom(result.value, askedAt)
                         // 코스 판이 바뀌었으면 경로를 한 번 받는다(2초마다 묻는 상태에는 경로가 없다). 못 받으면 다음 차례에 다시
                         val course = _party.value.course
@@ -1169,7 +1214,12 @@ class CrewRepository(
                     watch.cancel()
                     // 닫힌 대기실 — 굳은 명단 · 준비 표시를 남기지 않는다
                     _party.update { state ->
-                        if (state.partyId == partyId && state.phase == PartyPhase.LOBBY) state.copy(members = emptyList()) else state
+                        if (state.partyId == partyId && state.phase == PartyPhase.LOBBY) {
+                            // 취소 창(meet-17)이 "○○님이 취소했어요"라고 말하게 닫은 진행자 이름은 남긴다
+                            state.copy(members = emptyList(), closedHostName = state.host?.takeUnless { it.isMe }?.name.orEmpty())
+                        } else {
+                            state
+                        }
                     }
                     pingWhileRunning(partyId)
                     return
@@ -1196,7 +1246,10 @@ class CrewRepository(
                 now.phase == PartyPhase.LOBBY -> {
                     val problem = pollRefusal(reason)
                     if (problem == PartyProblem.LEFT_BEHIND) leftBehind = now.flashPostId
-                    now.copy(partyId = null, members = emptyList(), problem = problem, liveOffline = false)
+                    now.copy(
+                        partyId = null, members = emptyList(), problem = problem, liveOffline = false,
+                        readyTimeout = readyTimedOut(reason),
+                    )
                 }
                 else -> now.copy(problem = PartyProblem.REMOVED, liveOffline = false)
             }
@@ -1290,6 +1343,8 @@ class CrewRepository(
     private suspend fun applyRoom(row: PartyStateRow, askedAt: Long = monotonicMs()) {
         val before = _party.value
         if (before.partyId != row.id) return
+        // 고른 거리가 서버에 닿았으면 기다림을 푼다(닿기 전에는 화면이 고른 값을 보인다)
+        myGoal?.let { (party, km) -> if (party != row.id || row.members.firstOrNull { it.isMe }?.goalKm == km) myGoal = null }
         // 출발 시각(카운트다운)만 서버와 이 폰 시계의 차이로 고친다. 방을 연 시각 · 정해 둔 출발 시각은 화면에 적는 시각이라
         // 그대로 둔다 — 폰 시계가 서버보다 조금 늦으면 "19:00"으로 정한 방이 "18:59"로 보였다(2026-11-18 점검)
         val offset = row.serverNow.isoToMillis() - System.currentTimeMillis()
@@ -1316,6 +1371,8 @@ class CrewRepository(
                 point = point,
                 km = m.km,
                 sharing = if (m.isMe && pendingShare != null) pendingShare else m.share,
+                goalKm = if (m.isMe) myGoal?.takeIf { it.first == row.id }?.second ?: m.goalKm else m.goalKm,
+                readyByLocal = m.readyBy?.isoToMillis()?.takeIf { it > 0 }?.minus(offset) ?: 0L,
             )
         }
 
@@ -1380,6 +1437,10 @@ class CrewRepository(
                 meetPlace = row.meetPlace?.takeIf { it.isNotBlank() },
                 planAtLocal = row.planAt?.isoToMillis()?.takeIf { it > 0 } ?: 0L,
                 capacity = row.capacity ?: now.capacity,
+                autoStart = row.autoStart,
+                needTwo = row.needTwo && nextPhase == PartyPhase.LOBBY,
+                clockOffsetMs = offset,
+                meetPoint = row.meetLat?.let { lat -> row.meetLng?.let { lng -> GeoPoint(lat, lng) } },
                 // 크루 목록을 받기 전에 로비를 열었으면 이름이 비어 있다
                 crewName = now.crewName.ifBlank { row.crewId?.let { crewOf(it)?.name }.orEmpty() },
                 crewId = row.crewId ?: now.crewId,
@@ -1452,6 +1513,36 @@ class CrewRepository(
         _party.value = PartyState()
     }
 
+    /**
+     * 방에서 나오지 않고 화면만 닫는다(만나서 달리기 — 출발 한참 전, 2026-12-01 시안 meet-09). 묻기를 멈추고 이 폰의 방 상태를 비운다.
+     * 서버의 방에는 그대로 있다 — 목록에서 그 방을 다시 고르면 같은 방으로 들어온다(party_join 은 이미 들어가 있으면 그대로).
+     * 출발 전(LOBBY)에서만 — 카운트다운 · 달리는 중에는 아무것도 하지 않는다.
+     */
+    fun stepAway() {
+        val state = _party.value
+        if (state.phase != PartyPhase.LOBBY) return
+        if (state.partyId != null && state.partyId == startingRoom) return
+        pollJob?.cancel()
+        lastCourseRoom = null
+        readyTap = null
+        readyAsk.clear()
+        _party.value = PartyState()
+    }
+
+    /**
+     * 진행자 — 출발 전 방을 취소한다(시안 meet-11 "방 취소"). 서버가 방을 닫으면(party_finish — 진행자만) 남은 사람의 대기실은
+     * 닫힘으로 바뀐다. 닫힌 뒤 이 폰은 방에서 나온다. 서버에 닿지 못했으면 false — 방은 그대로다.
+     */
+    suspend fun cancelRoom(): Boolean {
+        val state = _party.value
+        val id = state.partyId ?: return false
+        if (state.phase != PartyPhase.LOBBY || !state.isHost) return false
+        val result = partyApi.finish(id)
+        if (result !is ServerResult.Ok) return false
+        if (_party.value.partyId == id) leaveLobby()
+        return true
+    }
+
     /** 방장 권한 — 로비에서 한 사람을 내보낸다. */
     fun kick(memberId: String) {
         val state = _party.value
@@ -1485,6 +1576,33 @@ class CrewRepository(
      *
      * 준비 · 준비 취소는 한 번에 하나씩 보낸다([sendReady]) — 보내는 사이 다시 누르면 가장 나중 값만 이어서 보낸다.
      */
+    /** 대기실에서 고른 거리 — 서버가 받기 전까지 화면이 이 값을 보인다(방 번호, km) */
+    @Volatile private var myGoal: Pair<Long, Int>? = null
+
+    /**
+     * 대기실에서 내가 달릴 거리를 고른다(0132 — 3 · 5 · 7 · 10km). 화면은 바로 바꾸고 서버에는 뒤에서 보낸다 —
+     * 닿지 않았으면 다음 방 상태가 서버 값으로 되돌린다(다시 누르면 다시 보낸다).
+     */
+    /**
+     * 번개러닝을 입력 없이 연다(0132 flash_open_quick) — 서버가 랜선 번개 글과 대기실을 만들고 나를 넣는다.
+     * [request] 가 같으면(답을 잃고 다시 누름) 같은 방이 돌아온다. 돌아온 글 번호로 번개 대기실([openFlashLobby])을 연다
+     */
+    suspend fun openFlashQuick(request: String, title: String?): ServerResult<com.stepup.android.data.remote.FlashQuickRow> =
+        partyApi.flashQuickOpen(request, title)
+
+    fun setMyGoal(km: Int) {
+        val state = _party.value
+        if (state.phase != PartyPhase.LOBBY) return
+        val id = state.partyId ?: return
+        myGoal = id to km
+        _party.update { now ->
+            if (now.partyId != id) now else now.copy(members = now.members.map { if (it.isMe) it.copy(goalKm = km) else it })
+        }
+        scope.launch {
+            if (partyApi.goal(id, km) !is ServerResult.Ok && myGoal == (id to km)) myGoal = null
+        }
+    }
+
     fun setMyReady(ready: Boolean) {
         val state = _party.value
         if (state.phase != PartyPhase.LOBBY) return
@@ -1613,6 +1731,13 @@ class CrewRepository(
             problem = problem,
             pickedRoom = state.pickedRoom,
             roomName = state.roomName,
+            // 놓친 출발 화면(2026-12-01 시안 meet-16)이 "N분 전 출발" · 코스 · 함께 출발한 사람을 보인다 — 방 번호는 없다(묻지 않는다)
+            members = state.members,
+            startsAtLocal = state.startsAtLocal,
+            course = state.course,
+            roomMode = state.roomMode,
+            meetPlace = state.meetPlace,
+            meetPoint = state.meetPoint,
             // 번개러닝에는 하루 한 번이 없다 — 돌려받을 것이 없다
             missedFreed = if (crew) null else true,
         )
@@ -1799,6 +1924,7 @@ class CrewRepository(
         const val RELEASE_TRIES = 12
 
         private const val LOBBY_POLL_MS = 2_000L
+
         private const val RUN_POLL_MS = 5_000L
         private const val LINK_CHECK_MS = 1_000L
         private const val OPEN_RETRY_MS = 2_000L
@@ -1881,6 +2007,9 @@ internal fun readyRefusal(reason: String): PartyProblem? =
  * 대기실을 보지 않았다) · 닫혔다(room_closed) · 진행자가 내보냈다. 예전 서버는 모두 "들어와 있지 않습니다"라 가르지 못한다 —
  * 그때는 예전처럼 [PartyProblem.REMOVED] 다.
  */
+/** 준비 완료를 마감까지 누르지 않아 빠졌다(0132 ready_timeout) — 화면은 [PartyProblem.REMOVED] 에 이 표시를 더해 가른다 */
+internal fun readyTimedOut(reason: String): Boolean = reason.contains("ready_timeout")
+
 internal fun pollRefusal(reason: String): PartyProblem = when {
     reason.contains("room_started") -> PartyProblem.LEFT_BEHIND
     reason.contains("room_closed") -> PartyProblem.CLOSED
@@ -1893,6 +2022,8 @@ internal fun pollRefusal(reason: String): PartyProblem = when {
  */
 internal fun openRefusal(reason: String): PartyProblem = when {
     reason.contains("flash_lobby_closed") -> PartyProblem.FLASH_CLOSED
+    // 바로 연 번개가 이미 출발했다 — 새 대기실을 열지 않는다(0132)
+    reason.contains("room_started") -> PartyProblem.STARTED
     reason.contains("참가자만") || reason.contains("크루원만") -> PartyProblem.NOT_MEMBER
     else -> PartyProblem.REMOVED
 }
@@ -2080,6 +2211,7 @@ internal fun PartyRoomRow.toDomain(@Suppress("UNUSED_PARAMETER") offsetMs: Long 
     meetPlace = meetPlace?.takeIf { it.isNotBlank() },
     planAtMs = planAt.isoToMillis(),
     memberNames = memberNames,
+    meetPoint = meetLat?.let { lat -> meetLng?.let { lng -> GeoPoint(lat, lng) } },
 )
 
 /** 방에 들어가거나 무언가를 하다 막힌 까닭 */

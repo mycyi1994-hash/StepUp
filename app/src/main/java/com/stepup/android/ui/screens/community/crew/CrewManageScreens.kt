@@ -48,6 +48,7 @@ import com.stepup.android.domain.CrewApplicationStatus
 import com.stepup.android.domain.CrewCard
 import com.stepup.android.domain.CrewProblem
 import com.stepup.android.domain.CrewRole
+import com.stepup.android.ui.components.joinShown
 
 /** 관리 홈에서 나가는 곳 */
 class CrewManageActions(
@@ -147,13 +148,13 @@ private fun CrewNewCrewHead(crew: CrewCard) {
     Box(Modifier.fillMaxWidth().height(1.dp).background(ink.divider))
 }
 
-/** "새 크루 · 1 / 20명" — 레벨이 없으면 새 크루 */
+/** "새 크루, 1 / 20명" — 레벨이 없으면 새 크루 */
 @Composable
 internal fun crewLevelMembers(crew: CrewCard): String {
     val level = crew.level?.let { stringResource(R.string.crew_level_value, it) } ?: stringResource(R.string.crew_level_new)
     val members = if (crew.capacity != null) stringResource(R.string.crew_members_of, crew.memberCount, crew.capacity)
     else stringResource(R.string.crew_members_only, crew.memberCount)
-    return "$level · $members"
+    return joinShown(level, members)
 }
 
 /**
@@ -214,7 +215,7 @@ private fun CrewRequestItem(application: CrewApplication, onClick: () -> Unit) {
     val ink = crewInk()
     val words = rememberCrewWords()
     val line = application.message.lines().firstOrNull()?.takeIf { it.isNotBlank() }
-        ?: application.phrases.joinToString(" · ") { words.phrase(it) }.takeIf { it.isNotEmpty() }
+        ?: application.phrases.joinShown { words.phrase(it) }.takeIf { it.isNotEmpty() }
     Row(
         Modifier.fillMaxWidth().padding(bottom = 12.dp).heightIn(min = 84.dp).crewPanel(ink, 16.dp)
             .feedbackClickable(role = Role.Button, onClick = onClick)
@@ -473,7 +474,6 @@ fun CrewSettingsScreen(viewModel: CrewScreenViewModel, actions: CrewSettingsActi
                 value = stringResource(if (crew.openJoin) R.string.crew_policy_open else R.string.crew_policy_approval),
             )
             Spacer(Modifier.height(48.dp))
-            Text(stringResource(R.string.crew_settings_note), color = ink.text.copy(alpha = 0.8f), fontSize = 15.sp)
             Spacer(Modifier.height(24.dp))
         }
     }

@@ -1,6 +1,12 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.RunBackButton
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import com.stepup.android.ui.components.ButtonState
+import com.stepup.android.ui.components.PrimaryButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,7 +23,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.Undo
-import androidx.compose.material.icons.outlined.DeleteOutline
 import androidx.compose.material.icons.outlined.Loop
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -136,35 +141,21 @@ internal fun CrewCourseDrawContent(
     onBack: () -> Unit,
     onUse: () -> Unit,
 ) {
-    val c = crewColors()
+    // 2026-12-01 시안 meet-03 — 지도가 화면을 채우고, 위에 ← · "새 코스 2.4km" 알약, 아래 흰 판에 하나 지우기 · 처음부터 · 코스 저장
+    val ink = crewV3Ink()
     val km = CrewRoomRules.pathKm(points)
     val tooLong = km > CrewRoomRules.COURSE_KM_MAX
     val full = points.size >= CrewRoomRules.DRAW_MAX_POINTS
     val canLoop = points.size >= 2 && points.first() != points.last()
-    Box(Modifier.fillMaxSize().background(c.screen).testTag(if (points.isEmpty()) "crew-draw" else "crew-draw-drawing")) {
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            CrewHeader(stringResource(R.string.crew5_draw_header), onBack = onBack, badge = false)
-            // 한 줄 — 점이 없으면 하는 법, 찍은 뒤에는 거리 · 점 수(바뀌면 화면 낭독이 읽는다)
-            Text(
-                if (points.isEmpty()) stringResource(R.string.crew5_draw_hint)
-                else stringResource(R.string.crew5_draw_summary, courseKm(km), points.size),
-                style = runTextStyle(if (points.isEmpty()) 14.sp else 18.sp, if (points.isEmpty()) c.label else c.text,
-                    if (points.isEmpty()) FontWeight.Medium else FontWeight.ExtraBold, 1.45f),
-                modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp).heightIn(min = 26.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite }.testTag("crew-draw-summary"),
-            )
-            Spacer(Modifier.height(10.dp))
+    Box(Modifier.fillMaxSize().background(ink.card).testTag(if (points.isEmpty()) "crew-draw" else "crew-draw-drawing")) {
+        Column(Modifier.fillMaxSize()) {
             val focus = remember(center) {
                 listOf(
                     GeoPoint(center.lat - DRAW_SPAN, center.lng - DRAW_SPAN),
                     GeoPoint(center.lat + DRAW_SPAN, center.lng + DRAW_SPAN),
                 )
             }
-            val shape = RoundedCornerShape(18.dp)
-            Box(
-                Modifier.weight(1f).fillMaxWidth().padding(horizontal = 20.dp).clip(shape).background(LobbyInk.Map, shape)
-                    .testTag("crew-draw-map"),
-            ) {
+            Box(Modifier.weight(1f).fillMaxWidth().background(LobbyInk.Map).testTag("crew-draw-map")) {
                 CompositionLocalProvider(LocalMapTone provides CrewBrightMap) {
                     StepUpMap(
                         focus = focus,
@@ -174,53 +165,78 @@ internal fun CrewCourseDrawContent(
                             zoomIn = stringResource(R.string.rec_zoom_in), zoomOut = stringResource(R.string.rec_zoom_out),
                             recenter = stringResource(R.string.rec_map_recenter),
                         ),
+                        controlsTop = 72.dp,
                         onTap = { at, plan -> onAdd(plan.fromScreen(at)) },
                     ) { plan -> drawDrawnCourse(plan, points, here) }
                 }
+                Row(Modifier.fillMaxWidth().safeDrawingPadding().padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    RunBackButton(onBack, tag = "crew3-back", tint = ink.label, size = 52.dp, background = ink.card)
+                    Spacer(Modifier.width(10.dp))
+                    Row(
+                        Modifier.weight(1f).height(52.dp).clip(RoundedCornerShape(50)).background(ink.card).padding(horizontal = 20.dp)
+                            .semantics { liveRegion = LiveRegionMode.Polite }.testTag("crew-draw-summary"),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Text(stringResource(R.string.crew3_draw_title), style = v3Text(17.sp, ink.label, FontWeight.Bold), modifier = Modifier.weight(1f))
+                        Text(stringResource(R.string.crew3_km, courseKm(km)), style = v3Number(22.sp, ink.violetText))
+                    }
+                }
+                if (points.isEmpty()) {
+                    MapPill(stringResource(R.string.crew3_draw_hint), Modifier.align(Alignment.Center), accent = true)
+                }
             }
-            when {
-                tooLong -> CrewError(
-                    stringResource(R.string.crew5_draw_too_long, CrewRoomRules.COURSE_KM_MAX.toInt()),
-                    Modifier.padding(horizontal = 20.dp).padding(top = 10.dp), tag = "crew-draw-too-long",
-                )
-                full -> CrewNote(
-                    stringResource(R.string.crew5_draw_too_many, CrewRoomRules.DRAW_MAX_POINTS),
-                    Modifier.padding(horizontal = 20.dp).padding(top = 10.dp), tag = "crew-draw-full",
-                )
-            }
-            // 작은 행동 셋 — 되돌리기 · 출발점으로 잇기 · 처음부터(주 행동은 아래 큰 버튼 하나)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp).padding(top = 6.dp),
-                horizontalArrangement = Arrangement.SpaceEvenly,
+            val sheetShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+            Column(
+                Modifier.fillMaxWidth().offset(y = (-18).dp).clip(sheetShape).background(ink.card)
+                    .padding(horizontal = 16.dp).padding(top = 18.dp, bottom = 8.dp).safeDrawingPadding(),
             ) {
-                DrawAction(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.crew5_draw_undo), points.isNotEmpty(), onUndo, "crew-draw-undo")
-                DrawAction(Icons.Outlined.Loop, stringResource(R.string.crew5_draw_loop), canLoop, onLoop, "crew-draw-loop")
-                DrawAction(Icons.Outlined.DeleteOutline, stringResource(R.string.crew5_draw_clear), points.isNotEmpty(), onClear, "crew-draw-clear")
-            }
-            Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 4.dp, bottom = 12.dp)) {
-                FreeRunButton(
-                    stringResource(R.string.crew5_draw_use), onUse, Modifier.fillMaxWidth().testTag("crew-draw-use"),
-                    enabled = CrewRoomRules.drawnUsable(points),
+                when {
+                    tooLong -> CrewError(
+                        stringResource(R.string.crew5_draw_too_long, CrewRoomRules.COURSE_KM_MAX.toInt()),
+                        Modifier.padding(bottom = 10.dp), tag = "crew-draw-too-long",
+                    )
+                    full -> CrewNote(
+                        stringResource(R.string.crew5_draw_too_many, CrewRoomRules.DRAW_MAX_POINTS),
+                        Modifier.padding(bottom = 10.dp), tag = "crew-draw-full",
+                    )
+                }
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    DrawAction(Icons.AutoMirrored.Outlined.Undo, stringResource(R.string.crew3_draw_undo), points.isNotEmpty(), onUndo, "crew-draw-undo",
+                        Modifier.weight(1f))
+                    if (canLoop) {
+                        DrawAction(Icons.Outlined.Loop, stringResource(R.string.crew5_draw_loop), true, onLoop, "crew-draw-loop", Modifier.weight(1f))
+                    }
+                    DrawAction(null, stringResource(R.string.crew3_draw_clear), points.isNotEmpty(), onClear, "crew-draw-clear", Modifier.weight(1f))
+                }
+                Spacer(Modifier.height(12.dp))
+                PrimaryButton(
+                    stringResource(R.string.crew3_draw_save), onUse,
+                    state = if (CrewRoomRules.drawnUsable(points)) ButtonState.Idle else ButtonState.Disabled,
+                    modifier = Modifier.fillMaxWidth().testTag("crew-draw-use"),
                 )
             }
         }
     }
 }
 
-/** 지도 아래 작은 행동 — 아이콘 + 글자, 누르는 자리 48dp. 쓸 수 없으면 흐리게 */
+/** 지도 아래 작은 행동 — 테두리 알약, 누르는 자리 52dp. 쓸 수 없으면 흐리게 */
 @Composable
-private fun DrawAction(icon: ImageVector, label: String, enabled: Boolean, onClick: () -> Unit, tag: String) {
-    val c = crewColors()
-    val ink = if (enabled) c.link else c.muted
+private fun DrawAction(icon: ImageVector?, label: String, enabled: Boolean, onClick: () -> Unit, tag: String, modifier: Modifier = Modifier) {
+    val ink = crewV3Ink()
+    val color = if (enabled) ink.label else ink.faint
+    val shape = RoundedCornerShape(18.dp)
     Row(
-        Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+        modifier.heightIn(min = 56.dp).clip(shape).border(1.dp, ink.line, shape)
             .then(if (enabled) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier.semantics { disabled() })
             .padding(horizontal = 10.dp).testTag(tag),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center,
     ) {
-        Icon(icon, contentDescription = null, tint = ink, modifier = Modifier.size(18.dp))
-        Spacer(Modifier.width(6.dp))
-        Text(label, style = runTextStyle(14.sp, ink, FontWeight.SemiBold))
+        if (icon != null) {
+            Icon(icon, contentDescription = null, tint = color, modifier = Modifier.size(18.dp))
+            Spacer(Modifier.width(6.dp))
+        }
+        Text(label, style = v3Text(16.sp, color, FontWeight.Bold), maxLines = 1)
     }
 }
 
@@ -239,14 +255,14 @@ private fun DrawScope.drawDrawnCourse(plan: TilePlan, points: List<GeoPoint>, he
             if (i == 0) path.moveTo(at.x, at.y) else path.lineTo(at.x, at.y)
         }
         drawPath(path, Color.White, style = Stroke(width = 8.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
-        drawPath(path, LobbyInk.Accent, style = Stroke(width = 4.5f.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
+        drawPath(path, CrewV3.Violet, style = Stroke(width = 4.5f.dp.toPx(), cap = StrokeCap.Round, join = StrokeJoin.Round))
     }
     points.forEachIndexed { i, point ->
         val at = plan.toScreen(point)
         val edge = i == 0 || i == points.lastIndex
         if (!edge) {
             drawCircle(Color.White, radius = 5.dp.toPx(), center = at)
-            drawCircle(LobbyInk.Accent, radius = 3.dp.toPx(), center = at)
+            drawCircle(CrewV3.Violet, radius = 3.dp.toPx(), center = at)
         }
     }
     // 끝 점을 먼저, 출발 점을 위에 — 한 바퀴 코스(끝 = 출발)면 출발이 보인다

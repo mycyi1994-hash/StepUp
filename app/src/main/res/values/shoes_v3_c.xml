@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Shoe tab v3, part C (2026-12-01 shoe redesign: points, repair, forge, XP bottle, market). Keep the four languages together -->
+<resources>
+    <string name="sv3c_points_title">Assign points</string>
+    <string name="sv3c_points_day">With this split, about a day</string>
+    <string name="sv3c_points_recommend">Recommended</string>
+    <string name="sv3c_points_save">Save</string>
+    <string name="sv3c_repair_free">Free repair</string>
+    <string name="sv3c_forge_next">To next level</string>
+    <string name="sv3c_forge_materials">Shoes to add</string>
+    <string name="sv3c_bottle_have">XP you have</string>
+    <string name="sv3c_bottle_pick">Shoe to pour into</string>
+    <string name="sv3c_bottle_pour">Pour %1$s</string>
+    <string name="sv3c_market_title">Shoe market</string>
+    <string name="sv3c_market_all">All</string>
+    <string name="sv3c_market_last">Last trade</string>
+    <string name="sv3c_market_no_trade">No trades yet</string>
+    <string name="sv3c_market_reclaim">You can take back your listings and bids below</string>
+</resources>

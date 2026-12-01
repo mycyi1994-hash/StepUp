@@ -21,7 +21,7 @@
 
     <!-- 02 첫 사용 안내 · 20 다시 보기 -->
     <string name="onb_guide_title">That\'s all you need to start</string>
-    <string name="onb_guide_subtitle">Keep it light at first — start with a run.</string>
+    <string name="onb_guide_subtitle">Keep it light at first and start with a run.</string>
     <string name="onb_guide_run_body">Run while your time and distance are recorded.</string>
     <string name="onb_guide_shoes_body">Check your shoes and free draws.</string>
     <string name="onb_guide_me_body">See all your running records at a glance.</string>

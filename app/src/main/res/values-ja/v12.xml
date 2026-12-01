@@ -24,8 +24,6 @@
     <string name="v12_bag_use">使う</string>
     <string name="v12_sup_info">SUPについて</string>
     <string name="v12_achievements">実績</string>
-    <string name="v12_minutes">%1$d分</string>
-    <string name="v12_recent_date_pattern">M月d日 (E)</string>
     <string name="v12_run_steps">%1$s歩</string>
     <string name="v12_run_lock">ロック</string>
     <string name="v12_run_shoe_worn">履いたシューズ</string>

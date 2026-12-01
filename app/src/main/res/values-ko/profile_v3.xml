@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 내 정보 · 설정 3판(2026-12-01, docs/redesign/profile-2026-12-01) -->
+<resources>
+    <string name="pv3_runs">러닝</string>
+    <string name="pv3_unit_times">번</string>
+    <string name="pv3_this_week">이번 주</string>
+    <string name="pv3_today_at">오늘 %1$s</string>
+    <string name="pv3_yesterday_at">어제 %1$s</string>
+    <string name="pv3_date">M월 d일</string>
+    <string name="pv3_date_year">yyyy년 M월 d일</string>
+    <string name="pv3_unit_min">분</string>
+    <string name="pv3_unit_count">개</string>
+    <string name="pv3_rl_energy">하루 에너지</string>
+    <string name="pv3_rl_steps">러너 걸음</string>
+    <string name="pv3_rl_next">다음 보상</string>
+    <string name="pv3_rl_badge">배지</string>
+    <string name="pv3_group_running">러닝</string>
+    <string name="pv3_group_app">앱</string>
+    <string name="pv3_group_account">계정</string>
+    <string name="pv3_group_help">도움</string>
+    <string name="pv3_goal_as_distance">거리로</string>
+    <string name="pv3_goal_when_met">채우면</string>
+    <string name="pv3_about">약</string>
+    <string name="pv3_bc_week">이번 주에 만들 수 있어요</string>
+    <string name="pv3_bc_next">%1$s부터 다시 만들 수 있어요</string>
+    <string name="pv3_bc_made">만든 코드</string>
+    <string name="pv3_bc_send">보내기</string>
+    <string name="pv3_bc_used">썼어요</string>
+    <string name="pv3_bc_expired">기한 지남</string>
+    <string name="pv3_bc_closed">닫힘</string>
+    <string name="pv3_theme_system_desc">휴대폰 테마대로</string>
+    <string name="pv3_faq_q_worn">신발이 다 닳으면 어떻게 되나요?</string>
+    <string name="pv3_faq_a_worn">내구도를 다 쓴 뒤에 달린 걸음은 일부만 적립돼요. 신발 화면에서 수리하면 다시 모든 걸음이 적립돼요.</string>
+    <string name="pv3_mail_desc">답은 메일로 드려요</string>
+    <string name="pv3_ach_earned">모은 업적</string>
+    <string name="pv3_ach_run">러닝</string>
+    <string name="pv3_ach_shoes">신발</string>
+    <string name="pv3_ach_crew">크루</string>
+    <string name="pv3_wallet_have">가진 SUP</string>
+    <string name="pv3_wallet_earned">모은 SUP</string>
+    <string name="pv3_wallet_spent">쓴 SUP</string>
+    <string name="pv3_wallet_linked">지갑 연결됨</string>
+    <string name="pv3_photo_change">사진 바꾸기</string>
+    <string name="pv3_nickname">닉네임</string>
+    <string name="pv3_default_images">기본 이미지</string>
+    <string name="pv3_group_records">기록</string>
+    <string name="pv3_privacy_policy">개인정보처리방침</string>
+    <string name="pv3_terms">이용약관</string>
+    <string name="pv3_google_signed_in">로그인됨</string>
+</resources>

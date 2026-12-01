@@ -181,7 +181,7 @@ fun PostComposeScreen(
                     ),
                 )
                 FormField(
-                    stringResource(R.string.d26_flash_note) + " · " + stringResource(R.string.d26_flash_optional), body, { body = PostLimits.cap(it, PostLimits.BODY) },
+                    stringResource(R.string.cj_paren, stringResource(R.string.d26_flash_note), stringResource(R.string.d26_flash_optional)), body, { body = PostLimits.cap(it, PostLimits.BODY) },
                     Modifier.padding(horizontal = StepUpUi.Gutter), placeholder = stringResource(R.string.d26_flash_note_hint),
                     minLines = 3, minHeight = 96.dp,
                 )
@@ -285,8 +285,9 @@ private fun FlashTimeField(atMillis: Long, clamped: Boolean, onPick: (FlashMeetT
             androidx.compose.material3.Icon(androidx.compose.material.icons.Icons.Outlined.Schedule, contentDescription = null, tint = c.label)
         }
         Text(
-            if (minutes < 60) stringResource(R.string.d26_flash_when, day, minutes)
-            else stringResource(R.string.d26_flash_when_hours, day, minutes / 60, minutes % 60),
+            // 시각은 바로 위 칸에 있다 — 여기는 얼마 뒤인지만
+            if (minutes < 60) stringResource(R.string.d26_flash_when, minutes)
+            else stringResource(R.string.d26_flash_when_hours, minutes / 60, minutes % 60),
             style = StepUpUi.type.caption, color = c.accentText, modifier = Modifier.padding(top = 8.dp).testTag("post-starts-line"),
         )
         if (clamped) {

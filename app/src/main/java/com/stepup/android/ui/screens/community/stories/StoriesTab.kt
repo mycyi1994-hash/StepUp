@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -32,6 +33,7 @@ import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.LocationOn
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.WrongLocation
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -84,6 +86,7 @@ import com.stepup.android.ui.guide.GuideTour
 import com.stepup.android.ui.guide.guideTarget
 import com.stepup.android.ui.theme.StepUpSans
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 이야기 — 커뮤니티 첫 화면(커뮤니티 기본 CM01 · CM30~35 · CM43, 2026-10-03 파란 톤).
@@ -100,6 +103,8 @@ fun StoriesTab(
     onWrite: (resume: Boolean) -> Unit,
     onOpenLocation: () -> Unit,
     onOpenRegion: () -> Unit,
+    /** 함께 뛰기 머리의 찾기 — 제목 · 글 · 글쓴이로 거른다(빈 값이면 모두) */
+    query: String = "",
 ) {
     val context = LocalContext.current
     var allowed by remember { mutableStateOf(StepPermissions.hasLocation(context)) }
@@ -112,7 +117,8 @@ fun StoriesTab(
 
     val status by viewModel.locationStatus.collectAsStateWithLifecycle()
     val origin by viewModel.origin.collectAsStateWithLifecycle()
-    val list by viewModel.list.collectAsStateWithLifecycle()
+    val allList by viewModel.list.collectAsStateWithLifecycle()
+    val list = remember(allList, query) { allList.matching(query) }
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
     val filter by viewModel.placeFilter.collectAsStateWithLifecycle()
@@ -209,7 +215,7 @@ fun StoriesTab(
                     overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    listOfNotNull(pendingDraft.place?.name, stringResource(R.string.story_blue_draft_saved_tag)).joinToString(" · "),
+                    listOfNotNull(pendingDraft.place?.name, stringResource(R.string.story_blue_draft_saved_tag)).joinShown(),
                     style = runTextStyle(14.sp, t.label, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
@@ -316,7 +322,7 @@ private fun StorySectionTitle(filter: StoryPlace?, count: Int, onClearFilter: ()
 @Composable
 private fun StoryBottomAction(content: @Composable () -> Unit) {
     Column(
-        Modifier.fillMaxWidth().padding(start = StoryListGutter, end = StoryListGutter, top = 8.dp, bottom = 12.dp),
+        Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 12.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) { content() }
 }
@@ -368,7 +374,7 @@ private fun StoryListBody(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 item(key = "head") {
-                    StoryListHead(origin, range, onOpenRange = onOpenRange, onSetRange = onSetRange)
+                    StoryFeedHead(origin, range, onOpenRange = onOpenRange, onOpenMap = { onOpenMap(null) })
                 }
                 if (filter != null) item(key = "section") { StorySectionTitle(filter, list.nearby.size, onClearFilter) }
                 // 이미 보이는 글이 있는데 새로 받기만 실패했다 — 글은 두고 따로 알린다(CM35)
@@ -410,16 +416,15 @@ private fun StoryListBody(
                             }
                         }
                     }
-                    else -> itemsIndexed(list.nearby, key = { _, it -> it.post.id }) { index, item ->
-                        Column(Modifier.groupedRow(index, list.nearby.size)) {
-                            if (index > 0) StoryDivider()
-                            StoryRow(
-                                post = item.post, place = item.place, meters = item.meters,
-                                onOpen = { onOpenPost(item.post.id) },
-                                onOpenPlace = item.place?.let { place -> { onOpenMap(place) } },
-                                onLike = { onLike(item.post.id) },
-                            )
-                        }
+                    // 이야기 카드(2026-12-01 community-01) — 글쓴이 · 코스 지도와 기록 · 글 · 반응
+                    else -> items(list.nearby, key = { it.post.id }) { item ->
+                        StoryFeedCard(
+                            post = item.post, place = item.place,
+                            onOpen = { onOpenPost(item.post.id) },
+                            onOpenPlace = item.place?.let { place -> { onOpenMap(place) } },
+                            onLike = { onLike(item.post.id) },
+                            modifier = Modifier.padding(top = 14.dp),
+                        )
                     }
                 }
                 // 장소가 없는 예전 글 — 지도 · 거리에 들어가지 않는다. 지우지 않고 목록 끝에 둔다
@@ -428,13 +433,11 @@ private fun StoryListBody(
                         Text(stringResource(R.string.story_legacy_header), style = runTextStyle(14.sp, t.label, FontWeight.SemiBold),
                             modifier = Modifier.padding(top = 22.dp, bottom = 2.dp))
                     }
-                    itemsIndexed(list.legacy, key = { _, it -> "legacy-${it.post.id}" }) { index, item ->
-                        Column(Modifier.groupedRow(index, list.legacy.size)) {
-                            if (index > 0) StoryDivider()
-                            StoryRow(post = item.post, place = null, meters = null,
-                                onOpen = { onOpenPost(item.post.id) }, onOpenPlace = null,
-                                onLike = { onLike(item.post.id) })
-                        }
+                    items(list.legacy, key = { "legacy-${it.post.id}" }) { item ->
+                        StoryFeedCard(
+                            post = item.post, place = null, onOpen = { onOpenPost(item.post.id) }, onOpenPlace = null,
+                            onLike = { onLike(item.post.id) }, modifier = Modifier.padding(top = 14.dp),
+                        )
                     }
                 }
             }
@@ -447,10 +450,9 @@ private fun StoryListBody(
             }
             // 이 칸의 주 행동 하나 — 글이 있어도 늘 아래에(2026-11-07, 예전 머리 연필 대신). 빈 목록이면 "첫 이야기 남기기"
             else -> StoryBottomAction {
-                StoryButton(
+                com.stepup.android.ui.components.PrimaryButton(
                     stringResource(if (empty && !loading) R.string.story_blue_first_post else R.string.tg_story_write), onWrite,
-                    Modifier.testTag("community-write").guideTarget(GuideTour.Targets.COMMUNITY_WRITE),
-                    icon = Icons.Filled.Add, italic = true,
+                    Modifier.fillMaxWidth().testTag("community-write").guideTarget(GuideTour.Targets.COMMUNITY_WRITE),
                 )
             }
         }
@@ -764,45 +766,65 @@ private fun Modifier.groupedRow(index: Int, count: Int): Modifier {
     return this.fillMaxWidth().clip(shape).background(runTone().panel, shape)
 }
 
+/** 찾기 칸의 글로 거른 목록 — 제목 · 글 · 글쓴이 · 장소 */
+private fun StoryListState.matching(query: String): StoryListState {
+    if (query.isBlank()) return this
+    fun hit(post: com.stepup.android.domain.Post, place: String?) =
+        post.title.contains(query, true) || post.body.contains(query, true) || post.author.contains(query, true) ||
+            (place?.contains(query, true) == true)
+    return copy(
+        nearby = nearby.filter { hit(it.post, it.place?.name) },
+        legacy = legacy.filter { hit(it.post, null) },
+    )
+}
+
 /**
- * 이야기 목록 위(UI 최종 통합안 06_이야기) — "도화동 · 내 주변 1km ⌄"(누르면 범위 시트 — 시트 안에 "지역 변경 >"), 아래 범위 글자 탭(500m · 1km · 3km).
- * 알약 칩 줄 · 큰 제목 · 작은 지도 칸 없이. 지도는 함께 뛰기 머리의 지도 원 버튼 하나가 맡는다(2026-11-07 — "지도 보기" 글자 링크는 뺐다).
+ * 커뮤니티 위 한 줄(2026-12-01 community-01) — 왼쪽 "📍 마포구 ›"(누르면 범위 시트 — 안에 지역 변경), 오른쪽 "최신".
+ * 인기순은 서버에 정렬이 없어 두지 않는다(목록은 서버가 준 최신 순서 그대로).
  */
 @Composable
-private fun StoryListHead(
-    origin: StoryOrigin,
-    range: StoryRange,
-    onOpenRange: () -> Unit,
-    onSetRange: (StoryRange) -> Unit,
-) {
-    val t = runTone()
-    // 13차 S-168 — 한 줄: 지역(▾) · 거리(▾). 둘 다 범위 시트(S-367 — 안에 지역 변경)를 연다. 정렬은 서버가 주는 순서 그대로
-    Row(Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun StoryFeedHead(origin: StoryOrigin, range: StoryRange, onOpenRange: () -> Unit, onOpenMap: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
         Row(
-            Modifier.weight(1f, fill = false).heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
+            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
                 .feedbackClickable(role = Role.Button, onClick = onOpenRange).padding(horizontal = 4.dp)
                 .testTag("stories-area"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(Icons.Outlined.LocationOn, null, tint = t.cobaltText, modifier = Modifier.size(18.dp))
-            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Outlined.LocationOn, null, tint = androidx.compose.ui.graphics.Color(0xFF7B5CFF), modifier = Modifier.size(24.dp))
+            Spacer(Modifier.width(6.dp))
             Text(
                 origin.label.ifBlank {
                     stringResource(if (origin.manual) R.string.story_range_from_region else R.string.story_range_from_me, rangeLabel(range))
                 },
-                style = runTextStyle(15.sp, t.text, FontWeight.Bold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
+                color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
             )
-            Icon(Icons.Filled.KeyboardArrowDown, null, tint = t.label, modifier = Modifier.size(18.dp))
+            // 지금 범위 — 이름 옆 흐린 글자(누르면 같은 범위 시트)
+            if (origin.label.isNotBlank()) {
+                Spacer(Modifier.width(6.dp))
+                Text(
+                    rangeLabel(range), style = com.stepup.android.ui.components.StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp),
+                    color = c.secondaryLabel, maxLines = 1, modifier = Modifier.testTag("stories-distance"),
+                )
+            }
+            Spacer(Modifier.width(2.dp))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.width(10.dp))
-        Row(
-            Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(10.dp))
-                .feedbackClickable(role = Role.Button, onClick = onOpenRange).padding(horizontal = 4.dp)
-                .testTag("stories-distance"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(rangeLabel(range), style = runTextStyle(15.sp, t.text, FontWeight.Bold), maxLines = 1)
-            Icon(Icons.Filled.KeyboardArrowDown, null, tint = t.label, modifier = Modifier.size(18.dp))
         }
+        // 이야기 지도 — 예전 머리의 지도 원 버튼(머리는 찾기 하나만 둔다)
+        com.stepup.android.ui.components.CircleIconButton(
+            Icons.Outlined.Map, stringResource(R.string.community_map_title), onOpenMap, modifier = Modifier.testTag("community-map"),
+        )
+        Spacer(Modifier.width(4.dp))
+        Text(
+            stringResource(R.string.tv3_latest),
+            style = com.stepup.android.ui.components.StepUpUi.type.smallButton.copy(fontSize = 15.sp),
+            color = c.segmentOn,
+            modifier = Modifier.clip(RoundedCornerShape(50)).background(c.segmentThumb).padding(horizontal = 18.dp, vertical = 10.dp)
+                .testTag("stories-latest"),
+        )
     }
 }

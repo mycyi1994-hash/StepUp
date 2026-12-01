@@ -11,7 +11,7 @@
     <string name="points_remove_cd">%1$s 포인트 하나 빼기</string>
     <string name="points_count_cd">%1$s 포인트 %2$d개</string>
     <string name="points_note_final">나눈 포인트는 되돌릴 수 없어요.</string>
-    <string name="points_note_respec">이 신발은 한 번 처음부터 다시 나눌 수 있어요. 예전에 레벨마다 오르던 효율 · 착화감을 포인트로 나눠 두었어요.</string>
+    <string name="points_note_respec">이 신발은 한 번 처음부터 다시 나눌 수 있어요. 예전에 레벨마다 오르던 효율과 착화감을 포인트로 나눠 두었어요.</string>
     <string name="points_action">포인트 나누기</string>
     <string name="points_confirm_title">이렇게 나눌까요?</string>
     <string name="points_confirm_body">나눈 포인트는 되돌릴 수 없어요.</string>
@@ -29,6 +29,6 @@
     <string name="points_manage_free">남은 포인트 %1$d개</string>
     <string name="points_manage_respec">한 번 처음부터 다시 나눌 수 있어요</string>
     <string name="points_manage_done">다 나눴어요 · 레벨이 오르면 4개씩 받아요</string>
-    <string name="upg_points_gain">성공하면 스탯 포인트 +%1$d — 효율 · 착화감 · 내구도에 직접 나눠요</string>
-    <string name="upg_points_got">스탯 포인트 +%1$d — 신발 상세에서 나눠요</string>
+    <string name="upg_points_gain">성공하면 스탯 포인트 %1$d개를 받아 효율, 착화감, 내구도에 직접 나눠요</string>
+    <string name="upg_points_got">스탯 포인트 %1$d개를 받았어요. 신발 상세에서 나눠요.</string>
 </resources>

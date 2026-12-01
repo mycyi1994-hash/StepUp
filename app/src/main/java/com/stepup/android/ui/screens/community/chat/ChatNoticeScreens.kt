@@ -50,6 +50,7 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.util.Locale
+import com.stepup.android.ui.components.joinShown
 
 /** 공지 날짜 "9월 28일" */
 @Composable
@@ -270,13 +271,13 @@ private fun NoticeBody(notice: ChatNotice, meta: ChatRoomMeta?, modifier: Modifi
 internal fun noticeMeetingLine(meeting: com.stepup.android.domain.ChatNoticeMeeting): String {
     val at = meeting.meetAt
     val place = meeting.place.ifBlank { meeting.title }
-    if (at == null) return listOf(meeting.title, meeting.place).filter { it.isNotBlank() }.joinToString(" · ")
+    if (at == null) return listOf(meeting.title, meeting.place).joinShown()
     val day = when (com.stepup.android.domain.CrewHomeRules.whenOf(at, System.currentTimeMillis(), ZoneId.systemDefault())) {
         com.stepup.android.domain.CrewHomeRules.When.TODAY -> stringResource(R.string.crewhome_today)
         com.stepup.android.domain.CrewHomeRules.When.TOMORROW -> stringResource(R.string.crewhome_tomorrow)
         com.stepup.android.domain.CrewHomeRules.When.LATER -> noticeDay(at)
     }
-    return listOf("$day ${chatTime(at)}", place).filter { it.isNotBlank() }.joinToString(" · ")
+    return listOf("$day ${chatTime(at)}", place).joinShown()
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -430,7 +431,7 @@ fun ChatNoticeEditScreen(
                     picking.value.forEach { m ->
                         val line = noticeMeetingLine(com.stepup.android.domain.ChatNoticeMeeting(m.id, m.title, m.place, m.meetAt))
                         ChatSheetRow(
-                            listOf(m.title, line).filter { it.isNotBlank() }.distinct().joinToString(" · "),
+                            listOf(m.title, line).filter { it.isNotBlank() }.distinct().joinShown(),
                             { viewModel.pickMeeting(m) }, "chat-notice-meeting-${m.id}", selected = form.meeting?.id == m.id,
                         )
                     }

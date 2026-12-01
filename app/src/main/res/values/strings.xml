@@ -10,7 +10,7 @@
     <string name="notification_channel_community">Crew &amp; flash run news</string>
     <string name="notification_walk_title">Run in progress</string>
     <string name="notification_steps">%1$d steps</string>
-    <string name="notification_run_still">Stopped for over 30 seconds · pause if you\'re taking a break</string>
+    <string name="notification_run_still">Stopped for over 30 seconds. Pause if you\'re taking a break.</string>
 
     <!-- Tabs -->
     <string name="tab_home">Home</string>
@@ -47,7 +47,7 @@
     <string name="store_good_supplement_note">30 sticks, for long runs</string>
     <string name="store_good_band">Running band</string>
     <string name="store_good_band_note">Phone and key pouch</string>
-    <string name="store_note">Prices are shown so you can see what SUP will buy. Nothing here charges you yet — checkout opens with the store.</string>
+    <string name="store_note">Prices are shown so you can see what SUP will buy. Nothing here charges you yet; checkout opens with the store.</string>
     <string name="feed_soon">SOON</string>
     <string name="feed_eyebrow_notice">NOTICE</string>
     <string name="feed_eyebrow_guide">STEPUP GUIDE</string>
@@ -58,7 +58,7 @@
     <string name="feed_deal_course_title">Make a course by running it</string>
     <string name="feed_deal_course_body">Courses → Create → record a run, and the line you ran becomes a course other runners can follow. Already live.</string>
     <string name="feed_health_warmup_title">Five minutes before you start</string>
-    <string name="feed_health_warmup_body">Leg swings, ankle circles, a slow first kilometre. Moving the joints through their range beats holding a stretch — that comes after, when the muscle is warm.</string>
+    <string name="feed_health_warmup_body">Leg swings, ankle circles, a slow first kilometre. Moving the joints through their range beats holding a stretch; save static stretching for when the muscle is warm.</string>
     <string name="feed_health_zone_title">Most of your running should feel easy</string>
     <string name="feed_health_zone_body">If you can hold a conversation, you are in the range that builds endurance. Runs that hurt every time are how injuries start, not how you get faster.</string>
     <string name="feed_health_recovery_title">A week of less is part of the plan</string>
@@ -71,7 +71,6 @@
     <string name="profile_tab_settings">Settings</string>
 
     <!-- Common -->
-    <string name="common_view_all">View All</string>
     <string name="common_ok">OK</string>
     <string name="common_close">Close</string>
     <string name="common_cancel">Cancel</string>
@@ -92,7 +91,6 @@
     <string name="greeting_morning">Good morning,</string>
     <string name="greeting_afternoon">Good afternoon,</string>
     <string name="greeting_evening">Good evening,</string>
-    <string name="greeting_runner">Runner! 👋</string>
     <string name="greeting_named">%1$s! 👋</string>
     <string name="level_chip">Lv. %1$d</string>
 
@@ -159,7 +157,7 @@
     <string name="crew_lobby">Crew lobby</string>
     <string name="crew_open_lobby">Open lobby</string>
     <string name="crew_invite_share">Share invite link</string>
-    <string name="crew_invite_message">Run with %1$s on StepUp 👟
+    <string name="crew_invite_message">Run with %1$s on StepUp.
 %2$s</string>
     <string name="crew_invite_chooser">Invite to crew</string>
     <string name="crew_ready">I\'M READY</string>
@@ -171,7 +169,7 @@
     <string name="party_start_ready">Start with %1$d ready</string>
     <string name="party_start_leaves_behind">%1$d who are not ready sit this one out.</string>
     <string name="flash_lobby_cta">Get ready to run</string>
-    <string name="flash_lobby_hint">Run it together as a party · +%1$d%% earnings</string>
+    <string name="flash_lobby_hint">Run it together as a party to earn %1$d%% more</string>
     <string name="crew_you">You</string>
     <string name="crew_state_ready">Ready</string>
     <string name="crew_state_waiting">Waiting</string>
@@ -179,7 +177,7 @@
     <string name="crew_boost">Run together for up to +%1$d%%</string>
     <string name="crew_boost_hint" formatted="false">Every crewmate adds +10% earnings, up to +50%.</string>
     <string name="crew_running_together">Running together with %1$d runners</string>
-    <string name="crew_result_title">Party run complete! 🎉</string>
+    <string name="crew_result_title">Party run complete</string>
     <string name="crew_leave_lobby">Leave lobby</string>
     <string name="crew_join_first">Join the crew to run together</string>
 
@@ -227,10 +225,10 @@
     <string name="boost_xp_desc">Double session rewards for 24 hours</string>
     <string name="boost_time_left">%1$s left</string>
     <string name="price_sup">%1$s SUP</string>
-    <string name="toast_upgraded">Sneaker upgraded! 🎉</string>
+    <string name="toast_upgraded">Sneaker upgraded</string>
     <string name="toast_no_balance">Not enough SUP yet</string>
     <string name="toast_boost_active">That boost is already running</string>
-    <string name="toast_boost_bought">Boost activated!</string>
+    <string name="toast_boost_bought">Boost activated</string>
     <string name="toast_equipped">Equipped %1$s</string>
     <string name="toast_max_level">Already at max level</string>
 
@@ -241,7 +239,7 @@
     <string name="sneaker_energy_saving">Energy saving</string>
     <string name="sneaker_durability">Durability</string>
     <string name="sneaker_about">About this NFT</string>
-    <string name="sneaker_about_body" formatted="false">Every pair has one of six rarity tiers — Common, Rare, Epic, Legendary, Redline, Finish. Higher tiers run longer, earn more and get many more stat points from level 21 up.</string>
+    <string name="sneaker_about_body" formatted="false">Every pair has one of six rarity tiers: Common, Rare, Epic, Legendary, Redline and Finish. Higher tiers run longer, earn more and get many more stat points from level 21 up.</string>
     <string name="rarity_common">COMMON</string>
     <string name="rarity_rare">RARE</string>
     <string name="rarity_epic">EPIC</string>
@@ -273,13 +271,13 @@
     <string name="events_invite">Invite</string>
     <string name="events_claim">Claim</string>
     <string name="events_claimed">CLAIMED</string>
-    <string name="toast_claimed">+%1$s SUP claimed!</string>
-    <string name="toast_not_finished">Not finished yet — keep going!</string>
+    <string name="toast_claimed">Claimed %1$s SUP</string>
+    <string name="toast_not_finished">Not finished yet</string>
     <string name="toast_claim_already">Already claimed for this period.</string>
     <string name="toast_claim_failed">Couldn\'t connect. Tap again.</string>
     <string name="toast_claim_sign_in">Sign in to claim rewards.</string>
     <string name="invite_subject">Join me on StepUp</string>
-    <string name="invite_text">I\'m earning SUP just by walking on StepUp. Come run with me!</string>
+    <string name="invite_text">I\'m earning SUP just by walking on StepUp. Come run with me.</string>
     <string name="invite_send">Send</string>
     <string name="invite_edit_hint">Edit the message before you send it. You pick the app next.</string>
 
@@ -287,42 +285,31 @@
     <string name="notif_title">Notifications</string>
     <string name="notif_reward_earned">Earned %2$s SUP from %1$s steps</string>
     <string name="notif_reward_earned_plain">Run recorded: %1$s steps</string>
-    <string name="notif_goal_reached">Daily goal hit! %1$s day streak · +%2$s SUP</string>
-    <string name="notif_goal_reached_plain">Daily goal hit! %1$s day streak</string>
+    <string name="notif_goal_reached">Daily goal hit %1$s days in a row. You got %2$s SUP</string>
+    <string name="notif_goal_reached_plain">Daily goal hit %1$s days in a row</string>
     <string name="notif_sneaker_minted">You got %1$s</string>
     <string name="notif_sneaker_upgraded">%1$s reached a new level</string>
     <string name="notif_boost_activated">Boost activated</string>
     <string name="notif_crew_joined">You joined %1$s</string>
-    <string name="notif_party_finished">Party run with %1$s runners · +%2$s SUP</string>
-    <string name="notif_party_finished_plain">Party run with %1$s runners</string>
-    <string name="notif_event_claimed">Event reward claimed · +%2$s SUP</string>
+    <string name="notif_party_finished">Finished a party run with %1$s runners and got %2$s SUP</string>
+    <string name="notif_party_finished_plain">Finished a party run with %1$s runners</string>
+    <string name="notif_event_claimed">You got %2$s SUP from an event reward</string>
 
     <!-- Profile -->
-    <string name="profile_hello">Hey there,</string>
     <string name="profile_next_level">%1$s / %2$s SUP</string>
-    <string name="profile_total_distance">Total Distance</string>
-    <string name="profile_lifetime_steps">Lifetime Steps</string>
     <string name="profile_current_streak">Current Streak</string>
-    <string name="profile_achievements">Achievements</string>
-    <string name="days_count">%1$d days</string>
-    <string name="ach_marathon">Marathon</string>
     <string name="ach_marathon_desc">100 km</string>
-    <string name="ach_step_king">Step King</string>
     <string name="ach_step_king_desc">1M steps</string>
-    <string name="ach_streak_master">Streak Master</string>
     <string name="ach_streak_master_desc">30 days</string>
     <string name="ach_ultra">Ultra Stride</string>
     <string name="ach_ultra_desc">500 km</string>
     <string name="ach_first_run">First Steps</string>
     <string name="ach_first_run_desc">Finish 1 run</string>
-    <string name="ach_collector">Collector</string>
     <string name="ach_collector_desc">Own 3 sneakers</string>
     <string name="ach_party_animal">Party Animal</string>
     <string name="ach_party_animal_desc">Join a crew</string>
     <string name="ach_rich">SUP Whale</string>
     <string name="ach_rich_desc">Hold 1,000 SUP</string>
-    <string name="ach_locked">Locked</string>
-    <string name="ach_all_title">All Achievements</string>
     <string name="ach_progress">%1$d of %2$d unlocked</string>
     <string name="profile_my_sneakers">My Sneakers</string>
     <string name="profile_owned_count">%1$d owned</string>
@@ -405,14 +392,13 @@
     <string name="run_rewarded">%1$s of %2$s steps rewarded</string>
     <string name="run_locked_hint">Screen locked · tap the lock to release</string>
     <string name="run_simulate">+100 steps (debug)</string>
-    <string name="run_boost_active">XP Booster active · 2×</string>
+    <string name="run_boost_active">XP Booster is doubling your earnings</string>
 
     <!-- Content descriptions -->
     <string name="cd_lock">Screen lock</string>
     <string name="cd_pause">Pause</string>
     <string name="cd_resume">Resume</string>
     <string name="cd_stop">Stop</string>
-    <string name="cd_profile">Profile</string>
     <string name="cd_language">Language</string>
     <string name="cd_theme_to_light">Switch to the light background</string>
     <string name="cd_theme_to_dark">Switch to the dark background</string>
@@ -449,7 +435,7 @@
     <string name="post_km_away">%1$s km away</string>
     <string name="flash_unknown">—</string>
     <string name="flash_from_me">From you</string>
-    <string name="post_flash_no_location">Couldn\'t get your location — the post will go up without a distance.</string>
+    <string name="post_flash_no_location">Couldn\'t get your location.</string>
     <string name="post_run_km">%1$s km run</string>
     <string name="post_place_tbd">Place TBD</string>
     <string name="post_slots">%1$d / %2$d joined</string>
@@ -549,22 +535,22 @@
     <string name="rank_period_all_short">All</string>
     <string name="rank_my_position">MY POSITION</string>
     <string name="rank_total_runners">out of %1$d runners</string>
-    <string name="ranking_teaser">You\'re #%1$d · %2$s SUP</string>
-    <string name="ranking_teaser_unknown">See where you stand · %1$s SUP</string>
+    <string name="ranking_teaser">You\'re #%1$d with %2$s SUP</string>
+    <string name="ranking_teaser_unknown">See where %1$s SUP puts you</string>
     <string name="rank_loading">Loading the leaderboard…</string>
-    <string name="rank_offline">No connection — couldn\'t load the leaderboard.</string>
+    <string name="rank_offline">No connection, so the leaderboard couldn\'t load.</string>
     <string name="rank_sign_in">Sign in again to see the leaderboard.</string>
     <string name="rank_failed">Couldn\'t load the leaderboard.</string>
     <string name="rank_retry">Try again</string>
     <string name="rank_no_record">No runs yet. One run puts you on the board.</string>
     <string name="rank_crew_title">Crew standings</string>
-    <string name="rank_crew_body">Only crew runs count here — kilometres a member ran alone don\'t. Otherwise the biggest crew wins by existing.</string>
+    <string name="rank_crew_body">Only crew runs count here. Kilometres a member ran alone don\'t.</string>
     <string name="rank_crew_runs">%1$d crew runs</string>
     <string name="rank_crew_empty">No crew runs in this window yet. One run together starts the board.</string>
     <string name="run_flagged_title">Speed check</string>
-    <string name="run_flagged_body">%1$d segment(s) ignored — faster than a person can run.</string>
+    <string name="run_flagged_body">%1$d segment(s) left out for being faster than a person can run.</string>
     <string name="run_void_title">Session voided</string>
-    <string name="run_void_body">This could not be verified as a run, so nothing was credited.</string>
+    <string name="run_void_body">This couldn\'t be confirmed as a run.</string>
     <string name="run_top_speed">Top speed</string>
 
     <!-- Seed crews -->
@@ -579,7 +565,7 @@
     <string name="party_wait_host">Waiting for the host to start…</string>
     <string name="party_leave">Leave lobby</string>
     <string name="party_problem_sign_in">Sign in to join a party run.</string>
-    <string name="party_problem_removed">Only crew members or runners who joined this flash run can enter — or the host removed you.</string>
+    <string name="party_problem_removed">Only crew members or runners who joined this flash run can enter, or the host removed you.</string>
     <string name="party_problem_network">Connection lost. Reconnecting…</string>
     <string name="party_problem_closed">This room has closed.</string>
     <string name="party_problem_failed">That didn\'t go through. Try again.</string>
@@ -590,11 +576,10 @@
     <string name="notif_claim">Claim</string>
     <string name="notif_crew_invite">%1$s invited you to their crew</string>
     <string name="notif_party_invite">%1$s invited you to a party run</string>
-    <string name="notif_event_reward">Event reward arrived: %1$s · %2$s SUP</string>
+    <string name="notif_event_reward">You got %2$s SUP from %1$s</string>
     <string name="notif_party_member_left">%1$s left the party</string>
 
     <!-- Achievement grades -->
-    <string name="ach_total_progress">Overall progress</string>
     <string name="ach_grade_bronze">BRONZE</string>
     <string name="ach_grade_silver">SILVER</string>
     <string name="ach_grade_gold">GOLD</string>
@@ -632,8 +617,6 @@
     <string name="ach_goal_level">Raise a sneaker to Lv.%1$s</string>
 
     <!-- Profile identity -->
-    <string name="profile_edit_avatar">Change avatar</string>
-    <string name="profile_uid">ID %1$s</string>
 
     <!-- 걸음 거리 비교 문구 (1km 단위, 100종) -->
     <string-array name="distance_facts">
@@ -832,10 +815,6 @@ Start running with StepUp.</string>
     <string name="tour12_body">From Bronze to Diamond — a year of steady running unlocks them all. That\'s the tour, enjoy StepUp!</string>
 
     <!-- Runner level -->
-    <string name="profile_level_progress">%1$s / %2$s km</string>
-    <string name="profile_level_max">MAX LEVEL</string>
-    <string name="profile_level_hint">%1$s km to the next level</string>
-    <string name="profile_level_hint_max">Every kilometre you walk is your XP — you\'ve maxed it out.</string>
     <string name="profile_sneaker_level">Sneaker tune</string>
 
     <!-- Comments -->
@@ -853,8 +832,6 @@ Start running with StepUp.</string>
     <!-- Seed comments -->
 
     <!-- Language -->
-    <string name="language_zh">Chinese</string>
-    <string name="language_ja">Japanese</string>
 
     <!-- Runner titles -->
     <string name="tier_rookie">Rookie</string>
@@ -895,19 +872,7 @@ Start running with StepUp.</string>
     <string name="flash_joined_cta">Joined · tap to cancel</string>
 
     <!-- Profile redesign -->
-    <string name="profile_my_records">My records</string>
-    <string name="profile_total_calories">Total calories</string>
-    <string name="profile_total_time">Total workout time</string>
-    <string name="profile_earth">You\'ve walked %1$s%% of the way around the Earth 🌍</string>
-    <string name="profile_streak_title">Streak</string>
     <string name="profile_streak_great">Your streak looks great! 🔥</string>
-    <string name="profile_recent_summary">Recent activity</string>
-    <string name="profile_week_runs">This week</string>
-    <string name="profile_times_unit">%1$d runs</string>
-    <string name="profile_longest_distance">Longest distance</string>
-    <string name="profile_longest_time">Longest session</string>
-    <string name="profile_avg_pace">Average pace</string>
-    <string name="profile_badges">Runner badges</string>
 
     <!-- Live run -->
     <string name="run_live">LIVE RUN</string>
@@ -936,30 +901,30 @@ Start running with StepUp.</string>
     <string name="courses_tab_select">Select</string>
     <string name="courses_tab_make">Create</string>
     <string name="courses_tab_board">Board</string>
-    <string name="courses_empty">No courses yet — record a run to create one, or check the board.</string>
+    <string name="courses_empty">No courses yet. Record a run to create one, or check the board.</string>
     <string name="courses_board_empty">Nothing shared yet. Share your course first!</string>
     <string name="course_selected">Selected</string>
     <string name="course_today">TODAY\'S CHALLENGE</string>
     <string name="course_reward_value">+%1$s SUP</string>
     <string name="course_reward_upto">Up to +%1$s SUP</string>
-    <string name="course_reward_none">No finish reward on this course (sample or your own)</string>
+    <string name="course_reward_none">This is a sample or your own course, so there\'s no finish reward</string>
     <string name="course_apply_body_no_reward">%1$s · %2$s km\nNo finish reward on this course (sample or your own). Your time is still recorded.</string>
-    <string name="course_per_km">%1$s SUP per km · up to %2$s · once a day, after your run is checked</string>
+    <string name="course_per_km">After your run is checked, you get %1$s SUP per km, up to %2$s, once a day</string>
     <string name="course_to_finish">To finish</string>
     <string name="course_none_title">No course selected</string>
     <string name="course_none_body">Pick a course to unlock the live map and a distance-based finish reward.</string>
     <string name="course_pick">Pick a course</string>
     <string name="course_change">Change course</string>
     <string name="course_make_hint">Finish a run and its GPS track becomes a course you can register and share.</string>
-    <string name="course_make_none">No recorded track yet. Go for a run first — with GPS on!</string>
-    <string name="course_make_last">Last run · %1$s km</string>
+    <string name="course_make_none">No recorded track yet. Go for a run with GPS on first.</string>
+    <string name="course_make_last">Last run: %1$s km</string>
     <string name="course_name_hint">Course name</string>
     <string name="course_area_hint">Area (e.g. Yeouido)</string>
     <string name="course_register">Register</string>
     <string name="courses_search_hint">Search by name, area or runner</string>
     <string name="courses_search_empty">No course matches that search.</string>
     <string name="course_rec_card_title">Record a course</string>
-    <string name="course_rec_step1">Tap “Start recording” — you go back to the run screen.</string>
+    <string name="course_rec_step1">Tap “Start recording” to go back to the run screen.</string>
     <string name="course_rec_step2">Turn GPS on and press START RUN.</string>
     <string name="course_rec_step3">Run the route you want to share.</string>
     <string name="course_rec_step4">Finish the run and save it as a course.</string>
@@ -987,19 +952,19 @@ Start running with StepUp.</string>
     <string name="course_apply_body">%1$s · %2$s km\nFinish it for up to %3$s SUP once your run is checked (once a day).</string>
     <string name="course_clear_title">Clear this course?</string>
     <string name="course_clear_body">%1$s will no longer be your active course.</string>
-    <string name="notif_course_complete">Course complete: %1$s! +%2$s SUP</string>
-    <string name="notif_course_complete_plain">Course complete: %1$s!</string>
+    <string name="notif_course_complete">Finished %1$s and got %2$s SUP</string>
+    <string name="notif_course_complete_plain">Finished %1$s</string>
     <string name="news_refresh">Refresh</string>
     <string name="news_loading">Fetching the latest running news…</string>
     <string name="news_empty">No news has arrived yet. It is gathered once a day at 09:00 KST.</string>
     <string name="market_nft_head">Runner-to-runner exchange</string>
-    <string name="market_nft_body">Sneakers move between runners here. Sellers post an ask, buyers post a bid, and a trade fills when the two meet.</string>
+    <string name="market_nft_body">Sellers post an ask, buyers post a bid, and a trade fills when the two meet.</string>
     <string name="market_tradable">Tradable SUP</string>
     <string name="market_tradable_note">Counts only recorded runs</string>
     <string name="market_section_quotes">Quotes</string>
     <string name="market_section_mine">My orders</string>
     <string name="market_quotes_title">Models</string>
-    <string name="market_quotes_empty">Nothing is listed yet. Put a pair up for sale and this board starts moving.</string>
+    <string name="market_quotes_empty">Nothing is listed yet.</string>
     <string name="market_fee_note" formatted="false">A 2.5% fee is taken from the seller on each trade. You cannot buy your own listing.</string>
     <string name="market_supply">%1$d owned</string>
     <string name="market_level">Lv.%1$d</string>
@@ -1011,7 +976,7 @@ Start running with StepUp.</string>
     <string name="market_ask_short">Buy</string>
     <string name="market_bid_short">Sell</string>
     <string name="market_last_short">Last</string>
-    <string name="market_quote_note">%1$d on the books · %2$d trades in 24h</string>
+    <string name="market_quote_note">%1$d listed, %2$d trades in the last 24h</string>
     <string name="market_place_bid">Place bid</string>
     <string name="market_place_ask">List for sale</string>
     <string name="market_asks_title">Listings</string>
@@ -1038,7 +1003,7 @@ Start running with StepUp.</string>
     <string name="market_trade_sold">Sold</string>
     <string name="market_trade_bought">Bought</string>
     <string name="market_fee_paid">fee %1$s</string>
-    <string name="market_problem_sign_in">Sign in to trade. The exchange has to know who owns what.</string>
+    <string name="market_problem_sign_in">Sign in to trade.</string>
     <string name="market_problem_rejected">We couldn\'t process the request.</string>
     <string name="market_problem_offline">Connection lost. It will load when you\'re back online.</string>
     <string name="market_msg_traded">Trade filled.</string>
@@ -1141,9 +1106,9 @@ Start running with StepUp.</string>
     <string name="feed_include_past">Include past</string>
     <string name="feed_topic_running">Running</string>
     <string name="feed_topic_walk">Walk &amp; jog</string>
-    <string name="feed_topic_training">Training</string>
+    <string name="feed_topic_training">Training &amp; recovery</string>
     <string name="feed_topic_injury">Injury</string>
-    <string name="feed_topic_health">Health</string>
+    <string name="feed_topic_health">Exercise &amp; health</string>
     <string name="feed_topic_race">Race news</string>
     <string name="feed_topic_public_health">Public health</string>
     <string name="feed_go_register">Official registration ↗</string>
@@ -1157,15 +1122,15 @@ Start running with StepUp.</string>
     <string name="feed_last_checked_unknown">Not checked yet</string>
     <string name="feed_save">Save</string>
     <string name="feed_unsave">Remove from saved</string>
-    <string name="feed_ai_summary">AI summary — read the full article at the source</string>
-    <string name="feed_search_description">Search snippet — not the article body</string>
+    <string name="feed_ai_summary">AI summary. Read the full article at the source</string>
+    <string name="feed_search_description">This is a search snippet, not the article body</string>
     <string name="feed_loading">Loading…</string>
     <string name="feed_events_empty">No races listed yet</string>
     <string name="feed_events_empty_hint">We are verifying official race information before listing it. Try a different filter.</string>
     <string name="feed_news_empty">Getting the news ready</string>
     <string name="feed_news_empty_hint">The news sources are not connected yet. Articles will appear here once they are.</string>
     <string name="feed_events_notice">Entry and payment happen on the organiser\'s own site. Check the organiser for the final schedule and registration status. Visiting the site is not an entry.</string>
-    <string name="feed_sources_note">Sources: %1$s. Headlines and links only — the article is read at its source.</string>
+    <string name="feed_sources_note">Sources: %1$s. Headlines and links only; read the article at its source.</string>
     <string name="feed_sources_none">No news source is connected yet. We are verifying sources before turning them on.</string>
     <string name="feed_problem_offline">Connection lost. It will load when you\'re back online.</string>
     <string name="feed_problem_rejected">We couldn\'t process the request.</string>
@@ -1304,7 +1269,7 @@ Start running with StepUp.</string>
     <string name="share_card_distance">Distance</string>
     <string name="share_card_time">Time</string>
     <string name="share_card_pace">Pace</string>
-    <string name="share_card_footer">Run together · stepupcrew.com</string>
+    <string name="share_card_footer">Run with us at stepupcrew.com</string>
     <string name="finish_share_text">I ran %1$s km in %2$s on StepUp and earned +%3$s SUP.</string>
     <string name="home_today_earned">Earned today</string>
     <string name="home_run_time">Workout time</string>
@@ -1312,7 +1277,7 @@ Start running with StepUp.</string>
     <string name="home_goal_suffix"> / %1$s steps</string>
     <string name="home_shortcut_news">News</string>
     <string name="home_energy_can">You can still earn for %1$s steps today</string>
-    <string name="home_energy_empty">Today\'s SUP earning limit is used up (run steps still count toward boxes and your goal)</string>
+    <string name="home_energy_empty">Today\'s SUP earning limit is used up. Run steps still count toward boxes and your goal.</string>
     <string name="home_start_run">Start run</string>
     <string name="items_vault_title">Shoe vault</string>
     <string name="market_runner_title">Runner Market</string>
@@ -1343,7 +1308,6 @@ Start running with StepUp.</string>
     <string name="run_stop_confirm_no">Keep running</string>
     <string name="settings_demo">Demo mode</string>
     <string name="settings_demo_note">Browse with sample races, articles and items without a server. Nothing is saved to your points or the server.</string>
-    <string name="settings_inbox">Notifications inbox</string>
 
     <!-- 디자인 패키지 적용 — 캐릭터 그림 · 러닝 중 · 러닝 완료 · 커뮤니티 -->
     <string name="avatar_art_wearing">Wearing %1$s</string>
@@ -1374,7 +1338,7 @@ Start running with StepUp.</string>
     <!-- 시안 정리 — 머리글 · 바로가기 · 챌린지 -->
     <string name="home_shortcuts_title">Challenges · News</string>
     <string name="home_shortcut_challenges_sub">Take one on now!</string>
-    <string name="home_shortcut_news_sub">Races · running news</string>
+    <string name="home_shortcut_news_sub">Races and running news</string>
     <string name="challenge_hero_sub">The more you run, the more rewards await.</string>
     <string name="challenge_reward_label">Reward</string>
 
@@ -1390,12 +1354,12 @@ Start running with StepUp.</string>
     <string name="map_seg_nearby">Nearby</string>
     <string name="map_seg_territory">Territory</string>
     <string name="map_legend_course">Course</string>
-    <string name="map_nearby_summary">%1$d flash runs · %2$d courses available. Tap a visible pin.</string>
+    <string name="map_nearby_summary">%1$d flash runs and %2$d courses are listed. Tap a pin to see one.</string>
     <string name="map_empty_nearby">No flash runs or courses nearby yet.</string>
     <string name="map_away_km">%1$s km away</string>
     <string name="map_flash_people">%1$d/%2$d people</string>
     <string name="map_open_flash">View flash run</string>
-    <string name="map_course_meta">%1$s km · run %2$d times</string>
+    <string name="map_course_meta">%1$s km, run %2$d times</string>
     <string name="map_open_courses">Go to courses</string>
     <string name="map_territory_hint">Streets your crew runs get painted in your crew color. The crew that ran a cell most in the last 14 days owns it.</string>
     <string name="map_territory_cell">%1$s · %2$d marks</string>
@@ -1414,7 +1378,7 @@ Start running with StepUp.</string>
     <string name="history_period_week">This week</string>
     <string name="history_period_month">This month</string>
     <string name="history_period_all">All</string>
-    <string name="history_map_stats">%1$d runs · %2$s km</string>
+    <string name="history_map_stats">%1$d runs, %2$s km</string>
     <string name="history_map_empty">No GPS runs in this period.</string>
     <string name="course_rank_open">Leaderboard</string>
     <string name="course_rank_title">Course leaderboard</string>
@@ -1424,7 +1388,7 @@ Start running with StepUp.</string>
     <string name="course_rank_me">%1$s (me)</string>
     <string name="notification_channel_reminder">Goal reminders</string>
     <string name="reminder_goal_title">%1$d run steps left to today\'s goal</string>
-    <string name="reminder_goal_body">How about a quick run to hit your goal?</string>
+    <string name="reminder_goal_body">A quick run will get you to your goal.</string>
     <string name="splash_prepare_failed">Could not prepare the app. Please try again.</string>
     <string name="run_location_disabled">Location access off</string>
     <string name="finish_share_activity">I ran %1$s km in %2$s on StepUp.</string>
@@ -1460,7 +1424,7 @@ Start running with StepUp.</string>
     <string name="run_route_unavailable">No GPS route was recorded for this run.</string>
     <!-- 앱이 죽어 멈춘 러닝 되살리기 -->
     <string name="run_recover_title">A run was interrupted</string>
-    <string name="run_recover_body">The run you started at %1$s stopped when the app closed. So far: %2$s steps · %3$d min. Time and steps while the app was closed are not added.</string>
+    <string name="run_recover_body">The run you started at %1$s stopped when the app closed. So far: %2$s steps in %3$d min. Time and steps while the app was closed are not added.</string>
     <string name="run_recover_other_account">A run from another account (or from before sign-in) was interrupted. It will not continue here; it is saved to the account that started it.</string>
     <string name="run_recover_resume">Keep running</string>
     <string name="run_recover_finish">Finish and save</string>
@@ -1501,9 +1465,7 @@ Start running with StepUp.</string>
     <string name="run_countdown_kicker">Starting your run</string>
     <string name="run_countdown_kicker_course">Starting · %1$s</string>
     <string name="run_countdown_tap">Tap to start now</string>
-    <string name="run_countdown_gps_on">Location connected · recording your route</string>
-    <string name="settings_body">Body info &amp; goal</string>
-    <string name="settings_body_clear">Delete all</string>
+    <string name="run_countdown_gps_on">Location found. Recording your route</string>
     <string name="settings_mode">Mode</string>
     <string name="setup_next">Next</string>
     <string name="setup_continue">Continue</string>
@@ -1513,7 +1475,7 @@ Start running with StepUp.</string>
     <string name="setup_body_kicker">First setup · Height &amp; weight</string>
     <string name="setup_body_title">Tell us your height and weight</string>
     <string name="setup_body_subtitle">Saved only on this phone and used only for your goal</string>
-    <string name="setup_bmi_caption">BMI · Korean Society for the Study of Obesity bands</string>
+    <string name="setup_bmi_caption">BMI bands of the Korean Society for the Study of Obesity</string>
     <string name="setup_bmi_under">Under\nbelow 18.5</string>
     <string name="setup_bmi_normal">Normal\n18.5–22.9</string>
     <string name="setup_bmi_pre">Pre-obese\n23–24.9</string>
@@ -1554,7 +1516,7 @@ Start running with StepUp.</string>
     <string name="invite_headline_reward">You and your friend each get %1$s SUP</string>
     <string name="invite_subtitle">Ask your friend to enter your code within 7 days of signing up</string>
     <string name="invite_subtitle_reward">Credited to both of you after your friend finishes a first run</string>
-    <string name="invite_code_caption">My invite code · friends enter it after signing up</string>
+    <string name="invite_code_caption">My invite code, for friends to enter after signing up</string>
     <string name="invite_copy">Copy</string>
     <string name="invite_copied">Invite code copied</string>
     <string name="invite_friends">Invited friends %1$d</string>
@@ -1564,7 +1526,7 @@ Start running with StepUp.</string>
     <string name="invite_status_waiting">Before first run</string>
     <string name="invite_per_friend">Per friend</string>
     <string name="invite_send_action">Invite</string>
-    <string name="invite_share_text">Run with me on StepUp! Enter my invite code %1$s after you sign up.</string>
+    <string name="invite_share_text">Run with me on StepUp. Enter my invite code %1$s after you sign up.</string>
     <string name="invite_sign_in">Sign in to get your invite code</string>
     <string name="invite_failed">Couldn’t load your invite code</string>
     <string name="invite_redeem_title">Enter a code</string>
@@ -1575,10 +1537,10 @@ Start running with StepUp.</string>
     <string name="ledger_earn_invite">Friend invite</string>
     <string name="party_share_title">Show my location while running</string>
     <string name="party_share_desc">Only people in this party run see your position and distance, only while it’s running. Off by default; it disappears when the run ends.</string>
-    <string name="run_together_title">Running together · %1$d</string>
+    <string name="run_together_title">%1$d running together</string>
     <string name="run_together_me">Me</string>
     <string name="run_together_hidden">Hidden</string>
-    <string name="run_gps_search_rough">Approximate location · finding GPS</string>
+    <string name="run_gps_search_rough">Approximate location only, finding GPS</string>
     <string name="run_location_off_hint">Your phone’s location is off, so no position can arrive. Turn it on to record your route.</string>
     <string name="run_location_off_action">Turn on location</string>
     <string name="run_location_approx_hint">Only approximate location is allowed, so GPS can’t be used. Allow precise location for an accurate route.</string>
@@ -1597,7 +1559,7 @@ Start running with StepUp.</string>
     <string name="challenge_rate">Done</string>
     <string name="challenge_left">To go</string>
     <string name="challenge_reward">Reward</string>
-    <string name="challenge_run_expected">Includes this run (estimate) · confirmed after the run is saved</string>
+    <string name="challenge_run_expected">Estimate including this run. Confirmed once the run is saved</string>
     <string name="challenge_history_title">Challenge history</string>
     <string name="challenge_history_current">Current challenges</string>
     <string name="challenge_history_done">Completed</string>
@@ -1606,7 +1568,7 @@ Start running with StepUp.</string>
     <string name="challenge_history_empty">No completed challenges yet</string>
     <string name="challenge_history_event">Challenge reward</string>
     <string name="test_update_title">New test build</string>
-    <string name="test_update_body">A newer StepUp test build is out. Tap Update and it downloads, then Android’s install screen opens — tap Update there once more. If Google Play Protect asks, choose Scan app (or Send) and then Install. Your records and login stay as they are.</string>
+    <string name="test_update_body">A newer StepUp test build is out. Tap Update and it downloads, then Android’s install screen opens. Tap Update there once more. If Google Play Protect asks, choose Scan app (or Send) and then Install. Your records and login stay as they are.</string>
     <string name="test_update_downloading">Downloading the new build…</string>
     <string name="test_update_failed">The download stopped or the file was broken. Check your connection and try again.</string>
     <string name="test_update_versions">This phone: %1$s → New: %2$s</string>
@@ -1618,7 +1580,7 @@ Start running with StepUp.</string>
     <string name="test_update_checking">Checking…</string>
     <string name="test_update_latest">Up to date</string>
     <string name="test_update_check_failed">Could not check</string>
-    <string name="test_update_found">New build · Update</string>
+    <string name="test_update_found">Update to new build</string>
     <string name="test_update_downloading_short">Downloading…</string>
     <string name="test_update_installing">Tap Update on Android’s install screen. The app closes for a moment and comes back as the new version.</string>
     <string name="test_update_installing_short">Installing…</string>
@@ -1630,12 +1592,12 @@ Start running with StepUp.</string>
     <string name="test_update_failed_storage">Not enough storage to install. Free up some space and try again.</string>
     <string name="test_update_failed_blocked">This phone’s settings or policy blocked the install.</string>
     <string name="test_update_failed_other">Android didn’t install it. Try again.</string>
-    <string name="test_update_unfinished">The update wasn’t installed. Tap Update to open the install screen again — if Google Play Protect asks, choose to install or scan the app.</string>
+    <string name="test_update_unfinished">The update wasn’t installed. Tap Update to open the install screen again. If Google Play Protect asks, choose to install or scan the app.</string>
     <string name="test_update_channel">App updates</string>
     <string name="test_update_notify_available_title">A new StepUp is ready</string>
-    <string name="test_update_notify_available_body">Tap to update · %1$s</string>
+    <string name="test_update_notify_available_body">Tap to update to %1$s</string>
     <string name="test_update_notify_done_title">StepUp updated</string>
-    <string name="test_update_notify_done_body">Tap to open · %1$s</string>
+    <string name="test_update_notify_done_body">Tap to open %1$s</string>
     <!-- 동네 이야기(목록형 커뮤니티) — 2026-09-27 -->
     <string name="story_me">Me</string>
     <string name="story_runner">Runner</string>
@@ -1844,7 +1806,7 @@ Start running with StepUp.</string>
     <string name="runflow_discard_back">Go back</string>
     <string name="runflow_goal_reached_title">Goal reached</string>
     <string name="runflow_goal_reached_body">Keep going, or save your run now.</string>
-    <string name="runflow_discard_failed">Couldn\'t discard the run. It\'s still going — try again in a moment.</string>
+    <string name="runflow_discard_failed">Couldn\'t discard the run. It\'s still going. Try again in a moment.</string>
     <string name="diet_edit_title">Edit body info &amp; experience</string>
     <string name="diet_edit_headline">Adjust it for you</string>
     <string name="diet_edit_sub">Check your body info and running experience.</string>
@@ -1889,7 +1851,7 @@ Start running with StepUp.</string>
     <string name="diet_plan_interval">Run %1$s + walk %2$s</string>
     <string name="diet_plan_edit">Edit body info &amp; experience</string>
     <string name="diet_plan_start">Start this way</string>
-    <string name="diet_plan_disclaimer">A set example routine by running experience — not personal advice. Stop and rest if you feel unwell.</string>
+    <string name="diet_plan_disclaimer">A set example routine by running experience, not personal advice. Stop and rest if you feel unwell.</string>
     <string name="diet_seg_warmup">Warm-up walk</string>
     <string name="diet_seg_run">Run</string>
     <string name="diet_seg_walk">Walk</string>
@@ -1900,15 +1862,15 @@ Start running with StepUp.</string>
     <string name="diet_head_run">Run comfortably</string>
     <string name="diet_head_walk">Walk and catch your breath</string>
     <string name="diet_head_cooldown">Wind down slowly</string>
-    <string name="diet_round_of">%1$s · %2$d of %3$d</string>
+    <string name="diet_round_of">%1$s, %2$d of %3$d</string>
     <string name="diet_segment_left">Time left in this part</string>
-    <string name="diet_next">Next · %1$s %2$s</string>
+    <string name="diet_next">Next: %1$s %2$s</string>
     <string name="diet_next_last">Today\'s routine is almost done</string>
     <string name="diet_next_auto">It switches automatically when the time is up.</string>
     <string name="diet_total_exercise">Total exercise</string>
     <string name="diet_planned">Planned</string>
     <string name="diet_total_time">Total time</string>
-    <string name="diet_done_headline">%1$d minutes — you did it</string>
+    <string name="diet_done_headline">Finished your %1$d-minute routine</string>
     <string name="diet_done_sub">You finished all the walking and running.</string>
     <string name="diet_save_finish">Save and finish</string>
     <string name="diet_pause_body">You can pick up this part and its time left.</string>
@@ -1937,8 +1899,6 @@ Start running with StepUp.</string>
     <string name="me_path_retry">Try again</string>
     <string name="me_path_records">View my running records</string>
     <string name="me_path_wallet">Wallet</string>
-    <string name="me_path_balance">%1$s SUP</string>
-    <string name="me_path_edit">Edit profile</string>
     <plurals name="me_path_runs"><item quantity="one">%1$d run logged so far.</item><item quantity="other">%1$d runs logged so far.</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->
@@ -1992,7 +1952,7 @@ Start running with StepUp.</string>
     <string name="toast_no_premium_draws">No premium draws left.</string>
     <string name="toast_wallet_required">Connect a WEB3 wallet first.</string>
     <string name="toast_mint_limit">Today\'s premium draw limit is reached. Please try again tomorrow.</string>
-    <string name="items_open_draw">Open shoe draws · free</string>
+    <string name="items_open_draw">Open free shoe draws</string>
     <!-- 러닝 이야기 글쓰기(쉬운 글쓰기 상황별, 2026-09-28) -->
     <string name="story_compose_title">Write a story</string>
     <string name="story_compose_edit_title">Edit story</string>
@@ -2041,7 +2001,7 @@ Start running with StepUp.</string>
     <string name="story_run_days_ago">%1$d days ago</string>
     <string name="story_run_today_at">Today %1$s</string>
     <string name="story_run_yesterday_at">Yesterday %1$s</string>
-    <string name="story_run_date_ago">%1$s · %2$s</string>
+    <string name="story_run_date_ago">%1$s (%2$s)</string>
     <string name="story_run_duration_hm">%1$dh %2$dm</string>
     <string name="story_run_duration_ms">%1$dm %2$ds</string>
     <string name="story_run_duration_s">%1$ds</string>
@@ -2069,7 +2029,7 @@ Start running with StepUp.</string>
     <string name="story_card_available_body">Runs from up to 3 days ago can be attached.</string>
     <string name="story_card_pick">Pick a run</string>
     <string name="story_card_old_title">No runs in the last 3 days</string>
-    <string name="story_card_old_body">Last run · %1$s · %2$s</string>
+    <string name="story_card_old_body">Last run: %1$s (%2$s)</string>
     <string name="story_card_history">Past runs</string>
     <string name="story_card_start_run">Start a run</string>
     <string name="story_card_never_title">No runs yet</string>
@@ -2080,14 +2040,11 @@ Start running with StepUp.</string>
     <string name="story_note_failed">Couldn\'t post. Your writing is still here.</string>
     <string name="story_note_expired">Your text and place are kept. Just sort out the course.</string>
     <string name="story_note_invalid">Your text and place are kept. Pick another run or remove the course.</string>
-    <string name="story_note_need_place_run">Choose a place to post with the run.</string>
-    <string name="story_note_need_place">Choose a place to post.</string>
     <string name="story_note_need_text">Pick a one-line story or write your own.</string>
     <string name="story_note_kept">The run on your post stays as it was.</string>
     <string name="story_note_summary">Only distance and time are shared, without a course map.</string>
     <string name="story_note_deadline_today">Runs from %1$d days ago can still be attached today.</string>
     <string name="story_note_deadline">This run can be attached until %1$s.</string>
-    <string name="story_note_never">You can post a story without a course.</string>
     <string name="story_note_old">You can share a past run story without a course.</string>
     <string name="story_note_error">You can still post what you wrote, without a run.</string>
     <string name="story_note_waiting">What you wrote stays here.</string>
@@ -2163,7 +2120,7 @@ Start running with StepUp.</string>
     <string name="crew_manage_profile">Edit crew intro</string>
     <string name="crew_manage_running">Edit meetup info</string>
     <string name="crew_manage_recruit">Recruiting settings</string>
-    <string name="crew_create_step">%1$d / 3 · %2$s</string>
+    <string name="crew_create_step">%2$s (%1$d/3)</string>
     <string name="crew_create_step_identity">Crew intro</string>
     <string name="crew_create_step_running">How we run</string>
     <string name="crew_create_step_recruit">Members and goal</string>
@@ -2189,7 +2146,7 @@ Start running with StepUp.</string>
     <string name="crew_field_name_help">Shown in the crew list and in posts.</string>
     <string name="crew_field_tagline_error">The intro can be up to 120 characters.</string>
     <string name="crew_field_tagline_help">A line that tells people what your crew is like.</string>
-    <string name="crew_field_note">Note from the leader · optional</string>
+    <string name="crew_field_note">Note from the leader (optional)</string>
     <string name="crew_field_note_hint">A note for new members</string>
     <string name="crew_field_note_error">The note can be up to 300 characters.</string>
     <string name="crew_field_area_error">Choose the area again.</string>
@@ -2207,7 +2164,7 @@ Start running with StepUp.</string>
     <string name="crew_recruit_approval_title">The leader reviews join requests</string>
     <string name="crew_recruit_open_join_body">You can change how people join in crew settings.</string>
     <string name="crew_recruit_approval_body">You can read their note before approving.</string>
-    <string name="crew_field_goal">This week\'s shared goal · optional</string>
+    <string name="crew_field_goal">This week\'s shared goal (optional)</string>
     <string name="crew_km_value">%1$s km</string>
     <string name="crew_goal_custom">Custom</string>
     <string name="crew_goal_later">Set a goal later</string>
@@ -2218,7 +2175,7 @@ Start running with StepUp.</string>
     <string name="crew_preview_heading">Here\'s how it looks</string>
     <string name="crew_preview_sub">Check the cover image and intro one last time.</string>
     <string name="crew_preview_goal">This week together: %1$d km</string>
-    <string name="crew_preview_leader">Leader · %1$s</string>
+    <string name="crew_preview_leader">Leader %1$s</string>
     <string name="crew_preview_approval">I review join requests.</string>
     <string name="crew_preview_paused">Recruiting starts paused.</string>
     <string name="crew_image_sheet_title">Change cover image</string>
@@ -2249,7 +2206,7 @@ Start running with StepUp.</string>
     <string name="crew_custom_goal_title">Shared distance goal</string>
     <string name="crew_custom_goal_field">This week\'s goal</string>
     <string name="crew_km_unit">\u0020km</string>
-    <string name="crew_custom_goal_help">In km · the distance the whole crew runs together.</string>
+    <string name="crew_custom_goal_help">The distance the whole crew runs together, in km.</string>
     <string name="crew_custom_goal_apply">Use this goal</string>
     <string name="crew_created_title">You created %1$s</string>
     <string name="crew_created_body">As leader, you can now manage recruiting.</string>
@@ -2320,7 +2277,7 @@ Start running with StepUp.</string>
     <string name="crew_join_title">Apply to join</string>
     <string name="crew_join_question">What kind of running do you like?</string>
     <string name="crew_join_question_sub">The note is optional. Keep it casual.</string>
-    <string name="crew_join_message_label">Note to the leader · optional</string>
+    <string name="crew_join_message_label">Note to the leader (optional)</string>
     <string name="crew_join_message_hint">Anything you want the leader to know</string>
     <string name="crew_join_failed">Couldn\'t send your request.\nWhat you wrote is kept.</string>
     <string name="crew_join_retry">Send again</string>
@@ -2329,7 +2286,7 @@ Start running with StepUp.</string>
     <string name="crew_pending_heading">Waiting for the leader</string>
     <string name="crew_pending_body">You applied to join %1$s.\nYour status changes once approved.</string>
     <string name="crew_pending_load_failed">Couldn\'t load your request.</string>
-    <string name="crew_pending_date">Sent · %1$s</string>
+    <string name="crew_pending_date">Sent %1$s</string>
     <string name="crew_pending_cancel">Cancel request</string>
     <string name="crew_pending_back">Back to crew</string>
     <string name="crew_cancel_title">Cancel your request?</string>
@@ -2354,7 +2311,7 @@ Start running with StepUp.</string>
     <string name="crew_goal_participants">Members who ran</string>
     <string name="crew_goal_gathered">Adds up distance recorded as crew runs.</string>
     <string name="crew_goal_run_together">Run %1$d km together</string>
-    <string name="crew_goal_week_span">This week · Monday to Sunday</string>
+    <string name="crew_goal_week_span">This week, Monday to Sunday</string>
     <string name="crew_goal_of">/ %1$d km</string>
     <string name="crew_goal_reached">This week\'s goal is reached.</string>
     <string name="crew_goal_remaining">%1$s km to go.</string>
@@ -2363,7 +2320,7 @@ Start running with StepUp.</string>
     <string name="crew_goal_edit_heading">Distance to run together this week</string>
     <string name="crew_goal_edit_sub">A goal the whole crew fills together.</string>
     <string name="crew_goal_field">Goal distance</string>
-    <string name="crew_goal_field_help">In km · %1$s km already run this week.</string>
+    <string name="crew_goal_field_help">In km. %1$s km already run this week.</string>
     <string name="crew_goal_edit_note">Changing the goal recalculates progress.\nDistance already run stays the same.</string>
     <string name="crew_goal_change">Change goal</string>
     <string name="crew_goal_confirm_title">Set the goal to %1$d km?</string>
@@ -2427,8 +2384,8 @@ Start running with StepUp.</string>
     <string name="crew_participants_title">Members who ran</string>
     <string name="crew_participants_heading">%1$d ran this week</string>
     <string name="crew_members_heading">%1$d members</string>
-    <string name="crew_participants_sub">%1$s · %2$s km in total</string>
-    <string name="crew_members_sub_capacity">%1$s · limit %2$d</string>
+    <string name="crew_participants_sub">%2$s km in total for %1$s</string>
+    <string name="crew_members_sub_capacity">%1$s, limit %2$d</string>
     <string name="crew_members_label">Leader and members</string>
     <string name="crew_roster_failed">Couldn\'t load members.</string>
     <string name="crew_participants_none">No one has logged a crew run this week yet.</string>
@@ -2481,7 +2438,7 @@ Start running with StepUp.</string>
     <string name="crew_requests_empty_body">New requests will show up here.</string>
     <string name="crew_to_manage">Back to crew management</string>
     <string name="crew_requests_heading">%1$d want to run with you</string>
-    <string name="crew_requests_sub">%1$s · now %2$d / %3$d</string>
+    <string name="crew_requests_sub">%1$s, %2$d of %3$d</string>
     <string name="crew_requests_sub_waiting">Waiting requests</string>
     <string name="crew_request_label">Wants to join</string>
     <string name="crew_review_title">Review request</string>
@@ -2493,7 +2450,7 @@ Start running with StepUp.</string>
     <string name="crew_review_decline">Decline</string>
     <string name="crew_review_approve">Approve</string>
     <string name="crew_approve_title">Welcome %1$s?</string>
-    <string name="crew_approve_body">They become a member of %1$s.\nMembers now %2$d → %3$d after approval</string>
+    <string name="crew_approve_body">They become a member of %1$s.\nMembers go from %2$d to %3$d.</string>
     <string name="crew_decline_title">Decline this request?</string>
     <string name="crew_decline_body">%1$s won\'t join with this request.</string>
     <string name="crew_full_title">The crew is full</string>
@@ -2520,8 +2477,8 @@ Start running with StepUp.</string>
     <string name="crew_pause_confirm">Pause</string>
     <string name="crew_resume_recruit_title">Resume recruiting?</string>
     <string name="crew_resume_recruit_body_open">New join requests will be accepted again.</string>
-    <string name="crew_resume_recruit_body_full">Now %1$d / %2$d — the crew is full.\nRaise the member limit to let new members in.</string>
-    <string name="crew_resume_recruit_body">Now %1$d / %2$d — %3$d more can join.</string>
+    <string name="crew_resume_recruit_body_full">The crew is full at %1$d / %2$d.\nRaise the member limit to let new members in.</string>
+    <string name="crew_resume_recruit_body">Now %1$d / %2$d. %3$d more can join.</string>
     <string name="crew_resume_recruit_confirm">Resume</string>
     <string name="crew_owner_exit_title">Choose a new leader first</string>
     <string name="crew_owner_exit_body">There are still members in the crew.\nHand over leadership before you leave.</string>

@@ -21,7 +21,7 @@
     <string name="ca_row_cd">%1$s，%2$s，%3$s</string>
     <string name="ca_kind_run">跑步证明</string>
     <string name="ca_kind_course">路线完成证明</string>
-    <string name="ca_kind_badge">徽章 · %1$s</string>
+    <string name="ca_kind_badge">%1$s徽章</string>
     <string name="ca_kind_mint">跑鞋 NFT 铸造</string>
     <string name="ca_kind_sync">跑鞋属性更新</string>
     <string name="ca_kind_other">链上记录</string>
@@ -47,7 +47,7 @@
     <string name="ca_badge_first_run">首次跑步</string>
     <string name="ca_badge_distance">累计 %1$d 公里</string>
     <string name="ca_badge_streak">连续 %1$d 天</string>
-    <string name="ca_run_detail">%1$s 公里 · %2$d 分钟</string>
+    <string name="ca_run_detail">%2$d 分钟跑了 %1$s 公里</string>
     <string name="ca_run_km">%1$s 公里</string>
     <string name="ca_sneaker">跑鞋</string>
     <string name="ca_guide_title">在哪里做什么会被记录</string>

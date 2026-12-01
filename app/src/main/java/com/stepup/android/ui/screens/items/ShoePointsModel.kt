@@ -233,9 +233,13 @@ sealed interface PointsEntry {
     data object Done : PointsEntry
 }
 
-fun pointsEntryOf(shoe: Sneaker): PointsEntry {
+/**
+ * [luckPoints] — 5판(0130)의 행운에 나눈 포인트(서버 `points_luck`, [com.stepup.android.domain.ShoeV5.pointsLuck]). 서버의 남은 포인트는
+ * 이것까지 뺀 값이다(0131 shoe_effective) — 빼지 않으면 행운에 다 나눈 신발에도 "N 남음" 알림 · 포인트 칸이 켜진다
+ */
+fun pointsEntryOf(shoe: Sneaker, luckPoints: Int = 0): PointsEntry {
     val basis = pointsBasisOf(shoe) ?: return PointsEntry.None
-    val free = basis.free(basis.saved)
+    val free = basis.free(basis.saved) - luckPoints.coerceAtLeast(0)
     return when {
         free > 0 -> PointsEntry.Free(free)
         basis.respec -> PointsEntry.Respec

@@ -103,6 +103,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 체인 기록 — 내 정보 › 지갑 › 체인 기록.
@@ -343,7 +344,7 @@ private fun ChainRow(record: ChainRecord, sneaker: Sneaker?, zone: ZoneId, thisY
     val at = Instant.ofEpochMilli(record.confirmedAt ?: record.createdAt).atZone(zone)
     val date = rememberChainFormatter(if (at.year == thisYear) R.string.wl_date_pattern else R.string.wl_date_year_pattern).format(at)
     val detail = chainDetail(record, sneaker)
-    val subtitle = listOfNotNull(detail, date).joinToString(" · ")
+    val subtitle = listOfNotNull(detail, date).joinShown()
     val status = stringResource(
         when (record.status) {
             ChainRecord.Status.CONFIRMED -> R.string.ca_status_confirmed

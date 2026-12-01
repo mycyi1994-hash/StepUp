@@ -93,6 +93,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.TextStyle as JavaTextStyle
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 리더보드(2026-10-17 전달본) — 크루 순위 · 개인 러닝 순위 · 주간 포인트 세 판. 늘 딥 네이비 한 벌이다.
@@ -409,7 +410,7 @@ private fun CrewWinner(entry: LeaderEntry, compact: Boolean, clock: () -> Long, 
                     drawContent()
                 }
             }
-            .semantics(mergeDescendants = true) { contentDescription = "$first · ${entry.name} · $km$unit" }
+            .semantics(mergeDescendants = true) { contentDescription = "$first, ${entry.name}, $km$unit" }
             .testTag("lb-crew-winner"),
     ) {
         // 배경 숫자 1 — 이름 · 기록보다 뒤(먼저 그린다), 오른쪽 아래. 카드 높이를 정하지 않는다(넘치는 곳은 카드가 자른다)
@@ -541,7 +542,7 @@ private fun CrewNearbySheet(board: CrewBoard) {
         LbRow(
             entry, points = false, crew = true, minHeight = 61.dp, stackedUnit = true, sheet = true,
             sub = if (entry.isMe) {
-                "${stringResource(R.string.lb_crew_mine)} · ${stringResource(R.string.lb_crew_runners, entry.participants ?: 0)}"
+                joinShown(stringResource(R.string.lb_crew_mine), stringResource(R.string.lb_crew_runners, entry.participants ?: 0))
             } else {
                 stringResource(R.string.lb_crew_runners, entry.participants ?: 0)
             },
@@ -658,7 +659,7 @@ private fun PersonalHero(board: RunnerBoard, me: LeaderEntry, compact: Boolean) 
     val rankText = stringResource(R.string.lb_rank_text, rank)
     Row(
         Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 152.dp).padding(top = 8.dp, bottom = 10.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$label · $rankText" }
+            .semantics(mergeDescendants = true) { contentDescription = "$label, $rankText" }
             .testTag("lb-personal-hero"),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(10.dp),

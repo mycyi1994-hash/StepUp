@@ -6,5 +6,5 @@
     <string name="update_reward_spent">상급 뽑기를 모두 썼어요</string>
     <string name="update_reward_sheet_sub">가진 상급 상자는 상급 뽑기로 바로 열 수 있어요.</string>
     <string name="update_reward_line">가진 상급 상자</string>
-    <string name="update_reward_rules_note">상급 상자는 한 주 걸음 · 7일 연속 목표 · 신발 레벨 · SUP · 이벤트로 받아요.</string>
+    <string name="update_reward_rules_note">상급 상자는 한 주 걸음, 7일 연속 목표, 신발 레벨, 이벤트로 받고 SUP로도 살 수 있어요.</string>
 </resources>

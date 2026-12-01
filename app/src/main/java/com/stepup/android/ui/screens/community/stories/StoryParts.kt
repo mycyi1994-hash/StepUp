@@ -75,6 +75,7 @@ import com.stepup.android.ui.experience.FeedbackCue
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.relativeTime
 import com.stepup.android.ui.theme.StepUpSans
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 러닝 이야기(커뮤니티 기본 CM01~44 · 코스 글쓰기 WRITE01~20, 2026-10-03 파란 톤 전달본)의 공통 조각.
@@ -315,6 +316,9 @@ fun storyAuthor(post: Post): String =
 /** 거리 문구 — 기준점이 없으면 빈 문자열(숫자를 지어내지 않는다) */
 fun storyDistance(meters: Double?): String = meters?.let(::formatStoryDistance).orEmpty()
 
+/** 썸네일 아래 지도 출처 한 줄(8sp + 여백)의 높이 — 글자를 그 위에만 둔다 */
+private val MapCreditSpace = 13.dp
+
 /** 썸네일 · 카드의 면 — 지도 위에 남색을 살짝 덮어 글자가 읽히게 */
 private val ThumbShape = RoundedCornerShape(12.dp)
 
@@ -337,19 +341,20 @@ fun StoryPlaceThumb(
     ) {
         StoryMapTone { StepUpMap(focus = listOf(place.point), modifier = Modifier.fillMaxSize(), seed = place.key.hashCode()) }
         Box(Modifier.fillMaxSize().background(t.screen.copy(alpha = if (t.dark) 0.30f else 0.12f)))
+        // 아래 한 줄은 지도 출처(StepUpMap 이 왼쪽 아래에 적는다) 자리 — 이름 · 거리가 그 위에 겹치지 않게 비워 둔다
         Column(
-            Modifier.fillMaxSize().padding(6.dp),
+            Modifier.fillMaxSize().padding(start = 6.dp, end = 6.dp, top = 3.dp, bottom = MapCreditSpace),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center,
         ) {
-            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = t.cyan, modifier = Modifier.size(26.dp))
+            Icon(Icons.Filled.LocationOn, contentDescription = null, tint = t.cyan, modifier = Modifier.size(if (showName) 22.dp else 26.dp))
             if (showName) {
-                Spacer(Modifier.height(4.dp))
-                Text(place.name, style = runTextStyle(12.sp, t.text, FontWeight.SemiBold, 1.2f), maxLines = 1,
+                Spacer(Modifier.height(2.dp))
+                Text(place.name, style = runTextStyle(11.5.sp, t.text, FontWeight.SemiBold, 1.15f), maxLines = 1,
                     overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
             }
             if (distance.isNotEmpty()) {
-                Text(distance, style = runTextStyle(17.sp, t.text, FontWeight.ExtraBold, 1.2f), maxLines = 1)
+                Text(distance, style = runTextStyle(16.sp, t.text, FontWeight.ExtraBold, 1.15f), maxLines = 1)
             }
         }
     }
@@ -372,7 +377,7 @@ fun StoryCourseThumb(route: List<GeoPoint>, km: String, seed: Int, modifier: Mod
                 Brush.verticalGradient(0.45f to Color.Transparent, 1f to t.screen.copy(alpha = 0.85f)),
             ),
         )
-        Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = 8.dp, end = 8.dp)) {
+        Column(Modifier.align(Alignment.BottomStart).padding(start = 10.dp, bottom = MapCreditSpace, end = 8.dp)) {
             Text(stringResource(R.string.story_blue_course_label), style = runTextStyle(12.sp, t.text, FontWeight.SemiBold, 1.2f), maxLines = 1)
             Text("${km}km", style = runTextStyle(17.sp, t.text, FontWeight.ExtraBold, 1.2f), maxLines = 1)
         }
@@ -446,10 +451,11 @@ fun StoryRow(
                     modifier = Modifier.weight(1f, fill = false))
                 Text(
                     listOfNotNull(
-                        "", relativeTime(post.createdAt), place?.name,
+                        relativeTime(post.createdAt), place?.name,
                         if (post.mine) stringResource(R.string.story_mine_tag) else null,
-                    ).joinToString(" · "),
+                    ).joinShown(),
                     style = runTextStyle(13.sp, t.label, FontWeight.Normal), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(start = 8.dp),
                 )
             }
             Spacer(Modifier.height(6.dp))

@@ -40,16 +40,16 @@
     <string name="coach_today_plan">오늘의 계획</string>
     <string name="coach_step_warmup">걷기</string>
     <string name="coach_step_run">달리기</string>
-    <string name="coach_step_runwalk">달리기 · 걷기</string>
+    <string name="coach_step_runwalk">달리기와 걷기</string>
     <string name="coach_step_cooldown">걷기</string>
     <string name="coach_workout_open">훈련 자세히 보기</string>
     <string name="coach_ai_coach_label">AI 코치의 제안</string>
     <string name="coach_ai_label">AI 코칭</string>
     <string name="coach_ai_mock">모의 응답</string>
     <string name="coach_recent_title">최근 러닝 분석</string>
-    <string name="coach_recent_line">%1$s · %2$s</string>
+    <string name="coach_recent_line">%1$s %2$s</string>
     <string name="coach_no_records_pill">아직 러닝 기록이 없어요</string>
-    <string name="coach_no_records_title">첫 러닝부터\n함께 시작해요</string>
+    <string name="coach_no_records_title">첫 러닝을 마치면\n코칭이 시작돼요</string>
     <string name="coach_no_records_body">지금, 가벼운 한 걸음이\n더 좋은 변화를 만들어줄 거예요.</string>
     <string name="coach_no_records_later">기록이 생기면</string>
     <string name="coach_no_records_analysis">러닝 분석</string>
@@ -73,7 +73,7 @@
     <string name="coach_step_easy_title">편안하게 달리기</string>
     <string name="coach_step_easy_sub">말할 수 있을 정도로</string>
     <string name="coach_step_runwalk_title">달리기와 걷기</string>
-    <string name="coach_step_runwalk_sub">달리기 %1$d분 · 걷기 %2$d분 × %3$d회</string>
+    <string name="coach_step_runwalk_sub">달리기 %1$d분, 걷기 %2$d분 × %3$d회</string>
     <string name="coach_step_cooldown_title">마무리</string>
     <string name="coach_step_cooldown_sub">속도를 낮추며 걷기</string>
     <string name="coach_workout_start">이 훈련으로 시작</string>
@@ -92,7 +92,7 @@
     <string name="coach_splits_title">1km 구간 페이스</string>
     <string name="coach_splits_basis">완료한 1km 구간 기준</string>
     <string name="coach_avg_line">평균</string>
-    <string name="coach_partial">마지막 %1$skm는 %2$s/km — 1km 구간 비교에서 뺐어요</string>
+    <string name="coach_partial">마지막 %1$skm(%2$s/km)는 1km 구간 비교에서 뺐어요</string>
     <string name="coach_split_cd">%1$dkm 구간 %2$s/km</string>
     <string name="coach_splits_none_title">구간 분석 불가</string>
     <string name="coach_gap_not_saved">구간 정보를 남기기 전에 저장된 기록이에요.</string>
@@ -130,7 +130,7 @@
     <string name="coach_cand_keep_long">지금 페이스를\n편하게 이어가요.</string>
     <string name="coach_cand_pace_sub">%1$s/km로 시작해 보세요</string>
     <string name="coach_cand_keep_sub">%1$s/km를 목표로 해요</string>
-    <string name="coach_offline_banner">오프라인 · 저장된 분석</string>
+    <string name="coach_offline_banner">오프라인이라 저장된 분석을 보여드려요</string>
     <string name="coach_ai_generated_at">%1$s에 생성된 분석</string>
     <string name="coach_offline_foot">연결되면 새 기록을 확인할 수 있어요.</string>
     <string name="coach_offline_none">연결되면 AI 분석을 확인할 수 있어요.</string>
@@ -154,7 +154,7 @@
     <string name="coach_fact_even">1km 구간이\n고르게 이어졌어요.</string>
     <string name="coach_fact_avg_pace">평균 %1$s/km로 달렸어요.</string>
     <string name="coach_fact_streak">%1$d주째 러닝을 이어가고 있어요.</string>
-    <string name="coach_fact_week_runs_goal">주 %1$d회 · 목표 %2$d회예요.</string>
+    <string name="coach_fact_week_runs_goal">주 %1$d회 달렸어요. 목표는 %2$d회예요.</string>
     <string name="coach_fact_week_runs">주 %1$d회 달렸어요.</string>
     <string name="coach_fact_week_distance">이 주에 %1$skm를 달렸어요.</string>
 
@@ -170,7 +170,7 @@
     <string name="coach_prev_week_cd">이전 주</string>
     <string name="coach_next_week_cd">다음 주</string>
     <string name="coach_week_last_label">지난주 기록</string>
-    <string name="coach_week_this_label">이번 주 기록 · 진행 중</string>
+    <string name="coach_week_this_label">이번 주 기록 (진행 중)</string>
     <string name="coach_week_past_label">그 주 기록</string>
     <string name="coach_week_head_steady">주 %1$d회,\n꾸준히 이어갔어요.</string>
     <string name="coach_week_head_runs">주 %1$d회 달렸어요.</string>
@@ -186,7 +186,7 @@
 
     <!-- 다음 주 계획(13) -->
     <string name="coach_plan_title">다음 주 계획</string>
-    <string name="coach_plan_pill">제안 · 아직 적용 전</string>
+    <string name="coach_plan_pill">아직 적용하지 않은 제안</string>
     <string name="coach_plan_applied_pill">적용한 계획</string>
     <string name="coach_plan_head">주 %1$d회,\n가볍게 이어가요.</string>
     <string name="coach_plan_day_cd">%1$s 러닝 계획</string>
@@ -198,14 +198,14 @@
 
     <!-- 첫 사용 동의(05) · 데이터 이용 안내 -->
     <string name="coach_consent_title">AI 코칭 시작</string>
-    <string name="coach_consent_head">기록을 이해하고,\n다음 러닝을 준비해요</string>
+    <string name="coach_consent_head">AI가 기록을 보고\n다음 러닝을 제안해요</string>
     <string name="coach_flow_record">러닝 기록</string>
     <string name="coach_flow_summary">숫자 요약</string>
     <string name="coach_flow_ai">AI 코칭</string>
     <string name="coach_consent_send">보내는 정보</string>
-    <string name="coach_consent_send_sub">거리 · 시간 · 구간 페이스 · 최근 기록 요약</string>
+    <string name="coach_consent_send_sub">거리, 시간, 구간 페이스, 최근 기록 요약</string>
     <string name="coach_consent_not_send">보내지 않는 정보</string>
-    <string name="coach_consent_not_send_sub">이름 · 정확한 위치 · GPS 경로</string>
+    <string name="coach_consent_not_send_sub">이름, 정확한 위치, GPS 경로</string>
     <string name="coach_consent_provider">분석 제공</string>
     <string name="coach_consent_provider_name">Anthropic</string>
     <string name="coach_consent_data_link">데이터 이용 안내</string>
@@ -215,11 +215,11 @@
     <string name="coach_consent_later">나중에</string>
     <string name="coach_consent_unavailable">AI 코칭은 아직 열리지 않았어요. 기록 분석과 기본 훈련은 그대로 쓸 수 있어요.</string>
     <string name="coach_data_title">데이터 이용 안내</string>
-    <string name="coach_data_send">보내는 정보 — 러닝 한 번의 거리 · 활성 시간 · 1km 구간 시간, 한 주의 횟수 · 거리 · 시간, 고른 목표.</string>
-    <string name="coach_data_not_send">보내지 않는 정보 — 이름 · 연락처 · 정확한 위치 · GPS 경로 · 날짜 · 크루 · 보상.</string>
+    <string name="coach_data_send">러닝마다 거리, 달린 시간, 1km 구간 시간과 한 주의 횟수, 거리, 시간, 그리고 고른 목표를 보내요.</string>
+    <string name="coach_data_not_send">이름, 연락처, 정확한 위치, GPS 경로, 날짜, 크루, 보상은 보내지 않아요.</string>
     <string name="coach_data_account">이름을 보내지 않아도 분석 결과는 내 계정에 연결돼요.</string>
     <string name="coach_data_withdraw">설정에서 언제든 끌 수 있어요. 끄면 기다리던 분석은 취소되지만, 이미 보낸 요청은 되돌릴 수 없어요.</string>
-    <string name="coach_data_retention">보관 · 삭제 기준은 확정된 개인정보 처리방침을 따라요.</string>
+    <string name="coach_data_retention">보관과 삭제 기준은 확정된 개인정보 처리방침을 따라요.</string>
 
     <!-- 코칭 목표(06) -->
     <string name="coach_goals_title">코칭 목표</string>
@@ -242,7 +242,7 @@
     <string name="coach_settings_weekly">주간 리포트</string>
     <string name="coach_settings_weekly_sub">알림 설정과는 따로예요</string>
     <string name="coach_settings_goal">내 목표</string>
-    <string name="coach_goal_summary">주 %1$d회 · %2$d분</string>
+    <string name="coach_goal_summary">주 %1$d회, %2$d분씩</string>
     <string name="coach_goal_unset">아직 정하지 않았어요</string>
     <string name="coach_target_pace">목표 페이스 %1$s/km</string>
     <string name="coach_settings_data">데이터</string>

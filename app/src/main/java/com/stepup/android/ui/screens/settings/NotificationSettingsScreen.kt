@@ -211,28 +211,32 @@ fun NotificationSettingsContent(
                                 onAction = onRetrySync, actionEnabled = !sending && !ui.saving, actionTag = "notif-sync-retry",
                             )
                         }
-                        else -> item { BlueNote(stringResource(R.string.set_notif_intro), intro = true) }
+                        else -> Unit
                     }
                     item {
                         // 첫 스위치는 모든 푸시의 큰 스위치다 — 서버 push_allowed 와 저녁 목표 알림(GoalReminderWorker)이 push 를
                         // 먼저 본다(점검 2026-11-17 #8). 끈 동안 아래 셋은 흐리게 막고, 저장된 값은 그대로 둔다(다시 켜면 돌아온다).
                         // 이 휴대폰에 저장하는 동안은 넷 다 잠시 막는다
-                        val subEnabled = !ui.saving && prefs.push
-                        val subLook = if (prefs.push) Modifier else Modifier.alpha(0.5f)
-                        BlueGroup {
-                            BlueSwitchRow(
-                                stringResource(R.string.set_notif_push), stringResource(R.string.set_notif_push_desc),
+                        V3Group {
+                            V3SwitchRow(
+                                stringResource(R.string.set_notif_push), null,
                                 prefs.push, { onChange(prefs.copy(push = it)) }, Modifier.testTag("notif-push"), !ui.saving,
                             )
-                            BlueSwitchRow(
+                        }
+                    }
+                    item {
+                        val subEnabled = !ui.saving && prefs.push
+                        val subLook = if (prefs.push) Modifier else Modifier.alpha(0.5f)
+                        V3Group {
+                            V3SwitchRow(
                                 stringResource(R.string.set_notif_goal), stringResource(R.string.set_notif_goal_desc),
                                 prefs.goalReminder, { onChange(prefs.copy(goalReminder = it)) }, subLook.testTag("notif-goal"), subEnabled,
                             )
-                            BlueSwitchRow(
+                            V3SwitchRow(
                                 stringResource(R.string.set_notif_invite), stringResource(R.string.set_notif_invite_desc),
                                 prefs.partyInvite, { onChange(prefs.copy(partyInvite = it)) }, subLook.testTag("notif-invite"), subEnabled,
                             )
-                            BlueSwitchRow(
+                            V3SwitchRow(
                                 stringResource(R.string.set_notif_event), stringResource(R.string.set_notif_event_desc),
                                 prefs.eventNews, { onChange(prefs.copy(eventNews = it)) }, subLook.testTag("notif-event"), subEnabled,
                             )
@@ -248,8 +252,9 @@ fun NotificationSettingsContent(
                                 Modifier.testTag("notif-save-failed"), icon = BlueAlertIcon,
                             )
                         }
-                        else -> item { BlueNote(stringResource(R.string.set_saves_right_away)) }
+                        else -> Unit
                     }
+                    item { PupSceneCard() }
                 }
             }
         }

@@ -328,6 +328,8 @@ class CrewRunBeatsTest {
         val seen = start(repo, run)
 
         await("처음 값") { repo.emptySteps.value?.startedAt == startedAt }
+        // 값은 저장소가 먼저 바꾸고, 알림 쪽 콜백은 그 뒤에 온다 — 붐비는 기계에서 앞질러 보지 않게 기다린다
+        await("처음 알림") { seen.pools.isNotEmpty() }
         assertFalse(repo.emptySteps.value!!.emptyNow)
         assertEquals(listOf(false), seen.pools.distinct())
 

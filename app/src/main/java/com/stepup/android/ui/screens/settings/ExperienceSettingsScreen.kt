@@ -124,59 +124,38 @@ fun ExperienceContent(
             }
             is SettingsLoad.Ready -> {
                 val settings = load.value
-                item { BlueNote(stringResource(R.string.experience_intro), intro = true) }
                 item {
-                    BlueGroup {
-                        BlueSwitchRow(stringResource(R.string.experience_sound), stringResource(R.string.experience_sound_desc),
+                    V3Group {
+                        V3SwitchRow(stringResource(R.string.experience_sound), stringResource(R.string.experience_sound_desc),
                             settings.sounds, onSounds, Modifier.testTag("experience-sound"))
-                        BlueSwitchRow(stringResource(R.string.experience_ambience), stringResource(R.string.experience_ambience_desc),
+                        V3SwitchRow(stringResource(R.string.experience_ambience), stringResource(R.string.experience_ambience_desc),
                             settings.ambience, onAmbience, Modifier.testTag("experience-ambience"))
                         // 버튼 누름 소리 — 기본 끔(배치표 2026-11-26). 효과음이 꺼져 있으면 소리가 나지 않는다
-                        BlueSwitchRow(stringResource(R.string.experience_tap_sound), stringResource(R.string.experience_tap_sound_desc),
+                        V3SwitchRow(stringResource(R.string.experience_tap_sound), stringResource(R.string.experience_tap_sound_desc),
                             settings.tapSounds, onTapSounds, Modifier.testTag("experience-tap-sound"))
-                        BlueSwitchRow(stringResource(R.string.experience_haptic), stringResource(R.string.experience_haptic_desc),
+                        V3SwitchRow(stringResource(R.string.experience_haptic), stringResource(R.string.experience_haptic_desc),
                             settings.haptics, onHaptics, Modifier.testTag("experience-haptic"))
-                        BlueSwitchRow(stringResource(R.string.experience_motion), stringResource(R.string.experience_motion_desc),
+                        V3SwitchRow(stringResource(R.string.experience_motion), stringResource(R.string.experience_motion_desc),
                             settings.reducedMotion, onReducedMotion, Modifier.testTag("experience-motion"))
                         // S2 날씨 풍경 — 대략적인 위치를 날씨 서비스에 보내므로 켤 때만 동작한다(기존 기능 · 기존 설명 그대로)
-                        BlueSwitchRow(stringResource(R.string.experience_weather), stringResource(R.string.experience_weather_desc),
+                        V3SwitchRow(stringResource(R.string.experience_weather), stringResource(R.string.experience_weather_desc),
                             weatherOn, onWeather, Modifier.testTag("experience-weather"))
                     }
                 }
                 item {
                     // 기존 피드백 소리 · 진동만 낸다(보상 · 러닝 · 뽑기를 시작하지 않는다)
-                    PreviewButton(
+                    V3OutlinedButton(
                         stringResource(R.string.experience_preview), onPreview,
                         enabled = settings.sounds || settings.haptics,
-                        modifier = Modifier.padding(top = 4.dp).testTag("experience-preview"),
+                        modifier = Modifier.testTag("experience-preview"),
                     )
                 }
                 if (saveFailed) {
                     // SET39 — 이전 설정 그대로
                     item { BlueInlineError(stringResource(R.string.set_save_failed), stringResource(R.string.set_save_failed_body)) }
                 }
-                item { BlueNote(stringResource(R.string.experience_system_note)) }
+                item { PupSceneCard() }
             }
         }
-    }
-}
-
-/** 효과 미리 듣기 — 파란 테두리 칸 · 왼쪽 소리 아이콘(다른 화면으로 가는 화살표가 아니다) */
-@Composable
-private fun PreviewButton(label: String, onClick: () -> Unit, enabled: Boolean, modifier: Modifier = Modifier) {
-    val t = runTone()
-    val c = blueListColors()
-    val shape = RoundedCornerShape(16.dp)
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 64.dp).clip(shape).background(c.face, shape)
-            .border(1.5.dp, if (enabled) c.edge else t.divider, shape)
-            .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick)
-            .padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Icon(Icons.AutoMirrored.Outlined.VolumeUp, contentDescription = null, tint = if (enabled) t.label else t.muted,
-            modifier = Modifier.size(28.dp))
-        Spacer(Modifier.width(16.dp))
-        Text(label, style = runTextStyle(18.sp, if (enabled) t.text else t.muted, FontWeight.Bold))
     }
 }

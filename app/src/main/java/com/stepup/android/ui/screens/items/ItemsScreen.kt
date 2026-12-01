@@ -87,6 +87,7 @@ import com.stepup.android.ui.theme.Volt
 
 import com.stepup.android.ui.components.reveal
 import com.stepup.android.ui.components.celebrate
+import com.stepup.android.ui.components.joinShown
 
 @Composable
 fun ItemsScreen(
@@ -179,6 +180,15 @@ fun ItemsScreen(
             )
             else -> list
         }
+    }
+    // 신발 탭의 거래소 입구(marketOnly) — 3판(2026-12-01 시안 18) 시세판 한 장
+    if (marketOnly) {
+        com.stepup.android.ui.screens.market.MarketBoardScreen(
+            board = board, message = marketMessage, onBack = onBack ?: {}, onOpenModel = onOpenMarketModel,
+            onCancelListing = marketViewModel::cancelListing, onCancelBid = marketViewModel::cancelBid,
+            onRetry = marketViewModel::refresh, onConsumeMessage = marketViewModel::consumeMessage,
+        )
+        return
     }
     val gridColumns = when {
         LocalDensity.current.fontScale > 1.3f || LocalConfiguration.current.screenWidthDp < 360 -> 1
@@ -549,8 +559,8 @@ private fun CopiesDialog(
                         Text(stringResource(R.string.items_equipped), fontSize = 14.sp,
                             fontWeight = FontWeight.SemiBold, color = com.stepup.android.ui.theme.VoltText)
                     }
-                    Text(stringResource(com.stepup.android.ui.components.sneakerNoRes(), copy.mintNumber) +
-                        " · +%.1f%%".format(copy.boostPercent), fontSize = 14.sp, color = Silver)
+                    Text(joinShown(stringResource(com.stepup.android.ui.components.sneakerNoRes(), copy.mintNumber),
+                        "+%.1f%%".format(copy.boostPercent)), fontSize = 14.sp, color = Silver)
                 }
                 Icon(Icons.Filled.ChevronRight, null, tint = Silver, modifier = Modifier.size(20.dp))
             }

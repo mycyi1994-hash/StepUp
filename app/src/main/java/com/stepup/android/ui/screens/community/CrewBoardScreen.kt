@@ -23,14 +23,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.stepup.android.R
 import com.stepup.android.data.repo.CrewJoinPolicy
-import com.stepup.android.domain.RewardEconomy
 import com.stepup.android.ui.components.AvatarStack
 import com.stepup.android.ui.components.DetailPage
 import com.stepup.android.ui.components.GhostButton
@@ -40,7 +38,7 @@ import com.stepup.android.ui.components.VoltButton
 import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.theme.Silver
 import com.stepup.android.ui.theme.Snow
-import com.stepup.android.ui.theme.Volt
+import com.stepup.android.ui.components.SHOWN_SEP
 
 /**
  * 크루 상세 — 크루 전용 게시판.
@@ -139,22 +137,13 @@ fun CrewBoardScreen(
                                 text = stringResource(
                                     R.string.community_members,
                                     crew.memberCount,
-                                ) + crew.area.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty(),
+                                ) + crew.area.takeIf { it.isNotBlank() }?.let { SHOWN_SEP + it }.orEmpty(),
                                 fontSize = 14.sp,
                                 color = Silver,
                             )
                         }
                         AvatarStack(visible = 3, extra = crew.memberCount / 10, dot = 22.dp)
                     }
-                    Text(
-                        text = stringResource(
-                            R.string.crew_boost,
-                            RewardEconomy.partyBonusPercent(crew.memberCount.coerceAtLeast(1)),
-                        ),
-                        fontSize = 14.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = Volt,
-                    )
                     if (isMember) {
                         VoltButton(
                             text = stringResource(R.string.crew_open_lobby),

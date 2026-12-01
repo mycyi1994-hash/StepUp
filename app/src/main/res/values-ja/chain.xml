@@ -21,7 +21,7 @@
     <string name="ca_row_cd">%1$s、%2$s、%3$s</string>
     <string name="ca_kind_run">ラン証明</string>
     <string name="ca_kind_course">コース完走証明</string>
-    <string name="ca_kind_badge">バッジ · %1$s</string>
+    <string name="ca_kind_badge">%1$sバッジ</string>
     <string name="ca_kind_mint">靴のNFTを発行</string>
     <string name="ca_kind_sync">靴のステータス更新</string>
     <string name="ca_kind_other">チェーン記録</string>
@@ -47,7 +47,7 @@
     <string name="ca_badge_first_run">初ラン</string>
     <string name="ca_badge_distance">累計 %1$dkm</string>
     <string name="ca_badge_streak">%1$d日連続</string>
-    <string name="ca_run_detail">%1$skm · %2$d分</string>
+    <string name="ca_run_detail">%2$d分で%1$skm</string>
     <string name="ca_run_km">%1$skm</string>
     <string name="ca_sneaker">靴</string>
     <string name="ca_guide_title">どこで何をすると記録されるか</string>

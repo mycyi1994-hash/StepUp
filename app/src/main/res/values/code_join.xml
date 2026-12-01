@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 코드가 조각을 이을 때 쓰는 글(2026-12-01 — 가운뎃점 대신 문장, 괄호, 쌍점). 목록은 ui/components/TextJoin.kt 의 쉼표 -->
+<resources>
+    <!-- 문장 둘을 이을 때 앞 문장 끝 -->
+    <string name="cj_sentence_sep">". "</string>
+    <!-- 이름 뒤에 덧붙인 짧은 상태, 수: 판매하기 (거래 쉬는 중), 레벨업 (3켤레) -->
+    <string name="cj_paren">%1$s (%2$s)</string>
+    <!-- 이름표와 그 내용: 소: 조각 30%, 상자 10% -->
+    <string name="cj_label_value">%1$s: %2$s</string>
+</resources>

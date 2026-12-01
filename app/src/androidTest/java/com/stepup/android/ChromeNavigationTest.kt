@@ -129,17 +129,18 @@ class ChromeNavigationTest {
                     compose.onNodeWithTag("profile-wallet").performScrollTo().assertIsDisplayed()
                     compose.waitForIdle()
                     org.junit.Assert.assertTrue("profile destinations scroll above navigation $next", bounds("profile-wallet").bottom <= bar.top)
-                    compose.onNodeWithTag("profile-settings").performScrollTo()
+                    // 내 정보 3판(2026-12-01): 머리에 알림 종 · 설정 톱니 둘
+                    compose.onNodeWithTag("header-notifications").assertIsDisplayed()
                     // 러닝 패스(2026-09-27): 설정은 메뉴의 "설정" 줄이다. 설정 v1(2026-09-28)부터 설정 첫 목록은
                     // 다른 설정 화면처럼 상세 화면(뒤로 · 제목 머리)이고, 아래 탭은 내 정보 그대로다
-                    compose.onNodeWithTag("profile-settings").performScrollTo().performClick()
+                    compose.onNodeWithTag("header-settings").performClick()
                     compose.waitForIdle()
                     compose.onNodeWithTag("settings-goal").assertIsDisplayed()
                     assertEquals("profile settings keep navigation", bar, bounds(BOTTOM_NAV_TAG))
                     capture("${next.width}-${next.font}-${next.mode}-profile-settings")
                     pressBack()
                     compose.waitForIdle()
-                    compose.onNodeWithTag("profile-settings").assertIsDisplayed()
+                    compose.onNodeWithTag("header-settings").assertIsDisplayed()
                     assertEquals("settings Back returns to profile", logo, bounds("brand-wordmark"))
                     // 내 정보의 챌린지 줄은 뺐다(2026-10-17)
                     compose.onAllNodesWithTag("profile-challenges").assertCountEquals(0)
@@ -181,7 +182,7 @@ class ChromeNavigationTest {
             compose.onNodeWithTag("run-paused-band", useUnmergedTree = true).assertExists()
             compose.onNodeWithTag("run-primary-action").assertIsDisplayed().assertHasClickAction()
                 // 13차(S-365) — 멈춘 동안 주 버튼은 "다시 달리기"
-                .assertTextContains(compose.activity.getString(R.string.v13_run_resume))
+                .assertTextContains(compose.activity.getString(R.string.rv3_resume))
             compose.onNodeWithTag("run-finish").assertIsDisplayed().assertHasClickAction()
             capture("${next.width}-${next.font}-${next.mode}-run-paused")
             // 짧게 누르면 마치지 않고 "길게 눌러 종료해요" — 확인창은 없다
@@ -231,14 +232,13 @@ class ChromeNavigationTest {
                 ),
             )
             compose.waitForIdle()
-            // 자유 러닝 결과(08) — 기록 저장만 알린다. 이 폰이 셈한 보상 · 서버 확인 상태(SUP · 예상 · 확인 중)는 두지 않는다
+            // 자유 러닝 결과(3판) — 보상 줄은 있지만 서버가 확인하기 전에는 "받은 SUP"가 아니다
             compose.onNodeWithTag("run-result").assertExists()
             compose.onNodeWithTag("run-result-done").assertIsDisplayed().assertHasClickAction()
-            compose.onNodeWithTag("run-result-saved", useUnmergedTree = true)
-                .assertTextEquals(compose.activity.getString(R.string.run_free_record_saved))
+            compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
             // 거리는 GPS 로 잰 값만 — GPS 거리가 없으면 걸음으로 셈하지 않고 "—"
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("—")
-            assertNoRewardOnFreeResult("result")
+            assertUnconfirmedRewardOnFreeResult("result")
             capture("${next.width}-${next.font}-${next.mode}-result")
             com.stepup.android.service.WalkSessionService.showStateForTest(
                 com.stepup.android.service.WalkSessionState(
@@ -247,11 +247,11 @@ class ChromeNavigationTest {
                 ),
             )
             compose.waitForIdle()
-            // 지급 제외(VOID)여도 자유 러닝 결과는 같은 모습이다 — "지급 제외" · 까닭 줄을 따로 두지 않는다
+            // 지급 제외(VOID)여도 같은 틀 — 보상 줄에 상태만
             compose.onNodeWithTag("run-result").assertExists()
             compose.onNodeWithTag("run-result-done").assertIsDisplayed().assertHasClickAction()
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("—")
-            assertNoRewardOnFreeResult("void result")
+            assertUnconfirmedRewardOnFreeResult("void result")
             capture("${next.width}-${next.font}-${next.mode}-result-void")
             compose.onNodeWithTag("run-result-done").assertIsDisplayed().performClick()
             compose.waitForIdle()
@@ -281,26 +281,18 @@ class ChromeNavigationTest {
     private fun bounds(tag: String): Rect = compose.onNodeWithTag(tag, useUnmergedTree = true)
         .assertIsDisplayed().fetchSemanticsNode().boundsInRoot
 
-    /** 자유 러닝 결과에는 보상 칸 · 정산 상태 · 무효 까닭 · SUP 글이 없다(보상 상태와 상관없이 같은 모습) */
-    private fun assertNoRewardOnFreeResult(state: String) {
-        listOf(
-            "run-result-reward", "run-result-reward-card", "run-result-reward-label", "run-result-reward-note",
-            "run-result-settle-pending", "run-result-settle-done", "run-result-settle-void", "run-result-settle-rejected",
-            "run-result-void-reason", "run-result-shoe", "run-result-note", "run-result-basis", "run-result-message",
-            "run-result-scroll",
-        ).forEach { tag ->
-            assertEquals("free run $state must not show $tag", 0,
-                compose.onAllNodesWithTag(tag, useUnmergedTree = true).fetchSemanticsNodes().size)
-        }
-        listOf(R.string.run_reward_this, R.string.run_reward_estimate).forEach { id ->
-            val text = compose.activity.getString(id)
-            assertEquals("free run $state must not say \"$text\"", 0,
-                compose.onAllNodesWithText(text, useUnmergedTree = true).fetchSemanticsNodes().size)
-        }
-        assertEquals("free run $state must not mention SUP", 0,
-            compose.onAllNodesWithText("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
-        assertEquals("free run $state must not read SUP aloud", 0,
-            compose.onAllNodesWithContentDescription("SUP", substring = true, useUnmergedTree = true).fetchSemanticsNodes().size)
+    /**
+     * 자유 러닝 결과(3판 — 2026-12-01 혼자 · 번개 · 크루가 같은 틀)에는 보상 줄이 있다.
+     * 서버가 확인하기 전에는 "받은 SUP"라고 쓰지 않는다 — 그 보상 줄의 이름(예상 보상 · 보상)과 상태 칩만.
+     */
+    private fun assertUnconfirmedRewardOnFreeResult(state: String) {
+        assertEquals("free run $state shows the reward row", 1,
+            compose.onAllNodesWithTag("run-result-reward-card", useUnmergedTree = true).fetchSemanticsNodes().size)
+        val received = compose.activity.getString(R.string.rv3_received)
+        assertEquals("free run $state must not say \"$received\" before the server confirms", 0,
+            compose.onAllNodesWithText(received, useUnmergedTree = true).fetchSemanticsNodes().size)
+        assertEquals("free run $state has no confirmed amount", 0,
+            compose.onAllNodesWithTag("run-result-settle-done", useUnmergedTree = true).fetchSemanticsNodes().size)
     }
 
     private fun awaitVisible(tag: String) {
