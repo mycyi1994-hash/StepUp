@@ -55,6 +55,9 @@ data class PartyStateRow(
     @SerialName("meet_place") val meetPlace: String? = null,
     @SerialName("plan_at") val planAt: String? = null,
     val capacity: Int? = null,
+    /** 만나는 곳의 좌표(0074 — 같이 뛰기 방, 연 사람이 지도에서 고른 자리). 없으면 null */
+    @SerialName("meet_lat") val meetLat: Double? = null,
+    @SerialName("meet_lng") val meetLng: Double? = null,
     /** 출발 예정 시각이 되면 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 누르는 방이면 false */
     @SerialName("auto_start") val autoStart: Boolean = false,
 )
@@ -89,6 +92,9 @@ data class PartyRoomRow(
     @SerialName("plan_at") val planAt: String? = null,
     /** 들어온 사람 이름 앞 넷(0074) — 목록의 머리글자 */
     @SerialName("member_names") val memberNames: List<String> = emptyList(),
+    /** 만나는 곳의 좌표(0074, 같이 뛰기만) */
+    @SerialName("meet_lat") val meetLat: Double? = null,
+    @SerialName("meet_lng") val meetLng: Double? = null,
 )
 
 /** 번개러닝을 바로 연 결과 — `flash_open_quick`(0132) */
@@ -186,6 +192,9 @@ class PartyApi(
         meetPlace: String?,
         planAt: String?,
         capacity: Int?,
+        /** 만나는 곳의 좌표 — 같이 뛰기 방만, 둘 다 있거나 둘 다 없다(서버가 그렇게 받는다) */
+        meetLat: Double? = null,
+        meetLng: Double? = null,
     ): ServerResult<Long> = rpc(
         "party_create_v2",
         jsonBody {
@@ -197,8 +206,8 @@ class PartyApi(
             put("p_request", requestKey)
             put("p_mode", mode)
             put("p_meet_place", meetPlace ?: JsonNull)
-            put("p_meet_lat", JsonNull)
-            put("p_meet_lng", JsonNull)
+            put("p_meet_lat", meetLat?.takeIf { meetLng != null } ?: JsonNull)
+            put("p_meet_lng", meetLng?.takeIf { meetLat != null } ?: JsonNull)
             put("p_plan_at", planAt ?: JsonNull)
             put("p_capacity", capacity ?: JsonNull)
         },

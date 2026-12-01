@@ -155,12 +155,27 @@ fun CrewRoomsScreen(
         }
     }
     val crewName = repo.crewOf(crewId)?.name.orEmpty()
-    CrewRoomsContent(
-        ui = ui, crewName = crewName, onBack = onBack, onOpenRoom = onOpenRoom, onCreate = onCreate,
+    // 2026-12-01 함께 뛰기 리디자인 — 예정 러닝(meet-19 모양) · 만나서 방은 들어가기 전에 방 화면(meet-08)
+    val crewPoint = ServiceLocator.crewCards.cardNow(crewId)?.point
+    var preview by rememberSaveable { mutableStateOf<Long?>(null) }
+    val ready = ui as? RoomsUi.Ready
+    val picked = preview?.let { id -> ready?.rooms?.rooms?.firstOrNull { it.id == id } }
+    if (picked != null) {
+        BackHandler { preview = null }
+        CrewRoomPreviewContent(
+            picked, crewName, crewPoint, rememberNow(), ready?.rooms?.doneToday == true,
+            onBack = { preview = null },
+            onJoin = { preview = null; onOpenRoom(picked.id) },
+        )
+        return
+    }
+    CrewRoomsV3Content(
+        ui = ui, crewName = crewName, crewPoint = crewPoint, onBack = onBack, onCreate = onCreate,
         onRetry = {
             ui = RoomsUi.Loading
             reload++
         },
+        onOpen = { room -> if (room.needsPreview()) preview = room.id else onOpenRoom(room.id) },
     )
 }
 
@@ -419,7 +434,24 @@ internal fun planAtFor(hour: Int, minute: Int, nowMs: Long = System.currentTimeM
  * 같은 입력으로 다시 누르면 같은 요청 번호 — 답을 잃었어도 방은 하나다. 출발 시각은 안내일 뿐, 출발은 진행자가 누른다.
  */
 @Composable
-fun CrewRoomCreateScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -> Unit) {
+fun CrewRoomCreateScreen(
+    crewId: String,
+    onBack: () -> Unit,
+    onCreated: (Long) -> Unit,
+    /** 크루를 바꿔 열었을 때 그 크루 · 방 번호로 간다 — 없으면 [onCreated](방 번호만) */
+    onCreatedIn: ((crewId: String, partyId: Long) -> Unit)? = null,
+) {
+    // 2026-12-01 함께 뛰기 리디자인 — 크루 달리기 열기 두 단계(만나서 / 랜선, CrewOpenV3.kt)
+    CrewOpenFlow(
+        crewId = crewId, onBack = onBack,
+        onCreated = { crew, party -> if (onCreatedIn != null) onCreatedIn(crew, party) else onCreated(party) },
+    )
+}
+
+/** 예전 러닝 만들기(2026-10-26 시안 create-*) — 기기 검사가 그대로 그린다 */
+@Composable
+@Suppress("unused")
+internal fun CrewRoomCreateLegacyScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -> Unit) {
     val repo = ServiceLocator.crewRepository
     var name by rememberSaveable { mutableStateOf("") }
     var course by rememberSaveable(stateSaver = RoomCourseSaver) { mutableStateOf<RoomCourse?>(null) }

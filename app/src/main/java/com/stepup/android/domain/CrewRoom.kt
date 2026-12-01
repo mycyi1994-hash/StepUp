@@ -78,6 +78,8 @@ data class CrewRoom(
     val planAtMs: Long = 0L,
     /** 들어온 사람 이름 앞 넷 */
     val memberNames: List<String> = emptyList(),
+    /** 만나는 곳의 좌표(같이 뛰기, 연 사람이 지도에서 고른 자리) — 없으면 null */
+    val meetPoint: GeoPoint? = null,
 ) {
     val open: Boolean get() = status == "LOBBY"
     val full: Boolean get() = members >= capacity
