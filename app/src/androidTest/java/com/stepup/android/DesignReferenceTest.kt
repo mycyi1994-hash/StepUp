@@ -289,8 +289,9 @@ class DesignReferenceTest {
                     capture("$name-open")
                 }
                 if (s == Scene.RANKING) {
-                    // 리더보드(2026-10-17) — 크루 판에서 시작해 개인 · 포인트 판으로(CI 기기는 로그인 전이라 각 판은 로그인 안내 · 준비 중)
-                    compose.onNodeWithTag("lb-board-1").performClick()
+                    // 크루 순위(2026-12-01 ranking-01) → "개인 순위"는 예전 리더보드의 개인 판(CI 기기는 로그인 전이라 로그인 안내)
+                    compose.onNodeWithTag("crew-rank-personal").performClick()
+                    compose.waitUntil(5_000) { compose.onAllNodesWithTag("lb-board-1").fetchSemanticsNodes().isNotEmpty() }
                     compose.waitForIdle()
                     capture("$name-personal")
                     // 주간 포인트 판은 서버가 순위를 줄 때만 있다(2026-10-26 — 없으면 판째 숨는다)
@@ -416,7 +417,7 @@ class DesignReferenceTest {
             Scene.COURSES -> "courses-title"
             Scene.EXPLORE_MAP -> "bottom-nav"
             // 리더보드는 하단 탭 없는 남색 전면 화면(2026-10-17)
-            Scene.RANKING -> "lb-board-0"
+            Scene.RANKING -> "crew-rank"
             Scene.RUN_MENU -> "run-menu-free"
             Scene.RUN_GOALS -> "run-goal-10min"
             Scene.RUN_GOAL_TIME, Scene.RUN_GOAL_KM -> "run-hero-value"
@@ -438,9 +439,7 @@ class DesignReferenceTest {
             Scene.RUN_ACTIVE, Scene.RUN_PAUSED, Scene.RUN_NO_GPS, Scene.RUN_FINISH, Scene.LOGIN, Scene.POST_COMPOSE, Scene.CREW_CREATE,
             // 러닝 시작 메뉴는 13차(S-361)부터 하단 탭이 보인다 — else 가지
             Scene.RUN_GOALS, Scene.RUN_GOAL_TIME, Scene.RUN_GOAL_KM, Scene.RUN_GOAL_HISTORY,
-            Scene.RUN_DIET_INPUT, Scene.RUN_DIET_PLAN, Scene.RUN_DIET_ACTIVE, Scene.RUN_DIET_DONE, Scene.RUN_GPS_LOST, Scene.COURSES,
-            // 리더보드(2026-10-17)는 하단 탭 없는 남색 전면 화면
-            Scene.RANKING ->
+            Scene.RUN_DIET_INPUT, Scene.RUN_DIET_PLAN, Scene.RUN_DIET_ACTIVE, Scene.RUN_DIET_DONE, Scene.RUN_GPS_LOST, Scene.COURSES ->
                 compose.onNodeWithTag(BOTTOM_NAV_TAG).assertDoesNotExist()
             else -> compose.onNodeWithTag(BOTTOM_NAV_TAG).assertExists()
         }

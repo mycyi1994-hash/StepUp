@@ -69,6 +69,15 @@ import com.stepup.android.data.local.RunRecordRow
 import com.stepup.android.domain.GeoPoint
 import com.stepup.android.domain.RecordPeriod
 import com.stepup.android.domain.localDate
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.material.icons.filled.Bolt
+import androidx.compose.material.icons.automirrored.filled.DirectionsRun
+import androidx.compose.ui.text.style.TextOverflow
+import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.components.stepUpRim
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.theme.StepUpNumbers
+import com.stepup.android.domain.mondayOf
 import com.stepup.android.ui.components.LiveRouteMap
 import com.stepup.android.ui.components.RunButton
 import com.stepup.android.ui.components.RunButtonKind
@@ -92,11 +101,12 @@ import java.time.YearMonth
 import java.time.ZoneId
 
 /**
- * 내 러닝 기록(시안 H01 · H02 · H03 · H07 · H08 · H09 · H10) — 내 정보의 "내 러닝 기록 보기" · 러닝 결과의 "기록".
+ * 내 기록(2026-12-01 시안 records-01) — 러닝 시작 메뉴의 "내 기록" · 내 정보의 "내 러닝 기록 보기" · 러닝 결과의 "기록".
  *
- * 처음엔 이번 달. 기간 알약을 누르면 기간 시트(전체 기간 · 달 — 적용해야 바뀐다). 위 합계는 기간 전체(불러온 줄만의 합이
- * 아니다)이고, 목록은 경로 썸네일 · 날짜 · 거리 · 시간 카드로 끝까지 내리면 더 읽는다. 아래 큰 버튼은 러닝 시작(U01).
- * 상세 · 통계에 다녀와도 기간과 스크롤 위치는 그대로다.
+ * 위부터 주 · 월 · 전체 칸 → 파란 줄무늬 카드(그 기간의 거리 · 러닝 횟수 · 시간 · 평균 페이스, 스댕이) → 주일 때 월 ~ 일 배번 칸
+ * (러닝한 날은 파랑, 크루 러닝이 있던 날은 보라, 없는 날은 "-") → 러닝 목록(크루 보라 머리글자 · 번개 파란 번개 · 혼자 회색 러너).
+ * 처음엔 이번 주. 월을 한 번 더 누르면 기간 시트(지난 달 · 전체 — 예전 기간 알약이 하던 일). 위 합계는 기간 전체(불러온 줄만의 합이
+ * 아니다)이고, 목록은 끝까지 내리면 더 읽는다. 상세 · 통계에 다녀와도 기간과 스크롤 위치는 그대로다.
  */
 @Composable
 fun RecordsScreen(
@@ -111,13 +121,18 @@ fun RecordsScreen(
     val first by viewModel.firstRecordAt.collectAsStateWithLifecycle()
     var sheetOpen by rememberSaveable { mutableStateOf(false) }
     val zone = remember { ZoneId.systemDefault() }
-    val thisMonth = YearMonth.now(zone)
+    val today = LocalDate.now(zone)
+    val thisMonth = YearMonth.from(today)
+    // 크루 러닝 줄의 크루 이름 · 색 — 크루 목록(서버)에서. 모르는 크루면 "크루 러닝"
+    val crews by remember { com.stepup.android.core.ServiceLocator.crewCards.cards }.collectAsStateWithLifecycle()
     RecordsContent(
         load = load, period = period, onBack = onBack,
         onOpenStats = { onOpenStats((period as? RecordPeriod.Month)?.month ?: thisMonth) },
         onOpenPeriod = { sheetOpen = true }, onOpenRun = onOpenRun, onStartRun = onStartRun,
         onShowAll = { viewModel.setPeriod(RecordPeriod.All) }, onReload = viewModel::reload, onLoadMore = viewModel::loadMore,
-        route = viewModel::route, cachedRoute = viewModel::cachedRoute, zone = zone,
+        route = viewModel::route, cachedRoute = viewModel::cachedRoute, zone = zone, today = today,
+        onPeriod = viewModel::setPeriod,
+        crewOf = { id -> crews.firstOrNull { it.id == id }?.let { RecordCrew(it.name, it.bg) } },
     )
     if (sheetOpen) {
         PeriodSheet(
@@ -132,6 +147,23 @@ fun RecordsScreen(
     }
 }
 
+/** 크루 러닝 줄의 크루 — 이름 · 크루 색 번호(서버 image_bg) */
+data class RecordCrew(val name: String, val bg: Int)
+
+/** 기록 한 줄의 종류 — 크루 러닝 · 번개러닝(함께 출발, 크루 아님) · 혼자 */
+internal enum class RecordKind { CREW, FLASH, SOLO }
+
+internal val RunRecordRow.kind: RecordKind
+    get() = when {
+        crewId.isNotBlank() -> RecordKind.CREW
+        partySize > 1 -> RecordKind.FLASH
+        else -> RecordKind.SOLO
+    }
+
+/** 내 기록의 파랑 · 보라 */
+private val RecBlue = Color(0xFF2458E9)
+private val RecBlueDeep = Color(0xFF1A44C4)
+
 @Composable
 fun RecordsContent(
     load: RecordsLoad,
@@ -144,29 +176,37 @@ fun RecordsContent(
     onShowAll: () -> Unit = {},
     onReload: () -> Unit = {},
     onLoadMore: () -> Unit = {},
-    route: suspend (Long) -> List<GeoPoint> = { emptyList() },
-    cachedRoute: (Long) -> List<GeoPoint>? = { null },
+    @Suppress("UNUSED_PARAMETER") route: suspend (Long) -> List<GeoPoint> = { emptyList() },
+    @Suppress("UNUSED_PARAMETER") cachedRoute: (Long) -> List<GeoPoint>? = { null },
     listState: LazyListState = rememberLazyListState(),
     zone: ZoneId = ZoneId.systemDefault(),
     today: LocalDate = LocalDate.now(zone),
+    /** 주 · 월 · 전체 칸을 눌렀다 — 월은 이번 달 */
+    onPeriod: (RecordPeriod) -> Unit = {},
+    crewOf: (String) -> RecordCrew? = { null },
 ) {
     val thisMonth = YearMonth.from(today)
     // 첫 기록 전(H07) · 못 읽음(H10)은 제목만 — 기간 · 통계로 갈 것이 없다
     val firstEmpty = load is RecordsLoad.Ready && load.rows.isEmpty() && (!load.anyRecords || period == RecordPeriod.All)
     val bare = firstEmpty || load == RecordsLoad.Failed
-    val listed = load is RecordsLoad.Ready && load.rows.isNotEmpty()
-    RecordsFrame(onBack, Modifier.testTag("records-screen")) {
-        Row(
-            Modifier.fillMaxWidth().padding(start = RunSpec.Gutter, end = RunSpec.Gutter - 6.dp, top = 2.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            RecordTitle(
-                stringResource(if (period == RecordPeriod.All && !bare) R.string.run_rec_title_all else R.string.rec_title),
-                Modifier.weight(1f),
+    RecordsFrame(
+        onBack, Modifier.testTag("records-screen"),
+        crumb = stringResource(R.string.hv3_records),
+        trailing = if (bare) null else ({ HeaderLink(stringResource(R.string.rec_stats), "records-stats", onOpenStats) }),
+    ) {
+        if (!bare) {
+            PeriodTabs(
+                period = period,
+                onWeek = { onPeriod(RecordPeriod.Week(mondayOf(today))) },
+                onMonth = {
+                    // 이번 달이 아닌 달을 고르거나 다시 이번 달로 — 월을 이미 보고 있으면 기간 시트
+                    if (period is RecordPeriod.Month) onOpenPeriod() else onPeriod(RecordPeriod.Month(thisMonth))
+                },
+                onAll = { onPeriod(RecordPeriod.All) },
+                thisMonth = thisMonth,
+                modifier = Modifier.padding(horizontal = RunSpec.Gutter).padding(top = 4.dp, bottom = 2.dp),
             )
-            if (!bare) HeaderLink(stringResource(R.string.rec_stats), "records-stats", onOpenStats)
         }
-        if (!bare) PeriodPill(periodLabel(period), onOpenPeriod, Modifier.padding(start = RunSpec.Gutter - 4.dp))
         Box(Modifier.weight(1f).fillMaxWidth()) {
             when (load) {
                 RecordsLoad.Loading -> RecordsSkeleton()
@@ -183,19 +223,25 @@ fun RecordsContent(
                         onAction = onStartRun, actionTag = "records-start-run", actionIcon = Icons.Filled.PlayArrow,
                         backLabel = stringResource(R.string.run_rec_back), onBackAction = onBack, big = true,
                     )
-                    load.rows.isEmpty() -> RecordsState(
-                        stringResource(R.string.run_rec_period_empty_title), stringResource(R.string.run_rec_period_empty_body),
-                        Modifier.testTag("records-period-empty"), actionLabel = stringResource(R.string.rec_show_all),
-                        onAction = onShowAll, actionTag = "records-show-all", art = RecordArt.Period,
-                        header = { EmptyTotals() },
-                    )
                     else -> LazyColumn(
                         state = listState, modifier = Modifier.fillMaxSize().testTag("records-list"),
-                        contentPadding = PaddingValues(start = RunSpec.Gutter, end = RunSpec.Gutter, top = 4.dp, bottom = 12.dp),
+                        contentPadding = PaddingValues(start = RunSpec.Gutter, end = RunSpec.Gutter, top = 10.dp, bottom = 16.dp),
+                        verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         if (load.stale) item(key = "stale") { StaleNotice(onReload) }
                         item(key = "summary") { Summary(load.period, load.totals, thisMonth) }
-                        items(load.rows, key = { it.id }) { row -> RecordRow(row, route, cachedRoute, zone, today) { onOpenRun(row.id) } }
+                        val week = load.period as? RecordPeriod.Week
+                        if (week != null) item(key = "bibs") { WeekBibs(week.monday, load.rows, zone, today) }
+                        if (load.rows.isEmpty()) {
+                            item(key = "period-empty") {
+                                RecordsState(
+                                    stringResource(R.string.run_rec_period_empty_title), stringResource(R.string.run_rec_period_empty_body),
+                                    Modifier.testTag("records-period-empty"), actionLabel = stringResource(R.string.rec_show_all),
+                                    onAction = onShowAll, actionTag = "records-show-all", art = RecordArt.Period,
+                                )
+                            }
+                        }
+                        items(load.rows, key = { it.id }) { row -> RecordRow(row, crewOf, zone, today) { onOpenRun(row.id) } }
                         if (load.more) {
                             item(key = "more") {
                                 LaunchedEffect(load.rows.size) { onLoadMore() }
@@ -208,147 +254,241 @@ fun RecordsContent(
                 }
             }
         }
-        if (load == RecordsLoad.Loading || listed) {
-            RunButton(
-                stringResource(R.string.run_rec_start), onStartRun,
-                Modifier.padding(horizontal = RunSpec.Gutter).padding(top = 6.dp, bottom = 14.dp).testTag("records-hero-start"),
-                icon = Icons.Filled.PlayArrow, hero = true,
-            )
-        }
     }
 }
 
+/** 주 · 월 · 전체 — 옅은 바탕 위 고른 칸만 흰 알약. 월은 고른 달이 이번 달이 아니면 그 달 이름(다시 누르면 기간 시트) */
 @Composable
-private fun periodLabel(period: RecordPeriod): String = when (period) {
-    RecordPeriod.All -> stringResource(R.string.rec_period_all)
-    is RecordPeriod.Month -> rememberFormatter(R.string.rec_month_pattern).format(period.month)
-}
-
-/** 기간 알약 — 파란 면 · 흰 글자 · ▾. 누르는 곳은 48dp(알약은 그 안에) */
-@Composable
-private fun PeriodPill(label: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val hint = stringResource(R.string.rec_period_pick)
-    val shape = RoundedCornerShape(50)
-    Box(
-        modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(24.dp))
-            .feedbackClickable(role = null, cue = FeedbackCue.Select, onClick = onClick)
-            .semantics(mergeDescendants = true) {
-                role = Role.Button
-                contentDescription = "$label, $hint"
-            }
-            .testTag("records-period")
-            .padding(horizontal = 4.dp),
-        contentAlignment = Alignment.CenterStart,
+private fun PeriodTabs(
+    period: RecordPeriod,
+    onWeek: () -> Unit,
+    onMonth: () -> Unit,
+    onAll: () -> Unit,
+    thisMonth: YearMonth,
+    modifier: Modifier = Modifier,
+) {
+    val c = StepUpUi.colors
+    val monthLabel = (period as? RecordPeriod.Month)?.month?.takeIf { it != thisMonth }
+        ?.let { rememberFormatter(R.string.rec_month_pattern).format(it) }
+        ?: stringResource(R.string.hv3_rec_month)
+    val tabs = listOf(
+        Triple(stringResource(R.string.hv3_rec_week), period is RecordPeriod.Week, onWeek) to "records-tab-week",
+        Triple(monthLabel, period is RecordPeriod.Month, onMonth) to "records-period",
+        Triple(stringResource(R.string.hv3_rec_all), period == RecordPeriod.All, onAll) to "records-tab-all",
+    )
+    Row(
+        modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(c.fill).padding(4.dp),
     ) {
-        Row(
-            Modifier.clip(shape)
-                .background(Brush.horizontalGradient(listOf(Color(0xFF0754FF), Color(0xFF2A73FF))), shape)
-                .border(1.dp, Color(0xFF4D8BFF), shape)
-                .padding(start = 16.dp, end = 10.dp, top = 6.dp, bottom = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Text(label, style = runTextStyle(17.sp, Color.White, FontWeight.Bold, 1.2f))
-            Icon(Icons.Filled.ArrowDropDown, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+        tabs.forEach { (tab, tag) ->
+            val (label, on, click) = tab
+            Box(
+                Modifier.weight(1f).heightIn(min = 46.dp).clip(RoundedCornerShape(14.dp))
+                    .background(if (on) c.card else Color.Transparent)
+                    .feedbackClickable(role = null, cue = FeedbackCue.Select, onClick = click)
+                    .semantics {
+                        role = Role.Tab
+                        selected = on
+                    }
+                    .testTag(tag),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    label, style = runTextStyle(16.sp, if (on) c.label else c.secondaryLabel, if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                    maxLines = 1,
+                )
+            }
         }
     }
 }
 
 /**
- * 기간 합계(H01 · H02) — "이번 달 누적 거리" · 큰 거리 | 러닝 횟수. 러닝은 있는데 거리를 모르면 0km 로 단정하지 않는다.
+ * 파란 줄무늬 카드(records-01) — 기간 이름 · 큰 거리 · 러닝 · 시간 · 평균 페이스 · 스댕이. 러닝은 있는데 거리를 모르면 0km 로 단정하지 않는다.
  */
 @Composable
 private fun Summary(period: RecordPeriod, totals: RecordTotals, thisMonth: YearMonth) {
-    val t = runTone()
     val unknown = totals.runs > 0 && totals.measured == 0
-    Column(
-        Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp).testTag("records-summary"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Text(
-            when (period) {
-                RecordPeriod.All -> stringResource(R.string.run_rec_sum_all)
-                is RecordPeriod.Month -> if (period.month == thisMonth) stringResource(R.string.run_rec_sum_month)
-                else stringResource(R.string.run_rec_sum_named, rememberFormatter(R.string.rec_month_name_pattern).format(period.month))
-            },
-            style = runTextStyle(15.sp, t.label, FontWeight.SemiBold),
-        )
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RunNumber(
-                if (unknown) "—" else km(totals.meters), unit = if (unknown) null else "km", size = 84.sp, unitSize = 24.sp,
-                italicUnit = false, valueTag = "records-distance", modifier = Modifier.weight(1f, fill = false),
+    val none = totals.runs == 0
+    val shape = RoundedCornerShape(26.dp)
+    Box(Modifier.fillMaxWidth().testTag("records-summary")) {
+        // 아래 두께 — 카드가 살짝 떠 있는 것처럼
+        Box(Modifier.matchParentSize().padding(top = 8.dp).clip(shape).background(RecBlueDeep))
+        Box(
+            Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(shape).background(RecBlue)
+                .drawBehind {
+                    val stripe = Color.White.copy(alpha = 0.07f)
+                    val step = 34.dp.toPx()
+                    val w = 14.dp.toPx()
+                    var x = -size.height
+                    while (x < size.width + size.height) {
+                        drawLine(stripe, Offset(x, size.height), Offset(x + size.height * 0.6f, 0f), strokeWidth = w)
+                        x += step
+                    }
+                }
+                .padding(start = 24.dp, end = 20.dp, top = 22.dp, bottom = 22.dp),
+        ) {
+            com.stepup.android.ui.screens.walk.PupFace(
+                100.dp, Modifier.align(Alignment.TopEnd), ring = Color.White, ringWidth = 4.dp,
             )
-            Box(Modifier.padding(horizontal = 14.dp).width(1.5.dp).height(50.dp).background(t.divider))
-            RunNumber(
-                "${totals.runs}", unit = pluralStringResource(R.plurals.run_rec_runs_unit, totals.runs), size = 58.sp, unitSize = 18.sp,
-                italicUnit = false, valueTag = "records-runs",
-            )
-        }
-        if (unknown) {
-            Text(stringResource(R.string.rec_distance_unknown), style = runTextStyle(13.sp, t.muted, FontWeight.Medium))
+            Column(Modifier.fillMaxWidth()) {
+                Text(
+                    when (period) {
+                        is RecordPeriod.Week -> stringResource(R.string.hv3_rec_this_week)
+                        RecordPeriod.All -> stringResource(R.string.hv3_rec_all_time)
+                        is RecordPeriod.Month -> if (period.month == thisMonth) stringResource(R.string.hv3_rec_this_month)
+                        else rememberFormatter(R.string.rec_month_pattern).format(period.month)
+                    },
+                    style = runTextStyle(16.sp, Color.White.copy(alpha = 0.86f), FontWeight.SemiBold),
+                )
+                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 2.dp)) {
+                    Text(
+                        if (unknown || none) "—" else km2(totals.meters),
+                        style = TextStyle(fontFamily = StepUpNumbers, fontWeight = FontWeight.Bold, fontSize = 64.sp, lineHeight = 66.sp, color = Color.White),
+                        modifier = Modifier.alignByBaseline().testTag("records-distance"),
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    Text("km", style = runTextStyle(24.sp, Color.White, FontWeight.Bold), modifier = Modifier.alignByBaseline())
+                }
+                Spacer(Modifier.height(10.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(22.dp)) {
+                    SummaryStat(stringResource(R.string.hv3_rec_runs), stringResource(R.string.hv3_rec_runs_n, totals.runs), "records-runs")
+                    SummaryStat(stringResource(R.string.hv3_rec_time), if (none) "—" else clockText(totals.seconds), "records-time")
+                    SummaryStat(
+                        stringResource(R.string.hv3_rec_pace),
+                        paceValue(totals.pacedSeconds, totals.pacedMeters) ?: "—", "records-pace",
+                    )
+                }
+            }
         }
     }
 }
 
-/** 기록 한 장 — 경로 썸네일 · 날짜 · 거리 · 시간. 카드 전체가 누르는 곳 */
+@Composable
+private fun SummaryStat(label: String, value: String, tag: String) {
+    Column(Modifier.semantics(mergeDescendants = true) {}) {
+        Text(label, style = runTextStyle(14.sp, Color.White.copy(alpha = 0.8f), FontWeight.SemiBold), maxLines = 1)
+        Text(
+            value, style = TextStyle(fontFamily = StepUpNumbers, fontWeight = FontWeight.Bold, fontSize = 26.sp, lineHeight = 30.sp, color = Color.White),
+            maxLines = 1, modifier = Modifier.testTag(tag),
+        )
+    }
+}
+
+/**
+ * 월 ~ 일 배번 칸(records-01) — 그날 달린 거리(km 한 자리). 러닝한 날은 파랑, 크루 러닝이 있던 날은 보라, 없는 날은 흰 칸 "-".
+ * 아직 오지 않은 날도 흰 칸이다(0km 로 그리지 않는다).
+ */
+@Composable
+private fun WeekBibs(monday: LocalDate, rows: List<RunRecordRow>, zone: ZoneId, today: LocalDate) {
+    val c = StepUpUi.colors
+    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0] ?: java.util.Locale.getDefault()
+    Row(Modifier.fillMaxWidth().testTag("records-week-bibs"), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        (0L until 7L).forEach { offset ->
+            val day = monday.plusDays(offset)
+            val runs = rows.filter { it.startedAt.localDate(zone) == day }
+            val meters = runs.sumOf { it.distanceMeters.coerceAtLeast(0.0) }
+            val crew = runs.any { it.kind == RecordKind.CREW }
+            val face = when {
+                runs.isEmpty() -> c.card
+                crew -> com.stepup.android.ui.screens.walk.CrewV3.Violet
+                else -> RecBlue
+            }
+            val edge = when {
+                runs.isEmpty() -> c.separator
+                crew -> com.stepup.android.ui.screens.walk.CrewV3.VioletDeep
+                else -> RecBlueDeep
+            }
+            val ink = if (runs.isEmpty()) c.label else Color.White
+            val dayName = day.dayOfWeek.getDisplayName(java.time.format.TextStyle.SHORT, locale)
+            val value = if (runs.isEmpty()) "-" else km(meters)
+            val cd = stringResource(R.string.hv3_rec_day_cd, dayName, value)
+            val shape = RoundedCornerShape(14.dp)
+            Box(
+                Modifier.weight(1f).height(84.dp).semantics(mergeDescendants = true) { contentDescription = cd }
+                    .testTag("records-bib-$offset"),
+            ) {
+                Box(Modifier.matchParentSize().padding(top = 5.dp).clip(shape).background(edge))
+                Box(
+                    Modifier.fillMaxWidth().height(79.dp).clip(shape).background(face)
+                        .then(if (runs.isEmpty()) Modifier.border(1.dp, c.separator, shape) else Modifier),
+                ) {
+                    // 배번 구멍 둘
+                    Box(Modifier.align(Alignment.TopStart).padding(start = 7.dp, top = 6.dp).size(5.dp).clip(CircleShape)
+                        .background(if (runs.isEmpty()) c.separator else Color.White.copy(alpha = 0.55f)))
+                    Box(Modifier.align(Alignment.TopEnd).padding(end = 7.dp, top = 6.dp).size(5.dp).clip(CircleShape)
+                        .background(if (runs.isEmpty()) c.separator else Color.White.copy(alpha = 0.55f)))
+                    Column(Modifier.align(Alignment.Center), horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(dayName, style = runTextStyle(13.sp, if (runs.isEmpty()) c.secondaryLabel else Color.White.copy(alpha = 0.85f), FontWeight.SemiBold), maxLines = 1)
+                        Spacer(Modifier.height(4.dp))
+                        Text(
+                            value,
+                            style = TextStyle(fontFamily = StepUpNumbers, fontWeight = FontWeight.Bold, fontSize = 19.sp, lineHeight = 22.sp, color = ink),
+                            maxLines = 1,
+                        )
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** 기록 한 줄 — 종류 머리글자 · 이름 · 날짜와 시각 · 거리 · 시간. 카드 전체가 누르는 곳 */
 @Composable
 private fun RecordRow(
     row: RunRecordRow,
-    route: suspend (Long) -> List<GeoPoint>,
-    cachedRoute: (Long) -> List<GeoPoint>?,
+    crewOf: (String) -> RecordCrew?,
     zone: ZoneId,
     today: LocalDate,
     onClick: () -> Unit,
 ) {
-    val t = runTone()
+    val c = StepUpUi.colors
     val date = row.startedAt.localDate(zone)
     val dateText = rememberFormatter(if (date.year == today.year) R.string.run_rec_row_date else R.string.run_rec_row_date_year).format(date)
-    val hasDistance = row.distanceMeters > 0
-    RunCard(Modifier.padding(vertical = 5.dp), padding = PaddingValues(8.dp), onClick = onClick, tag = "record-row-${row.id}") {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RouteThumb(row, route, cachedRoute, Modifier.weight(0.47f).height(98.dp))
-            Column(Modifier.weight(0.53f).padding(start = 14.dp)) {
-                Text(dateText, style = runTextStyle(14.sp, t.label, FontWeight.SemiBold), maxLines = 1)
-                if (hasDistance) {
-                    RunNumber(km2(row.distanceMeters), unit = "km", size = 38.sp, unitSize = 18.sp, italicUnit = false)
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Outlined.Schedule, contentDescription = null, tint = t.label, modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(5.dp))
-                        Text(clockText(row.durationSec), style = runTextStyle(15.sp, t.label, FontWeight.SemiBold))
-                    }
-                } else {
-                    // 시간만 남은 러닝 — 시간이 큰 수, 거리는 재지 않았다
-                    RunNumber(clockText(row.durationSec), size = 38.sp)
-                    Text(stringResource(R.string.run_rec_kind_time), style = runTextStyle(14.sp, t.label, FontWeight.SemiBold))
-                }
-            }
-            Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = t.label, modifier = Modifier.size(24.dp))
-        }
+    val time = java.time.Instant.ofEpochMilli(row.startedAt).atZone(zone).toLocalTime()
+    val clock = "%02d:%02d".format(java.util.Locale.ROOT, time.hour, time.minute)
+    val kind = row.kind
+    val crew = if (kind == RecordKind.CREW) crewOf(row.crewId) else null
+    val title = when (kind) {
+        RecordKind.CREW -> crew?.name ?: stringResource(R.string.hv3_rec_crew)
+        RecordKind.FLASH -> stringResource(R.string.hv3_rec_flash)
+        RecordKind.SOLO -> stringResource(R.string.hv3_rec_solo)
     }
-}
-
-/** 경로 썸네일 — 상세 · 확대 지도와 같은 저장 좌표(실제 지도 타일). 좌표가 없으면 위치 없음 표시 */
-@Composable
-private fun RouteThumb(
-    row: RunRecordRow,
-    route: suspend (Long) -> List<GeoPoint>,
-    cachedRoute: (Long) -> List<GeoPoint>?,
-    modifier: Modifier,
-) {
-    val t = runTone()
-    // 이미 읽은 경로면 줄이 다시 보일 때 빈 칸 없이 바로
-    var points by remember(row.id) { mutableStateOf(if (row.hasTrack) cachedRoute(row.id) else emptyList()) }
-    LaunchedEffect(row.id, row.hasTrack) {
-        points = if (row.hasTrack) route(row.id) else emptyList()
-    }
-    RunMapFrame(modifier) {
-        val shown = points
-        when {
-            shown == null -> Unit
-            shown.size >= 2 -> LiveRouteMap(shown, Modifier.fillMaxSize(), seed = row.id.toInt(), routeColor = t.cyan)
-            else -> Icon(
-                Icons.Outlined.LocationOff, contentDescription = null, tint = t.label,
-                modifier = Modifier.align(Alignment.Center).size(26.dp),
+    val shape = RoundedCornerShape(22.dp)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 92.dp).clip(shape).background(c.card)
+            .stepUpRim(shape, RimKind.Surface)
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 14.dp).testTag("record-row-${row.id}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        val iconShape = RoundedCornerShape(15.dp)
+        when (kind) {
+            RecordKind.CREW -> com.stepup.android.ui.screens.walk.CrewEmblem(
+                (crew?.name ?: title).take(1),
+                crew?.let { com.stepup.android.ui.screens.walk.CrewV3.emblem(it.bg) } ?: com.stepup.android.ui.screens.walk.CrewV3.Violet,
+                54.dp,
             )
+            RecordKind.FLASH -> Box(Modifier.size(54.dp).clip(iconShape).background(RecBlue), contentAlignment = Alignment.Center) {
+                Icon(Icons.Filled.Bolt, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+            }
+            RecordKind.SOLO -> Box(Modifier.size(54.dp).clip(iconShape).background(Color(0xFF5B6478)), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Filled.DirectionsRun, contentDescription = null, tint = Color.White, modifier = Modifier.size(26.dp))
+            }
+        }
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, style = runTextStyle(17.sp, c.label, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text("$dateText $clock", style = runTextStyle(14.sp, c.secondaryLabel, FontWeight.Medium), maxLines = 1)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(
+                if (row.distanceMeters > 0) "${km2(row.distanceMeters)}km" else clockText(row.durationSec),
+                style = TextStyle(fontFamily = StepUpNumbers, fontWeight = FontWeight.Bold, fontSize = 24.sp, lineHeight = 28.sp, color = c.label),
+                maxLines = 1,
+            )
+            if (row.distanceMeters > 0) {
+                Text(clockText(row.durationSec), style = runTextStyle(13.sp, c.secondaryLabel, FontWeight.SemiBold), maxLines = 1)
+            }
         }
     }
 }

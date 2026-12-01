@@ -61,8 +61,10 @@ object AppChromePolicy {
         Destination(Routes.SNEAKER_UPGRADE, Screen.Customize, Header.Detail),
         Destination(Routes.MARKET_MODEL, Screen.Customize, Header.Detail),
         Destination(Routes.MAP, Screen.Community, Header.Detail),
-        // 리더보드(2026-10-17) — 러닝 시작 메뉴에서 연다. 늘 남색 전면 화면이라 하단 탭 없이
-        Destination(Routes.RANKING, Screen.Run, Header.Focus),
+        // 크루 순위(2026-12-01 시안 ranking-01) — 러닝 시작 메뉴에서 연다. 자기 머리 · 하단 탭은 보인다
+        Destination(Routes.RANKING, Screen.Run, Header.Detail),
+        // 개인 순위(예전 리더보드 2026-10-17) — 늘 남색 전면 화면이라 하단 탭 없이
+        Destination(Routes.RANKING_PERSONAL, Screen.Run, Header.Focus),
         Destination(Routes.CREW_BOARD, Screen.Community, Header.Detail),
         // 크루 러닝 대기실(러닝 리메이크 CR04–CR08) — 러닝 화면 머리, 하단 탭 없이
         Destination(Routes.LOBBY, Screen.Community, Header.Focus),

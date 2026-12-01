@@ -14,8 +14,9 @@ import java.time.temporal.TemporalAdjusters
  * 날짜는 사용자 시간대로: 달은 1일 0시 이상 ~ 다음 달 1일 0시 미만, 주는 월요일 ~ 일요일.
  */
 
-/** 기록 목록의 기간 — 한 달 또는 전체 */
+/** 기록 목록의 기간 — 한 주(월요일 시작) · 한 달 · 전체(2026-12-01 내 기록 시안 records-01 — 주 · 월 · 전체) */
 sealed interface RecordPeriod {
+    data class Week(val monday: LocalDate) : RecordPeriod
     data class Month(val month: YearMonth) : RecordPeriod
     data object All : RecordPeriod
 }
@@ -26,6 +27,7 @@ data class TimeRange(val from: Long, val until: Long)
 fun RecordPeriod.range(zone: ZoneId): TimeRange = when (this) {
     RecordPeriod.All -> TimeRange(Long.MIN_VALUE, Long.MAX_VALUE)
     is RecordPeriod.Month -> month.range(zone)
+    is RecordPeriod.Week -> weekRange(monday, zone)
 }
 
 fun YearMonth.range(zone: ZoneId): TimeRange =

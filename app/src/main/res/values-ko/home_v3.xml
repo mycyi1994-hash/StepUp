@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hv3_solo">혼자 러닝</string>
+    <string name="hv3_solo_sub">바로 출발</string>
+    <string name="hv3_records">내 기록</string>
+    <string name="hv3_crew_rank">크루 순위</string>
+    <string name="hv3_flash_list">열린 번개러닝</string>
+    <string name="hv3_count">%1$d개</string>
+    <string name="hv3_to_go">뒤 출발</string>
+    <string name="hv3_join">참가하기</string>
+    <string name="hv3_enter">들어가기</string>
+    <string name="hv3_starts_on">%1$s 출발</string>
+    <string name="hv3_faces_one">%1$s</string>
+    <string name="hv3_faces_one_more">%1$s 외 %2$d명</string>
+    <string name="hv3_faces_two">%1$s, %2$s</string>
+    <string name="hv3_faces_more">%1$s, %2$s 외 %3$d명</string>
+    <string name="hv3_no_room">예정된 크루 러닝이 없어요</string>
+    <string name="hv3_nearby_crew">근처 크루</string>
+    <string name="hv3_find_title">같이 달릴 크루를 찾아요</string>
+    <string name="hv3_find_crew">크루 찾기</string>
+    <string name="hv3_flash_soon">곧 출발하는 번개러닝</string>
+    <string name="hv3_flash_none">열린 번개러닝이 없어요</string>
+    <string name="hv3_people">%1$d/%2$d명</string>
+    <string name="hv3_scene_cd">크루가 함께 달리는 그림</string>
+
+    <string name="hv3_rec_week">주</string>
+    <string name="hv3_rec_month">월</string>
+    <string name="hv3_rec_all">전체</string>
+    <string name="hv3_rec_this_week">이번 주</string>
+    <string name="hv3_rec_this_month">이번 달</string>
+    <string name="hv3_rec_all_time">전체 기록</string>
+    <string name="hv3_rec_runs">러닝</string>
+    <string name="hv3_rec_time">시간</string>
+    <string name="hv3_rec_pace">평균 페이스</string>
+    <string name="hv3_rec_runs_n">%1$d회</string>
+    <string name="hv3_rec_solo">혼자 러닝</string>
+    <string name="hv3_rec_flash">번개러닝</string>
+    <string name="hv3_rec_crew">크루 러닝</string>
+    <string name="hv3_rec_day_cd">%1$s요일 %2$skm</string>
+
+    <string name="hv3_rank_title">크루 순위</string>
+    <string name="hv3_rank_week">이번 주</string>
+    <string name="hv3_rank_first">%1$s 1위</string>
+    <string name="hv3_rank_mine">%1$d위, %2$d위까지 %3$skm</string>
+    <string name="hv3_rank_mine_tied">%1$d위, %2$d위와 같은 거리</string>
+    <string name="hv3_rank_none">이번 주 크루 러닝 기록이 아직 없어요</string>
+    <string name="hv3_rank_personal">개인 순위</string>
+    <string name="hv3_km">%1$skm</string>
+</resources>
