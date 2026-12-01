@@ -1,5 +1,15 @@
 package com.stepup.android.ui.screens.gacha
 
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.style.TextOverflow
+import com.stepup.android.domain.ShoeTier
+import com.stepup.android.ui.components.SneakerVisual
+import com.stepup.android.ui.theme.StepUpSans
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -166,8 +176,9 @@ internal fun DrawBatchScreen(batch: DrawFlow.Batch, onBack: () -> Unit, onDone: 
 }
 
 /**
- * S-364 — 가장 높은 등급 한 장 크게 · 등급별 수 · 받은 신발 격자(누르면 그 신발을 고른 신발 탭). 아래 "한 번 더 N회" · "확인".
- * 중간에 멈췄으면 그 까닭 한 줄(나머지는 기회를 쓰지 않았다), 마지막 한 번을 모르면 확인 중 한 줄. 공유는 오른쪽 위.
+ * S-364 · 2026-12-01 리디자인 15 — 남색 빛줄기 위 "N회 뽑기", 등급별 수 칩(높은 등급부터), 받은 신발 두 줄 카드(등급 색 바탕 —
+ * 레어부터 빛 테두리, 누르면 그 신발을 고른 신발 탭). 아래 "한 번 더 N회"(반투명) · "확인". 중간에 멈췄으면 그 까닭 한 줄(나머지는
+ * 기회를 쓰지 않았다), 마지막 한 번을 모르면 확인 중 한 줄. 공유는 오른쪽 위.
  */
 @Composable
 internal fun DrawBatchResultScreen(
@@ -177,103 +188,137 @@ internal fun DrawBatchResultScreen(
     onOpenShoe: (Long) -> Unit,
     onClose: () -> Unit,
 ) {
-    val t = runTone()
-    val best = result.got.best() ?: return
+    if (result.got.isEmpty()) return
     var share by rememberSaveable { mutableStateOf(false) }
-    Column(Modifier.fillMaxSize().testTag("draw-batch-result")) {
-        DrawFlowBar(
-            stringResource(R.string.v13_draw_batch_title, result.got.size), onClose, backTag = "draw-result-close",
-            trailing = { ShareIconButton({ share = true }, "draw-batch-share") },
+    DrawFullPage(onDismiss = onClose) {
+        DrawBatchResultContent(
+            result, againCount, onAgain, onOpenShoe, onClose, onShare = { share = true },
+            modifier = Modifier.statusBarsPadding().navigationBarsPadding(),
         )
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = StepUpDesign.Gutter),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Box(
-                Modifier.padding(top = 8.dp).fillMaxWidth(.5f).widthIn(max = 220.dp)
-                    .semantics(mergeDescendants = true) {}.testTag("draw-batch-best"),
-            ) { V12ShoeCard(best.shoe, hero = false, onClick = { onOpenShoe(best.shoe.id) }) }
-            Text(
-                stringResource(R.string.v13_draw_best), style = runTextStyle(14.sp, t.label, FontWeight.SemiBold),
-                modifier = Modifier.padding(top = 8.dp),
-            )
-            Row(
-                Modifier.fillMaxWidth().padding(top = 18.dp).testTag("draw-batch-counts"),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                result.got.tierCounts().forEach { (tier, n) ->
-                    Text(
-                        stringResource(R.string.v13_draw_tier_count, tier.label(), n),
-                        style = runTextStyle(13.sp, t.text, FontWeight.Bold),
-                        modifier = Modifier.clip(RoundedCornerShape(50)).background(t.panel).border(1.dp, t.panelEdge, RoundedCornerShape(50))
-                            .padding(horizontal = 12.dp, vertical = 6.dp),
-                    )
-                }
-            }
-            Spacer(Modifier.height(12.dp))
-            BatchGrid(result.got.size) { i ->
-                val shoe = result.got[i].shoe
-                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.testTag("draw-batch-shoe-$i")) {
-                    V12ShoeCard(
-                        shoe, hero = false, mini = true, onClick = { onOpenShoe(shoe.id) },
-                        clickLabel = stringResource(R.string.v13_draw_cell_cd, shoe.shoeName(), shoe.tier.label()),
-                    )
-                    Text(
-                        shoe.shoeName(), style = runTextStyle(11.sp, t.text, FontWeight.SemiBold), maxLines = 1,
-                        textAlign = TextAlign.Center, modifier = Modifier.padding(top = 4.dp),
-                    )
-                }
-            }
-            val note = when {
-                result.unsure -> stringResource(R.string.v13_draw_unsure)
-                result.stop != null -> stringResource(R.string.v13_draw_stopped, result.asked, result.got.size)
-                else -> null
-            }
-            if (note != null) {
-                Text(
-                    note, style = runTextStyle(14.sp, t.label, FontWeight.Medium, 1.4f), textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth().padding(top = 14.dp).testTag("draw-batch-note"),
-                )
-            }
-            result.left?.let {
-                Text(
-                    stringResource(R.string.v13_draw_left, it), style = runTextStyle(14.sp, t.cyan, FontWeight.SemiBold),
-                    modifier = Modifier.padding(top = 10.dp).testTag("draw-batch-left"),
-                )
-            }
-            Spacer(Modifier.height(16.dp))
-        }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = StepUpDesign.Gutter).padding(bottom = 12.dp),
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            if (againCount >= 2) {
-                Box(
-                    Modifier.heightIn(min = 56.dp).clip(RoundedCornerShape(50)).background(t.panel)
-                        .border(1.dp, t.panelEdge, RoundedCornerShape(50))
-                        .feedbackClickable(role = Role.Button, onClick = onAgain).padding(horizontal = 20.dp)
-                        .testTag("draw-batch-again"),
-                    contentAlignment = Alignment.Center,
-                ) { Text(stringResource(R.string.v13_draw_again_n, againCount), style = runTextStyle(16.sp, t.text, FontWeight.Bold)) }
-            }
-            RunButton(stringResource(R.string.v13_draw_ok), onClose, Modifier.weight(1f).testTag("draw-batch-ok"))
-        }
     }
     if (share) {
         DrawBatchShareSheet(result, onDismiss = { share = false })
     }
 }
 
+/** 여러 번 뽑기 결과의 몸(창 없이) — 화면 확인(캡처)도 이것을 그린다 */
+@Composable
+internal fun DrawBatchResultContent(
+    result: DrawFlow.BatchResult,
+    againCount: Int,
+    onAgain: () -> Unit,
+    onOpenShoe: (Long) -> Unit,
+    onClose: () -> Unit,
+    onShare: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val white = Color.White
+    Box(Modifier.fillMaxSize().testTag("draw-batch-result")) {
+        ResultRays(Modifier.fillMaxSize())
+        Column(modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
+                Spacer(Modifier.weight(1f))
+                ShareIconButton(onShare, "draw-batch-share", tint = white)
+            }
+            Text(
+                stringResource(R.string.v13_draw_n, result.got.size),
+                style = TextStyle(fontFamily = StepUpSans, fontWeight = FontWeight.ExtraBold, fontSize = 34.sp, color = white),
+                modifier = Modifier.semantics { heading() },
+            )
+            Row(
+                Modifier.padding(top = 14.dp).testTag("draw-batch-counts"),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                result.got.tierCounts().forEach { (tier, n) ->
+                    NumText(
+                        stringResource(R.string.v13_draw_tier_count, tier.label(), n), 19.sp, white, unitSize = 17.sp,
+                        modifier = Modifier.clip(CircleShape).background(gradeColor(tier)).padding(horizontal = 18.dp, vertical = 8.dp),
+                    )
+                }
+            }
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 18.dp, bottom = 8.dp),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                result.got.indices.chunked(2).forEach { row ->
+                    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        row.forEach { i ->
+                            val shoe = result.got[i].shoe
+                            BatchCard(shoe, Modifier.weight(1f).testTag("draw-batch-shoe-$i")) { onOpenShoe(shoe.id) }
+                        }
+                        if (row.size == 1) Spacer(Modifier.weight(1f))
+                    }
+                }
+                val note = when {
+                    result.unsure -> stringResource(R.string.v13_draw_unsure)
+                    result.stop != null -> stringResource(R.string.v13_draw_stopped, result.asked, result.got.size)
+                    else -> null
+                }
+                if (note != null) {
+                    Text(
+                        note, style = runTextStyle(14.sp, white.copy(alpha = .8f), FontWeight.Medium, 1.4f), textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth().padding(top = 4.dp).testTag("draw-batch-note"),
+                    )
+                }
+                result.left?.let {
+                    Text(
+                        stringResource(R.string.v13_draw_left, it), style = runTextStyle(14.sp, white.copy(alpha = .8f), FontWeight.SemiBold),
+                        textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().testTag("draw-batch-left"),
+                    )
+                }
+            }
+            Row(
+                Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                if (againCount >= 2) {
+                    StagePill(
+                        stringResource(R.string.v13_draw_again_n, againCount), onAgain,
+                        Modifier.weight(.42f).heightIn(min = 58.dp).testTag("draw-batch-again"), glass = true,
+                    )
+                }
+                StagePill(stringResource(R.string.v13_draw_ok), onClose, Modifier.weight(.58f).heightIn(min = 58.dp).testTag("draw-batch-ok"), ink = ResultNavy)
+            }
+        }
+    }
+}
+
+/** 받은 신발 한 장 — 등급 색 바탕(일반은 흰), 오른쪽 위 등급 칩, 가운데 신발, 아래 이름. 레어부터 등급 색 빛 테두리 */
+@Composable
+private fun BatchCard(shoe: Sneaker, modifier: Modifier, onClick: () -> Unit) {
+    val tier = shoe.tier
+    val shape = RoundedCornerShape(24.dp)
+    val glow = tier != ShoeTier.COMMON
+    val name = shoe.shoeName()
+    val cd = stringResource(R.string.v13_draw_cell_cd, name, tier.label())
+    Box(
+        modifier.then(if (glow) Modifier.shadow(14.dp, shape, ambientColor = gradeColor(tier), spotColor = gradeColor(tier)) else Modifier)
+            .clip(shape).background(gradeTint(tier))
+            .then(if (glow) Modifier.border(3.dp, gradeColor(tier), shape) else Modifier)
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = cd }
+            .heightIn(min = 118.dp),
+    ) {
+        GradeChip(tier, Modifier.align(Alignment.TopEnd).padding(top = 10.dp, end = 10.dp))
+        SneakerVisual(shoe, Modifier.align(Alignment.Center).padding(top = 6.dp, bottom = 34.dp).fillMaxWidth(.74f).aspectRatio(1.7f))
+        Text(
+            name, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            style = TextStyle(fontFamily = StepUpSans, fontWeight = FontWeight.Bold, fontSize = 16.sp, color = Color(0xFF10192C)),
+            modifier = Modifier.align(Alignment.BottomStart).padding(start = 16.dp, end = 12.dp, bottom = 12.dp),
+        )
+    }
+}
+
 /** 공유 아이콘(제목 줄 오른쪽) — 누르는 곳 48dp */
 @Composable
-internal fun ShareIconButton(onClick: () -> Unit, tag: String) {
+internal fun ShareIconButton(onClick: () -> Unit, tag: String, tint: Color? = null) {
     val t = runTone()
     val cd = stringResource(R.string.v13_draw_share)
     Box(
         Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)).feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = cd }.testTag(tag),
         contentAlignment = Alignment.Center,
-    ) { Icon(Icons.Filled.Share, contentDescription = null, tint = t.text, modifier = Modifier.size(22.dp)) }
+    ) { Icon(Icons.Filled.Share, contentDescription = null, tint = tint ?: t.text, modifier = Modifier.size(22.dp)) }
 }
 
 /** S-407 — 새 신발 한 켤레 공유(카드 하나) */
