@@ -236,7 +236,7 @@ class ItemsViewModel(
                 return@savePurchase
             }
             val (outcome, result) = sneakerRepository.upgradeOnServer(id)
-            ExperienceEvents.emit(if (result != null) FeedbackCue.Success else FeedbackCue.Error)
+            ExperienceEvents.emit(if (result != null) FeedbackCue.ShoeLevelUp else FeedbackCue.Error)
             message.value = if (result != null) ItemsMessage.Upgraded(result) else outcome.toMessage()
         }
     }
@@ -246,7 +246,7 @@ class ItemsViewModel(
         savePurchase {
             val outcome = sneakerRepository.repairOnServer(id)
             val ok = outcome == com.stepup.android.data.repo.EconomyOutcome.Ok
-            ExperienceEvents.emit(if (ok) FeedbackCue.Success else FeedbackCue.Error)
+            ExperienceEvents.emit(if (ok) FeedbackCue.RepairDone else FeedbackCue.Error)
             message.value = if (ok) ItemsMessage.Repaired else outcome.toMessage()
         }
     }

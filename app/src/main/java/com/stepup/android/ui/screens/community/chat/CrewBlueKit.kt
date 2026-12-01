@@ -595,7 +595,9 @@ internal fun BlueConfirmSheet(
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
             BlueButton(stringResource(R.string.common_cancel), onDismiss, Modifier.weight(1f), BlueKind.SECONDARY, enabled = !busy)
             BlueButton(
-                confirm, onConfirm, Modifier.weight(1f).testTag("$tag-yes"),
+                // 빨간 확정(삭제 · 숨기기 · 나가기)은 삭제 소리(sfx_ui_delete)
+                confirm, { if (danger) com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Delete); onConfirm() },
+                Modifier.weight(1f).testTag("$tag-yes"),
                 if (danger) BlueKind.DANGER else BlueKind.PRIMARY, busy = busy,
             )
         }

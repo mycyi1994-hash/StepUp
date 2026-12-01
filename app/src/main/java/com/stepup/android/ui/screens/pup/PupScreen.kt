@@ -40,6 +40,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -155,6 +156,7 @@ fun PupScreen(onBack: () -> Unit) {
     var pets by remember { mutableIntStateOf(0) }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val feedback = com.stepup.android.ui.experience.LocalFeedback.current
     LaunchedEffect(reload) {
         load = when (val r = repo.refresh()) {
             is PupCall.Ok -> PupLoad.Ready(r.value)
@@ -166,6 +168,21 @@ fun PupScreen(onBack: () -> Unit) {
     val state = (load as? PupLoad.Ready)?.state ?: (if (missing) PupState.OFF else null)
     val shownStage = (state?.stage ?: 1).coerceIn(1, Stages.size)
     val stage = Stages[shownStage - 1]
+    // 방 배경음 — 단계에 맞는 곡을 이 화면에 있는 동안만 반복, 나가면 0.5초 동안 줄이며 멈춘다(배치표 2026-11-26)
+    val room = com.stepup.android.ui.experience.AmbientScene.pupRoom(state?.stage?.takeIf { it > 0 })
+    androidx.compose.runtime.DisposableEffect(feedback, room) {
+        feedback?.setAmbientScene(room)
+        onDispose { feedback?.setAmbientScene(null) }
+    }
+    // 하루 첫 방문이면 이름을 부른다(sfx_call) — 앱이 켜진 동안 하루 한 번
+    LaunchedEffect(state?.on) {
+        val today = java.time.LocalDate.now(java.time.ZoneId.of("Asia/Seoul"))
+        if (state?.on == true && PupSounds.calledOn != today) {
+            PupSounds.calledOn = today
+            delay(PupSounds.LOTTIE_LEAD_MS)
+            feedback?.play(com.stepup.android.ui.experience.FeedbackCue.PupCall)
+        }
+    }
     val dark = StepUpColors.dark
     val page = if (dark) stage.night else stage.light
     val card = if (dark) Color.White.copy(alpha = .08f) else Color.White
@@ -191,6 +208,8 @@ fun PupScreen(onBack: () -> Unit) {
                             load = PupLoad.Ready(f.state)
                             if (f.fed != null) {
                                 pets++
+                                PupSounds.afterFeed(feedback, scope, f.state.stage, stageUp = f.stageUp, completed = f.completed,
+                                    gift = f.newRewards.isNotEmpty())
                                 val lines = buildList {
                                     add(if (f.fed == PupFed.Snack) snackText else mealText)
                                     if (f.completed) add(completedText)
@@ -220,7 +239,8 @@ fun PupScreen(onBack: () -> Unit) {
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(
-                        Modifier.size(44.dp).clip(RoundedCornerShape(22.dp)).feedbackClickable(onClick = onBack).testTag("pup-back"),
+                        Modifier.size(44.dp).clip(RoundedCornerShape(22.dp))
+                            .feedbackClickable(cue = com.stepup.android.ui.experience.FeedbackCue.PupTap, onClick = onBack).testTag("pup-back"),
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(Icons.AutoMirrored.Rounded.ArrowBack, stringResource(R.string.cd_back), tint = c.label)
@@ -429,6 +449,8 @@ private fun PupRoom(stage: PupStage, pets: Int = 0) {
     BoxWithConstraints(Modifier.fillMaxWidth().aspectRatio(720f / CROP_H)) {
         Image(painterResource(if (StepUpColors.dark) stage.roomNight else stage.room), null, Modifier.fillMaxSize(), contentScale = ContentScale.FillBounds)
         var touches by remember(stage.level) { mutableIntStateOf(0) }
+        val feedback = com.stepup.android.ui.experience.LocalFeedback.current
+        val scope = rememberCoroutineScope()
         // 밥을 주면 쓰다듬기 한 번
         LaunchedEffect(pets) { if (pets > 0) touches++ }
         val idle by rememberLottieComposition(LottieCompositionSpec.Asset("pup/lv${stage.level}/idle_loop.json"))
@@ -449,7 +471,11 @@ private fun PupRoom(stage: PupStage, pets: Int = 0) {
             composition = if (touching) touch else idle,
             progress = { progress },
             modifier = Modifier.offset(left, top).size(box)
-                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) { touches++ }
+                .clickable(interactionSource = remember { MutableInteractionSource() }, indication = null) {
+                    touches++
+                    // 쓰다듬기 움직임이 시작하고 50ms 뒤(sfx_touch)
+                    scope.launch { delay(PupSounds.LOTTIE_LEAD_MS); feedback?.play(com.stepup.android.ui.experience.FeedbackCue.PupTouch) }
+                }
                 .testTag("pup-dog"),
         )
     }
@@ -500,5 +526,51 @@ fun PupEntryRow(onClick: () -> Unit, modifier: Modifier = Modifier) {
             Spacer(Modifier.width(6.dp))
         }
         Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
+    }
+}
+
+/**
+ * 스댕이 방 소리(배치표 2026-11-26 — design/sound-2026-11-26). 밥: Lv.1 ~ 2 우유 · Lv.3 ~ 그릇.
+ * 단계가 오르면 새 모습(sfx_grow) 뒤 축하(sfx_levelup), 다 키우면 졸업(sfx_graduate), 보상을 받으면 선물(sfx_gift).
+ * 산책 · 재우기 · 꾸미기 · 이름 짓기 · 도장 소리(sfx_leash · sfx_steps · sfx_walked · sfx_yawn · sfx_sleep · sfx_dress ·
+ * sfx_name · sfx_medal · sfx_play)는 그 기능이 생길 때 FeedbackCue 의 같은 이름으로 낸다.
+ */
+internal object PupSounds {
+    /** 로티 동작이 시작하고 소리가 나기까지 */
+    const val LOTTIE_LEAD_MS = 50L
+    /** 밥 먹는 소리 뒤 단계 소리까지 */
+    private const val AFTER_EAT_MS = 2_800L
+    /** 새 모습(sfx_grow) 뒤 축하(sfx_levelup)까지 */
+    private const val GROW_TO_LEVELUP_MS = 1_050L
+    /** 오늘 이름을 부른 날(앱이 켜진 동안) */
+    var calledOn: java.time.LocalDate? = null
+
+    fun eatCue(stage: Int) = if (stage <= 2) com.stepup.android.ui.experience.FeedbackCue.PupEatMilk
+        else com.stepup.android.ui.experience.FeedbackCue.PupEatBowl
+
+    fun afterFeed(
+        feedback: com.stepup.android.ui.experience.ExperienceFeedback?,
+        scope: kotlinx.coroutines.CoroutineScope,
+        stage: Int,
+        stageUp: Boolean,
+        completed: Boolean,
+        gift: Boolean,
+    ) {
+        if (feedback == null) return
+        scope.launch {
+            // 밥은 먹기 전 단계의 그릇으로 — 단계가 올랐으면 한 단계 아래
+            delay(LOTTIE_LEAD_MS)
+            feedback.play(eatCue(if (stageUp) stage - 1 else stage))
+            when {
+                completed -> { delay(AFTER_EAT_MS); feedback.play(com.stepup.android.ui.experience.FeedbackCue.PupGraduate) }
+                stageUp -> {
+                    delay(AFTER_EAT_MS)
+                    feedback.play(com.stepup.android.ui.experience.FeedbackCue.PupGrow)
+                    delay(GROW_TO_LEVELUP_MS)
+                    feedback.play(com.stepup.android.ui.experience.FeedbackCue.PupLevelUp)
+                }
+            }
+            if (gift) { delay(AFTER_EAT_MS); feedback.play(com.stepup.android.ui.experience.FeedbackCue.PupGift) }
+        }
     }
 }

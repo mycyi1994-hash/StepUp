@@ -129,6 +129,15 @@ fun HomeScreen(
     val bar by viewModel.dailyBar.collectAsStateWithLifecycle()
     val daily by viewModel.daily.collectAsStateWithLifecycle()
     val news by viewModel.rewardNews.collectAsStateWithLifecycle()
+    // 서버가 준 새 보상을 알릴 때 소리 한 번 — 하루 목표 보너스가 있으면 sfx_goal_done, 상자뿐이면 sfx_step_box(배치표 2026-11-26)
+    val newsFeedback = com.stepup.android.ui.experience.LocalFeedback.current
+    LaunchedEffect(news) {
+        val items = news?.items ?: return@LaunchedEffect
+        newsFeedback?.play(
+            if (items.any { it.kind == com.stepup.android.domain.RecentRewardKind.GOAL }) com.stepup.android.ui.experience.FeedbackCue.GoalDone
+            else com.stepup.android.ui.experience.FeedbackCue.StepBox,
+        )
+    }
     val goalNotice by viewModel.goalRuleNotice.collectAsStateWithLifecycle()
     val overnightRun by viewModel.overnightRun.collectAsStateWithLifecycle()
     var goalSheet by rememberSaveable { mutableStateOf(false) }

@@ -1,5 +1,19 @@
 # StepUp — 작업 메모
 
+## 최신 — 효과음 · 배경음 새로: 2026-11-26 배치표대로 (2026-12-01)
+
+사용자 "배치표대로 앱에 다 넣어줘"(알집 EGG 묶음 — 앱 효과음 42 · 스댕이 효과음 19 · 방 배경음 4). 배치표 · 목록은 `design/sound-2026-11-26/`(placement.pdf · sounds.csv),
+앱 파일은 `res/raw/*.ogg`(목록의 이름 그대로 — `tools/check_experience_assets.py` 가 목록 = 앱 파일 = 코드가 부르는 이름을 맞대어 본다). 예전 wav 38개 · 장면 환경음(강 · 테라스) ·
+`tools/build_experience_assets.py` 는 지웠다. wav 원본 · 후보 테이크는 저장소에 넣지 않았다(EGG 원본에 있다 — 바꾸려면 같은 이름의 ogg 로).
+- 소리 이름은 `ui/experience/ExperienceFeedback.kt` 의 `FeedbackCue`(파일과 1 : 1). 새 자리에 소리를 달 때는 배치표의 이름을 쓴다.
+- 규칙: 효과음 · 배경음 기본 켬, **버튼 누름 소리(`Tap` · `Back` · `PupTap`)는 기본 끔**(설정 › 소리와 진동 "버튼 누름 소리" — `UserPrefs.tapSounds`) · 무음 · 진동 · 방해 금지면 안 냄 ·
+  음악이 나오면 끄지 않고 잠깐 낮춤(`SoundDuck`) · 동시에 4개 · 앱에서 음량 1.0.
+- **1km · 러닝 경고(과속 · 오래 멈춤 · 신발 다 씀)는 러닝 서비스가 낸다**(`service/RunSounds.kt` — 화면이 꺼져 있어도). 화면 쪽(`runFeedbackCue` · `WalkScreen`)은 이 소리를 내지 않는다(두 번 울리지 않게).
+- `sfx_sup_receive` 는 서버가 적립을 확인한 순간에만(결과 화면이 "확인 전"을 본 뒤). 뽑기 섞기는 결과가 올 때까지 반복(`stop(DrawShuffle)`).
+- 배경음은 **스댕이 방에서만**(`PupScreen` — 단계별 곡 `AmbientScene.pupRoom`, 나가면 0.5초 줄이며 멈춤). 스댕이 방은 지금 닫혀 있어(`PupFeature.OPEN = false`) 배경음도 그 화면이 열릴 때부터 들린다.
+- 앱에 아직 기능이 없어 달지 못한 소리: 스댕이 산책 · 재우기 · 꾸미기 · 이름 짓기 · 도장 · 놀아주기(`PupLeash` · `PupSteps` · `PupWalked` · `PupYawn` · `PupSleep` · `PupDress` · `PupName` · `PupMedal` · `PupPlay*`) ·
+  GPS 약함 경고. 기능이 생기면 같은 이름의 `FeedbackCue` 를 낸다.
+
 ## 최신 — README 다시 씀 · 저장소 정리: 옛 이름 · 묵은 문서 (2026-11-30)
 
 사용자 "git 전체적으로 점검 · readme · 곧 GASOK 제출" → "나머지 git 정리 · 옛 저장소 이름도 옛날 흔적 — 다 없애고".

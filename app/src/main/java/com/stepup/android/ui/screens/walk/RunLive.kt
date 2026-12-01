@@ -596,7 +596,7 @@ private fun StepButton(label: String, description: String, onClick: () -> Unit, 
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier.size(64.dp).clip(shape).background(t.secondaryFace, shape).border(1.5.dp, t.secondaryEdge, shape)
-            .feedbackClickable(onClick = onClick).semantics { contentDescription = description },
+            .feedbackClickable(cue = com.stepup.android.ui.experience.FeedbackCue.Stepper, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = runTextStyle(32.sp, t.text, FontWeight.Bold, 1.0f))

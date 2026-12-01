@@ -337,6 +337,7 @@ private fun DrawMainButton(card: DrawHomeCard, status: DrawStatus?, actions: Dra
 /** DRAW18 러닝 반영 · 다시 연결 — 서버 값이 바뀐 것을 확인했을 때만 잠깐. 하단 탭 위 12dp, 버튼을 가리지 않는다 */
 @Composable
 internal fun DrawToast(text: String?, modifier: Modifier = Modifier) {
+    com.stepup.android.ui.experience.ToastCue(text)
     if (text == null) return
     val t = runTone()
     val shape = RoundedCornerShape(14.dp)

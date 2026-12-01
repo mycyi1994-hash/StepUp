@@ -386,6 +386,13 @@ internal fun FreeRunLive(
     // 멈추거나 끝나면 잠금을 푼다 — 멈춘 화면은 잠그지 않는다
     // 멈춘 동안에도 잠가 둘 수 있다(주머니 속) — 러닝이 끝나면 푼다
     LaunchedEffect(live) { if (!live) locked = false }
+    // 잠글 때 소리(sfx_run_lock) — 풀 때는 잠금 풀기 버튼이 낸다. 화면을 다시 그릴 때(이미 잠겨 있음)는 내지 않는다
+    val lockFeedback = com.stepup.android.ui.experience.LocalFeedback.current
+    var lockHeard by remember { mutableStateOf(locked) }
+    LaunchedEffect(locked) {
+        if (locked && !lockHeard) lockFeedback?.play(com.stepup.android.ui.experience.FeedbackCue.RunLock)
+        lockHeard = locked
+    }
     val title = when (mode) {
         FreeLiveMode.Idle -> stringResource(R.string.runflow_free)
         FreeLiveMode.Saving -> stringResource(R.string.run_saving_title)
@@ -918,6 +925,7 @@ private fun LockOverlay(onUnlock: () -> Unit) {
             Spacer(Modifier.height(16.dp))
             HoldToEndButton(
                 onEnd = onUnlock, onHint = {}, size = 76.dp, icon = Icons.Outlined.LockOpen,
+                pressCue = null, endCue = com.stepup.android.ui.experience.FeedbackCue.RunLock,
                 contentDescription = stringResource(R.string.run_unlock_hold), modifier = Modifier.testTag("run-unlock"),
             )
             Spacer(Modifier.height(10.dp))

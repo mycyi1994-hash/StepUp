@@ -394,7 +394,9 @@ fun StoryReactions(
         Row(
             Modifier.then(
                 if (onLike != null) Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
-                    .feedbackClickable(role = Role.Button, onClick = onLike).padding(end = 10.dp)
+                    // 좋아요를 누를 때만 소리(sfx_like) — 취소할 때는 누름 소리만
+                    .feedbackClickable(role = Role.Button, cue = if (liked) com.stepup.android.ui.experience.FeedbackCue.Tap
+                        else com.stepup.android.ui.experience.FeedbackCue.Like, onClick = onLike).padding(end = 10.dp)
                 else Modifier,
             ).testTag("story-like"),
             verticalAlignment = Alignment.CenterVertically,

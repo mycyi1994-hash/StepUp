@@ -2,13 +2,15 @@
 <resources>
     <string name="experience_intro">Adjust StepUp to what\'s comfortable for you.</string>
     <string name="experience_sound">Sound effects</string>
-    <string name="experience_sound_desc">Buttons and your run status play short sounds.</string>
-    <string name="experience_ambience">Scene ambience</string>
-    <string name="experience_ambience_desc">Plays background sound on supported screens.</string>
+    <string name="experience_sound_desc">Plays short sounds for runs, shoes, draws and rewards.</string>
+    <string name="experience_ambience">Background music</string>
+    <string name="experience_ambience_desc">Plays music in Sdaengi\'s room.</string>
     <string name="experience_haptic">Touch feedback</string>
     <string name="experience_haptic_desc">A light vibration when you tap buttons.</string>
     <string name="experience_motion">Reduce motion</string>
     <string name="experience_motion_desc">Fewer screen transitions and decorative motion.</string>
     <string name="experience_preview">Preview feedback</string>
-    <string name="experience_system_note">Silent mode, Do Not Disturb and your phone settings still apply. Sound effects stay quiet while music plays.</string>
+    <string name="experience_system_note">Silent mode, Do Not Disturb and your phone settings still apply. While music plays, it is lowered briefly instead of stopping.</string>
+    <string name="experience_tap_sound">Button tap sound</string>
+    <string name="experience_tap_sound_desc">Also plays a short click when you press a button.</string>
 </resources>

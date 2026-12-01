@@ -645,10 +645,6 @@ private fun MainScaffoldContent(
     var profileSetting by rememberSaveable {
         mutableStateOf(com.stepup.android.ui.components.ProfileBackgrounds.settings.random())
     }
-    // The scene belongs to the running journey, not to its timer or live data updates.
-    val runSetting = rememberSaveable {
-        com.stepup.android.ui.components.RunBackgrounds.settings.random()
-    }
     // S2 날씨 풍경 — 설정에서 켠 사람만. 홈에 올 때 날씨를 (30분에 한 번까지) 묻고 맞는 풍경을 고른다.
     val weatherOn by ServiceLocator.userPrefs.weatherBackground.collectAsState(initial = false)
     val weather by com.stepup.android.data.weather.WeatherBackground.scene.collectAsState()
@@ -700,34 +696,7 @@ private fun MainScaffoldContent(
     val wardrobeScene = wardrobeSetting.takeIf {
         it in com.stepup.android.ui.components.WardrobeBackgrounds.settings
     } ?: com.stepup.android.ui.components.RunnerSetting.Wardrobe
-    val feedback = LocalFeedback.current
-    LaunchedEffect(currentRoute, homePhoto, profileSetting, wardrobeScene, runSetting, feedback) {
-        if (currentRoute == Screen.Run.route) {
-            feedback?.setAmbientScene(when (com.stepup.android.ui.components.HomePhotos.all[homePhoto].mood) {
-                com.stepup.android.domain.WeatherScene.DAY, com.stepup.android.domain.WeatherScene.DUSK -> AmbientScene.Dawn
-                com.stepup.android.domain.WeatherScene.NIGHT, com.stepup.android.domain.WeatherScene.RAIN -> AmbientScene.Night
-            })
-            return@LaunchedEffect
-        }
-        val setting = when (currentRoute) {
-            Screen.Customize.route -> null
-            Screen.Community.route -> com.stepup.android.ui.components.RunnerSetting.RunSunset
-            Screen.Profile.route -> profileSetting
-            Routes.RUN_ROUTE -> runSetting
-            else -> null
-        }
-        feedback?.setAmbientScene(when (setting) {
-            com.stepup.android.ui.components.RunnerSetting.Wardrobe -> AmbientScene.Wardrobe
-            com.stepup.android.ui.components.RunnerSetting.Night,
-            com.stepup.android.ui.components.RunnerSetting.HomeBlueNight,
-            com.stepup.android.ui.components.RunnerSetting.RunNight -> AmbientScene.Night
-            com.stepup.android.ui.components.RunnerSetting.Sunset,
-            com.stepup.android.ui.components.RunnerSetting.HomeDawn,
-            com.stepup.android.ui.components.RunnerSetting.RunSunset -> AmbientScene.Dawn
-            null -> null
-        })
-    }
-    DisposableEffect(feedback) { onDispose { feedback?.setAmbientScene(null) } }
+    // 배경음은 스댕이 방에서만 튼다(배치표 2026-11-26 — PupScreen). 예전 장면 환경음(강 · 테라스)은 뺐다
 
     Box(Modifier.fillMaxSize()) {
     // UI 최종 통합안(2026-10-25) — 화면 바닥은 다크 #070B14 · 라이트 #F2F2F7 한 장(번지는 빛 · 사진 무대 없이). 사진은 화면 안 카드에만.
