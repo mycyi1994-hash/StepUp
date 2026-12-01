@@ -29,7 +29,7 @@ import com.stepup.android.ui.MainScaffold
 import com.stepup.android.ui.Screen
 import com.stepup.android.ui.experience.ExperienceProvider
 import com.stepup.android.ui.screens.community.chat.ChatDeviceNotificationsForTest
-import com.stepup.android.ui.screens.community.chat.ChatPhotoPickerForTest
+import com.stepup.android.ui.screens.community.chat.ChatRecordPickerForTest
 import com.stepup.android.ui.theme.StepUpTheme
 import com.stepup.android.ui.theme.ThemeMode
 import java.io.File
@@ -92,8 +92,7 @@ class CrewChatDesignTest {
     private val server = FakeChatServer()
 
     @After fun restore() {
-        ChatPhotoPickerForTest.answer = null
-        ChatPhotoPickerForTest.unavailable = false
+        ChatRecordPickerForTest.rows = null
         ChatDeviceNotificationsForTest.enabled = null
         if (::originalCards.isInitialized) ServiceLocator.useCrewCardsForTest(originalCards)
         if (::originalChat.isInitialized) ServiceLocator.useCrewChatForTest(originalChat)
@@ -233,8 +232,11 @@ class CrewChatDesignTest {
             tapTag("chat-attach")
             awaitTag("chat-attach-sheet")
             shot("25-attachment")
-            ChatPhotoPickerForTest.answer = Uri.fromFile(asset("crew/afterwork.png", "chat-pick.png"))
-            tapTag("chat-attach-pick")
+            // 사진은 내 러닝 기록 카드만(2026-12-01) — 폰 DB 없이 기록 하나를 넣어 고른다
+            ChatRecordPickerForTest.rows = listOf(com.stepup.android.data.local.RunRecordRow(
+                id = 1L, startedAt = System.currentTimeMillis() - 3_600_000L, endedAt = System.currentTimeMillis() - 1_800_000L,
+                durationSec = 1_800L, distanceMeters = 5_230.0, steps = 6_100, uploadState = "SIGNED", hasTrack = false))
+            tapTag("chat-record-1")
             awaitTag("chat-photo-preview")
             typeInto("chat-photo-caption", "크루 사진 이걸로 어때요?")
             closeKeyboard()

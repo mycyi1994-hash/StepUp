@@ -39,7 +39,7 @@
     <string name="chat_author_deleted">Deleted user</string>
     <string name="chat_input_hint">Message</string>
     <string name="chat_input_offline_hint">You can send once connected</string>
-    <string name="chat_attach">Attach photo</string>
+    <string name="chat_attach">Send a run record</string>
     <string name="chat_send">Send message</string>
     <string name="chat_reply_cancel">Cancel reply</string>
     <string name="chat_reconnecting">Reconnecting. What you typed is kept.</string>
@@ -89,11 +89,8 @@
     <string name="chat_report_sent_body">We\'ll review the message and reason.</string>
     <string name="chat_back_to_room">Back to chat</string>
 
-    <string name="chat_attach_title">Send a photo</string>
-    <string name="chat_attach_pick">Choose from photos</string>
-    <string name="chat_attach_camera">Take a photo</string>
-    <string name="chat_attach_note">You can check the photo before sending.</string>
-    <string name="chat_camera_missing">No camera app is available.</string>
+    <string name="chat_attach_title">Send my run record</string>
+    <string name="chat_attach_note">Pick a run and it is sent as a record card after you check it. Photos from your gallery or camera can\'t be sent.</string>
     <string name="chat_photo_broken_title">Couldn\'t read the photo</string>
     <string name="chat_photo_broken_body">Please choose another photo.\nYou can keep chatting with text.</string>
     <string name="chat_photo_denied_title">No access to photos</string>
@@ -205,4 +202,6 @@
 
     <string name="chat_open">Open crew chat</string>
     <string name="chat_row_crew_chat">Crew chat</string>
+    <string name="chat_record_empty">No runs to send yet.</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>

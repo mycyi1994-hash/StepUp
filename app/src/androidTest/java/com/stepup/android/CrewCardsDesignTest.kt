@@ -29,7 +29,6 @@ import com.stepup.android.domain.CrewArea
 import com.stepup.android.ui.MainScaffold
 import com.stepup.android.ui.Screen
 import com.stepup.android.ui.experience.ExperienceProvider
-import com.stepup.android.ui.screens.community.crew.CrewPhotoPickerForTest
 import com.stepup.android.ui.theme.StepUpTheme
 import com.stepup.android.ui.theme.ThemeMode
 import java.io.File
@@ -92,8 +91,6 @@ class CrewCardsDesignTest {
     private val server = FakeCrewServer()
 
     @After fun restore() {
-        CrewPhotoPickerForTest.answer = null
-        CrewPhotoPickerForTest.unavailable = false
         if (::originalCards.isInitialized) ServiceLocator.useCrewCardsForTest(originalCards)
         if (::originalPlaces.isInitialized) ServiceLocator.useCommunityForTest(ServiceLocator.communityRepository, originalPlaces)
         if (::originalHome.isInitialized) ServiceLocator.useCrewHomeForTest(originalHome)
@@ -356,31 +353,11 @@ class CrewCardsDesignTest {
             awaitTag("crew-draft-create-identity")
             awaitTextField("crew-draft-name", "공덕 한바퀴")
 
-            // 27 대표 이미지 방법 · 69 사진 접근 불가 · 29 이미지 처리 실패 · 28 맞추기 · 30 기본 이미지
+            // 27 대표 이미지 방법 · 30 기본 이미지 — 갤러리 사진은 받지 않는다(2026-12-01)
             tapTag("crew-draft-image")
             awaitTag("crew-image-sheet")
             shot("27-image-sheet")
-            CrewPhotoPickerForTest.unavailable = true
-            tapTag("crew-image-photos")
-            awaitTag("crew-photo-denied")
-            shot("69-photo-permission")
             tapTag("crew-sheet-close")
-            CrewPhotoPickerForTest.unavailable = false
-            CrewPhotoPickerForTest.answer = Uri.fromFile(File(compose.activity.cacheDir, "not-an-image.jpg").apply { writeText("not an image") })
-            tapTag("crew-draft-image")
-            tapTag("crew-image-photos")
-            awaitTag("crew-photo-broken")
-            shot("29-image-error")
-            tapTag("crew-sheet-close")
-            CrewPhotoPickerForTest.answer = Uri.fromFile(asset("crew/afterwork.png", "crew-pick.png"))
-            tapTag("crew-draft-image")
-            tapTag("crew-image-photos")
-            awaitTag("crew-crop-frame")
-            awaitTag("crew-crop-use")
-            shot("28-image-crop", settle = 1_000)
-            // 맞추기 없이 뒤로 — 이미지는 그대로
-            pressBack()
-            awaitTag("crew-draft-create-identity")
             tapTag("crew-draft-image")
             tapTag("crew-image-named")
             awaitTag("crew-named-images")
@@ -388,7 +365,6 @@ class CrewCardsDesignTest {
             shot("30-basic-images")
             tapTag("crew-named-use")
             awaitTag("crew-draft-create-identity")
-            CrewPhotoPickerForTest.answer = null
 
             // 2단계 — 지역 · 일정(32) · 거리 · 분위기
             tapTag("crew-draft-primary")
