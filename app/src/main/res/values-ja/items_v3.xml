@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- アイテムタブ v3(2026-12-01)。4 言語をいっしょに直す -->
+<resources>
+    <string name="iv3_have">持っているアイテム</string>
+    <string name="iv3_unit">個</string>
+    <string name="iv3_filter_all">すべて</string>
+    <string name="iv3_filter_run">ラン</string>
+    <string name="iv3_filter_now">すぐ使う</string>
+    <string name="iv3_filter_box">ボックス</string>
+    <string name="iv3_eff_energy_half">エネルギー半分</string>
+    <string name="iv3_eff_energy_pct">エネルギー %1$d%%</string>
+    <string name="iv3_eff_durability">耐久度満タン</string>
+    <string name="iv3_eff_energy_full">エネルギー満タン</string>
+    <string name="iv3_open">開ける</string>
+    <string name="iv3_desc_reward">次のソロランで獲得する SUP が %1$s 倍になります。</string>
+    <string name="iv3_desc_drink_half">次のソロランではエネルギーを半分だけ使います。</string>
+    <string name="iv3_desc_drink_pct">次のソロランではエネルギーを %1$d%% だけ使います。</string>
+    <string name="iv3_desc_durability">今履いているシューズの耐久度を満タンにします。</string>
+    <string name="iv3_desc_energy">今日使ったエネルギーを満タンに戻します。</string>
+    <string name="iv3_row_run">使えるラン</string>
+    <string name="iv3_row_run_value">ソロラン</string>
+    <string name="iv3_row_where">選ぶ場所</string>
+    <string name="iv3_row_where_value">スタート前の確認</string>
+    <string name="iv3_row_have">所持数</string>
+    <string name="iv3_row_energy">今日のエネルギー</string>
+    <string name="iv3_none">持っていません</string>
+    <string name="iv3_use_title">%1$sを使う</string>
+    <string name="iv3_worn">今履いているシューズ</string>
+    <string name="iv3_durability">耐久度</string>
+    <string name="iv3_used_durability">耐久度が満タンになりました</string>
+    <string name="iv3_used_energy">エネルギーが満タンになりました</string>
+    <string name="iv3_tap_open">タップして開ける</string>
+    <string name="iv3_box_of">%1$s %2$d個のうち1個</string>
+    <string name="iv3_open_more">もう1つ開ける</string>
+</resources>

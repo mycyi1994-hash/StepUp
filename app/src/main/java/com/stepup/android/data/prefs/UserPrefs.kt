@@ -1139,6 +1139,9 @@ class UserPrefs(
      */
     val serverEnergyKnown: Flow<Boolean> = store.data.map { it[Keys.SERVER_ENERGY_MAX] != null }
 
+    /** 서버가 준 하루 에너지 최대치 — 받기 전이면 null(아이템 탭의 "오늘 에너지 2.1 / 10" 줄, 2026-12-01) */
+    val serverEnergyMax: Flow<Double?> = store.data.map { it[Keys.SERVER_ENERGY_MAX] }
+
     /**
      * 에너지가 다시 차는 "오늘". 서버 경제에서는 서버의 하루(한국 시간 자정)를 따른다 —
      * 폰의 자정으로 채우면 해외에서는 서버에 없는 에너지가 가득 찬 것처럼 보인다.
