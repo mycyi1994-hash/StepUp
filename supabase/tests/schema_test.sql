@@ -9694,6 +9694,11 @@ insert into public.waitlist_entries (email, consented_at, receipt_hash) values
   ('early@test', now() - interval '3 days', 'r-early'), ('late@test', now(), 'r-late');
 
 -- 로그인한 사람의 요청을 흉내 — 문지기가 보는 역할 · 경로
+-- 접속 코드 절(0079 · 0113)은 0134 이전 규칙(7일 3개 · 14일 기한 · 앞 코드 그대로)으로 돈다 — 0134 는 맨 끝 절
+reset role;
+update public.economy_settings set value = '3' where key = 'access_user_weekly_codes';
+update public.economy_settings set value = '14' where key = 'access_user_code_days';
+update public.economy_settings set value = '"OLD"' where key = 'access_code_rule';
 create or replace procedure pg_temp.as_app(p_user uuid, p_path text)
 language plpgsql as $$
 begin
@@ -14744,6 +14749,48 @@ begin
       and not has_function_privilege('authenticated', 'economy.party_auto_tick(bigint)', 'execute'),
     '권한 — 앱은 바로 열기 · 거리만, 출발 셈은 서버 안 (0132)');
 end $$;
+
+\echo '── 베타 초대 코드 일주일에 하나 · 새 코드면 앞 코드 끝(0134) ─────────────'
+reset role;
+call pg_temp.login(null);
+select set_config('request.jwt.claims', '', false);
+update public.economy_settings set value = '1' where key = 'access_user_weekly_codes';
+update public.economy_settings set value = '1' where key = 'access_user_daily_codes';
+update public.economy_settings set value = '7' where key = 'access_user_code_days';
+update public.economy_settings set value = '"WEEKLY_ONE"' where key = 'access_code_rule';
+update public.economy_settings set value = '"CLOSED_BETA"' where key = 'access_mode';
+update public.economy_settings set value = '["CODE"]' where key = 'access_issue_sources';
+insert into auth.users (id, email) values ('a1340000-0000-0000-0000-000000000001', 'weekly134@test') on conflict do nothing;
+insert into economy.access_grants (user_id, source) values ('a1340000-0000-0000-0000-000000000001', 'CODE') on conflict do nothing;
+call pg_temp.as_app('a1340000-0000-0000-0000-000000000001', '/rpc/access_code_issue_v2');
+do $$
+declare v jsonb; v2 jsonb; c1 text; r text;
+begin
+  v := public.access_code_issue_v2();
+  c1 := economy.access_norm(v ->> 'code');
+  perform pg_temp.ok(v ->> 'code' is not null and (v ->> 'expires_at')::timestamptz between now() + interval '6 days 23 hours' and now() + interval '7 days 1 hour',
+    format('코드 하나 — 7일 기한(%s)(0134)', v));
+  begin
+    perform public.access_code_issue_v2();
+    r := 'made';
+  exception when sqlstate '23514' then
+    get stacked diagnostics r = pg_exception_hint;
+  end;
+  perform pg_temp.ok(r in ('weekly_limit', 'daily_limit'), format('같은 주에 둘째는 거절(%s)(0134)', r));
+  -- 8일 뒤 — 한 자리가 열리고, 새 코드를 만들면 앞의 안 쓴 코드는 끝난다
+  update economy.access_codes set created_at = created_at - interval '8 days', expires_at = expires_at + interval '30 days' where code = c1;
+  v2 := public.access_code_issue_v2();
+  perform pg_temp.ok(v2 ->> 'code' is not null
+      and (select revoked_at is not null from economy.access_codes where code = c1)
+      and (select count(*) from economy.access_codes where created_by = 'a1340000-0000-0000-0000-000000000001' and revoked_at is null) = 1,
+    '새 코드를 만들면 앞 코드는 끝 — 살아 있는 코드는 늘 하나(0134)');
+end $$;
+call pg_temp.login(null);
+do $$ begin
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.access_weekly_one_0134()', 'execute'),
+    '한 번 바꾸기 함수는 앱이 부르지 못한다(0134)');
+end $$;
+update public.economy_settings set value = '"OPEN"' where key = 'access_mode';
 
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
