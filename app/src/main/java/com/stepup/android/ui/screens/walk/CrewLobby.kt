@@ -5,6 +5,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -150,7 +152,70 @@ internal fun CrewLobbyContent(
     overlay: Boolean = false,
     /** 함께 달린 사람의 문턱(서버 0120 `together`) — 서버에서 받은 규칙이 함께 달린 사람만 셀 때 대기실 한 줄 · 규칙 글. null 이면 예전 글 */
     together: com.stepup.android.domain.TogetherRule? = null,
+    /**
+     * 방에 남은 채 화면만 닫는다(만나서 방 — 출발 한참 전, 2026-12-01 시안 meet-09). 부르는 쪽은 [com.stepup.android.data.repo.CrewRepository.stepAway]
+     * 뒤 화면을 닫는다. null 이면 여기서 stepAway 하고 [onDismissResult](출발 전에는 화면 닫기만)로 닫는다
+     */
+    onStepAway: (() -> Unit)? = null,
+    /** 놓친 출발(meet-16)의 "혼자 달리기" — null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — null 이면 같은 크루의 대기실 목록([onOtherRooms]) */
+    onCrewHome: (() -> Unit)? = null,
 ) {
+    // 2026-12-01 함께 뛰기 리디자인 — 출발 전 대기실 · 방 화면 · 놓친 출발 · 취소된 방은 3판(CrewLobbyV3.kt)
+    if (party.phase != PartyPhase.FINISHED) {
+        val repo = com.stepup.android.core.ServiceLocator.crewRepository
+        val scope = rememberCoroutineScope()
+        val nowMs = rememberNow()
+        val toCrew = onCrewHome ?: onOtherRooms
+        when (party.problem) {
+            PartyProblem.MISSED_START, PartyProblem.LEFT_BEHIND -> if (party.partyId == null) {
+                CrewMissedPage(party, nowMs, onBack = onLeave, onSolo = onSoloRun, onCrewHome = toCrew)
+                return
+            }
+            PartyProblem.CLOSED -> {
+                // 진행자가 출발 전에 방을 취소했다(meet-17) — 방 화면 위 가운데 창
+                Box(Modifier.fillMaxSize()) {
+                    CrewMeetRoomFrame(
+                        title = party.crewName.ifBlank { title }, capacity = party.capacity, memberKeys = party.members.map { it.id },
+                        memberNames = party.members.map { it.name }, memberCount = party.members.size, hostName = party.host?.name.orEmpty(),
+                        hostIsMe = party.isHost, meIn = party.members.any { it.isMe }, center = party.meetPoint, meetPlace = party.meetPlace,
+                        course = party.course, planAt = party.planAtLocal, nowMs = nowMs, onBack = onLeave, onCourse = null, onPlace = null,
+                        onRoster = null, action = {}, primary = {}, tag = "party-lobby-closed",
+                    )
+                    CrewCancelledDialog(
+                        hostName = party.host?.takeUnless { it.isMe }?.name.orEmpty(),
+                        detail = com.stepup.android.ui.components.joinShown(meetWhenText(party.planAtLocal), party.meetPlace),
+                        onOk = toCrew,
+                    )
+                }
+                return
+            }
+            else -> Unit
+        }
+        if (lobbyTerminal(party) == null && party.phase != PartyPhase.RUNNING) {
+            CrewLobbyV3(
+                party = party, title = title, canNotify = canNotify,
+                actions = CrewLobbyV3Actions(
+                    onBack = onBack,
+                    onStepAway = onStepAway ?: {
+                        repo.stepAway()
+                        onDismissResult()
+                    },
+                    onReady = onReady, onCancelReady = onCancelReady, onStart = onStart, onKick = onKick, onNotify = onNotify,
+                    onLeave = onLeave,
+                    onGoal = { km -> repo.setMyGoal(km) },
+                    onChangeCourse = onChangeCourse,
+                    onCancelRoom = { scope.launch { if (repo.cancelRoom()) onDismissResult() } },
+                    onPickShoe = onPickShoe,
+                    onReconnect = onReconnect,
+                ),
+                room = room, crewToday = crewToday, shoes = shoes, shoeFailed = shoeFailed, courseFailed = courseFailed,
+                nowMs = nowMs,
+            )
+            return
+        }
+    }
     val lobby = party.phase == PartyPhase.LOBBY || party.phase == PartyPhase.IDLE
     // 빈 화면 상태(불러오기 실패 · 나옴 · 닫힘 · 찼음 · 출발함) — 방 화면 대신 앱 바탕의 한 화면(69 · 70)
     val terminal = lobbyTerminal(party)
@@ -1345,7 +1410,7 @@ private fun LevelsSheet(crewToday: CrewRunToday?, rules: CrewRunRules, onClose: 
  * 기여 미리보기는 최대 내구도 × (1 + 레벨 효과)(남은 개인 내구도가 아니다). 신발 카드는 듀얼 레일(고르지 않은 것은 옅은 테).
  */
 @Composable
-private fun ShoesSheet(shoes: List<Sneaker>, picked: Long?, crewLevel: Int, onConfirm: (Long) -> Unit, onClose: () -> Unit) {
+internal fun ShoesSheet(shoes: List<Sneaker>, picked: Long?, crewLevel: Int, onConfirm: (Long) -> Unit, onClose: () -> Unit) {
     val choices = shoes.filter { it.server != null && it.server.status == "OWNED" && it.server.chainState == "APP" }
         .sortedWith(compareByDescending<Sneaker> { it.id == picked }.thenByDescending { it.server?.durabilityMax ?: 0 }.thenByDescending { it.level })
     var draft by rememberSaveable { mutableStateOf(picked ?: choices.firstOrNull { it.equipped }?.id ?: choices.firstOrNull()?.id) }

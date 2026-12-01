@@ -293,6 +293,8 @@ data class PartyState(
     val reopened: Boolean = false,
     /** 출발 예정 시각에 서버가 저절로 출발시키는 방(0132 — 번개러닝 · 크루 랜선). 진행자가 출발을 누르는 방이면 false */
     val autoStart: Boolean = false,
+    /** 만나는 곳의 좌표(0074 — 같이 뛰기 방에 연 사람이 고른 자리). 없으면 null */
+    val meetPoint: GeoPoint? = null,
 ) {
     /** 로비 · 달리는 중 어디서든 서버에 닿지 못하고 있다 */
     val networkProblem: Boolean get() = problem == PartyProblem.NETWORK || liveOffline
@@ -735,13 +737,18 @@ class CrewRepository(
         meetPlace: String?,
         planAtMs: Long?,
         capacity: Int?,
+        /** 만나는 곳의 좌표(같이 뛰기만) — 지도에서 고른 자리 */
+        meetPoint: GeoPoint? = null,
     ): ServerResult<Long> {
+        val together = mode == com.stepup.android.domain.RoomMode.TOGETHER
         val result = partyApi.createV2(
             crewId, name, course?.name, course?.km, course?.encodeTrack(), requestKey,
             mode = mode.wire,
-            meetPlace = meetPlace?.trim()?.takeIf { it.isNotEmpty() && mode == com.stepup.android.domain.RoomMode.TOGETHER },
+            meetPlace = meetPlace?.trim()?.takeIf { it.isNotEmpty() && together },
             planAt = planAtMs?.let { java.time.Instant.ofEpochMilli(it).toString() },
             capacity = capacity,
+            meetLat = meetPoint?.lat?.takeIf { together },
+            meetLng = meetPoint?.lng?.takeIf { together },
         )
         if (result is ServerResult.Rejected && result.reason.contains("party_create_v2") && result.reason.contains("function")) {
             return createRoom(crewId, name, course, requestKey)
@@ -1391,6 +1398,7 @@ class CrewRepository(
                 planAtLocal = row.planAt?.isoToMillis()?.takeIf { it > 0 } ?: 0L,
                 capacity = row.capacity ?: now.capacity,
                 autoStart = row.autoStart,
+                meetPoint = row.meetLat?.let { lat -> row.meetLng?.let { lng -> GeoPoint(lat, lng) } },
                 // 크루 목록을 받기 전에 로비를 열었으면 이름이 비어 있다
                 crewName = now.crewName.ifBlank { row.crewId?.let { crewOf(it)?.name }.orEmpty() },
                 crewId = row.crewId ?: now.crewId,
@@ -1461,6 +1469,36 @@ class CrewRepository(
         readyTap = null
         readyAsk.clear()
         _party.value = PartyState()
+    }
+
+    /**
+     * 방에서 나오지 않고 화면만 닫는다(만나서 달리기 — 출발 한참 전, 2026-12-01 시안 meet-09). 묻기를 멈추고 이 폰의 방 상태를 비운다.
+     * 서버의 방에는 그대로 있다 — 목록에서 그 방을 다시 고르면 같은 방으로 들어온다(party_join 은 이미 들어가 있으면 그대로).
+     * 출발 전(LOBBY)에서만 — 카운트다운 · 달리는 중에는 아무것도 하지 않는다.
+     */
+    fun stepAway() {
+        val state = _party.value
+        if (state.phase != PartyPhase.LOBBY) return
+        if (state.partyId != null && state.partyId == startingRoom) return
+        pollJob?.cancel()
+        lastCourseRoom = null
+        readyTap = null
+        readyAsk.clear()
+        _party.value = PartyState()
+    }
+
+    /**
+     * 진행자 — 출발 전 방을 취소한다(시안 meet-11 "방 취소"). 서버가 방을 닫으면(party_finish — 진행자만) 남은 사람의 대기실은
+     * 닫힘으로 바뀐다. 닫힌 뒤 이 폰은 방에서 나온다. 서버에 닿지 못했으면 false — 방은 그대로다.
+     */
+    suspend fun cancelRoom(): Boolean {
+        val state = _party.value
+        val id = state.partyId ?: return false
+        if (state.phase != PartyPhase.LOBBY || !state.isHost) return false
+        val result = partyApi.finish(id)
+        if (result !is ServerResult.Ok) return false
+        if (_party.value.partyId == id) leaveLobby()
+        return true
     }
 
     /** 방장 권한 — 로비에서 한 사람을 내보낸다. */
@@ -1644,6 +1682,13 @@ class CrewRepository(
             problem = problem,
             pickedRoom = state.pickedRoom,
             roomName = state.roomName,
+            // 놓친 출발 화면(2026-12-01 시안 meet-16)이 "N분 전 출발" · 코스 · 함께 출발한 사람을 보인다 — 방 번호는 없다(묻지 않는다)
+            members = state.members,
+            startsAtLocal = state.startsAtLocal,
+            course = state.course,
+            roomMode = state.roomMode,
+            meetPlace = state.meetPlace,
+            meetPoint = state.meetPoint,
             // 번개러닝에는 하루 한 번이 없다 — 돌려받을 것이 없다
             missedFreed = if (crew) null else true,
         )
@@ -2111,6 +2156,7 @@ internal fun PartyRoomRow.toDomain(@Suppress("UNUSED_PARAMETER") offsetMs: Long 
     meetPlace = meetPlace?.takeIf { it.isNotBlank() },
     planAtMs = planAt.isoToMillis(),
     memberNames = memberNames,
+    meetPoint = meetLat?.let { lat -> meetLng?.let { lng -> GeoPoint(lat, lng) } },
 )
 
 /** 방에 들어가거나 무언가를 하다 막힌 까닭 */

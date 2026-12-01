@@ -56,13 +56,16 @@ object CrewRoutes {
     /** 25 모집할 크루 선택 */
     const val RECRUIT = "crew/recruit"
 
+    /** 만나서 달리기 방 — 들어가기 전에 보는 방 화면(2026-12-01 시안 meet-08 · 10). 참가하기를 누르면 대기실(Routes.room) */
+    const val ROOM = "crew/card/{crewId}/room/{partyId}"
+
     /** 03 · 71 · 72 활동 지역 선택 */
     const val REGION = "crew/region?target={target}"
 
     /** 하단 탭 없이 자기 머리를 그리는 크루 화면(공통 머리 · 탭 규칙에 쓴다) */
     val ALL: List<String> = listOf(
         DETAIL, IMAGE, LEADER, MEMBERS, PERSON, GOAL, GOAL_EDIT, JOIN, APPLICATION, RESULT, JOINED, REPORTED,
-        MANAGE, REQUESTS, REVIEW, DECIDED, SETTINGS, TRANSFER, CREATED, DRAFT, RECRUIT, REGION,
+        MANAGE, REQUESTS, REVIEW, DECIDED, SETTINGS, TRANSFER, CREATED, DRAFT, RECRUIT, REGION, ROOM,
     )
 
     fun detail(crewId: String) = "crew/card/$crewId"
@@ -89,6 +92,15 @@ object CrewRoutes {
     fun draft(mode: CrewDraftMode, crewId: String = "", resume: Boolean = false) =
         "crew/draft?mode=${mode.name}&crewId=$crewId&resume=$resume"
     fun region(target: CrewRegionTarget) = "crew/region?target=${target.name}"
+    fun room(crewId: String, partyId: Long) = "crew/card/$crewId/room/$partyId"
+}
+
+/**
+ * 크루 탭 · 크루 홈에서 방을 고른다 — 만나서 방이고 아직 들어가지 않았으면 방 화면(meet-08)을 먼저, 그 밖(랜선 · 내가 들어간 방)은
+ * 바로 대기실. [preview] 는 [com.stepup.android.ui.screens.walk.needsPreview] 의 값을 넘긴다.
+ */
+fun NavHostController.openCrewRoom(crewId: String, partyId: Long, preview: Boolean) {
+    navigate(if (preview) CrewRoutes.room(crewId, partyId) else com.stepup.android.ui.Routes.room(crewId, partyId)) { launchSingleTop = true }
 }
 
 /** 크루 모집 목록으로 돌아가라는 요청 — 커뮤니티 화면이 크루 모집 글자 탭을 연다 */
@@ -422,6 +434,19 @@ fun NavGraphBuilder.crewGraph(
     ) { entry ->
         CrewDraftRoute(navController, CrewRoutes.DRAFT, entry)
     }
+    composable(
+        CrewRoutes.ROOM,
+        arguments = listOf(crewIdArg, navArgument("partyId") { type = NavType.LongType }),
+    ) { entry ->
+        val id = entry.arguments?.getString("crewId").orEmpty()
+        val partyId = entry.arguments?.getLong("partyId") ?: 0L
+        com.stepup.android.ui.screens.walk.CrewRoomPreviewScreen(
+            crewId = id, partyId = partyId, onBack = back,
+            onJoin = {
+                navController.navigate(com.stepup.android.ui.Routes.room(id, partyId)) { popUpTo(CrewRoutes.ROOM) { inclusive = true } }
+            },
+        )
+    }
     composable(CrewRoutes.RECRUIT) {
         CrewRecruitEntryScreen(
             onBack = back,
@@ -461,6 +486,15 @@ fun NavGraphBuilder.crewGraph(
 /** 만들기 · 수정 초안 화면 — 예전 "모임 만들기" 길도 같은 화면(만들기)을 연다. [route] 는 이 화면이 올라간 길 */
 @androidx.compose.runtime.Composable
 fun CrewDraftRoute(navController: NavHostController, route: String, entry: NavBackStackEntry) {
+    // 2026-12-01 함께 뛰기 리디자인 — 만들기는 한 화면(crew-05: 색 · 이름 · 소개 · 가입 방식). 수정은 예전 화면 그대로
+    val mode = entry.arguments?.getString("mode") ?: CrewDraftMode.CREATE.name
+    if (mode == CrewDraftMode.CREATE.name) {
+        CrewMakeV3Screen(
+            onBack = { navController.popBackStack() },
+            onCreated = { crewId -> navController.navigate(CrewRoutes.created(crewId)) { popUpTo(route) { inclusive = true } } },
+        )
+        return
+    }
     val vm: CrewDraftViewModel = viewModel(factory = CrewDraftViewModel.Factory)
     // 지역 검색(03)이 이 길에 남긴 결과를 초안에 넣는다
     LaunchedEffect(entry) {

@@ -99,6 +99,8 @@ class CrewHomeActions(
     /** 크루를 나갔다 · 볼 수 없게 됐다 — 크루 목록으로 */
     val onList: () -> Unit,
     val onLeft: () -> Unit,
+    /** 크루 달리기 열기(2026-12-01 시안 crew-06 주 버튼) — 없으면 크루 달리기 목록([onLobby]) */
+    val onOpenRun: (() -> Unit)? = null,
 )
 
 /**
@@ -149,10 +151,8 @@ fun CrewHomeScreen(viewModel: CrewHomeViewModel, actions: CrewHomeActions) {
                 HomeSkeleton()
             }
         }
-        else -> HomeContent(
-            crew, home, stale, actions, onMore = { menu = true }, onRetry = viewModel::refresh,
-            crewRun = crewRunToday?.takeIf { it.isToday() }, onCrewRun = { crewRunSheet = true },
-        )
+        // 2026-12-01 함께 뛰기 리디자인 — 크루 홈(crew-06)
+        else -> CrewHomeV3Content(crew, home, stale, actions, onMore = { menu = true }, onRetry = viewModel::refresh)
     }
     val today = crewRunToday?.takeIf { it.isToday() }
     if (crewRunSheet && today != null) {

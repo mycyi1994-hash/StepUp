@@ -125,6 +125,7 @@ fun NavGraphBuilder.crewHomeGraph(
                 onManage = { navController.navigate(CrewRoutes.manage(id)) },
                 onList = toList,
                 onLeft = toList,
+                onOpenRun = { navController.navigate(com.stepup.android.ui.Routes.crewRoomNew(id)) { launchSingleTop = true } },
             ),
         )
     }

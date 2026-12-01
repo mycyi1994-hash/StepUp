@@ -114,9 +114,12 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
             op.op == CrewOp.REPORT && op.done -> { sheet = ""; viewModel.consumeOp(); actions.onReported() }
             op.op == CrewOp.APPLY && op.done -> {
                 viewModel.consumeOp()
+                val fromSheet = sheet == SHEET_JOIN
+                if (fromSheet) sheet = ""
                 when (val applied = op.applied()) {
                     CrewApplied.Member -> actions.onJoinedNow()
-                    is CrewApplied.Pending -> actions.onOpenApplication(applied.applicationId)
+                    // 시트에서 보낸 신청은 이 화면에 남는다 — 아래 버튼이 "크루장이 확인하고 있어요"(crew-04)
+                    is CrewApplied.Pending -> if (!fromSheet) actions.onOpenApplication(applied.applicationId)
                     is CrewApplied.Declined -> actions.onOpenResult(applied.applicationId)
                     CrewApplied.Canceled, null -> Unit
                 }
@@ -129,14 +132,58 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
         missing -> CrewMissingPage(actions.onBack, actions.onList)
         current == null && load is CrewLoad.Failed -> CrewDetailFailed(actions.onBack) { viewModel.reload() }
         current == null -> CrewDetailLoading(actions.onBack)
-        else -> CrewDetailContent(
+        // 2026-12-01 함께 뛰기 리디자인 — 크루 보기(crew-02) · 가입 신청 시트(crew-03) · 확인 기다림(crew-04)
+        else -> CrewDetailV3Content(
             card = current,
-            actions = actions,
-            busy = op.running,
-            joinFailed = op.op == CrewOp.APPLY && op.problem != null,
+            words = rememberCrewWords(),
+            onBack = actions.onBack,
             onMore = { sheet = if (current.role == CrewRole.OWNER) { actions.onSettings(); "" } else SHEET_MENU },
-            onLevel = { sheet = SHEET_LEVEL },
-            onJoinNow = { viewModel.apply() },
+            onMembers = actions.onOpenMembers,
+            banner = current.unseenResult?.let { result ->
+                {
+                    com.stepup.android.ui.screens.walk.CrewV3Card(
+                        Modifier.testTag("crew-detail-result"), onClick = { current.myApplicationId?.let(actions.onOpenResult) },
+                    ) {
+                        Text(
+                            stringResource(if (result == CrewApplicationStatus.APPROVED) R.string.crew_result_banner_approved else R.string.crew_result_banner_declined, current.name),
+                            style = com.stepup.android.ui.screens.walk.v3Text(16.sp, com.stepup.android.ui.screens.walk.crewV3Ink().label, FontWeight.Bold),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+            },
+            activity = if (current.role == CrewRole.MEMBER || current.role == CrewRole.OWNER) {
+                {
+                    com.stepup.android.ui.screens.walk.CrewV3Card {
+                        com.stepup.android.ui.screens.walk.CrewV3Rows(
+                            listOf(
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(R.string.chat_row_crew_chat), "", onClick = actions.onOpenChat, tag = "crew-detail-chat"),
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(R.string.crew_detail_lobby), "", onClick = actions.onOpenLobby, tag = "crew-detail-lobby"),
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(R.string.crew_detail_board), "", onClick = actions.onOpenBoard, tag = "crew-detail-board"),
+                            ),
+                        )
+                    }
+                }
+            } else null,
+            footer = {
+                CrewDetailFooterV3(
+                    current, busy = op.running,
+                    onApply = { sheet = SHEET_JOIN },
+                    onJoinNow = { viewModel.apply() },
+                    onPending = { current.myApplicationId?.let(actions.onOpenApplication) },
+                    onMembers = actions.onOpenMembers,
+                    onManage = actions.onManage,
+                )
+            },
+        )
+    }
+    if (sheet == SHEET_JOIN && current != null) {
+        val message by viewModel.message.collectAsStateWithLifecycle()
+        CrewJoinSheetV3(
+            crewName = current.name, message = message, onMessage = viewModel::setMessage,
+            busy = op.op == CrewOp.APPLY && op.running, failed = op.op == CrewOp.APPLY && op.problem != null,
+            onSend = { viewModel.apply() },
+            onDismiss = { if (!op.running) { sheet = ""; if (op.op == CrewOp.APPLY) viewModel.consumeOp() } },
         )
     }
 
@@ -192,6 +239,7 @@ private const val SHEET_LEVEL = "level"
 private const val SHEET_MENU = "menu"
 private const val SHEET_REPORT = "report"
 private const val SHEET_LEAVE = "leave"
+private const val SHEET_JOIN = "join"
 
 /**
  * 크루 상세 본문 — UI 최종 통합안 `crewdetail`. 위 사진 포스터(크루 사진, 없으면 활동 지역 사진 · 유리 원 버튼 ← · 공유 · ⋯) 아래쪽에
