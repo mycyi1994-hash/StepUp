@@ -77,7 +77,7 @@ import kotlinx.coroutines.delay
  * 번개러닝 대기실(2026-12-01 flash-02 · flash-03) — 늘 랜선, 각자 있는 곳에서 같은 시각에.
  *
  *   머리: ← · "⚡ 번개러닝 / 소라님의 방" · 공유.
- *   전국 지도: 방 사람들의 대략 자리(서버가 약 5km 칸으로 준다 — 자리를 모르는 사람은 그리지 않는다)와 고른 거리.
+ *   전국 지도: 내 자리와 고른 거리(서버는 남의 자리를 보내지 않는다 — 자리를 모르는 사람은 그리지 않는다).
  *   파란 카드: 출발까지 남은 시간 · 막대 · 준비한 사람 얼굴 · "N/M 준비 완료".
  *   스댕이 트랙: 거리 배번 3 · 5 · 7 · 10km(누르면 그 거리로 — party_goal_set), 스댕이 말풍선 "5km 갈게요".
  *   주 버튼 "준비 완료". 3분 마감 경고 글은 두지 않는다 — 빠진 뒤에 "방에서 나왔어요" 창(flash-03).
@@ -209,7 +209,7 @@ private fun LobbyCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, l
     ) { Icon(icon, null, tint = c.label, modifier = Modifier.size(24.dp)) }
 }
 
-/** 전국 지도 — 방 사람들의 대략 자리 · 고른 거리. 자리를 모르는 사람은 그리지 않는다 */
+/** 전국 지도 — 내 자리 · 고른 거리. 자리를 모르는 사람은 그리지 않는다 */
 @Composable
 private fun FlashLobbyMap(members: List<PartyMember>, here: GeoPoint?, modifier: Modifier = Modifier) {
     val c = StepUpUi.colors
@@ -217,7 +217,7 @@ private fun FlashLobbyMap(members: List<PartyMember>, here: GeoPoint?, modifier:
     val measurer = rememberTextMeasurer()
     val meWord = stringResource(R.string.tv3_me)
     val label = stringResource(R.string.tv3_map_cd)
-    // 같은 칸에 있는 사람은 조금씩 비켜 그린다(서버가 약 5km 칸으로 준다)
+    // 같은 칸에 있는 사람은 조금씩 비켜 그린다
     val pins = remember(members, here) {
         val seen = HashMap<String, Int>()
         members.mapNotNull { m ->

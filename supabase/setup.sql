@@ -53472,7 +53472,7 @@ revoke all on function economy.stat_v5_tester(text, boolean) from public, anon, 
 --   들어온 뒤 3분 안에 준비 완료를 누르지 않으면 방에서 빠진다(ready_by · 다시 물으면 ready_timeout).
 --   출발 예정 시각이 되면 서버가 출발시킨다 — 진행자가 누르지 않는다(auto_start).
 --   크루 랜선 방도 같다(번개와 같은 대기실). 만나서 방(TOGETHER)은 예전 그대로 진행자가 출발을 누른다.
---   저절로 출발하는 랜선 방의 대기실에서는 서로의 대략 자리(약 5km 칸)를 보인다 — 앱이 대기실에서 위치를 보낼 때만.
+--   대기실에서 남의 자리는 보내지 않는다(사용자 결정 — 오는 사람 위치는 보이지 않는다).
 --
 -- 끄기: update public.economy_settings set value = '0' where key = 'auto_room_on';  (예전처럼 진행자가 출발 · 마감 없음)
 
@@ -53703,11 +53703,9 @@ begin
         'is_me', m.user_id = auth.uid(),
         'is_host', m.user_id = p.host_id,
         'share', m.share_location,
-        -- 0132 — 저절로 출발하는 랜선 방의 대기실에서는 대략 자리(약 5km 칸)만 — 서로 어디서 달리는지 보이게
-        'lat', case when v.visible then m.lat
-                    when v.coarse then round(m.lat::numeric / 0.05) * 0.05 end,
-        'lng', case when v.visible then m.lng
-                    when v.coarse then round(m.lng::numeric / 0.05) * 0.05 end,
+        -- 대기실에서 남의 자리는 보내지 않는다(사용자 결정 2026-12-01 — 오는 사람 위치는 보이지 않는다)
+        'lat', case when v.visible then m.lat end,
+        'lng', case when v.visible then m.lng end,
         'goal_km', m.goal_km,
         'ready_by', case when economy.party_auto(p) and p.status = 'LOBBY' and not m.ready
                          then m.joined_at + make_interval(secs => economy.party_ready_sec()) end,
@@ -53721,9 +53719,7 @@ begin
         cross join lateral (
           select m.user_id = auth.uid()
               or (m.share_location and p.status = 'RUNNING' and m.pinged_at > now() - interval '2 minutes')
-              as visible,
-                 economy.party_auto(p) and p.status = 'LOBBY' and m.lat is not null
-              and m.pinged_at > now() - interval '10 minutes' as coarse
+              as visible
         ) v
        where m.party_id = p.id
     ), '[]'::json)
