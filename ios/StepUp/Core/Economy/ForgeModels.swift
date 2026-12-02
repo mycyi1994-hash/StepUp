@@ -56,6 +56,20 @@ enum ForgeXp {
         let crits: Int
         let overflow: Int
         let levelBoxes: [Int]
+        /// 넣은 뒤 통 크기(만렙이면 nil)
+        var needAfter: Int?
+        /// 넣은 재료마다 — 제 값 · 물려준 값 · 대성공 · 들어간 값
+        var materials: [ResultMaterial] = []
+
+        var leveledUp: Bool { levels > 0 || levelAfter > levelBefore }
+    }
+
+    struct ResultMaterial: Equatable, Sendable {
+        let id: Int64
+        let own: Int
+        let inherit: Int
+        let crit: Bool
+        let value: Int
     }
 
     enum Answer<Value: Equatable & Sendable>: Equatable, Sendable {
@@ -104,11 +118,17 @@ enum ForgeXp {
     static func result(_ o: JSONObject) -> Answer<Result>? {
         if let error = o.string("error") { return .error(error) }
         guard o.bool("ok") == true else { return nil }
-        return .ok(Result(
+        var out = Result(
             levelBefore: o.int("level_before") ?? 1, levelAfter: o.int("level_after") ?? 1, levels: o.int("levels") ?? 0,
             gain: o.int("gain") ?? 0, pctAfter: o.double("pct_after"), crits: o.int("crits") ?? 0,
             overflow: o.int("overflow") ?? 0, levelBoxes: o.ints("level_boxes")
-        ))
+        )
+        out.needAfter = o.int("need_after").flatMap { $0 > 0 ? $0 : nil }
+        out.materials = o.objects("materials").compactMap { m in
+            guard let id = m.int64("id") else { return nil }
+            return ResultMaterial(id: id, own: m.int("own") ?? 0, inherit: m.int("inherit") ?? 0, crit: m.bool("crit") ?? false, value: m.int("value") ?? 0)
+        }
+        return .ok(out)
     }
 
     /// 점수 → 통의 0.1% 단위(안드로이드 `ForgeXp.tenths`)

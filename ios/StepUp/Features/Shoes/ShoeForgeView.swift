@@ -28,6 +28,9 @@ struct ShoeForgeView: View {
     @State private var key = EconomyAPI.requestId()
     @State private var sentMaterials: [Int64] = []
     @State private var sentQuote = ""
+    /// 넣기 전 신발 · 넣은 재료(결과 화면이 앞뒤를 맞대고 그림을 그린다)
+    @State private var sentBefore: ServerSneaker?
+    @State private var sentItems: [ForgeXp.Item] = []
 
     private var store: ShoesStore { model.shoes }
 
@@ -59,7 +62,18 @@ struct ShoeForgeView: View {
                         .padding(.horizontal, 20)
                 }
             case .done(let result):
-                ScrollView { VStack(alignment: .leading, spacing: 16) { doneView(result) }.padding(.horizontal, 20).padding(.bottom, 32) }
+                ForgeDoneContent(
+                    result: result, before: sentBefore, after: store.sneaker(targetId),
+                    name: store.sneaker(targetId).map { store.name($0) } ?? sentBefore.map { store.name($0) } ?? "",
+                    maxLevel: materials?.targetMaxLevel ?? sentBefore?.maxLevel ?? 20, needBefore: materials?.targetNeed,
+                    critMult: materials?.critMult, items: sentItems,
+                    itemName: { item in ShoesStore.modelName(modelId: item.modelId, faction: "NONE", rarity: item.rarity, variant: item.variant) },
+                    onDetail: { dismiss() },
+                    onMore: {
+                        stage = .loading
+                        Task { await load() }
+                    }
+                )
             default:
                 picker
             }
@@ -184,6 +198,8 @@ struct ShoeForgeView: View {
         key = EconomyAPI.requestId()
         sentMaterials = selected
         sentQuote = quote.quoteVersion
+        sentBefore = store.sneaker(targetId)
+        sentItems = selected.compactMap { id in materials?.items.first { $0.id == id } }
         await send(again: false)
     }
 
@@ -219,48 +235,6 @@ struct ShoeForgeView: View {
     }
 
     // MARK: - 결과
-
-    @ViewBuilder private func doneView(_ result: ForgeXp.Result) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(result.levels > 0 ? L("fxp_done_level_kicker") : L("fxp_done_xp_kicker"))
-                .stepUpText(StepUpType.smallButton)
-                .foregroundStyle(StepUpColors.accentText)
-            Text(result.levels > 0 ? L("fxp_done_level_title", result.levelBefore, result.levelAfter)
-                                   : L("fxp_done_xp_title", ForgeXp.formatGain(ForgeXp.tenths(result.gain, need: quoteNeed) ?? 0)))
-                .stepUpText(StepUpType.largeTitle)
-                .foregroundStyle(StepUpColors.label)
-            if let pct = ForgeXp.tenths(pct: result.pctAfter), let shoe = store.sneaker(targetId), !shoe.atMaxLevel {
-                Text(L("fxp_done_progress", ForgeXp.formatPct(pct), result.levelAfter + 1))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-            }
-            if result.crits > 0, let mult = materials?.critMult {
-                Text(L("fxp_done_crit", result.crits, ForgeXp.formatMult(mult)))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.accentText)
-            }
-            if !result.levelBoxes.isEmpty {
-                Text(L("fxp_done_boxes", result.levelBoxes.count))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            if result.overflow > 0 {
-                Text(L("fxp_done_overflow"))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stepUpCard()
-        PrimaryButton(title: L("upg_back_detail"), arrow: false) { dismiss() }
-        if store.sneaker(targetId).map({ !$0.atMaxLevel }) ?? false {
-            SecondaryButton(title: L("fxp_done_more")) {
-                stage = .loading
-                Task { await load() }
-            }
-        }
-    }
 
     /// 결과의 % 기준 — 넣기 전 통(견적이 지워졌으면 재료 화면의 통)
     private var quoteNeed: Int? { materials?.targetNeed }
@@ -480,5 +454,214 @@ struct ForgeEditContent: View {
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(on ? .isSelected : [])
         .accessibilityIdentifier("xp-row-\(item.id)")
+    }
+}
+
+/// 강화 결과(안드로이드 `XpDoneBody` — 레벨업이면 "Lv. 12 → Lv. 13" · 포인트 · 세 줄, 아니면 "경험치 +N%"). 실패 화면은 없다
+struct ForgeDoneContent: View {
+    @Environment(\.colorScheme) private var scheme
+    let result: ForgeXp.Result
+    let before: ServerSneaker?
+    let after: ServerSneaker?
+    let name: String
+    let maxLevel: Int
+    let needBefore: Int?
+    let critMult: Double?
+    let items: [ForgeXp.Item]
+    let itemName: (ForgeXp.Item) -> String
+    let onDetail: () -> Void
+    let onMore: () -> Void
+
+    private var dark: Bool { scheme == .dark }
+    private var critColor: Color { dark ? ShoePalette.rgb(0xFFC53D) : ShoePalette.rgb(0xA35A00) }
+    private var maxed: Bool { result.needAfter == nil }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    VStack(spacing: 4) {
+                        Text(L(result.leveledUp ? "fxp_done_level_kicker" : "fxp_done_xp_kicker")).ui(17, .bold).foregroundStyle(StepUpColors.accentText)
+                        Text(result.leveledUp ? L("fxp_done_level_title", result.levelBefore, result.levelAfter)
+                             : L("fxp_done_xp_title", ForgeXp.formatGain(ForgeXp.tenths(result.gain, need: needBefore ?? result.needAfter) ?? 0)))
+                            .font(StepUpFont.sans(30, .extraBold)).tracking(-0.6).foregroundStyle(StepUpColors.label)
+                            .multilineTextAlignment(.center)
+                            .accessibilityAddTraits(.isHeader)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .combine)
+                    if let shoe = after ?? before { header(shoe) }
+                    bar
+                    if result.leveledUp, let before, let after {
+                        let gained = after.pointsTotal - before.pointsTotal
+                        if gained > 0 { gainLine(L("upg_points_got", gained), strong: true) }
+                        statRows(before, after)
+                    }
+                    if result.leveledUp, ((result.levelBefore + 1)...max(result.levelBefore + 1, result.levelAfter)).contains(where: { $0 % 5 == 0 }),
+                       result.levelAfter > result.levelBefore {
+                        gainLine(L("fxp_done_full"), strong: false)
+                    }
+                    if !result.levelBoxes.isEmpty { gainLine(L("fxp_done_boxes", result.levelBoxes.count), strong: false) }
+                    if result.crits > 0, let mult = critMult ?? result.materials.first(where: { $0.crit && $0.own > 0 }).map({ Double($0.value - $0.inherit) / Double($0.own) }) {
+                        Text(L("fxp_done_crit", result.crits, ForgeXp.formatMult(mult))).ui(15, .bold).foregroundStyle(critColor)
+                    }
+                    if !items.isEmpty { thumbs }
+                    if result.overflow > 0 {
+                        notice(L("fxp_done_overflow"))
+                    } else if maxed {
+                        notice(L("upg_reached_max"))
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+            }
+            VStack(spacing: 10) {
+                PrimaryButton(title: L("upg_back_detail"), action: onDetail).accessibilityIdentifier("upgrade-primary")
+                if !maxed {
+                    Button(action: onMore) {
+                        Text(L("fxp_done_more")).ui(18, .bold).foregroundStyle(StepUpColors.label)
+                            .frame(maxWidth: .infinity, minHeight: 60)
+                            .background(Capsule().fill(StepUpColors.fill))
+                            .overlay(Capsule().stroke(StepUpColors.rim, lineWidth: 1))
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("upgrade-next")
+                }
+            }
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
+        }
+        .accessibilityIdentifier("upgrade-xp-done")
+    }
+
+    /// 남색 카드(그림만) · 이름 · 등급 + No. · "Lv. 13 / 26"
+    private func header(_ shoe: ServerSneaker) -> some View {
+        HStack(spacing: 14) {
+            V12ShoeCard(shoe: shoe, name: name, mini: true).frame(width: 168 * 0.72)
+            VStack(alignment: .leading, spacing: 6) {
+                Text(name).ui(21, .bold).foregroundStyle(StepUpColors.label).lineLimit(3)
+                HStack(spacing: 8) {
+                    GradeChip(rarity: shoe.rarity)
+                    Text(String(format: "No. %04lld", shoe.mintNumber)).ui(14, .medium).monospacedDigit().foregroundStyle(StepUpColors.secondaryLabel)
+                }
+                Text(L("upg_level_of", result.levelAfter, maxLevel)).ui(22, .bold).monospacedDigit().foregroundStyle(StepUpColors.accentText)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityElement(children: .combine)
+    }
+
+    /// 통 — 레벨이 오르면 새 레벨의 통, 아니면 넣기 전 → 넣은 뒤
+    private var bar: some View {
+        let afterTenths = result.needAfter == nil ? 1000 : min(999, ForgeXp.tenths(pct: result.pctAfter) ?? 0)
+        let afterFraction = Double(afterTenths) / 1000
+        let beforeFraction = result.leveledUp ? afterFraction
+            : max(0, afterFraction - Double(ForgeXp.tenths(result.gain, need: needBefore ?? result.needAfter) ?? 0) / 1000)
+        return VStack(alignment: .leading, spacing: 8) {
+            HatchedBar(now: beforeFraction, after: afterFraction, color: CarePalette.xpViolet).frame(height: 14)
+            if !maxed {
+                Text(L("fxp_done_progress", ForgeXp.formatPct(afterTenths), result.levelAfter + 1)).ui(15, .semibold)
+                    .foregroundStyle(StepUpColors.secondaryLabel)
+            }
+        }
+    }
+
+    private func gainLine(_ text: String, strong: Bool) -> some View {
+        Text(text).ui(strong ? 18 : 15, strong ? .extraBold : .bold).foregroundStyle(StepUpColors.accentText)
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private func notice(_ text: String) -> some View {
+        Text(text).ui(14, .medium).foregroundStyle(StepUpColors.label).padding(14).frame(maxWidth: .infinity, alignment: .leading)
+            .background(RoundedRectangle(cornerRadius: 16).fill(StepUpColors.fill))
+    }
+
+    /// 레벨 · 효율 · 착화감 — 남색 줄(안드로이드 `UpgradeStatRows`)
+    private func statRows(_ before: ServerSneaker, _ after: ServerSneaker) -> some View {
+        let stats = ShoeStats.v3(after, tops: ShoeGradeTops.fallback, v5: nil)
+        let eff = stats.first { $0.kind == .efficiency }
+        let comfort = stats.first { $0.kind == .comfort }
+        return VStack(spacing: 14) {
+            statRow(L("sdv_info_level"), fraction: Double(result.levelAfter) / Double(max(1, maxLevel)),
+                    from: Double(result.levelBefore) / Double(max(1, maxLevel)), color: ShoePalette.rgb(0xFFBA2F)) {
+                Text("\(result.levelBefore) → ").foregroundColor(.white) + Text("\(result.levelAfter)").foregroundColor(ShoePalette.rgb(0xFFD45A))
+                    + Text(" / \(maxLevel)").foregroundColor(.white.opacity(0.6))
+            }
+            statRow(L("my_shoes_stat_efficiency"), fraction: eff?.fraction ?? 0, from: nil, color: ShoePalette.rgb(0x46D6F5)) {
+                Text("\(Int(after.efficiencyIndexExact.rounded(.down)))").foregroundColor(.white)
+            }
+            statRow(L("sdv_stat_comfort"), fraction: comfort?.fraction ?? 0, from: nil, color: ShoePalette.rgb(0xA77BF3)) {
+                Text("\(Int(after.comfortIndexExact.rounded(.down)))").foregroundColor(.white)
+            }
+        }
+    }
+
+    private func statRow(_ label: String, fraction: Double, from: Double?, color: Color, value: () -> Text) -> some View {
+        HStack(spacing: 14) {
+            Text(label).ui(17, .bold).foregroundStyle(.white).frame(width: 64, alignment: .leading)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(ShoePalette.rgb(0x071735))
+                    Capsule().fill(color.opacity(0.45)).frame(width: proxy.size.width * min(1, fraction))
+                    Capsule().fill(color).frame(width: proxy.size.width * min(1, from ?? fraction))
+                }
+            }
+            .frame(height: 14)
+            value().font(StepUpFont.number(20)).lineLimit(1).fixedSize()
+        }
+        .padding(.horizontal, 16)
+        .frame(minHeight: 60)
+        .background(RoundedRectangle(cornerRadius: 22).fill(ShoePalette.rgb(0x112C57)))
+    }
+
+    /// 넣은 재료 — 한 줄에 셋, 대성공이면 금빛 칸에 "대성공 ×2"
+    private var thumbs: some View {
+        let crits = Dictionary(uniqueKeysWithValues: result.materials.filter(\.crit).map { m -> (Int64, String) in
+            let mult = critMult ?? (m.own > 0 ? Double(m.value - m.inherit) / Double(m.own) : nil)
+            return (m.id, mult.map { L("fxp_crit_tag", ForgeXp.formatMult($0)) } ?? L("fxp_bar_level_up"))
+        })
+        let rows = stride(from: 0, to: items.count, by: 3).map { Array(items[$0..<min($0 + 3, items.count)]) }
+        return VStack(spacing: 8) {
+            ForEach(Array(rows.enumerated()), id: \.offset) { _, row in
+                HStack(spacing: 8) {
+                    ForEach(row) { item in
+                        thumb(item, crit: crits[item.id]).containerRelativeFrame(.horizontal) { w, _ in (w - 40 - 16) / 3 }
+                    }
+                }
+                .frame(maxWidth: .infinity)
+            }
+        }
+    }
+
+    private func thumb(_ item: ForgeXp.Item, crit: String?) -> some View {
+        let face: [Color] = dark ? [ShoePalette.rgb(0x5A3A06), ShoePalette.rgb(0x8A5A0C), ShoePalette.rgb(0x3E2804)]
+            : [ShoePalette.rgb(0xFFF6D8), ShoePalette.rgb(0xFFE08A), ShoePalette.rgb(0xFFF0C0)]
+        return VStack(spacing: 0) {
+            ShoeImage(modelId: item.modelId, rarity: item.rarity, variant: item.variant, trim: false).aspectRatio(1.45, contentMode: .fit)
+            Text(itemName(item)).ui(12, .semibold).lineLimit(1)
+                .foregroundStyle(crit != nil ? (dark ? ShoePalette.rgb(0xFFF3C4) : ShoePalette.rgb(0x5A3600)) : StepUpColors.label)
+            if let crit {
+                Text(crit).ui(12, .extraBold).foregroundStyle(ShoePalette.rgb(0x3A2200)).lineLimit(1)
+                    .padding(.horizontal, 8).padding(.vertical, 2)
+                    .background(Capsule().fill(LinearGradient(colors: [ShoePalette.rgb(0xE59A12), ShoePalette.rgb(0xFFD45A), ShoePalette.rgb(0xE59A12)],
+                                                              startPoint: .leading, endPoint: .trailing)))
+                    .padding(.top, 4)
+            }
+        }
+        .padding(6)
+        .background {
+            if crit != nil {
+                RoundedRectangle(cornerRadius: 18).fill(LinearGradient(colors: face, startPoint: .topLeading, endPoint: .bottomTrailing))
+            } else {
+                RoundedRectangle(cornerRadius: 18).fill(StepUpColors.card)
+            }
+        }
+        .overlay {
+            if crit != nil {
+                RoundedRectangle(cornerRadius: 18).stroke(LinearGradient(colors: [ShoePalette.rgb(0xFFD45A), ShoePalette.rgb(0xE59A12)],
+                                                                         startPoint: .topLeading, endPoint: .bottomTrailing), lineWidth: 2)
+            } else {
+                RoundedRectangle(cornerRadius: 18).stroke(StepUpColors.rim, lineWidth: 1)
+            }
+        }
+        .accessibilityElement(children: .combine)
     }
 }

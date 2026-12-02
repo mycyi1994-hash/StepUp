@@ -255,4 +255,83 @@ final class ShoesItemsShotsTests: ShotTestCase {
                          onOpen: {}, onCheck: {}, onMore: {}, onClose: {}, still: true)
         }
     }
+
+    @MainActor func testBoxSources() {
+        let boxes = boxStatus
+        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) — 걸음 상자 카드는 iOS 에 서버 걸음이 없어 뺐다
+        let streak = BoxStreak(start: "2026-11-28", done: 3, need: 7)
+        let list = shoes
+        shotBoth("SHOEB_04_boxes") {
+            self.overDetail(list[1]) {
+                Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
+                ScrollView {
+                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak, runnerOn: false, onShop: {})
+                        .padding(.top, 16)
+                }
+                .frame(maxHeight: 640)
+            }
+        }
+    }
+
+    // MARK: - 강화 결과(안드로이드 ForgeResultShotsTest 견본)
+
+    private func epic(level: Int, points: Int) -> ServerSneaker {
+        ServerSneaker(JSONObject([
+            "id": NSNumber(value: 9_601), "faction": "NONE", "rarity": "EPIC", "variant": NSNumber(value: 0), "level": NSNumber(value: level),
+            "max_level": NSNumber(value: 26), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
+            "status": "OWNED", "mint_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
+            "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "points_total": NSNumber(value: points),
+            "repair_cost_per_unit": NSNumber(value: 0.12),
+        ]))!
+    }
+
+    private func forgeItem(_ id: Int, _ rarity: String, _ model: Int?, _ value: Int) -> ForgeXp.Item {
+        ForgeXp.Item(id: Int64(id), rarity: ShoeRarity.of(rarity), level: 1, modelId: model, variant: 0, stars: 2, durabilityPct: 100,
+                     value: value, pct: nil, block: nil, precious: [])
+    }
+
+    private func forgeResult(_ json: [String: Any]) -> ForgeXp.Result? {
+        if case .ok(let r)? = ForgeXp.result(JSONObject(json)) { return r }
+        return nil
+    }
+
+    private func mat(_ id: Int, _ own: Int, crit: Bool, _ value: Int) -> [String: Any] {
+        ["id": NSNumber(value: id), "own": NSNumber(value: own), "inherit": NSNumber(value: 0), "crit": NSNumber(value: crit), "value": NSNumber(value: value)]
+    }
+
+    @MainActor func testForgeDone() throws {
+        let before = epic(level: 12, points: 40)
+        let items = [forgeItem(9_611, "COMMON", nil, 1_007), forgeItem(9_612, "RARE", 1_112, 4_400), forgeItem(9_613, "COMMON", nil, 1_007),
+                     forgeItem(9_614, "RARE", 1_105, 3_100), forgeItem(9_615, "COMMON", nil, 1_007)]
+        let level = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 13), "levels": NSNumber(value: 1),
+            "gain": NSNumber(value: 6_407), "pct_after": NSNumber(value: 52.8), "need_after": NSNumber(value: 9_860), "crits": NSNumber(value: 1),
+            "overflow": NSNumber(value: 0), "materials": [mat(9_611, 1_007, crit: true, 2_014), mat(9_612, 4_400, crit: false, 4_400)],
+        ]))
+        let xp = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 12), "levels": NSNumber(value: 0),
+            "gain": NSNumber(value: 1_007), "pct_after": NSNumber(value: 97.8), "need_after": NSNumber(value: 9_000), "crits": NSNumber(value: 0),
+            "overflow": NSNumber(value: 0), "materials": [mat(9_611, 1_007, crit: false, 1_007)],
+        ]))
+        let many = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 14), "levels": NSNumber(value: 2),
+            "gain": NSNumber(value: 13_635), "pct_after": NSNumber(value: 26.1), "need_after": NSNumber(value: 10_700), "crits": NSNumber(value: 2),
+            "overflow": NSNumber(value: 0),
+            "materials": [mat(9_611, 1_007, crit: true, 2_014), mat(9_612, 4_400, crit: false, 4_400), mat(9_613, 1_007, crit: false, 1_007),
+                          mat(9_614, 3_100, crit: true, 6_200), mat(9_615, 1_007, crit: false, 1_007)],
+        ]))
+        func done(_ r: ForgeXp.Result, _ shown: [ForgeXp.Item], points: Int) -> some View {
+            ForgeDoneContent(
+                result: r, before: before, after: self.epic(level: r.levelAfter, points: points), name: "템포 로커 트레이너", maxLevel: 26,
+                needBefore: 9_000, critMult: 2, items: shown,
+                itemName: { ShoesStore.modelName(modelId: $0.modelId, faction: "NONE", rarity: $0.rarity, variant: $0.variant) },
+                onDetail: {}, onMore: {}
+            )
+            .background(StepUpColors.background)
+        }
+        shotBoth("FORGE_DONE_ko_level") { done(level, Array(items.prefix(2)), points: 44) }
+        shot("FORGE_DONE_ko_xp", dark: false) { done(xp, Array(items.prefix(1)), points: 40) }
+        shotBoth("FORGE_DONE_ko_many") { done(many, items, points: 48) }
+    }
 }
