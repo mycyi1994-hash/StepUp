@@ -26,7 +26,7 @@ struct RunTabView: View {
                 if run.isRecording { return }
                 path.append(.menu)
             })
-            .navigationTitle(L("tab_run"))
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: Binding(
                 get: { noticeShown },
                 set: { shown in if !shown { run.home.consumeNotice() } }

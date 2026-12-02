@@ -116,7 +116,7 @@ struct TogetherTabView: View {
                          onRetry: { Task { await loadChatRooms() } })
                 .task { await loadChatRooms() }
         default:
-            CommunityListView(feed: feed)
+            StoriesTab(feed: feed, query: q) { path.append(.post($0)) }
         }
     }
 
@@ -224,33 +224,6 @@ private struct FlashRow: View {
         parts.append(TogetherTime.startLine(meetAt: post.meetAtMs, now: now))
         if post.isRemote { parts.append(L("d26_mode_remote")) } else if let place = post.place, !place.isEmpty { parts.append(place) }
         return parts.joined(separator: ", ")
-    }
-}
-
-// MARK: - 커뮤니티
-
-/// 커뮤니티 칸 — 크루 밖 글(읽기 · 좋아요 · 댓글). 글쓰기는 크루 게시판에서(안드로이드와 같다)
-struct CommunityListView: View {
-    let feed: TogetherFeed
-
-    var body: some View {
-        let posts = TogetherRules.communityPosts(feed.posts)
-        List {
-            if feed.postsLoad == .failed {
-                RetryRow(titleKey: "board_load_failed") { Task { await feed.refreshPosts() } }
-            } else if posts.isEmpty, feed.postsLoad != .loading {
-                Text(L("community_board_empty"))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            ForEach(posts) { post in
-                NavigationLink(value: TogetherRoute.post(post.id)) { PostRowView(post: post) }
-                    .listRowBackground(Color.clear)
-            }
-        }
-        .listStyle(.plain)
-        .scrollContentBackground(.hidden)
-        .refreshable { await feed.refreshPosts() }
     }
 }
 

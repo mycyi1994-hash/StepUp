@@ -15,43 +15,26 @@ struct RunStartMenuView: View {
     @State private var rooms: PartyRoomsRow?
     @State private var roomsFailed = false
 
-    enum StartCrew {
-        case loading
-        case next(CrewRow, PartyRoomRow)
-        case noRoom(CrewRow, doneToday: Bool, failed: Bool)
-        case noCrew([CrewRow])
-        case firstTime(PostRow?, CrewRow?)
-    }
+    typealias StartCrew = RunStartCrew
 
     var body: some View {
         let now = RunController.nowMs()
         let flashes = TogetherRules.flashes(feed?.posts ?? [], now: now)
-        let state = crewState(flashes: flashes, now: now)
-        VStack(spacing: 0) {
-            topBar
-            ScrollView {
-                VStack(spacing: 10) {
-                    Spacer().frame(height: 4)
-                    startCard(state, now: now)
-                    if case .firstTime(_, let nearby) = state {
-                        if let nearby { nearbyCard(nearby) }
-                    } else if !flashes.isEmpty {
-                        flashList(flashes, now: now, max: { if case .noCrew = state { return 1 } else { return 2 } }())
-                    }
-                    soloRow
-                    HStack(spacing: 10) {
-                        linkCard(L("hv3_records"), "chart.bar", "run-menu-records", onRecords)
-                        linkCard(L("hv3_crew_rank"), "trophy", "run-menu-leaderboard") { RunTabLinks.open("together") }
-                    }
-                }
-                .padding(.horizontal, RunTone.gutter)
-                .padding(.bottom, 16)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .background(RunTone.screen.ignoresSafeArea())
+        RunStartMenuContent(
+            state: crewState(flashes: flashes, now: now), flashes: flashes, now: now,
+            balance: model.shoes.economy?.balance, busy: model.together.busy,
+            actions: RunStartActions(
+                onBack: { dismiss() }, onSolo: onSolo, onRecords: onRecords,
+                onRanking: { RunTabLinks.open("together") },
+                onJoinRoom: { crew, room in
+                    Task { await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id); RunTabLinks.open("together") }
+                },
+                onTogether: { RunTabLinks.open("together") },
+                onEnterFlash: { post in Task { await model.together.openFlash(post); RunTabLinks.open("together") } },
+                onOpenFlash: { Task { await model.together.openFlashQuick(); RunTabLinks.open("together") } }
+            )
+        )
         .toolbar(.hidden, for: .navigationBar)
-        .accessibilityIdentifier("run-menu")
         .task {
             if feed == nil { feed = TogetherFeed(server: model.together.server) }
             await feed?.refresh()
@@ -85,13 +68,75 @@ struct RunStartMenuView: View {
         return .noCrew(Array(nearby.prefix(3)))
     }
 
-    private func planMs(_ room: PartyRoomRow) -> Int64? { room.planAt.flatMap(ServerTime.ms) }
+    private func planMs(_ room: PartyRoomRow) -> Int64? { RunStartMenuContent.planMs(room) }
+
+}
+
+/// 러닝 시작 위 카드가 보일 것(안드로이드 `StartCrew`)
+enum RunStartCrew {
+    case loading
+    case next(CrewRow, PartyRoomRow)
+    case noRoom(CrewRow, doneToday: Bool, failed: Bool)
+    case noCrew([CrewRow])
+    case firstTime(PostRow?, CrewRow?)
+}
+
+/// 러닝 시작 화면의 누를 곳(안드로이드 `RunStartActions`)
+struct RunStartActions {
+    var onBack: () -> Void = {}
+    var onSolo: () -> Void = {}
+    var onRecords: () -> Void = {}
+    var onRanking: () -> Void = {}
+    var onJoinRoom: (CrewRow, PartyRoomRow) -> Void = { _, _ in }
+    var onTogether: () -> Void = {}
+    var onEnterFlash: (PostRow) -> Void = { _ in }
+    var onOpenFlash: () -> Void = {}
+}
+
+/// 러닝 시작 그림(상태 없음 — 화면 캡처가 견본 값으로 그린다)
+struct RunStartMenuContent: View {
+    let state: RunStartCrew
+    let flashes: [PostRow]
+    let now: Int64
+    let balance: Double?
+    var busy = false
+    var actions = RunStartActions()
+
+    static func planMs(_ room: PartyRoomRow) -> Int64? { room.planAt.flatMap(ServerTime.ms) }
+    private func planMs(_ room: PartyRoomRow) -> Int64? { Self.planMs(room) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            ScrollView {
+                VStack(spacing: 10) {
+                    Spacer().frame(height: 4)
+                    startCard(state, now: now)
+                    if case .firstTime(_, let nearby) = state {
+                        if let nearby { nearbyCard(nearby) }
+                    } else if !flashes.isEmpty {
+                        flashList(flashes, now: now, max: { if case .noCrew = state { return 1 } else { return 2 } }())
+                    }
+                    soloRow
+                    HStack(spacing: 10) {
+                        linkCard(L("hv3_records"), "chart.bar", "run-menu-records", actions.onRecords)
+                        linkCard(L("hv3_crew_rank"), "trophy", "run-menu-leaderboard", actions.onRanking)
+                    }
+                }
+                .padding(.horizontal, RunTone.gutter)
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(RunTone.screen.ignoresSafeArea())
+        .accessibilityIdentifier("run-menu")
+    }
 
     // MARK: 머리(안드로이드 RunTopBar — "← 러닝 시작" · SUP 알약)
 
     private var topBar: some View {
         HStack(spacing: 0) {
-            Button { dismiss() } label: {
+            Button(action: actions.onBack) {
                 Image(systemName: "arrow.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(RunTone.text)
                     .frame(width: 48, height: 48)
             }
@@ -101,30 +146,10 @@ struct RunStartMenuView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("run-crumb")
-            supPill.padding(.trailing, 4)
+            SupPill(balance: balance).padding(.trailing, 4)
         }
         .frame(minHeight: 52)
         .padding(.horizontal, 4)
-    }
-
-    /// 머리 오른쪽 SUP 알약(안드로이드 `SupPill`) — 로그인 전 · 모르면 "—"
-    private var supPill: some View {
-        let amount = model.shoes.economy.map { RunDailyBar.supText($0.balance) } ?? "—"
-        return HStack(spacing: 5) {
-            ZStack {
-                Circle().fill(LinearGradient(colors: [Color(argb: 0xFFEAF3FF), Color(argb: 0xFF9EC4FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                Circle().fill(Color(argb: 0xFF2458E9)).padding(2.5)
-                Text(verbatim: "S").font(StepUpFont.sans(11, .black)).foregroundStyle(.white)
-            }
-            .frame(width: 20, height: 20)
-            Text(verbatim: "\(amount) SUP").font(StepUpFont.sans(14, .semibold)).tracking(-0.42).foregroundStyle(StepUpColors.label).lineLimit(1)
-        }
-        .padding(.leading, 9).padding(.trailing, 13)
-        .frame(minHeight: 36)
-        .background(Capsule().fill(StepUpColors.fill))
-        .frame(maxWidth: 190, minHeight: 44)
-        .accessibilityLabel(L("cd_sup_balance", amount))
-        .accessibilityIdentifier("sup-balance")
     }
 
     // MARK: 위 큰 카드
@@ -132,7 +157,7 @@ struct RunStartMenuView: View {
     private static let startBlue = Color(argb: 0xFF2458E9)
     private static let startBlueDeep = Color(argb: 0xFF1A44C4)
 
-    @ViewBuilder private func startCard(_ state: StartCrew, now: Int64) -> some View {
+    @ViewBuilder private func startCard(_ state: RunStartCrew, now: Int64) -> some View {
         switch state {
         case .loading:
             StartCard(face: CrewV3.violet, edge: CrewV3.violetDeep) {
@@ -173,10 +198,7 @@ struct RunStartMenuView: View {
             }
             Spacer().frame(height: 16)
             cardButton(L(room.isMine ? "hv3_enter" : "hv3_join"), ink: CrewV3.violet, tag: "run-start-join") {
-                Task {
-                    await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id)
-                    RunTabLinks.open("together")
-                }
+                actions.onJoinRoom(crew, room)
             }
         }
     }
@@ -200,7 +222,7 @@ struct RunStartMenuView: View {
                 }
             }
             Spacer().frame(height: 16)
-            cardButton(L("crew3_open_title"), ink: CrewV3.violet, tag: "run-start-open-crew-run") { RunTabLinks.open("together") }
+            cardButton(L("crew3_open_title"), ink: CrewV3.violet, tag: "run-start-open-crew-run") { actions.onTogether() }
         }
     }
 
@@ -219,7 +241,7 @@ struct RunStartMenuView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(nearby.prefix(3).enumerated()), id: \.offset) { index, crew in
                         if index > 0 { Rectangle().fill(.white.opacity(0.18)).frame(height: 1) }
-                        Button { RunTabLinks.open("together") } label: {
+                        Button { actions.onTogether() } label: {
                             HStack(spacing: 14) {
                                 Text(String(crew.name.prefix(1))).v3Text(19, CrewV3.emblem(crew.bg), .extraBold, 1.1)
                                     .frame(width: 42, height: 42).background(RoundedRectangle(cornerRadius: 12).fill(.white))
@@ -240,7 +262,7 @@ struct RunStartMenuView: View {
                 .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.14)))
             }
             Spacer().frame(height: 16)
-            cardButton(L("hv3_find_crew"), ink: CrewV3.violet, tag: "run-start-find-crew") { RunTabLinks.open("together") }
+            cardButton(L("hv3_find_crew"), ink: CrewV3.violet, tag: "run-start-find-crew") { actions.onTogether() }
         }
     }
 
@@ -273,12 +295,12 @@ struct RunStartMenuView: View {
             }
             Spacer().frame(height: 16)
             if let flash {
-                cardButton(L("hv3_enter"), ink: Self.startBlue, tag: "run-start-enter-flash", enabled: !model.together.busy) {
-                    Task { await model.together.openFlash(flash); RunTabLinks.open("together") }
+                cardButton(L("hv3_enter"), ink: Self.startBlue, tag: "run-start-enter-flash", enabled: !busy) {
+                    actions.onEnterFlash(flash)
                 }
             } else {
-                cardButton(L("tv3_open_flash"), ink: Self.startBlue, tag: "run-start-open-flash", enabled: !model.together.busy) {
-                    Task { await model.together.openFlashQuick(); RunTabLinks.open("together") }
+                cardButton(L("tv3_open_flash"), ink: Self.startBlue, tag: "run-start-open-flash", enabled: !busy) {
+                    actions.onOpenFlash()
                 }
             }
         }
@@ -329,7 +351,7 @@ struct RunStartMenuView: View {
             Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20)
             ForEach(Array(flashes.prefix(max).enumerated()), id: \.offset) { index, post in
                 if index > 0 { Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20) }
-                Button { Task { await model.together.openFlash(post); RunTabLinks.open("together") } } label: {
+                Button { actions.onEnterFlash(post) } label: {
                     HStack(spacing: 0) {
                         Image(systemName: "bolt.fill").font(.system(size: 20)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(RoundedRectangle(cornerRadius: 13).fill(Self.startBlue))
@@ -361,7 +383,7 @@ struct RunStartMenuView: View {
         whiteCard {
             HStack {
                 Text(L("hv3_nearby_crew")).v3Text(17, StepUpColors.label, .extraBold).frame(maxWidth: .infinity, alignment: .leading)
-                Button { RunTabLinks.open("together") } label: {
+                Button { actions.onTogether() } label: {
                     HStack(spacing: 0) {
                         Text(L("hv3_find_crew")).v3Text(15, StepUpColors.secondaryLabel, .semibold)
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(StepUpColors.tertiaryLabel).frame(width: 20)
@@ -372,7 +394,7 @@ struct RunStartMenuView: View {
             }
             .padding(.leading, 20).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 2)
             Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20)
-            Button { RunTabLinks.open("together") } label: {
+            Button { actions.onTogether() } label: {
                 HStack(spacing: 16) {
                     CrewEmblem(monogram: String(crew.name.prefix(1)), color: CrewV3.emblem(crew.bg), size: 44)
                     VStack(alignment: .leading, spacing: 0) {
@@ -390,7 +412,7 @@ struct RunStartMenuView: View {
     }
 
     private var soloRow: some View {
-        Button(action: onSolo) {
+        Button(action: actions.onSolo) {
             HStack(spacing: 0) {
                 Image(systemName: "figure.run").font(.system(size: 19)).foregroundStyle(StepUpColors.accentText)
                     .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: 11).fill(StepUpColors.primary.opacity(0.12)))

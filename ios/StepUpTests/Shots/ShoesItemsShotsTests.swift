@@ -19,19 +19,21 @@ final class ShoesItemsShotsTests: ShotTestCase {
     }
 
     private var shoes: [ServerSneaker] {
+        // 안드로이드 견본 id 1 ~ 6(받은 때 = 기준 − id × 1초 — 1 이 가장 최근). iOS 는 서버 번호가 클수록 최근이라 10 − k 로 둔다
         [
-            shoe(1, "COMMON", 1, 1112, 145, 150, equipped: true, eff: 500, comfort: 470),
-            shoe(2, "RARE", 2, 1107, 130, 160, eff: 900),
-            shoe(3, "EPIC", 3, 1201, 95, 210, eff: 1_400, comfort: 580),
-            shoe(4, "RARE", 1, 1110, 155, 160, eff: 700),
+            shoe(9, "COMMON", 1, 1112, 145, 150, equipped: true, eff: 500, comfort: 470),
+            shoe(8, "RARE", 2, 1107, 130, 160, eff: 900),
+            shoe(7, "EPIC", 3, 1201, 95, 210, eff: 1_400, comfort: 580),
+            shoe(6, "RARE", 1, 1110, 155, 160, eff: 700),
             shoe(5, "LEGENDARY", 4, 1301, 40, 300, eff: 2_200),
-            shoe(6, "RARE", 1, 1115, 120, 160),
+            shoe(4, "RARE", 1, 1115, 120, 160),
         ]
     }
 
-    /// 5판 견본(행운 = 12 + id × 9, 착화감 +2 + id %)
+    /// 5판 견본(안드로이드 id k: 행운 = 12 + k × 9, 착화감 +2 + k %) — k = 10 − 서버 번호
     private func v5(_ s: ServerSneaker) -> StatV5Snapshot.Shoe {
-        StatV5Snapshot.Shoe(luck: 12 + Double(s.id) * 9, pointsLuck: 0, comfortPct: 2 + Double(s.id), damaged: false)
+        let k = Double(10 - s.id)
+        return StatV5Snapshot.Shoe(luck: 12 + k * 9, pointsLuck: 0, comfortPct: 2 + k, damaged: false)
     }
 
     @MainActor func testMine() {
@@ -44,10 +46,11 @@ final class ShoesItemsShotsTests: ShotTestCase {
                     shoes: list, equipped: list.first { $0.equipped },
                     name: { ShoesStore.modelName($0) },
                     stats: { ShoeStats.v3($0, tops: ShoeGradeTops.fallback, v5: self.v5($0)) },
-                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}
+                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}, onOpenDex: {}
                 )
             }
             .background(StepUpColors.background)
+            .ignoresSafeArea(edges: .top)
         }
     }
 
@@ -79,6 +82,15 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 }
             }
             .background(StepUpColors.background)
+            .ignoresSafeArea(edges: .top)
+        }
+    }
+
+    @MainActor func testDex() {
+        let list = shoes
+        shotBoth("SHOES_A_13_dex") {
+            SneakerDexView(shoes: list, name: { ShoesStore.modelName($0) }, onOpen: { _ in })
+                .ignoresSafeArea(edges: .top)
         }
     }
 }

@@ -19,45 +19,23 @@ struct RunHomeView: View {
     private var home: RunHomeModel { model.run.home }
 
     var body: some View {
-        GeometryReader { proxy in
-            let roomy = !typeSize.isAccessibilitySize && typeSize <= .xLarge && proxy.size.height >= 600
-            VStack(spacing: 0) {
-                ScrollView {
-                    VStack(alignment: .leading, spacing: 0) {
-                        Spacer().frame(height: 6)
-                        HomeLevelCard(
-                            level: home.runnerLevel, earn: earnTime, today: todayStepsShown(),
-                            needsPermission: home.bar(pendingSteps: 0) == nil && motionDenied,
-                            onLevel: { levelInfoShown = true },
-                            onRequestPermission: openSettings,
-                            onOpenDetails: { todayShown = true }
-                        )
-                        Spacer().frame(height: 14)
-                        HomeShoeSection(
-                            shoe: model.shoes.equipped, name: model.shoes.equipped.map { model.shoes.name($0) },
-                            v5: model.shoes.equipped.flatMap { model.shoes.v5?.shoes[$0.id] },
-                            urgent: home.shoe?.repairUrgent ?? false,
-                            runItem: HomeRunItem.of(bag: model.items.bag, picks: model.items.picks),
-                            rules: home.rules ?? .fallback,
-                            onOpenShoe: { RunTabLinks.openShoes() },
-                            onRepair: { repairShoe = model.shoes.equipped },
-                            onOpenItems: { RunTabLinks.open("items") },
-                            onOpenShoes: { RunTabLinks.openShoes() }
-                        )
-                        Spacer().frame(height: 14)
-                        PupBanner { pupSoon = true }
-                        Spacer().frame(height: roomy ? 4 : 16)
-                    }
-                    .padding(.horizontal, StepUpMetrics.gutter)
-                }
-                .scrollIndicators(.hidden)
-                PrimaryButton(title: L(run.isRecording ? "home_continue_run" : "home_start_run"), action: onStart)
-                    .accessibilityIdentifier("home-start-run")
-                    .padding(.horizontal, StepUpMetrics.gutter)
-                    .padding(.top, 8)
-                    .padding(.bottom, 12)
-            }
-        }
+        RunHomeContent(
+            level: home.runnerLevel, earn: earnTime, today: todayStepsShown(),
+            needsPermission: home.bar(pendingSteps: 0) == nil && motionDenied,
+            shoe: model.shoes.equipped, shoeName: model.shoes.equipped.map { model.shoes.name($0) },
+            v5: model.shoes.equipped.flatMap { model.shoes.v5?.shoes[$0.id] },
+            urgent: home.shoe?.repairUrgent ?? false,
+            runItem: HomeRunItem.of(bag: model.items.bag, picks: model.items.picks),
+            rules: home.rules ?? .fallback,
+            running: run.isRecording,
+            balance: model.shoes.economy?.balance,
+            actions: RunHomeActions(
+                onStart: onStart, onLevel: { levelInfoShown = true }, onPermission: openSettings,
+                onDetails: { todayShown = true }, onOpenShoe: { RunTabLinks.openShoes() },
+                onRepair: { repairShoe = model.shoes.equipped }, onOpenItems: { RunTabLinks.open("items") },
+                onOpenShoes: { RunTabLinks.openShoes() }, onPup: { pupSoon = true }
+            )
+        )
         .background(StepUpColors.background.ignoresSafeArea())
         .refreshable { await run.refreshHome() }
         .overlay {
@@ -107,6 +85,87 @@ struct RunHomeView: View {
     }
 }
 
+struct RunHomeActions {
+    var onStart: () -> Void = {}
+    var onLevel: () -> Void = {}
+    var onPermission: () -> Void = {}
+    var onDetails: () -> Void = {}
+    var onOpenShoe: () -> Void = {}
+    var onRepair: () -> Void = {}
+    var onOpenItems: () -> Void = {}
+    var onOpenShoes: () -> Void = {}
+    var onPup: () -> Void = {}
+}
+
+/// 러닝 홈 그림(상태 없음 — 화면 캡처가 견본 값으로 그린다). 머리(`MainHeader` — 로고 · SUP) → 본문(넘치면 넘어감) → 러닝 시작(아래 고정)
+struct RunHomeContent: View {
+    let level: RunnerLevel?
+    let earn: HomeEarnTime
+    let today: HomeTodaySteps
+    let needsPermission: Bool
+    let shoe: ServerSneaker?
+    let shoeName: String?
+    let v5: StatV5Snapshot.Shoe?
+    let urgent: Bool
+    let runItem: HomeRunItem?
+    let rules: RunShoeRules
+    let running: Bool
+    let balance: Double?
+    var actions = RunHomeActions()
+    @Environment(\.dynamicTypeSize) private var typeSize
+
+    var body: some View {
+        VStack(spacing: 0) {
+            RunMainHeader(balance: balance)
+            GeometryReader { proxy in
+                let roomy = !typeSize.isAccessibilitySize && typeSize <= .xLarge && proxy.size.height >= 600
+                VStack(spacing: 0) {
+                    ScrollView {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Spacer().frame(height: 6)
+                            HomeLevelCard(level: level, earn: earn, today: today, needsPermission: needsPermission,
+                                          onLevel: actions.onLevel, onRequestPermission: actions.onPermission, onOpenDetails: actions.onDetails)
+                            Spacer().frame(height: 14)
+                            HomeShoeSection(shoe: shoe, name: shoeName, v5: v5, urgent: urgent, runItem: runItem, rules: rules,
+                                            onOpenShoe: actions.onOpenShoe, onRepair: actions.onRepair,
+                                            onOpenItems: actions.onOpenItems, onOpenShoes: actions.onOpenShoes)
+                            Spacer().frame(height: 14)
+                            PupBanner(onClick: actions.onPup)
+                            Spacer().frame(height: roomy ? 4 : 16)
+                        }
+                        .padding(.horizontal, StepUpMetrics.gutter)
+                    }
+                    .scrollIndicators(.hidden)
+                    PrimaryButton(title: L(running ? "home_continue_run" : "home_start_run"), action: actions.onStart)
+                        .accessibilityIdentifier("home-start-run")
+                        .padding(.horizontal, StepUpMetrics.gutter)
+                        .padding(.top, 8)
+                        .padding(.bottom, 12)
+                }
+            }
+        }
+        .background(StepUpColors.background.ignoresSafeArea())
+    }
+}
+
+/// 앱 셸 머리(안드로이드 `MainHeader`) — 높이 52, 왼쪽 워드마크 115 × 20, 오른쪽 SUP 알약. 알림 종은 iOS 에 알림함이 없어 두지 않는다
+struct RunMainHeader: View {
+    let balance: Double?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Image("Wordmark").resizable().scaledToFit().frame(width: 115, height: 20, alignment: .leading)
+                .accessibilityLabel("StepUp")
+            Spacer()
+            SupPill(balance: balance)
+        }
+        .padding(.leading, 20)
+        .padding(.trailing, 8)
+        .frame(minHeight: 52)
+        .accessibilityIdentifier("main-header")
+    }
+}
+
 // MARK: - 맨 위 카드(안드로이드 HomeLevelCard.kt)
 
 struct HomeEarnTime {
@@ -128,7 +187,7 @@ private enum LevelCardInk {
     static let track = StepUpColors.pair(light: 0xFFDFE4EE, dark: 0xFF20283D)
 }
 
-private struct HomeLevelCard: View {
+struct HomeLevelCard: View {
     let level: RunnerLevel?
     let earn: HomeEarnTime
     let today: HomeTodaySteps
@@ -329,7 +388,7 @@ enum HomeRunItem: Equatable {
 
 private let repairOrange = Color(argb: 0xFFFF7A1A)
 
-private struct HomeShoeSection: View {
+struct HomeShoeSection: View {
     let shoe: ServerSneaker?
     let name: String?
     let v5: StatV5Snapshot.Shoe?

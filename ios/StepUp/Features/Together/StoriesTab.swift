@@ -1,0 +1,604 @@
+import CoreLocation
+import MapKit
+import Observation
+import SwiftUI
+
+// 동네 이야기(함께 뛰기의 커뮤니티 칸) — 안드로이드 `stories/StoriesTab.kt` · `StoryFeedCard.kt` · `StoriesViewModel.kt` 를 옮겼다.
+// 글 = post_feed 의 번개 아닌 · 크루 밖 글. 거리는 보는 사람의 위치에서 글 장소까지(모르면 거리를 만들지 않는다).
+
+/// 글에 붙인 공개 장소(안드로이드 `StoryPlace`)
+struct StoryPlace: Equatable {
+    let name: String
+    let address: String
+    let lat: Double
+    let lng: Double
+
+    var point: GeoPoint { GeoPoint(lat: lat, lng: lng) }
+    /// 같은 장소로 묶는 열쇠 — 이름이 같고 좌표가 약 10m 안
+    var key: String { "\(name)@\(String(format: "%.4f", lat)),\(String(format: "%.4f", lng))" }
+}
+
+extension PostRow {
+    /// 이 글에 붙은 공개 장소 — 이름이나 좌표가 없으면 nil
+    var storyPlace: StoryPlace? {
+        guard let lat, let lng, let place, !place.trimmingCharacters(in: .whitespaces).isEmpty else { return nil }
+        return StoryPlace(name: place, address: placeAddress ?? "", lat: lat, lng: lng)
+    }
+
+    /// 동네 이야기에 들어가는 글 — 번개가 아닌 · 크루 밖 글
+    var isStory: Bool { !isFlash && crew.isEmpty }
+}
+
+/// 주변 범위 — 기본 1km
+enum StoryRange: String, CaseIterable {
+    case m500 = "M500", km1 = "KM1", km3 = "KM3"
+
+    var meters: Double {
+        switch self {
+        case .m500: return 500
+        case .km1: return 1_000
+        case .km3: return 3_000
+        }
+    }
+
+    var labelKey: String {
+        switch self {
+        case .m500: return "story_range_500"
+        case .km1: return "story_range_1k"
+        case .km3: return "story_range_3k"
+        }
+    }
+
+    var hintKey: String {
+        switch self {
+        case .m500: return "story_blue_range_500_hint"
+        case .km1: return "story_blue_range_1k_hint"
+        case .km3: return "story_blue_range_3k_hint"
+        }
+    }
+
+    var next: StoryRange? {
+        switch self {
+        case .m500: return .km1
+        case .km1: return .km3
+        case .km3: return nil
+        }
+    }
+}
+
+struct StoryItem: Identifiable {
+    let post: PostRow
+    let place: StoryPlace?
+    let meters: Double?
+    var id: Int64 { post.id }
+}
+
+/// 목록 · 장소 없는 예전 글(안드로이드 `buildStoryList`)
+enum StoryList {
+    static func build(_ posts: [PostRow], from: GeoPoint?, range: StoryRange) -> (nearby: [StoryItem], legacy: [StoryItem]) {
+        let visible = posts.filter(\.isStory)
+        let withPlace = visible.compactMap { post -> StoryItem? in
+            guard let place = post.storyPlace else { return nil }
+            return StoryItem(post: post, place: place, meters: from.map { haversineMeters($0, place.point) })
+        }
+        let inRange = from == nil ? [] : withPlace.filter { ($0.meters ?? .greatestFiniteMagnitude) <= range.meters }
+        let nearby = inRange.sorted { $0.post.createdAtMs > $1.post.createdAtMs }
+        let legacy = visible.filter { $0.storyPlace == nil }.sorted { $0.createdAtMs > $1.createdAtMs }
+            .map { StoryItem(post: $0, place: nil, meters: nil) }
+        return (nearby, legacy)
+    }
+
+    /// 찾기 칸의 글로 거른다 — 제목 · 글 · 글쓴이 · 장소
+    static func matches(_ item: StoryItem, _ query: String) -> Bool {
+        guard !query.isEmpty else { return true }
+        return item.post.title.localizedCaseInsensitiveContains(query) || item.post.bodyText.localizedCaseInsensitiveContains(query)
+            || item.post.authorName.localizedCaseInsensitiveContains(query) || (item.place?.name.localizedCaseInsensitiveContains(query) ?? false)
+    }
+}
+
+/// 지금 위치 · 권한(안드로이드 `rememberCurrentLocation` · `StepPermissions.hasLocation`)
+@MainActor
+@Observable
+final class StoryLocator: NSObject, CLLocationManagerDelegate {
+    private(set) var here: GeoPoint?
+    private(set) var status: CLAuthorizationStatus
+    @ObservationIgnored private let manager = CLLocationManager()
+
+    override init() {
+        status = manager.authorizationStatus
+        super.init()
+        manager.delegate = self
+        manager.desiredAccuracy = kCLLocationAccuracyHundredMeters
+    }
+
+    var allowed: Bool { status == .authorizedWhenInUse || status == .authorizedAlways }
+    var denied: Bool { status == .denied || status == .restricted }
+
+    func start() {
+        if allowed { manager.requestLocation() }
+    }
+
+    func ask() { manager.requestWhenInUseAuthorization() }
+
+    nonisolated func locationManagerDidChangeAuthorization(_ manager: CLLocationManager) {
+        let next = manager.authorizationStatus
+        Task { @MainActor in
+            self.status = next
+            self.start()
+        }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didUpdateLocations locations: [CLLocation]) {
+        guard let last = locations.last else { return }
+        let point = GeoPoint(lat: last.coordinate.latitude, lng: last.coordinate.longitude)
+        Task { @MainActor in self.here = point }
+    }
+
+    nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
+}
+
+/// 동네 이야기 칸(안드로이드 `StoriesTab`) — 위치를 알면 목록, 모르면 위치 안내
+struct StoriesTab: View {
+    @Environment(AppModel.self) private var model
+    let feed: TogetherFeed
+    let query: String
+    let onOpenPost: (Int64) -> Void
+
+    @State private var locator = StoryLocator()
+    @State private var range: StoryRange = .km1
+    @State private var showRange = false
+    @State private var askClosed = false
+    @State private var waitedTooLong = false
+
+    var body: some View {
+        Group {
+            if let here = locator.here {
+                listBody(here)
+            } else {
+                locationBody
+            }
+        }
+        .onAppear { locator.start() }
+        .sheet(isPresented: $showRange) {
+            StoryRangeSheet(current: range) { picked in
+                range = picked
+                showRange = false
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    // MARK: - 목록
+
+    @ViewBuilder private func listBody(_ here: GeoPoint) -> some View {
+        let built = StoryList.build(feed.posts, from: here, range: range)
+        let nearby = built.nearby.filter { StoryList.matches($0, query) }
+        let legacy = built.legacy.filter { StoryList.matches($0, query) }
+        let empty = nearby.isEmpty
+        let loading = empty && (feed.postsLoad == .loading || feed.postsLoad == .idle)
+        let failed = empty && feed.postsLoad == .failed
+        VStack(spacing: 0) {
+            ScrollView {
+                LazyVStack(spacing: 0) {
+                    StoryFeedHead(label: "", range: range) { showRange = true }
+                    if loading {
+                        ProgressView().padding(.top, 40)
+                    } else if failed {
+                        StoryStateBlock(systemImage: "arrow.clockwise", titleKey: "story_error_title", bodyKey: "story_error_body")
+                    } else if empty {
+                        StoryStateBlock(systemImage: "bubble.left", titleKey: "story_blue_empty_title", bodyKey: "story_blue_empty_body") {
+                            if let next = range.next {
+                                Button(L("story_widen")) { range = next }
+                                    .stepUpText(StepUpType.smallButton)
+                                    .foregroundStyle(StepUpColors.accentText)
+                                    .frame(minHeight: 48)
+                            }
+                        }
+                    } else {
+                        ForEach(nearby) { item in
+                            StoryFeedCard(item: item, onOpen: { onOpenPost(item.post.id) },
+                                          onLike: { Task { await feed.setLike(item.post, liked: !item.post.isLiked) } })
+                                .padding(.top, 14)
+                        }
+                    }
+                    // 장소가 없는 예전 글 — 지도 · 거리에 들어가지 않는다. 목록 끝에 둔다
+                    if !legacy.isEmpty, feed.postsLoad == .loaded {
+                        Text(L("story_legacy_header"))
+                            .stepUpText(StepUpType.rowSubtitle.copy(size: 14, weight: .semibold))
+                            .foregroundStyle(StepUpColors.secondaryLabel)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .padding(.top, 22)
+                            .padding(.bottom, 2)
+                        ForEach(legacy) { item in
+                            StoryFeedCard(item: item, onOpen: { onOpenPost(item.post.id) },
+                                          onLike: { Task { await feed.setLike(item.post, liked: !item.post.isLiked) } })
+                                .padding(.top, 14)
+                        }
+                    }
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 24)
+            }
+            .refreshable { await feed.refreshPosts() }
+            if failed {
+                PrimaryButton(title: L("story_card_reload"), arrow: false) { Task { await feed.refreshPosts() } }
+                    .padding(.horizontal, 16)
+                    .padding(.top, 6)
+                    .padding(.bottom, 12)
+            }
+        }
+    }
+
+    // MARK: - 위치를 모를 때
+
+    private var locationBody: some View {
+        let locating = locator.allowed
+        let searching = locating && !waitedTooLong
+        let askOpen = !locator.allowed && !askClosed
+        return ZStack(alignment: .bottom) {
+            VStack(spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Text(L("story_blue_area_unknown_title")).stepUpText(StepUpType.largeTitle.copy(size: 30))
+                                .foregroundStyle(StepUpColors.label).accessibilityAddTraits(.isHeader)
+                            Text(L("story_blue_need_area")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        VStack(spacing: 10) {
+                            if searching { ProgressView().controlSize(.large) } else {
+                                Image(systemName: "mappin.and.ellipse").font(.system(size: 34)).foregroundStyle(StepUpColors.accentText)
+                            }
+                            Text(L(searching ? "story_blue_locating_short" : "story_blue_need_location"))
+                                .stepUpText(StepUpType.rowSubtitle.copy(size: 14, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                        }
+                        .frame(maxWidth: .infinity, minHeight: 150)
+                        .background(RoundedRectangle(cornerRadius: 18).fill(StepUpColors.fill))
+                    }
+                    .padding(.top, 14)
+                    Text(L("story_blue_nearby_title")).stepUpText(StepUpType.section.copy(size: 21, weight: .extraBold))
+                        .foregroundStyle(StepUpColors.label).padding(.top, 18).frame(minHeight: 48)
+                    Rectangle().fill(StepUpColors.separator).frame(height: 1)
+                    if !askOpen {
+                        Group {
+                            if searching {
+                                VStack(spacing: 6) {
+                                    ProgressView().controlSize(.large).padding(.bottom, 12)
+                                    Text(L("story_blue_locating_title")).stepUpText(StepUpType.section.copy(size: 21, weight: .extraBold))
+                                    Text(L("story_blue_locating_body")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
+                                }
+                            } else if locating {
+                                StoryStateBlock(systemImage: "location.slash", titleKey: "story_blue_location_failed_title",
+                                                bodyKey: "story_blue_location_failed_body")
+                            } else {
+                                StoryStateBlock(systemImage: "mappin.and.ellipse", titleKey: "story_blue_ask_closed_title",
+                                                bodyKey: "story_blue_ask_closed_body")
+                            }
+                        }
+                        .multilineTextAlignment(.center)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    }
+                    Spacer(minLength: 0)
+                }
+                .padding(.horizontal, 16)
+                if !askOpen, !searching {
+                    Button(L(locator.denied ? "cd_open_settings" : (locating ? "story_blue_locate_again" : "story_location_use"))) {
+                        if locator.denied { openSettings() } else if locating { waitedTooLong = false; locator.start() } else { locator.ask() }
+                    }
+                    .stepUpText(StepUpType.smallButton)
+                    .foregroundStyle(StepUpColors.accentText)
+                    .frame(minHeight: 48)
+                    .padding(.bottom, 12)
+                }
+            }
+            if askOpen {
+                StepUpColors.sheetScrim.ignoresSafeArea()
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(alignment: .top) {
+                        Text(L(locator.denied ? "story_blue_denied_title" : "story_blue_ask_title"))
+                            .stepUpText(StepUpTextStyle.kr(28, .extraBold, -0.02, 1.3)).foregroundStyle(StepUpColors.label)
+                        Spacer()
+                        Button { askClosed = true } label: {
+                            Image(systemName: "xmark").font(.system(size: 18, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(L("common_close"))
+                    }
+                    Text(L(locator.denied ? "story_blue_denied_body" : "story_blue_ask_body"))
+                        .stepUpText(StepUpTextStyle.kr(16, .medium, -0.02, 1.55)).foregroundStyle(StepUpColors.label)
+                        .padding(.top, 12)
+                    PrimaryButton(title: L(locator.denied ? "cd_open_settings" : "story_location_use"), arrow: false) {
+                        if locator.denied { openSettings() } else { locator.ask() }
+                    }
+                    .padding(.top, 22)
+                }
+                .padding(24)
+                .background(UnevenRoundedRectangle(topLeadingRadius: StepUpMetrics.sheetRadius, topTrailingRadius: StepUpMetrics.sheetRadius)
+                    .fill(StepUpColors.elevated).ignoresSafeArea(edges: .bottom))
+            }
+        }
+        .task(id: locating) {
+            waitedTooLong = false
+            if locating {
+                try? await Task.sleep(for: .seconds(10))
+                waitedTooLong = true
+            }
+        }
+    }
+
+    private func openSettings() {
+        if let url = URL(string: UIApplication.openSettingsURLString) { UIApplication.shared.open(url) }
+    }
+}
+
+/// 커뮤니티 위 한 줄(안드로이드 `StoryFeedHead`) — 왼쪽 위치 · 범위(누르면 범위 시트), 오른쪽 "최신"
+struct StoryFeedHead: View {
+    let label: String
+    let range: StoryRange
+    let onOpenRange: () -> Void
+
+    var body: some View {
+        HStack(spacing: 4) {
+            Button(action: onOpenRange) {
+                HStack(spacing: 6) {
+                    Image(systemName: "mappin.and.ellipse").font(.system(size: 20)).foregroundStyle(CrewV3.violet)
+                    Text(label.isEmpty ? L("story_range_from_me", L(range.labelKey)) : label)
+                        .stepUpText(StepUpType.rowTitle.copy(size: 18, weight: .extraBold))
+                        .foregroundStyle(StepUpColors.label)
+                        .lineLimit(1)
+                    if !label.isEmpty {
+                        Text(L(range.labelKey)).stepUpText(StepUpType.rowSubtitle.copy(size: 15)).foregroundStyle(StepUpColors.secondaryLabel)
+                    }
+                    Image(systemName: "chevron.right").font(.system(size: 14, weight: .semibold)).foregroundStyle(StepUpColors.secondaryLabel)
+                }
+                .padding(.horizontal, 4)
+                .frame(minHeight: 48)
+            }
+            .buttonStyle(.plain)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(L("tv3_latest"))
+                .stepUpText(StepUpType.smallButton.copy(size: 15))
+                .foregroundStyle(StepUpColors.segmentOn)
+                .padding(.horizontal, 18)
+                .padding(.vertical, 10)
+                .background(Capsule().fill(StepUpColors.segmentThumb))
+        }
+        .padding(.top, 10)
+        .padding(.bottom, 2)
+    }
+}
+
+/// 이야기 카드(안드로이드 `StoryFeedCard`) — 글쓴이 줄 · 장소 지도(붙인 러닝이면 거리 · 시간 · 페이스 칩) · 글 · 반응
+struct StoryFeedCard: View {
+    let item: StoryItem
+    let onOpen: () -> Void
+    let onLike: () -> Void
+
+    var body: some View {
+        let post = item.post
+        let shape = RoundedRectangle(cornerRadius: 26)
+        let name = post.isMine ? L("story_me") : (post.authorName.isEmpty ? L("story_runner") : post.authorName)
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 12) {
+                Circle().fill(faceColor((post.authorId ?? "").isEmpty ? name : post.authorId!))
+                    .frame(width: 46, height: 46)
+                    .overlay(Image(systemName: "person.fill").font(.system(size: 22)).foregroundStyle(.white))
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(name).stepUpText(StepUpType.rowTitle.copy(size: 17)).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    Text([item.place?.name, relativeTime(post.createdAtMs), post.isMine ? L("story_mine_tag") : nil]
+                        .compactMap { $0 }.joined(separator: ", "))
+                        .stepUpText(StepUpType.rowSubtitle.copy(size: 13.5)).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 18)
+            .padding(.top, 16)
+            .padding(.bottom, 14)
+            let route = CourseRules.decode(post.runRoute ?? "")
+            if route.count >= 2 || item.place != nil {
+                ZStack(alignment: .bottomLeading) {
+                    StoryMapThumb(place: item.place, route: route)
+                    StoryRunChips(post: post).padding(.leading, 14).padding(.bottom, 24)
+                }
+                .frame(height: 204)
+                .background(StepUpColors.mapBackground)
+                .accessibilityLabel(L("story_blue_course_label"))
+            } else {
+                StoryRunChips(post: post, onCard: true).padding(.leading, 18).padding(.bottom, 4)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(post.title).stepUpText(StepUpType.body.copy(size: 17, weight: .semibold)).foregroundStyle(StepUpColors.label).lineLimit(2)
+                let body = post.bodyText.hasPrefix("\n") ? String(post.bodyText.dropFirst()) : post.bodyText
+                if let first = body.split(separator: "\n").first, !first.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Text(String(first)).stepUpText(StepUpType.body.copy(size: 15)).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
+                }
+                StoryReactions(likes: post.likeCount, liked: post.isLiked, comments: post.comments, size: 16, onLike: onLike)
+                    .padding(.bottom, 4)
+            }
+            .padding(.horizontal, 20)
+            .padding(.top, 14)
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(StepUpColors.card)
+        .clipShape(shape)
+        .tvRim(shape, .surface)
+        .contentShape(shape)
+        .onTapGesture(perform: onOpen)
+        .accessibilityAddTraits(.isButton)
+    }
+}
+
+/// 카드 안 지도 — 붙인 러닝의 경로, 없으면 장소 핀
+private struct StoryMapThumb: View {
+    let place: StoryPlace?
+    let route: [GeoPoint]
+
+    var body: some View {
+        Map(initialPosition: position, interactionModes: []) {
+            if route.count >= 2 {
+                MapPolyline(coordinates: route.map(\.coordinate))
+                    .stroke(StepUpColors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
+            } else if let place {
+                Annotation("", coordinate: place.point.coordinate) {
+                    Image(systemName: "mappin").font(.system(size: 34, weight: .bold)).foregroundStyle(StepUpColors.primary)
+                }
+            }
+        }
+        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        .allowsHitTesting(false)
+    }
+
+    private var position: MapCameraPosition {
+        if route.count >= 2 {
+            let lats = route.map(\.lat), lngs = route.map(\.lng)
+            let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lngs.min()! + lngs.max()!) / 2)
+            let span = MKCoordinateSpan(latitudeDelta: max(0.004, (lats.max()! - lats.min()!) * 1.5),
+                                        longitudeDelta: max(0.004, (lngs.max()! - lngs.min()!) * 1.5))
+            return .region(MKCoordinateRegion(center: center, span: span))
+        }
+        if let place {
+            return .camera(MapCamera(centerCoordinate: place.point.coordinate, distance: 1_200))
+        }
+        return .automatic
+    }
+}
+
+/// 거리 · 시간 · 페이스 칩 — 서버 기록의 값 그대로
+private struct StoryRunChips: View {
+    let post: PostRow
+    var onCard: Bool = false
+
+    var body: some View {
+        let meters = post.runDistanceM ?? 0
+        let secs = post.runDurationS ?? 0
+        let values: [String] = [
+            meters > 0 ? String(format: "%.2fkm", Double(meters) / 1000) : nil,
+            secs > 0 ? (secs >= 3600 ? String(format: "%d:%02d:%02d", secs / 3600, secs / 60 % 60, secs % 60)
+                        : String(format: "%d:%02d", secs / 60, secs % 60)) : nil,
+            meters > 0 && secs > 0 ? { let p = Int(Double(secs) / (Double(meters) / 1000)); return String(format: "%d'%02d\"", p / 60, p % 60) }() : nil,
+        ].compactMap { $0 }
+        if !values.isEmpty {
+            HStack(spacing: 8) {
+                ForEach(values, id: \.self) { value in
+                    Text(value)
+                        .stepUpText(StepUpType.numberRow.copy(size: 19))
+                        .foregroundStyle(onCard ? StepUpColors.label : .white)
+                        .padding(.horizontal, 12)
+                        .padding(.vertical, 8)
+                        .frame(minHeight: 38)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(onCard ? StepUpColors.fill : tvHex(0xD91B2333)))
+                }
+            }
+        }
+    }
+}
+
+/// 좋아요 · 댓글 수(안드로이드 `StoryReactions`)
+struct StoryReactions: View {
+    let likes: Int
+    let liked: Bool
+    let comments: Int
+    var size: CGFloat = 15
+    var onLike: (() -> Void)?
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button { onLike?() } label: {
+                HStack(spacing: 6) {
+                    Image(systemName: liked ? "heart.fill" : "heart").font(.system(size: size + 2))
+                        .foregroundStyle(liked ? StepUpColors.live : StepUpColors.secondaryLabel)
+                    Text("\(likes)").stepUpText(StepUpTextStyle.kr(size, .medium, -0.02)).foregroundStyle(StepUpColors.secondaryLabel)
+                }
+                .padding(.trailing, 10)
+                .frame(minHeight: 48)
+            }
+            .buttonStyle(.plain)
+            .disabled(onLike == nil)
+            .accessibilityLabel(L(liked ? "story_unlike" : "story_like"))
+            Spacer().frame(width: 14)
+            Image(systemName: "bubble.left").font(.system(size: size + 2)).foregroundStyle(StepUpColors.secondaryLabel)
+                .accessibilityLabel(L("story_comments_label"))
+            Text("\(comments)").stepUpText(StepUpTextStyle.kr(size, .medium, -0.02)).foregroundStyle(StepUpColors.secondaryLabel)
+                .padding(.leading, 6)
+        }
+    }
+}
+
+/// 빈 · 실패 안내(안드로이드 `StoryStateBlock`)
+struct StoryStateBlock<Extra: View>: View {
+    let systemImage: String
+    let titleKey: String
+    let bodyKey: String
+    @ViewBuilder var extra: Extra
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Image(systemName: systemImage).font(.system(size: 34)).foregroundStyle(StepUpColors.secondaryLabel).padding(.bottom, 6)
+            Text(L(titleKey)).stepUpText(StepUpType.section.copy(size: 21, weight: .extraBold)).foregroundStyle(StepUpColors.label)
+            Text(L(bodyKey)).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
+            extra
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .padding(.vertical, 40)
+    }
+}
+
+extension StoryStateBlock where Extra == EmptyView {
+    init(systemImage: String, titleKey: String, bodyKey: String) {
+        self.init(systemImage: systemImage, titleKey: titleKey, bodyKey: bodyKey) { EmptyView() }
+    }
+}
+
+/// 범위 변경 — 고르는 동안은 임시, "이 범위로 보기"를 눌러야 바뀐다(안드로이드 `StoryRangeSheet`)
+struct StoryRangeSheet: View {
+    let current: StoryRange
+    let onApply: (StoryRange) -> Void
+    @State private var picked: StoryRange?
+
+    var body: some View {
+        let chosen = picked ?? current
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("story_blue_range_title")).stepUpText(StepUpType.section).foregroundStyle(StepUpColors.label)
+                .padding(.bottom, 10)
+            Rectangle().fill(StepUpColors.separator).frame(height: 1)
+            ForEach(StoryRange.allCases, id: \.self) { option in
+                Button { picked = option } label: {
+                    HStack {
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(L(option.labelKey)).stepUpText(StepUpTextStyle.kr(22, .extraBold, -0.02)).foregroundStyle(StepUpColors.label)
+                            Text(L(option == current ? "story_blue_range_current" : option.hintKey))
+                                .stepUpText(StepUpTextStyle.kr(15, .medium, -0.02)).foregroundStyle(StepUpColors.secondaryLabel)
+                        }
+                        Spacer()
+                        Circle()
+                            .fill(chosen == option ? StepUpColors.primary : .clear)
+                            .overlay(Circle().stroke(chosen == option ? .clear : StepUpColors.secondaryLabel.opacity(0.8), lineWidth: 2))
+                            .overlay(Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                                .opacity(chosen == option ? 1 : 0))
+                            .frame(width: 28, height: 28)
+                    }
+                    .padding(.vertical, 8)
+                    .frame(minHeight: 72)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(chosen == option ? [.isSelected, .isButton] : .isButton)
+                if option != StoryRange.allCases.last { Rectangle().fill(StepUpColors.separator).frame(height: 1) }
+            }
+            PrimaryButton(title: L("story_range_apply"), arrow: false) { onApply(chosen) }
+                .padding(.top, 16)
+        }
+        .padding(24)
+    }
+}
+
+/// "방금 · 5분 전 · 3시간 전 · 2일 전"(안드로이드 `relativeTime`)
+func relativeTime(_ ms: Int64, now: Int64 = RunController.nowMs()) -> String {
+    let diff = max(0, now - ms)
+    let minutes = diff / 60_000, hours = minutes / 60, days = hours / 24
+    if minutes < 1 { return L("time_just_now") }
+    if hours < 1 { return L("time_minutes_ago", Int(minutes)) }
+    if days < 1 { return L("time_hours_ago", Int(hours)) }
+    return L("time_days_ago", Int(days))
+}
