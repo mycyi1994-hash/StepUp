@@ -426,7 +426,7 @@ enum BagFormat {
 }
 
 /// 남색 머리 카드(안드로이드 `BagHeadCard` — 둥근 26, #0E1424, 안 20 · 16 · 18 · 16): 가진 아이템 · 수 46 · 개 · 밤 스댕이 78 · 글자 탭
-private struct BagHeadCard: View {
+struct BagHeadCard: View {
     let total: Int?
     @Binding var filter: ItemsTabView.Filter
 
@@ -490,7 +490,7 @@ private struct NightPup: View {
 }
 
 /// 카드 하나(안드로이드 `BagCardView`) — 둥근 22, 그림(0.92 비율 칸 · 아이템 86% · 상자 96%), 개수 알약, 이름 15 Bold, 효과 13, 버튼 42
-private struct BagCardView: View {
+struct BagCardView: View {
     @Environment(\.colorScheme) private var scheme
     let card: ItemsTabView.Card
     let onTap: () -> Void
