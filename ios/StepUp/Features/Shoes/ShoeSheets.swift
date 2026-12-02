@@ -250,7 +250,7 @@ struct ShoePointsSheet: View {
         .presentationDetents([.large])
         .task {
             draft = PointsDraft(shoe: shoe, luck: luckNow)
-            if case .ok(let value) = await store.api.pointsPreview(shoe.id), let value, value.matches(shoe) {
+            if case .ok(let maybe) = await store.api.pointsPreview(shoe.id), let value = maybe, value.matches(shoe) {
                 preview = value
             }
         }

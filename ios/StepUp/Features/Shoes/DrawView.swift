@@ -181,7 +181,7 @@ struct DrawView: View {
             VStack(spacing: 14) {
                 ProgressView().tint(StepUpColors.onPrimary)
                 switch draws.phase {
-                case .drawing(_, let done, let total) where total > 1:
+                case .drawing(_, done: let done, total: let total) where total > 1:
                     Text(L("v13_draw_drawing_cd", min(done + 1, total), total))
                 case .checking:
                     Text(L("dv2_check_head"))

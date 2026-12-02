@@ -29,7 +29,6 @@ private final class FakeItemsServer: ItemsServer {
 }
 
 /// 출발 때 고른 아이템 — 안드로이드 `ItemsRepository` 와 같은 규칙(출발을 누른 출발에만 · 러닝보다 먼저 묶기)
-@MainActor
 final class EconomyItemsStoreTests: XCTestCase {
     private var file: RunItemBindingFile!
     private var clock: Int64 = 1_000_000
@@ -47,11 +46,11 @@ final class EconomyItemsStoreTests: XCTestCase {
         super.tearDown()
     }
 
-    private func makeStore(_ server: FakeItemsServer) -> ItemsStore {
+    @MainActor private func makeStore(_ server: FakeItemsServer) -> ItemsStore {
         ItemsStore(server: server, file: file, now: { [unowned self] in self.clock })
     }
 
-    func testPicksBindToTheArmedRunAndFlushBeforeUpload() async {
+    @MainActor func testPicksBindToTheArmedRunAndFlushBeforeUpload() async {
         let server = FakeItemsServer()
         let store = makeStore(server)
         await store.refresh()
@@ -73,7 +72,7 @@ final class EconomyItemsStoreTests: XCTestCase {
         XCTAssertTrue(file.read().isEmpty)
     }
 
-    func testNotArmedOrStaleRunUsesNothing() async {
+    @MainActor func testNotArmedOrStaleRunUsesNothing() async {
         let server = FakeItemsServer()
         let store = makeStore(server)
         await store.refresh()
@@ -90,7 +89,7 @@ final class EconomyItemsStoreTests: XCTestCase {
         XCTAssertFalse(server.calls.contains { $0.hasPrefix("bind") })
     }
 
-    func testRefusedRowIsDroppedButClockRefusalIsKept() async {
+    @MainActor func testRefusedRowIsDroppedButClockRefusalIsKept() async {
         let server = FakeItemsServer()
         let store = makeStore(server)
         file.add(RunItemBinding(startedAt: clock - 1_000, owner: "u1", kinds: ["RUN_BOOSTER"]))
@@ -103,7 +102,7 @@ final class EconomyItemsStoreTests: XCTestCase {
         XCTAssertEqual(file.read().map(\.startedAt).sorted(), [clock - 1_000, clock])
     }
 
-    func testMissingServerFunctionDoesNotHoldUpload() async {
+    @MainActor func testMissingServerFunctionDoesNotHoldUpload() async {
         let server = FakeItemsServer()
         let store = makeStore(server)
         file.add(RunItemBinding(startedAt: clock, owner: "u1", kinds: ["RUN_BOOSTER"]))
@@ -113,7 +112,7 @@ final class EconomyItemsStoreTests: XCTestCase {
         XCTAssertEqual(file.read().count, 1)
     }
 
-    func testUseUpdatesCountAndAsksChangedHook() async {
+    @MainActor func testUseUpdatesCountAndAsksChangedHook() async {
         let server = FakeItemsServer()
         let store = makeStore(server)
         await store.refresh()
