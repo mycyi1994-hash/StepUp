@@ -157,9 +157,11 @@ struct PartyMemberRow: Decodable, Equatable, Identifiable, Sendable {
     /// 내 자리(서버는 남의 자리를 보내지 않는다 — 0132)
     var lat: Double? = nil
     var lng: Double? = nil
+    /// 달린 거리(번개 결과의 함께 달린 사람)
+    var km: Double? = nil
 
     enum CodingKeys: String, CodingKey {
-        case name, ready, lat, lng
+        case name, ready, lat, lng, km
         case userId = "user_id"
         case isMe = "is_me"
         case isHost = "is_host"
@@ -359,9 +361,12 @@ struct CrewRewardRow: Decodable, Equatable, Sendable {
     let headcountPct: Double?
     let levelPct: Double?
     let total: Double?
+    /// 인원 · 레벨 몫(SUP — 결과의 이름 | 값 줄)
+    var headcount: Double? = nil
+    var level: Double? = nil
 
     enum CodingKeys: String, CodingKey {
-        case base, total
+        case base, total, headcount, level
         case headcountPct = "headcount_pct"
         case levelPct = "level_pct"
     }
@@ -374,9 +379,30 @@ struct CrewRunResultRow: Decodable, Equatable, Sendable {
     let verdict: String?
     let participants: Int?
     let reward: CrewRewardRow?
+    /// 함께 달린 인원(CONFIRMED 면 셈) · 까닭(공용 체력 다 씀) · 크루 레벨
+    var bonus: CrewRunBonusRow? = nil
+    var reason: String? = nil
+    var xp: CrewRunXpRow? = nil
 
     enum CodingKeys: String, CodingKey {
-        case settled, verdict, participants, reward
+        case settled, verdict, participants, reward, bonus, reason, xp
         case crewName = "crew_name"
+    }
+}
+
+/// `crew_run_result` 의 bonus
+struct CrewRunBonusRow: Decodable, Equatable, Sendable {
+    var status: String? = nil
+    var count: Int? = nil
+}
+
+/// `crew_run_result` 의 xp
+struct CrewRunXpRow: Decodable, Equatable, Sendable {
+    var levelBefore: Int? = nil
+    var levelAfter: Int? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case levelBefore = "level_before"
+        case levelAfter = "level_after"
     }
 }

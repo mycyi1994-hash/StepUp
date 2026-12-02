@@ -162,4 +162,60 @@ final class TogetherCrewShotsTests: ShotTestCase {
         shot("V3_02b_번개대기실_준비함", dark: false) { self.flashLobby(meReady: true) }
         shot("V3_03_방에서나옴", dark: false) { self.flashLobby(kicked: true) }
     }
+
+    // MARK: 크루 랜선 대기실(안드로이드 CrewV3ShotsTest C_crewopen-02)
+
+    @MainActor func remoteLobby() -> some View {
+        let people = [
+            FlashLobbyPersonV3(id: "u-junho", name: "준호", ready: true, me: false, goalKm: 5, point: nil),
+            FlashLobbyPersonV3(id: "u-me", name: "도윤", ready: false, me: true, goalKm: 5, point: nil),
+            FlashLobbyPersonV3(id: "u-sora", name: "소라", ready: true, me: false, goalKm: 10, point: nil),
+            FlashLobbyPersonV3(id: "u-hyun", name: "현우", ready: false, me: false, goalKm: 3, point: nil),
+            FlashLobbyPersonV3(id: "u-ji", name: "지연", ready: true, me: false, goalKm: 7, point: nil),
+        ]
+        return CrewRemoteLobbyV3Content(
+            crewName: "퇴근런 크루", roomName: "준호님의 크루 달리기", people: people, here: nil, leftMs: 134_000,
+            fraction: Double(466_000) / Double(466_000 + 134_000), myGoal: 5, readyState: 0, deadline: nil, notice: nil)
+    }
+
+    @MainActor func testRemoteLobby() {
+        useMap()
+        shotBoth("C_crewopen-02_remote") { self.remoteLobby() }
+    }
+
+    // MARK: 크루 · 번개 결과(안드로이드 AfterRunShotsTest 07 · 07b · 13)
+
+    @MainActor func crewResult(settle: RunV3Reward.Settle) -> some View {
+        let done = settle == .done
+        let rows: [CrewRewardLineV3] = [
+            CrewRewardLineV3(label: L("crew_reward_row_shoe"), value: "38.40"),
+            CrewRewardLineV3(label: L("crew_reward_row_together", 4), value: "+11.52"),
+            CrewRewardLineV3(label: L("crew_reward_row_level", 3), value: "+4.61"),
+        ]
+        return TogetherResultV3Content(
+            ui: TogetherResultUiV3(kind: .crew, title: L("rv3_result_crew"), crewLine: L("run_crew_started_room_n", "퇴근런 크루", 4),
+                                   pill: L("rv3_meet"), distance: "3.20", time: "21:05", pace: RunV3ResultUi.pacePrime(395), steps: "3,488",
+                                   notes: [L("crew_result_level_up", 4)]),
+            reward: RunV3Reward(label: L(done ? "result_reward" : "result_estimated_reward"), amount: done ? "+54.53" : "+40.20", settle: settle),
+            rows: rows, sentence: done ? L("crew_reward_more_coming") : nil, shareLabel: L("run_crew_share"), sharePrimary: true,
+            map: { AnyView(ShotTileMapView(track: RunShotsTests.resultTrack)) })
+    }
+
+    @MainActor func testCrewResult() {
+        shotBoth("07_크루러닝결과") { self.crewResult(settle: .done) }
+        shot("07b_크루러닝결과_정산전", dark: false) { self.crewResult(settle: .pending) }
+        shotBoth("13_번개러닝결과") {
+            TogetherResultV3Content(
+                ui: TogetherResultUiV3(kind: .flash, title: L("rv3_result_flash"), crewLine: nil, pill: L("post_cat_flash"), distance: "5.00",
+                                       time: "31:40", pace: RunV3ResultUi.pacePrime(380), steps: "5,412", together: [
+                                           TogetherRanV3(id: "me", name: "도윤", me: true, km: 5.0, goalKm: 5.0, live: false),
+                                           TogetherRanV3(id: "u-junho", name: "준호", me: false, km: 3.0, goalKm: 3.0, live: true),
+                                           TogetherRanV3(id: "u-sora", name: "소라", me: false, km: 4.8, goalKm: 7.0, live: true),
+                                           TogetherRanV3(id: "u-jiyeon", name: "지연", me: false, km: 8.4, goalKm: 10.0, live: true),
+                                       ]),
+                reward: RunV3Reward(label: L("result_reward"), amount: "+54.53", settle: .done),
+                rows: [], sentence: nil, shareLabel: L("run_share_record"), sharePrimary: false,
+                map: { AnyView(ShotTileMapView(track: RunShotsTests.resultTrack)) })
+        }
+    }
 }

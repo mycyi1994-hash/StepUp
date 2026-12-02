@@ -14,6 +14,9 @@ struct LobbyView: View {
         // 번개러닝 대기실은 안드로이드 FlashLobbyV3 모양(LobbyFlashV3.swift)
         if party.kind == .flash {
             FlashLobbyV3Screen()
+        } else if party.state?.isRemote == true {
+            // 크루 랜선 대기실은 안드로이드 CrewRemoteLobby 모양(LobbyCrewV3.swift)
+            CrewRemoteLobbyV3Screen()
         } else {
             crewBody
         }

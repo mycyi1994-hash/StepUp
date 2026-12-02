@@ -49,11 +49,6 @@ struct TogetherTabView: View {
                                          onCloseSearch: { searching = false; query = "" })
                         TogetherTabsV3(selected: segment, onSelect: { segment = $0 }, chatUnread: chatUnread)
                             .padding(.top, 6)
-                        if party.phase == .finished, party.kind == .crew {
-                            CrewRunResultCard()
-                                .padding(.horizontal, StepUpMetrics.gutter)
-                                .padding(.top, 12)
-                        }
                         content(feed)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
