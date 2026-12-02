@@ -186,9 +186,16 @@
 공통 조각은 `Features/Shoes/ShoeKit.swift`(ShoeV3Parts · DrawV3Parts · V12ShoeCard · DrawCardBack · SupPill · StepUpTabs 와 같은 값).
 안드로이드에 없어 뺀 것: 등급 프레임 그림(라이브 화면이 쓰지 않음) · 스토어 판에서 숨는 "러닝으로 상급 뽑기" 알림.
 
-남은 차이: 기회 내역(17) · 신발 기록 · 거래소 시세판(⋯ 줄) · 상자 사기 판(16 — 지금은 상자 시트) · 기회 받는 방법 시트 모양(05) · 수리(07) · 포인트(06) ·
-강화(08 · FORGE_*) · 이름(09) · 행운(10) · 병(11) 시트의 3판 모양 · 아이템 다 쓴 뒤 화면(ITEMS_05) · 상자 열기 장면(ITEMS_06 · 07 — 지금은 뽑기 흐름) ·
-상자 열기 키프레임(근사) · 빵빠레 꽃가루 · 별 · 알림 종. 캡처는 `SHOES_A_01_mine` · `SHOES_A_13_dex` · `ITEMS_01_tab` 만(다른 화면은 `AppModel` 을 읽는다).
+3차 2묶음(같은 날): 상세 · 뽑기 메인을 상태 없는 그림(`ShoeDetailContent` · `DrawHomeContent`)으로 나눠 캡처 · 수리(`ShoeRepairSheet` 고리 · 비용 카드) · 포인트(`ShoePointsSheet`) ·
+이름(`ShoeRenameContent`) · 행운(`LuckOddsContent`) · 경험치 병(`XpBottleContent` — 꽉 찬 화면) · 강화 고르기(`ForgeEditContent` — 경험치 고리 · 넣을 신발 줄) ·
+강화 결과(`ForgeDoneContent` — 레벨업 · 세 줄 · 금빛 대성공 칸) · 상자 받는 곳(`BoxSourcesContent` — 걸음 막대 · 연속 칸 · 레벨 5 · 10 · 15 · 20) · 기회 받는 방법(`DrawRulesContent`) ·
+기회 내역(`ChanceHistoryContent` — `box_status` 의 recent) · 빵빠레 꽃가루 · 별 · 번쩍임(`DrawFanfare`) · 상자 열기 키프레임(`UnboxingStage` — 안드로이드 값 그대로) ·
+아이템 상자 열기 장면 · 다 찼어요(`Features/Items/BoxScene.swift`) · 아이템 · 뽑기 머리의 알림 종(`HeaderBell`).
+
+남은 차이: 거래소 시세판(SHOE_C_18 — 상세 ⋯ 의 "신발 거래소" 줄 · 모델 장, 거래는 멈춤) · 상자 사기 판(SHOEB_16 — 지금은 예전 상자 시트) ·
+상자 받는 곳의 하루 걸음 상자 카드(iOS 에 서버 하루 걸음이 없다) · 무료 · 상급 기회 출처 시트(기회 내역 칸 · 무료 안내는 기회 받는 방법으로) ·
+강화 결과의 효율 · 착화감 막대 끝(등급 최고값 대신 `ShoeGradeTops.fallback`) · 경험치 병 미리보기(통 크기를 모른다 — `my_shoe_xp` 는 % 만) · 꽃가루 자리(같은 씨앗이지만 난수기가 달라 자리가 다르다).
+지갑 연결 시트(SHOEB_19)는 스토어 판 뽑기에 입구가 없어 만들지 않았다.
 
 ## 효과음 (일꾼 A 2차)
 
@@ -219,3 +226,11 @@
   크루 가입 `InboxStore.shared.add(type: InboxType.crewJoined, argText: 크루 이름, argExtra: 크루 id)` · 함께 달리다 나간 사람 `InboxType.partyMemberLeft`(argText 이름).
   로그아웃 · 삭제 때 비운다(`AccountSession.forgetOnPhone`). 설정 › 개인정보 "알림 기록 지우기"는 처리 안 한 초대 · 보상만 남긴다.
 - 알림 화면(`InboxView` — 내 알림 / 공지, 공지는 서버 `announcements` 익명 읽기 · 사본) · 공지 상세(`NoticeDetailContent`).
+
+### 공용 지도 타일 · 장소 이름 (일꾼 B, 2026-12-02)
+
+- `ios/StepUp/Design/MapTiles.swift` — 모든 지도가 깐다. 안드로이드 `MapTiles.kt` 와 같은 출처(MapTiler `streets-v2/256` 래스터, 키가 없으면 OSM 공용 타일) ·
+  같은 밝은 색(`BrightMapFilter` 행렬을 `CIColorMatrix` 로) · User-Agent · 출처 글(`MapTiles.attribution`). SwiftUI `Map` 에는 타일을 깔 수 없어
+  `StepUpTileMap`(MKMapView + `StepUpTileOverlay`, 선 · 핀 · 누른 자리)을 쓴다.
+- 키: `ios/Config/Shared.xcconfig` 의 `STEPUP_MAPTILER_KEY`(안드로이드 MAPTILER_KEY 기본값 — 앱에 넣으라고 발급되는 공개 키) → Info.plist `StepUpMapTilerKey`.
+- 장소 이름 · 지역 · 동네 이름: `ios/StepUp/Data/Together/PlaceSearch.swift` — 안드로이드 `PlaceSearchApi` 와 같은 MapTiler Geocoding 주소 · 종류 · 120m 시설 규칙.

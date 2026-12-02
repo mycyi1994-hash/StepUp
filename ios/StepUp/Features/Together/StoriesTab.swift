@@ -7,7 +7,7 @@ import SwiftUI
 // 글 = post_feed 의 번개 아닌 · 크루 밖 글. 거리는 보는 사람의 위치에서 글 장소까지(모르면 거리를 만들지 않는다).
 
 /// 글에 붙인 공개 장소(안드로이드 `StoryPlace`)
-struct StoryPlace: Equatable {
+struct StoryPlace: Equatable, Codable {
     let name: String
     let address: String
     let lat: Double
@@ -146,26 +146,57 @@ struct StoriesTab: View {
 
     @State private var locator = StoryLocator()
     @State private var range: StoryRange = .km1
+    /// 직접 고른 지역(안드로이드 `UserPrefs.storyRegion` — 폰에)
+    @State private var region: StoryPlace? = StoryRegionStore.load()
+    @State private var areaName = ""
+    @State private var areaAt: GeoPoint?
+    @State private var choosingRegion = false
     @State private var showRange = false
     @State private var askClosed = false
     @State private var waitedTooLong = false
 
     var body: some View {
         Group {
-            if let here = locator.here {
-                listBody(here)
+            if let origin {
+                listBody(origin.point)
             } else {
                 locationBody
             }
         }
         .onAppear { locator.start() }
+        .task(id: locator.here) { await lookUpArea() }
         .sheet(isPresented: $showRange) {
-            StoryRangeSheet(current: range) { picked in
+            StoryRangeSheet(current: range, areaLabel: origin?.label ?? "", onChangeRegion: {
+                showRange = false
+                choosingRegion = true
+            }) { picked in
                 range = picked
                 showRange = false
             }
-            .presentationDetents([.medium])
+            .presentationDetents([.large])
         }
+        .navigationDestination(isPresented: $choosingRegion) {
+            StoryRegionScreen(locator: locator) { place in
+                StoryRegionStore.save(place)
+                region = place
+                choosingRegion = false
+            }
+        }
+    }
+
+    /// 기준점 — 고른 지역이 있으면 그 지역, 없으면 폰 위치(안드로이드 `origin`)
+    private var origin: (point: GeoPoint, label: String, manual: Bool)? {
+        if let region { return (region.point, region.name, true) }
+        if let here = locator.allowed ? locator.here : nil { return (here, areaName, false) }
+        return nil
+    }
+
+    /// 동네 이름 — 300m 넘게 옮겼을 때만 다시 묻는다
+    private func lookUpArea() async {
+        guard let here = locator.here else { return }
+        if let last = areaAt, haversineMeters(last, here) < 300 { return }
+        areaAt = here
+        areaName = await PlaceSearch.areaName(here) ?? ""
     }
 
     // MARK: - 목록
@@ -180,7 +211,7 @@ struct StoriesTab: View {
         VStack(spacing: 0) {
             ScrollView {
                 LazyVStack(spacing: 0) {
-                    StoryFeedHead(label: "", range: range) { showRange = true }
+                    StoryFeedHead(label: origin?.label ?? "", manual: origin?.manual ?? false, range: range) { showRange = true }
                     if loading {
                         ProgressView().padding(.top, 40)
                     } else if failed {
@@ -281,6 +312,11 @@ struct StoriesTab: View {
                     Spacer(minLength: 0)
                 }
                 .padding(.horizontal, 16)
+                if !askOpen {
+                    PrimaryButton(title: L("story_location_region"), arrow: false) { choosingRegion = true }
+                        .padding(.horizontal, 16)
+                        .padding(.top, 6)
+                }
                 if !askOpen, !searching {
                     Button(L(locator.denied ? "cd_open_settings" : (locating ? "story_blue_locate_again" : "story_location_use"))) {
                         if locator.denied { openSettings() } else if locating { waitedTooLong = false; locator.start() } else { locator.ask() }
@@ -311,6 +347,13 @@ struct StoriesTab: View {
                         if locator.denied { openSettings() } else { locator.ask() }
                     }
                     .padding(.top, 22)
+                    Button { choosingRegion = true } label: {
+                        Text(L("story_location_region")).stepUpText(StepUpType.button).foregroundStyle(StepUpColors.label)
+                            .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
+                            .background(Capsule().fill(StepUpColors.fill))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 10)
                 }
                 .padding(24)
                 .background(UnevenRoundedRectangle(topLeadingRadius: StepUpMetrics.sheetRadius, topTrailingRadius: StepUpMetrics.sheetRadius)
@@ -334,6 +377,7 @@ struct StoriesTab: View {
 /// 커뮤니티 위 한 줄(안드로이드 `StoryFeedHead`) — 왼쪽 위치 · 범위(누르면 범위 시트), 오른쪽 "최신"
 struct StoryFeedHead: View {
     let label: String
+    var manual = false
     let range: StoryRange
     let onOpenRange: () -> Void
 
@@ -342,7 +386,7 @@ struct StoryFeedHead: View {
             Button(action: onOpenRange) {
                 HStack(spacing: 6) {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 20)).foregroundStyle(CrewV3.violet)
-                    Text(label.isEmpty ? L("story_range_from_me", L(range.labelKey)) : label)
+                    Text(label.isEmpty ? L(manual ? "story_range_from_region" : "story_range_from_me", L(range.labelKey)) : label)
                         .stepUpText(StepUpType.rowTitle.copy(size: 18, weight: .extraBold))
                         .foregroundStyle(StepUpColors.label)
                         .lineLimit(1)
@@ -428,38 +472,18 @@ struct StoryFeedCard: View {
     }
 }
 
-/// 카드 안 지도 — 붙인 러닝의 경로, 없으면 장소 핀
+/// 카드 안 지도 — 붙인 러닝의 경로, 없으면 장소 핀(MapTiler 밝은 타일)
 private struct StoryMapThumb: View {
     let place: StoryPlace?
     let route: [GeoPoint]
 
     var body: some View {
-        Map(initialPosition: position, interactionModes: []) {
-            if route.count >= 2 {
-                MapPolyline(coordinates: route.map(\.coordinate))
-                    .stroke(StepUpColors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-            } else if let place {
-                Annotation("", coordinate: place.point.coordinate) {
-                    Image(systemName: "mappin").font(.system(size: 34, weight: .bold)).foregroundStyle(StepUpColors.primary)
-                }
-            }
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        StepUpTileMap(
+            focus: route.count >= 2 ? route : (place.map { [$0.point] } ?? []),
+            content: TileMapContent(route: route.count >= 2 ? route : [], pins: route.count >= 2 ? [] : (place.map { [$0.point] } ?? [])),
+            interactive: false
+        )
         .allowsHitTesting(false)
-    }
-
-    private var position: MapCameraPosition {
-        if route.count >= 2 {
-            let lats = route.map(\.lat), lngs = route.map(\.lng)
-            let center = CLLocationCoordinate2D(latitude: (lats.min()! + lats.max()!) / 2, longitude: (lngs.min()! + lngs.max()!) / 2)
-            let span = MKCoordinateSpan(latitudeDelta: max(0.004, (lats.max()! - lats.min()!) * 1.5),
-                                        longitudeDelta: max(0.004, (lngs.max()! - lngs.min()!) * 1.5))
-            return .region(MKCoordinateRegion(center: center, span: span))
-        }
-        if let place {
-            return .camera(MapCamera(centerCoordinate: place.point.coordinate, distance: 1_200))
-        }
-        return .automatic
     }
 }
 
@@ -553,6 +577,8 @@ extension StoryStateBlock where Extra == EmptyView {
 /// 범위 변경 — 고르는 동안은 임시, "이 범위로 보기"를 눌러야 바뀐다(안드로이드 `StoryRangeSheet`)
 struct StoryRangeSheet: View {
     let current: StoryRange
+    var areaLabel = ""
+    var onChangeRegion: () -> Void = {}
     let onApply: (StoryRange) -> Void
     @State private var picked: StoryRange?
 
@@ -560,7 +586,24 @@ struct StoryRangeSheet: View {
         let chosen = picked ?? current
         VStack(alignment: .leading, spacing: 0) {
             Text(L("story_blue_range_title")).stepUpText(StepUpType.section).foregroundStyle(StepUpColors.label)
-                .padding(.bottom, 10)
+            HStack {
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(L("story_blue_current_area")).stepUpText(StepUpTextStyle.kr(14, .medium, -0.02)).foregroundStyle(StepUpColors.secondaryLabel)
+                    Text(areaLabel.isEmpty ? L("story_area_unknown") : areaLabel)
+                        .stepUpText(StepUpTextStyle.kr(24, .extraBold, -0.02)).foregroundStyle(StepUpColors.label).lineLimit(1)
+                }
+                Spacer()
+                Button(action: onChangeRegion) {
+                    HStack(spacing: 2) {
+                        Text(L("story_blue_change_area")).stepUpText(StepUpType.smallButton)
+                        Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold))
+                    }
+                    .foregroundStyle(StepUpColors.accentText)
+                    .frame(minHeight: 48)
+                }
+            }
+            .padding(.top, 10)
+            .padding(.bottom, 10)
             Rectangle().fill(StepUpColors.separator).frame(height: 1)
             ForEach(StoryRange.allCases, id: \.self) { option in
                 Button { picked = option } label: {
@@ -601,4 +644,115 @@ func relativeTime(_ ms: Int64, now: Int64 = RunController.nowMs()) -> String {
     if hours < 1 { return L("time_minutes_ago", Int(minutes)) }
     if days < 1 { return L("time_hours_ago", Int(hours)) }
     return L("time_days_ago", Int(days))
+}
+
+/// 고른 지역 저장(안드로이드 `UserPrefs.storyRegion` — 이 폰에만)
+enum StoryRegionStore {
+    private static let key = "story_region"
+
+    static func load() -> StoryPlace? {
+        guard let data = UserDefaults.standard.data(forKey: key) else { return nil }
+        return try? JSONDecoder().decode(StoryPlace.self, from: data)
+    }
+
+    static func save(_ place: StoryPlace?) {
+        if let place, let data = try? JSONEncoder().encode(place) {
+            UserDefaults.standard.set(data, forKey: key)
+        } else {
+            UserDefaults.standard.removeObject(forKey: key)
+        }
+    }
+}
+
+/// 지역 직접 선택(안드로이드 `StoryRegionScreen`) — 동 · 구 이름으로 찾아 그 한가운데를 기준점으로. "내 위치로 보기"는 고른 지역을 푼다
+struct StoryRegionScreen: View {
+    let locator: StoryLocator
+    let onChosen: (StoryPlace?) -> Void
+
+    @State private var query = ""
+    @State private var found: [StoryPlace]?
+    @State private var offline = false
+    @State private var searching = false
+    @State private var attempt = 0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass").foregroundStyle(StepUpColors.secondaryLabel)
+                TextField(L("story_region_hint"), text: $query).stepUpText(StepUpType.body)
+            }
+            .padding(.horizontal, 16)
+            .frame(minHeight: 52)
+            .background(RoundedRectangle(cornerRadius: 16).fill(StepUpColors.fill))
+            .padding(.horizontal, 20)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    Button {
+                        if locator.allowed { onChosen(nil) } else { locator.ask() }
+                    } label: {
+                        HStack(spacing: 10) {
+                            Image(systemName: "location.fill").font(.system(size: 20))
+                            Text(L("story_region_my_location")).stepUpText(StepUpTextStyle.kr(17, .bold, -0.02))
+                        }
+                        .foregroundStyle(StepUpColors.accentText)
+                        .frame(maxWidth: .infinity, minHeight: 60)
+                        .background(RoundedRectangle(cornerRadius: 16).fill(StepUpColors.card))
+                        .overlay(RoundedRectangle(cornerRadius: 16).stroke(StepUpColors.accentText, lineWidth: 1.5))
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.bottom, 18)
+                    if query.trimmingCharacters(in: .whitespaces).isEmpty {
+                        EmptyView()
+                    } else if searching || (found == nil && !offline) {
+                        Text(L("story_place_searching")).stepUpText(StepUpTextStyle.kr(15, .medium, -0.02))
+                            .foregroundStyle(StepUpColors.secondaryLabel).padding(.vertical, 12)
+                    } else if offline {
+                        StoryStateBlock(systemImage: "arrow.clockwise", titleKey: "story_place_offline_title", bodyKey: "story_error_body") {
+                            PrimaryButton(title: L("story_retry"), arrow: false) { attempt += 1 }
+                        }
+                    } else if let found, found.isEmpty {
+                        StoryStateBlock(systemImage: "magnifyingglass", titleKey: "story_region_empty_title", bodyKey: "story_blue_region_empty_body") {
+                            Button(L("story_place_clear")) { query = "" }.foregroundStyle(StepUpColors.accentText).frame(minHeight: 48)
+                        }
+                    } else if let found {
+                        Text(L("story_region_results")).stepUpText(StepUpTextStyle.kr(15, .medium, -0.02))
+                            .foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 6).padding(.bottom, 4)
+                        ForEach(found, id: \.key) { place in
+                            Button { onChosen(place) } label: {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text(place.name).stepUpText(StepUpTextStyle.kr(17, .semibold, -0.02)).foregroundStyle(StepUpColors.label)
+                                    if !place.address.isEmpty {
+                                        Text(place.address).stepUpText(StepUpTextStyle.kr(14, .medium, -0.02)).foregroundStyle(StepUpColors.secondaryLabel)
+                                    }
+                                }
+                                .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+                                .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            Rectangle().fill(StepUpColors.separator).frame(height: 1)
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 14)
+                .padding(.bottom, 24)
+            }
+        }
+        .background(StepUpColors.background.ignoresSafeArea())
+        .navigationTitle(L("story_region_title"))
+        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.visible, for: .navigationBar)
+        .onChange(of: locator.status) { _, _ in if locator.allowed { onChosen(nil) } }
+        .task(id: "\(query)#\(attempt)") {
+            found = nil
+            offline = false
+            guard !query.trimmingCharacters(in: .whitespaces).isEmpty else { return }
+            searching = true
+            try? await Task.sleep(for: .milliseconds(350))
+            if Task.isCancelled { return }
+            let result = await PlaceSearch.regions(query, near: nil)
+            searching = false
+            if let result { found = result } else { offline = true }
+        }
+    }
 }

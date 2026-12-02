@@ -33,6 +33,8 @@
 	<false/>
 
 	<!-- 서버 · 로그인 설정(Config/Shared.xcconfig — 모두 앱에 들어가는 공개 값) -->
+	<key>StepUpMapTilerKey</key>
+	<string>$(STEPUP_MAPTILER_KEY)</string>
 	<key>StepUpSupabaseURL</key>
 	<string>$(STEPUP_SUPABASE_URL)</string>
 	<key>StepUpSupabaseKey</key>
