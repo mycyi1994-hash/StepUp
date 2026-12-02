@@ -13,8 +13,8 @@ def fit(path,w):
   im=Image.open(path).convert('RGBA'); return im.resize((w,int(im.height*w/im.width)),Image.LANCZOS)
 def fg(n):
   im=Image.new('RGBA',(n,n),(0,0,0,0)); k=n/S
-  p=fit(D+'edition_pup_pro.webp',int(190*k)); im.alpha_composite(p,(int((n-p.width)/2+4*k),int(92*k)))
-  lg=fit(D+'logo_wordmark_on_dark.png',int(150*k)); im.alpha_composite(lg,(int((n-lg.width)/2),int(300*k)))
+  p=fit(D+'edition_pup_pro.webp',int(165*k)); im.alpha_composite(p,(int((n-p.width)/2+4*k),int(86*k)))
+  lg=fit(D+'logo_wordmark_on_dark.png',int(222*k)); im.alpha_composite(lg,(int((n-lg.width)/2),int(266*k)))
   return im
 B=bg(S); F=fg(S)
 B.convert('RGB').save(D+'ic_launcher_background_art.png')
