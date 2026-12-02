@@ -73,6 +73,14 @@ struct StoryItem: Identifiable {
     var id: Int64 { post.id }
 }
 
+/// 목록 · 핀 · 예전 글 한 벌
+struct StoryListState {
+    var nearby: [StoryItem] = []
+    var pins: [StoryPin] = []
+    var legacy: [StoryItem] = []
+    var filterKey: String?
+}
+
 /// 목록 · 장소 없는 예전 글(안드로이드 `buildStoryList`)
 enum StoryList {
     static func build(_ posts: [PostRow], from: GeoPoint?, range: StoryRange) -> (nearby: [StoryItem], legacy: [StoryItem]) {
@@ -86,6 +94,38 @@ enum StoryList {
         let legacy = visible.filter { $0.storyPlace == nil }.sorted { $0.createdAtMs > $1.createdAtMs }
             .map { StoryItem(post: $0, place: nil, meters: nil) }
         return (nearby, legacy)
+    }
+
+    /// 목록 · 지도 핀 · 예전 글을 한 번에(안드로이드 `buildStoryList`) — 같은 범위 · 장소 필터 · 숨김 기준
+    static func state(_ posts: [PostRow], hidden: Set<Int64>, from: GeoPoint?, range: StoryRange, filter: StoryPlace?) -> StoryListState {
+        let visible = posts.filter { $0.isStory && !hidden.contains($0.id) }
+        let withPlace: [StoryItem] = visible.compactMap { post in
+            guard let place = post.storyPlace else { return nil }
+            return StoryItem(post: post, place: place, meters: from.map { haversineMeters($0, place.point) })
+        }
+        let inRange = from == nil ? [] : withPlace.filter { ($0.meters ?? .greatestFiniteMagnitude) <= range.meters }
+        let shown = (filter.map { f in withPlace.filter { $0.place?.key == f.key } } ?? inRange)
+            .sorted { $0.post.createdAtMs > $1.post.createdAtMs }
+        var pinSource = inRange
+        if filter != nil {
+            var ids = Set(inRange.map(\.post.id))
+            for item in shown where ids.insert(item.post.id).inserted { pinSource.append(item) }
+        }
+        var order: [String] = []
+        var groups: [String: [StoryItem]] = [:]
+        for item in pinSource {
+            guard let key = item.place?.key else { continue }
+            if groups[key] == nil { order.append(key) }
+            groups[key, default: []].append(item)
+        }
+        let pins: [StoryPin] = order.compactMap { key in
+            guard let items = groups[key], let first = items.first, let place = first.place else { return nil }
+            return StoryPin(place: place, count: items.count, meters: first.meters)
+        }.sorted { ($0.meters ?? .greatestFiniteMagnitude) < ($1.meters ?? .greatestFiniteMagnitude) }
+        let legacy = filter == nil
+            ? visible.filter { $0.storyPlace == nil }.sorted { $0.createdAtMs > $1.createdAtMs }.map { StoryItem(post: $0, place: nil, meters: nil) }
+            : []
+        return StoryListState(nearby: shown, pins: pins, legacy: legacy, filterKey: filter?.key)
     }
 
     /// 찾기 칸의 글로 거른다 — 제목 · 글 · 글쓴이 · 장소
@@ -137,23 +177,29 @@ final class StoryLocator: NSObject, CLLocationManagerDelegate {
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {}
 }
 
-/// 동네 이야기 칸(안드로이드 `StoriesTab`) — 위치를 알면 목록, 모르면 위치 안내
+/// 동네 이야기 칸(안드로이드 `StoriesTab`) — 위치를 알면 목록, 모르면 위치 안내. 아래 주 버튼 "이야기 쓰기" 하나
 struct StoriesTab: View {
     @Environment(AppModel.self) private var model
     let feed: TogetherFeed
     let query: String
     let onOpenPost: (Int64) -> Void
+    var onOpenMap: (StoryPlace?) -> Void = { _ in }
+    var onWrite: (Bool) -> Void = { _ in }
 
     @State private var locator = StoryLocator()
-    @State private var range: StoryRange = .km1
     /// 직접 고른 지역(안드로이드 `UserPrefs.storyRegion` — 폰에)
     @State private var region: StoryPlace? = StoryRegionStore.load()
     @State private var areaName = ""
     @State private var areaAt: GeoPoint?
     @State private var choosingRegion = false
     @State private var showRange = false
+    @State private var showResume = false
     @State private var askClosed = false
     @State private var waitedTooLong = false
+
+    private var store: StoriesStore { StoriesStore.shared }
+    private var owner: String { model.together.server.currentUserID ?? "" }
+    private var range: StoryRange { store.range }
 
     var body: some View {
         Group {
@@ -163,18 +209,22 @@ struct StoriesTab: View {
                 locationBody
             }
         }
-        .onAppear { locator.start() }
+        .onAppear {
+            locator.start()
+            region = StoryRegionStore.load()
+        }
         .task(id: locator.here) { await lookUpArea() }
         .sheet(isPresented: $showRange) {
             StoryRangeSheet(current: range, areaLabel: origin?.label ?? "", onChangeRegion: {
                 showRange = false
                 choosingRegion = true
             }) { picked in
-                range = picked
+                store.range = picked
                 showRange = false
             }
             .presentationDetents([.large])
         }
+        .sheet(isPresented: $showResume) { resumeSheet }
         .navigationDestination(isPresented: $choosingRegion) {
             StoryRegionScreen(locator: locator) { place in
                 StoryRegionStore.save(place)
@@ -199,65 +249,68 @@ struct StoriesTab: View {
         areaName = await PlaceSearch.areaName(here) ?? ""
     }
 
+    /// 새 글은 지금 보는 장소(목록에서 고른 장소)를 먼저 넣어 둔다
+    private func writeNew() {
+        StoryComposeSeed.place = store.placeFilter
+        onWrite(false)
+    }
+
+    /// 아래 "이야기 쓰기" — 쓰다 만 글이 있으면 이어 쓰기부터 묻는다
+    private func startWriting() {
+        if store.draft(owner) != nil { showResume = true } else { writeNew() }
+    }
+
+    @ViewBuilder private var resumeSheet: some View {
+        if let draft = store.draft(owner) {
+            StorySheet(title: L("story_resume_title"), onDismiss: { showResume = false }) {
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(draft.preview).runText(17, .semibold).foregroundStyle(RunTone.text).lineLimit(2)
+                    Text([draft.place?.name, L("story_blue_draft_saved_tag")].compactMap { $0 }.joined(separator: ", "))
+                        .runText(14, .medium).foregroundStyle(RunTone.label).lineLimit(1)
+                }
+                .padding(.horizontal, 18)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(RoundedRectangle(cornerRadius: 14).fill(RunTone.inset))
+                .overlay(RoundedRectangle(cornerRadius: 14).stroke(RunTone.panelEdge, lineWidth: 1))
+                .padding(.top, 8)
+                StoryButton(title: L("story_resume_continue")) {
+                    showResume = false
+                    onWrite(true)
+                }
+                .padding(.top, 18)
+                StoryTextButton(title: L("story_blue_resume_new")) {
+                    showResume = false
+                    store.saveDraft(owner, nil)
+                    writeNew()
+                }
+                .frame(maxWidth: .infinity)
+                .padding(.top, 4)
+            }
+        }
+    }
+
     // MARK: - 목록
 
     @ViewBuilder private func listBody(_ here: GeoPoint) -> some View {
-        let built = StoryList.build(feed.posts, from: here, range: range)
+        let filter = store.placeFilter
+        let built = StoryList.state(feed.posts, hidden: store.hidden(owner), from: here, range: range, filter: filter)
         let nearby = built.nearby.filter { StoryList.matches($0, query) }
         let legacy = built.legacy.filter { StoryList.matches($0, query) }
-        let empty = nearby.isEmpty
-        let loading = empty && (feed.postsLoad == .loading || feed.postsLoad == .idle)
-        let failed = empty && feed.postsLoad == .failed
-        VStack(spacing: 0) {
-            ScrollView {
-                LazyVStack(spacing: 0) {
-                    StoryFeedHead(label: origin?.label ?? "", manual: origin?.manual ?? false, range: range) { showRange = true }
-                    if loading {
-                        ProgressView().padding(.top, 40)
-                    } else if failed {
-                        StoryStateBlock(systemImage: "arrow.clockwise", titleKey: "story_error_title", bodyKey: "story_error_body")
-                    } else if empty {
-                        StoryStateBlock(systemImage: "bubble.left", titleKey: "story_blue_empty_title", bodyKey: "story_blue_empty_body") {
-                            if let next = range.next {
-                                Button(L("story_widen")) { range = next }
-                                    .stepUpText(StepUpType.smallButton)
-                                    .foregroundStyle(StepUpColors.accentText)
-                                    .frame(minHeight: 48)
-                            }
-                        }
-                    } else {
-                        ForEach(nearby) { item in
-                            StoryFeedCard(item: item, onOpen: { onOpenPost(item.post.id) },
-                                          onLike: { Task { await feed.setLike(item.post, liked: !item.post.isLiked) } })
-                                .padding(.top, 14)
-                        }
-                    }
-                    // 장소가 없는 예전 글 — 지도 · 거리에 들어가지 않는다. 목록 끝에 둔다
-                    if !legacy.isEmpty, feed.postsLoad == .loaded {
-                        Text(L("story_legacy_header"))
-                            .stepUpText(StepUpType.rowSubtitle.copy(size: 14, weight: .semibold))
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                            .frame(maxWidth: .infinity, alignment: .leading)
-                            .padding(.top, 22)
-                            .padding(.bottom, 2)
-                        ForEach(legacy) { item in
-                            StoryFeedCard(item: item, onOpen: { onOpenPost(item.post.id) },
-                                          onLike: { Task { await feed.setLike(item.post, liked: !item.post.isLiked) } })
-                                .padding(.top, 14)
-                        }
-                    }
-                }
-                .padding(.horizontal, 16)
-                .padding(.bottom, 24)
-            }
-            .refreshable { await feed.refreshPosts() }
-            if failed {
-                PrimaryButton(title: L("story_card_reload"), arrow: false) { Task { await feed.refreshPosts() } }
-                    .padding(.horizontal, 16)
-                    .padding(.top, 6)
-                    .padding(.bottom, 12)
-            }
-        }
+        StoriesListContent(
+            label: origin?.label ?? "", manual: origin?.manual ?? false, range: range, filter: filter,
+            nearby: nearby, legacy: legacy, load: feed.postsLoad, notice: store.notice,
+            onOpenRange: { showRange = true },
+            onOpenMap: onOpenMap,
+            onClearFilter: { store.placeFilter = nil },
+            onWiden: { if let next = range.next { store.range = next } },
+            onRetry: { Task { await feed.refreshPosts() } },
+            onRefresh: { await feed.refreshPosts() },
+            onWrite: { startWriting() },
+            onOpenPost: onOpenPost,
+            onLike: { post in Task { await feed.setLike(post, liked: !post.isLiked) } },
+            onNoticeDone: { shown in store.consume(shown) },
+            onUndo: { id in store.undoHide(owner, id) })
     }
 
     // MARK: - 위치를 모를 때
@@ -380,6 +433,7 @@ struct StoryFeedHead: View {
     var manual = false
     let range: StoryRange
     let onOpenRange: () -> Void
+    var onOpenMap: (() -> Void)?
 
     var body: some View {
         HStack(spacing: 4) {
@@ -400,6 +454,20 @@ struct StoryFeedHead: View {
             }
             .buttonStyle(.plain)
             .frame(maxWidth: .infinity, alignment: .leading)
+            // 이야기 지도 — 예전 머리의 지도 원 버튼
+            if let onOpenMap {
+                Button(action: onOpenMap) {
+                    Image(systemName: "map").font(.system(size: 19, weight: .medium)).foregroundStyle(StepUpColors.label)
+                        .frame(width: 44, height: 44)
+                        .background(Circle().fill(StepUpColors.fill))
+                        .tvRim(Circle(), .control)
+                        .frame(width: 48, height: 48)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(L("community_map_title"))
+                .accessibilityIdentifier("community-map")
+                Spacer().frame(width: 4)
+            }
             Text(L("tv3_latest"))
                 .stepUpText(StepUpType.smallButton.copy(size: 15))
                 .foregroundStyle(StepUpColors.segmentOn)
@@ -417,6 +485,7 @@ struct StoryFeedCard: View {
     let item: StoryItem
     let onOpen: () -> Void
     let onLike: () -> Void
+    var onOpenPlace: (() -> Void)?
 
     var body: some View {
         let post = item.post
@@ -446,6 +515,8 @@ struct StoryFeedCard: View {
                 }
                 .frame(height: 204)
                 .background(StepUpColors.mapBackground)
+                .contentShape(Rectangle())
+                .onTapGesture { (onOpenPlace ?? onOpen)() }
                 .accessibilityLabel(L("story_blue_course_label"))
             } else {
                 StoryRunChips(post: post, onCard: true).padding(.leading, 18).padding(.bottom, 4)

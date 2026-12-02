@@ -32,6 +32,8 @@ struct PostRow: Decodable, Equatable, Identifiable, Sendable {
     let runDistanceM: Int?
     let runDurationS: Int?
     let runRoute: String?
+    let runStartedAt: String?
+    let runEndedAt: String?
 
     enum CodingKeys: String, CodingKey {
         case id, category, title, body, place, lat, lng, capacity, likes, liked, joined, mine
@@ -48,6 +50,8 @@ struct PostRow: Decodable, Equatable, Identifiable, Sendable {
         case runDistanceM = "run_distance_m"
         case runDurationS = "run_duration_s"
         case runRoute = "run_route"
+        case runStartedAt = "run_started_at"
+        case runEndedAt = "run_ended_at"
     }
 
     var isFlash: Bool { category == "FLASH" }

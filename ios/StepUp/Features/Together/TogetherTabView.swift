@@ -11,6 +11,10 @@ enum TogetherRoute: Hashable {
     case allFlashes
     /// 크루 만들기(CrewMakeV3)
     case makeCrew
+    /// 동네 이야기 — 상세 · 쓰기(고치기 · 이어 쓰기) · 지도(먼저 고를 장소는 `StoryMapSeed`)
+    case story(Int64)
+    case storyCompose(edit: Int64, resume: Bool)
+    case storyMap
     /// 크루 보기(명함 — 가입 전 크루 · 크루 소개)
     case crewInfo(String)
     /// 크루 달리기 목록 · 크루원(예전 크루 홈)
@@ -68,6 +72,14 @@ struct TogetherTabView: View {
                         case .manage(let id): CrewManageView(feed: feed, crewId: id)
                         case .chat(let id): CrewChatView(feed: feed, crewId: id)
                         case .allFlashes: FlashListView(feed: feed)
+                        case .story(let id):
+                            StoryDetailView(feed: feed, postId: id,
+                                            onOpenPlace: { place in StoryMapSeed.place = place; path.append(.storyMap) },
+                                            onEdit: { path.append(.storyCompose(edit: $0, resume: false)) })
+                        case .storyCompose(let edit, let resume):
+                            StoryComposeView(feed: feed, edit: edit, resume: resume) { path.removeLast() }
+                        case .storyMap:
+                            StoryMapView(feed: feed) { path.append(.story($0)) }
                         case .makeCrew:
                             CrewMakeView(feed: feed) { id in
                                 // 만든 크루 홈으로 — 만들기 화면은 길에서 뺀다
@@ -135,7 +147,9 @@ struct TogetherTabView: View {
                          onRetry: { Task { await loadChatRooms() } })
                 .task { await loadChatRooms() }
         default:
-            StoriesTab(feed: feed, query: q) { path.append(.post($0)) }
+            StoriesTab(feed: feed, query: q, onOpenPost: { path.append(.story($0)) },
+                       onOpenMap: { place in StoryMapSeed.place = place; path.append(.storyMap) },
+                       onWrite: { resume in path.append(.storyCompose(edit: 0, resume: resume)) })
         }
     }
 
