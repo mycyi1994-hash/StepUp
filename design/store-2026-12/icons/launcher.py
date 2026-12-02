@@ -1,23 +1,20 @@
-# 시안 6 을 안드로이드 런처 아이콘으로(2026-12-02 사용자 "6번 폰 아이콘으로")
+# 시안 6 을 안드로이드 런처 아이콘으로(2026-12-02 사용자 "6번 폰 아이콘으로" → "U 가 색이 더 진하잖아 · 검은 배경으로")
 # 적응형 아이콘: 바탕 그림(그라데이션 + 빛) + 앞그림(스댕이 + 로고, 가운데 66/108 안). 예전 기기용 mipmap PNG 도 같은 그림.
 from PIL import Image, ImageDraw, ImageFilter
 R='app/src/main/res/'; D=R+'drawable-nodpi/'
 S=432   # 108dp @ xxxhdpi
 BLUE=(17,102,255); DEEP=(10,40,140)
 def bg(n):
-  g=Image.new('RGB',(n,n)); px=g.load()
-  for y in range(n):
-    for x in range(n):
-      t=(x+y)/(2*n); px[x,y]=tuple(int(BLUE[i]*(1-t)+DEEP[i]*t) for i in range(3))
-  im=g.convert('RGBA'); gl=Image.new('RGBA',(n,n))
-  ImageDraw.Draw(gl).ellipse((n*0.2,n*0.1,n*0.8,n*0.7),fill=(255,255,255,70))
+  # 검은 바탕 + 스댕이 뒤 옅은 파란 빛
+  im=Image.new('RGBA',(n,n),(0,0,0,255)); gl=Image.new('RGBA',(n,n))
+  ImageDraw.Draw(gl).ellipse((n*0.22,n*0.14,n*0.78,n*0.66),fill=(20,80,232,90))
   return Image.alpha_composite(im,gl.filter(ImageFilter.GaussianBlur(n*0.12)))
 def fit(path,w):
   im=Image.open(path).convert('RGBA'); return im.resize((w,int(im.height*w/im.width)),Image.LANCZOS)
 def fg(n):
   im=Image.new('RGBA',(n,n),(0,0,0,0)); k=n/S
   p=fit(D+'edition_pup_pro.webp',int(190*k)); im.alpha_composite(p,(int((n-p.width)/2+4*k),int(92*k)))
-  lg=fit(D+'logo_wordmark_white.png',int(150*k)); im.alpha_composite(lg,(int((n-lg.width)/2),int(300*k)))
+  lg=fit(D+'logo_wordmark_on_dark.png',int(150*k)); im.alpha_composite(lg,(int((n-lg.width)/2),int(300*k)))
   return im
 B=bg(S); F=fg(S)
 B.convert('RGB').save(D+'ic_launcher_background_art.png')
@@ -40,3 +37,6 @@ for i,shape in enumerate(['circle','squircle','drop']):
   else: dr.rounded_rectangle((0,0,199,199),radius=100,fill=255); dr.rectangle((100,100,199,199),fill=255)
   pv.paste(c,(20+i*220,20),m)
 pv.save('design/store-2026-12/icons/launcher-preview.png')
+
+# 스토어 512: 같은 그림(가운데 72/108)
+full.crop((S*18//108,S*18//108,S*90//108,S*90//108)).resize((512,512),Image.LANCZOS).convert('RGB').save('design/store-2026-12/app-icon-512.png')
