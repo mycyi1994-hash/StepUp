@@ -40,7 +40,8 @@ struct ItemsTabView: View {
     @State private var message: String?
     @State private var request: String?
     @State private var bottleOpen = false
-    @State private var flowOpen = false
+    @State private var opening: DrawKind?
+    @State private var used: ItemKind?
 
     private var items: ItemsStore { model.items }
 
@@ -90,8 +91,18 @@ struct ItemsTabView: View {
         .sheet(isPresented: Binding(get: { selected != nil }, set: { if !$0 && !using { selected = nil; useStep = false; message = nil } })) {
             if let kind = selected { itemSheet(kind) }
         }
-        .fullScreenCover(isPresented: $flowOpen, onDismiss: { model.draws.outcome = nil }) {
-            DrawFlowCover(openShoe: { _ in flowOpen = false; model.draws.outcome = nil }, close: { flowOpen = false; model.draws.outcome = nil })
+        .fullScreenCover(item: $opening) { kind in
+            BoxOpenHost(kind: kind) { opening = nil }
+        }
+        .fullScreenCover(item: $used) { kind in
+            let durability = kind == .durabilityReset
+            let economy = model.shoes.economy
+            BagUsedScreen(
+                headline: L(durability ? "iv3_used_durability" : "iv3_used_energy"),
+                big: durability ? "100%" : economy.map { BagFormat.value(($0.energyMax * 10).rounded() / 10) },
+                sub: durability ? model.shoes.equipped.map { model.shoes.name($0) } : L("iv3_row_energy"),
+                shoe: durability ? model.shoes.equipped : nil, kind: kind
+            ) { used = nil }
         }
     }
 
@@ -186,10 +197,8 @@ struct ItemsTabView: View {
             message = nil
             request = nil
         case .box(let kind, _, _, let checking):
-            flowOpen = true
-            Task {
-                if checking { await model.draws.checkPending() } else { await model.draws.draw(kind) }
-            }
+            opening = kind
+            if checking { Task { await model.draws.checkPending() } }
         }
     }
 
@@ -365,6 +374,7 @@ struct ItemsTabView: View {
             selected = nil
             useStep = false
             message = nil
+            used = kind
         case .rejected(let reason):
             request = nil
             message = L(ItemUseError.key(reason))
@@ -606,5 +616,70 @@ private struct CountPill: View {
                 }
             }
             .overlay { if has { Capsule().stroke(Color.white, lineWidth: 1.5) } }
+    }
+}
+
+/// 상자 장면을 뽑기 상태에 잇는다(안드로이드 `BagScreen` 의 opening 부분) — 결과 신발은 서버가 정한다
+private struct BoxOpenHost: View {
+    @Environment(AppModel.self) private var model
+    let kind: DrawKind
+    let close: () -> Void
+
+    private var draws: DrawStore { model.draws }
+
+    private var phase: BoxPhase {
+        if let notice = draws.notice { return .stopped(L(notice.textKey)) }
+        switch draws.phase {
+        case .drawing: return .opening
+        case .checking: return .checking(busy: true, unknown: false)
+        case .idle: break
+        }
+        if let outcome = draws.outcome {
+            if let id = outcome.shoeIds.last, let shoe = model.shoes.sneaker(id) {
+                let canMore = draws.pending == nil && (outcome.left ?? 0) > 0 && (draws.status?.canDraw(outcome.kind) ?? false)
+                return .result(shoe, name: model.shoes.name(shoe), canMore: canMore)
+            }
+            if outcome.unsure { return .checking(busy: false, unknown: true) }
+        }
+        if draws.pending != nil { return .checking(busy: false, unknown: false) }
+        return .ready
+    }
+
+    var body: some View {
+        let phase = phase
+        let waiting = phase == .opening || phase == .checking(busy: true, unknown: false)
+        BoxOpenScene(
+            kind: kind, left: draws.status?.shownLeft(kind) ?? 1, phase: phase,
+            onOpen: { start() }, onCheck: { Task { await draws.checkPending() } }, onMore: { start() }, onClose: { finish() }
+        )
+        .onChange(of: waiting) { _, now in
+            if now { FeedbackCue.drawShuffle.play() } else { SoundPlayer.shared.stop(.drawShuffle) }
+        }
+        .onChange(of: resultId(phase)) { _, id in
+            guard id != nil, case .result(let shoe, _, _) = phase else { return }
+            FeedbackCue.drawFlip.play()
+            Task {
+                try? await Task.sleep(for: .milliseconds(280))
+                FeedbackCue.reveal(shoe.rarity).play()
+            }
+        }
+        .onDisappear { SoundPlayer.shared.stop(.drawShuffle) }
+    }
+
+    private func resultId(_ phase: BoxPhase) -> Int64? {
+        if case .result(let shoe, _, _) = phase { return shoe.id }
+        return nil
+    }
+
+    private func start() {
+        draws.outcome = nil
+        draws.notice = nil
+        Task { await draws.draw(kind) }
+    }
+
+    private func finish() {
+        draws.outcome = nil
+        draws.notice = nil
+        close()
     }
 }

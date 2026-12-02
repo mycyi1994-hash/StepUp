@@ -240,4 +240,19 @@ final class ShoesItemsShotsTests: ShotTestCase {
             .background(StepUpColors.background)
         }
     }
+
+    @MainActor func testItemsUsedAndBox() {
+        let target = shoe(2, "RARE", 6, 1112, 66, 300)
+        shotBoth("ITEMS_05_used") {
+            BagUsedScreen(headline: L("iv3_used_durability"), big: "100%", sub: "스태빌리티 로드 러너", shoe: target,
+                          kind: .durabilityReset, onOk: {})
+        }
+        shot("ITEMS_06_box_open", dark: false) {
+            BoxOpenScene(kind: .free, left: 3, phase: .ready, onOpen: {}, onCheck: {}, onMore: {}, onClose: {}, still: true)
+        }
+        shot("ITEMS_07_box_result", dark: false) {
+            BoxOpenScene(kind: .free, left: 2, phase: .result(target, name: "스태빌리티 로드 러너", canMore: true),
+                         onOpen: {}, onCheck: {}, onMore: {}, onClose: {}, still: true)
+        }
+    }
 }
