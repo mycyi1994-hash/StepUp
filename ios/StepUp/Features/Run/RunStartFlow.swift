@@ -948,20 +948,18 @@ private struct SoloItemTiles: View {
         let shape = RoundedRectangle(cornerRadius: 16)
         let dot = on ? Color.white.opacity(0.55) : (dark ? Color(argb: 0xFF2A3550) : Color(argb: 0xFFC6CCD8))
         return Button { onPick(item.kind) } label: {
-            ZStack(alignment: .top) {
-                shape.fill(on ? Stage.deep : (dark ? Color(argb: 0xFF070C17) : Color(argb: 0xFFD5DAE4)))
-                VStack(spacing: 0) {
-                    BundleArt(name: item.kind.imageName).frame(width: 52, height: 52)
-                    Spacer().frame(height: 8)
-                    Text(L(item.kind.nameKey)).font(StepUpFont.sans(14, .bold)).foregroundStyle(on ? .white : StepUpColors.label)
-                        .lineLimit(1).minimumScaleFactor(0.75)
-                    Text(L("solo_item_count", item.qty)).ktext(12).foregroundStyle(on ? .white.opacity(0.85) : StepUpColors.secondaryLabel).lineLimit(1)
-                }
-                .padding(.horizontal, 8).padding(.vertical, 12)
-                .frame(maxWidth: .infinity)
-                .background(shape.fill(on ? Stage.mid : StepUpColors.card))
-                .overlay { if !on { shape.stroke(StepUpColors.separator, lineWidth: 1) } }
-                .padding(.bottom, 4)
+            VStack(spacing: 0) {
+                BundleArt(name: item.kind.imageName).frame(width: 52, height: 52)
+                Spacer().frame(height: 8)
+                Text(L(item.kind.nameKey)).font(StepUpFont.sans(14, .bold)).foregroundStyle(on ? .white : StepUpColors.label)
+                    .lineLimit(1).minimumScaleFactor(0.75)
+                Text(L("solo_item_count", item.qty)).ktext(12).foregroundStyle(on ? .white.opacity(0.85) : StepUpColors.secondaryLabel).lineLimit(1)
+            }
+            .padding(.horizontal, 8).padding(.vertical, 12)
+            .frame(maxWidth: .infinity)
+            .background(shape.fill(on ? Stage.mid : StepUpColors.card))
+            .overlay { if !on { shape.stroke(StepUpColors.separator, lineWidth: 1) } }
+            .overlay(alignment: .top) {
                 HStack {
                     Circle().fill(dot).frame(width: 5, height: 5)
                     Spacer()
@@ -969,6 +967,10 @@ private struct SoloItemTiles: View {
                 }
                 .padding(8)
             }
+            // 아래 두께(배번 카드의 입술) — 내용 높이에 맞춰 4 아래로
+            .padding(.bottom, 4)
+            .background(shape.fill(on ? Stage.deep : (dark ? Color(argb: 0xFF070C17) : Color(argb: 0xFFD5DAE4))))
+            .fixedSize(horizontal: false, vertical: true)
         }
         .buttonStyle(.plain)
         .disabled(!enabled)

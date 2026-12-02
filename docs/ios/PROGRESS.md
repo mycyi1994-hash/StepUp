@@ -178,6 +178,18 @@
 
 - 없음 — 모두 지금 서버 함수(0116 · 0118 · 0119 · 0130 · 0131 · 0137)를 안드로이드와 같은 인자로 부른다.
 
+### 3차(2026-12-02) — 라이브 안드로이드(스토어 판)를 줄 그대로
+
+옮김: 머리(로고 · SUP) · 위 글자 탭 · 내 신발(`MineStage` · `MineListHead` · `MineChips` · `MineRow` · 정렬 시트) · 신발 도감(`SneakerDexContent`) ·
+상세 3판(`DetailBodyV3` — 무대 · 레벨 고리 · 능력치 넷 · 네 칸 · ⋯ 신발 관리 · 아래 주 버튼) · 뽑기 메인(`DrawHome` — 무대 · SUP로 상자 사기 · 흰 카드) ·
+뽑은 뒤(확인 중 · 상자 열기 · 결과 빵빠레 · 뽑는 중 5칸 뒤집기 · 10회 결과 2열 카드 · 공유) · 아이템 탭(`BagBodyV3` · 자세히 · 쓰기 시트).
+공통 조각은 `Features/Shoes/ShoeKit.swift`(ShoeV3Parts · DrawV3Parts · V12ShoeCard · DrawCardBack · SupPill · StepUpTabs 와 같은 값).
+안드로이드에 없어 뺀 것: 등급 프레임 그림(라이브 화면이 쓰지 않음) · 스토어 판에서 숨는 "러닝으로 상급 뽑기" 알림.
+
+남은 차이: 기회 내역(17) · 신발 기록 · 거래소 시세판(⋯ 줄) · 상자 사기 판(16 — 지금은 상자 시트) · 기회 받는 방법 시트 모양(05) · 수리(07) · 포인트(06) ·
+강화(08 · FORGE_*) · 이름(09) · 행운(10) · 병(11) 시트의 3판 모양 · 아이템 다 쓴 뒤 화면(ITEMS_05) · 상자 열기 장면(ITEMS_06 · 07 — 지금은 뽑기 흐름) ·
+상자 열기 키프레임(근사) · 빵빠레 꽃가루 · 별 · 알림 종. 캡처는 `SHOES_A_01_mine` · `SHOES_A_13_dex` · `ITEMS_01_tab` 만(다른 화면은 `AppModel` 을 읽는다).
+
 ## 효과음 (일꾼 A 2차)
 
 - 파일: `ios/tools/import_sounds.py`(ffmpeg) — `app/src/main/res/raw/*.ogg` → `ios/StepUp/Resources/Sounds/`(효과음 `sfx_*.caf` IMA4 · 배경음 `bgm_*.m4a` AAC, 이름 그대로). 소리를 바꾸면 안드로이드 ogg 를 바꾸고 다시 돌린다(`--check` 는 이름만 맞대어 봄).
