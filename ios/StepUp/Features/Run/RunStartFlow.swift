@@ -10,6 +10,7 @@ struct RunStartMenuView: View {
     @Environment(\.dismiss) private var dismiss
     let onSolo: () -> Void
     let onRecords: () -> Void
+    let onRanking: () -> Void
 
     @State private var feed: TogetherFeed?
     @State private var rooms: PartyRoomsRow?
@@ -25,7 +26,7 @@ struct RunStartMenuView: View {
             balance: model.shoes.economy?.balance, busy: model.together.busy,
             actions: RunStartActions(
                 onBack: { dismiss() }, onSolo: onSolo, onRecords: onRecords,
-                onRanking: { RunTabLinks.open("together") },
+                onRanking: onRanking,
                 onJoinRoom: { crew, room in
                     Task { await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id); RunTabLinks.open("together") }
                 },

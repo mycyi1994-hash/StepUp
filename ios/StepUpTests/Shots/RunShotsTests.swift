@@ -147,6 +147,43 @@ final class RunShotsTests: ShotTestCase {
         shot("solo02_출발전확인_아이템1", dark: false) { self.soloSheet(name: name, picked: [.runBooster]) }
     }
 
+    // ── 내 기록(안드로이드 HomeV3ShotsTest H_records-01 — 2026-11-30 주 · 오늘 금요일) ──
+
+    @MainActor func testRecords() {
+        let c = RecordPeriod.calendar
+        let monday = c.date(from: DateComponents(timeZone: c.timeZone, year: 2026, month: 11, day: 30))!
+        func row(_ id: Int64, _ day: Int, _ hour: Int, _ km: Double, _ sec: Int64, crew: String = "", party: Int = 1) -> RecordItem {
+            let d = c.date(byAdding: DateComponents(day: day, hour: hour, minute: 10), to: monday)!
+            return RecordItem(id: id, startedAt: Int64(d.timeIntervalSince1970 * 1000), seconds: sec, meters: km * 1000, crewId: crew, partySize: party)
+        }
+        let rows = [row(4, 4, 20, 4.3, 1_690, crew: "afterwork", party: 4), row(3, 2, 19, 5.0, 1_900, party: 5), row(2, 0, 7, 3.1, 1_195),
+                    row(1, -3, 21, 5.0, 1_842, crew: "afterwork", party: 3)]
+        let today = c.date(byAdding: .day, value: 4, to: monday)!
+        shotBoth("H_records-01") {
+            WithTabs {
+                RecordsContent(period: .week(monday), all: rows, today: today,
+                               crewOf: { $0 == "afterwork" ? RecordCrew(name: "퇴근런 크루", bg: 0) : nil })
+            }
+        }
+    }
+
+    // ── 크루 순위(안드로이드 H_ranking-01) ──
+
+    @MainActor func testRanking() {
+        func e(_ id: String, _ name: String, _ rank: Int, _ km: Double, _ tint: Int, me: Bool = false) -> CrewRankEntry {
+            CrewRankEntry(id: id, name: name, mark: String(name.prefix(1)), rank: rank, km: km, isMe: me, tint: tint)
+        }
+        let board = CrewRankBoard(
+            total: 5,
+            top: [e("hangang", "한강 새벽런", 1, 210.4, 1), e("yeouido", "여의도 나이트런", 2, 188.2, 3),
+                  e("afterwork", "퇴근런 크루", 3, 142.3, 0, me: true), e("gongdeok", "공덕 점심런", 4, 131.0, 2),
+                  e("mangwon", "망원 한강런", 5, 118.6, 4)],
+            mine: e("afterwork", "퇴근런 크루", 3, 142.3, 0, me: true),
+            nearby: []
+        )
+        shotBoth("H_ranking-01") { WithTabs { CrewRankContent(state: .ready(board)) } }
+    }
+
     // ── 러닝 시작 ──
 
     private func crew(_ id: String, _ name: String, _ bg: Int, _ members: Int, joined: Bool = false) -> CrewRow {

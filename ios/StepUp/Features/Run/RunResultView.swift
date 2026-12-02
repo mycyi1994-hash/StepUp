@@ -17,6 +17,7 @@ struct RunResultView: View {
     @State private var deleteFailed = false
     @State private var reasonSheet = false
     @State private var repairShoe: ServerSneaker?
+    @State private var supPending = false
 
     var body: some View {
         let shoe = model.shoes.sneakers.first { $0.id == run.sneakerId } ?? model.shoes.equipped
@@ -70,7 +71,16 @@ struct RunResultView: View {
             ShoeRepairSheet(shoe: shoe).environment(model)
         }
         // 서버가 적립을 확인한 러닝 · 확인된 러닝 3번 이상 · 30일에 한 번(내 정보 묶음의 `ReviewRequest`)
-        .onChange(of: run.upload, initial: true) { _, upload in askReview(upload) }
+        .onChange(of: run.upload, initial: true) { _, upload in
+            askReview(upload)
+            // 서버가 적립을 확인한 순간에만 sfx_sup_receive — 이 화면에서 "확인 전"을 본 뒤에만(안드로이드 WalkScreen)
+            if upload == .signed {
+                if supPending, (run.pointsAwarded ?? 0) > 0 { FeedbackCue.supReceive.play() }
+                supPending = false
+            } else if run.needsUpload {
+                supPending = true
+            }
+        }
     }
 
     /// 고칠 내구도가 있거나 이 러닝에서 다 썼으면 "수리"(안드로이드 `repairable(it) || lastShoeWornOut`)

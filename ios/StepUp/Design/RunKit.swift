@@ -298,3 +298,31 @@ enum TextJoin {
         }.joined(separator: sep)
     }
 }
+
+/// 시트 · 창의 글(안드로이드 `RunSheetText`) — 왼쪽 정렬 제목 24 · 800(오른쪽 위 ✕ 자리 40 비움) · 본문 15 · 짧은 덧말 13.5
+struct RunSheetText: View {
+    let title: String
+    var body_: String? = nil
+    var note: String? = nil
+
+    init(_ title: String, body: String? = nil, note: String? = nil) {
+        self.title = title
+        self.body_ = body
+        self.note = note
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(title).runText(24, .extraBold, height: 1.3).tracking(-0.96).foregroundStyle(RunTone.text)
+                .padding(.trailing, 40)
+                .accessibilityAddTraits(.isHeader)
+            if let body_ {
+                Text(body_).runText(15, .regular, height: 1.45).foregroundStyle(RunTone.text).padding(.top, 8)
+            }
+            if let note {
+                Text(note).runText(13.5, .regular, height: 1.45).foregroundStyle(RunTone.label).padding(.top, 4)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+    }
+}
