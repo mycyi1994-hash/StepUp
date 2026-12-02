@@ -165,13 +165,6 @@ enum ShoeArt {
         return String(format: "sneaker_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
     }
 
-    /// 등급 그림(뒤 효과 · 앞 효과 · 프레임 — 440 × 418 한 좌표계, 2배 그림). 일반은 앞 효과가 없다
-    static func grade(_ rarity: ShoeRarity, small: Bool = false) -> (back: String, front: String?, frame: String) {
-        let base = "shoe_grade_" + rarity.rawValue.lowercased()
-        let tail = small ? "_small" : ""
-        return (base + "_back" + tail, rarity == .common ? nil : base + "_front" + tail, base + "_frame" + tail)
-    }
-
     /// 이름 문자열 키 — 모르는 새 모델이면 nil(화면은 "신발 모델 N")
     static func nameKey(modelId: Int?, faction: String, rarity: ShoeRarity, variant: Int) -> String? {
         if let modelId {
@@ -257,11 +250,28 @@ struct RepairRule: Equatable, Sendable {
     let freeHours: Int?
     let freeReady: Bool
     let freeNextMs: Int64?
+    /// 등급마다 [효율 꼭대기 bps, 착화감 꼭대기 bps](막대 끝 — 안드로이드 `efficiencyBarEnd` · `comfortBarEnd`)
+    let gradeTops: [String: [Int]]
 
     init(_ o: JSONObject) {
         freeHours = o.int("free_repair_hours")
         freeReady = o.bool("free_repair_ready") ?? false
         freeNextMs = o.millis("free_repair_next")
+        var tops: [String: [Int]] = [:]
+        for g in o.objects("grades") {
+            guard let rarity = g.string("rarity") else { continue }
+            let eff = g.ints("efficiency")
+            let cmf = g.ints("comfort")
+            if eff.count >= 2 { tops[rarity] = [eff[1], cmf.count >= 2 ? cmf[1] : 0] }
+        }
+        gradeTops = tops
+    }
+
+    /// 막대 끝 표(못 읽은 등급은 안드로이드 FALLBACK)
+    var tops: [String: (efficiencyHi: Int, comfortHi: Int)] {
+        var out = ShoeGradeTops.fallback
+        for (k, v) in gradeTops where v.count == 2 { out[k] = (v[0], v[1]) }
+        return out
     }
 }
 

@@ -83,8 +83,6 @@ final class EconomyModelsTests: XCTestCase {
         // 예전 도감의 다른 속성 그림
         XCTAssertEqual(ShoeArt.imageName(modelId: nil, faction: "WATER", rarity: .rare, variant: 1), "sneaker_water_07")
         XCTAssertEqual(ShoeArt.imageName(modelId: nil, faction: "LIGHTNING", rarity: .epic, variant: 0), "sneaker_lightning_03")
-        XCTAssertEqual(ShoeArt.grade(.common).front, nil)
-        XCTAssertEqual(ShoeArt.grade(.redline, small: true).frame, "shoe_grade_redline_frame_small")
     }
 
     func testNicknameRules() {
