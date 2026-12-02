@@ -621,6 +621,7 @@ struct SupPill: View {
         .frame(maxWidth: 190)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("cd_sup_balance", amount))
+        .accessibilityIdentifier("sup-balance")
     }
 }
 

@@ -63,7 +63,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP03() {
         shotBoth("PROFILE_03_edit") {
-            ProfileEditContent(face: .empty, name: .constant("CHRIS KRCYI"), stored: "CHRIS")
+            ProfileEditContent(face: .emoji(AvatarEmojis.all[0]), name: .constant("CHRIS KRCYI"), stored: "CHRIS")
         }
     }
 
@@ -143,6 +143,7 @@ final class EntryShotsTests: ShotTestCase {
         shotBoth("ENTRY_02_access_code") {
             ZStack {
                 LoginContent(busy: false, notice: nil)
+                Color.black.opacity(0.32)
                 AccessCodeModalContent(status: AccessStatus(), code: .constant(""), busy: false, errorKey: nil, failed: false)
             }
         }

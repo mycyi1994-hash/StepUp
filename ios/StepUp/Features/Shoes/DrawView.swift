@@ -405,7 +405,7 @@ private struct DrawOpeningView: View {
                             if let boxBody = BundleImage.named("draw_box_body") {
                                 Image(uiImage: boxBody).resizable().scaledToFit().frame(width: w * 0.8).offset(y: w * 0.18)
                             }
-                            ShoeImage(shoe).frame(width: w * 0.62)
+                            ShoeImage(shoe, trim: false).frame(width: w * 0.62)
                                 .offset(y: w * (0.18 - 0.38 * min(1, max(0, (t - 0.45) / 0.4))))
                                 .opacity(t > 0.4 ? 1 : 0)
                             if let lid = BundleImage.named(kind == .premium ? "draw_box_lid_premium" : "draw_box_lid") {
@@ -474,7 +474,7 @@ private struct DrawResultView: View {
                 .accessibilityElement(children: .combine)
                 ZStack {
                     StageRing(centerY: 0.80, width: 0.40, height: 30)
-                    ShoeImage(shoe).scaleEffect(1.3).offset(y: -8)
+                    ShoeImage(shoe, trim: false).scaleEffect(1.3).offset(y: -8)
                 }
                 .aspectRatio(1.3, contentMode: .fit)
                 .frame(maxWidth: 420)
@@ -736,7 +736,7 @@ private struct BatchCard: View {
         Button(action: action) {
             ZStack {
                 RoundedRectangle(cornerRadius: 24).fill(shoe.rarity.gradeTint)
-                ShoeImage(shoe).aspectRatio(1.7, contentMode: .fit).containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 12) / 2 * 0.74 }
+                ShoeImage(shoe, trim: false).aspectRatio(1.7, contentMode: .fit).containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 12) / 2 * 0.74 }
                     .padding(.top, 6).padding(.bottom, 34)
                 VStack {
                     HStack { Spacer(); GradeChip(rarity: shoe.rarity) }.padding(.top, 10).padding(.trailing, 10)

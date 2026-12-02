@@ -8,6 +8,7 @@ struct ShoesTabView: View {
     enum Route: Hashable {
         case detail(Int64)
         case forge(Int64)
+        case dex
     }
 
     @Environment(AppModel.self) private var model
@@ -28,7 +29,7 @@ struct ShoesTabView: View {
 
                 switch section {
                 case .mine:
-                    MyShoesView(open: { path.append(.detail($0)) })
+                    MyShoesView(open: { path.append(.detail($0)) }, openDex: { path.append(.dex) })
                 case .draw:
                     DrawView(openShoe: { path.append(.detail($0)) })
                 }
@@ -41,6 +42,8 @@ struct ShoesTabView: View {
                     ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) })
                 case .forge(let id):
                     ShoeForgeView(targetId: id)
+                case .dex:
+                    SneakerDexView(shoes: model.shoes.sneakers, name: { model.shoes.name($0) }, onOpen: { path.append(.detail($0)) })
                 }
             }
         }
@@ -92,6 +95,7 @@ struct MyShoesView: View {
     @State private var sortOpen = false
     @State private var repairId: Int64?
     let open: (Int64) -> Void
+    var openDex: (() -> Void)?
 
     private var store: ShoesStore { model.shoes }
 
@@ -126,7 +130,7 @@ struct MyShoesView: View {
 
     private var ready: some View {
         MyShoesList(shoes: store.sneakers, equipped: store.equipped, name: { store.name($0) }, stats: { store.stats($0) },
-                    sort: sort, filter: $filter, onOpen: open, onRepair: { repairId = $0 }, onSort: { sortOpen = true })
+                    sort: sort, filter: $filter, onOpen: open, onRepair: { repairId = $0 }, onSort: { sortOpen = true }, onOpenDex: openDex)
     }
 
     /// 정렬 시트(안드로이드 `RunSheet` 안 — 제목 22 ExtraBold, 줄 52 · 고른 줄 파랑 Bold + ✓)
@@ -171,6 +175,7 @@ struct MyShoesList: View {
     let onOpen: (Int64) -> Void
     let onRepair: (Int64) -> Void
     let onSort: () -> Void
+    var onOpenDex: (() -> Void)?
 
     var body: some View {
         let shown = sort.sorted(shoes.filter { filter == nil || $0.rarity == filter })
@@ -207,6 +212,14 @@ struct MyShoesList: View {
             }
             .accessibilityElement(children: .combine)
             Spacer()
+            if let onOpenDex {
+                Button(action: onOpenDex) {
+                    Text(L("dex_title")).ui(14, .semibold).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
+                        .padding(10).frame(minHeight: 40).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("shoe-open-dex")
+            }
             Button(action: onSort) {
                 HStack(spacing: 0) {
                     Text(L(sort.titleKey)).ui(15, .semibold).lineLimit(1)
@@ -337,8 +350,8 @@ struct MineStage: View {
                 }
             }
             .padding(.leading, 22).padding(.top, 20).padding(.bottom, 18)
-            .frame(maxWidth: .infinity, alignment: .leading)
-            Color.clear.frame(maxWidth: .infinity, maxHeight: 1)
+            .containerRelativeFrame(.horizontal, alignment: .leading) { w, _ in 22 + (w - StepUpMetrics.gutter * 2 - 22) * 0.5 }
+            Spacer(minLength: 0)
             }
         }
         .frame(minHeight: 196)

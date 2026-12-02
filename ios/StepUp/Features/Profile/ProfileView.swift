@@ -108,7 +108,7 @@ private struct ProfileRow: View {
     var body: some View {
         HStack(spacing: 16) {
             Button(action: onEdit) {
-                ProfileAvatar(face: profile.face, size: 84).shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                ProfileAvatar(face: profile.face, size: 84).shadow(color: .black.opacity(0.10), radius: 5, y: 2)
             }
             .buttonStyle(.plain)
             .accessibilityLabel(L("profile_row_edit"))
@@ -154,7 +154,7 @@ struct ProfileAvatar: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().stroke(StepUpColors.pair(light: 0xFFFFFFFF, dark: 0xFF20283D), lineWidth: 4))
+        .overlay(Circle().strokeBorder(StepUpColors.pair(light: 0xFFFFFFFF, dark: 0xFF20283D), lineWidth: 4))
         .accessibilityLabel(L("pe_photo_cd"))
     }
 }
@@ -274,7 +274,7 @@ private struct PupBadge: View {
         }
         .frame(width: size, height: size)
         .clipShape(Circle())
-        .overlay(Circle().stroke(Color.white, lineWidth: 5))
+        .overlay(Circle().strokeBorder(Color.white, lineWidth: 5))
         .accessibilityHidden(true)
     }
 }

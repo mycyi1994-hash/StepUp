@@ -18,7 +18,8 @@ struct RunnerLevelSheet: View {
     }
 }
 
-/// 아래에서 올라오는 시트 틀(안드로이드 `BlueSheet` compactTitle) — 제목 24 ExtraBold, 좌우 24 · 위 20, 본문 위 16, 아래 행동
+/// 아래에서 올라오는 시트 틀(안드로이드 `RunSheetPanel` + `BlueSheet` compactTitle) — 위 손잡이(36 × 4), 좌우 44(판 20 + 안 24),
+/// 제목 24 ExtraBold, 본문 위 16, 아래 행동
 struct StepUpSheet<Body: View, Actions: View>: View {
     let title: String
     @ViewBuilder let content: Body
@@ -26,6 +27,7 @@ struct StepUpSheet<Body: View, Actions: View>: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
+            Capsule().fill(StepUpColors.handle).frame(width: 36, height: 4).frame(maxWidth: .infinity).padding(.bottom, 34)
             Text(title).runText(24, .extraBold).foregroundStyle(StepUpColors.label).accessibilityAddTraits(.isHeader)
             ScrollView {
                 content.padding(.top, 16)
@@ -33,8 +35,8 @@ struct StepUpSheet<Body: View, Actions: View>: View {
             .scrollBounceBehavior(.basedOnSize)
             actions.padding(.top, 16)
         }
-        .padding(.horizontal, 24)
-        .padding(.top, 28)
+        .padding(.horizontal, 44)
+        .padding(.top, 10)
         .padding(.bottom, 16)
         .background(StepUpColors.elevated.ignoresSafeArea())
     }

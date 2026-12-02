@@ -8,6 +8,7 @@ struct RunTabView: View {
     enum Route: Hashable {
         case menu
         case history
+        case ranking
         case detail(Int64)
     }
 
@@ -26,7 +27,7 @@ struct RunTabView: View {
                 if run.isRecording { return }
                 path.append(.menu)
             })
-            .navigationTitle(L("tab_run"))
+            .toolbar(.hidden, for: .navigationBar)
             .sheet(isPresented: Binding(
                 get: { noticeShown },
                 set: { shown in if !shown { run.home.consumeNotice() } }
@@ -38,9 +39,12 @@ struct RunTabView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .menu:
-                    RunStartMenuView(onSolo: { checking = true }, onRecords: { path.append(.history) })
+                    RunStartMenuView(onSolo: { checking = true }, onRecords: { path.append(.history) }, onRanking: { path.append(.ranking) })
                 case .history:
-                    RunHistoryView(onOpen: { path.append(.detail($0)) })
+                    RunRecordsView(onBack: { if !path.isEmpty { path.removeLast() } }, onOpen: { path.append(.detail($0)) },
+                                   onStart: { path = []; checking = true })
+                case .ranking:
+                    RunCrewRankView(onBack: { if !path.isEmpty { path.removeLast() } })
                 case .detail(let startedAt):
                     RunDetailView(startedAt: startedAt)
                 }

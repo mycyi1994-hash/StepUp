@@ -271,6 +271,13 @@ final class RunController: NSObject {
         result = nil
     }
 
+    /// 결과 ⋯ › 삭제 — 지웠으면 결과를 닫는다
+    func deleteRun(startedAt: Int64) -> RunStore.Deletion {
+        let outcome = store.delete(startedAt: startedAt)
+        if outcome != .uploading, result?.startedAt == startedAt { result = nil }
+        return outcome
+    }
+
     // MARK: - 올리기
 
     func uploadPending() async {

@@ -35,6 +35,8 @@ class ShotTestCase: XCTestCase {
     override func setUpWithError() throws {
         try Shots.require()
         continueAfterFailure = true
+        // 안드로이드 캡처와 같은 시간대(한국) — 최근 러닝 시각이 같게
+        NSTimeZone.default = TimeZone(identifier: "Asia/Seoul") ?? .current
     }
 
     /// 밝게 · 어둡게 둘 다

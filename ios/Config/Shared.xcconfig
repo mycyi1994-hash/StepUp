@@ -24,10 +24,9 @@ STEPUP_SUPABASE_URL = https:/$()/pupjzcmybuoyhzfwrsdf.supabase.co
 STEPUP_SUPABASE_KEY = sb_publishable_jt74AKM32zdqnJlsFHEo2g_MNHa-WRO
 
 // ── 구글 로그인 ─────────────────────────────────────────────
-// iOS 클라이언트 ID 는 아직 없다(Google Cloud 콘솔 › 사용자 인증 정보 › iOS 클라이언트 — 번들 ID 로 만든다).
-// 만들면 Secrets.xcconfig 에 두 줄을 적는다(Secrets.example.xcconfig 참고). 자리 값이면 구글 버튼이 꺼진다.
-STEPUP_GOOGLE_IOS_CLIENT_ID = PLACEHOLDER.apps.googleusercontent.com
-STEPUP_GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.PLACEHOLDER
+// iOS 클라이언트 ID(2026-12-02 — Google Cloud 콘솔 StepUP › 사용자 인증 정보 › iOS, 번들 ID com.stepup.ios). 앱에 들어가는 공개 값이다
+STEPUP_GOOGLE_IOS_CLIENT_ID = 201996080239-dd0apmk1699l3d9k91o3prf79oehtb6a.apps.googleusercontent.com
+STEPUP_GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.201996080239-dd0apmk1699l3d9k91o3prf79oehtb6a
 // 서버가 토큰을 검증하는 웹 클라이언트 ID(안드로이드 GOOGLE_WEB_CLIENT_ID 기본값과 같다)
 STEPUP_GOOGLE_WEB_CLIENT_ID = 201996080239-8hrgea5hfe58ank2f6rbbqnkk5ek2mf3.apps.googleusercontent.com
 

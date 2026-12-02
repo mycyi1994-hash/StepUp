@@ -10,48 +10,32 @@ struct RunStartMenuView: View {
     @Environment(\.dismiss) private var dismiss
     let onSolo: () -> Void
     let onRecords: () -> Void
+    let onRanking: () -> Void
 
     @State private var feed: TogetherFeed?
     @State private var rooms: PartyRoomsRow?
     @State private var roomsFailed = false
 
-    enum StartCrew {
-        case loading
-        case next(CrewRow, PartyRoomRow)
-        case noRoom(CrewRow, doneToday: Bool, failed: Bool)
-        case noCrew([CrewRow])
-        case firstTime(PostRow?, CrewRow?)
-    }
+    typealias StartCrew = RunStartCrew
 
     var body: some View {
         let now = RunController.nowMs()
         let flashes = TogetherRules.flashes(feed?.posts ?? [], now: now)
-        let state = crewState(flashes: flashes, now: now)
-        VStack(spacing: 0) {
-            topBar
-            ScrollView {
-                VStack(spacing: 10) {
-                    Spacer().frame(height: 4)
-                    startCard(state, now: now)
-                    if case .firstTime(_, let nearby) = state {
-                        if let nearby { nearbyCard(nearby) }
-                    } else if !flashes.isEmpty {
-                        flashList(flashes, now: now, max: { if case .noCrew = state { return 1 } else { return 2 } }())
-                    }
-                    soloRow
-                    HStack(spacing: 10) {
-                        linkCard(L("hv3_records"), "chart.bar", "run-menu-records", onRecords)
-                        linkCard(L("hv3_crew_rank"), "trophy", "run-menu-leaderboard") { RunTabLinks.open("together") }
-                    }
-                }
-                .padding(.horizontal, RunTone.gutter)
-                .padding(.bottom, 16)
-            }
-            .scrollIndicators(.hidden)
-        }
-        .background(RunTone.screen.ignoresSafeArea())
+        RunStartMenuContent(
+            state: crewState(flashes: flashes, now: now), flashes: flashes, now: now,
+            balance: model.shoes.economy?.balance, busy: model.together.busy,
+            actions: RunStartActions(
+                onBack: { dismiss() }, onSolo: onSolo, onRecords: onRecords,
+                onRanking: onRanking,
+                onJoinRoom: { crew, room in
+                    Task { await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id); RunTabLinks.open("together") }
+                },
+                onTogether: { RunTabLinks.open("together") },
+                onEnterFlash: { post in Task { await model.together.openFlash(post); RunTabLinks.open("together") } },
+                onOpenFlash: { Task { await model.together.openFlashQuick(); RunTabLinks.open("together") } }
+            )
+        )
         .toolbar(.hidden, for: .navigationBar)
-        .accessibilityIdentifier("run-menu")
         .task {
             if feed == nil { feed = TogetherFeed(server: model.together.server) }
             await feed?.refresh()
@@ -85,13 +69,75 @@ struct RunStartMenuView: View {
         return .noCrew(Array(nearby.prefix(3)))
     }
 
-    private func planMs(_ room: PartyRoomRow) -> Int64? { room.planAt.flatMap(ServerTime.ms) }
+    private func planMs(_ room: PartyRoomRow) -> Int64? { RunStartMenuContent.planMs(room) }
+
+}
+
+/// 러닝 시작 위 카드가 보일 것(안드로이드 `StartCrew`)
+enum RunStartCrew {
+    case loading
+    case next(CrewRow, PartyRoomRow)
+    case noRoom(CrewRow, doneToday: Bool, failed: Bool)
+    case noCrew([CrewRow])
+    case firstTime(PostRow?, CrewRow?)
+}
+
+/// 러닝 시작 화면의 누를 곳(안드로이드 `RunStartActions`)
+struct RunStartActions {
+    var onBack: () -> Void = {}
+    var onSolo: () -> Void = {}
+    var onRecords: () -> Void = {}
+    var onRanking: () -> Void = {}
+    var onJoinRoom: (CrewRow, PartyRoomRow) -> Void = { _, _ in }
+    var onTogether: () -> Void = {}
+    var onEnterFlash: (PostRow) -> Void = { _ in }
+    var onOpenFlash: () -> Void = {}
+}
+
+/// 러닝 시작 그림(상태 없음 — 화면 캡처가 견본 값으로 그린다)
+struct RunStartMenuContent: View {
+    let state: RunStartCrew
+    let flashes: [PostRow]
+    let now: Int64
+    let balance: Double?
+    var busy = false
+    var actions = RunStartActions()
+
+    static func planMs(_ room: PartyRoomRow) -> Int64? { room.planAt.flatMap(ServerTime.ms) }
+    private func planMs(_ room: PartyRoomRow) -> Int64? { Self.planMs(room) }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            topBar
+            ScrollView {
+                VStack(spacing: 10) {
+                    Spacer().frame(height: 4)
+                    startCard(state, now: now)
+                    if case .firstTime(_, let nearby) = state {
+                        if let nearby { nearbyCard(nearby) }
+                    } else if !flashes.isEmpty {
+                        flashList(flashes, now: now, max: { if case .noCrew = state { return 1 } else { return 2 } }())
+                    }
+                    soloRow
+                    HStack(spacing: 10) {
+                        linkCard(L("hv3_records"), "chart.bar", "run-menu-records", actions.onRecords)
+                        linkCard(L("hv3_crew_rank"), "trophy", "run-menu-leaderboard", actions.onRanking)
+                    }
+                }
+                .padding(.horizontal, RunTone.gutter)
+                .padding(.bottom, 16)
+            }
+            .scrollIndicators(.hidden)
+        }
+        .background(RunTone.screen.ignoresSafeArea())
+        .accessibilityIdentifier("run-menu")
+    }
 
     // MARK: 머리(안드로이드 RunTopBar — "← 러닝 시작" · SUP 알약)
 
     private var topBar: some View {
         HStack(spacing: 0) {
-            Button { dismiss() } label: {
+            Button(action: actions.onBack) {
                 Image(systemName: "arrow.left").font(.system(size: 20, weight: .semibold)).foregroundStyle(RunTone.text)
                     .frame(width: 48, height: 48)
             }
@@ -101,30 +147,10 @@ struct RunStartMenuView: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier("run-crumb")
-            supPill.padding(.trailing, 4)
+            SupPill(balance: balance).padding(.trailing, 4)
         }
         .frame(minHeight: 52)
         .padding(.horizontal, 4)
-    }
-
-    /// 머리 오른쪽 SUP 알약(안드로이드 `SupPill`) — 로그인 전 · 모르면 "—"
-    private var supPill: some View {
-        let amount = model.shoes.economy.map { RunDailyBar.supText($0.balance) } ?? "—"
-        return HStack(spacing: 5) {
-            ZStack {
-                Circle().fill(LinearGradient(colors: [Color(argb: 0xFFEAF3FF), Color(argb: 0xFF9EC4FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                Circle().fill(Color(argb: 0xFF2458E9)).padding(2.5)
-                Text(verbatim: "S").font(StepUpFont.sans(11, .black)).foregroundStyle(.white)
-            }
-            .frame(width: 20, height: 20)
-            Text(verbatim: "\(amount) SUP").font(StepUpFont.sans(14, .semibold)).tracking(-0.42).foregroundStyle(StepUpColors.label).lineLimit(1)
-        }
-        .padding(.leading, 9).padding(.trailing, 13)
-        .frame(minHeight: 36)
-        .background(Capsule().fill(StepUpColors.fill))
-        .frame(maxWidth: 190, minHeight: 44)
-        .accessibilityLabel(L("cd_sup_balance", amount))
-        .accessibilityIdentifier("sup-balance")
     }
 
     // MARK: 위 큰 카드
@@ -132,7 +158,7 @@ struct RunStartMenuView: View {
     private static let startBlue = Color(argb: 0xFF2458E9)
     private static let startBlueDeep = Color(argb: 0xFF1A44C4)
 
-    @ViewBuilder private func startCard(_ state: StartCrew, now: Int64) -> some View {
+    @ViewBuilder private func startCard(_ state: RunStartCrew, now: Int64) -> some View {
         switch state {
         case .loading:
             StartCard(face: CrewV3.violet, edge: CrewV3.violetDeep) {
@@ -173,10 +199,7 @@ struct RunStartMenuView: View {
             }
             Spacer().frame(height: 16)
             cardButton(L(room.isMine ? "hv3_enter" : "hv3_join"), ink: CrewV3.violet, tag: "run-start-join") {
-                Task {
-                    await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id)
-                    RunTabLinks.open("together")
-                }
+                actions.onJoinRoom(crew, room)
             }
         }
     }
@@ -200,7 +223,7 @@ struct RunStartMenuView: View {
                 }
             }
             Spacer().frame(height: 16)
-            cardButton(L("crew3_open_title"), ink: CrewV3.violet, tag: "run-start-open-crew-run") { RunTabLinks.open("together") }
+            cardButton(L("crew3_open_title"), ink: CrewV3.violet, tag: "run-start-open-crew-run") { actions.onTogether() }
         }
     }
 
@@ -219,7 +242,7 @@ struct RunStartMenuView: View {
                 VStack(spacing: 0) {
                     ForEach(Array(nearby.prefix(3).enumerated()), id: \.offset) { index, crew in
                         if index > 0 { Rectangle().fill(.white.opacity(0.18)).frame(height: 1) }
-                        Button { RunTabLinks.open("together") } label: {
+                        Button { actions.onTogether() } label: {
                             HStack(spacing: 14) {
                                 Text(String(crew.name.prefix(1))).v3Text(19, CrewV3.emblem(crew.bg), .extraBold, 1.1)
                                     .frame(width: 42, height: 42).background(RoundedRectangle(cornerRadius: 12).fill(.white))
@@ -240,7 +263,7 @@ struct RunStartMenuView: View {
                 .background(RoundedRectangle(cornerRadius: 22).fill(.white.opacity(0.14)))
             }
             Spacer().frame(height: 16)
-            cardButton(L("hv3_find_crew"), ink: CrewV3.violet, tag: "run-start-find-crew") { RunTabLinks.open("together") }
+            cardButton(L("hv3_find_crew"), ink: CrewV3.violet, tag: "run-start-find-crew") { actions.onTogether() }
         }
     }
 
@@ -273,12 +296,12 @@ struct RunStartMenuView: View {
             }
             Spacer().frame(height: 16)
             if let flash {
-                cardButton(L("hv3_enter"), ink: Self.startBlue, tag: "run-start-enter-flash", enabled: !model.together.busy) {
-                    Task { await model.together.openFlash(flash); RunTabLinks.open("together") }
+                cardButton(L("hv3_enter"), ink: Self.startBlue, tag: "run-start-enter-flash", enabled: !busy) {
+                    actions.onEnterFlash(flash)
                 }
             } else {
-                cardButton(L("tv3_open_flash"), ink: Self.startBlue, tag: "run-start-open-flash", enabled: !model.together.busy) {
-                    Task { await model.together.openFlashQuick(); RunTabLinks.open("together") }
+                cardButton(L("tv3_open_flash"), ink: Self.startBlue, tag: "run-start-open-flash", enabled: !busy) {
+                    actions.onOpenFlash()
                 }
             }
         }
@@ -329,7 +352,7 @@ struct RunStartMenuView: View {
             Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20)
             ForEach(Array(flashes.prefix(max).enumerated()), id: \.offset) { index, post in
                 if index > 0 { Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20) }
-                Button { Task { await model.together.openFlash(post); RunTabLinks.open("together") } } label: {
+                Button { actions.onEnterFlash(post) } label: {
                     HStack(spacing: 0) {
                         Image(systemName: "bolt.fill").font(.system(size: 20)).foregroundStyle(.white)
                             .frame(width: 44, height: 44).background(RoundedRectangle(cornerRadius: 13).fill(Self.startBlue))
@@ -361,7 +384,7 @@ struct RunStartMenuView: View {
         whiteCard {
             HStack {
                 Text(L("hv3_nearby_crew")).v3Text(17, StepUpColors.label, .extraBold).frame(maxWidth: .infinity, alignment: .leading)
-                Button { RunTabLinks.open("together") } label: {
+                Button { actions.onTogether() } label: {
                     HStack(spacing: 0) {
                         Text(L("hv3_find_crew")).v3Text(15, StepUpColors.secondaryLabel, .semibold)
                         Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(StepUpColors.tertiaryLabel).frame(width: 20)
@@ -372,7 +395,7 @@ struct RunStartMenuView: View {
             }
             .padding(.leading, 20).padding(.trailing, 12).padding(.top, 6).padding(.bottom, 2)
             Rectangle().fill(StepUpColors.separator).frame(height: 1).padding(.horizontal, 20)
-            Button { RunTabLinks.open("together") } label: {
+            Button { actions.onTogether() } label: {
                 HStack(spacing: 16) {
                     CrewEmblem(monogram: String(crew.name.prefix(1)), color: CrewV3.emblem(crew.bg), size: 44)
                     VStack(alignment: .leading, spacing: 0) {
@@ -390,7 +413,7 @@ struct RunStartMenuView: View {
     }
 
     private var soloRow: some View {
-        Button(action: onSolo) {
+        Button(action: actions.onSolo) {
             HStack(spacing: 0) {
                 Image(systemName: "figure.run").font(.system(size: 19)).foregroundStyle(StepUpColors.accentText)
                     .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: 11).fill(StepUpColors.primary.opacity(0.12)))
@@ -576,62 +599,25 @@ struct RunShoeCheckSheet: View {
         let shoe = model.shoes.equipped
         let runShoe = home.shoe
         let line = runShoe.map { RunShoeCheckLine.of(shoe: $0, energySteps: home.energySteps) }
-        let worn = line == .wornOut || line == .wornNoEnergy
-        let low: Bool = { if case .low? = line { return true } else { return false } }()
-        let v5 = shoe.flatMap { model.shoes.v5?.shoes[$0.id] }
-        Text(L("v13_check_title")).ktext(22, .extraBold).foregroundStyle(StepUpColors.label)
-            .padding(.trailing, 40).accessibilityAddTraits(.isHeader).accessibilityIdentifier("run-shoe-check-title")
-        Spacer().frame(height: 16)
-        if let shoe {
-            SoloShoeStage(shoe: shoe, name: model.shoes.name(shoe), animate: !reduceMotion && !confirming,
-                          onChange: (model.shoes.sneakers.isEmpty || wearing) ? nil : ({ picking = true } as () -> Void))
-            Spacer().frame(height: 12)
-            SoloStatCells(shoe: shoe, v5: v5, rules: home.rules ?? .fallback, urgent: worn || low,
-                          onRepair: wearing || shoe.missingDurability <= 0 ? nil : ({ repairShoe = shoe } as () -> Void))
-            if let runShoe, v5?.damaged != true {
-                Text(lineText(runShoe)).ktext(14).foregroundStyle(worn || low ? StepUpColors.live : StepUpColors.secondaryLabel)
-                    .padding(.top, 10)
-                    .accessibilityIdentifier(worn || low ? "run-shoe-check-low-durability" : "run-shoe-check-earn")
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("home_no_shoe_title")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
-                Text(L("home_no_shoe_body")).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
-            }
-        }
-        if home.energySteps == 0 {
-            Text(L("run_check_energy_empty")).ktext(14).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 10)
-        }
-        let items = runItems
-        if !items.isEmpty {
-            Spacer().frame(height: 16)
-            SoloItemTiles(items: items, picked: model.items.picks, enabled: !wearing,
-                          covered: { model.items.isCovered($0) }) { kind in model.items.toggle(kind) }
-        }
-        Spacer().frame(height: 16)
-        let wornOut = shoe != nil && worn && (shoe?.missingDurability ?? 0) > 0
-        if v5?.damaged == true || (wornOut && v5 != nil) {
-            Text(L(v5?.damaged == true ? "v5_damaged_line" : "v5_worn_warn")).ktext(14, .semibold).foregroundStyle(StepUpColors.live)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
-        }
-        if v5?.damaged == true, let shoe {
-            PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { repairShoe = shoe }
-                .accessibilityIdentifier("run-shoe-check-repair-primary")
-        } else if wornOut, let shoe {
-            PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { repairShoe = shoe }
-                .accessibilityIdentifier("run-shoe-check-repair-primary")
-            Button(action: ask) {
-                Text(L("v13_check_go_anyway")).ktext(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(wearing)
-            .padding(.top, 8)
-            .accessibilityIdentifier("run-shoe-check-go")
-        } else {
-            PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, action: ask)
-                .accessibilityIdentifier("run-shoe-check-go")
-        }
+        RunShoeCheckContent(
+            shoe: shoe,
+            name: shoe.map { model.shoes.name($0) } ?? "",
+            line: line,
+            lineText: runShoe.map { lineText($0) },
+            v5: shoe.flatMap { model.shoes.v5?.shoes[$0.id] },
+            rules: home.rules ?? .fallback,
+            energyEmpty: home.energySteps == 0,
+            items: runItems,
+            picked: model.items.picks,
+            covered: { model.items.isCovered($0) },
+            wearing: wearing,
+            animate: !reduceMotion && !confirming,
+            canChange: !model.shoes.sneakers.isEmpty,
+            onChange: { picking = true },
+            onRepair: { repairShoe = $0 },
+            onPick: { model.items.toggle($0) },
+            onGo: ask
+        )
     }
 
     /// 배번 칸 셋 — 하나라도 가졌으면 세 가지 모두(없는 것은 0개로 흐리게), 하나도 없으면 칸을 두지 않는다
@@ -689,6 +675,85 @@ struct RunShoeCheckSheet: View {
             return worn != nil ? L("roots_run_worn_body") : L("run_free_check_low_durability_none")
         case .ready:
             return L("run_free_check_ready")
+        }
+    }
+}
+
+/// 출발 전 확인 시트의 안쪽(상태 없음 — 화면 캡처가 견본 값으로 그린다)
+struct RunShoeCheckContent: View {
+    let shoe: ServerSneaker?
+    let name: String
+    let line: RunShoeCheckLine?
+    let lineText: String?
+    let v5: StatV5Snapshot.Shoe?
+    let rules: RunShoeRules
+    let energyEmpty: Bool
+    let items: [BagItem]
+    let picked: Set<ItemKind>
+    let covered: (ItemKind) -> Bool
+    let wearing: Bool
+    let animate: Bool
+    let canChange: Bool
+    let onChange: () -> Void
+    let onRepair: (ServerSneaker) -> Void
+    let onPick: (ItemKind) -> Void
+    let onGo: () -> Void
+
+    var body: some View {
+        let worn = line == .wornOut || line == .wornNoEnergy
+        let low: Bool = { if case .low? = line { return true } else { return false } }()
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("v13_check_title")).ktext(22, .extraBold).foregroundStyle(StepUpColors.label)
+                .padding(.trailing, 40).accessibilityAddTraits(.isHeader).accessibilityIdentifier("run-shoe-check-title")
+            Spacer().frame(height: 16)
+            if let shoe {
+                SoloShoeStage(shoe: shoe, name: name, animate: animate,
+                              onChange: (!canChange || wearing) ? nil : onChange)
+                Spacer().frame(height: 12)
+                SoloStatCells(shoe: shoe, v5: v5, rules: rules, urgent: worn || low,
+                              onRepair: wearing || shoe.missingDurability <= 0 ? nil : ({ onRepair(shoe) } as () -> Void))
+                if let lineText, v5?.damaged != true {
+                    Text(lineText).ktext(14).foregroundStyle(worn || low ? StepUpColors.live : StepUpColors.secondaryLabel)
+                        .padding(.top, 10)
+                        .accessibilityIdentifier(worn || low ? "run-shoe-check-low-durability" : "run-shoe-check-earn")
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("home_no_shoe_title")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
+                    Text(L("home_no_shoe_body")).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
+                }
+            }
+            if energyEmpty {
+                Text(L("run_check_energy_empty")).ktext(14).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 10)
+            }
+            if !items.isEmpty {
+                Spacer().frame(height: 16)
+                SoloItemTiles(items: items, picked: picked, enabled: !wearing, covered: covered, onPick: onPick)
+            }
+            Spacer().frame(height: 16)
+            let wornOut = shoe != nil && worn && (shoe?.missingDurability ?? 0) > 0
+            if v5?.damaged == true || (wornOut && v5 != nil) {
+                Text(L(v5?.damaged == true ? "v5_damaged_line" : "v5_worn_warn")).ktext(14, .semibold).foregroundStyle(StepUpColors.live)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
+            }
+            if v5?.damaged == true, let shoe {
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                    .accessibilityIdentifier("run-shoe-check-repair-primary")
+            } else if wornOut, let shoe {
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                    .accessibilityIdentifier("run-shoe-check-repair-primary")
+                Button(action: onGo) {
+                    Text(L("v13_check_go_anyway")).ktext(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(wearing)
+                .padding(.top, 8)
+                .accessibilityIdentifier("run-shoe-check-go")
+            } else {
+                PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, action: onGo)
+                    .accessibilityIdentifier("run-shoe-check-go")
+            }
         }
     }
 }
