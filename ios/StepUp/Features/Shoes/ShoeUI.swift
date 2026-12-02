@@ -6,6 +6,45 @@ import UIKit
 enum BundleImage {
     private static var cache: [String: UIImage] = [:]
 
+    private static var trimmed: [String: UIImage] = [:]
+
+    /// 알파 24 넘는 칸만 남긴 그림(안드로이드 `visibleBounds` · `ALPHA_FLOOR` 24)
+    static func visible(_ name: String) -> UIImage? {
+        if let hit = trimmed[name] { return hit }
+        guard let image = named(name), let cg = image.cgImage else { return nil }
+        let w = cg.width
+        let h = cg.height
+        var pixels = [UInt8](repeating: 0, count: w * h * 4)
+        let drawn: Bool = pixels.withUnsafeMutableBytes { buffer in
+            guard let ctx = CGContext(data: buffer.baseAddress, width: w, height: h, bitsPerComponent: 8, bytesPerRow: w * 4,
+                                      space: CGColorSpaceCreateDeviceRGB(), bitmapInfo: CGImageAlphaInfo.premultipliedLast.rawValue) else { return false }
+            ctx.draw(cg, in: CGRect(x: 0, y: 0, width: w, height: h))
+            return true
+        }
+        guard drawn else { return image }
+        var top = -1, bottom = -1, left = w, right = -1
+        for y in 0..<h {
+            var any = false
+            let row = y * w * 4
+            for x in 0..<w where pixels[row + x * 4 + 3] > 24 {
+                any = true
+                if x < left { left = x }
+                if x > right { right = x }
+            }
+            if any {
+                if top < 0 { top = y }
+                bottom = y
+            }
+        }
+        guard top >= 0, let crop = cg.cropping(to: CGRect(x: left, y: top, width: right - left + 1, height: bottom - top + 1)) else {
+            trimmed[name] = image
+            return image
+        }
+        let out = UIImage(cgImage: crop, scale: image.scale, orientation: image.imageOrientation)
+        trimmed[name] = out
+        return out
+    }
+
     static func named(_ name: String, ext: String = "webp") -> UIImage? {
         if let hit = cache[name] { return hit }
         guard let path = Bundle.main.path(forResource: name, ofType: ext),
@@ -33,19 +72,23 @@ extension ShoeRarity {
 
 /// 신발 그림 한 장 — 그림이 없으면 신발 아이콘
 struct ShoeImage: View {
+    /// 둘레의 빈(투명) 자리를 잘라 그림 칸을 채운다(안드로이드 `ShoeArtThumbnail` 의 visible). false 면 원본 그대로(`SneakerVisual`)
+    var trim = true
     let modelId: Int?
     let faction: String
     let rarity: ShoeRarity
     let variant: Int
 
-    init(_ shoe: ServerSneaker) {
+    init(_ shoe: ServerSneaker, trim: Bool = true) {
+        self.trim = trim
         modelId = shoe.modelId
         faction = shoe.faction
         rarity = shoe.rarity
         variant = shoe.variant
     }
 
-    init(modelId: Int?, faction: String = "NONE", rarity: ShoeRarity, variant: Int) {
+    init(modelId: Int?, faction: String = "NONE", rarity: ShoeRarity, variant: Int, trim: Bool = true) {
+        self.trim = trim
         self.modelId = modelId
         self.faction = faction
         self.rarity = rarity
@@ -53,7 +96,8 @@ struct ShoeImage: View {
     }
 
     var body: some View {
-        if let image = BundleImage.named(ShoeArt.imageName(modelId: modelId, faction: faction, rarity: rarity, variant: variant)) {
+        let name = ShoeArt.imageName(modelId: modelId, faction: faction, rarity: rarity, variant: variant)
+        if let image = trim ? BundleImage.visible(name) : BundleImage.named(name) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
