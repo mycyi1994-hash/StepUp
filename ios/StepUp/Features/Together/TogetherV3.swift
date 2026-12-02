@@ -427,8 +427,11 @@ private struct FlashEmptyCard: View {
         let dark = scheme == .dark
         ZStack(alignment: .top) {
             GeometryReader { geo in
+                // 그림을 아래쪽(BiasAlignment 0, .25)에 맞춰 자른다
                 PupTrackImage()
-                    .frame(width: geo.size.width, height: geo.size.height, alignment: UnitPoint(x: 0.5, y: 0.625))
+                    .frame(width: geo.size.width, height: geo.size.height * 1.5)
+                    .offset(y: -geo.size.height * 0.3)
+                    .frame(width: geo.size.width, height: geo.size.height)
                     .clipped()
             }
             Text(L("tv3_flash_none"))
