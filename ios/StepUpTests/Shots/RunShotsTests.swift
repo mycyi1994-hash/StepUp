@@ -5,6 +5,23 @@ import XCTest
 /// 러닝 탭 — 안드로이드 `HomeV3ShotsTest` 와 같은 장면 이름 · 같은 견본 값(H_home-* · H_start-*).
 /// 숫자는 화면 확인용 견본이다(앱은 서버 값만 쓴다).
 final class RunShotsTests: ShotTestCase {
+    /// 안드로이드 RunLiveShotsTest — 반포 한강공원 강변 약 2km, 마지막 점이 지금 자리
+    static let livePath: [GeoPoint] = (0...80).map { i in
+        let f = Double(i) / 80
+        return GeoPoint(lat: 37.5070 + 0.0075 * f + 0.00012 * sin(f * 13), lng: 126.9850 + 0.0190 * f)
+    }
+
+    /// 안드로이드 AfterRunShotsTest — 반포 한강공원 둘레 왕복 약 5km
+    static let resultTrack: [GeoPoint] = {
+        let lat0 = 37.5095, lng0 = 126.9935
+        var out: [GeoPoint] = []
+        for i in 0...60 { let f = Double(i) / 60; out.append(GeoPoint(lat: lat0 + 0.0040 * f + 0.0007 * sin(f * 9), lng: lng0 + 0.0270 * f)) }
+        for i in stride(from: 60, through: 0, by: -1) {
+            let f = Double(i) / 60
+            out.append(GeoPoint(lat: lat0 - 0.0009 + 0.0040 * f + 0.0005 * sin(f * 7), lng: lng0 + 0.0270 * f))
+        }
+        return out
+    }()
     private let now = Int64(Date().timeIntervalSince1970 * 1000)
 
     private func decode<T: Decodable>(_ type: T.Type, _ json: [String: Any]) -> T {
@@ -63,13 +80,13 @@ final class RunShotsTests: ShotTestCase {
         shotBoth("R3_혼자러닝_달리는중") {
             RunLiveSoloContent(time: "12:34", distance: "2.05", pace: "6'07\"", km: 2.05, paused: false, band: nil,
                                shoe: s, shoeName: name, shoePercent: 42) {
-                LinearGradient(colors: [Color(white: 0.86), Color(white: 0.93)], startPoint: .top, endPoint: .bottom)
+                ShotTileMapView(track: Self.livePath, center: Self.livePath.last, zoom: 16, pins: false, here: Self.livePath.last)
             }
         }
         shot("R5_혼자러닝_정지길게누르는중", dark: false) {
             RunLiveSoloContent(time: "12:34", distance: "2.05", pace: "6'07\"", km: 2.05, paused: false, band: nil,
                                shoe: s, shoeName: name, shoePercent: 42, previewHolding: true) {
-                LinearGradient(colors: [Color(white: 0.86), Color(white: 0.93)], startPoint: .top, endPoint: .bottom)
+                ShotTileMapView(track: Self.livePath, center: Self.livePath.last, zoom: 16, pins: false, here: Self.livePath.last)
             }
         }
     }
@@ -93,7 +110,7 @@ final class RunShotsTests: ShotTestCase {
             reward: RunV3Reward(label: L("result_reward"), amount: "+40.07", settle: .done),
             shoe: resultShoe, shoeName: name, shoePercent: 42,
             actions: RunV3ResultActions(onRepair: {}),
-            map: { AnyView(ShotRouteMap()) }
+            map: { AnyView(ShotTileMapView(track: Self.resultTrack)) }
         )
     }
 
@@ -249,25 +266,6 @@ private struct WithTabs<Content: View>: View {
             }
             .frame(height: 80)
             .background(StepUpColors.card)
-        }
-    }
-}
-
-/// 캡처용 지도 자리 — 지도 타일 없이 옅은 바탕 위에 왕복 경로(MapKit 은 캡처에서 타일을 그리지 않는다)
-private struct ShotRouteMap: View {
-    var body: some View {
-        GeometryReader { p in
-            let w = p.size.width, h = p.size.height
-            ZStack {
-                LinearGradient(colors: [Color(white: 0.88), Color(white: 0.94)], startPoint: .top, endPoint: .bottom)
-                Path { path in
-                    path.move(to: CGPoint(x: w * 0.07, y: h * 0.62))
-                    path.addCurve(to: CGPoint(x: w * 0.94, y: h * 0.36), control1: CGPoint(x: w * 0.35, y: h * 0.45), control2: CGPoint(x: w * 0.6, y: h * 0.5))
-                    path.addLine(to: CGPoint(x: w * 0.94, y: h * 0.42))
-                    path.addCurve(to: CGPoint(x: w * 0.07, y: h * 0.68), control1: CGPoint(x: w * 0.6, y: h * 0.55), control2: CGPoint(x: w * 0.35, y: h * 0.58))
-                }
-                .stroke(Color(argb: 0xFF2F6BFF), style: StrokeStyle(lineWidth: 5.5, lineCap: .round, lineJoin: .round))
-            }
         }
     }
 }

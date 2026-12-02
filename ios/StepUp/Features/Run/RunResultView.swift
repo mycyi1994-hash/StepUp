@@ -643,31 +643,9 @@ struct RunDeleteSheet: View {
 struct RunResultRouteMap: View {
     let track: [TrackPoint]
 
-    private static let route = Color(argb: 0xFF2F6BFF)
-
     var body: some View {
-        Map(initialPosition: .automatic, interactionModes: [.zoom, .pan]) {
-            MapPolyline(coordinates: track.map(\.geo.coordinate))
-                .stroke(Color.white.opacity(0.6), style: StrokeStyle(lineWidth: 9, lineCap: .round, lineJoin: .round))
-            MapPolyline(coordinates: track.map(\.geo.coordinate))
-                .stroke(Self.route, style: StrokeStyle(lineWidth: 5.5, lineCap: .round, lineJoin: .round))
-            if let first = track.first {
-                Annotation("", coordinate: first.geo.coordinate) {
-                    Circle().fill(Color(argb: 0xFF1B2440)).frame(width: 20, height: 20)
-                        .overlay(Circle().stroke(Self.route, lineWidth: 4))
-                }
-            }
-            if let last = track.last {
-                Annotation("", coordinate: last.geo.coordinate) {
-                    ZStack {
-                        Circle().fill(Self.route).frame(width: 30, height: 30).overlay(Circle().stroke(Color.white, lineWidth: 2.5))
-                        Image(systemName: "location.north.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
-                            .rotationEffect(.degrees(-45))
-                    }
-                }
-            }
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        RunTileMap(track: track.map(\.geo), here: nil, follow: false, markers: .pin, interactive: true)
+            .overlay { MapAttribution() }
     }
 }
 

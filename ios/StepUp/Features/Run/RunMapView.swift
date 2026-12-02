@@ -6,48 +6,173 @@ extension GeoPoint {
     var coordinate: CLLocationCoordinate2D { CLLocationCoordinate2D(latitude: lat, longitude: lng) }
 }
 
-/// 달리는 중 지도(안드로이드 `LiveRouteMap(follow = true)`) — 지금 자리를 따라가고, 경로를 선으로, 두 손가락으로 확대 · 축소.
-/// 한 손가락 끌기는 지도가 받지 않는다(지금 자리 따라가기가 그대로 — 안드로이드 `pinchZoom`). 기본 거리는 가까이(안드로이드 30% 확대).
+/// 러닝 지도 한 장(안드로이드 `LiveRouteMap`) — MapTiler 타일(`StepUpTileOverlay` — 안드로이드와 같은 타일 · 밝은 색) 위에 경로 선(흰 테두리 + 색),
+/// 출발 점 · 끝 화살표(Pin) 또는 지금 자리(Live). [follow] 면 지금 자리를 따라가고 두 손가락 확대만, 아니면 경로 전체가 보이게.
+struct RunTileMap: UIViewRepresentable {
+    enum Markers: Equatable { case live, pin }
+
+    var track: [GeoPoint]
+    var here: GeoPoint?
+    var follow: Bool
+    var markers: Markers
+    var routeColor: UIColor = UIColor(Color(argb: 0xFF2F6BFF))
+    var outline: UIColor = UIColor(white: 1, alpha: 0.6)
+    var interactive = false
+
+    /// 따라갈 때 화면 폭으로 보일 거리(m) — 안드로이드 기본 줌 + 30%
+    static let followSpan: CLLocationDistance = 650
+
+    func makeCoordinator() -> Coordinator { Coordinator() }
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.addOverlay(StepUpTileOverlay(), level: .aboveLabels)
+        map.delegate = context.coordinator
+        map.pointOfInterestFilter = .excludingAll
+        map.showsCompass = false
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        // 따라가는 지도는 두 손가락 확대만(한 손가락 끌기는 지도가 받지 않는다 — 안드로이드 pinchZoom)
+        map.isScrollEnabled = interactive
+        map.isZoomEnabled = follow || interactive
+        context.coordinator.span = Self.followSpan
+        update(map, context.coordinator, first: true)
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        update(map, context.coordinator, first: false)
+    }
+
+    private func update(_ map: MKMapView, _ c: Coordinator, first: Bool) {
+        c.routeColor = routeColor
+        c.outline = outline
+        if c.lastTrack != track || c.lastHere != here || c.lastMarkers != markers {
+            c.lastTrack = track
+            c.lastHere = here
+            c.lastMarkers = markers
+            map.removeOverlays(map.overlays.filter { $0 is MKPolyline })
+            map.removeAnnotations(map.annotations)
+            if track.count >= 2 {
+                let coords = track.map(\.coordinate)
+                let back = RouteLine(coordinates: coords, count: coords.count)
+                back.outline = true
+                map.addOverlay(back, level: .aboveLabels)
+                map.addOverlay(RouteLine(coordinates: coords, count: coords.count), level: .aboveLabels)
+            }
+            switch markers {
+            case .pin:
+                if let start = track.first { map.addAnnotation(RunMark(kind: .start, coordinate: start.coordinate)) }
+                if let end = track.last, track.count >= 2 { map.addAnnotation(RunMark(kind: .end, coordinate: end.coordinate)) }
+            case .live:
+                if let point = here ?? track.last { map.addAnnotation(RunMark(kind: .here, coordinate: point.coordinate)) }
+            }
+        }
+        if follow {
+            guard let center = here ?? track.last else { return }
+            if first { c.span = Self.followSpan }
+            map.setRegion(MKCoordinateRegion(center: center.coordinate, latitudinalMeters: c.span, longitudinalMeters: c.span), animated: !first)
+        } else if first || c.fitted != track.count {
+            c.fitted = track.count
+            var rect = MKMapRect.null
+            for point in track {
+                let p = MKMapPoint(point.coordinate)
+                rect = rect.union(MKMapRect(x: p.x, y: p.y, width: 1, height: 1))
+            }
+            if !rect.isNull {
+                map.setVisibleMapRect(rect, edgePadding: UIEdgeInsets(top: 36, left: 36, bottom: 36, right: 36), animated: false)
+            }
+        }
+    }
+
+    final class RouteLine: MKPolyline { var outline = false }
+
+    final class RunMark: NSObject, MKAnnotation {
+        enum Kind { case start, end, here }
+        let kind: Kind
+        let coordinate: CLLocationCoordinate2D
+        init(kind: Kind, coordinate: CLLocationCoordinate2D) {
+            self.kind = kind
+            self.coordinate = coordinate
+        }
+    }
+
+    @MainActor
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        var lastTrack: [GeoPoint] = []
+        var lastHere: GeoPoint?
+        var lastMarkers: Markers?
+        var fitted = -1
+        var span: CLLocationDistance = RunTileMap.followSpan
+        var routeColor = UIColor.systemBlue
+        var outline = UIColor.white
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            // 두 손가락으로 바꾼 배율을 러닝 동안 지킨다(기본의 0.25 ~ 3배)
+            let meters = mapView.region.span.latitudeDelta * 111_000
+            span = min(RunTileMap.followSpan * 3, max(RunTileMap.followSpan / 4, meters))
+        }
+
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
+            if let line = overlay as? RouteLine {
+                let r = MKPolylineRenderer(polyline: line)
+                r.strokeColor = line.outline ? outline : routeColor
+                r.lineWidth = line.outline ? 9 : 5.5
+                r.lineCap = .round
+                r.lineJoin = .round
+                return r
+            }
+            return MKOverlayRenderer(overlay: overlay)
+        }
+
+        func mapView(_ mapView: MKMapView, viewFor annotation: MKAnnotation) -> MKAnnotationView? {
+            guard let mark = annotation as? RunMark else { return nil }
+            let view = MKAnnotationView(annotation: annotation, reuseIdentifier: nil)
+            let host: UIView
+            switch mark.kind {
+            case .start:
+                host = UIHostingController(rootView: Circle().fill(Color(argb: 0xFF1B2440)).frame(width: 20, height: 20)
+                    .overlay(Circle().stroke(Color(uiColor: routeColor), lineWidth: 4)).frame(width: 28, height: 28)).view
+            case .end:
+                host = UIHostingController(rootView: ZStack {
+                    Circle().fill(Color(uiColor: routeColor)).overlay(Circle().stroke(Color.white, lineWidth: 2.5))
+                    Image(systemName: "location.north.fill").font(.system(size: 13, weight: .bold)).foregroundStyle(.white).rotationEffect(.degrees(-45))
+                }.frame(width: 30, height: 30)).view
+            case .here:
+                host = UIHostingController(rootView: Circle().fill(Color(uiColor: routeColor)).frame(width: 16, height: 16)
+                    .overlay(Circle().stroke(Color.white, lineWidth: 3)).shadow(radius: 3).frame(width: 28, height: 28)).view
+            }
+            host.backgroundColor = .clear
+            host.frame = CGRect(x: 0, y: 0, width: 30, height: 30)
+            view.frame = host.frame
+            view.addSubview(host)
+            return view
+        }
+    }
+}
+
+/// 지도 출처(안드로이드 `RouteMapLive` — 왼쪽 아래 8 · Silver 75%). 타일 서비스가 요구한다
+struct MapAttribution: View {
+    var body: some View {
+        Text(MapTiles.attribution).font(.system(size: 8)).foregroundStyle(StepUpColors.pair(light: 0xFF68686D, dark: 0xFFA7AFBC).opacity(0.75))
+            .lineLimit(1)
+            .padding(.horizontal, 6).padding(.vertical, 3)
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomLeading)
+            .allowsHitTesting(false)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 달리는 중 지도(안드로이드 `LiveRouteMap(follow = true)`) — 지금 자리를 따라가고, 두 손가락으로 확대 · 축소
 struct RunLiveMap: View {
     let track: [TrackPoint]
     let here: GeoPoint?
 
-    /// 카메라 거리(m) — 두 손가락으로 바꾼 값을 러닝 동안 지킨다
-    @State private var distance: CLLocationDistance = RunLiveMap.defaultDistance
-    @State private var position: MapCameraPosition = .automatic
-
-    static let defaultDistance: CLLocationDistance = 650
-    static let minDistance: CLLocationDistance = 200
-    static let maxDistance: CLLocationDistance = 8_000
-
     var body: some View {
-        Map(position: $position, interactionModes: [.zoom]) {
-            if track.count >= 2 {
-                MapPolyline(coordinates: track.map(\.geo.coordinate))
-                    .stroke(StepUpColors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-            }
-            if let here {
-                Annotation("", coordinate: here.coordinate) {
-                    Circle()
-                        .fill(StepUpColors.primary)
-                        .frame(width: 16, height: 16)
-                        .overlay(Circle().stroke(Color.white, lineWidth: 3))
-                        .shadow(radius: 3)
-                }
-            }
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
-        .onMapCameraChange(frequency: .onEnd) { context in
-            distance = min(Self.maxDistance, max(Self.minDistance, context.camera.distance))
-        }
-        .onAppear { follow() }
-        .onChange(of: here) { _, _ in follow() }
-        .accessibilityHidden(true)
-    }
-
-    private func follow() {
-        guard let center = here ?? track.last?.geo else { return }
-        position = .camera(MapCamera(centerCoordinate: center.coordinate, distance: distance))
+        RunTileMap(track: track.map(\.geo), here: here, follow: true, markers: .live)
+            .overlay { MapAttribution() }
+            .accessibilityHidden(true)
     }
 }
 
@@ -56,22 +181,7 @@ struct RunRouteMap: View {
     let track: [TrackPoint]
 
     var body: some View {
-        Map(initialPosition: .automatic, interactionModes: [.zoom, .pan]) {
-            if track.count >= 2 {
-                MapPolyline(coordinates: track.map(\.geo.coordinate))
-                    .stroke(StepUpColors.primary, style: StrokeStyle(lineWidth: 5, lineCap: .round, lineJoin: .round))
-            }
-            if let first = track.first {
-                Annotation("", coordinate: first.geo.coordinate) {
-                    Circle().fill(StepUpColors.success).frame(width: 12, height: 12).overlay(Circle().stroke(Color.white, lineWidth: 2))
-                }
-            }
-            if let last = track.last, track.count >= 2 {
-                Annotation("", coordinate: last.geo.coordinate) {
-                    Circle().fill(StepUpColors.live).frame(width: 12, height: 12).overlay(Circle().stroke(Color.white, lineWidth: 2))
-                }
-            }
-        }
-        .mapStyle(.standard(pointsOfInterest: .excludingAll))
+        RunTileMap(track: track.map(\.geo), here: nil, follow: false, markers: .pin, interactive: true)
+            .overlay { MapAttribution() }
     }
 }
