@@ -59,7 +59,7 @@ final class RunController: NSObject {
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     @ObservationIgnored private var lastCheckpointAt: Int64 = 0
     @ObservationIgnored let dailySteps: DailyStepsSync
-    @ObservationIgnored private let liveActivity = RunLiveActivity()
+    @ObservationIgnored private let liveActivity: RunLiveActivity
     /// 소리 · 진동을 한 번씩만 — 이번 러닝에서 이미 알린 것
     @ObservationIgnored private var cueState = CueState()
 
@@ -81,6 +81,7 @@ final class RunController: NSObject {
         let api = RunHomeAPI(service: service)
         home = RunHomeModel(api: api)
         dailySteps = DailyStepsSync(api: api)
+        liveActivity = RunLiveActivity()
         super.init()
         dailySteps.onNewBox = { [weak self] need in self?.stepBoxNews = need }
         manager.delegate = self
