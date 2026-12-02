@@ -18,9 +18,11 @@ final class AppModel {
     @ObservationIgnored private var started = false
     @ObservationIgnored private var waitTask: Task<Void, Never>?
 
-    init(service: SupabaseService = SupabaseService(), access: AccessGateStore = AccessGateStore()) {
+    // 기본값을 인자에 두면 메인 액터 밖에서 만들어져(Swift 6 격리 오류) 본문에서 만든다
+    init(service: SupabaseService? = nil, access: AccessGateStore? = nil) {
+        let service = service ?? SupabaseService()
         self.service = service
-        self.access = access
+        self.access = access ?? AccessGateStore()
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
