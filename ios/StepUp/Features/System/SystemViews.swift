@@ -6,10 +6,12 @@ struct LaunchView: View {
 
     var body: some View {
         VStack(spacing: 24) {
-            Text("StepUp")
-                .font(StepUpFont.sans(34, .black, relativeTo: .largeTitle))
-                .italic()
-                .foregroundStyle(StepUpColors.label)
+            // 실행 화면(Info.plist UILaunchScreen)과 같은 로고 · 같은 크기 — 이어 보이게
+            Image("Wordmark")
+                .resizable()
+                .scaledToFit()
+                .frame(height: 52)
+                .accessibilityLabel("StepUp")
             if showsProgress { ProgressView().tint(StepUpColors.secondaryLabel) }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -28,12 +30,11 @@ struct UpdateRequiredView: View {
             Text(L("tb_update_title")).stepUpText(StepUpType.largeTitle).foregroundStyle(StepUpColors.label)
             Text(L("tb_update_body")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
             Spacer()
-            PrimaryButton(
-                title: L("tb_update_action"),
-                state: model.service.config.appStoreURL == nil ? .disabled : .idle
-            ) {
-                if let url = model.service.config.appStoreURL { openURL(url) }
+            // App Store 앱으로(앱 번호가 아직 자리 값이면 App Store 검색)
+            PrimaryButton(title: L("tb_update_action")) {
+                openURL(model.service.config.updateURL)
             }
+            .accessibilityIdentifier("update-open-store")
         }
         .padding(.horizontal, StepUpMetrics.titleGutter)
         .padding(.bottom, 24)

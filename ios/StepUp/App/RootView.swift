@@ -14,7 +14,7 @@ struct RootView: View {
             case .accessWaiting: LaunchView(showsProgress: true)
             case .updateRequired: UpdateRequiredView()
             case .login: LoginView()
-            case .accessCode: AccessCodeView()
+            case .accessCode: AccessCodeHost()
             case .main: MainTabView()
             }
         }

@@ -114,6 +114,8 @@ final class DailyStepsSync {
     func sync(owner: String?, goal: Int?) async {
         guard let owner, !running else { return }
         guard CMPedometer.isStepCountingAvailable() else { return }
+        // 첫 실행 권한 차례(위치 → 움직임 → 알림) 전에는 읽지 않는다 — 읽으면 움직임 창이 먼저 뜬다(Core/Push/FirstRunPermissions)
+        guard FirstRunPermissions.motionAsked else { return }
         switch CMPedometer.authorizationStatus() {
         case .denied, .restricted: return
         default: break

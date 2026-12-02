@@ -36,8 +36,15 @@
 - 리뷰 요청: 우리 팝업 없음(5.6.1). 때 규칙은 `ReviewRequest.shouldAskAfterRun` · `shouldAskOnHome` 에 있고, 러닝 결과 · 러닝 홈이 `@Environment(\.requestReview)` 를 부른 뒤 `markShown()` 하면 된다(아직 아무 화면도 부르지 않는다). 설정 줄은 App Store 번호가 있으면 리뷰 쓰기 주소, 없으면 시스템 요청.
 - 업적 · 알림함 · 지갑 상세 · 하루 러닝 목표 · 도움말(자주 묻는 질문) · 개인정보 화면의 권한 상태 칩 · 알림 기록 지우기는 아직 없다. 기본 이미지(이모지) · 신은 신발 얼굴도 없다(사진 · 빈 원만).
 - 소리 · 진동 설정은 값만 둔다 — iOS 에 효과음 · 진동을 내는 곳이 생기면 `AccountPrefs.sounds` · `tapSounds` · `haptics` 를 읽는다.
-- Apple 로 처음 로그인할 때 받은 이름을 `profile_name_set` 으로 보내는 일은 로그인 화면(`LoginView`) 몫으로 남겼다.
-- 로그아웃은 달리는 중에 막는다(안드로이드는 러닝을 끝내고 나간다).
+- 2차(같은 날): Apple 첫 로그인 이름(`fullName` → `AppleName.of` → `profile_name_set`, 16자, 비면 보내지 않음 — 서버에 막히면 폰에 두고 내 정보가 다시 보냄) ·
+  로그아웃 · 삭제는 달리는 중에도 된다(러닝을 끝내 저장 · 대기실이면 나옴 · 로그아웃은 5초까지 올려 보고 나머지는 그 계정으로 다시 들어올 때 — `AccountSession.endRun`) ·
+  첫 실행 권한 차례 위치 → 움직임 → 알림(`Core/Push/FirstRunPermissions.swift` — 아래 탭이 처음 뜰 때 한 번, 시스템 창만. 러닝 홈의 걸음 읽기는 그 차례 전에는 기다린다) ·
+  로그인 화면은 안드로이드 `LoginContent` 모양(로고 · 제목 · 한 줄 · 버튼 위 안내 칸 — 확인 중 · 끊김 · 실패, 약관 줄 없음) ·
+  접속 코드는 로그인 화면 위 가운데 창(`AccessCodeHost` — X 는 창만 닫고 구글 버튼 · Apple 로그인이 다시 연다) ·
+  강제 업데이트는 App Store 앱으로(`AppStoreLink` — 앱 번호는 xcconfig `STEPUP_APP_STORE_ID`, 비면 자리 값 `0` 이라 App Store 검색을 연다) ·
+  권한 글 네 언어(`Resources/*.lproj/InfoPlist.strings` — 손으로 쓴 파일, import_strings 가 건드리지 않는다) · 개인정보 매니페스트에 사용자 콘텐츠 · 제품 상호작용 · 기기 ID(푸시 주소) ·
+  실행 화면 로고(`Assets` 의 `Wordmark` = 안드로이드 `logo_wordmark` · `_on_dark`) · 내 정보 최근 러닝 줄은 러닝 탭의 그 러닝 상세(`AppLink.record`).
+- 업적 · 알림함은 만들지 않는다(안드로이드에서 뺐다).
 
 서버 · 운영에 필요한 것
 - `push_register` 3-인자 판(0139) · `push-send` 의 `apns` 묶음(sound · thread-id) · Firebase 프로젝트에 APNs 키(.p8) · 앱 번들의 `GoogleService-Info.plist`(빌드 때 넣는다).
