@@ -1,3 +1,4 @@
+import Lottie
 import SwiftUI
 
 /// 러닝 시작(안드로이드 `RunStartMenuScreen` · `RunStartV3Body`, 2026-12-01 시안 start-01 ~ 04) — 크루를 앞에:
@@ -1091,49 +1092,245 @@ private struct Shake: GeometryEffect {
     }
 }
 
-/// 3 · 2 · 1 · 0 → StepUP! 연출(안드로이드 `FreeRunStartMotion` 의 시간표). 기록은 "출발"을 누른 순간 이미 돌고 있다(RECORD_AT = 0) —
-/// 이것은 그 위에 얹은 그림일 뿐이라 누르면 바로 걷힌다.
+/// 자유러닝 시작 연출(안드로이드 `FreeRunStartStage`) — 사진 · 출발선 위 풍선 숫자(3 분홍 · 2 보라 · 1 파랑 · 0) · 끈을 잡은 스댕이(Lottie) →
+/// StepUP! 로고 · 꽃가루 · 스댕이 폴짝 → 빗금 와이프로 러닝 화면을 펼친다. 기록은 "출발"을 누른 순간 이미 돌고 있다(RECORD_AT = 0).
+/// 누를 곳은 없다(안드로이드도 터치를 막는다).
 struct RunCountdownOverlay: View {
     let startedAt: Int64
     let onDone: () -> Void
 
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityReduceMotion) private var reduced
+
+    private static let navy = Color(argb: 0xFF061B30)
+    private static let accent = Color(argb: 0xFF1450FF)
+    private static let revealLead = Color(argb: 0xFF5287FF)
+    private static let lineInk = Color(argb: 0xFF121826)
+    private static let balloons: [(Color, Color)] = [
+        (Color(argb: 0xFFF68FA0), Color(argb: 0xFFE47C90)),
+        (Color(argb: 0xFF9A7BF2), Color(argb: 0xFF8566E2)),
+        (Color(argb: 0xFF2A56E8), Color(argb: 0xFF2048D4)),
+    ]
+    private static let confettiColors = [Color(argb: 0xFFF68FA0), Color(argb: 0xFFFFD66B), Color(argb: 0xFF8AB4FF), .white, Color(argb: 0xFFB9A3FF)]
 
     var body: some View {
-        TimelineView(.animation(minimumInterval: 1.0 / 30, paused: false)) { context in
+        TimelineView(.animation) { context in
             let t = Int64(context.date.timeIntervalSince1970 * 1000) - startedAt
-            ZStack {
-                StepUpColors.primary.opacity(0.96).ignoresSafeArea()
-                if let digit = RunCountdownTimeline.digit(at: t) {
-                    let into = Double(t - (digit == 0 ? RunCountdownTimeline.zeroAt : Int64(3 - digit) * RunCountdownTimeline.stepMs)) / 300
-                    Text("\(digit)")
-                        .font(StepUpFont.number(180))
-                        .foregroundStyle(StepUpColors.onPrimary)
-                        .scaleEffect(reduceMotion ? 1 : 0.6 + 0.4 * min(1, max(0, into)))
-                        .accessibilityLabel("\(digit)")
-                } else {
-                    Text(L("run_free_start_wordmark") + "!")
-                        .font(StepUpFont.sans(64, .black))
-                        .italic()
-                        .foregroundStyle(StepUpColors.onPrimary)
-                }
-                VStack {
-                    Spacer()
-                    Text(L("solo_countdown_skip"))
-                        .stepUpText(StepUpType.caption)
-                        .foregroundStyle(StepUpColors.onPrimary.opacity(0.8))
-                        .padding(.bottom, 40)
-                }
+            let since: Int64? = t >= FreeRunStartMotion.revealAt ? t - FreeRunStartMotion.revealAt : nil
+            GeometryReader { proxy in
+                stage(t: t, since: since, size: proxy.size)
             }
+            .ignoresSafeArea()
         }
         .contentShape(Rectangle())
-        .onTapGesture(perform: onDone)
-        .accessibilityAddTraits(.isButton)
-        .accessibilityAction(named: L("solo_countdown_skip"), onDone)
+        .onTapGesture {}
+        .accessibilityIdentifier("run-start-sequence")
         .task(id: startedAt) {
-            let left = RunCountdownTimeline.revealAt - (RunController.nowMs() - startedAt)
+            let end = FreeRunStartMotion.revealAt + FreeRunStartMotion.revealDuration(reduced: reduced)
+            let left = end - (RunController.nowMs() - startedAt)
             if left > 0 { try? await Task.sleep(for: .milliseconds(left)) }
             onDone()
         }
+    }
+
+    @ViewBuilder private func stage(t: Int64, since: Int64?, size: CGSize) -> some View {
+        let w = size.width, h = size.height
+        let lineY = h * 0.76
+        let pupH = min(w * 0.42, h * 0.2)
+        let pupBox = pupH * (1080 / 520)
+        let balloonW = min(w * 0.5, h * 0.27, 210)
+        let balloonH = balloonW * 1.15
+        let balloonY = h * 0.31
+        let digit = FreeRunStartMotion.digitAt(t)
+        let launched = t >= FreeRunStartMotion.launchAt
+        let countGone = t >= FreeRunStartMotion.launchAt + FreeRunStartMotion.launchMs
+        let look = FreeRunStartMotion.balloon(t, reduced: reduced)
+        let exit = FreeRunStartMotion.countExit(t - FreeRunStartMotion.launchAt, reduced: reduced)
+        let pup = FreeRunStartMotion.pup(t, sinceReveal: since, reduced: reduced)
+        let word = since.map { FreeRunStartMotion.wordmarkExit($0, reduced: reduced) }
+            ?? FreeRunStartMotion.wordmarkEnter(t - FreeRunStartMotion.launchAt, reduced: reduced)
+        ZStack(alignment: .topLeading) {
+            // 바탕 — 남색 · 사진 · 위 그늘 · 체크 출발선
+            Self.navy
+            BundleArt(name: "run_start_photo", mode: .fill).frame(width: w, height: h).clipped()
+            LinearGradient(stops: [.init(color: Self.navy.opacity(0.45), location: 0), .init(color: Self.navy.opacity(0), location: 0.55)],
+                           startPoint: .top, endPoint: .bottom)
+            Canvas { context, _ in
+                let cell: CGFloat = 16
+                context.fill(Path(CGRect(x: 0, y: lineY, width: w, height: cell)), with: .color(.white))
+                var x = cell
+                while x < w {
+                    context.fill(Path(CGRect(x: x, y: lineY, width: cell, height: cell)), with: .color(Self.lineInk))
+                    x += cell * 2
+                }
+                if !countGone {
+                    // 풍선 끈 — 매듭에서 스댕이 발로
+                    let half = balloonH / 2
+                    let tilt = Double(look.tilt) * .pi / 180
+                    let knot = CGPoint(x: w / 2 - CGFloat(sin(tilt)) * half * 0.8, y: balloonY + look.dy + CGFloat(cos(tilt)) * half)
+                    let paw = CGPoint(x: w / 2, y: lineY - pupH * 0.97 - pup.hop * pupH)
+                    var string = Path()
+                    string.move(to: knot)
+                    string.addQuadCurve(to: paw, control: CGPoint(x: (knot.x + paw.x) / 2 + 6, y: (knot.y + paw.y) / 2))
+                    context.stroke(string, with: .color(.white.opacity(0.85 * exit.alpha)), lineWidth: 1.5)
+                }
+            }
+            if !countGone {
+                let tone = Self.balloons[digit == 2 ? 1 : (digit == 1 ? 2 : 0)]
+                ZStack {
+                    Balloon(body: tone.0, shade: tone.1)
+                    Text(verbatim: "\(digit)").font(StepUpFont.number(balloonH * 0.56)).foregroundStyle(.white).offset(y: -4)
+                        .accessibilityIdentifier("run-countdown-digit")
+                }
+                .frame(width: balloonW, height: balloonH)
+                .scaleEffect(look.scale * exit.scale, anchor: UnitPoint(x: 0.5, y: 0.9))
+                .rotationEffect(.degrees(Double(look.tilt)), anchor: UnitPoint(x: 0.5, y: 0.9))
+                .opacity(look.alpha * exit.alpha)
+                .offset(x: (w - balloonW) / 2, y: balloonY - balloonH / 2 + look.dy)
+            }
+            if !reduced, let p = FreeRunStartMotion.confetti(t, reduced: false) {
+                Canvas { context, _ in drawConfetti(context, origin: CGPoint(x: w / 2, y: balloonY), p: p) }
+            }
+            let groupWidth = min(w - 48, 296)
+            BundleArt(name: "run_start_wordmark")
+                .frame(width: groupWidth, height: 82)
+                .scaleEffect(word.scale)
+                .offset(x: (w - groupWidth) / 2 + word.dx, y: balloonY - 41)
+                .opacity(word.alpha)
+                .accessibilityLabel(launched ? L("run_free_start_wordmark") : "")
+            StartPup(happy: pup.happy, frame: pup.frame)
+                .frame(width: pupBox, height: pupBox)
+                .scaleEffect(x: pup.scaleX, y: pup.scaleY, anchor: UnitPoint(x: 0.5, y: 900.0 / 1080))
+                .rotationEffect(.degrees(Double(pup.tilt)), anchor: UnitPoint(x: 0.5, y: 900.0 / 1080))
+                .offset(x: w / 2 - pupBox * 0.5 + pup.dash * (w / 2 + pupBox / 2),
+                        y: lineY + 2 - pupBox * (900.0 / 1080) - pup.hop * pupH)
+                .opacity(pup.alpha)
+                .accessibilityHidden(true)
+        }
+        .frame(width: w, height: h)
+        .overlay {
+            // 펼침 — 빗금 앞 띠(밝은 파랑) · 강조(파랑)
+            if let since, !reduced {
+                Canvas { context, size in
+                    let extra: CGFloat = 12, band: CGFloat = 14
+                    func edge(_ layer: FreeRunStartMotion.Layer, _ x: CGFloat) -> CGFloat {
+                        FreeRunStartMotion.wipeEdge(FreeRunStartMotion.revealFraction(layer, since), x: x, width: size.width, height: size.height, extra: extra)
+                    }
+                    func screen(_ x: CGFloat) -> CGFloat { edge(.screen, x) }
+                    func accentEdge(_ x: CGFloat) -> CGFloat { screen(x) + min(band, max(0, edge(.accent, x) - screen(x))) }
+                    func lead(_ x: CGFloat) -> CGFloat { accentEdge(x) + min(band, max(0, edge(.lead, x) - edge(.accent, x))) }
+                    context.fill(cover(size, extra, lead), with: .color(Self.revealLead))
+                    context.fill(cover(size, extra, accentEdge), with: .color(Self.accent))
+                }
+            }
+        }
+        .mask {
+            // 화면 몫이 지나간 위쪽은 지워 아래 러닝 화면이 보인다
+            if let since {
+                if reduced {
+                    Color.black.opacity(1 - Double(FreeRunStartMotion.fraction(since, FreeRunStartMotion.reducedFadeMs)))
+                } else {
+                    Canvas { context, size in
+                        let extra: CGFloat = 12
+                        var path = Path()
+                        let f = FreeRunStartMotion.revealFraction(.screen, since)
+                        let y0 = FreeRunStartMotion.wipeEdge(f, x: 0, width: size.width, height: size.height, extra: extra)
+                        let y1 = FreeRunStartMotion.wipeEdge(f, x: size.width, width: size.width, height: size.height, extra: extra)
+                        path.move(to: CGPoint(x: -extra, y: y0))
+                        path.addLine(to: CGPoint(x: size.width + extra, y: y1))
+                        path.addLine(to: CGPoint(x: size.width + extra, y: size.height + extra))
+                        path.addLine(to: CGPoint(x: -extra, y: size.height + extra))
+                        path.closeSubpath()
+                        context.fill(path, with: .color(.black))
+                    }
+                }
+            } else {
+                Color.black
+            }
+        }
+    }
+
+    private func cover(_ size: CGSize, _ extra: CGFloat, _ at: (CGFloat) -> CGFloat) -> Path {
+        var path = Path()
+        path.move(to: CGPoint(x: -extra, y: -extra))
+        path.addLine(to: CGPoint(x: size.width + extra, y: -extra))
+        path.addLine(to: CGPoint(x: size.width + extra, y: at(size.width)))
+        path.addLine(to: CGPoint(x: -extra, y: at(0)))
+        path.closeSubpath()
+        return path
+    }
+
+    private func drawConfetti(_ context: GraphicsContext, origin: CGPoint, p: CGFloat) {
+        let sec = p * CGFloat(FreeRunStartMotion.confettiMs) / 1000
+        let fade = p < 0.7 ? 1 : 1 - (p - 0.7) / 0.3
+        func noise(_ i: Int, _ salt: Int) -> CGFloat {
+            let v = sin((Double(i) * 12.9898 + Double(salt) * 78.233) * 43.758) * 43_758.5453
+            return CGFloat(v - floor(v))
+        }
+        for i in 0..<36 {
+            let angle = (-90 + (Double(noise(i, 1)) - 0.5) * 170) * .pi / 180
+            let speed = 260 + 420 * noise(i, 2)
+            let x = origin.x + CGFloat(cos(angle)) * speed * sec
+            let y = origin.y + CGFloat(sin(angle)) * speed * sec + 0.5 * 1_400 * sec * sec
+            if i % 5 == 4 {
+                let r: CGFloat = 8
+                var heart = Path()
+                heart.move(to: CGPoint(x: x, y: y + r))
+                heart.addCurve(to: CGPoint(x: x, y: y - r * 0.5), control1: CGPoint(x: x - r * 1.6, y: y - r * 0.1), control2: CGPoint(x: x - r * 0.9, y: y - r * 1.4))
+                heart.addCurve(to: CGPoint(x: x, y: y + r), control1: CGPoint(x: x + r * 0.9, y: y - r * 1.4), control2: CGPoint(x: x + r * 1.6, y: y - r * 0.1))
+                context.fill(heart, with: .color(Self.confettiColors[0].opacity(fade)))
+            } else {
+                var c = context
+                c.translateBy(x: x, y: y)
+                c.rotate(by: .degrees(Double(noise(i, 3)) * 360 + Double(sec) * (i % 2 == 0 ? 540 : -420)))
+                c.fill(Path(roundedRect: CGRect(x: -4.5, y: -8, width: 9, height: 16), cornerRadius: 3),
+                       with: .color(Self.confettiColors[i % Self.confettiColors.count].opacity(fade)))
+            }
+        }
+    }
+}
+
+/// 풍선(안드로이드 `drawBalloon`) — 그늘 타원 · 몸 · 하이라이트 · 매듭
+private struct Balloon: View {
+    let body_: Color
+    let shade: Color
+
+    init(body: Color, shade: Color) {
+        body_ = body
+        self.shade = shade
+    }
+
+    var body: some View {
+        Canvas { context, size in
+            let knot: CGFloat = 8
+            let bw = size.width, bh = size.height - knot
+            context.fill(Path(ellipseIn: CGRect(x: 0, y: 0, width: bw, height: bh)), with: .color(shade))
+            context.fill(Path(ellipseIn: CGRect(x: 0, y: 0, width: bw * 0.93, height: bh * 0.94)), with: .color(body_))
+            var hl = context
+            hl.translateBy(x: bw * 0.27, y: bh * 0.2)
+            hl.rotate(by: .degrees(-28))
+            hl.translateBy(x: -bw * 0.27, y: -bh * 0.2)
+            hl.fill(Path(ellipseIn: CGRect(x: bw * 0.2, y: bh * 0.1, width: bw * 0.14, height: bh * 0.2)), with: .color(.white.opacity(0.3)))
+            var tip = Path()
+            let cx = size.width / 2
+            tip.move(to: CGPoint(x: cx, y: bh - 2))
+            tip.addLine(to: CGPoint(x: cx + knot * 0.75, y: size.height))
+            tip.addLine(to: CGPoint(x: cx - knot * 0.75, y: size.height))
+            tip.closeSubpath()
+            context.fill(tip, with: .color(shade))
+        }
+    }
+}
+
+/// 출발선의 스댕이 — Lottie(pup/lv4 idle_loop · touch), 진행은 시간표가 정한다
+private struct StartPup: View {
+    let happy: Bool
+    let frame: CGFloat
+
+    private static let idle = Bundle.main.path(forResource: "start_pup_idle", ofType: "json").flatMap { LottieAnimation.filepath($0) }
+    private static let touch = Bundle.main.path(forResource: "start_pup_touch", ofType: "json").flatMap { LottieAnimation.filepath($0) }
+
+    var body: some View {
+        LottieView(animation: happy ? (Self.touch ?? Self.idle) : Self.idle)
+            .currentProgress(frame)
     }
 }
