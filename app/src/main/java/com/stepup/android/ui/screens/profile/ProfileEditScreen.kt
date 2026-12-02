@@ -123,6 +123,9 @@ class ProfileEditViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val avatarId: StateFlow<Int?> = prefs.avatarId.map<Int, Int?> { it }.catch { emit(0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** 고른 적이 있는 아바타(없으면 null) — 고르지 않은 채 기본값(0)과 같은 칸을 눌러도 저장한다 */
+    private val avatarChoice: StateFlow<Int?> = prefs.avatarChoice.catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val avatarRev: StateFlow<Int> = prefs.avatarRev.catch { emit(0) }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     val photo: StateFlow<PhotoWork> = editor.photo
@@ -143,7 +146,7 @@ class ProfileEditViewModel(
         editor.savePhoto { resolver.openInputStream(uri) }
     }
 
-    fun saveDefaultImage(id: Int) = editor.saveDefaultImage(id, avatarId.value)
+    fun saveDefaultImage(id: Int) = editor.saveDefaultImage(id, avatarChoice.value)
     fun acknowledgeDefaultImage() = editor.acknowledgeDefaultImage()
 
     /** 기본 이미지를 저장했다 — "이번에 바꾼 사진"으로 적고 결과를 받는다(시트는 화면이 닫는다) */

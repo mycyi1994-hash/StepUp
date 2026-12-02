@@ -64,6 +64,8 @@ import com.stepup.android.ui.screens.walk.CrewTimeSheet
 import com.stepup.android.ui.screens.walk.MeetPlace
 import com.stepup.android.ui.theme.StepUpTheme
 import com.stepup.android.ui.theme.ThemeMode
+import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.performScrollTo
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -370,6 +372,13 @@ class CrewV3ShotsTest {
         CrewJoinSheetV3("퇴근런 크루", "회사가 공덕이라 퇴근하고 같이 뛰고 싶어요! 5km 정도 달려요", {}, busy = false, failed = false, onSend = {}, onDismiss = {})
     }
     @Test fun d04_waiting() = shot("C_crew-04_join_waiting") { Detail(crew.copy(requested = true, myApplicationId = 905)) }
+    @Test fun d04_waitingDark() = shot("C_crew-04_join_waiting", dark = true) { Detail(crew.copy(requested = true, myApplicationId = 905)) }
+    @Test fun d04_waitingBottomDark() {
+        render(true) { Detail(crew.copy(requested = true, myApplicationId = 905)) }
+        compose.onNodeWithTag("crew-detail-members").performScrollTo()
+        settle()
+        save("C_crew-04_join_waiting_bottom", true)
+    }
     @Test fun d05_make() = shot("C_crew-05_make") {
         CrewMakeV3Content(bg = 0, name = "새벽 한강 러너스", intro = "", open = true, busy = false, failed = false,
             onBg = {}, onName = {}, onIntro = {}, onOpen = {}, onBack = {}, onCreate = {})

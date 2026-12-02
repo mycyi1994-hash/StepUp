@@ -569,6 +569,12 @@ class UserPrefs(
     /** 선택한 아바타 인덱스 (기본 0, [AVATAR_CUSTOM]이면 갤러리 사진) */
     val avatarId: Flow<Int> = store.data.map { it[Keys.AVATAR_ID] ?: 0 }
 
+    /**
+     * 고른 아바타 — 한 번도 고르지 않았으면(또는 로그아웃으로 지웠으면) null. 내 정보 머리는 null 일 때만 신은 신발을 그린다
+     * ([avatarId] 는 고르지 않아도 0(🏃)이라 "고른 0"과 가를 수 없다)
+     */
+    val avatarChoice: Flow<Int?> = store.data.map { it[Keys.AVATAR_ID] }
+
     /** 갤러리 사진이 바뀔 때마다 올라가는 리비전 — UI가 파일을 다시 읽는 신호 */
     val avatarRev: Flow<Int> = store.data.map { it[Keys.AVATAR_REV] ?: 0 }
 

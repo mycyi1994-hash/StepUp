@@ -65,6 +65,8 @@ import com.stepup.android.ui.components.ShoeArtThumbnail
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.components.formatSupDown
 import com.stepup.android.ui.components.rememberCustomAvatar
+import com.stepup.android.ui.components.AvatarEmojis
+import com.stepup.android.ui.components.avatarEmoji
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.guide.GuideTour
@@ -257,8 +259,22 @@ private fun LevelLine(level: RunnerLevel, onOpen: () -> Unit) {
 
 private fun steps(n: Long): String = String.format(Locale.ROOT, "%,d", n)
 
+/** 내 정보 머리의 얼굴 — 내 사진 · 고른 기본 이미지(이모지) · 신은 신발 · 빈 원 */
+internal enum class ProfileFace { PHOTO, EMOJI, SHOE, EMPTY }
+
 /**
- * 프로필 사진 — 내 사진을 올렸으면 그 사진, 아니면 지금 신은 신발(옅은 원 위). 신은 신발이 없으면 빈 원
+ * 머리에 무엇을 그릴까 — 고른 것이 먼저다. 내 사진을 골랐고 파일이 있으면 사진, 기본 이미지를 골랐으면 그 이모지,
+ * 아무것도 고르지 않았으면 신은 신발(없으면 빈 원). 예전에는 기본 이미지를 골라도 신발이 그대로였다(2026-12-02 테스터).
+ */
+internal fun profileFace(avatarId: Int, picked: Boolean, hasPhoto: Boolean, hasShoe: Boolean): ProfileFace = when {
+    avatarId == UserPrefs.AVATAR_CUSTOM && hasPhoto -> ProfileFace.PHOTO
+    picked && avatarId in AvatarEmojis.indices -> ProfileFace.EMOJI
+    hasShoe -> ProfileFace.SHOE
+    else -> ProfileFace.EMPTY
+}
+
+/**
+ * 프로필 사진 — 프로필 수정에서 고른 것(내 사진 · 기본 이미지), 고르지 않았으면 지금 신은 신발(옅은 원 위). 신은 신발도 없으면 빈 원
  * (기본 사람 아이콘 · 이니셜을 쓰지 않는다).
  */
 @Composable
@@ -272,10 +288,15 @@ internal fun ProfileAvatar(state: ProfileViewModel.UiState, size: androidx.compo
         contentAlignment = Alignment.Center,
     ) {
         val shoe = state.equipped.takeIf { state.loaded }
-        when {
-            state.avatarId == UserPrefs.AVATAR_CUSTOM && photo != null ->
+        when (profileFace(state.avatarId, state.avatarPicked, photo != null, shoe != null)) {
+            ProfileFace.PHOTO -> if (photo != null) {
                 Image(photo, contentDescription = null, contentScale = ContentScale.Crop, modifier = Modifier.fillMaxSize())
-            shoe != null -> ShoeArtThumbnail(shoe, sample = ShoeArtFull, modifier = Modifier.fillMaxSize().padding(size * .1f))
+            }
+            ProfileFace.EMOJI -> Text(avatarEmoji(state.avatarId), fontSize = (size.value * 0.42f).sp, modifier = Modifier.testTag("profile-avatar-emoji"))
+            ProfileFace.SHOE -> if (shoe != null) {
+                ShoeArtThumbnail(shoe, sample = ShoeArtFull, modifier = Modifier.fillMaxSize().padding(size * .1f))
+            }
+            ProfileFace.EMPTY -> Unit
         }
     }
 }
