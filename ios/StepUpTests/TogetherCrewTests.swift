@@ -116,3 +116,20 @@ final class TogetherCrewTests: XCTestCase {
         XCTAssertFalse(run.needsCrewTag)
     }
 }
+
+final class TogetherDepartureTests: XCTestCase {
+    private func state(_ status: String, _ ids: [String]) throws -> PartyStateRow {
+        let members: [[String: Any]] = ids.map { ["user_id": $0, "name": "n\($0)", "is_me": $0 == "me"] }
+        let object: [String: Any] = ["id": 1, "status": status, "server_now": "2026-12-02T10:00:00Z", "members": members]
+        return try JSONDecoder().decode(PartyStateRow.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    func testDeparturesOnlyAfterStart() throws {
+        let lobby = try state("LOBBY", ["me", "a", "b"])
+        let running = try state("RUNNING", ["me", "a"])
+        XCTAssertTrue(TogetherRules.departures(before: lobby, now: running).isEmpty)
+        let countdown = try state("COUNTDOWN", ["me", "a", "b"])
+        XCTAssertEqual(TogetherRules.departures(before: countdown, now: running).map(\.userId), ["b"])
+        XCTAssertTrue(TogetherRules.departures(before: countdown, now: try state("RUNNING", ["a", "b"])).isEmpty)
+    }
+}

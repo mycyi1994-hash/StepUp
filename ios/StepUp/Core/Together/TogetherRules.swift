@@ -173,6 +173,14 @@ enum TogetherRules {
         (result.settled ?? false) && result.reward?.total != nil
     }
 
+    /// 출발한 뒤 명단에서 빠진 사람(나 빼고) — 두 상태 모두 카운트다운 · 달리는 중일 때만
+    static func departures(before: PartyStateRow, now: PartyStateRow) -> [PartyMemberRow] {
+        let started: Set<String> = ["COUNTDOWN", "RUNNING"]
+        guard started.contains(before.status), started.contains(now.status) else { return [] }
+        let stayed = Set(now.people.map(\.userId))
+        return before.people.filter { !$0.me && !stayed.contains($0.userId) }
+    }
+
     /// 서버 거절 글 → 앱 글 키(안드로이드 화면이 보이는 글)
     static func refusalKey(_ message: String) -> String {
         if message.contains("room_full") || message.contains("정원") { return "crew3_room_full" }

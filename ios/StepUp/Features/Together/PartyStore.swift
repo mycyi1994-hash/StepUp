@@ -323,6 +323,12 @@ final class PartyStore {
                 close(noticeKey: "crew3_room_gone")
                 return
             }
+            // 출발한 뒤(카운트다운 · 달리는 중) 명단에서 빠진 사람 — 알림함에(안드로이드 partyDepartures)
+            if let before = state, before.id == row.id {
+                for member in TogetherRules.departures(before: before, now: row) {
+                    InboxStore.shared.add(type: InboxType.partyMemberLeft, argText: member.name ?? "")
+                }
+            }
             state = row
         } catch let failure as TogetherServer.Failure where failure.rejected {
             guard partyId == id else { return }
@@ -402,6 +408,15 @@ final class PartyStore {
         guard let engine = run.engine, run.group?.partyId == id else {
             await afterRun(id)
             return
+        }
+        // 달리는 동안도 명단을 본다 — 출발한 뒤 빠진 사람은 알림함에(안드로이드는 대기실 상태를 계속 받는다)
+        if let row = try? await server.partyState(id), row.gone == nil {
+            if let before = state, before.id == row.id {
+                for member in TogetherRules.departures(before: before, now: row) {
+                    InboxStore.shared.add(type: InboxType.partyMemberLeft, argText: member.name ?? "")
+                }
+            }
+            state = row
         }
         // 위치 — 30초 넘게 묵은 점은 보내지 않는다(서버가 옛 점을 지금 위치로 보지 않게)
         let fresh = engine.here != nil && RunController.nowMs() - engine.hereAt < 30_000
