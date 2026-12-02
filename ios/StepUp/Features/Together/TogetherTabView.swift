@@ -23,6 +23,16 @@ enum TogetherRoute: Hashable {
     case roomPreview(String, Int64)
     /// 크루 관리 V3(U3_크루_관리)
     case manageV3(String)
+    /// 크루 소개 · 모임 정보 고치기 · 가입 신청 · 크루원 · 명함 · 주간 · 모임 · 참석자 · 레벨(CrewPeopleV3)
+    case crewEditProfile(String)
+    case crewEditRunning(String)
+    case crewRequestsV3(String)
+    case crewMembers(String)
+    case crewPerson(String, String)
+    case crewWeek(String)
+    case crewMeeting(Int64)
+    case crewAttendees(Int64)
+    case crewLevel(String)
 }
 
 /// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
@@ -69,6 +79,15 @@ struct TogetherTabView: View {
                                                onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manageV3($0)) })
                         case .crewRooms(let id): CrewHomeView(feed: feed, crewId: id)
                         case .manageV3(let id): CrewManageV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) })
+                        case .crewEditProfile(let id): CrewEditProfileV3(feed: feed, crewId: id)
+                        case .crewEditRunning(let id): CrewEditRunningV3(crewId: id)
+                        case .crewRequestsV3(let id): CrewRequestsV3(feed: feed, crewId: id)
+                        case .crewMembers(let id): CrewMembersV3(crewId: id) { path.append(.crewPerson(id, $0)) }
+                        case .crewPerson(let id, let user): CrewPersonV3(feed: feed, crewId: id, userId: user)
+                        case .crewWeek(let id): CrewWeekV3(crewId: id) { path.append(.crewPerson(id, $0)) }
+                        case .crewMeeting(let mid): CrewMeetingV3(meetingId: mid) { path.append(.crewAttendees(mid)) }
+                        case .crewAttendees(let mid): CrewAttendeesV3(meetingId: mid)
+                        case .crewLevel(let id): CrewLevelV3(crewId: id)
                         case .roomPreview(let id, let pid):
                             if let crew = feed.crew(id) { CrewRoomPreviewV3Screen(crew: crew, partyId: pid) }
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)

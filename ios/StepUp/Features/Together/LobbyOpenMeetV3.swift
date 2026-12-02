@@ -1,3 +1,4 @@
+import MapKit
 import SwiftUI
 
 // 크루 달리기 열기 — 만나서(안드로이드 `walk/CrewOpenV3.kt` crewopen-03 · meet-01 장소 · 02 코스 · 03 그리기 · 04 달력 · 05 시각 · 07 열었어요).
@@ -242,15 +243,29 @@ struct CrewPlacePickV3: View {
     @State private var query = ""
     @State private var results: [StoryPlace] = []
     @State private var picked: StoryPlace?
+    @State private var centered: StoryPlace?
     @State private var center: GeoPoint?
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = CrewV3Ink.of(scheme)
         ZStack(alignment: .top) {
-            StepUpTileMap(focus: (picked?.point ?? center ?? near).map { crewRangeSpan($0, meters: 400) } ?? crewKoreaSpan,
-                          content: TileMapContent(route: [], pins: picked.map { [$0.point] } ?? []), interactive: true) { point in
-                Task { picked = await PlaceSearch.nameAt(point) ?? StoryPlace(name: L("crew3_place_here"), address: "", lat: point.lat, lng: point.lng) }
+            CrewPanMapV3(start: near ?? GeoPoint(lat: 37.5665, lng: 126.9780)) { point in
+                center = point
+                picked = nil
+                Task {
+                    let found = await PlaceSearch.nameAt(point)
+                    if center == point { centered = found ?? StoryPlace(name: L("crew3_place_here"), address: "", lat: point.lat, lng: point.lng) }
+                }
+            }
+            .overlay {
+                // 가운데 핀 — 지도를 움직여 고른다(안드로이드 "여기서 만나요" 알약 + 핀)
+                VStack(spacing: 0) {
+                    CrewMapPill(text: L("crew3_place_here"), accent: true)
+                    CrewPlaceIcon(color: CrewV3.violet, size: 46)
+                }
+                .offset(y: -22)
+                .allowsHitTesting(false)
             }
             .ignoresSafeArea()
             VStack(spacing: 10) {
@@ -287,7 +302,7 @@ struct CrewPlacePickV3: View {
             .padding(12)
             VStack {
                 Spacer()
-                if let picked {
+                if let picked = picked ?? centered {
                     VStack(alignment: .leading, spacing: 12) {
                         Text(picked.name).v3Text(20, ink.label, .extraBold)
                         if !picked.address.isEmpty { Text(picked.address).v3Text(14, ink.sub) }
@@ -341,6 +356,48 @@ struct CrewCoursePickV3: View {
         .task { shared = (try? await model.together.server.sharedCourses()) ?? [] }
         .fullScreenCover(isPresented: $drawing) {
             NavigationStack { CourseDrawView { course in drawing = false; onPick(course) } }
+        }
+    }
+}
+
+
+/// 움직이는 지도 — 손으로 끌고 확대하고, 멈출 때마다 가운데 자리를 알린다(안드로이드 `StepUpMap(interactive, onViewport)` — 가운데 고정 핀 고르기)
+struct CrewPanMapV3: UIViewRepresentable {
+    let start: GeoPoint
+    var spanMeters: CLLocationDistance = 800
+    let onCenter: (GeoPoint) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(onCenter: onCenter) }
+
+    func makeUIView(context: Context) -> MKMapView {
+        let map = MKMapView()
+        map.addOverlay(StepUpTileOverlay(), level: .aboveLabels)
+        map.delegate = context.coordinator
+        map.pointOfInterestFilter = .excludingAll
+        map.showsCompass = false
+        map.isRotateEnabled = false
+        map.isPitchEnabled = false
+        map.setRegion(MKCoordinateRegion(center: CLLocationCoordinate2D(latitude: start.lat, longitude: start.lng),
+                                         latitudinalMeters: spanMeters, longitudinalMeters: spanMeters), animated: false)
+        return map
+    }
+
+    func updateUIView(_ map: MKMapView, context: Context) {
+        context.coordinator.onCenter = onCenter
+    }
+
+    final class Coordinator: NSObject, MKMapViewDelegate {
+        var onCenter: (GeoPoint) -> Void
+        init(onCenter: @escaping (GeoPoint) -> Void) { self.onCenter = onCenter }
+
+        func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
+            if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
+            return MKOverlayRenderer(overlay: overlay)
+        }
+
+        func mapView(_ mapView: MKMapView, regionDidChangeAnimated animated: Bool) {
+            let c = mapView.centerCoordinate
+            onCenter(GeoPoint(lat: c.latitude, lng: c.longitude))
         }
     }
 }

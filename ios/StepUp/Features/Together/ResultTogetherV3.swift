@@ -372,6 +372,8 @@ struct TogetherRunResultView: View {
     @State private var reasonSheet = false
     @State private var crewShare = false
     @State private var togetherRule: TogetherRuleV3?
+    /// 크루에 저장된 색(`crew_feed` image_bg)
+    @State private var crewBg: Int?
 
     /// 크루가 적힌 러닝이면 그 크루 채팅으로(CR21), 아니면 그림 공유
     private var crewShareId: String? {
@@ -416,7 +418,10 @@ struct TogetherRunResultView: View {
             let shoe = model.shoes.sneakers.first { $0.id == run.sneakerId } ?? model.shoes.equipped
             RunShareSheet(run: run, shoe: shoe, shoeName: shoe.map { model.shoes.name($0) }, onDismiss: { shareOpen = false })
         }
-        .task { if togetherRule == nil { togetherRule = await model.together.server.togetherRule() } }
+        .task {
+            if togetherRule == nil { togetherRule = await model.together.server.togetherRule() }
+            if crewBg == nil, let id = crewShareId { crewBg = try? await model.together.server.crewCard(id)?.bg }
+        }
         .fullScreenCover(isPresented: $crewShare) {
             let km = RunV3ResultUi.gpsKm(run).map { String(format: "%.2f", $0) } ?? "0.00"
             let pace: String = {
@@ -424,7 +429,7 @@ struct TogetherRunResultView: View {
                 return RunV3ResultUi.pacePrime(Int64(Double(run.elapsedSec) / k))
             }()
             let crew = model.together.crewResult?.crewName ?? run.group?.title ?? ""
-            CrewRecordShareV3(run: run, crewId: crewShareId ?? "", crewName: crew, crewBg: CrewMakeRules.bg(nil, id: crewShareId ?? ""),
+            CrewRecordShareV3(run: run, crewId: crewShareId ?? "", crewName: crew, crewBg: crewBg ?? CrewMakeRules.bg(nil, id: crewShareId ?? ""),
                               message: L("run_cr_share_message", km, RunV3ResultUi.duration(run.elapsedSec), pace),
                               onClose: { crewShare = false },
                               onOpenChat: { model.run.dismissResult(); LinkRouter.shared.open(.crewChat(crewShareId ?? "")) })
@@ -615,6 +620,8 @@ struct CrewRecordShareV3: View {
 struct TogetherRunningBandV3: View {
     @Environment(AppModel.self) private var model
     @Environment(\.colorScheme) private var scheme
+    /// 크루에 저장된 색(`crew_feed` image_bg) — 처음 한 번 읽는다
+    @State private var crewBg: Int?
 
     var body: some View {
         if let group = model.run.group, model.run.isRecording {
@@ -622,8 +629,8 @@ struct TogetherRunningBandV3: View {
             let remote = model.together.state?.isRemote
             HStack(spacing: 10) {
                 if group.kind == .crew {
-                    CrewEmblem(monogram: group.title, color: CrewV3.emblem(CrewMakeRules.bg(nil, id: group.crewId)),
-                               size: 32)
+                    CrewEmblem(monogram: group.title, color: CrewV3.emblem(crewBg ?? CrewMakeRules.bg(nil, id: group.crewId)), size: 32)
+                        .task(id: group.crewId) { crewBg = try? await model.together.server.crewCard(group.crewId)?.bg }
                     Text(remote == nil ? group.title : joinShownV3([group.title, L(remote == true ? "crew3_mode_remote_short" : "crew3_mode_meet_short")]))
                         .v3Text(16, ink.label, .extraBold).lineLimit(1)
                 } else {

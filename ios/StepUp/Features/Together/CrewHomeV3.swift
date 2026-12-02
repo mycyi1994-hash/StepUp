@@ -231,9 +231,9 @@ struct CrewHomeV3Screen: View {
 
     private var actions: CrewHomeV3Actions {
         CrewHomeV3Actions(
-            onBack: { dismiss() }, onMore: { menu = true }, onWeek: {}, onPerson: { _ in onRoute(.crewRooms(crewId)) },
-            onChat: { onRoute(.chat(crewId)) }, onMeeting: { _ in onRoute(.board(crewId)) }, onLobby: { onRoute(.crewRooms(crewId)) },
-            onNotice: { _ in onRoute(.chat(crewId)) }, onMembers: { onRoute(.crewRooms(crewId)) }, onManage: { onRoute(.manageV3(crewId)) },
+            onBack: { dismiss() }, onMore: { menu = true }, onWeek: { onRoute(.crewWeek(crewId)) }, onPerson: { onRoute(.crewPerson(crewId, $0)) },
+            onChat: { onRoute(.chat(crewId)) }, onMeeting: { onRoute(.crewMeeting($0)) }, onLobby: { onRoute(.crewRooms(crewId)) },
+            onNotice: { _ in onRoute(.chat(crewId)) }, onMembers: { onRoute(.crewMembers(crewId)) }, onManage: { onRoute(.manageV3(crewId)) },
             onOpenRun: { if let crew = feed.crew(crewId) { onOpenRun(crew) } }, onRetry: { Task { await load() } })
     }
 
@@ -252,7 +252,7 @@ struct CrewHomeV3Screen: View {
         var rows: [CrewV3RowItem] = [
             CrewV3RowItem(id: "home-menu-intro", label: L("crewhome_menu_intro"), value: "", onClick: { menu = false; onRoute(.crewInfo(crewId)) }),
             CrewV3RowItem(id: "home-menu-members", label: L("crewhome_menu_members"), value: L("crewhome_menu_count", home?.memberCount ?? 0),
-                          onClick: { menu = false; onRoute(.crewRooms(crewId)) }),
+                          onClick: { menu = false; onRoute(.crewMembers(crewId)) }),
             CrewV3RowItem(id: "home-menu-board", label: L("crewhome_menu_board"), value: "", onClick: { menu = false; onRoute(.board(crewId)) }),
             CrewV3RowItem(id: "home-menu-lobby", label: L("crewhome_menu_lobby"), value: "", onClick: { menu = false; onRoute(.crewRooms(crewId)) }),
         ]
