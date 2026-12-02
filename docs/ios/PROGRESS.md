@@ -78,6 +78,7 @@
 | 잠금화면 · 다이내믹 아일랜드 현황(Live Activity — 시간(스스로 흐름) · 거리 · 페이스 · 일시정지) | `ios/StepUpLiveActivity/`(위젯 확장 타깃) · `Features/Run/RunSystem.swift` |
 | 내 기록 목록 · 상세(서버 확인 금액 · 판정 까닭 · 1km 구간 · 경로 지도) — 이 폰에 남은 이 계정 러닝 | `Features/Run/RunHistoryView.swift` |
 | 하루 걸음 올리기(`steps_sync` — CMPedometer 어제 · 오늘, 바뀐 날만) → 걸음 상자(`step_box_claim`) · 업로드 보조 `BGProcessingTask`(번들 ID + `.upload`) | `RunHomeModel.swift`(`DailyStepsSync`) · `RunSystem.swift` |
+| 러닝 아이템: 출발 전 확인에서 고르기(`ItemsStore` — 가진 것만 · 덮이는 배수는 못 고름) → "출발"에서 `arm()` → 러닝이 켜지면 시작 시각에 묶음 → 올리기 차례 ②(`run_items_use`, 과속 신고 다음 · `record_session` 전, 끊기면 러닝을 보내지 않음) | `RunStartFlow.swift` · `RunController.swift` · `RunUploader.swift` |
 | `record_session` 의 `p_boost_bps` · `p_faction` = 올릴 때 신은 신발(안드로이드 `equippedBoostBps` · `Faction.of`) | `RunController.swift` · `RunServerAPI.swift` |
 | 규칙 검사 | `StepUpTests/RunHomeRulesTests.swift` |
 
@@ -92,7 +93,6 @@
 - 메뉴의 크루 · 번개 칸 · 이번 주 순위는 두지 않았다(크루 · 번개는 함께 뛰기 탭).
 
 남은 것:
-- 러닝 아이템: 출발 전 아이템 고르기 · `run_items_use`(record_session 전에) — 신발 일꾼의 `ItemsStore` 가 들어오면 `RunUploader` 차례 ②와 `RunShoeCheckSheet` 에 잇는다.
 - 오늘의 활동 시트(목표 바꾸기 · 이번 주 · 연속 상세) · 러너 레벨 설명 시트 · 레벨업 알림.
 - 효과음 파일(위) · 위치 꺼짐 · 대략 위치 띠(러닝 중 권한이 바뀐 경우).
 

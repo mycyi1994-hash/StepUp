@@ -40,6 +40,8 @@ final class AppModel {
         items = ItemsStore(server: economyAPI, file: RunItemBindingFile.standard())
         // 바로 쓰는 아이템이 신발 내구도 · 에너지를 바꿨다
         items.onChanged = { [weak shoesStore] in await shoesStore?.refresh() }
+        // 러닝: 출발 전에 고른 아이템을 시작 시각에 묶고, 올리기 전에 서버에 붙인다
+        run.items = items
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
