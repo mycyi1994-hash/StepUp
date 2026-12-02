@@ -584,10 +584,10 @@ struct RunShoeCheckSheet: View {
         Spacer().frame(height: 16)
         if let shoe {
             SoloShoeStage(shoe: shoe, name: model.shoes.name(shoe), animate: !reduceMotion && !confirming,
-                          onChange: (model.shoes.sneakers.isEmpty || wearing) ? nil : { picking = true })
+                          onChange: (model.shoes.sneakers.isEmpty || wearing) ? nil : ({ picking = true } as () -> Void))
             Spacer().frame(height: 12)
             SoloStatCells(shoe: shoe, v5: v5, rules: home.rules ?? .fallback, urgent: worn || low,
-                          onRepair: wearing || shoe.missingDurability <= 0 ? nil : { repairShoe = shoe })
+                          onRepair: wearing || shoe.missingDurability <= 0 ? nil : ({ repairShoe = shoe } as () -> Void))
             if let runShoe, v5?.damaged != true {
                 Text(lineText(runShoe)).ktext(14).foregroundStyle(worn || low ? StepUpColors.live : StepUpColors.secondaryLabel)
                     .padding(.top, 10)
@@ -733,7 +733,7 @@ private struct SoloShoeStage: View {
                         center: CGPoint(x: w * 0.42, y: h * 0.46), startRadius: 0, endRadius: max(w, h) * 0.85))
                     let k = Double(t % 4_600) / 1_400
                     if k >= 0 && k <= 1 && t > 0 {
-                        let p = k * k * (3 - 2 * k)
+                        let p = FreeRunStartMotion.exitEnter(CGFloat(k))
                         let x = -0.6 * w + 2.2 * w * p
                         let band = w * 0.32
                         var c = context
