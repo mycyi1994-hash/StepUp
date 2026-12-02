@@ -122,10 +122,10 @@ final class AccountModelTests: XCTestCase {
     }
 
     func testServerTime() {
-        XCTAssertNotNil(ServerTime.parse("2026-12-02T10:11:12.123456+00:00"))
-        XCTAssertNotNil(ServerTime.parse("2026-12-02 10:11:12+00"))
-        XCTAssertNotNil(ServerTime.parse("2026-12-02T10:11:12Z"))
-        XCTAssertNil(ServerTime.parse("tomorrow"))
+        XCTAssertNotNil(AccountTime.parse("2026-12-02T10:11:12.123456+00:00"))
+        XCTAssertNotNil(AccountTime.parse("2026-12-02 10:11:12+00"))
+        XCTAssertNotNil(AccountTime.parse("2026-12-02T10:11:12Z"))
+        XCTAssertNil(AccountTime.parse("tomorrow"))
     }
 
     func testAccountDeletionOutcome() {

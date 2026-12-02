@@ -28,7 +28,7 @@ struct BetaCodeStatus: Equatable, Sendable {
             issuedWeek: n("issued_week"),
             leftToday: n("left_today"),
             leftWeek: n("left_week"),
-            nextAt: (o["next_at"] as? String).flatMap(ServerTime.parse)
+            nextAt: (o["next_at"] as? String).flatMap(AccountTime.parse)
         )
     }
 }
@@ -60,8 +60,8 @@ struct BetaCodeRow: Equatable, Sendable, Identifiable {
             return BetaCodeRow(
                 code: code,
                 status: (o["status"] as? String) ?? "OPEN",
-                createdAt: (o["created_at"] as? String).flatMap(ServerTime.parse),
-                expiresAt: (o["expires_at"] as? String).flatMap(ServerTime.parse)
+                createdAt: (o["created_at"] as? String).flatMap(AccountTime.parse),
+                expiresAt: (o["expires_at"] as? String).flatMap(AccountTime.parse)
             )
         }
     }
@@ -83,7 +83,7 @@ enum BetaCodeRefusal: String, Sendable {
 }
 
 /// 서버 시각 글자(Postgres timestamptz — "2026-12-02T10:11:12.123456+00:00" · "2026-12-02 10:11:12+00")
-enum ServerTime {
+enum AccountTime {
     static func parse(_ text: String) -> Date? {
         var s = text.trimmingCharacters(in: .whitespaces)
         if s.count > 10, s[s.index(s.startIndex, offsetBy: 10)] == " " {

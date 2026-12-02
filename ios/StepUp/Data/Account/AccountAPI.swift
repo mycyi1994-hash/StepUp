@@ -85,12 +85,12 @@ struct AccountAPI {
             let o = (try? JSONSerialization.jsonObject(with: data)) as? [String: Any]
             if let code = o?["code"] as? String, !code.isEmpty { return .made(code) }
             if let error = (o?["error"] as? String).flatMap(BetaCodeRefusal.init(rawValue:)) {
-                return .refused(error, next: (o?["next_at"] as? String).flatMap(ServerTime.parse))
+                return .refused(error, next: (o?["next_at"] as? String).flatMap(AccountTime.parse))
             }
             return .failed
         } catch let error as PostgrestError {
             guard let refusal = error.hint.flatMap(BetaCodeRefusal.init(rawValue:)) else { return .failed }
-            return .refused(refusal, next: error.detail.flatMap(ServerTime.parse))
+            return .refused(refusal, next: error.detail.flatMap(AccountTime.parse))
         } catch {
             return .failed
         }
