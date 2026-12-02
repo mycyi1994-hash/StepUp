@@ -119,7 +119,6 @@ object AppChromePolicy {
         Destination(Routes.SETTINGS_LANGUAGE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_EXPERIENCE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_THEME, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_MODE, Screen.Profile, Header.Detail),
         Destination(Routes.INVITE, Screen.Profile, Header.Detail),
         Destination(Routes.BETA_CODES, Screen.Profile, Header.Detail),
         // 챌린지 기록은 챌린지 화면(러닝 탭 아래) 안에서 연다(2026-10-17 — 내 정보 줄을 뺐다)

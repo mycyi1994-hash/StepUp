@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edition_pick_title">选择哪种StepUp\n开始？</string>
+    <string name="edition_pick_sub">之后可以在“我的”中更改</string>
+    <string name="edition_pro_body">收集并培养跑鞋，跑多少就赚多少SUP</string>
+    <string name="edition_lite_body">轻松走走跑跑，积攒积分</string>
+    <string name="edition_start_pro">用PRO开始</string>
+    <string name="edition_start_lite">用LITE开始</string>
+    <string name="edition_lite_soon">LITE即将开放</string>
+</resources>

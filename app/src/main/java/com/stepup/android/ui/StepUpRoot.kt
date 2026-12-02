@@ -266,7 +266,6 @@ object Routes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_EXPERIENCE = "settings/experience"
     const val SETTINGS_THEME = "settings/theme"
-    const val SETTINGS_MODE = "settings/mode"
     const val INVITE = "invite"
     const val BETA_CODES = "beta_codes"
     const val CHALLENGE_HISTORY = "challenge-history"
@@ -1189,7 +1188,6 @@ private fun MainScaffoldContent(
                     onOpenUpdates = { navController.navigate(Routes.UPDATE_HISTORY) },
                     onOpenInvite = { navController.navigate(Routes.INVITE) },
                     onOpenBetaCodes = { navController.navigate(Routes.BETA_CODES) },
-                    onOpenMode = { navController.navigate(Routes.SETTINGS_MODE) },
                 )
             }
 
@@ -1641,9 +1639,6 @@ private fun MainScaffoldContent(
             }
             composable(Routes.BETA_CODES) {
                 com.stepup.android.ui.screens.access.BetaCodesScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Routes.SETTINGS_MODE) {
-                com.stepup.android.ui.screens.setup.ModeSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS_THEME) {
                 ThemeScreen(onBack = { navController.popBackStack() })
