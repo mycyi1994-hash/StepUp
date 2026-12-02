@@ -23,51 +23,13 @@ struct LuckOddsSheet: View {
 
     @State private var odds: LuckOdds?
     @State private var loaded = false
-    @State private var more = false
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                SheetHeader(title: L("v5_stat_luck")) { dismiss() }
-                if let odds {
-                    valueCard(odds.luck)
-                    VStack(spacing: 0) {
-                        row("figure.run", Self.startColor, L("sv3a_luck_start"), L("sv3a_luck_start_when"), odds.start)
-                        Divider().overlay(StepUpColors.separator)
-                        row("star", Self.findColor, L("sv3a_luck_find"), L("sv3a_luck_find_when", 5), odds.find)
-                        Divider().overlay(StepUpColors.separator)
-                        row("dollarsign.circle", Self.rewardColor, L("sv3a_luck_reward"), L("sv3a_luck_reward_when"), odds.reward)
-                        Divider().overlay(StepUpColors.separator)
-                        row("person.3", Self.crewColor, L("sv3a_luck_crew"), L("sv3a_luck_crew_when"), 1)
-                    }
-                    .padding(.horizontal, 16)
-                    .stepUpCard()
-                    Button {
-                        withAnimation(.easeInOut(duration: 0.2)) { more.toggle() }
-                    } label: {
-                        HStack {
-                            Text(L("run_details_more"))
-                            Image(systemName: more ? "chevron.up" : "chevron.down")
-                        }
-                        .stepUpText(StepUpType.smallButton)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                    }
-                    .accessibilityIdentifier("luck-odds-more")
-                    if more { details(odds) }
-                } else if loaded {
-                    Text(L("v5_odds_failed"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                } else {
-                    ProgressView().frame(maxWidth: .infinity).padding(.top, 24)
-                }
-                PrimaryButton(title: L("v13_items_done"), arrow: false) { dismiss() }
-                    .accessibilityIdentifier("luck-odds-close")
-            }
-            .padding(StepUpMetrics.gutter)
+        CareSheet(onClose: { dismiss() }) {
+            LuckOddsContent(odds: odds, loaded: loaded, onClose: { dismiss() })
         }
-        .background(StepUpColors.background.ignoresSafeArea())
         .presentationDetents([.large])
+        .accessibilityIdentifier("luck-odds")
         .task {
             if case .ok(let value) = await model.shoes.api.luckOdds(shoe.id) { odds = value }
             loaded = true
@@ -79,94 +41,10 @@ struct LuckOddsSheet: View {
     static let rewardColor = Color(red: 0x16 / 255, green: 0xB2 / 255, blue: 0x7F / 255)
     static let crewColor = Color(red: 0xE3 / 255, green: 0x9B / 255, blue: 0x1D / 255)
 
-    private func valueCard(_ luck: Double) -> some View {
-        HStack {
-            VStack(alignment: .leading, spacing: 2) {
-                Text(L("sv3a_luck_card"))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(Color.white.opacity(0.9))
-                Text(LuckOdds.num(luck))
-                    .font(.system(size: 46, weight: .semibold, design: .rounded))
-                    .foregroundStyle(Color.white)
-            }
-            Spacer()
-            Image(systemName: "star")
-                .font(.system(size: 32, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 72, height: 72)
-                .background(Circle().fill(Color.white.opacity(0.22)))
-                .accessibilityHidden(true)
-        }
-        .padding(.horizontal, 20)
-        .padding(.vertical, 18)
-        .background(RoundedRectangle(cornerRadius: 24).fill(LinearGradient(
-            colors: [Color(red: 0xF5 / 255, green: 0xB3 / 255, blue: 0x3A / 255), Self.crewColor], startPoint: .leading, endPoint: .trailing)))
-        .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("luck-odds-value")
-    }
-
-    private func row(_ icon: String, _ color: Color, _ title: String, _ sub: String, _ p: Double) -> some View {
-        HStack(spacing: 14) {
-            Image(systemName: icon)
-                .font(.system(size: 22, weight: .semibold))
-                .foregroundStyle(Color.white)
-                .frame(width: 48, height: 48)
-                .background(RoundedRectangle(cornerRadius: 15).fill(color))
-                .accessibilityHidden(true)
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title)
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-                Text(sub)
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-                ThinBar(fraction: p, tint: color)
-            }
-            Text(LuckOdds.pct(p))
-                .stepUpText(StepUpType.numberRow)
-                .foregroundStyle(color)
-        }
-        .padding(.vertical, 10)
-        .accessibilityElement(children: .combine)
-    }
-
-    @ViewBuilder private func details(_ odds: LuckOdds) -> some View {
-        VStack(alignment: .leading, spacing: 6) {
-            if odds.tiers.count == 3 {
-                line(L("v5_odds_tiers", LuckOdds.pct(odds.tiers[0]), LuckOdds.pct(odds.tiers[1]), LuckOdds.pct(odds.tiers[2])))
-            }
-            line(L("v5_odds_daily", odds.findDailyCap))
-            line(L("v5_odds_damage", LuckOdds.num(odds.damageMult)))
-            let loot = [("S", "v5_tier_s"), ("M", "v5_tier_m"), ("L", "v5_tier_l")].compactMap { key, label -> String? in
-                let parts = (odds.loot[key] ?? []).map { Self.lootName($0.0) + " " + LuckOdds.pct($0.1) }
-                return parts.isEmpty ? nil : L("cj_label_value", L(label), parts.joinedShown())
-            }
-            if !loot.isEmpty {
-                Text(L("v5_odds_loot_head"))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-                    .padding(.top, 4)
-                ForEach(loot, id: \.self) { line($0) }
-            }
-            let effects = odds.effects.compactMap(Self.effectLine)
-            if !effects.isEmpty {
-                Text(L("v5_odds_effects_head"))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-                    .padding(.top, 4)
-                ForEach(effects, id: \.self) { line($0) }
-            }
-        }
-        .padding(16)
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .stepUpCard()
-    }
-
-    private func line(_ text: String) -> some View {
-        Text(text)
-            .stepUpText(StepUpType.rowSubtitle)
-            .foregroundStyle(StepUpColors.secondaryLabel)
-            .fixedSize(horizontal: false, vertical: true)
+    /// 0.12 → "12" · 0.085 → "8.5"(안드로이드 `pctShort`)
+    static func pctShort(_ v: Double) -> String {
+        let s = String(format: "%.1f", locale: Locale(identifier: "en_US_POSIX"), v * 100)
+        return s.hasSuffix(".0") ? String(s.dropLast(2)) : s
     }
 
     static func effectLine(_ e: LuckOdds.Effect) -> String? {
@@ -238,78 +116,17 @@ struct XpBottleSheet: View {
 
     private var store: ShoesStore { model.shoes }
     private var xp: Int64 { store.v5?.on == true ? store.v5?.bottleXp ?? 0 : 0 }
-    private var targets: [ServerSneaker] { BottlePour.targets(store.sneakers).sorted { ($0.level, $0.id) > ($1.level, $1.id) } }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                SheetHeader(title: L("v5_bottle_title")) { dismiss() }
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(L("sv3c_bottle_have"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .opacity(0.85)
-                    Text(EconomyFormat.whole(Int(xp)))
-                        .font(.system(size: 40, weight: .semibold, design: .rounded))
-                }
-                .foregroundStyle(Color.white)
-                .padding(20)
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .background(RoundedRectangle(cornerRadius: 24).fill(Self.violet))
-                Text(targets.isEmpty ? L("v5_bottle_none") : L("sv3c_bottle_pick"))
-                    .stepUpText(StepUpType.section)
-                    .foregroundStyle(StepUpColors.label)
-                VStack(spacing: 0) {
-                    ForEach(targets) { shoe in
-                        Button { picked = shoe.id } label: { targetRow(shoe) }
-                            .buttonStyle(.plain)
-                            .disabled(pouring)
-                            .accessibilityAddTraits(picked == shoe.id ? .isSelected : [])
-                    }
-                }
-                .padding(.horizontal, 16)
-                .stepUpCard()
-                if let message {
-                    Text(message)
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.accentText)
-                }
-                PrimaryButton(title: xp > 0 ? L("sv3c_bottle_pour", EconomyFormat.whole(Int(xp))) : L("v5_bottle_pour"),
-                              state: pouring ? .loading : (picked != nil && xp > 0 ? .idle : .disabled), arrow: false) {
-                    Task { await pour() }
-                }
-                .accessibilityIdentifier("xp-bottle-pour")
-            }
-            .padding(StepUpMetrics.gutter)
-        }
-        .background(StepUpColors.background.ignoresSafeArea())
-        .presentationDetents([.large])
-    }
-
-    private func targetRow(_ shoe: ServerSneaker) -> some View {
-        HStack(spacing: 12) {
-            ShoeImage(shoe).frame(width: 64, height: 64)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(store.name(shoe))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-                    .lineLimit(1)
-                Text(L("upg_level", shoe.level))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-                if let pct = store.xpPct[shoe.id] {
-                    Text(L("shoe_xp_next", EconomyFormat.sup(pct)))
-                        .stepUpText(StepUpType.caption)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                }
-            }
-            Spacer()
-            Image(systemName: picked == shoe.id ? "checkmark.circle.fill" : "circle")
-                .font(.system(size: 22))
-                .foregroundStyle(picked == shoe.id ? Self.violet : StepUpColors.tertiaryLabel)
-        }
-        .padding(.vertical, 10)
-        .contentShape(Rectangle())
-        .accessibilityElement(children: .combine)
+        let targets = BottlePour.targets(store.sneakers)
+        XpBottleContent(
+            bottleXp: xp, targets: targets, selected: targets.contains { $0.id == picked } ? picked : nil, busy: pouring, message: message,
+            name: { store.name($0) }, xpPct: { store.xpPct[$0.id] },
+            onSelect: { id in if !pouring { picked = id; message = nil } },
+            onPour: { Task { await pour() } },
+            onBack: { if !pouring { dismiss() } }
+        )
+        .interactiveDismissDisabled(pouring)
     }
 
     private func pour() async {
@@ -327,5 +144,287 @@ struct XpBottleSheet: View {
             FeedbackCue.error.play()
             message = L("v5_bottle_failed")
         }
+    }
+}
+
+/// 행운 표 안(안드로이드 `LuckOddsContent` — 3판 10-luck, 상태 없는 그림 — 캡처도 이것을 그린다)
+struct LuckOddsContent: View {
+    let odds: LuckOdds?
+    let loaded: Bool
+    let onClose: () -> Void
+    @State private var more = false
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("v5_stat_luck")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).padding(.trailing, 48)
+                .accessibilityAddTraits(.isHeader)
+            Spacer().frame(height: 16)
+            if let o = odds {
+                valueCard(o.luck)
+                Spacer().frame(height: 10)
+                row("figure.run", LuckOddsSheet.startColor, L("sv3a_luck_start"), L("sv3a_luck_start_when"), o.start, "luck-odds-start")
+                divider
+                row("star", LuckOddsSheet.findColor, L("sv3a_luck_find"), L("sv3a_luck_find_when", 5), o.find, "luck-odds-find")
+                divider
+                row("dollarsign.circle", LuckOddsSheet.rewardColor, L("sv3a_luck_reward"), L("sv3a_luck_reward_when"), o.reward, "luck-odds-reward")
+                divider
+                // 크루 러닝에서는 확률이 아니라 늘 발동한다(서버도 굴리지 않는다)
+                row("person.3.fill", LuckOddsSheet.crewColor, L("sv3a_luck_crew"), L("sv3a_luck_crew_when"), 1, "luck-odds-crew")
+                Button { more.toggle() } label: {
+                    HStack {
+                        Text(L("run_details_more")).ui(14, .semibold)
+                        Spacer(minLength: 0)
+                        Image(systemName: more ? "chevron.up" : "chevron.down").font(.system(size: 14, weight: .semibold))
+                    }
+                    .foregroundStyle(StepUpColors.secondaryLabel)
+                    .padding(.horizontal, 4).frame(minHeight: 44).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("luck-odds-more-toggle")
+                if more { details(o) }
+            } else if loaded {
+                Text(L("v5_odds_failed")).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                    .accessibilityIdentifier("luck-odds-failed")
+            }
+            Spacer().frame(height: 16)
+            PrimaryButton(title: L("v13_items_done"), arrow: false, action: onClose)
+                .accessibilityIdentifier("luck-odds-close")
+        }
+    }
+
+    private var divider: some View { Rectangle().fill(StepUpColors.separator).frame(height: 1) }
+
+    private func valueCard(_ luck: Double) -> some View {
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("sv3a_luck_card")).ui(15, .semibold).foregroundStyle(Color.white.opacity(0.9))
+                Text(LuckOdds.num(luck)).font(StepUpFont.number(46)).foregroundStyle(.white)
+            }
+            Spacer(minLength: 0)
+            Image(systemName: "star").font(.system(size: 30, weight: .regular)).foregroundStyle(.white)
+                .frame(width: 72, height: 72).background(Circle().fill(Color.white.opacity(0.22)))
+                .accessibilityHidden(true)
+        }
+        .padding(.leading, 22).padding(.trailing, 18).padding(.vertical, 18)
+        .background(RoundedRectangle(cornerRadius: 24).fill(LinearGradient(
+            colors: [Color(red: 0xF5 / 255, green: 0xB3 / 255, blue: 0x3A / 255), LuckOddsSheet.crewColor], startPoint: .leading, endPoint: .trailing)))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("luck-odds-value")
+    }
+
+    private func row(_ icon: String, _ color: Color, _ title: String, _ sub: String, _ p: Double, _ tag: String) -> some View {
+        HStack(spacing: 0) {
+            Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(.white)
+                .frame(width: 48, height: 48).background(RoundedRectangle(cornerRadius: 15).fill(color))
+                .accessibilityHidden(true)
+            Spacer().frame(width: 16)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(title).ui(17, .bold).foregroundStyle(StepUpColors.label)
+                Text(sub).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                V3Bar(fraction: p, color: color, height: 7).padding(.top, 8).padding(.trailing, 14)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Text(ShoeText.withUnit(LuckOddsSheet.pctShort(p), "%", 24, unitScale: 0.9)).foregroundStyle(color)
+        }
+        .padding(.vertical, 10)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier(tag)
+    }
+
+    private func details(_ o: LuckOdds) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            if o.tiers.count == 3 { line(L("v5_odds_tiers", LuckOdds.pct(o.tiers[0]), LuckOdds.pct(o.tiers[1]), LuckOdds.pct(o.tiers[2]))) }
+            line(L("v5_odds_daily", o.findDailyCap))
+            line(L("v5_odds_damage", LuckOdds.num(o.damageMult)))
+            let loot = [("S", "v5_tier_s"), ("M", "v5_tier_m"), ("L", "v5_tier_l")].compactMap { key, label -> String? in
+                let parts = (o.loot[key] ?? []).map { LuckOddsSheet.lootName($0.0) + " " + LuckOdds.pct($0.1) }
+                return parts.isEmpty ? nil : L("cj_label_value", L(label), parts.joinedShown())
+            }
+            if !loot.isEmpty {
+                Text(L("v5_odds_loot_head")).ui(15, .bold).foregroundStyle(StepUpColors.label).padding(.top, 4)
+                ForEach(loot, id: \.self) { line($0) }
+            }
+            let effects = o.effects.compactMap(LuckOddsSheet.effectLine)
+            if !effects.isEmpty {
+                Text(L("v5_odds_effects_head")).ui(15, .bold).foregroundStyle(StepUpColors.label).padding(.top, 4)
+                ForEach(effects, id: \.self) { line($0) }
+            }
+        }
+        .padding(.horizontal, 16).padding(.vertical, 12)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 18).fill(StepUpColors.fill))
+        .accessibilityIdentifier("luck-odds-more")
+    }
+
+    private func line(_ text: String) -> some View {
+        Text(text).ui(13, .medium).monospacedDigit().foregroundStyle(StepUpColors.secondaryLabel).fixedSize(horizontal: false, vertical: true)
+    }
+}
+
+/// 경험치 병 화면 본문(안드로이드 `XpBottleContent` — 3판 11-bottle, 상태 없는 그림)
+struct XpBottleContent: View {
+    let bottleXp: Int64
+    let targets: [ServerSneaker]
+    let selected: Int64?
+    let busy: Bool
+    let message: String?
+    let name: (ServerSneaker) -> String
+    let xpPct: (ServerSneaker) -> Double?
+    let onSelect: (Int64) -> Void
+    let onPour: () -> Void
+    let onBack: () -> Void
+
+    var body: some View {
+        let pick = targets.first { $0.id == selected }
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                Button(action: onBack) {
+                    Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(L("cd_back"))
+                Text(L("v5_bottle_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    .accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).frame(minHeight: 60)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    hero
+                    Text(L(targets.isEmpty ? "v5_bottle_none" : "sv3c_bottle_pick"))
+                        .ui(targets.isEmpty ? 16 : 22, targets.isEmpty ? .medium : .extraBold).foregroundStyle(StepUpColors.label)
+                        .padding(.top, 22).padding(.bottom, 12)
+                    ForEach(targets) { shoe in
+                        row(shoe).padding(.bottom, 10)
+                    }
+                    if let message {
+                        Text(message).ui(15, .semibold).foregroundStyle(StepUpColors.accentText).padding(.top, 12)
+                            .accessibilityIdentifier("xp-bottle-message")
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
+            }
+            PrimaryButton(
+                title: bottleXp > 0 ? L("sv3c_bottle_pour", EconomyFormat.whole(Int(bottleXp))) : L("v5_bottle_pour"),
+                state: busy ? .loading : (pick == nil || bottleXp <= 0 ? .disabled : .idle), action: onPour
+            )
+            .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
+            .accessibilityIdentifier("xp-bottle-pour")
+        }
+        .background(StepUpColors.background.ignoresSafeArea())
+    }
+
+    /// 보라 카드 — 점 무늬 · 병 그림 · "가진 경험치" · 큰 숫자
+    private var hero: some View {
+        HStack(spacing: 26) {
+            BottleArt().frame(width: 82, height: 104)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("sv3c_bottle_have")).ui(16, .semibold).foregroundStyle(Color.white.opacity(0.85))
+                Text(EconomyFormat.whole(Int(bottleXp))).font(StepUpFont.number(52)).foregroundStyle(.white).lineLimit(1)
+                    .accessibilityIdentifier("xp-bottle-amount")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 26).padding(.vertical, 24)
+        .frame(maxWidth: .infinity, minHeight: 150)
+        .background {
+            ZStack {
+                CarePalette.xpViolet
+                Canvas { ctx, size in
+                    let step: CGFloat = 22
+                    var y = step / 2
+                    while y < size.height {
+                        var x = step / 2
+                        while x < size.width {
+                            ctx.fill(Path(ellipseIn: CGRect(x: x - 3, y: y - 3, width: 6, height: 6)), with: .color(.white.opacity(0.13)))
+                            x += step
+                        }
+                        y += step
+                    }
+                }
+            }
+        }
+        .clipShape(RoundedRectangle(cornerRadius: 28))
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("xp-bottle-hero")
+    }
+
+    private func row(_ shoe: ServerSneaker) -> some View {
+        let on = shoe.id == selected
+        return Button { onSelect(shoe.id) } label: {
+            HStack(spacing: 0) {
+                ShoeImage(shoe).frame(width: 88, height: 66)
+                Spacer().frame(width: 14)
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(name(shoe)).ui(17, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    HStack(spacing: 8) {
+                        GradeChip(rarity: shoe.rarity)
+                        Text(ShoeText.withUnit(L("upg_level", shoe.level), nil, 17)).foregroundStyle(StepUpColors.secondaryLabel)
+                    }
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if let pct = xpPct(shoe) {
+                    VStack(alignment: .trailing, spacing: 6) {
+                        Text(ShoeText.withUnit("\(Int(pct))%", nil, 18)).foregroundStyle(StepUpColors.label)
+                        HatchedBar(now: pct / 100, after: pct / 100, color: CarePalette.xpViolet).frame(height: 7)
+                    }
+                    .frame(width: 60)
+                    Spacer().frame(width: 12)
+                }
+                ZStack {
+                    Circle().stroke(on ? CarePalette.xpViolet : StepUpColors.separator, lineWidth: 2).frame(width: 26, height: 26)
+                    if on {
+                        Circle().fill(CarePalette.xpViolet).frame(width: 26, height: 26)
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(.white)
+                    }
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .frame(minHeight: 92)
+            .background(RoundedRectangle(cornerRadius: 24).fill(StepUpColors.card))
+            .overlay(RoundedRectangle(cornerRadius: 24).stroke(on ? CarePalette.xpViolet : StepUpColors.rim, lineWidth: on ? 2 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 24))
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("xp-bottle-shoe-\(shoe.id)")
+    }
+}
+
+/// 병 그림(안드로이드 `BottleArt`) — 흰 선 병 · 옅은 보라 물 · 거품 둘
+struct BottleArt: View {
+    var body: some View {
+        Canvas { ctx, size in
+            let w = size.width
+            let h = size.height
+            let line = max(2, w * 0.06)
+            ctx.fill(Path(roundedRect: CGRect(x: w * 0.3, y: 0, width: w * 0.4, height: h * 0.12), cornerRadius: w * 0.06),
+                     with: .color(.white.opacity(0.75)))
+            let nl = w * 0.36, nr = w * 0.64, top = h * 0.13
+            let bl = w * 0.06 + line / 2, br = w * 0.94 - line / 2, bottom = h - line / 2, r = w * 0.16
+            var bottle = Path()
+            bottle.move(to: CGPoint(x: nl, y: top))
+            bottle.addLine(to: CGPoint(x: nl, y: h * 0.24))
+            bottle.addQuadCurve(to: CGPoint(x: bl, y: h * 0.42), control: CGPoint(x: bl, y: h * 0.28))
+            bottle.addLine(to: CGPoint(x: bl, y: bottom - r))
+            bottle.addQuadCurve(to: CGPoint(x: bl + r, y: bottom), control: CGPoint(x: bl, y: bottom))
+            bottle.addLine(to: CGPoint(x: br - r, y: bottom))
+            bottle.addQuadCurve(to: CGPoint(x: br, y: bottom - r), control: CGPoint(x: br, y: bottom))
+            bottle.addLine(to: CGPoint(x: br, y: h * 0.42))
+            bottle.addQuadCurve(to: CGPoint(x: nr, y: h * 0.24), control: CGPoint(x: br, y: h * 0.28))
+            bottle.addLine(to: CGPoint(x: nr, y: top))
+            bottle.closeSubpath()
+            ctx.drawLayer { layer in
+                layer.clip(to: bottle)
+                layer.fill(Path(CGRect(origin: .zero, size: size)), with: .color(.white.opacity(0.14)))
+                layer.fill(Path(CGRect(x: 0, y: h * 0.55, width: w, height: h)), with: .color(Color(red: 0xB9 / 255, green: 0xA8 / 255, blue: 1)))
+            }
+            ctx.stroke(bottle, with: .color(.white), style: StrokeStyle(lineWidth: line, lineJoin: .round))
+            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.32 - w * 0.08, y: h * 0.74 - w * 0.08, width: w * 0.16, height: w * 0.16)), with: .color(.white.opacity(0.8)))
+            ctx.fill(Path(ellipseIn: CGRect(x: w * 0.5 - w * 0.045, y: h * 0.84 - w * 0.045, width: w * 0.09, height: w * 0.09)), with: .color(.white.opacity(0.8)))
+        }
+        .accessibilityHidden(true)
     }
 }

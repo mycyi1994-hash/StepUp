@@ -86,7 +86,7 @@ struct ItemsTabView: View {
         .background(StepUpColors.background.ignoresSafeArea())
         .task { await reload() }
         .onChange(of: scenePhase) { _, phase in if phase == .active { Task { await reload() } } }
-        .sheet(isPresented: $bottleOpen) { XpBottleSheet() }
+        .fullScreenCover(isPresented: $bottleOpen) { XpBottleSheet() }
         .sheet(isPresented: Binding(get: { selected != nil }, set: { if !$0 && !using { selected = nil; useStep = false; message = nil } })) {
             if let kind = selected { itemSheet(kind) }
         }

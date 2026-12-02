@@ -32,29 +32,40 @@ struct ShoeForgeView: View {
     private var store: ShoesStore { model.shoes }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                switch stage {
-                case .loading:
-                    ProgressView(L("upg_loading")).frame(maxWidth: .infinity).padding(.top, 40)
-                case .failed:
+        VStack(spacing: 0) {
+            HStack(spacing: 4) {
+                Button { dismiss() } label: {
+                    Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(L("cd_back"))
+                Text(L("upg_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).lineLimit(1).accessibilityAddTraits(.isHeader)
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 8).frame(minHeight: 60)
+            switch stage {
+            case .loading:
+                ProgressView(L("upg_loading")).frame(maxWidth: .infinity, maxHeight: .infinity)
+            case .failed:
+                ScrollView {
                     StateMessage(title: L("upg_load_failed_title"), detail: L("upg_load_failed_body"),
                                  actionTitle: L("upg_reload")) { Task { await load() } }
-                case .blocked(let reason):
+                        .padding(.horizontal, 20)
+                }
+            case .blocked(let reason):
+                ScrollView {
                     StateMessage(title: L(ForgeXp.targetBlockKey(reason)),
                                  detail: reason == "RUNNING" ? L("fxp_crew_running_body") : L("fxp_rejected_note"))
-                case .done(let result):
-                    doneView(result)
-                default:
-                    picker
+                        .padding(.horizontal, 20)
                 }
+            case .done(let result):
+                ScrollView { VStack(alignment: .leading, spacing: 16) { doneView(result) }.padding(.horizontal, 20).padding(.bottom, 32) }
+            default:
+                picker
             }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.bottom, 32)
         }
         .background(StepUpColors.background.ignoresSafeArea())
-        .navigationTitle(L("upg_title"))
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .task { await load() }
         .alert(L("fxp_precious_title"), isPresented: $confirmPrecious) {
             Button(L("common_cancel"), role: .cancel) {}
@@ -67,114 +78,27 @@ struct ShoeForgeView: View {
     // MARK: - 고르기
 
     @ViewBuilder private var picker: some View {
-        if let shoe = store.sneaker(targetId), let materials {
-            HStack(spacing: 12) {
-                ShoeImage(shoe).frame(width: 72, height: 72)
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(store.name(shoe))
-                        .stepUpText(StepUpType.rowTitle)
-                        .foregroundStyle(StepUpColors.label)
-                    Text(L("upg_level_of", materials.targetLevel, materials.targetMaxLevel))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
+        if let materials {
+            ForgeEditContent(
+                shoe: store.sneaker(targetId), name: store.sneaker(targetId).map { store.name($0) } ?? "", materials: materials,
+                selected: selected, quote: quote, quoting: quoting, sending: stage == .sending, unknown: stage == .unknown, message: message,
+                itemName: { item in store.nicknames[item.id] ?? ShoesStore.modelName(modelId: item.modelId, faction: "NONE", rarity: item.rarity, variant: item.variant) },
+                precious: { item in !item.precious.isEmpty || store.nicknames[item.id] != nil },
+                onToggle: { toggle($0, max: materials.maxMaterials) },
+                onBulk: {
+                    selected = ForgeXp.bulkPick(materials.items, max: materials.maxMaterials)
+                    Task { await requote() }
+                },
+                onPrimary: {
+                    if stage == .unknown { Task { await send(again: true) } }
+                    else if quote == nil { Task { await requote() } }
+                    else if preciousSelected.isEmpty { Task { await add() } } else { confirmPrecious = true }
                 }
-            }
-            bar(materials)
-            HStack {
-                Text(L("fxp_materials_title"))
-                    .stepUpText(StepUpType.section)
-                    .foregroundStyle(StepUpColors.label)
-                Spacer()
-                Text(L("fxp_count", selected.count, materials.maxMaterials))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            Text(L("fxp_materials_rule", materials.maxMaterials))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            if materials.items.isEmpty {
-                StateMessage(title: L("fxp_empty_title"), detail: L("fxp_empty_body"))
-            } else {
-                let bulk = ForgeXp.bulkPick(materials.items, max: materials.maxMaterials)
-                if !bulk.isEmpty {
-                    Button(L("fxp_bulk")) {
-                        selected = bulk
-                        Task { await requote() }
-                    }
-                    .stepUpText(StepUpType.smallButton)
-                    .foregroundStyle(StepUpColors.accentText)
-                    .disabled(stage == .sending)
-                    .accessibilityIdentifier("forge-bulk")
-                }
-                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                    ForEach(materials.items) { item in
-                        MaterialCell(item: item, selected: selected.contains(item.id))
-                            .onTapGesture { toggle(item, max: materials.maxMaterials) }
-                            .accessibilityAddTraits(.isButton)
-                            .accessibilityIdentifier("forge-material-\(item.id)")
-                    }
-                }
-            }
-            if materials.critChance > 0 {
-                Text(L("fxp_crit_line", ForgeXp.formatChance(materials.critChance), ForgeXp.formatMult(materials.critMult)))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            if quote?.overflowPossible == true {
-                Text(L("fxp_overflow"))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.live)
-            }
-            Text(L("fxp_burn_note"))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            if let message {
-                Text(message)
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.live)
-            }
-            if stage == .unknown {
-                Text(L("fxp_unknown_note"))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-                PrimaryButton(title: L("fxp_action_retry"), arrow: false) { Task { await send(again: true) } }
-                    .accessibilityIdentifier("forge-retry")
-            } else {
-                PrimaryButton(
-                    title: selected.isEmpty ? L("fxp_need_pick") : L("fxp_action_add"),
-                    state: stage == .sending || quoting ? .loading : (quote == nil ? .disabled : .idle),
-                    arrow: false
-                ) {
-                    if preciousSelected.isEmpty { Task { await add() } } else { confirmPrecious = true }
-                }
-                .accessibilityIdentifier("forge-add")
-            }
+            )
         } else {
-            StateMessage(title: L("sdv_missing_title"), detail: L("sdv_missing_body"))
+            StateMessage(title: L("sdv_missing_title"), detail: L("sdv_missing_body")).padding(.horizontal, 20)
+            Spacer()
         }
-    }
-
-    private func bar(_ materials: ForgeXp.Materials) -> some View {
-        let nowTenths = ForgeXp.tenths(pct: materials.targetPct) ?? 0
-        return VStack(alignment: .leading, spacing: 8) {
-            Text(L("fxp_bar_title"))
-                .stepUpText(StepUpType.rowTitle)
-                .foregroundStyle(StepUpColors.label)
-            ThinBar(fraction: Double(min(999, nowTenths)) / 1000)
-            if let quote {
-                let gain = ForgeXp.formatGain(ForgeXp.tenths(quote.gain, need: quote.needBefore) ?? 0)
-                Text(quote.levels > 0 ? L("fxp_bar_after_levels_min", quote.levelAfter, ForgeXp.formatPct(ForgeXp.tenths(pct: quote.pctAfter) ?? 0))
-                                      : L("fxp_bar_after_min", gain))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.accentText)
-            } else {
-                Text(L("fxp_bar_pick_hint"))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-        }
-        .padding(16)
-        .stepUpCard()
     }
 
     private var preciousSelected: [ForgeXp.Item] {
@@ -342,44 +266,219 @@ struct ShoeForgeView: View {
     private var quoteNeed: Int? { materials?.targetNeed }
 }
 
-/// 재료 한 칸(3칸 격자)
-private struct MaterialCell: View {
-    @Environment(AppModel.self) private var model
-    let item: ForgeXp.Item
-    let selected: Bool
+/// 강화 고르기 3판(안드로이드 `XpEditingHead` · `XpTargetCard` · `XpMaterialRowV3` · `XpEditingButton` — 상태 없는 그림)
+struct ForgeEditContent: View {
+    let shoe: ServerSneaker?
+    let name: String
+    let materials: ForgeXp.Materials
+    let selected: [Int64]
+    let quote: ForgeXp.Quote?
+    let quoting: Bool
+    let sending: Bool
+    let unknown: Bool
+    let message: String?
+    let itemName: (ForgeXp.Item) -> String
+    let precious: (ForgeXp.Item) -> Bool
+    let onToggle: (ForgeXp.Item) -> Void
+    let onBulk: () -> Void
+    let onPrimary: () -> Void
+
+    private var full: Bool { selected.count >= materials.maxMaterials }
+    private var maxed: Bool { materials.targetNeed == nil }
 
     var body: some View {
-        VStack(spacing: 4) {
-            ShoeImage(modelId: item.modelId, rarity: item.rarity, variant: item.variant)
-                .frame(height: 60)
-            RarityTag(rarity: item.rarity)
-            Text(L("level_chip", item.level))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            if item.block != nil || item.value <= 0 {
-                Text(L(ForgeXp.blockKey(item.block ?? "NO_VALUE")))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.live)
-                    .lineLimit(2)
-                    .multilineTextAlignment(.center)
-            } else if let pct = ForgeXp.tenths(pct: item.pct) {
-                Text(ForgeXp.formatGain(pct))
-                    .stepUpText(StepUpType.smallButton)
-                    .foregroundStyle(StepUpColors.accentText)
+        VStack(spacing: 0) {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    VStack(alignment: .leading, spacing: 16) {
+                        targetCard
+                        materialsHead
+                        if materials.critChance > 0 {
+                            Text(L("fxp_crit_line", ForgeXp.formatChance(materials.critChance), ForgeXp.formatMult(materials.critMult)))
+                                .ui(13, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                                .accessibilityIdentifier("upgrade-crit-odds")
+                        }
+                        if !materials.items.contains(where: usable) && selected.isEmpty {
+                            StateMessage(title: L("fxp_empty_title"), detail: L("fxp_empty_body"))
+                        }
+                    }
+                    .padding(.bottom, 16)
+                    ForEach(materials.items) { item in
+                        row(item).padding(.bottom, 10)
+                    }
+                    if quote?.overflowPossible == true {
+                        Text(L("fxp_overflow")).ui(14, .medium).foregroundStyle(StepUpColors.label)
+                            .padding(14).frame(maxWidth: .infinity, alignment: .leading)
+                            .background(RoundedRectangle(cornerRadius: 16).fill(StepUpColors.fill))
+                            .accessibilityIdentifier("upgrade-overflow")
+                    }
+                    if let message {
+                        Text(message).ui(14, .medium).foregroundStyle(StepUpColors.live).padding(.top, 10)
+                    }
+                    if unknown {
+                        Text(L("fxp_unknown_note")).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 10)
+                    }
+                }
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 20)
             }
-            if !item.precious.isEmpty || model.shoes.nicknames[item.id] != nil {
-                Text(L("fxp_precious_tag"))
-                    .stepUpText(StepUpType.unit)
-                    .foregroundStyle(StepUpColors.live)
+            PrimaryButton(title: buttonTitle, state: sending || quoting ? .loading : (selected.isEmpty ? .disabled : .idle), action: onPrimary)
+                .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 12)
+                .accessibilityIdentifier("upgrade-primary")
+        }
+    }
+
+    private func usable(_ item: ForgeXp.Item) -> Bool { item.block == nil && item.value > 0 }
+
+    private var buttonTitle: String {
+        let count = selected.count
+        if unknown { return L("fxp_action_retry") }
+        if count == 0 { return L("fxp_need_pick") }
+        if quoting { return L("upg_quoting") }
+        guard let quote else { return L("fxp_action_retry") }
+        let action = quote.levels > 0 ? L("fxp_action_level_up") : L("fxp_action_add")
+        return L("cj_paren", action, L("v13_upg_pairs", count))
+    }
+
+    /// 흰 카드 — 이름 · 등급, 다음 레벨까지, 고리 안 신발 · Lv · "60.4% → 95.1%", 아래 "넣으면 최소 +N%"
+    private var targetCard: some View {
+        let need = materials.targetNeed
+        let nowTenths = ForgeXp.tenths(pct: materials.targetPct).map { min($0, 999) } ?? ForgeXp.tenths(materials.targetXp, need: need).map { min($0, 999) }
+        let nowText = nowTenths.map(ForgeXp.formatPct) ?? L("upg_rate_unknown")
+        let pickedGain = selected.reduce(0) { sum, id in sum + (materials.items.first { $0.id == id }?.value ?? 0) }
+        var after: String?
+        var afterFraction: Double?
+        var caption: String?
+        if let quote, quote.levels > 0 {
+            after = quote.pctAfter == nil ? L("upg_level_of", quote.levelAfter, materials.targetMaxLevel)
+                : L("v13_upg_after_level", quote.levelAfter, ForgeXp.formatPct(ForgeXp.tenths(pct: quote.pctAfter) ?? 0))
+            afterFraction = 1
+        } else if let quote {
+            let t = ForgeXp.tenths(pct: quote.pctAfter)
+            after = t.map(ForgeXp.formatPct)
+            afterFraction = t.map { Double($0) / 1000 }
+            caption = L("fxp_bar_after_min", ForgeXp.formatGain(ForgeXp.tenths(quote.gain, need: need) ?? 0))
+        } else if !selected.isEmpty, let need, need > 0 {
+            let total = materials.targetXp + pickedGain
+            let fills = total >= need
+            let afterTenths = min(fills ? 1000 : 999, total * 1000 / need)
+            after = fills ? L("fxp_bar_level_up") : ForgeXp.formatPct(afterTenths)
+            afterFraction = fills ? 1 : Double(afterTenths) / 1000
+            caption = L("fxp_bar_after_min", ForgeXp.formatGain(ForgeXp.tenths(pickedGain, need: need) ?? 0))
+        }
+        let value = after.map { "\(nowText) → \($0)" } ?? nowText
+        let remaining = need.map { $0 - materials.targetXp - (quote?.gain ?? pickedGain) }.flatMap { $0 > 0 ? $0 : nil }
+        return VStack(spacing: 0) {
+            HStack(alignment: .top) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(name).ui(19, .bold).foregroundStyle(StepUpColors.label).lineLimit(2)
+                    if let shoe { GradeChip(rarity: shoe.rarity) }
+                }
+                Spacer(minLength: 8)
+                if let remaining {
+                    VStack(alignment: .trailing, spacing: 0) {
+                        Text(L("sv3c_forge_next")).ui(14, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                        Text(ShoeText.withUnit(EconomyFormat.whole(remaining), nil, 20)).foregroundStyle(StepUpColors.label)
+                    }
+                    .accessibilityIdentifier("upgrade-xp-remaining")
+                }
+            }
+            ZStack {
+                CareRing(now: Double(nowTenths ?? 1000) / 1000, after: afterFraction, nowColor: CarePalette.xpViolet,
+                         afterColor: CarePalette.xpViolet.opacity(0.26), stroke: 16, nowGradient: [CarePalette.xpViolet, CarePalette.xpBlue])
+                    .frame(width: 236, height: 236)
+                VStack(spacing: 0) {
+                    if let shoe { ShoeImage(shoe).frame(width: 150, height: 96) }
+                    Text(ShoeText.withUnit(L("upg_level", materials.targetLevel), nil, 30, unitScale: 1)).foregroundStyle(StepUpColors.label)
+                    Text(ShoeText.withUnit(value, nil, 16, unitScale: 0.9))
+                        .foregroundStyle(after != nil ? CarePalette.xpViolet : StepUpColors.secondaryLabel)
+                        .multilineTextAlignment(.center).lineLimit(2).frame(width: 170)
+                        .accessibilityIdentifier("upgrade-xp-value")
+                }
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.top, 4)
+            if let caption {
+                Text(caption).ui(13, .regular).foregroundStyle(StepUpColors.secondaryLabel)
+                    .frame(maxWidth: .infinity).multilineTextAlignment(.center).padding(.top, 8)
+                    .accessibilityIdentifier("upgrade-xp-caption")
             }
         }
-        .padding(8)
-        .frame(maxWidth: .infinity)
-        .opacity(item.block == nil && item.value > 0 ? 1 : 0.5)
-        .background(RoundedRectangle(cornerRadius: StepUpMetrics.fieldRadius).fill(selected ? StepUpColors.primary.opacity(0.14) : StepUpColors.card))
-        .overlay(RoundedRectangle(cornerRadius: StepUpMetrics.fieldRadius)
-            .stroke(selected ? StepUpColors.primary : StepUpColors.rim, lineWidth: selected ? 2 : StepUpMetrics.rimWidth))
+        .padding(.horizontal, 20).padding(.vertical, 18)
+        .background(RoundedRectangle(cornerRadius: 26).fill(StepUpColors.card))
+        .overlay(RoundedRectangle(cornerRadius: 26).stroke(StepUpColors.rim, lineWidth: 1))
         .accessibilityElement(children: .combine)
-        .accessibilityAddTraits(selected ? .isSelected : [])
+        .accessibilityIdentifier("upgrade-xp-bar")
+    }
+
+    /// "넣을 신발 2 / 10" · 오른쪽 "남는 신발 넣기 ›"
+    private var materialsHead: some View {
+        let canBulk = !maxed && !full && materials.items.contains { usable($0) && !selected.contains($0.id) && !precious($0) }
+        return HStack(spacing: 8) {
+            Text(L("sv3c_forge_materials")).ui(22, .extraBold).foregroundStyle(StepUpColors.label)
+            Text(L("fxp_count", selected.count, materials.maxMaterials)).ui(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityIdentifier("upgrade-count")
+            Button(action: onBulk) {
+                Text(L("fxp_bulk") + " ›").ui(15, .bold).foregroundStyle(canBulk ? StepUpColors.accentText : StepUpColors.tertiaryLabel)
+                    .padding(6)
+            }
+            .buttonStyle(.plain)
+            .disabled(!canBulk || sending)
+            .accessibilityIdentifier("upgrade-bulk")
+        }
+    }
+
+    private func row(_ item: ForgeXp.Item) -> some View {
+        let on = selected.contains(item.id)
+        let ok = usable(item)
+        let blockText = ok ? nil : L(ForgeXp.blockKey(item.block ?? "NO_VALUE"))
+        return Button { onToggle(item) } label: {
+            HStack(spacing: 0) {
+                ShoeImage(modelId: item.modelId, rarity: item.rarity, variant: item.variant)
+                    .padding(6)
+                    .frame(width: 92, height: 64)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(StepUpColors.fillSecondary))
+                    .opacity(ok || on ? 1 : 0.45)
+                Spacer().frame(width: 14)
+                VStack(alignment: .leading, spacing: 5) {
+                    Text(itemName(item)).ui(17, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    HStack(spacing: 8) {
+                        GradeChip(rarity: item.rarity)
+                        Text(ShoeText.withUnit(L("upg_level", item.level), nil, 16, unitScale: 1)).foregroundStyle(StepUpColors.secondaryLabel)
+                    }
+                    if blockText == nil && precious(item) {
+                        Text(L("fxp_precious_tag")).ui(12, .semibold).foregroundStyle(CarePalette.xpViolet).lineLimit(1)
+                    }
+                }
+                .opacity(ok || on ? 1 : 0.55)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer().frame(width: 8)
+                if let blockText {
+                    Text(blockText).ui(13, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                        .multilineTextAlignment(.trailing).lineLimit(2).frame(width: 84, alignment: .trailing)
+                } else {
+                    Text(ShoeText.withUnit("+" + EconomyFormat.whole(item.value), nil, 19)).foregroundStyle(CarePalette.xpViolet).lineLimit(1)
+                        .fixedSize()
+                    Spacer().frame(width: 12)
+                    ZStack {
+                        Circle().stroke(on ? CarePalette.xpViolet : StepUpColors.separator, lineWidth: 2).frame(width: 34, height: 34)
+                        if on {
+                            Circle().fill(CarePalette.xpViolet).frame(width: 34, height: 34)
+                            Image(systemName: "checkmark").font(.system(size: 15, weight: .bold)).foregroundStyle(.white)
+                        }
+                    }
+                }
+            }
+            .padding(.horizontal, 12).padding(.vertical, 10)
+            .frame(minHeight: 84)
+            .background(RoundedRectangle(cornerRadius: 22).fill(StepUpColors.card))
+            .overlay(RoundedRectangle(cornerRadius: 22).stroke(on ? CarePalette.xpViolet : StepUpColors.rim, lineWidth: on ? 2 : 1))
+            .contentShape(RoundedRectangle(cornerRadius: 22))
+        }
+        .buttonStyle(.plain)
+        .disabled(sending || !((ok && !full) || on))
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(on ? .isSelected : [])
+        .accessibilityIdentifier("xp-row-\(item.id)")
     }
 }

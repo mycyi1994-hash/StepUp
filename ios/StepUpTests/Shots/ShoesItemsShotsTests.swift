@@ -111,21 +111,42 @@ final class ShoesItemsShotsTests: ShotTestCase {
         shotBoth("SHOES_A_02b_detail_worn") { self.detail(list[0]).ignoresSafeArea(edges: .top) }
     }
 
+    /// 상세 위 시트(안드로이드 `OverDetail` — 어둡게 덮고 아래 둥근 판)
+    private func overDetail<Sheet: View>(_ target: ServerSneaker, @ViewBuilder _ sheet: () -> Sheet) -> some View {
+        ZStack(alignment: .bottom) {
+            detail(target)
+            StepUpColors.sheetScrim
+            VStack(spacing: 0) {
+                Capsule().fill(StepUpColors.handle).frame(width: 36, height: 5).padding(.top, 8)
+                VStack(alignment: .leading, spacing: 0, content: sheet)
+                    .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 34)
+            }
+            .frame(maxWidth: .infinity)
+            .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.card))
+        }
+        .ignoresSafeArea()
+    }
+
     @MainActor func testRename() {
         let list = shoes
         shotBoth("SHOES_A_09_rename") {
-            ZStack(alignment: .bottom) {
-                self.detail(list[1])
-                StepUpColors.sheetScrim
-                VStack(spacing: 0) {
-                    ShoeRenameContent(shoe: list[1], original: "스플릿 힐 로드 러너", draft: .constant("출근길 러너"), hasNickname: true,
-                                      onSave: {}, onReset: {})
-                }
-                .padding(.horizontal, 22).padding(.top, 20).padding(.bottom, 34)
-                .frame(maxWidth: .infinity)
-                .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.card))
+            self.overDetail(list[1]) {
+                ShoeRenameContent(shoe: list[1], original: "스플릿 힐 로드 러너", draft: .constant("출근길 러너"), hasNickname: true,
+                                  onSave: {}, onReset: {})
             }
-            .ignoresSafeArea()
+        }
+    }
+
+    @MainActor func testLuck() throws {
+        let json = #"""
+        {"luck": 42, "start": 0.12, "find": 0.08, "reward": 0.15, "tiers": [0.7, 0.25, 0.05],
+         "loot": {"S": {"XP300": 0.6, "BOX": 0.4}, "M": {"XP600": 1}, "L": {"XP3100": 1}},
+         "damage_mult": 1, "find_daily_cap": 6, "effects": [{"kind": "CRIT", "chance": 0.05, "size": 3}]}
+        """#
+        let odds = try XCTUnwrap(LuckOdds(data: Data(json.utf8)))
+        let list = shoes
+        shotBoth("SHOES_A_10_luck") {
+            self.overDetail(list[1]) { LuckOddsContent(odds: odds, loaded: true, onClose: {}) }
         }
     }
 
@@ -178,6 +199,45 @@ final class ShoesItemsShotsTests: ShotTestCase {
         let now = at(0, 12, 0)
         shotBoth("SHOEB_17_history") {
             ChanceHistoryContent(freeLeft: 6, premiumLeft: 10, premiumShown: true, recent: recent, onKind: { _ in }, onClose: {}, nowMs: now)
+        }
+    }
+
+    @MainActor func testBottle() {
+        // 안드로이드 견본: 통 1,786 / 2,880 · 3,600 / 9,000 · 144 / 2,880 · 518 / 2,880
+        let targets = [shoe(9_521, "RARE", 2, 1101, 150, 160), shoe(9_522, "EPIC", 3, 1203, 200, 210),
+                       shoe(9_523, "RARE", 1, 1112, 150, 160), shoe(9_524, "RARE", 1, 1110, 150, 160)]
+        let pct: [Int64: Double] = [9_521: 62, 9_522: 40, 9_523: 5, 9_524: 18]
+        shotBoth("SHOE_C_11_bottle") {
+            XpBottleContent(bottleXp: 12_400, targets: targets, selected: 9_521, busy: false, message: nil,
+                            name: { ShoesStore.modelName($0) }, xpPct: { pct[$0.id] }, onSelect: { _ in }, onPour: {}, onBack: {})
+        }
+    }
+
+    @MainActor func testForge() throws {
+        // 안드로이드 견본: 레어 1101 Lv.2 통 1,740 / 2,880 · 레어 Lv.1 넷(500점) 가운데 둘 · 신은 신발은 막힘
+        func item(_ id: Int, _ model: Int, block: String? = nil) -> [String: Any] {
+            var row: [String: Any] = ["id": NSNumber(value: id), "rarity": "RARE", "level": NSNumber(value: 1), "model_id": NSNumber(value: model),
+                                      "variant": NSNumber(value: 0), "stars": NSNumber(value: 0), "durability_pct": NSNumber(value: 100),
+                                      "value": NSNumber(value: 500), "pct": NSNumber(value: 17.4)]
+            if let block { row["block"] = block }
+            return row
+        }
+        let json = JSONObject([
+            "ok": NSNumber(value: true),
+            "target": ["level": NSNumber(value: 2), "max_level": NSNumber(value: 20), "xp": NSNumber(value: 1_740), "need": NSNumber(value: 2_880)],
+            "crit": ["chance": NSNumber(value: 0.1), "mult": NSNumber(value: 2)], "max_materials": NSNumber(value: 10),
+            "items": [item(9_511, 1112), item(9_512, 1110), item(9_513, 1108), item(9_514, 1104, block: "EQUIPPED")],
+        ])
+        guard case .ok(let materials)? = ForgeXp.materials(json) else { return XCTFail("견본") }
+        let target = shoe(9_510, "RARE", 2, 1101, 150, 160)
+        shotBoth("SHOE_C_08_forge") {
+            ForgeEditContent(
+                shoe: target, name: ShoesStore.modelName(target), materials: materials, selected: [9_511, 9_512], quote: nil,
+                quoting: false, sending: false, unknown: false, message: nil,
+                itemName: { ShoesStore.modelName(modelId: $0.modelId, faction: "NONE", rarity: $0.rarity, variant: $0.variant) },
+                precious: { _ in false }, onToggle: { _ in }, onBulk: {}, onPrimary: {}
+            )
+            .background(StepUpColors.background)
         }
     }
 }

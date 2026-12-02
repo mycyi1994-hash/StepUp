@@ -10,6 +10,8 @@ enum ForgeXp {
         let targetPct: Double?
         /// 지금 레벨의 통 크기(만렙이면 nil)
         let targetNeed: Int?
+        /// 통에 든 점수
+        var targetXp: Int = 0
         let items: [Item]
         let critChance: Double
         let critMult: Double
@@ -76,12 +78,14 @@ enum ForgeXp {
                 block: row.string("block"), precious: row.strings("precious")
             )
         }
-        return .ok(Materials(
+        var out = Materials(
             targetLevel: target?.int("level") ?? 1, targetMaxLevel: target?.int("max_level") ?? 20,
             targetPct: target?.double("pct"), targetNeed: target?.int("need"), items: items,
             critChance: crit?.double("chance") ?? 0, critMult: crit?.double("mult") ?? 1,
             maxMaterials: max(1, o.int("max_materials") ?? 10)
-        ))
+        )
+        out.targetXp = target?.int("xp") ?? 0
+        return .ok(out)
     }
 
     static func quote(_ o: JSONObject) -> Answer<Quote>? {

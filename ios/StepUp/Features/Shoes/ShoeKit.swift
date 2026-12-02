@@ -904,6 +904,7 @@ enum CarePalette {
     static func repairAfter(dark: Bool) -> Color { ShoePalette.rgb(dark ? 0x4ADE80 : 0x22C55E) }
     static let xpViolet = ShoePalette.rgb(0x7B5CFF)
     static let xpBlue = ShoePalette.rgb(0x3D74FA)
+    static let xpBlue = ShoePalette.rgb(0x3D74FA)
 }
 
 extension ShoeText {
@@ -982,6 +983,8 @@ struct CareRing: View {
     let afterColor: Color
     var stroke: CGFloat = 14
     var track: Color = StepUpColors.fill
+    /// 지금 고리를 그라데이션으로(강화 — 보라 → 파랑)
+    var nowGradient: [Color]?
 
     var body: some View {
         ZStack {
@@ -992,7 +995,9 @@ struct CareRing: View {
             }
             if now > 0 {
                 Circle().inset(by: stroke / 2).trim(from: 0, to: min(1, now))
-                    .stroke(nowColor, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
+                    .stroke(nowGradient.map { AnyShapeStyle(LinearGradient(colors: $0, startPoint: .topLeading, endPoint: .bottomTrailing)) }
+                                ?? AnyShapeStyle(nowColor), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
             }
         }
         .accessibilityHidden(true)
