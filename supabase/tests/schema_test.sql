@@ -3305,9 +3305,11 @@ do $$ begin
   perform pg_temp.ok((select address from public.wallet_links
                        where user_id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1') = '0xaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa',
     '지갑이 소문자로 붙는다');
-  perform pg_temp.ok((select granted = 10 and genesis_granted = 1 from public.draw_grants
-                       where user_id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1' and kind = 'BONUS'),
-    '처음 붙인 지갑이면 보너스 뽑기 10회(Genesis 1)');
+  perform pg_temp.ok((select granted = 10 and genesis_granted = 0 from public.draw_grants
+                       where user_id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1' and kind = 'GIFT')
+                     and not exists (select 1 from public.draw_grants
+                                      where user_id = 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1' and kind = 'BONUS'),
+    '처음 붙인 지갑이면 선물 상급 뽑기 10회 · Genesis 없음(0137)');
 end $$;
 
 -- 붙은 지갑을 바꾸는 것은 방금 한 2단계 인증이 있어야 한다(0034 · 0067)
@@ -3530,7 +3532,7 @@ do $$ begin
   perform pg_temp.ok(economy.balance_of('f2f2f2f2-f2f2-f2f2-f2f2-f2f2f2f2f2f2') = 12.5, '넣은 SUP 가 잔고다');
 end $$;
 
--- 지갑 보너스 — 첫 번째가 Genesis(희귀 이상)
+-- 지갑 보너스 발행 — 첫 연결 선물(GIFT)을 쓴다 · 에픽 확정(Genesis)은 없다(0137)
 set role authenticated;
 call pg_temp.login('f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1');
 do $$
@@ -3538,14 +3540,14 @@ declare v_op uuid; i int; v_first bigint;
 begin
   v_op := public.bonus_draw_request();
   v_first := (select sneaker_id from public.chain_ops where id = v_op);
-  perform pg_temp.ok((select genesis_no is not null and rarity in ('EPIC', 'LEGENDARY', 'REDLINE', 'FINISH')
+  perform pg_temp.ok((select genesis_no is null and rarity <> 'COMMON'
                         from public.my_sneakers() where id = v_first),
-    'Genesis 는 에픽 이상 확정이고 번호가 붙는다');
+    '첫 보너스 발행도 상급 표 그대로 — Genesis 번호 없음(0137)');
   for i in 2..10 loop
     v_op := public.bonus_draw_request();
   end loop;
-  perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW' and genesis_no is not null) = 1,
-    'Genesis 는 한 켤레뿐');
+  perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW' and genesis_no is not null) = 0,
+    'Genesis 는 한 켤레도 없다(0137)');
 end $$;
 call pg_temp.must_fail($q$ select public.bonus_draw_request() $q$, '보너스 뽑기는 10회까지');
 reset role;
@@ -4205,11 +4207,11 @@ insert into public.walk_sessions (user_id, started_at, ended_at, duration_sec, s
 values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '2 hours', now() - interval '1 hour', 3600, 4000, 3000, 'CLEAN', 3000);
 do $$ begin
   perform pg_temp.ok(not exists (select 1 from public.draw_grants
-                                  where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'RUN'),
+                                  where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'GIFT'),
     '지갑이 없으면 러닝으로 상급 뽑기를 받지 않는다');
 end $$;
 
--- 지갑 연결 — 첫 연결 선물 상급 10회(첫 번 Genesis)
+-- 지갑 연결 — 첫 연결 선물 상급 10회(선물 GIFT · Genesis 없음, 0137)
 set role authenticated;
 call pg_temp.login('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9');
 select set_config('request.jwt.claims', json_build_object('aal', 'aal2', 'amr', json_build_array(
@@ -4234,9 +4236,11 @@ reset role;
 insert into public.walk_sessions (user_id, started_at, ended_at, duration_sec, steps, distance_meters, verdict, gps_credit_m)
 values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '50 minutes', now() - interval '10 minutes', 2400, 3000, 2500, 'CLEAN', 2500);
 do $$ begin
-  perform pg_temp.ok(not exists (select 1 from public.draw_grants
-                                  where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'RUN'),
-    '지갑을 연결하기 전에 시작한 러닝은 세지 않는다');
+  perform pg_temp.ok((select granted from public.draw_grants
+                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'GIFT') = 10
+                     and not exists (select 1 from public.draw_grants
+                                      where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind in ('BONUS', 'RUN')),
+    '지갑을 연결하기 전에 시작한 러닝은 세지 않는다(첫 연결 선물 10 만 — GIFT, 0137)');
 end $$;
 
 -- 연결 뒤 러닝: 2.5km → 상급 2회, 0.5km 는 다음으로. 무효 · 경로 없는 러닝은 세지 않는다
@@ -4248,7 +4252,7 @@ values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '20 hours', now
        ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '16 hours', now() - interval '15 hours', 3600, 4000, 5000, 'CLEAN', 0);
 do $$ begin
   perform pg_temp.ok((select granted from public.draw_grants
-                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'RUN') = 2,
+                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'GIFT') = 12,
     '연결 뒤 2.5km → 상급 2회(무효 · 경로 없는 러닝은 세지 않는다)');
   perform pg_temp.ok((select meters from public.premium_run_progress
                        where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9') = 500, '남은 0.5km 는 다음 러닝으로 이어진다');
@@ -4258,7 +4262,7 @@ insert into public.walk_sessions (user_id, started_at, ended_at, duration_sec, s
 values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '14 hours', now() - interval '13 hours', 900, 1000, 700, 'CLEAN', 700);
 do $$ begin
   perform pg_temp.ok((select granted from public.draw_grants
-                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'RUN') = 3
+                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'GIFT') = 13
                      and abs((select meters from public.premium_run_progress
                                where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9') - 200) < 0.001,
     '러닝마다 나머지를 모아 1km 가 되면 1회');
@@ -4269,7 +4273,7 @@ insert into public.walk_sessions (user_id, started_at, ended_at, duration_sec, s
 values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', now() - interval '12 hours', now() - interval '9 hours', 10800, 30000, 20300, 'CLEAN', 20300);
 do $$ begin
   perform pg_temp.ok((select granted from public.draw_grants
-                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'RUN') = 4,
+                       where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'GIFT') = 14,
     '하루 한도까지만 준다');
   perform pg_temp.ok(abs((select meters from public.premium_run_progress
                            where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9') - 500) < 0.001,
@@ -4277,20 +4281,20 @@ do $$ begin
 end $$;
 update public.economy_settings set value = '10' where key = 'premium_run_daily_cap';
 
--- 상급 뽑기: 첫 연결 선물부터(첫 번 Genesis · 에픽 이상), 그다음 러닝으로 받은 기회. 모두 레어 이상
+-- 상급 뽑기: 지갑 첫 연결 · 러닝으로 받은 것 모두 선물(GIFT) 14회(0137). 모두 레어 이상 · Genesis 없음
 set role authenticated;
 call pg_temp.login('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9');
 do $$
 declare r record; v_first bigint; v_id bigint; i int;
 begin
-  select * into r from public.draw_status();
-  perform pg_temp.ok(r.wallet_linked and r.gift_on_link = 0 and r.gift_left = 10 and r.genesis_left = 1 and r.run_left = 4
-                     and r.run_today = 4 and abs(r.run_progress_m - 500) < 0.001,
-    format('상급: 선물 %s · 러닝 %s · 오늘 러닝으로 %s · 모은 거리 %sm', r.gift_left, r.run_left, r.run_today, r.run_progress_m));
+  select * into r from public.draw_status_v2();
+  perform pg_temp.ok(r.wallet_linked and r.gift_on_link = 0 and r.gift_left = 0 and r.genesis_left = 0 and r.run_left = 0
+                     and r.reward_left = 14 and r.run_today = 4 and abs(r.run_progress_m - 500) < 0.001,
+    format('상급: 선물 %s · 예전 줄 %s/%s · 오늘 러닝으로 %s · 모은 거리 %sm', r.reward_left, r.gift_left, r.run_left, r.run_today, r.run_progress_m));
   v_first := public.premium_draw();
-  perform pg_temp.ok((select origin = 'BONUS_DRAW' and genesis_no is not null and rarity in ('EPIC', 'LEGENDARY', 'REDLINE', 'FINISH')
+  perform pg_temp.ok((select origin = 'BONUS_DRAW' and genesis_no is null and rarity <> 'COMMON'
                         from public.my_sneakers() where id = v_first),
-    '첫 상급 뽑기는 Genesis(에픽 이상)이고 결과 신발 번호를 돌려준다');
+    '첫 상급 뽑기도 상급 표 그대로(Genesis 없음, 0137)이고 결과 신발 번호를 돌려준다');
   -- 0044: 지갑 발행 예약(BONUS_MINT) 대신 금고 발행(v3) — 신발은 앱에 남아 바로 신는다
   perform pg_temp.ok((select count(*) from public.chain_ops where sneaker_id = v_first) = 0
                      and (select chain_state = 'APP' from public.my_sneakers() where id = v_first),
@@ -4300,20 +4304,20 @@ begin
   for i in 2..10 loop
     v_id := public.premium_draw();
   end loop;
-  select * into r from public.draw_status();
-  perform pg_temp.ok(r.gift_left = 0 and r.run_left = 4, '선물 10회를 먼저 다 쓴다 — 러닝으로 받은 것은 그대로');
+  select * into r from public.draw_status_v2();
+  perform pg_temp.ok(r.reward_left = 4, '10회를 쓰면 선물이 4회 남는다');
   for i in 1..4 loop
     v_id := public.premium_draw();
   end loop;
-  select * into r from public.draw_status();
-  perform pg_temp.ok(r.gift_left = 0 and r.run_left = 0, '그다음 러닝으로 받은 기회를 쓴다');
+  select * into r from public.draw_status_v2();
+  perform pg_temp.ok(r.reward_left = 0 and r.gift_left = 0 and r.run_left = 0, '남은 선물을 다 쓴다');
   perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW') = 14
                      and not exists (select 1 from public.my_sneakers() where origin = 'BONUS_DRAW' and rarity = 'COMMON'),
     '상급 뽑기 14켤레는 모두 레어 이상');
   perform pg_temp.ok(not exists (select 1 from public.my_sneakers() where origin = 'BONUS_DRAW' and faction <> 'NONE'),
     '상급 뽑기 신발에 속성이 없다(0066)');
-  perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW' and genesis_no is not null) = 1,
-    'Genesis 는 한 켤레뿐');
+  perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW' and genesis_no is not null) = 0,
+    'Genesis 는 없다(0137)');
 end $$;
 call pg_temp.must_fail($q$ select public.premium_draw() $q$, '상급 뽑기가 남아 있지 않으면 거절');
 reset role;
@@ -11900,9 +11904,11 @@ do $$ begin
 end $$;
 reset role;
 update public.economy_settings set value = 'false'::jsonb where key = 'chain_paused';
--- 지갑을 연결한 사람도 선물부터 — 첫 연결 선물(BONUS)은 그 뒤에
-update public.draw_grants set granted = granted + 1 where user_id = 'f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9' and kind = 'BONUS';
-insert into public.draw_grants (user_id, kind, granted) values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', 'GIFT', 1);
+-- 지갑을 연결한 사람도 선물부터 — 예전 첫 연결 선물(BONUS) 줄은 그 뒤에(0137 부터는 새로 생기지 않는다 — 남은 줄을 흉내 낸다)
+insert into public.draw_grants as d (user_id, kind, granted) values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', 'BONUS', 1)
+on conflict (user_id, kind) do update set granted = d.granted + 1;
+insert into public.draw_grants as d (user_id, kind, granted) values ('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9', 'GIFT', 1)
+on conflict (user_id, kind) do update set granted = d.granted + 1;
 set role authenticated;
 call pg_temp.login('f9f9f9f9-f9f9-f9f9-f9f9-f9f9f9f9f9f9');
 do $$
@@ -15670,6 +15676,143 @@ begin
   update public.economy_settings set value = '180' where key = 'flash_early_start_sec';
 end $$;
 select set_config('request.headers', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- ══════════════════════════════════════════════════════════════════
+--  0137 지갑 보상은 선물 상급 뽑기(GIFT) · 에픽 확정(Genesis) 없음 (2026-12-02)
+-- ══════════════════════════════════════════════════════════════════
+\echo '── 지갑 보상은 선물 상급 뽑기(0137) ─────────────────────'
+reset role;
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+insert into auth.users (id, email, raw_user_meta_data) values
+  ('13700000-0000-0000-0000-000000000001', 'wg1@test', '{"full_name":"Wallet Gift"}'),
+  ('13700000-0000-0000-0000-000000000002', 'wg2@test', '{"full_name":"Old Bonus"}');
+do $$ begin
+  perform pg_temp.ok(exists (select 1 from public.economy_settings where key = 'wallet_draws_gift_0137')
+                     and exists (select 1 from public.admin_audit where action = 'wallet_draws_gift'),
+    '배포할 때 옮기기를 한 번 했다고 적는다(0137)');
+end $$;
+
+-- 첫 연결 — GIFT 10, BONUS · Genesis 없음
+set role authenticated;
+call pg_temp.login('13700000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claims', json_build_object('aal', 'aal2', 'amr', json_build_array(
+  json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, false);
+do $$
+declare v_msg text;
+begin
+  perform public.economy_bootstrap();
+  v_msg := public.wallet_link_challenge();
+  insert into fix (k, v) values ('nonce_137a', substring(v_msg from '확인 번호: ([0-9a-f]+)'));
+end $$;
+reset role;
+set role stepup_attester;
+select set_config('request.jwt.claims',
+  (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb || '{"role":"stepup_attester"}')::text, false);
+do $$ begin
+  perform pg_temp.ok(public.attester_wallet_link('13700000-0000-0000-0000-000000000001',
+    '0x1370000000000000000000000000000000000001', pg_temp.fx('nonce_137a')), '처음 연결한 지갑(0137)');
+end $$;
+reset role;
+do $$ begin
+  perform pg_temp.ok((select granted = 10 and used = 0 and genesis_granted = 0 from public.draw_grants
+                       where user_id = '13700000-0000-0000-0000-000000000001' and kind = 'GIFT')
+                     and not exists (select 1 from public.draw_grants
+                                      where user_id = '13700000-0000-0000-0000-000000000001' and kind in ('BONUS', 'RUN')),
+    '첫 연결은 선물 상급 뽑기 10 — BONUS · Genesis 없음(0137)');
+end $$;
+
+-- 두 번째 연결(다른 지갑으로 바꿈)은 아무것도 주지 않는다
+set role authenticated;
+call pg_temp.login('13700000-0000-0000-0000-000000000001');
+select set_config('request.jwt.claims', json_build_object('aal', 'aal2', 'amr', json_build_array(
+  json_build_object('method', 'totp', 'timestamp', extract(epoch from now())::bigint)))::text, false);
+do $$
+declare v_msg text;
+begin
+  v_msg := public.wallet_link_challenge();
+  insert into fix (k, v) values ('nonce_137b', substring(v_msg from '확인 번호: ([0-9a-f]+)'));
+end $$;
+reset role;
+set role stepup_attester;
+select set_config('request.jwt.claims',
+  (coalesce(nullif(current_setting('request.jwt.claims', true), ''), '{}')::jsonb || '{"role":"stepup_attester"}')::text, false);
+do $$ begin
+  perform pg_temp.ok(not public.attester_wallet_link('13700000-0000-0000-0000-000000000001',
+    '0x1370000000000000000000000000000000000002', pg_temp.fx('nonce_137b')), '두 번째 연결은 첫 연결이 아니다(0137)');
+end $$;
+reset role;
+do $$ begin
+  perform pg_temp.ok((select granted from public.draw_grants
+                       where user_id = '13700000-0000-0000-0000-000000000001' and kind = 'GIFT') = 10,
+    '두 번째 연결은 선물을 더 주지 않는다(0137)');
+end $$;
+
+-- 연결 뒤 1km 러닝 — GIFT 로
+update public.wallet_links set linked_at = now() - interval '1 day'
+ where user_id = '13700000-0000-0000-0000-000000000001';
+insert into public.walk_sessions (user_id, started_at, ended_at, duration_sec, steps, distance_meters, verdict, gps_credit_m)
+values ('13700000-0000-0000-0000-000000000001', now() - interval '3 hours', now() - interval '2 hours', 1200, 2000, 1300, 'CLEAN', 1300);
+do $$ begin
+  perform pg_temp.ok((select granted from public.draw_grants
+                       where user_id = '13700000-0000-0000-0000-000000000001' and kind = 'GIFT') = 11
+                     and not exists (select 1 from public.draw_grants
+                                      where user_id = '13700000-0000-0000-0000-000000000001' and kind = 'RUN'),
+    '연결 뒤 1km 러닝은 선물 상급 뽑기 1(RUN 줄 없음, 0137)');
+end $$;
+
+-- 한 번만 옮기기 — 예전 BONUS · RUN 의 안 쓴 몫을 GIFT 로, Genesis 는 쓴 것으로
+insert into public.draw_grants (user_id, kind, granted, used, genesis_granted, genesis_used) values
+  ('13700000-0000-0000-0000-000000000002', 'BONUS', 10, 3, 1, 0),
+  ('13700000-0000-0000-0000-000000000002', 'RUN', 4, 1, 0, 0),
+  ('13700000-0000-0000-0000-000000000002', 'GIFT', 2, 1, 0, 0);
+do $$ begin
+  perform pg_temp.ok(economy.wallet_draws_gift_0137() is null, '표시가 있으면 다시 옮기지 않는다(0137)');
+  perform pg_temp.ok((select granted from public.draw_grants
+                       where user_id = '13700000-0000-0000-0000-000000000002' and kind = 'GIFT') = 2,
+    '표시가 있는 동안은 선물 수 그대로(0137)');
+end $$;
+delete from public.economy_settings where key = 'wallet_draws_gift_0137';
+do $$ begin
+  perform pg_temp.ok(economy.wallet_draws_gift_0137() >= 1, '표시가 없으면 한 번 옮긴다(0137)');
+  perform pg_temp.ok((select granted = 12 and used = 1 from public.draw_grants
+                       where user_id = '13700000-0000-0000-0000-000000000002' and kind = 'GIFT')
+                     and (select bool_and(used = granted) from public.draw_grants
+                           where user_id = '13700000-0000-0000-0000-000000000002' and kind in ('BONUS', 'RUN'))
+                     and (select genesis_used = genesis_granted from public.draw_grants
+                           where user_id = '13700000-0000-0000-0000-000000000002' and kind = 'BONUS'),
+    '안 쓴 BONUS 7 + RUN 3 → GIFT 에 10 더함 · 옮긴 줄은 다 쓴 것 · Genesis 는 쓴 것(0137)');
+  perform pg_temp.ok(economy.wallet_draws_gift_0137() is null
+                     and (select granted from public.draw_grants
+                           where user_id = '13700000-0000-0000-0000-000000000002' and kind = 'GIFT') = 12,
+    '두 번째는 옮기지 않는다(0137)');
+  perform pg_temp.ok(not exists (select 1 from public.draw_grants where genesis_used < genesis_granted),
+    '남은 Genesis 가 없다(0137)');
+end $$;
+
+-- 옮긴 선물은 지갑 없이 쓰고 · 에픽 확정은 없다
+set role authenticated;
+call pg_temp.login('13700000-0000-0000-0000-000000000002');
+do $$
+declare r record; v_id bigint; i int;
+begin
+  perform public.economy_bootstrap();
+  select * into r from public.draw_status_v2();
+  perform pg_temp.ok(not r.wallet_linked and r.reward_left = 11 and r.gift_left = 0 and r.run_left = 0 and r.genesis_left = 0,
+    format('뽑기 현황: 선물 %s · 예전 줄 %s/%s · Genesis %s (0137)', r.reward_left, r.gift_left, r.run_left, r.genesis_left));
+  for i in 1..11 loop
+    v_id := public.premium_draw();
+  end loop;
+  perform pg_temp.ok((select count(*) from public.my_sneakers() where origin = 'BONUS_DRAW') = 11
+                     and not exists (select 1 from public.my_sneakers()
+                                      where origin = 'BONUS_DRAW' and (genesis_no is not null or rarity = 'COMMON')),
+    '지갑 없이 선물 11회 — 모두 상급 표 · Genesis 번호 없음(0137)');
+  select * into r from public.draw_status_v2();
+  perform pg_temp.ok(r.reward_left = 0, '다 쓰면 선물 0(0137)');
+end $$;
+reset role;
+select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
 \echo ''

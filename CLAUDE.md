@@ -1,5 +1,15 @@
 # StepUp — 작업 메모
 
+## 최신 — 지갑 보상은 선물 상급 뽑기(GIFT) · 첫 뽑기 에픽 확정 없앰 (2026-12-02, 서버 0137)
+
+운영에서 본 것: 지갑 첫 연결 선물(BONUS 10)과 연결 뒤 1km 러닝 선물(RUN)은 스토어 판(`WEB3` false — 상급 뽑기는 GIFT 만 센다)에서 보이지도 쓰이지도 않았다.
+사용자 결정 "지갑 보상은 GIFT 로 · 에픽 확정을 없애 전부".
+- `attester_wallet_link` · `economy.premium_run_credit` 은 **GIFT 에 더한다**(첫 연결 · 거리 · 하루 상한 · 연결 뒤 러닝 규칙은 그대로). `premium_draw` · `bonus_draw_request` 는 Genesis 를 쓰지 않는다
+  (늘 상급 표, 모양 그대로 — 예전 앱이 부른다). `bonus_draw_request` 도 GIFT 먼저(신발 체인이 꺼져 있으면 예전처럼 막힘). 되돌리는 스위치는 없다.
+- 배포 때 한 번(표시 `wallet_draws_gift_0137` — `economy.wallet_draws_gift_0137()`): 안 쓴 BONUS · RUN 을 GIFT 로 옮기고 Genesis 는 쓴 것으로 → `draw_status` 의 gift · run · genesis 는 0,
+  모두 `draw_status_v2` 의 reward_left. 앱 웹3 판은 예전 줄을 남아 있을 때만 보이고, 연결 선물 알림은 `DrawStatus.linkGiftCount`, 러닝 알림은 `runToday` 로 센다.
+- 0066 의 초기화 함수(BONUS 10 · Genesis 1)는 표시로 한 번만 돌았다 — 다시 부르지 않는다. 서버 검사 "지갑 보상은 선물 상급 뽑기(0137)".
+
 ## 최신 — 함께 달리기 보너스 2판: 번개 2 ~ 8% · 크루 랜선 / 만나서 표 · 크루 레벨 · 번개 3분 뒤 출발 (2026-12-02, 서버 0136)
 
 [docs/together-bonus-v2-2026-12-02.md](docs/together-bonus-v2-2026-12-02.md) — 사용자 결정 표 · 경제 어림(랜선 · 번개는 크게 줄고 만나서 작은 무리만 조금 는다).
