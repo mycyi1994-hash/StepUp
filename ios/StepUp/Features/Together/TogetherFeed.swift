@@ -52,7 +52,13 @@ final class TogetherFeed {
     func refreshCrews() async {
         if crews.isEmpty { crewsLoad = .loading }
         do {
-            crews = try await server.crews()
+            let next = try await server.crews()
+            // 기다리던 가입 신청이 승인됐다 — "신청함"이던 크루가 "가입함"이 됐다(안드로이드 announceApprovals)
+            let waiting = Set(crews.filter(\.isRequested).map(\.id))
+            for crew in next where crew.isJoined && waiting.contains(crew.id) {
+                InboxStore.shared.add(type: InboxType.crewJoined, argText: crew.name, argExtra: crew.id)
+            }
+            crews = next
             crewsLoad = .loaded
         } catch {
             if crews.isEmpty { crewsLoad = .failed }
@@ -65,6 +71,9 @@ final class TogetherFeed {
             let result = try await server.crewJoin(crew.id)
             noticeKey = result == "JOINED" ? "crew_notice_joined" : "crew_notice_requested"
             await refreshCrews()
+            if result == "JOINED" {
+                InboxStore.shared.add(type: InboxType.crewJoined, argText: self.crew(crew.id)?.name ?? crew.name, argExtra: crew.id)
+            }
         } catch {
             noticeKey = "crew_join_now_failed"
         }
