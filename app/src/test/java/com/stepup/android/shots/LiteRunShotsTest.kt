@@ -27,7 +27,6 @@ import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.stepup.android.ui.components.StepUpUi
-import com.stepup.android.ui.lite.run.LiteCountdownStage
 import com.stepup.android.ui.lite.run.LiteFlashCardContent
 import com.stepup.android.ui.lite.run.LiteFlashCreateContent
 import com.stepup.android.ui.lite.run.LiteFlashItem
@@ -155,7 +154,10 @@ class LiteRunShotsTest {
         LiteRunLiveContent(ui, fakeMap, onPause = {}, onResume = {}, onEnd = {}, onRetrySave = {})
     }
 
-    @Test fun l03_countdown() = shot("lite03_321") { LiteCountdownStage(3) }
+    @Test fun l03_countdown() = shot("lite03_321") {
+        // 프로와 같은 출발 연출(2026-12-02) — 숫자 3 에서 스댕이가 뛰는 중
+        com.stepup.android.ui.screens.walk.FreeRunStartStage(clock = { 210 }, revealSince = { null }, reduced = false)
+    }
     @Test fun l04_running() = shot("lite04_달리는중", content = live(solo))
     @Test fun l04_runningDark() = shot("lite04_달리는중", dark = true, content = live(solo))
     @Test fun l05_paused() = shot("lite05_일시정지", content = live(solo.copy(paused = true)))

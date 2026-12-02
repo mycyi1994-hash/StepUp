@@ -53,8 +53,7 @@
     <string name="fxp_done_level_title">Lv. %1$d → Lv. %2$d</string>
     <string name="fxp_done_xp_kicker">已放入经验值</string>
     <string name="fxp_done_xp_title">经验值 %1$s</string>
-    <string name="fxp_done_now">当前 %1$s</string>
-    <string name="fxp_done_now_level">当前 Lv. %1$d %2$s</string>
+    <string name="fxp_done_progress">距离 Lv. %2$d 已完成 %1$s</string>
     <string name="fxp_done_crit">%1$d双大成功，按该鞋子价值的%2$s倍计算</string>
     <string name="fxp_done_boxes">%1$d个高级箱子已加入抽取次数</string>
     <string name="fxp_done_full">耐久度已回满</string>

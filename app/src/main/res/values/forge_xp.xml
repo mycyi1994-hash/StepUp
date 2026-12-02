@@ -53,8 +53,7 @@
     <string name="fxp_done_level_title">Lv. %1$d → Lv. %2$d</string>
     <string name="fxp_done_xp_kicker">XP added</string>
     <string name="fxp_done_xp_title">XP %1$s</string>
-    <string name="fxp_done_now">Now %1$s</string>
-    <string name="fxp_done_now_level">Now Lv. %1$d %2$s</string>
+    <string name="fxp_done_progress">%1$s of the way to Lv. %2$d</string>
     <string name="fxp_done_crit">%1$d critical. Those shoes counted %2$s×.</string>
     <string name="fxp_done_boxes">%1$d premium boxes added to your draws</string>
     <string name="fxp_done_full">Durability is full again</string>

@@ -296,8 +296,9 @@ fun CareShoeHeader(
 ) {
     val t = runTone()
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        // v12 시제품(2026-11-26) — 남색 카드(신발 탭 · 상세와 같은 부품)
-        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.width(stageWidth * 0.72f))
+        // v12 시제품(2026-11-26) — 남색 카드(신발 탭 · 상세와 같은 부품). 이름 · 등급 · No. 는 오른쪽 글에 있으니 카드는 그림만
+        // (큰 카드의 위 줄 · 이름이 좁은 카드에서 그림과 겹치고 오른쪽 글과 겹쳐 보이던 것 — 2026-12-02)
+        com.stepup.android.ui.components.V12ShoeCard(shoe, Modifier.width(stageWidth * 0.72f), mini = true, miniLabels = false)
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             ShoeNameWithBadge(

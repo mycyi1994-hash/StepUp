@@ -7,7 +7,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -16,8 +15,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -46,14 +43,12 @@ import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.android.R
 import com.stepup.android.domain.ChatRoomMeta
-import com.stepup.android.domain.CrewMember
 import com.stepup.android.domain.CrewPerson
 import com.stepup.android.domain.CrewPersonRole
 import com.stepup.android.domain.CrewRules
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.community.crew.CrewAvatar
 import com.stepup.android.ui.screens.community.crew.CrewImage
-import com.stepup.android.ui.components.joinShown
 
 /** 채팅방 정보에서 나가는 곳 */
 class ChatInfoActions(
@@ -246,78 +241,6 @@ private fun ChatInfoContent(room: ChatRoomMeta, actions: ChatInfoActions, onNoti
         }
         Spacer(Modifier.height(40.dp))
     }
-}
-
-// ─────────────────────────────────────────────────────────────
-// 06 크루원
-// ─────────────────────────────────────────────────────────────
-
-/** 06 크루원 — 크루장 먼저, 먼저 들어온 순. 나를 누르면 내 정보, 다른 사람은 07(크루장이면 33) */
-@Composable
-fun ChatMembersScreen(viewModel: ChatPeopleViewModel, onBack: () -> Unit, onOpen: (String) -> Unit, onMe: () -> Unit, onEnded: () -> Unit) {
-    val ink = blueInk()
-    val members by viewModel.members.collectAsStateWithLifecycle()
-    val meta by viewModel.meta.collectAsStateWithLifecycle()
-    val me by viewModel.me.collectAsStateWithLifecycle()
-    val ended by viewModel.ended.collectAsStateWithLifecycle()
-    LifecycleResumeEffect(viewModel) {
-        viewModel.loadMembers()
-        onPauseOrDispose {}
-    }
-    LaunchedEffect(ended) { if (ended) onEnded() }
-    BluePage(Modifier.testTag("chat-members")) {
-        BlueTopBar(stringResource(R.string.chat_members_bar), onBack)
-        when (val state = members) {
-            is ChatLoad.Ready -> LazyColumn(Modifier.weight(1f).fillMaxWidth(), contentPadding = PaddingValues(start = BlueGutter, end = BlueGutter, bottom = 40.dp)) {
-                item(key = "heading") {
-                    Column(Modifier.padding(top = 18.dp, bottom = 18.dp)) {
-                        Text(
-                            stringResource(R.string.chat_members_heading, state.value.size), style = blueText(30.sp, ink.text, FontWeight.ExtraBold, 1.25f),
-                            modifier = Modifier.testTag("chat-members-heading"),
-                        )
-                        meta?.let {
-                            Spacer(Modifier.height(8.dp))
-                            Text(stringResource(R.string.chat_members_sub, it.name), style = blueText(16.sp, ink.secondary, FontWeight.Medium))
-                        }
-                    }
-                }
-                items(state.value, key = { it.userId }) { member ->
-                    ChatMemberRow(member, mine = member.userId == me) { if (member.userId == me) onMe() else onOpen(member.userId) }
-                }
-            }
-            ChatLoad.Failed -> ChatRetryState(
-                title = stringResource(R.string.chat_members_error),
-                body = stringResource(R.string.chat_error_body),
-                button = stringResource(R.string.chat_error_retry),
-                onRetry = viewModel::loadMembers,
-                modifier = Modifier.padding(top = 120.dp),
-                tag = "chat-members-error",
-            )
-            else -> Column(Modifier.padding(BlueGutter)) {
-                repeat(4) {
-                    BlueSkeleton(Modifier.fillMaxWidth().height(56.dp), 12.dp)
-                    Spacer(Modifier.height(16.dp))
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun ChatMemberRow(member: CrewMember, mine: Boolean, onClick: () -> Unit) {
-    val ink = blueInk()
-    val labels = buildList {
-        if (member.owner) add(stringResource(R.string.chat_member_owner))
-        if (mine) add(stringResource(R.string.chat_member_me))
-    }
-    BluePersonRow(
-        name = member.name,
-        sub = labels.joinShown().ifEmpty { stringResource(R.string.chat_member_member) },
-        onClick = onClick,
-        modifier = Modifier.testTag("chat-member-${member.userId}"),
-        subColor = if (labels.isEmpty()) ink.secondary else ink.info,
-        owner = member.owner,
-    )
 }
 
 // ─────────────────────────────────────────────────────────────

@@ -4,6 +4,10 @@
     <string name="tv3_tab_flash">번개러닝</string>
     <string name="tv3_tab_crew">크루</string>
     <string name="tv3_tab_community">커뮤니티</string>
+    <string name="tv3_tab_chat">채팅</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">읽지 않은 메시지 %1$d개</item>
+    </plurals>
     <string name="tv3_search">찾기</string>
     <string name="tv3_search_hint">이름이나 글로 찾기</string>
     <string name="tv3_search_close">찾기 닫기</string>

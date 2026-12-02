@@ -351,29 +351,6 @@ internal fun BlueRow(
     }
 }
 
-/** 사람 한 줄 — 동그라미 · 이름 · 역할 줄 · 꺾쇠 */
-@Composable
-internal fun BluePersonRow(name: String, sub: String, onClick: () -> Unit, modifier: Modifier = Modifier, subColor: Color? = null, owner: Boolean = false) {
-    val ink = blueInk()
-    Row(
-        modifier.fillMaxWidth().heightIn(min = 76.dp).feedbackClickable(onClick = onClick),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        ChatFace(name, owner, 44.dp)
-        Column(Modifier.weight(1f).padding(start = 16.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f).padding(vertical = 13.dp)) {
-                    Text(name, style = blueText(17.sp, ink.text, FontWeight.Bold, 1.3f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Spacer(Modifier.height(4.dp))
-                    Text(sub, style = blueText(13.5.sp, subColor ?: ink.secondary, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
-                Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = ink.secondary, modifier = Modifier.size(22.dp))
-            }
-            BlueDivider()
-        }
-    }
-}
-
 /** 불러오는 중의 빈 모양 — 가짜 크루 정보를 먼저 보이지 않는다 */
 @Composable
 internal fun BlueSkeleton(modifier: Modifier, radius: Dp = 10.dp) {

@@ -496,7 +496,8 @@ fun StepUpRoot() {
         }
         }
         // 크루 출발 연출 — 대기실에서 러닝 화면으로 길이 바뀌어도 3 · 2 · 1 · 0 · StepUP! · 펼침이 끊기지 않게 맨 위에 둔다
-        if (stage == 2) com.stepup.android.ui.screens.walk.CrewLaunchOverlay()
+        // 라이트 셸(7)도 — 라이트 번개의 출발이 같은 연출을 쓴다
+        if (stage == 2 || stage == 7) com.stepup.android.ui.screens.walk.CrewLaunchOverlay()
         // 로그아웃하면 앞 계정의 라이트 값을 비운다
         if (com.stepup.android.domain.lite.LiteFeature.AVAILABLE) com.stepup.android.ui.lite.LiteAccountWatch(loginMethod)
         // 테스트 APK 새 버전 알림 — 스플래시가 끝난 뒤에만(debug 빌드 · 테스트 중이 아닐 때)

@@ -32,15 +32,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -336,96 +336,41 @@ private fun DurabilityRepairButton(onClick: () -> Unit, enabled: Boolean, emphas
 }
 
 /**
- * 카툰 입체 막대 하나 — 아래 순서로 겹친다.
- * 1 아래로 내려온 어두운 받침 → 2 짙은 잉크 외곽선 → 3 파란 회색 프레임(밝은 윗면 · 어두운 아랫면) →
- * 4 안으로 들어간 짙은 남색 트랙 → 5 진행률만큼의 채움 → 6 채움의 밝은 윗면 · 정면 · 어두운 아랫면 → 7 왼쪽 위 하이라이트 한 줄.
- * [fraction] 은 프레임을 뺀 안쪽 트랙 폭에 적용한다. 0 이면 채움 · 하이라이트를 그리지 않는다. 읽기 도구는 칸이 읽는다.
+ * 능력치 · 경험치 막대 하나 — 둥근 트랙 위에 같은 둥근 채움 하나(2026-12-02 사용자 "하단부 겹쳐서 이상한 거" — 예전 카툰 입체 막대는
+ * 받침 · 잉크 외곽선 · 프레임 · 안쪽 트랙 · 채움 · 하이라이트를 겹쳐 그려, 채움이 두꺼운 테 안의 가는 막대로 보였다).
+ * 막대 두께는 [thickness], 받은 높이의 가운데에 그린다(줄 맞춤은 그대로). [fraction] 은 트랙 전체 폭에 적용하고 0 이면 채움이 없다.
+ * [preview] 는 지금 채움 뒤에 다음 값까지의 구간을 옅게(실제 값 그대로, 과장하지 않는다). 읽기 도구는 칸이 읽는다.
  */
 @Composable
-fun CartoonStatBar(fraction: Float, fill: CartoonFill, modifier: Modifier = Modifier, preview: Float? = null) {
+fun CartoonStatBar(
+    fraction: Float,
+    fill: CartoonFill,
+    modifier: Modifier = Modifier,
+    preview: Float? = null,
+    track: Color = CartoonColors.Track,
+    thickness: Dp = 12.dp,
+) {
     Canvas(modifier) {
         val now = fraction.coerceIn(0f, 1f).takeUnless { it.isNaN() } ?: 0f
-        drawCartoonBar(now, fill, preview?.coerceIn(0f, 1f)?.takeUnless { it.isNaN() || it <= now })
+        drawStatBar(now, fill, preview?.coerceIn(0f, 1f)?.takeUnless { it.isNaN() || it <= now }, track, thickness.toPx())
     }
 }
 
-/** 모서리를 짧게 잘라낸 사각형 — [cut] 은 모서리 사선의 깊이 */
-private fun chamfered(rect: Rect, cut: Float): Path {
-    val c = cut.coerceAtMost(minOf(rect.width, rect.height) / 2f).coerceAtLeast(0f)
-    return Path().apply {
-        moveTo(rect.left + c, rect.top)
-        lineTo(rect.right - c, rect.top)
-        lineTo(rect.right, rect.top + c)
-        lineTo(rect.right, rect.bottom - c)
-        lineTo(rect.right - c, rect.bottom)
-        lineTo(rect.left + c, rect.bottom)
-        lineTo(rect.left, rect.bottom - c)
-        lineTo(rect.left, rect.top + c)
-        close()
-    }
-}
-
-private fun Rect.inset(by: Float) = Rect(left + by, top + by, right - by, bottom - by)
-
-private fun DrawScope.drawCartoonBar(fraction: Float, fill: CartoonFill, preview: Float? = null) {
-    val drop = 2.5.dp.toPx()
-    val ink = 1.75.dp.toPx()
-    val body = Rect(0f, 0f, size.width, size.height - drop)
-    if (body.width <= ink * 8 || body.height <= ink * 6) return
-    val cut = 6.dp.toPx()
-
-    // 1 받침 — 같은 모양을 아래로 내려 어둡게
-    drawPath(chamfered(body.translate(Offset(0f, drop)), cut), CartoonColors.Ink.copy(alpha = 0.85f))
-    // 2 잉크 외곽선
-    drawPath(chamfered(body, cut), CartoonColors.Ink)
-    // 3 프레임 — 밝은 윗면, 그 위에 조금 내린 어두운 아랫면, 가운데 프레임 면
-    val frame = body.inset(ink)
-    val framePath = chamfered(frame, cut - ink * 0.6f)
-    val rim = 1.5.dp.toPx()
-    drawPath(framePath, CartoonColors.FrameTop)
-    clipPath(framePath) {
-        drawPath(chamfered(frame.translate(Offset(0f, rim)), cut - ink * 0.6f), CartoonColors.FrameBottom)
-    }
-    val face = Rect(frame.left + rim, frame.top + rim, frame.right - rim, frame.bottom - rim)
-    drawPath(chamfered(face, cut - ink - rim * 0.6f), CartoonColors.Frame)
-    // 4 안쪽 트랙 — 잉크 테두리 안의 짙은 남색
-    val trackOuter = face.inset(1.5.dp.toPx())
-    val trackCut = (cut - ink - rim).coerceAtLeast(2.dp.toPx())
-    drawPath(chamfered(trackOuter, trackCut), CartoonColors.Ink)
-    val track = trackOuter.inset(1.25.dp.toPx())
-    drawPath(chamfered(track, trackCut - 0.5.dp.toPx()), CartoonColors.Track)
-    // 5 ~ 7 채움 — 트랙 안쪽 전체 폭이 100%
-    val lane = track.inset(1.5.dp.toPx())
-    // 강화 미리보기 — 지금 채움 뒤에 다음 값까지의 구간을 옅게(실제 값으로 계산한 길이 그대로, 과장하지 않는다)
-    if (preview != null) {
-        val previewWidth = lane.width * preview
-        if (previewWidth >= 0.5f) {
-            val ahead = Rect(lane.left, lane.top, lane.left + previewWidth, lane.bottom)
-            val aheadCut = minOf(3.dp.toPx(), previewWidth / 2f, ahead.height / 2f)
-            drawPath(chamfered(ahead, aheadCut), fill.top.copy(alpha = 0.55f))
+private fun DrawScope.drawStatBar(fraction: Float, fill: CartoonFill, preview: Float?, track: Color, thickness: Float) {
+    val h = minOf(thickness, size.height)
+    if (size.width <= h || h <= 0f) return
+    val top = (size.height - h) / 2f
+    val radius = CornerRadius(h / 2f)
+    val lane = Path().apply { addRoundRect(RoundRect(Rect(0f, top, size.width, top + h), radius)) }
+    drawPath(lane, track)
+    clipPath(lane) {
+        fun segment(width: Float, color: Color) {
+            if (width < 0.5f) return
+            // 짧은 채움도 둥근 끝 — 모서리는 채움 폭의 절반을 넘지 않는다
+            drawRoundRect(color, Offset(0f, top), Size(width, h), CornerRadius(minOf(h / 2f, width / 2f)))
         }
-    }
-    val width = lane.width * fraction
-    if (fraction <= 0f || width < 0.5f) return
-    val bar = Rect(lane.left, lane.top, lane.left + width, lane.bottom)
-    // 사선 깊이는 채움 길이의 절반 이하 — 아주 짧아도 모양이 뒤집히지 않게
-    val barCut = minOf(3.dp.toPx(), width / 2f, bar.height / 2f)
-    val barPath = chamfered(bar, barCut)
-    clipPath(barPath) {
-        drawRect(fill.face, topLeft = bar.topLeft, size = bar.size)
-        val topBand = bar.height * 0.30f
-        clipRect(bar.left, bar.top, bar.right, bar.top + topBand) { drawRect(fill.top, bar.topLeft, bar.size) }
-        val bottomBand = bar.height * 0.28f
-        clipRect(bar.left, bar.bottom - bottomBand, bar.right, bar.bottom) { drawRect(fill.bottom, bar.topLeft, bar.size) }
-    }
-    drawPath(barPath, CartoonColors.Ink, style = Stroke(width = 1.dp.toPx()))
-    // 7 하이라이트 — 채움 왼쪽 위의 짧고 둥근 한 줄
-    val line = 2.dp.toPx()
-    val startX = bar.left + barCut + 3.dp.toPx()
-    val endX = minOf(bar.left + width * 0.42f, startX + 22.dp.toPx(), bar.right - barCut - 2.dp.toPx())
-    if (endX - startX >= line) {
-        val y = bar.top + bar.height * 0.17f + line / 2f
-        drawLine(Color.White.copy(alpha = 0.9f), Offset(startX, y), Offset(endX, y), strokeWidth = line, cap = StrokeCap.Round)
+        if (preview != null) segment(size.width * preview, fill.face.copy(alpha = 0.38f))
+        if (fraction > 0f) segment(size.width * fraction, fill.face)
     }
 }
 

@@ -29,6 +29,7 @@ import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.screens.community.FlashLobbyV3
 import com.stepup.android.ui.screens.community.FlashRunsBody
+import com.stepup.android.ui.screens.community.TOGETHER_TAB_CHAT
 import com.stepup.android.ui.screens.community.TOGETHER_TAB_COMMUNITY
 import com.stepup.android.ui.screens.community.TOGETHER_TAB_FLASH
 import com.stepup.android.ui.screens.community.TogetherHeaderV3
@@ -46,7 +47,7 @@ import java.time.LocalDate
 import java.util.TimeZone
 
 /**
- * 함께 뛰기 리디자인(2026-12-01) — 번개러닝 목록 · 찬 방 알림 · 번개 대기실 · 방에서 나옴 · 커뮤니티 피드를 상태 없는 화면으로 찍는다.
+ * 함께 뛰기 리디자인(2026-12-01) — 번개러닝 목록 · 찬 방 알림 · 번개 대기실 · 방에서 나옴 · 커뮤니티 피드 · 채팅 탭(2026-12-02)을 상태 없는 화면으로 찍는다.
  * `-Pshots=1` 로만 돈다. 결과는 build/shots/V3_*.png(시안 docs/redesign/together-2026-12-01 의 flash-0N · community-01 과 맞대어 본다).
  */
 @RunWith(RobolectricTestRunner::class)
@@ -76,10 +77,10 @@ class TogetherV3ShotsTest {
     )
 
     @Composable
-    private fun TogetherFrame(tab: Int, body: @Composable () -> Unit) {
+    private fun TogetherFrame(tab: Int, chatUnread: Int = 0, body: @Composable () -> Unit) {
         Column(Modifier.fillMaxSize()) {
             TogetherHeaderV3(searching = false, query = "", onQuery = {}, onSearch = {}, onCloseSearch = {})
-            TogetherTabsV3(selected = tab, onSelect = {}, modifier = Modifier.padding(top = 6.dp))
+            TogetherTabsV3(selected = tab, onSelect = {}, modifier = Modifier.padding(top = 6.dp), chatUnread = chatUnread)
             Box(Modifier.fillMaxWidth().weight(1f)) { body() }
         }
     }
@@ -199,6 +200,52 @@ class TogetherV3ShotsTest {
                         )
                     }
                 }
+            }
+        }
+    }
+
+    // ── 채팅 탭(2026-12-02) ─────────────────────────────────────
+
+    private fun chatRoom(id: String, name: String, bg: Int, author: String?, body: String?, minutesAgo: Long, unread: Int, kind: com.stepup.android.domain.ChatKind = com.stepup.android.domain.ChatKind.TEXT) =
+        com.stepup.android.domain.ChatRoomSummary(
+            crewId = id, name = name, imageBg = bg, imageVer = 0, hasImage = false, ownerId = null,
+            role = com.stepup.android.domain.ChatRole.MEMBER, memberCount = 25,
+            last = com.stepup.android.domain.ChatMessage(
+                id = 1, seq = 1, authorId = "u-$id", authorName = author, kind = kind, body = body, createdAt = now - minutesAgo * 60_000,
+            ),
+            unread = unread, createdAt = now - 86_400_000,
+        )
+
+    private val chatRooms = listOf(
+        chatRoom("afterwork", "퇴근런 크루", 0, "서연", "오늘 공덕역 8시 맞죠?", 8, 3),
+        chatRoom("dawn", "한강 새벽런", 1, "준호", null, 640, 0, com.stepup.android.domain.ChatKind.IMAGE),
+        chatRoom("weekend", "주말 장거리 클럽", 2, "민수", "토요일 하프 코스 집합은 7시예요", 1_600, 1),
+    )
+
+    private val chatActions = com.stepup.android.ui.screens.community.chat.ChatListActions(onOpenRoom = {}, onFindCrews = {})
+
+    private fun chatShot(name: String, state: com.stepup.android.data.repo.ChatRoomsState, dark: Boolean = false) {
+        compose.shot(name, dark, ShotSizes[0]) {
+            TogetherFrame(TOGETHER_TAB_CHAT) {
+                com.stepup.android.ui.screens.community.chat.ChatListBody(state, "", chatActions, onRetry = {})
+            }
+        }
+    }
+
+    @Test fun v3_06_chatList() = chatShot("V3_06_채팅목록", com.stepup.android.data.repo.ChatRoomsState.Ready(chatRooms))
+
+    @Test fun v3_06_chatListDark() = chatShot("V3_06_채팅목록", com.stepup.android.data.repo.ChatRoomsState.Ready(chatRooms), dark = true)
+
+    @Test fun v3_06b_chatNone() = chatShot("V3_06b_채팅_크루없음", com.stepup.android.data.repo.ChatRoomsState.Ready(emptyList()))
+
+    /** 다른 탭에 있을 때 "채팅" 옆 읽지 않은 수 */
+    @Test fun v3_06c_chatBadge() {
+        compose.shot("V3_06c_채팅탭_읽지않음", false, ShotSizes[0]) {
+            TogetherFrame(TOGETHER_TAB_FLASH, chatUnread = 4) {
+                FlashRunsBody(
+                    flashes = flashes, now = now, sync = BoardSyncState.Ready, onRetry = {}, onEnter = {}, entering = null,
+                    onAllFlashes = {}, opening = false, onOpen = {}, fullOf = null, onFullShown = {},
+                )
             }
         }
     }

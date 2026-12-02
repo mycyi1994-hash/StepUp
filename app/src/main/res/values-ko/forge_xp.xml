@@ -53,8 +53,7 @@
     <string name="fxp_done_level_title">Lv. %1$d → Lv. %2$d</string>
     <string name="fxp_done_xp_kicker">경험치를 넣었어요</string>
     <string name="fxp_done_xp_title">경험치 %1$s</string>
-    <string name="fxp_done_now">지금 %1$s</string>
-    <string name="fxp_done_now_level">지금 Lv. %1$d %2$s</string>
+    <string name="fxp_done_progress">Lv. %2$d까지 %1$s 채웠어요</string>
     <string name="fxp_done_crit">%1$d켤레가 대성공해 그 신발 값의 %2$s배로 들어갔어요</string>
     <string name="fxp_done_boxes">상급 상자 %1$d개가 뽑기에 쌓였어요</string>
     <string name="fxp_done_full">내구도를 가득 채웠어요</string>

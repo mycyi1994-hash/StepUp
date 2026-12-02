@@ -16,7 +16,6 @@ import com.stepup.android.domain.LiteRunText
 import com.stepup.android.domain.RunEdition
 import com.stepup.android.ui.lite.run.LitePoints
 import com.stepup.android.ui.lite.run.LiteResultRules
-import com.stepup.android.ui.lite.run.LiteStartMotion
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.launch
@@ -208,23 +207,17 @@ class LiteRunTest {
 
     // ── 3 · 2 · 1 ───────────────────────────────────────────────
 
-    @Test fun `3 · 2 · 1 — 기록은 누른 순간, 숫자는 보이기만, 다 센 뒤 러닝이 켜졌을 때만 넘어간다`() {
-        assertEquals(0L, LiteStartMotion.RECORD_AT)
-        assertEquals(3, LiteStartMotion.digitAt(0))
-        assertEquals(3, LiteStartMotion.digitAt(999))
-        assertEquals(2, LiteStartMotion.digitAt(1_000))
-        assertEquals(1, LiteStartMotion.digitAt(2_999))
-        assertEquals(1, LiteStartMotion.digitAt(5_000))
-        assertFalse(LiteStartMotion.done(2_999, active = true))
-        assertFalse("켜지지 않은 러닝을 달리는 중처럼 보이지 않는다", LiteStartMotion.done(3_000, active = false))
-        assertTrue(LiteStartMotion.done(3_000, active = true))
-        // 떠났다 돌아오면 숫자를 이어 세지 않는다
-        assertEquals(LiteStartMotion.END_AT, LiteStartMotion.afterAway(1_200))
-        assertEquals(4_000L, LiteStartMotion.afterAway(4_000))
-        assertTrue(LiteStartMotion.failed(1_000, active = false, refused = true))
-        assertFalse(LiteStartMotion.failed(1_000, active = false, refused = false))
-        assertTrue(LiteStartMotion.failed(LiteStartMotion.START_TIMEOUT_MS, active = false, refused = false))
-        assertFalse(LiteStartMotion.failed(LiteStartMotion.START_TIMEOUT_MS, active = true, refused = false))
+    @Test fun `출발 연출은 프로 것 하나 — 혼자 러닝은 FreeRunStartSequence, 번개는 CrewLaunch, 라이트만의 숫자는 없다`() {
+        // 2026-12-02 사용자 "라이트에서 1,2,3 제대로 안 세는 거 같아 · 라이트랑 pro 랑 똑같이 해. pro 꺼 써"
+        val root = listOf(java.io.File("src/main/java"), java.io.File("app/src/main/java")).first { it.isDirectory }
+        val lite = java.io.File(root, "com/stepup/android/ui/lite/run")
+        val start = java.io.File(lite, "LiteRunStart.kt").readText()
+        val flash = java.io.File(lite, "LiteFlash.kt").readText()
+        assertTrue("혼자 러닝은 프로의 출발 연출", start.contains("FreeRunStartSequence("))
+        assertTrue("기록은 라이트 판으로 누른 순간", start.contains("WalkSessionService.start(context, edition = RunEdition.LITE)"))
+        assertTrue("번개는 서버 출발 시각에 맞춘 프로 연출", flash.contains("CrewLaunch.begin("))
+        val own = lite.listFiles().orEmpty().filter { it.readText().let { t -> "LiteStartMotion" in t || "LiteCountdownStage" in t } }
+        assertTrue("라이트만의 3 · 2 · 1 이 남았다: $own", own.isEmpty())
     }
 
     // ── 결과 ───────────────────────────────────────────────────

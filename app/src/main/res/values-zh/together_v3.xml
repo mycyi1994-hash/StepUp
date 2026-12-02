@@ -4,6 +4,10 @@
     <string name="tv3_tab_flash">闪约跑</string>
     <string name="tv3_tab_crew">跑团</string>
     <string name="tv3_tab_community">社区</string>
+    <string name="tv3_tab_chat">聊天</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">%1$d 条未读消息</item>
+    </plurals>
     <string name="tv3_search">搜索</string>
     <string name="tv3_search_hint">按名字或内容搜索</string>
     <string name="tv3_search_close">关闭搜索</string>

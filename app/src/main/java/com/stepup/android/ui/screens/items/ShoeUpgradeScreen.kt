@@ -1328,13 +1328,19 @@ private fun XpMaterialThumbs(materials: List<XpMaterial>, crits: Map<Long, Strin
                 Text(name, style = runTextStyle(12.sp, t.text, FontWeight.SemiBold, 1.2f), maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 if (crit != null) {
-                    Text(crit, style = runTextStyle(12.sp, CartoonColors.Level.top, FontWeight.ExtraBold), maxLines = 1,
+                    Text(crit, style = runTextStyle(12.sp, critColor(t.dark), FontWeight.ExtraBold), maxLines = 1,
                         modifier = Modifier.testTag("xp-crit-${m.id}"))
                 }
             }
         }
     }
 }
+
+/** 결과 화면의 경험치 막대 — 강화 화면의 경험치 고리와 같은 보라 */
+private val XpBarFill = CartoonFill(XpViolet, XpViolet, XpViolet)
+
+/** 대성공 글 — 어두운 바탕은 밝은 금빛, 밝은 바탕은 읽히는 짙은 호박색(밝은 금빛은 흰 바탕에서 보이지 않았다) */
+private fun critColor(dark: Boolean): Color = if (dark) CartoonColors.Level.top else Color(0xFFA35A00)
 
 /** 결과 — 레벨업이면 "레벨업! Lv. 3 → Lv. 4"(받은 포인트 · 내구도 가득 · 상자), 아니면 "경험치 +N% · 지금 M%". 실패 화면은 없다 */
 @Composable
@@ -1366,23 +1372,24 @@ private fun XpDoneBody(state: ShoeUpgradeState, phase: UpgradePhase.XpDone) {
                     letterSpacing = (-0.02).em, color = t.text),
                 modifier = Modifier.semantics { heading() }.testTag("upgrade-xp-done-title"),
             )
-            val nowText = result.after.shownTenths?.let(ForgeXp::formatPct)
-            if (nowText != null) {
-                Spacer(Modifier.height(4.dp))
+        }
+        TargetHeader(state.shoe, stringResource(R.string.upg_level_of, result.levelAfter, maxLevel))
+        // 통 — 레벨이 오르면 새 레벨의 통, 아니면 넣기 전 → 넣은 뒤. 막대 하나 + 그 아래 한 문장("Lv. 14까지 52.8% 채웠어요")
+        val nowText = result.after.shownTenths?.let(ForgeXp::formatPct)
+        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            CartoonStatBar(
+                if (result.leveledUp) result.after.fraction else phase.before?.fraction ?: result.after.fraction,
+                XpBarFill, Modifier.fillMaxWidth().height(14.dp).testTag("upgrade-xp-done-bar"),
+                preview = if (result.leveledUp) null else result.after.fraction,
+                track = XpViolet.copy(alpha = if (t.dark) .24f else .14f), thickness = 14.dp,
+            )
+            if (nowText != null && !result.after.maxed) {
                 Text(
-                    if (result.leveledUp) stringResource(R.string.fxp_done_now_level, result.levelAfter, nowText)
-                    else stringResource(R.string.fxp_done_now, nowText),
-                    style = runTextStyle(16.sp, t.label, FontWeight.SemiBold), modifier = Modifier.testTag("upgrade-xp-done-now"),
+                    stringResource(R.string.fxp_done_progress, nowText, result.after.level + 1),
+                    style = runTextStyle(15.sp, t.label, FontWeight.SemiBold), modifier = Modifier.testTag("upgrade-xp-done-now"),
                 )
             }
         }
-        TargetHeader(state.shoe, stringResource(R.string.upg_level_of, result.levelAfter, maxLevel))
-        // 통 — 레벨이 오르면 새 레벨의 통, 아니면 넣기 전 → 넣은 뒤
-        CartoonStatBar(
-            if (result.leveledUp) result.after.fraction else phase.before?.fraction ?: result.after.fraction,
-            CartoonColors.Level, Modifier.fillMaxWidth().height(28.dp).testTag("upgrade-xp-done-bar"),
-            preview = if (result.leveledUp) null else result.after.fraction,
-        )
         val before = phase.beforeStats
         if (result.leveledUp && before != null) {
             val after = before.copy(level = result.levelAfter)
@@ -1408,7 +1415,7 @@ private fun XpDoneBody(state: ShoeUpgradeState, phase: UpgradePhase.XpDone) {
             val mult = critMult ?: result.materials.firstOrNull { it.crit && it.own > 0 }?.let { (it.value - it.inherit).toDouble() / it.own }
             if (mult != null) {
                 Text(stringResource(R.string.fxp_done_crit, result.crits, ForgeXp.formatMult(mult)),
-                    style = runTextStyle(15.sp, CartoonColors.Level.top, FontWeight.Bold), modifier = Modifier.testTag("upgrade-crits"))
+                    style = runTextStyle(15.sp, critColor(t.dark), FontWeight.Bold), modifier = Modifier.testTag("upgrade-crits"))
             }
         }
         if (shown.isNotEmpty()) XpMaterialThumbs(shown, crits, locked = false)

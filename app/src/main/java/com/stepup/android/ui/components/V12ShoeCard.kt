@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -86,6 +87,33 @@ fun V12ShoeCard(
     mini: Boolean = false,
     /** 작은 카드의 등급 칩 · 레벨 동전 — 격자 칸은 따로 "Lv" 를 그리므로 끈다 */
     miniLabels: Boolean = true,
+) {
+    if (mini) {
+        V12ShoeCardBody(shoe, modifier, showStats, efficiency, comfort, onClick, clickLabel, hero, mini = true, miniLabels = miniLabels)
+        return
+    }
+    // 좁은 자리(150dp 아래)에서는 위 줄 · 큰 이름이 신발 그림과 겹친다(2026-12-02 강화 결과 화면) — 그때는 작은 카드로 그린다
+    BoxWithConstraints(modifier) {
+        val narrow = maxWidth < V12ShoeCardFullMin
+        V12ShoeCardBody(shoe, Modifier.fillMaxWidth(), showStats, efficiency, comfort, onClick, clickLabel, hero, mini = narrow, miniLabels = true)
+    }
+}
+
+/** 큰 카드(위 줄 · 그림 · 아래 이름)를 그릴 수 있는 가장 좁은 폭 */
+val V12ShoeCardFullMin = 150.dp
+
+@Composable
+private fun V12ShoeCardBody(
+    shoe: Sneaker,
+    modifier: Modifier,
+    showStats: Boolean,
+    efficiency: String?,
+    comfort: String?,
+    onClick: (() -> Unit)?,
+    clickLabel: String?,
+    hero: Boolean,
+    mini: Boolean,
+    miniLabels: Boolean,
 ) {
     val shape = RoundedCornerShape(if (mini) 12.dp else 22.dp)
     val rim = v12TierRim(shoe.tier)

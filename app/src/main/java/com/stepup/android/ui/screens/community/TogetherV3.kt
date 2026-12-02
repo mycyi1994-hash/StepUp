@@ -57,6 +57,11 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -88,10 +93,11 @@ import java.util.UUID
  *   찬 방을 누르면 들어가지 않고 아래에 한 줄 알림(flash-04).
  */
 
-/** 함께 뛰기 위 탭 — 번개러닝 · 크루 · 커뮤니티 */
+/** 함께 뛰기 위 탭 — 번개러닝 · 크루 · 커뮤니티 · 채팅(2026-12-02) */
 internal const val TOGETHER_TAB_FLASH = 0
 internal const val TOGETHER_TAB_CREW = 1
 internal const val TOGETHER_TAB_COMMUNITY = 2
+internal const val TOGETHER_TAB_CHAT = 3
 
 /** 사람 얼굴 대신 쓰는 색 동그라미(사진은 서버에 없다) — 이름(또는 순서)으로 고른다 */
 private val FaceColors = listOf(
@@ -166,42 +172,64 @@ private fun HeaderCircle(icon: androidx.compose.ui.graphics.vector.ImageVector, 
     }
 }
 
-/** 위 탭 셋 — 글자 탭(고른 탭은 굵게 · 아래 굵은 줄), 아래 화면 폭 구분선 */
+/**
+ * 위 탭 넷 — 글자 탭(고른 탭은 굵게 · 아래 굵은 줄), 아래 화면 폭 구분선.
+ * [chatUnread] 가 있으면 "채팅" 옆에 빨간 수(채팅 탭을 보는 동안은 목록 줄이 수를 보이므로 두지 않는다).
+ * 좁은 화면 · 큰 글씨에서는 탭 줄을 옆으로 넘겨 본다.
+ */
 @Composable
-internal fun TogetherTabsV3(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier) {
+internal fun TogetherTabsV3(selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, chatUnread: Int = 0) {
     val c = StepUpUi.colors
     val items = listOf(
         stringResource(R.string.tv3_tab_flash),
         stringResource(R.string.tv3_tab_crew),
         stringResource(R.string.tv3_tab_community),
+        stringResource(R.string.tv3_tab_chat),
     )
     // 예전 세그먼트의 꼬리표를 그대로 둔다(모집 중 칸이 번개러닝 칸이 됐다) — 화면 검사 · 안내가 같은 칸을 집는다
-    val tags = listOf("community-tab-meetups", "community-tab-crews", "community-tab-stories")
+    val tags = listOf("community-tab-meetups", "community-tab-crews", "community-tab-stories", "community-tab-chat")
     Column(modifier.fillMaxWidth()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.TitleGutter), horizontalArrangement = Arrangement.spacedBy(26.dp)) {
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(horizontal = StepUpUi.TitleGutter),
+            horizontalArrangement = Arrangement.spacedBy(24.dp),
+        ) {
             items.forEachIndexed { i, label ->
                 val on = i == selected
+                val badge = if (i == TOGETHER_TAB_CHAT && !on && chatUnread > 0) chatUnread else 0
+                val unreadLabel = if (badge > 0) pluralStringResource(R.plurals.tv3_tab_chat_unread, badge, badge) else null
                 Box(
                     Modifier.heightIn(min = 48.dp).pressable(cue = com.stepup.android.ui.experience.FeedbackCue.Select, role = Role.Tab) {
                         if (!on) onSelect(i)
-                    }.semantics { this.selected = on }.testTag(tags[i]),
+                    }.semantics {
+                        this.selected = on
+                        if (unreadLabel != null) stateDescription = unreadLabel
+                    }.testTag(tags[i]),
                     contentAlignment = Alignment.BottomCenter,
                 ) {
-                    Text(
-                        label,
-                        style = StepUpUi.type.section.copy(fontSize = 19.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
-                        color = if (on) c.label else c.secondaryLabel, maxLines = 1,
-                        modifier = Modifier.padding(bottom = 11.dp).drawBehind {
-                            if (on) {
-                                val h = 3.dp.toPx()
-                                drawRoundRect(
-                                    c.label, topLeft = Offset(0f, size.height + 11.dp.toPx() - h),
-                                    size = androidx.compose.ui.geometry.Size(size.width, h),
-                                    cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2),
-                                )
-                            }
-                        },
-                    )
+                    Row(verticalAlignment = Alignment.Top) {
+                        Text(
+                            label,
+                            style = StepUpUi.type.section.copy(fontSize = 19.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold),
+                            color = if (on) c.label else c.secondaryLabel, maxLines = 1,
+                            modifier = Modifier.padding(bottom = 11.dp).drawBehind {
+                                if (on) {
+                                    val h = 3.dp.toPx()
+                                    drawRoundRect(
+                                        c.label, topLeft = Offset(0f, size.height + 11.dp.toPx() - h),
+                                        size = androidx.compose.ui.geometry.Size(size.width, h),
+                                        cornerRadius = androidx.compose.ui.geometry.CornerRadius(h / 2, h / 2),
+                                    )
+                                }
+                            },
+                        )
+                        if (badge > 0) {
+                            com.stepup.android.ui.screens.community.chat.ChatCountBadge(
+                                badge, Modifier.padding(start = 3.dp).offset(y = (-6).dp).clearAndSetSemantics { }
+                                    .testTag("community-tab-chat-unread"),
+                                size = 22.dp,
+                            )
+                        }
+                    }
                 }
             }
         }

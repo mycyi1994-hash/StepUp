@@ -1,23 +1,16 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 크루 채팅(2026-09-29 크루 채팅 패키지) — 커뮤니티 세 번째 글자 탭 -->
 <resources>
-    <string name="chat_tab">크루 채팅</string>
 
     <!-- 01 내 크루 대화 · 31 가입한 크루가 없는 상태 -->
-    <string name="chat_list_title">내 크루 대화</string>
-    <string name="chat_list_sub">가입한 크루원끼리 이야기해요.</string>
-    <string name="chat_list_role_member">크루원 %1$d명</string>
-    <string name="chat_list_role_owner">크루원 %1$d명, 내가 크루장</string>
     <string name="chat_list_new">새 크루</string>
     <string name="chat_list_empty_line">아직 대화가 없어요. 첫 인사를 남겨보세요.</string>
-    <string name="chat_list_footer">크루의 대표 이미지와 이름으로 채팅방을 찾아요.</string>
     <string name="chat_list_error">대화 목록을 불러오지 못했어요</string>
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: 사진</string>
-    <string name="chat_none_title">함께 달릴 크루를 찾아보세요</string>
-    <string name="chat_none_body">크루에 가입하면 크루 채팅이 열려요.</string>
-    <string name="chat_none_find">크루 찾아보기</string>
-    <string name="chat_none_create">내 크루 만들기</string>
+    <string name="chat_none_title">아직 들어간 크루가 없어요</string>
+    <string name="chat_none_body">크루에 들어가면 크루원과 여기서 이야기할 수 있어요</string>
+    <string name="chat_none_find">크루 찾기</string>
 
     <!-- 02 · 03 대화 -->
     <string name="chat_members_count">크루원 %1$d명</string>
@@ -103,11 +96,11 @@
     <string name="chat_photo_denied_body">기기 설정에서 StepUp의 사진 접근을 허용해 주세요.\n글로 하는 대화는 그대로 할 수 있어요.</string>
     <string name="chat_photo_settings">기기 설정 열기</string>
     <string name="chat_photo_other">다른 사진 고르기</string>
-    <string name="chat_preview_bar">사진 미리보기</string>
-    <string name="chat_preview_count">선택한 사진 1장</string>
-    <string name="chat_preview_caption">사진과 함께 보낼 말(선택)</string>
-    <string name="chat_preview_caption_hint">사진과 함께 보낼 말</string>
-    <string name="chat_preview_send">사진 보내기</string>
+    <string name="chat_preview_bar">기록 보내기</string>
+    <string name="chat_preview_count">고른 기록 1개</string>
+    <string name="chat_preview_caption">기록과 함께 보낼 말(선택)</string>
+    <string name="chat_preview_caption_hint">기록과 함께 보낼 말</string>
+    <string name="chat_preview_send">보내기</string>
     <string name="chat_photo_error_title">사진을 보내지 못했어요</string>
     <string name="chat_photo_error_body">선택한 사진과 적은 설명은 남아 있어요.\n연결을 확인한 뒤 다시 보내주세요.</string>
     <string name="chat_photo_retry">사진 다시 보내기</string>
@@ -146,13 +139,6 @@
     <string name="chat_os_later">나중에</string>
 
     <!-- 06 크루원 · 07 · 33 크루원 프로필 · 34 내보내기 -->
-    <string name="chat_members_bar">크루원</string>
-    <string name="chat_members_heading">함께 대화하는 %1$d명</string>
-    <string name="chat_members_sub">%1$s의 크루원만 참여해요.</string>
-    <string name="chat_member_owner">크루장</string>
-    <string name="chat_member_me">나</string>
-    <string name="chat_member_member">함께 달리는 멤버</string>
-    <string name="chat_members_error">크루원을 불러오지 못했어요</string>
     <string name="chat_profile_bar">크루원 프로필</string>
     <string name="chat_profile_role">%1$s %2$s</string>
     <string name="chat_profile_since">%1$s부터 함께해요</string>

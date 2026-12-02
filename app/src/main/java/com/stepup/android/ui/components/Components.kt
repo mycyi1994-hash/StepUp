@@ -294,9 +294,16 @@ fun LockScreenWordmark(modifier: Modifier = Modifier) {
     RunStartWordmark(StepUpDesign.LockLogoWidth, modifier)
 }
 
-/** [RunStartWordmark] 를 뒤에서 미리 푼다 — 카운트다운이 시작되기 전에(신발 점검 동안) 부른다. 화면 스레드를 막지 않는다 */
+/**
+ * [RunStartWordmark] 와 출발 연출의 스댕이(Lottie) · 밤 트랙 사진을 뒤에서 미리 푼다 — 카운트다운이 시작되기 전에(신발 점검 동안) 부른다.
+ * 화면 스레드를 막지 않는다(Lottie 는 제 일꾼에서 읽어 캐시에 둔다 — 출발 연출의 rememberLottieComposition 이 그것을 쓴다).
+ */
 fun prewarmRunStartWordmark(context: android.content.Context) {
     RasterCache.prewarm(context.resources, R.drawable.logo_wordmark_white)
+    val app = context.applicationContext
+    com.airbnb.lottie.LottieCompositionFactory.fromAsset(app, com.stepup.android.ui.screens.walk.START_PUP_IDLE)
+    com.airbnb.lottie.LottieCompositionFactory.fromAsset(app, com.stepup.android.ui.screens.walk.START_PUP_TOUCH)
+    Thread({ com.stepup.android.ui.screens.home.RunPhotos.decode(app, com.stepup.android.ui.screens.walk.START_PHOTO) }, "stepup-start-photo").start()
 }
 
 /** 섹션 헤더 (제목 + 우측 액션) */

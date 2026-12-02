@@ -51,7 +51,6 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
@@ -60,11 +59,11 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.stepup.android.R
-import com.stepup.android.ui.components.ArrowCircle
+import com.stepup.android.ui.components.PrimaryButton
+import com.stepup.android.ui.components.PrimaryButtonLook
 import com.stepup.android.ui.components.BluePageHeader
 import com.stepup.android.ui.components.KoreanLineBreak
 import com.stepup.android.ui.components.RasterCache
-import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpNumbers
 import com.stepup.android.ui.theme.StepUpSans
@@ -210,7 +209,7 @@ fun Modifier.liteStripes(color: Color, stripe: Color = Color.White.copy(alpha = 
 }
 
 /**
- * 주 버튼(시안 .primary · 메인 64) — 파란 알약 · 안쪽 흰 테 · 왼쪽 글 · 오른쪽 흰 원 화살표.
+ * 주 버튼(시안 .primary · 메인 64) — 파란 알약 · 안쪽 흰 테 · 왼쪽 글 · 오른쪽 흰 원 화살표. 공용 주 버튼에 라이트 모양을 넘긴다.
  * [locked] 면 흐린 면 · 화살표 대신 자물쇠와 "준비 중" — 누르면 [onClick](곧 열려요 안내).
  */
 @Composable
@@ -223,25 +222,23 @@ fun LitePrimaryButton(
     locked: Boolean = false,
 ) {
     val c = Lite.colors
-    val shape = RoundedCornerShape(height / 2)
-    Row(
-        modifier.fillMaxWidth().heightIn(min = height).clip(shape)
-            .background(if (locked) c.blue.copy(alpha = .35f) else c.blue, shape)
-            .border(2.dp, Color.White.copy(alpha = if (locked) .25f else .5f), shape)
-            .feedbackClickable(onClick = onClick)
-            .padding(start = 26.dp, end = 7.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Text(
-            text, style = liteText(fontSize, Color.White, FontWeight.Bold), maxLines = 2, overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
-        )
-        if (locked) {
-            LiteSoonChip(onBlue = true, modifier = Modifier.padding(end = 12.dp))
-        } else {
-            ArrowCircle(circle = Color.White, arrow = c.blue, size = height - 14.dp)
-        }
-    }
+    // 모양은 공용 주 버튼(components/StepUpUi.kt PrimaryButton)이 그린다 — 라이트는 색 · 높이 · 글자 · 테만 넘긴다
+    PrimaryButton(
+        text = text, onClick = onClick, modifier = modifier.fillMaxWidth(),
+        look = PrimaryButtonLook(
+            container = if (locked) c.blue.copy(alpha = .35f) else c.blue,
+            content = Color.White,
+            rim = Color.White.copy(alpha = if (locked) .25f else .5f),
+            arrowCircle = Color.White,
+            arrow = c.blue,
+            height = height,
+            textStyle = liteText(fontSize, Color.White, FontWeight.Bold),
+            startPadding = 26.dp,
+        ),
+        trailing = if (locked) {
+            { LiteSoonChip(onBlue = true, modifier = Modifier.padding(end = 12.dp)) }
+        } else null,
+    )
 }
 
 /** P 원 + 숫자(시안 메인 머리 칩 · 포인트 칸) — 모르면 "—" */
