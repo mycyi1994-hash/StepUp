@@ -100,8 +100,8 @@ enum CrewMakeRules {
     static let taglineMax = 120
     /// 새 만들기의 정원(안드로이드 `DEFAULT_CAPACITY`)
     static let defaultCapacity = 50
-    /// 크루 바탕 색 넷(안드로이드 `CrewNamedColors`) — 서버에는 번호(image_bg)만
-    static let colors: [UInt32] = [0x263D47, 0x403343, 0x233C58, 0x383E32]
+    /// 크루 색 넷(안드로이드 `CrewV3.EmblemColors` — 보라 · 초록 · 주황 · 파랑) — 서버에는 번호(image_bg)만
+    static let colors: [UInt32] = [0x7B5CFF, 0x16B08A, 0xFF9F43, 0x2458E9]
 
     static func nameOk(_ name: String) -> Bool {
         (1...nameMax).contains(name.trimmingCharacters(in: .whitespacesAndNewlines).count)
@@ -110,8 +110,9 @@ enum CrewMakeRules {
     /// 사진 없는 크루의 바탕 번호 — 서버 값이 없으면 크루 id 로 고른다(늘 같은 색)
     static func bg(_ imageBg: Int?, id: String) -> Int {
         if let imageBg { return ((imageBg % colors.count) + colors.count) % colors.count }
-        let sum = id.unicodeScalars.reduce(0) { ($0 &* 31 &+ Int($1.value)) & 0x7fff_ffff }
-        return sum % colors.count
+        // 안드로이드 `CrewRules.bgFor` — Math.floorMod(id.hashCode(), 4)
+        let h = javaHash(id)
+        return Int(((h % 4) + 4) % 4)
     }
 }
 
@@ -208,6 +209,40 @@ enum ChatRules {
         case "NOTICE_CREATED": return L("chat_line_notice", who)
         default: return nil
         }
+    }
+
+    /// 목록 미리보기 한 줄(안드로이드 `ChatRules.preview` + `chatPreviewText`) — 지웠거나 숨긴 메시지는 그 상태로
+    static func preview(_ row: ChatMessageRow?) -> String {
+        guard let row else { return L("chat_list_empty_line") }
+        func name(_ text: String?) -> String { (text ?? "").isEmpty ? L("chat_unknown_name") : text! }
+        if row.isEvent {
+            switch row.event {
+            case "NOTICE_CREATED": return L("chat_line_notice", name(row.eventName))
+            case "MEMBER_LEFT": return L("chat_line_left", name(row.eventName))
+            default: return L("chat_list_empty_line")
+            }
+        }
+        if row.state == "DELETED" { return L("chat_deleted") }
+        if row.state == "HIDDEN" { return L("chat_hidden") }
+        let body = (row.body ?? "").split(whereSeparator: \.isWhitespace).joined(separator: " ")
+        if row.kind == "IMAGE" && body.isEmpty { return L("chat_preview_photo", name(row.authorName)) }
+        return L("chat_preview_text", name(row.authorName), body)
+    }
+
+    /// 오늘이면 "19:12", 올해면 "9월 28일", 그 전이면 "2025. 9. 28."(안드로이드 `chatListTime`)
+    static func listTime(_ ms: Int64, now: Date = Date()) -> String {
+        let date = Date(timeIntervalSince1970: TimeInterval(ms) / 1000)
+        let calendar = Calendar.current
+        let formatter = DateFormatter()
+        formatter.locale = Locale.current
+        if calendar.isDate(date, inSameDayAs: now) {
+            formatter.setLocalizedDateFormatFromTemplate("HH:mm")
+        } else if calendar.component(.year, from: date) == calendar.component(.year, from: now) {
+            formatter.setLocalizedDateFormatFromTemplate("MMMd")
+        } else {
+            formatter.setLocalizedDateFormatFromTemplate("yMd")
+        }
+        return formatter.string(from: date)
     }
 
     /// 보낸 사람 이름 — 계정을 지운 사람은 "탈퇴한 사용자"

@@ -81,8 +81,12 @@ struct RunTabView: View {
             Text(L("lite_run_recovery_body"))
         }
         .task {
+            // 안드로이드 홈 — 연 직후가 아니게 4초 뒤
+            Task {
+                try? await Task.sleep(for: .seconds(4))
+                askReviewOnHome()
+            }
             await run.refreshHome()
-            askReviewOnHome()
         }
         // 링크(내 정보의 최근 러닝 · 푸시 run) — 내 기록은 기록 목록으로
         .onAppear { openLink(LinkRouter.shared.pending) }

@@ -677,7 +677,17 @@ struct RunShoeRules: Equatable, Sendable {
         }
     }
 
-    var pointRateBps: [String: Int]
+    /// 등급 범위(안드로이드 `GradeRule`) — 막대 끝 · 포인트 값
+    struct Grade: Equatable, Sendable {
+        var rarity: String
+        var efficiencyLo: Int
+        var efficiencyHi: Int
+        var comfortLo: Int
+        var comfortHi: Int
+        var pointRateBps: Int
+    }
+
+    var grades: [Grade]
     var wornRate: Double
     var effWearExp: Double
     var effEnergyExp: Double
@@ -685,17 +695,48 @@ struct RunShoeRules: Equatable, Sendable {
     var stepsPerEnergy: Double
     var goal: Goal
 
+    /// 서버 0116 과 같은 표(안드로이드 `ShoeRules.FALLBACK`)
+    static let fallbackGrades = [
+        Grade(rarity: "COMMON", efficiencyLo: 0, efficiencyHi: 8000, comfortLo: 0, comfortHi: 4444, pointRateBps: 100),
+        Grade(rarity: "RARE", efficiencyLo: 5000, efficiencyHi: 17000, comfortLo: 667, comfortHi: 4815, pointRateBps: 110),
+        Grade(rarity: "EPIC", efficiencyLo: 12500, efficiencyHi: 30500, comfortLo: 1250, comfortHi: 5139, pointRateBps: 125),
+        Grade(rarity: "LEGENDARY", efficiencyLo: 23750, efficiencyHi: 50750, comfortLo: 1765, comfortHi: 5425, pointRateBps: 140),
+        Grade(rarity: "REDLINE", efficiencyLo: 40625, efficiencyHi: 81125, comfortLo: 2222, comfortHi: 5679, pointRateBps: 160),
+        Grade(rarity: "FINISH", efficiencyLo: 65938, efficiencyHi: 126688, comfortLo: 2632, comfortHi: 5906, pointRateBps: 180),
+    ]
+
+    func grade(_ rarity: String) -> Grade {
+        grades.first { $0.rarity == rarity } ?? grades.first ?? Self.fallbackGrades[0]
+    }
+
+    /// 효율 지수 100 + bps ÷ 100 · 착화감 지수 100 ÷ (1 − 절약)(안드로이드 `ShoeIndex`)
+    static func efficiencyIndex(_ bps: Int) -> Double { 100 + Double(bps) / 100 }
+    static func comfortIndex(_ bps: Int) -> Double { 100 / (1 - Double(min(9_999, max(0, bps))) / 10_000) }
+
     static let fallback = RunShoeRules(
-        pointRateBps: [:], wornRate: 0.30, effWearExp: 1, effEnergyExp: 1, wearPerMinute: 5, stepsPerEnergy: 600,
+        grades: fallbackGrades, wornRate: 0.30, effWearExp: 1, effEnergyExp: 1, wearPerMinute: 5, stepsPerEnergy: 600,
         goal: Goal(min: 4_000, max: 20_000, defaultGoal: 6_000, step: 500)
     )
 
     static func parse(_ data: Data) -> RunShoeRules? {
         guard let o = RunJSON.object(data) else { return nil }
         var rules = fallback
+        var grades: [Grade] = []
         for case let g as [String: Any] in (o["grades"] as? [Any]) ?? [] {
-            if let rarity = RunJSON.string(g["rarity"]), let rate = RunJSON.int(g["point_rate_bps"]) { rules.pointRateBps[rarity] = rate }
+            guard let rarity = RunJSON.string(g["rarity"]) else { continue }
+            let base = fallbackGrades.first { $0.rarity == rarity } ?? fallbackGrades[0]
+            let eff = (g["efficiency"] as? [Any])?.compactMap { RunJSON.int($0) } ?? []
+            let comfort = (g["comfort"] as? [Any])?.compactMap { RunJSON.int($0) } ?? []
+            grades.append(Grade(
+                rarity: rarity,
+                efficiencyLo: eff.count == 2 ? eff[0] : base.efficiencyLo,
+                efficiencyHi: eff.count == 2 ? eff[1] : base.efficiencyHi,
+                comfortLo: comfort.count == 2 ? comfort[0] : base.comfortLo,
+                comfortHi: comfort.count == 2 ? comfort[1] : base.comfortHi,
+                pointRateBps: RunJSON.int(g["point_rate_bps"]) ?? base.pointRateBps
+            ))
         }
+        if grades.count >= 6 { rules.grades = grades }
         if let st = o["stats"] as? [String: Any] {
             rules.wornRate = RunJSON.double(st["worn_rate"]) ?? rules.wornRate
             rules.effWearExp = min(1, max(0, RunJSON.double(st["eff_wear_exp"]) ?? rules.effWearExp))
@@ -716,7 +757,7 @@ struct RunShoeRules: Equatable, Sendable {
     }
 
     func pointMult(rarity: String, points: Int) -> Double {
-        1 + Double(pointRateBps[rarity] ?? 0) * Double(max(0, points)) / 10_000
+        1 + Double(grade(rarity).pointRateBps) * Double(max(0, points)) / 10_000
     }
 
     /// 신발에 배수를 채운다 — [v5] 면(능력치 5판 신발) 효율에 부작용이 없어 1(안드로이드 `wearPoints`)

@@ -6,7 +6,7 @@ import SwiftUI
 struct CrewTabList: View {
     let feed: TogetherFeed
     let onOpenCrew: (String) -> Void
-    @State private var making = false
+    let onMake: () -> Void
 
     var body: some View {
         List {
@@ -57,12 +57,9 @@ struct CrewTabList: View {
         .scrollContentBackground(.hidden)
         .refreshable { await feed.refreshCrews() }
         .safeAreaInset(edge: .bottom) {
-            PrimaryButton(title: L("crew3_make"), arrow: false, systemImage: "plus") { making = true }
+            PrimaryButton(title: L("crew3_make"), arrow: false, systemImage: "plus", action: onMake)
                 .padding(.horizontal, StepUpMetrics.gutter)
                 .padding(.bottom, 12)
-        }
-        .sheet(isPresented: $making) {
-            CrewMakeView(feed: feed) { id in onOpenCrew(id) }
         }
     }
 }
