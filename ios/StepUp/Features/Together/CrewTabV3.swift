@@ -142,18 +142,24 @@ struct CrewV3MapBox<Overlay: View>: View {
     var focus: [GeoPoint]?
     var dim = false
     var route: [GeoPoint] = []
+    /// 맞춘 뒤 더 당겨 보기(안드로이드 `StepUpMap(magnify)`)
+    var magnify: Double = 1
+    /// 지도 좌표로 그릴 것(내 자리 · 사람) — 지도의 투영을 받는다
+    var projected: ((CrewMapProjection) -> AnyView)? = nil
     @ViewBuilder var overlay: () -> Overlay
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         let ink = CrewV3Ink.of(scheme)
-        let points: [GeoPoint] = focus ?? (center.map { crewRangeSpan($0, meters: spanMeters) } ?? [])
+        let raw: [GeoPoint] = focus ?? (center.map { crewRangeSpan($0, meters: spanMeters) } ?? [])
+        let points: [GeoPoint] = CrewMapProjection.shrink(raw, by: magnify)
         GeometryReader { geo in
             ZStack {
                 (ink.dark ? tvHex(0xFF1A2233) : tvHex(0xFFEDEBE4))
                 if !points.isEmpty {
                     mapLayer(points: points, size: geo.size)
                     if ink.dark || dim { Color.black.opacity(dim ? 0.45 : 0.38) }
+                    if let projected { projected(CrewMapProjection(focus: points, size: geo.size)) }
                 }
                 overlay()
             }
@@ -178,6 +184,46 @@ struct CrewV3MapBox<Overlay: View>: View {
 @MainActor
 enum CrewMapShot {
     static var provider: ((_ focus: [GeoPoint], _ route: [GeoPoint], _ size: CGSize) -> UIImage?)?
+}
+
+/// 지도의 투영 — [focus] 를 가장자리 40pt 안에 맞춘 연속 배율(앱 `StepUpTileMap.fit` 의 setVisibleMapRect 와 같은 식)
+struct CrewMapProjection {
+    /// 줌 0(256 칸) 세계 좌표 한 칸이 화면 몇 pt 인가
+    let scale: Double
+    let mid: CGPoint
+    let size: CGSize
+
+    init(focus: [GeoPoint], size: CGSize) {
+        self.size = size
+        let ws = focus.map(CrewMapProjection.world)
+        let minX = ws.map(\.x).min() ?? 0, maxX = ws.map(\.x).max() ?? 0
+        let minY = ws.map(\.y).min() ?? 0, maxY = ws.map(\.y).max() ?? 0
+        mid = CGPoint(x: (minX + maxX) / 2, y: (minY + maxY) / 2)
+        let w = Double(max(1, size.width - 80)), h = Double(max(1, size.height - 80))
+        let rw = Double(maxX - minX), rh = Double(maxY - minY)
+        var fit = Double.greatestFiniteMagnitude
+        if rw > 0 { fit = min(fit, w / rw) }
+        if rh > 0 { fit = min(fit, h / rh) }
+        scale = fit == .greatestFiniteMagnitude ? pow(2, 15) : fit
+    }
+
+    static func world(_ p: GeoPoint) -> CGPoint {
+        let s = sin(p.lat * .pi / 180)
+        return CGPoint(x: (p.lng + 180) / 360 * 256, y: (0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * 256)
+    }
+
+    func screen(_ p: GeoPoint) -> CGPoint {
+        let w = CrewMapProjection.world(p)
+        return CGPoint(x: (w.x - mid.x) * scale + size.width / 2, y: (w.y - mid.y) * scale + size.height / 2)
+    }
+
+    /// 가운데로 [factor] 만큼 줄인 네모(더 당겨 보기)
+    static func shrink(_ points: [GeoPoint], by factor: Double) -> [GeoPoint] {
+        guard factor > 1, points.count >= 2 else { return points }
+        let lats = points.map(\.lat), lngs = points.map(\.lng)
+        let cLat = ((lats.max() ?? 0) + (lats.min() ?? 0)) / 2, cLng = ((lngs.max() ?? 0) + (lngs.min() ?? 0)) / 2
+        return points.map { GeoPoint(lat: cLat + ($0.lat - cLat) / factor, lng: cLng + ($0.lng - cLng) / factor) }
+    }
 }
 
 /// 가운데 둘레 [meters] — 동서 두 점(안드로이드 `rangeSpan`)

@@ -150,9 +150,12 @@ struct PartyMemberRow: Decodable, Equatable, Identifiable, Sendable {
     let isHost: Bool?
     let goalKm: Int?
     let readyBy: String?
+    /// 내 자리(서버는 남의 자리를 보내지 않는다 — 0132)
+    var lat: Double? = nil
+    var lng: Double? = nil
 
     enum CodingKeys: String, CodingKey {
-        case name, ready
+        case name, ready, lat, lng
         case userId = "user_id"
         case isMe = "is_me"
         case isHost = "is_host"
@@ -189,9 +192,12 @@ struct PartyStateRow: Decodable, Equatable, Sendable {
     let needTwo: Bool?
     /// 이 물음으로 방금 빠졌다 — ready_timeout · room_started · room_closed
     let gone: String?
+    /// 방을 연 때(번개 3분 · 남은 시간 막대)
+    var createdAt: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, status, members, name, capacity, gone
+        case createdAt = "created_at"
         case hostId = "host_id"
         case crewId = "crew_id"
         case flashPostId = "flash_post_id"

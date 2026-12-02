@@ -11,6 +11,15 @@ struct LobbyView: View {
     private static let goals = [3, 5, 7, 10]
 
     var body: some View {
+        // 번개러닝 대기실은 안드로이드 FlashLobbyV3 모양(LobbyFlashV3.swift)
+        if party.kind == .flash {
+            FlashLobbyV3Screen()
+        } else {
+            crewBody
+        }
+    }
+
+    private var crewBody: some View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {

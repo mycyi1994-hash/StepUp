@@ -19,26 +19,21 @@ final class TogetherCrewShotsTests: ShotTestCase {
         }
     }
 
-    /// [focus] 가 다 들어오는 가장 큰 줌(가장자리 40pt — 앱 `StepUpTileMap` 과 같게)으로 가운데를 맞춘 그림
+    /// 앱 지도와 같은 투영(`CrewMapProjection` — 가장자리 40pt 안에 맞춘 연속 배율)으로 그린 그림. 정수 줌 타일을 크게 받아 줄인다
     static func mapImage(focus: [GeoPoint], route: [GeoPoint], size: CGSize) -> UIImage? {
-        guard !focus.isEmpty, size.width > 80, size.height > 80 else { return nil }
-        func world(_ p: GeoPoint, _ z: Int) -> CGPoint {
-            let n = pow(2.0, Double(z)) * 256
-            let s = sin(p.lat * .pi / 180)
-            return CGPoint(x: (p.lng + 180) / 360 * n, y: (0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * n)
-        }
-        var zoom = 17
-        while zoom > 3 {
-            let ws = focus.map { world($0, zoom) }
-            let w = (ws.map(\.x).max() ?? 0) - (ws.map(\.x).min() ?? 0)
-            let h = (ws.map(\.y).max() ?? 0) - (ws.map(\.y).min() ?? 0)
-            if w <= size.width - 80 && h <= size.height - 80 { break }
-            zoom -= 1
-        }
-        let lat = (focus.map(\.lat).max()! + focus.map(\.lat).min()!) / 2
-        let lng = (focus.map(\.lng).max()! + focus.map(\.lng).min()!) / 2
-        return ShotTiles.image(track: route, center: GeoPoint(lat: lat, lng: lng), zoom: zoom, size: size,
-                               route: UIColor(CrewV3.violet), pins: false)
+        guard !focus.isEmpty, size.width > 20, size.height > 20 else { return nil }
+        let projection = CrewMapProjection(focus: focus, size: size)
+        let zoom = max(3, min(18, Int(ceil(log2(projection.scale)))))
+        let perPt = pow(2.0, Double(zoom)) / projection.scale
+        let big = CGSize(width: size.width * perPt, height: size.height * perPt)
+        let n = 256 * pow(2.0, Double(zoom))
+        let lng = Double(projection.mid.x) / 256 * 360 - 180
+        let lat = atan(sinh(.pi * (1 - 2 * Double(projection.mid.y) * pow(2.0, Double(zoom)) / n))) * 180 / .pi
+        guard let image = ShotTiles.image(track: route, center: GeoPoint(lat: lat, lng: lng), zoom: zoom, size: big,
+                                          route: UIColor(CrewV3.violet), pins: false) else { return nil }
+        let format = UIGraphicsImageRendererFormat()
+        format.scale = 2
+        return UIGraphicsImageRenderer(size: size, format: format).image { _ in image.draw(in: CGRect(origin: .zero, size: size)) }
     }
 
     // MARK: 견본
@@ -136,5 +131,35 @@ final class TogetherCrewShotsTests: ShotTestCase {
         shot("T07_크루홈", dark: false) {
             CrewHomeV3Content(card: crew, home: home, members: members, stale: false, actions: CrewHomeV3Actions())
         }
+    }
+
+    // MARK: 번개 대기실(안드로이드 TogetherV3ShotsTest V3_02 · 02b · 03)
+
+    func flashPeople(meReady: Bool = false) -> [FlashLobbyPersonV3] {
+        [
+            FlashLobbyPersonV3(id: "u-sora", name: "소라", ready: true, me: false, goalKm: 5, point: GeoPoint(lat: 37.55, lng: 126.90)),
+            FlashLobbyPersonV3(id: "u-me", name: "도윤", ready: meReady, me: true, goalKm: 5, point: GeoPoint(lat: 37.95, lng: 127.05)),
+            FlashLobbyPersonV3(id: "u-jy", name: "지연", ready: true, me: false, goalKm: 10, point: GeoPoint(lat: 36.35, lng: 127.35)),
+            FlashLobbyPersonV3(id: "u-hw", name: "현우", ready: false, me: false, goalKm: 5, point: GeoPoint(lat: 35.85, lng: 128.65)),
+            FlashLobbyPersonV3(id: "u-ms", name: "민수", ready: true, me: false, goalKm: 7, point: GeoPoint(lat: 35.15, lng: 129.10)),
+            FlashLobbyPersonV3(id: "u-yj", name: "유진", ready: false, me: false, goalKm: nil, point: GeoPoint(lat: 35.10, lng: 126.88)),
+        ]
+    }
+
+    @MainActor func flashLobby(meReady: Bool = false, kicked: Bool = false) -> some View {
+        let left: Int64 = 7 * 60_000 + 42_000
+        let people = kicked ? [] : flashPeople(meReady: meReady)
+        return FlashLobbyV3Content(
+            hostName: "소라", people: people, leftMs: kicked ? nil : left, planMs: now + left,
+            fraction: Double(9 * 60_000) / Double(9 * 60_000 + left), readyCount: people.filter(\.ready).count, partySize: max(1, people.count),
+            myGoal: kicked ? nil : 5, canAct: !kicked, earlySolo: nil, deadline: nil,
+            button: kicked ? .none : (meReady ? .readyDone : .ready), problem: nil, kicked: kicked, onShare: {})
+    }
+
+    @MainActor func testFlashLobby() {
+        useMap()
+        shotBoth("V3_02_번개대기실") { self.flashLobby() }
+        shot("V3_02b_번개대기실_준비함", dark: false) { self.flashLobby(meReady: true) }
+        shot("V3_03_방에서나옴", dark: false) { self.flashLobby(kicked: true) }
     }
 }
