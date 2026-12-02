@@ -41,11 +41,14 @@ struct MainTabView: View {
             }
         }
         .tint(StepUpColors.primary)
+        // 내 정보 묶음(Features/Profile): 푸시 등록 · 링크로 고른 탭
+        .modifier(AccountBoot(selection: $selection))
     }
 
     @ViewBuilder private func screen(for tab: Tab) -> some View {
         switch tab {
         case .run: RunTabView()
+        case .me: ProfileView()
         default: PlaceholderScreen(title: L(tab.titleKey))
         }
     }

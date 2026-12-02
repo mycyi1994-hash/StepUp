@@ -12,5 +12,8 @@
 	<array>
 		<string>applinks:stepupcrew.com</string>
 	</array>
+	<!-- 푸시(APNs) — 배포 서명 때는 production 으로(Xcode 가 내보내기 때 바꾼다) -->
+	<key>aps-environment</key>
+	<string>development</string>
 </dict>
 </plist>

@@ -11,3 +11,6 @@ DerivedData/
 .swiftpm/
 xcuserdata/
 *.xcresult
+
+# Firebase 설정(푸시) — 저장소에 넣지 않는다. 없으면 푸시만 꺼진다
+StepUp/GoogleService-Info.plist
