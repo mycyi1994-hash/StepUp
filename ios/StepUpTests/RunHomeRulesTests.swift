@@ -200,7 +200,7 @@ final class RunHomeRulesTests: XCTestCase {
 
     func testStepBoxParse() {
         XCTAssertEqual(RunStepBox.parse(data(#"{"on":true,"need":6000,"steps":7000,"got":true,"new":true}"#)),
-                       RunStepBox(on: true, need: 6000, got: true, isNew: true))
+                       RunStepBox(on: true, need: 6000, got: true, isNew: true, steps: 7000))
         XCTAssertEqual(RunStepBox.parse(data(#"{"on":false}"#))?.on, false)
     }
 
