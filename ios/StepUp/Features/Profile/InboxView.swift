@@ -18,10 +18,15 @@ struct Announcement: Codable, Hashable, Identifiable, Sendable {
 
     /// 지금 언어 → 한국어 → 영어 → 남은 아무 글(안드로이드 `pickText`)
     static func pick(_ texts: [String: String], _ language: String) -> String {
-        let wanted = language.lowercased()
-        return texts[wanted]
-            ?? texts.first { $0.key.lowercased().split(separator: "-").first.map(String.init) == wanted }?.value
-            ?? texts["ko"] ?? texts["en"] ?? texts.values.first ?? ""
+        let wanted: String = language.lowercased()
+        if let exact: String = texts[wanted] { return exact }
+        for (key, value) in texts {
+            let base: String = key.lowercased().components(separatedBy: "-").first ?? ""
+            if base == wanted { return value }
+        }
+        if let ko: String = texts["ko"] { return ko }
+        if let en: String = texts["en"] { return en }
+        return texts.values.first ?? ""
     }
 
     /// 서버 줄 → 공지(제목이 없거나 시각을 못 읽으면 nil)
@@ -29,8 +34,14 @@ struct Announcement: Codable, Hashable, Identifiable, Sendable {
         guard let id = (row["id"] as? NSNumber)?.int64Value,
               let at = (row["published_at"] as? String).flatMap(AccountTime.parse) else { return nil }
         func texts(_ any: Any?) -> [String: String] {
-            ((any as? [String: Any]) ?? [:]).compactMapValues { ($0 as? String)?.trimmingCharacters(in: .whitespacesAndNewlines) }
-                .filter { !$0.value.isEmpty }
+            let raw: [String: Any] = (any as? [String: Any]) ?? [:]
+            var out: [String: String] = [:]
+            for (key, value) in raw {
+                guard let text = value as? String else { continue }
+                let trimmed: String = text.trimmingCharacters(in: .whitespacesAndNewlines)
+                if !trimmed.isEmpty { out[key] = trimmed }
+            }
+            return out
         }
         let titles = texts(row["title"])
         guard !titles.isEmpty else { return nil }
@@ -200,10 +211,13 @@ struct InboxContent: View {
             PaneState(systemImage: "bell.badge", title: L("inbox_empty_title"), body: L("inbox_empty_body"),
                       actionLabel: L("inbox_open_settings"), onAction: onOpenSettings)
         } else {
-            let groups = Dictionary(grouping: items) { InboxTime.group($0.timestamp, now: now) }
+            let groups: [InboxTime.Group: [InboxItem]] = Dictionary(grouping: items) { (item: InboxItem) -> InboxTime.Group in
+            InboxTime.group(item.timestamp, now: now)
+        }
+        let order: [InboxTime.Group] = [InboxTime.Group.today, .yesterday, .earlier].filter { groups[$0] != nil }
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 0) {
-                    ForEach(Array([InboxTime.Group.today, .yesterday, .earlier].filter { groups[$0] != nil }.enumerated()), id: \.element) { index, group in
+                    ForEach(Array(order.enumerated()), id: \.element) { index, group in
                         Text(L(group.key)).runText(17, .bold).foregroundStyle(StepUpColors.secondaryLabel)
                             .padding(.leading, 4).padding(.top, index == 0 ? 8 : 18).padding(.bottom, 10)
                             .accessibilityAddTraits(.isHeader)
@@ -540,7 +554,8 @@ enum InboxTime {
             return L("time_hours_ago", elapsed / 3_600_000)
         }
         let date = Date(timeIntervalSince1970: TimeInterval(timestamp) / 1000)
-        let sameYear = Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: Date(timeIntervalSince1970: TimeInterval(now) / 1000))
+        let nowDate = Date(timeIntervalSince1970: TimeInterval(now) / 1000)
+        let sameYear: Bool = Calendar.current.component(.year, from: date) == Calendar.current.component(.year, from: nowDate)
         return format(date, L(sameYear ? "date_month_day" : "date_month_day_year"))
     }
 
