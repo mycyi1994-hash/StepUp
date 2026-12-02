@@ -67,7 +67,16 @@
 	<array>
 		<string>location</string>
 		<string>remote-notification</string>
+		<string>processing</string>
 	</array>
+	<!-- 업로드 보조(쌓인 러닝 · 하루 걸음) — RunBackgroundTasks.identifier 와 같다 -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).upload</string>
+	</array>
+	<!-- 잠금화면 러닝 현황(Live Activity) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
 
 	<key>UIAppFonts</key>
 	<array>

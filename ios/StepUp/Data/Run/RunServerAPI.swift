@@ -78,7 +78,7 @@ final class SupabaseRunServer: RunServer {
     // MARK: - 모양(검사가 본다)
 
     /// record_session 인자 — 안드로이드와 같은 이름 · 같은 값.
-    /// p_boost_bps 는 신발 화면이 생기기 전까지 0, p_party_size 는 모임 인원(혼자 1), p_faction ""(3판 신발은 속성이 없다)
+    /// p_boost_bps · p_faction 은 올릴 때 신은 신발(안드로이드 `equippedBoostBps` · `Faction.of` — 모르면 0 · ""), p_party_size 는 모임 인원(혼자 1)
     nonisolated static func recordBody(_ run: SavedRun, withSneaker: Bool) -> [String: Any] {
         var body: [String: Any] = [
             "p_started_at": iso(run.startedAt),
@@ -86,9 +86,9 @@ final class SupabaseRunServer: RunServer {
             "p_steps": run.steps,
             "p_duration_sec": run.durationSec,
             "p_track": run.track,
-            "p_boost_bps": 0,
+            "p_boost_bps": max(0, run.boostBps ?? 0),
             "p_party_size": max(1, run.group?.partySize ?? 1),
-            "p_faction": "",
+            "p_faction": run.faction ?? "",
             "p_mock_location": run.mockLocation,
         ]
         if withSneaker { body["p_sneaker"] = run.sneakerId }

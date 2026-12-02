@@ -1,3 +1,4 @@
+import Combine
 import SwiftUI
 
 /// 아래 탭 다섯 — 러닝 · 함께 뛰기 · 신발 · 아이템 · 내 정보(안드로이드 `Screen` 의 Run · Community · Customize · Bag · Profile 차례).
@@ -44,6 +45,10 @@ struct MainTabView: View {
         .tint(StepUpColors.primary)
         // 크루 · 번개가 출발하면 러닝 화면은 러닝 탭이 덮는다
         .onChange(of: model.together.runTabRequest) { _, _ in selection = .run }
+        // 러닝 홈의 수리 · 신발 고르기 → 신발 탭
+        .onReceive(NotificationCenter.default.publisher(for: .stepUpOpenTab)) { note in
+            if let raw = note.object as? String, let tab = Tab(rawValue: raw) { selection = tab }
+        }
     }
 
     @ViewBuilder private func screen(for tab: Tab) -> some View {

@@ -21,11 +21,14 @@ struct RunningView: View {
 
             bands
 
-            Spacer(minLength: 0)
+            RunLiveMap(track: engine.track, here: engine.here)
+                .frame(minHeight: 140, maxHeight: .infinity)
+                .clipShape(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius))
+                .overlay(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius).strokeBorder(StepUpColors.rim, lineWidth: StepUpMetrics.rimWidth))
 
             VStack(spacing: 4) {
                 Text(String(format: "%.2f", engine.liveKm))
-                    .stepUpText(StepUpType.numberPoster)
+                    .stepUpText(StepUpType.numberLarge)
                     .foregroundStyle(StepUpColors.label)
                     .accessibilityIdentifier("run-distance")
                 Text(L("lite_run_km"))
@@ -38,10 +41,10 @@ struct RunningView: View {
                 stat(L("lite_run_pace"), RunPace.text(secPerKm: engine.paceSecPerKm(now: now)))
                 stat(L("lite_run_steps"), "\(engine.steps)")
             }
-            .padding(.vertical, 16)
+            .padding(.vertical, 14)
             .background(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius).fill(StepUpColors.card))
 
-            Spacer(minLength: 0)
+            footLine
 
             if showTip {
                 Text(L("lite_run_hold_tip"))
@@ -60,7 +63,7 @@ struct RunningView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
     }
 
-    // MARK: - 띠(과속 · 멈춤 · 일시정지)
+    // MARK: - 띠(과속 · 일시정지 · 멈춤 · 신발 다 씀 · 위치 신호 약함 — 안드로이드 띠의 차례)
 
     @ViewBuilder private var bands: some View {
         if let streak = engine.liveOverspeed(now: now) {
@@ -69,6 +72,37 @@ struct RunningView: View {
             band(L("run_status_paused"), body: nil, alert: false)
         } else if engine.isStill(now: now) {
             band(L("run_still_title"), body: L("run_still_body"), alert: false)
+        } else if engine.shoeWornOut(now: now) {
+            if let worn = model.run.home.wornPercent {
+                band(L("roots_run_worn_band", worn), body: L("roots_run_worn_body"), alert: false)
+            } else {
+                band(L("run_shoe_worn_band"), body: L("run_shoe_worn_body"), alert: false)
+            }
+        } else if engine.gpsLost(now: now) {
+            band(L("rv3_gps_weak_title"), body: L("rv3_gps_weak_body"), alert: false)
+        }
+    }
+
+    /// 지난 1km 구간 · 신발 수명 — 있는 것만 한 줄
+    @ViewBuilder private var footLine: some View {
+        let split = engine.lastSplitSec.map { L("coach_split_cd", engine.lapCount, RunPace.text(secPerKm: Double($0))) }
+        let shoe = engine.shoePercent(now: now)
+        if split != nil || shoe != nil {
+            HStack {
+                if let split {
+                    Text(split)
+                        .stepUpText(StepUpType.rowSubtitle)
+                        .foregroundStyle(StepUpColors.secondaryLabel)
+                        .accessibilityIdentifier("run-last-split")
+                }
+                Spacer(minLength: 8)
+                if let shoe {
+                    Text(verbatim: "\(L("hc1_shoe_life")) \(shoe)%")
+                        .stepUpText(StepUpType.rowSubtitle)
+                        .foregroundStyle(shoe <= 10 ? StepUpColors.live : StepUpColors.secondaryLabel)
+                        .accessibilityIdentifier("run-shoe-percent")
+                }
+            }
         }
     }
 

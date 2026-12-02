@@ -30,6 +30,13 @@ struct SavedRun: Codable, Equatable, Identifiable, Sendable {
     var sneakerId: Int64
     var localVerdict: RunVerdict
     var overspeedStopped: Bool
+    /// 1km 마다 지난 달린 시각(ms) — 예전 줄은 nil
+    var laps: [Int64]? = nil
+    /// 출발 신발의 내구도를 다 쓴 뒤에도 달렸다 — 예전 줄은 nil
+    var shoeWornOut: Bool? = nil
+    /// record_session 의 p_boost_bps · p_faction — 올릴 때 신은 신발(모르면 nil → 0 · "")
+    var boostBps: Int? = nil
+    var faction: String? = nil
 
     var upload: Upload = .pending
     var uploadAttempts = 0

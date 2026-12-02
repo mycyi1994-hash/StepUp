@@ -40,6 +40,8 @@ targets:
     platform: iOS
     sources:
       - path: StepUp
+      # 잠금화면 현황의 모양(앱이 띄우고 위젯 확장이 그린다)
+      - path: StepUpLiveActivity/Shared
     settings:
       base:
         PRODUCT_BUNDLE_IDENTIFIER: $(STEPUP_BUNDLE_ID)
@@ -61,6 +63,32 @@ targets:
       - sdk: AuthenticationServices.framework
       - sdk: CoreLocation.framework
       - sdk: CoreMotion.framework
+      - sdk: ActivityKit.framework
+      - sdk: BackgroundTasks.framework
+      - sdk: MapKit.framework
+      # 잠금화면 · 다이내믹 아일랜드 러닝 현황(Live Activity) — 앱 안에 담는다
+      - target: StepUpLiveActivity
+
+  # 잠금화면 러닝 현황(Live Activity) 위젯 확장 — 서명 없이도 빌드된다(CI 는 CODE_SIGNING_ALLOWED=NO)
+  StepUpLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: StepUpLiveActivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STEPUP_BUNDLE_ID).liveactivity
+        PRODUCT_NAME: StepUpLiveActivity
+        INFOPLIST_FILE: StepUpLiveActivity/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
 
   StepUpTests:
     type: bundle.unit-test
