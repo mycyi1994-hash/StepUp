@@ -234,7 +234,7 @@ private struct MarkerBar: View {
                 Capsule().fill(StepUpColors.fill).frame(width: w, height: 10).offset(y: barY - 5)
                 Capsule().fill(color).frame(width: w * fraction, height: 10).offset(y: barY - 5)
                 ForEach(Array(marks.enumerated()), id: \.offset) { _, mark in
-                    let x = w * mark.0 / top
+                    let x = w * CGFloat(mark.0) / top
                     BoxArt(kind: kind, gray: !mark.1).frame(width: 60).offset(x: x - 30, y: barY - 34)
                     Text(EconomyFormat.whole(mark.0)).font(StepUpFont.number(15))
                         .foregroundStyle(mark.1 || value >= mark.0 ? StepUpColors.label : StepUpColors.secondaryLabel)
