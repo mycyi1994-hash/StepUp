@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Running together bonus v2 (server 0136, 2026-12-02). Keep the four languages in step -->
+<resources>
+    <string name="tb2_meet_note">Crew members who were actually near each other at the start get the in-person table and the full level bonus. Anyone who was not nearby gets the online table.</string>
+    <string name="tb2_remote_note">Online crew runs get the online table and %1$s%% of the level bonus.</string>
+    <string name="tb2_flash_solo_soon">After 3 minutes you can start on your own</string>
+    <string name="tb2_flash_early_soon">If everyone is ready, you start as soon as 3 minutes have passed</string>
+</resources>

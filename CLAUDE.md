@@ -1,5 +1,20 @@
 # StepUp — 작업 메모
 
+## 최신 — 함께 달리기 보너스 2판: 번개 2 ~ 8% · 크루 랜선 / 만나서 표 · 크루 레벨 · 번개 3분 뒤 출발 (2026-12-02, 서버 0136)
+
+[docs/together-bonus-v2-2026-12-02.md](docs/together-bonus-v2-2026-12-02.md) — 사용자 결정 표 · 경제 어림(랜선 · 번개는 크게 줄고 만나서 작은 무리만 조금 는다).
+- 번개 인원 = 함께 달린 사람 수(나 포함) %: 2 · 3 · 4 · 5 · 6명 이상 8(`economy.party_multiplier` → `flash_headcount_bonus`). 크루 인원은 표 둘
+  (`crew_headcount_bonus_v2(n, 만나서)` — 랜선 2 ~ 30% · 만나서 6 ~ 80%), 예전 이름 `crew_headcount_bonus` 는 랜선 표. 함께 달린 사람 · 차이만 더함(0120)은 그대로.
+- **만나서 표는 곁에 있던 사람만**: 만나서 방에서 출발 무렵 · 2분 뒤 서로 500m 안(`party_near` — 달리는 중 `party_ping`, `economy.crew_near_group`)이던 함께 달린 크루원이
+  둘 이상이면 그 인원의 만나서 표, 아니면 랜선 표(큰 쪽). 레벨 SUP 보너스(Lv2 ~ 14 +1% · Lv15 15 ~ Lv20 25)는 랜선이면 30%(`crew_level_remote_share`) —
+  크루 러닝 줄에 넣을 때 트리거(`crew_runs_level_v2`)가 30% 로 줄이고(`level_paid` · `level_full`), 곁 판정이 되면 `together_settle` 이 나머지를 더한다(`level_top`).
+  공용 체력 보너스는 레벨 × 1%.
+- **`together_settle` · `party_auto_tick` 은 0136 이 마지막 정의다**(0122 · 0132 본문 + 위) — 다시 고칠 때 0136 을 복사한다. 표 함수는 설정을 읽어 stable.
+- 번개 대기실(저절로 출발하는 방): 연 지 3분(`flash_early_start_sec` 180)이 지나고 남은 사람이 모두 준비했으면 출발 시각 전에 바로 출발(혼자도) — 혼자 달린 번개는 보너스 없음.
+  크루 방은 그대로(출발 시각 · 준비 2명). 앱은 3분 전에 한 줄(`FlashLobbyV3` `FlashEarlyLine`).
+- 되돌리기 `together_bonus_rule` 'OLD'(표 · 레벨 · 30% 모두 예전) · 3분만 끄기 `flash_early_start_sec` 0. 서버 검사 맨 위와 `tools/together_sim/helpers.sql` 은 예전 값으로 돌고
+  "함께 달리기 보너스 2판(0136)" 절이 켠다. 앱 `CrewRunMath` · `RewardEconomy.PARTY_BONUS_*` 는 `check-economy-twin.py` 가 0136 과 맞대어 본다. 글 `together_bonus_v2.xml`.
+
 ## 최신 — StepUp LITE 1차: 따로 계정 · 포인트 · 신발 레벨 · 혼자 러닝 · 라이트 번개 (2026-12-01, 서버 0135 · 폰 DB 24)
 
 [docs/redesign/lite-2026-12-01/README.md](docs/redesign/lite-2026-12-01/README.md) — 시안 22장 · 정한 것 · 포인트 셈 · 남은 결정. 사용자 "그것들은 막아놓고 일단 만들어놔".
