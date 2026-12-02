@@ -35,7 +35,7 @@
 안드로이드와 다른 곳 · 남은 것
 - 리뷰 요청: 우리 팝업 없음(5.6.1). 때 규칙은 `ReviewRequest.shouldAskAfterRun` · `shouldAskOnHome` 에 있고, 러닝 결과 · 러닝 홈이 `@Environment(\.requestReview)` 를 부른 뒤 `markShown()` 하면 된다(아직 아무 화면도 부르지 않는다). 설정 줄은 App Store 번호가 있으면 리뷰 쓰기 주소, 없으면 시스템 요청.
 - 업적 · 알림함 · 지갑 상세 · 하루 러닝 목표 · 도움말(자주 묻는 질문) · 개인정보 화면의 권한 상태 칩 · 알림 기록 지우기는 아직 없다. 기본 이미지(이모지) · 신은 신발 얼굴도 없다(사진 · 빈 원만).
-- 소리 · 진동 설정은 값만 둔다 — iOS 에 효과음 · 진동을 내는 곳이 생기면 `AccountPrefs.sounds` · `tapSounds` · `haptics` 를 읽는다.
+- 소리 · 진동 설정(`AccountPrefs.sounds` · `tapSounds` · `haptics`)은 `SoundPlayer`(Core/Sound — 아래 "효과음")가 읽는다.
 - Apple 로 처음 로그인할 때 받은 이름을 `profile_name_set` 으로 보내는 일은 로그인 화면(`LoginView`) 몫으로 남겼다.
 - 로그아웃은 달리는 중에 막는다(안드로이드는 러닝을 끝내고 나간다).
 
@@ -83,8 +83,7 @@
 | 규칙 검사 | `StepUpTests/RunHomeRulesTests.swift` |
 
 안드로이드와 다른 곳:
-- 효과음: 안드로이드 `res/raw/*.ogg` 는 iOS 가 바로 틀지 못한다(이 컨테이너에 `afconvert` 가 없다) — 1km · 경고는 iOS 시스템 소리(1057 · 1005)와 진동으로 낸다. 버튼 누름 소리는 없다(안드로이드 기본 끔).
-  **남은 것**: ogg 를 caf/m4a 로 바꿔 `Resources/Sounds` 에 넣고 `RunFeedback` 이 배치표 이름(`sfx_*`)으로 틀기.
+- 효과음: 1km · 경고(과속 · 오래 멈춤 · 신발 다 씀)는 안드로이드와 같은 파일(`sfx_run_km` · `sfx_run_warning`)을 `SoundPlayer.run` 으로 — 앱이 뒤 · 화면 꺼짐이면 시스템 소리로 같은 파일. 신발 20% · 10% 는 진동만.
 - 신발 수명 · 적립 분은 효율 포인트의 닳음 · 에너지 배수(0119 `wear_mult` · `energy_mult`)를 셈하지 않는다(1분마다 5, 착화감만). 포인트를 많이 넣은 신발은 실제보다 조금 길게 보일 수 있다 — 끝난 뒤 값은 서버 값.
 - 신발 이름은 도감 키(`shoe_<모델>`)가 있으면 그것, 없으면 등급 이름(신발 별명 `ShoeNickname` · 신발 그림은 신발 탭 일꾼 몫).
 - 출발 전 확인에 신발 바꾸기 · 배터리 안내는 없다(신발 바꾸기는 신발 탭). 수리 · 신발 고르기는 신발 탭을 연다(`Notification.Name.stepUpOpenTab`).
@@ -94,7 +93,7 @@
 
 남은 것:
 - 오늘의 활동 시트(목표 바꾸기 · 이번 주 · 연속 상세) · 러너 레벨 설명 시트 · 레벨업 알림.
-- 효과음 파일(위) · 위치 꺼짐 · 대략 위치 띠(러닝 중 권한이 바뀐 경우).
+- 위치 꺼짐 · 대략 위치 띠(러닝 중 권한이 바뀐 경우). 카운트다운 · 일시정지 · 다시 달리기 · 러닝 끝 소리(`FeedbackCue.countdown` · `.pause` · `.resume` · `.finish`)는 아직 부르지 않는다.
 
 서버에 필요한 것: 없음(모두 지금 있는 함수 — `runner_me` · `box_status` · `my_economy` · `my_sneakers` · `shoe_rules_v4` · `steps_sync` · `step_box_claim`).
 
@@ -126,13 +125,23 @@
 
 ### 안드로이드와 다른 곳 · 남은 것
 
-- 그림: 예전 도감은 불 속성 13장만 담았다(0066 뒤 신발은 모두 'NONE' → 불 그림). 물 · 바람 · 번개 예전 신발(들여온 신발)은 이름은 맞고 그림은 불 그림.
-- 등급 테두리 그림(`shoe_grade_*`) · 신발 카드 넘기기 · 기울기 빛 · 상자 열기 연출 · 10회 뒤집기 연출 · 공유 시트는 없다(결과는 바로 격자).
-- 수리는 한 켤레 가득만(가진 SUP 만큼 고치기 없음 — 모자라면 버튼이 막히고 모자란 SUP 를 보인다). 아직 안 올라간 러닝이 있을 때의 안내 줄도 없다.
-- 행운 확률 시트(`luck_odds`) · 경험치 병(`xp_bottle_pour`) · 도감 · 거래소 입구 · 아이템칸(잠긴 칸) 은 없다. 5판이 켜진 계정은 상세에 착화감 +% · 행운 · 손상 줄, 포인트 시트에 행운 칸.
+- 2차(2026-12-02)에 더한 것: 가진 SUP 만큼 수리(`PartialRepair` — 안드로이드 `partialRepairOf`) · 수리 창의 안 올라간 러닝 안내(`RunController.pendingUploadCount`) ·
+  행운 확률 시트(`luck_odds`, 상세의 행운 줄 ⓘ — 5판만) · 경험치 병(아이템 탭 카드 → 붓기, `xp_bottle_pour`) · 등급 무대(`GradeStage` — `Resources/Grade` 의 뒤 · 앞 효과 · 프레임) ·
+  뽑기 결과 카드 뒤집기(모션 줄이기면 바로) · 결과 공유(그림 + 글, `ShareLink`) · 예전 도감 물 · 바람 · 번개 그림 · "러닝으로 상급 뽑기 N회" 알림(계정 · 한국 날짜와 함께 기억 — `DrawMemory.seenRunChances`).
+- 상자 열기는 뽑기라 뽑기 연출과 같다(따로 상자 여는 화면은 없다). 10회 결과는 3칸 격자(안드로이드 5칸).
+- 신발 카드 넘기기 · 기울기 빛 · 신발 상세 공유는 없다. 수리의 가진 만큼 분은 1분마다 5 로 어림(효율 포인트의 닳음 배수는 셈하지 않는다).
 - 확률 강화(`forge_*`, 0118 전 서버 대비)는 만들지 않았다 — 서버에 경험치 강화가 있다.
-- 오늘의 보상 막대 · 걸음 상자(`step_box_claim`) · 뽑기 "러닝으로 늘어난 기회" 알림은 없다.
+- 오늘의 보상 막대 · 걸음 상자(`step_box_claim`)는 러닝 탭 몫이다.
 
 ### 서버에 필요한 것
 
 - 없음 — 모두 지금 서버 함수(0116 · 0118 · 0119 · 0130 · 0131 · 0137)를 안드로이드와 같은 인자로 부른다.
+
+## 효과음 (일꾼 A 2차)
+
+- 파일: `ios/tools/import_sounds.py`(ffmpeg) — `app/src/main/res/raw/*.ogg` → `ios/StepUp/Resources/Sounds/`(효과음 `sfx_*.caf` IMA4 · 배경음 `bgm_*.m4a` AAC, 이름 그대로). 소리를 바꾸면 안드로이드 ogg 를 바꾸고 다시 돌린다(`--check` 는 이름만 맞대어 봄).
+- 재생: `Core/Sound/FeedbackCue.swift`(안드로이드 `FeedbackCue` · `AmbientScene` 과 1 : 1 이름 · 파일) · `SoundPlayer.swift`. 규칙: 효과음 기본 켬 · 버튼 누름 소리(Tap · Back · PupTap) 기본 끔 ·
+  무음 스위치를 따름(오디오 세션 `.ambient`) · 다른 앱 음악은 소리 동안만 줄임(`.duckOthers`, 끝나면 세션을 내려 돌려줌) · 동시에 4개 · 앱이 앞에 있을 때만(러닝 소리는 `run` — 뒤면 시스템 소리) · 진동은 설정 "진동"이 켜져 있으면 함께.
+- 화면에서 부르기: `FeedbackCue.drawFlip.play()` · 반복 소리 멈춤 `SoundPlayer.shared.stop(.drawShuffle)` · 스댕이 방 배경음 `SoundPlayer.shared.setAmbient(.pupRoom(stage:))`.
+- 단 곳: 뽑기(섞기 반복 · 뒤집기 · 등급 공개) · 강화(기다림 · 성공 / 레벨업 · 거절) · 수리 끝 · 신기 · 포인트(한 칸 · 나누기 끝) · 경험치 병 · 아이템(고르기 · 쓰기) · 상자 사기 · 러닝 1km · 경고.
+  다른 탭(러닝 카운트다운 · 일시정지 · 결과 · 함께 뛰기 · 내 정보)은 각 일꾼이 배치표 이름으로 부른다.

@@ -19,14 +19,20 @@ struct DrawStatus: Equatable, Sendable {
     var giftLeft: Int
     var runLeft: Int
     var rewardLeft: Int
+    /// 오늘 러닝으로 받은 상급 기회 수(날마다 0 부터 — 0137 부터 선물로 들어간다)
+    var runToday: Int
+    var walletLinked: Bool
 
-    init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0) {
+    init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0,
+         runToday: Int = 0, walletLinked: Bool = false) {
         self.dailyLeft = dailyLeft
         self.dailyTotal = dailyTotal
         self.signupLeft = signupLeft
         self.giftLeft = giftLeft
         self.runLeft = runLeft
         self.rewardLeft = rewardLeft
+        self.runToday = runToday
+        self.walletLinked = walletLinked
     }
 
     init(_ o: JSONObject) {
@@ -36,6 +42,21 @@ struct DrawStatus: Equatable, Sendable {
         giftLeft = o.int("gift_left") ?? 0
         runLeft = o.int("run_left") ?? 0
         rewardLeft = o.int("reward_left") ?? 0
+        runToday = o.int("run_today") ?? 0
+        walletLinked = o.bool("wallet_linked") ?? false
+    }
+
+    /// 러닝으로 늘어난 상급 기회 — 같은 계정에서 마지막으로 본 오늘 지급 수보다 늘었을 때만(처음 보는 수는 알리지 않는다). 안드로이드 `runChancesAdded`
+    static func runChancesAdded(seen: Int?, now: DrawStatus) -> Int {
+        guard let seen, now.walletLinked else { return 0 }
+        return max(0, now.runToday - seen)
+    }
+
+    /// 기억한 수를 오늘 기준으로 — 기억이 없으면 nil, 다른 날 본 수면 0, 날짜 없이 적힌 기억은 그대로. 안드로이드 `seenOn`
+    static func seenOn(count: Int?, day: String?, today: String) -> Int? {
+        guard let count else { return nil }
+        if day == nil || day == today { return count }
+        return 0
     }
 
     var freeLeft: Int { max(0, dailyLeft) + max(0, signupLeft) }

@@ -5,8 +5,8 @@ import Foundation
 import UIKit
 
 /// 러닝 중 소리 · 진동 — 안드로이드 `RunSounds`(1km · 과속 · 오래 멈춤 · 신발 다 씀)의 iOS 판.
-/// 안드로이드 효과음(res/raw 의 ogg)은 iOS 가 바로 틀지 못해 시스템 소리 · 진동으로 낸다(남은 것 — docs/ios/PROGRESS.md).
-/// 무음 스위치를 켜면 시스템 소리는 나지 않고 진동만 남는다. 버튼 누름 소리는 내지 않는다(안드로이드 기본 끔).
+/// 소리는 안드로이드와 같은 파일(`FeedbackCue.lap` = sfx_run_km · `.runWarning` = sfx_run_warning — Core/Sound). 설정 "효과음"을 따르고,
+/// 무음 스위치를 켜면 소리는 나지 않고 진동만 남는다. 신발 20% · 10% 는 진동만(안드로이드는 알림 소리).
 @MainActor
 enum RunFeedback {
     enum Cue {
@@ -17,18 +17,23 @@ enum RunFeedback {
         case shoeWorn
     }
 
-    /// 1km 똑딱 · 경고는 iOS 기본 알림음(시스템 소리 번호 — 앱에 파일이 없다)
-    private static let tickSound: SystemSoundID = 1057
-    private static let alertSound: SystemSoundID = 1005
+    /// 이 러닝 신호의 효과음(없으면 진동만)
+    static func sound(_ cue: Cue) -> FeedbackCue? {
+        switch cue {
+        case .lap: return .lap
+        case .warning, .still, .shoeWorn: return .runWarning
+        case .shoeLow: return nil
+        }
+    }
 
     static func play(_ cue: Cue) {
+        if let sound = sound(cue) { SoundPlayer.shared.run(sound) }
+        guard SoundPlayer.shared.hapticsEnabled else { return }
         let active = UIApplication.shared.applicationState == .active
         switch cue {
         case .lap:
-            AudioServicesPlaySystemSound(tickSound)
             if active { UINotificationFeedbackGenerator().notificationOccurred(.success) } else { vibrate() }
         case .warning, .shoeWorn:
-            AudioServicesPlaySystemSound(alertSound)
             if active { UINotificationFeedbackGenerator().notificationOccurred(.warning) } else { vibrate() }
         case .still, .shoeLow:
             if active { UIImpactFeedbackGenerator(style: .medium).impactOccurred() } else { vibrate() }

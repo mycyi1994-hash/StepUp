@@ -42,6 +42,7 @@ struct ShoeRepairSheet: View {
     }
 
     @State private var stage: Stage = .ready
+    @State private var wasPartial = false
     /// 응답을 잃고 다시 보내도 한 번만(같은 번호)
     @State private var request = EconomyAPI.requestId()
 
@@ -55,6 +56,13 @@ struct ShoeRepairSheet: View {
         guard let balance, !free, cost > balance else { return nil }
         return cost - balance
     }
+    /// 잔고가 모자라면 가진 만큼(내구도 단위 — 서버가 같은 값으로 다시 확인한다)
+    private var partial: (units: Int, cost: Double)? {
+        guard short != nil, let balance else { return nil }
+        return PartialRepair.of(missing: current.missingDurability, perUnit: current.repairCostPerUnit, balance: balance)
+    }
+    /// 아직 올라가지 않은 러닝 — 올라가면 내구도 · 수리 금액이 바뀐다
+    private var unsentRuns: Bool { model.run.pendingUploadCount > 0 }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -64,7 +72,7 @@ struct ShoeRepairSheet: View {
                 Text(L("care_repair_done_title"))
                     .stepUpText(StepUpType.rowTitle)
                     .foregroundStyle(StepUpColors.label)
-                Text(wasFree ? L("v4s_repair_free_done") : L("care_repair_done_body"))
+                Text(wasPartial ? L("v4s_repair_partial_done") : wasFree ? L("v4s_repair_free_done") : L("care_repair_done_body"))
                     .stepUpText(StepUpType.body)
                     .foregroundStyle(StepUpColors.secondaryLabel)
                 Spacer(minLength: 0)
@@ -116,16 +124,39 @@ struct ShoeRepairSheet: View {
                     .stepUpText(StepUpType.rowSubtitle)
                     .foregroundStyle(StepUpColors.live)
             }
-            Spacer(minLength: 0)
-            PrimaryButton(
-                title: stage == .sending ? L("care_repairing")
-                    : free ? L("v4s_repair_free_action") : L("care_repair_action", EconomyFormat.sup(cost)),
-                state: stage == .sending ? .loading : (short != nil ? .disabled : .idle),
-                arrow: false
-            ) {
-                Task { await send() }
+            if unsentRuns {
+                Text(L("care_repair_unsent_runs"))
+                    .stepUpText(StepUpType.rowSubtitle)
+                    .foregroundStyle(StepUpColors.accentText)
+                    .accessibilityIdentifier("repair-unsent-runs")
             }
-            .accessibilityIdentifier("repair-send")
+            if let partial {
+                Text(L("v4s_repair_partial_body", "\(partial.units / 5)"))
+                    .stepUpText(StepUpType.rowSubtitle)
+                    .foregroundStyle(StepUpColors.label)
+                    .accessibilityIdentifier("repair-partial-note")
+            }
+            Spacer(minLength: 0)
+            if let partial {
+                PrimaryButton(
+                    title: stage == .sending ? L("care_repairing") : L("v4s_repair_partial_action", EconomyFormat.sup(partial.cost)),
+                    state: stage == .sending ? .loading : .idle,
+                    arrow: false
+                ) {
+                    Task { await send(units: partial.units, expected: partial.cost) }
+                }
+                .accessibilityIdentifier("repair-partial")
+            } else {
+                PrimaryButton(
+                    title: stage == .sending ? L("care_repairing")
+                        : free ? L("v4s_repair_free_action") : L("care_repair_action", EconomyFormat.sup(cost)),
+                    state: stage == .sending ? .loading : (short != nil ? .disabled : .idle),
+                    arrow: false
+                ) {
+                    Task { await send() }
+                }
+                .accessibilityIdentifier("repair-send")
+            }
         }
     }
 
@@ -138,14 +169,16 @@ struct ShoeRepairSheet: View {
         }
     }
 
-    private func send() async {
+    private func send(units: Int? = nil, expected partialCost: Double? = nil) async {
         let target = current
-        let expected = cost
+        let expected = partialCost ?? cost
         stage = .sending
-        let answer = await store.api.repair(target.id, points: target.missingDurability, request: request, expected: expected)
+        let answer = await store.api.repair(target.id, points: units ?? target.missingDurability, request: request, expected: expected)
         switch answer {
         case .ok(let result):
             if result.ok {
+                FeedbackCue.repairDone.play()
+                wasPartial = units != nil
                 stage = .done(free: result.free)
                 await store.refresh()
             } else {
@@ -158,6 +191,7 @@ struct ShoeRepairSheet: View {
             // 같은 번호로 다시 보내면 서버가 두 번 고치지 않는다
             stage = .unknown
         case .rejected:
+            FeedbackCue.error.play()
             request = EconomyAPI.requestId()
             await store.refresh()
             stage = .refused
@@ -305,7 +339,10 @@ struct ShoePointsSheet: View {
                 }
             }
             Spacer()
-            Button { draft[keyPath: value] -= 1 } label: { Image(systemName: "minus.circle.fill").font(.system(size: 28)) }
+            Button {
+                draft[keyPath: value] -= 1
+                FeedbackCue.stepper.play()
+            } label: { Image(systemName: "minus.circle.fill").font(.system(size: 28)) }
                 .disabled(sending || draft[keyPath: value] <= floor)
                 .accessibilityLabel(L("points_remove_cd", title))
             Text("\(draft[keyPath: value])")
@@ -313,7 +350,10 @@ struct ShoePointsSheet: View {
                 .foregroundStyle(StepUpColors.label)
                 .frame(minWidth: 36)
                 .accessibilityLabel(L("points_count_cd", title, draft[keyPath: value]))
-            Button { draft[keyPath: value] += 1 } label: { Image(systemName: "plus.circle.fill").font(.system(size: 28)) }
+            Button {
+                draft[keyPath: value] += 1
+                FeedbackCue.stepper.play()
+            } label: { Image(systemName: "plus.circle.fill").font(.system(size: 28)) }
                 .disabled(sending || left <= 0)
                 .accessibilityLabel(L("points_add_cd", title))
         }
@@ -328,6 +368,7 @@ struct ShoePointsSheet: View {
         sending = false
         switch answer {
         case .ok:
+            FeedbackCue.shoeLevelUp.play()
             done = true
             await store.refresh()
         case .retry:
