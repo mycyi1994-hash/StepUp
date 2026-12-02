@@ -194,7 +194,7 @@ final class DrawStore {
         }
     }
 
-    static func boxRefusalKey(_ reason: String) -> String {
+    nonisolated static func boxRefusalKey(_ reason: String) -> String {
         if reason.contains("모자") || reason.contains("부족") { return "boxes_refused_not_enough" }
         if reason.contains("팔지 않") { return "boxes_block_selling" }
         if reason.contains("한 주에") { return "boxes_block_limit_week" }
