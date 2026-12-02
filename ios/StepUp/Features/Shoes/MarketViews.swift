@@ -226,7 +226,8 @@ struct MarketShoeThumb: View {
 
     var body: some View {
         if key.pinsDesign {
-            ShoeImage(modelId: key.modelId, faction: key.faction, rarity: key.tier, variant: key.variant)
+            // 안드로이드 SneakerFrame — 그림 둘레를 자르지 않고 칸 안에
+            ShoeImage(modelId: key.modelId, faction: key.faction, rarity: key.tier, variant: key.variant, trim: false)
         } else {
             RoundedRectangle(cornerRadius: 14).fill(key.tier.tierColor.opacity(0.16))
                 .overlay(TierChip(rarity: key.tier, small: true))

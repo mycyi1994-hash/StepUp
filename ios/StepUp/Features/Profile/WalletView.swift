@@ -318,7 +318,7 @@ struct WalletWeb3Row: View {
         VStack(alignment: .leading, spacing: 0) {
             Button(action: onTap) { row }
                 .buttonStyle(.plain)
-                .disabled(!clickable)
+                .allowsHitTesting(clickable)
                 .accessibilityIdentifier("wl-web3")
             if state == .unknown {
                 Button(action: onRetry) {

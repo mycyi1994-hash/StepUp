@@ -89,8 +89,8 @@ struct CrewManageV3Screen: View {
             if let card {
                 CrewManageV3Content(
                     card: card, requests: feed.crew(crewId)?.pendingCount ?? 0, onBack: { dismiss() },
-                    onRequests: { onRoute(.manage(crewId)) }, onMembers: { onRoute(.manage(crewId)) },
-                    onProfile: { onRoute(.crewInfo(crewId)) }, onRunning: { onRoute(.crewInfo(crewId)) },
+                    onRequests: { onRoute(.crewRequestsV3(crewId)) }, onMembers: { onRoute(.crewMembers(crewId)) },
+                    onProfile: { onRoute(.crewEditProfile(crewId)) }, onRunning: { onRoute(.crewEditRunning(crewId)) },
                     onRecruit: { sheet = "recruit" }, onGoal: { goalText = card.weeklyGoalKm.map(String.init) ?? ""; sheet = "goal" },
                     onSettings: { sheet = "settings" })
             } else {
@@ -145,7 +145,7 @@ struct CrewManageV3Screen: View {
             RunSheetPanel(onClose: { sheet = nil }) {
                 VStack(spacing: 12) {
                     Text(L("crew_manage_settings")).v3Text(21, RunTone.text, .extraBold).frame(maxWidth: .infinity, alignment: .leading)
-                    SecondaryButton(title: L("crew_manage_members")) { sheet = nil; onRoute(.manage(crewId)) }
+                    SecondaryButton(title: L("crew_manage_members")) { sheet = nil; onRoute(.crewMembers(crewId)) }
                     Button { sheet = nil; dissolveAsk = true } label: {
                         Text(L("crew_settings_dissolve")).v3Text(17, .white, .bold).frame(maxWidth: .infinity, minHeight: 54)
                             .background(Capsule().fill(tvHex(0xFFE5484D)))

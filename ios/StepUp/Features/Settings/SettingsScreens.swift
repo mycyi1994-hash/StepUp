@@ -497,7 +497,7 @@ struct SupportContent: View {
             V3Group {
                 V3NavRow(title: L("set_contact_mail"), description: L("pv3_mail_desc"), systemImage: "envelope", tint: .blue, action: onOpenContact)
                 V3Divider()
-                V3NavRow(title: L("onb_guide_row_desc"), systemImage: "book", tint: .green, action: onOpenGuide)
+                V3NavRow(title: L("onb_guide_row_desc"), systemImage: "book.fill", tint: .green, action: onOpenGuide)
                     .accessibilityIdentifier("support-guide")
             }
             .padding(.top, 4)

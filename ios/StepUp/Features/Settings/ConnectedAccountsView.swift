@@ -185,7 +185,8 @@ private struct ConnectedWalletCard: View {
     }
 
     var body: some View {
-        Button(action: onConnect) {
+        // 누를 수 없을 때도 흐리게 하지 않는다(안드로이드는 누름만 없다)
+        Button(action: { if canConnect { onConnect() } }) {
             HStack(spacing: 16) {
                 V3IconTile(systemImage: "wallet.bifold", tint: .amber, size: 56)
                 VStack(alignment: .leading, spacing: 0) {
@@ -204,7 +205,7 @@ private struct ConnectedWalletCard: View {
             .contentShape(RoundedRectangle(cornerRadius: V3.radius))
         }
         .buttonStyle(.plain)
-        .disabled(!canConnect)
+        .allowsHitTesting(canConnect)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("connected-wallet")
     }
