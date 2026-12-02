@@ -218,4 +218,13 @@ final class TogetherCrewShotsTests: ShotTestCase {
                 map: { AnyView(ShotTileMapView(track: RunShotsTests.resultTrack)) })
         }
     }
+
+    // MARK: 크루 달리기 열기(안드로이드 CrewV3ShotsTest C_crewopen-01)
+
+    @MainActor func testCrewOpenPick() {
+        useMap()
+        shotBoth("C_crewopen-01_pick") {
+            CrewOpenPickV3Content(crewName: "퇴근런 크루", crewBg: 0, members: 25, busy: false, problem: nil, meetCenter: self.gongdeok)
+        }
+    }
 }

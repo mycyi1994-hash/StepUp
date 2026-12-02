@@ -379,3 +379,119 @@ struct CrewRemoteLobbyV3Screen: View {
         FlashLobbyPersonV3(id: m.userId, name: m.name ?? "", ready: m.isReady, me: m.me, goalKm: m.goalKm, point: nil)
     }
 }
+
+// MARK: - 크루 달리기 열기(crewopen-01)
+
+/// 크루 달리기 열기 첫 화면 — 크루 카드 · "어떻게 달릴까요" · 만나서 / 랜선 카드(안드로이드 `CrewOpenPickContent`)
+struct CrewOpenPickV3Content: View {
+    let crewName: String
+    let crewBg: Int
+    let members: Int
+    let busy: Bool
+    let problem: String?
+    let meetCenter: GeoPoint?
+    var onBack: () -> Void = {}
+    var onMeet: () -> Void = {}
+    var onRemote: () -> Void = {}
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        let ink = CrewV3Ink.of(scheme)
+        VStack(spacing: 0) {
+            CrewV3TopBar(title: L("crew3_open_title"), close: true, onBack: onBack) { EmptyView() }
+            VStack(alignment: .leading, spacing: 0) {
+                CrewV3Card {
+                    HStack(spacing: 16) {
+                        CrewEmblem(monogram: crewName, color: CrewV3.emblem(crewBg), size: 52)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(crewName).v3Text(19, ink.label, .extraBold).lineLimit(1)
+                            Text(L("crew3_members_n", members)).v3Text(15, ink.sub)
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    }
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 16)
+                }
+                if let problem {
+                    Text(L(problem)).v3Text(14, StepUpColors.live, .semibold).padding(.top, 10).padding(.leading, 4)
+                }
+                CrewV3Label(text: L("crew3_open_how"))
+                modeCard(L("crew3_mode_meet"), L("crew3_mode_meet_sub"), busy: false, ink: ink, action: onMeet) {
+                    CrewV3MapBox(center: meetCenter, spanMeters: 600) { EmptyView() }
+                }
+                Spacer().frame(height: 14)
+                modeCard(L("crew3_mode_remote"), L("crew3_mode_remote_sub"), busy: busy, ink: ink, action: onRemote) {
+                    CrewV3MapBox(center: nil, focus: crewKoreaSpan) { EmptyView() }
+                }
+                Spacer().frame(height: 12)
+            }
+            .padding(.horizontal, 16)
+        }
+        .background(ink.screen)
+        .accessibilityIdentifier("crew3-open")
+    }
+
+    private func modeCard<Map: View>(_ title: String, _ sub: String, busy: Bool, ink: CrewV3Ink, action: @escaping () -> Void,
+                                     @ViewBuilder map: () -> Map) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 26)
+        return Button(action: action) {
+            VStack(spacing: 0) {
+                map()
+                    .overlay(alignment: .bottomTrailing) {
+                        PupFace(size: 84, ring: .white, ringWidth: 4).padding(.trailing, 18).padding(.bottom, 14)
+                    }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .clipped()
+                HStack(spacing: 0) {
+                    VStack(alignment: .leading, spacing: 0) {
+                        Text(title).v3Text(23, ink.label, .extraBold, 1.25)
+                        Text(sub).v3Text(15, ink.sub)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    ZStack {
+                        Circle().fill(ink.violetSoft)
+                        if busy { ProgressView() } else {
+                            Image(systemName: "chevron.right").font(.system(size: 20, weight: .bold)).foregroundStyle(ink.violetText)
+                        }
+                    }
+                    .frame(width: 52, height: 52)
+                }
+                .padding(.horizontal, 24)
+                .padding(.vertical, 18)
+            }
+            .background(ink.card)
+            .clipShape(shape)
+            .overlay(shape.inset(by: 0.5).stroke(ink.line, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .disabled(busy)
+        .accessibilityLabel("\(title), \(sub)")
+    }
+}
+
+/// 크루 달리기 열기 — 랜선은 바로 연다(10분 뒤 출발 · 정원 20, 안드로이드 `REMOTE_START_MS` · `REMOTE_CAPACITY`), 만나서는 다음 화면
+struct CrewOpenV3Screen: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    let crew: CrewRow
+    @State private var meeting = false
+    @State private var request = UUID().uuidString
+
+    var body: some View {
+        let party = model.together
+        CrewOpenPickV3Content(
+            crewName: crew.name, crewBg: crew.bg, members: crew.members, busy: party.busy, problem: party.noticeKey,
+            meetCenter: crew.point,
+            onBack: { dismiss() }, onMeet: { meeting = true },
+            onRemote: {
+                Task {
+                    let ok = await party.createCrewRoom(crewId: crew.id, crewName: crew.name, remote: true, meetPlace: nil,
+                                                        planAt: RunController.nowMs() + 10 * 60_000, capacity: 20, request: request)
+                    if ok { dismiss() }
+                }
+            })
+        .sheet(isPresented: $meeting) {
+            CrewRoomCreateView(crewId: crew.id, crewName: crew.name).environment(model)
+        }
+    }
+}
