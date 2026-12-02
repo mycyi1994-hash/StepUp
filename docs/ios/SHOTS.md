@@ -35,7 +35,7 @@ gh api <archive_download_url> > ios-shots.zip && unzip -o ios-shots.zip -d ios-s
 | 내 정보 · 설정 | `PROFILE_01_home` · `01b_home_picked` · `02_level` · `03_edit` · `06_settings` · `07_goal` · `08_notif_settings` · `09_privacy` · `10_sound` · `11_theme` · `12_language` · `13_accounts` · `14_support` · `15_patch_notes` · `17_beta_codes` | `ProfileV3ShotsTest` 같은 이름 · 같은 값 |
 | 아직 iOS 에 없는 화면 | `PROFILE_04_wallet` · `05_achievements` · `16_inbox` | 있음 — iOS 화면을 만들 때 장면도 |
 | 시작 | `ENTRY_01_login` · `01b_login_offline` · `01c_login_verifying` · `02_access_code` · `03_update_required` · `04_launch` | 안드로이드 캡처 없음(이름은 iOS 가 정함) |
-| 신발 · 아이템 | `SHOES_A_01_mine` · `SHOES_A_13_dex` · `ITEMS_01_tab` | `ShoesV3AShotsTest` · `ItemsV3ShotsTest` 같은 이름 · 같은 견본 값. 나머지(SHOES_A_02 ~ · SHOEB_* · FORGE_* · ITEMS_02 ~)는 화면이 `AppModel` 을 읽어 아직 장면이 없다 |
+| 신발 · 뽑기 · 아이템 | `SHOES_A_01_mine` · `02_detail` · `02b_detail_worn` · `09_rename` · `10_luck` · `13_dex` · `SHOEB_03_draw` · `04_boxes` · `05_odds` · `17_history` · `SHOE_C_08_forge` · `11_bottle` · `FORGE_DONE_ko_level` · `_xp` · `_many` · `ITEMS_01_tab` · `05_used` · `06_box_open` · `07_box_result` | `ShoesV3AShotsTest` · `ShoesDrawShotsTest` · `ShoeCareV3ShotsTest` · `ForgeResultShotsTest` · `ItemsV3ShotsTest` 와 같은 이름 · 같은 견본 값(`ShoesItemsShotsTests.swift`). 수리 · 포인트 · 결과 · 시세판 장면은 아직 없다 |
 | 첫 설정 | `EDITION_chooser` · `EDITION_lite_soon` | 같은 이름(안드로이드는 테스트 판이라 "나중에 바꿀 수 있어요" 줄이 있다 — 스토어 판 iOS 는 없다) |
 
 다른 묶음(러닝 · 함께 뛰기 · 신발 · 아이템)은 각 일꾼이 같은 틀로 `ios/StepUpTests/Shots/<묶음>ShotsTests.swift` 에 안드로이드 장면 이름 그대로 더한다.
