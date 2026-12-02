@@ -228,6 +228,24 @@
 강화 결과의 효율 · 착화감 막대 끝(등급 최고값 대신 `ShoeGradeTops.fallback`) · 경험치 병 미리보기(통 크기를 모른다 — `my_shoe_xp` 는 % 만) · 꽃가루 자리(같은 씨앗이지만 난수기가 달라 자리가 다르다).
 지갑 연결 시트(SHOEB_19)는 스토어 판 뽑기에 입구가 없어 만들지 않았다.
 
+### 4차(2026-12-02, 일꾼 A2) — 거래소 · 상자 사기 · 기회 시트 · 남은 캡처
+
+- 신발 거래소(`Features/Shoes/MarketViews.swift` · `Data/Economy/MarketAPI.swift` — 안드로이드 `MarketBoardScreen` · `MarketModelScreen`): 상세 ⋯ 신발 관리의
+  "신발 거래소" 줄 → 시세판(거래 가능 SUP · 거래 멈춤 띠 · 등급 칩 · 모델마다 마지막 거래) → 모델 장(시세 셋 · 매물 · 구매 입찰 · 체결 내역).
+  **거래는 멈춘 채**(`MarketFeature.trading = false` — 안드로이드 `MarketFeature.TRADING`): 입찰 · 판매 등록 · 구매 · 판매 버튼은 막혀 있고 보내지 않는다,
+  올린 매물 · 입찰은 시세판 아래 "내 거래"에서 거둔다(`market_cancel_listing` · `market_cancel_bid`). 뷰는 REST GET(`SupabaseService.restGet` — 같은 머리글 · 갈래).
+  안드로이드와 다른 곳: 모델 번호 없는 장의 그림은 등급 무대 대신 등급 색 칸 · 모델 장의 판매 등록 · 입찰 창은 만들지 않았다(거래 멈춤이라 열리지 않는다).
+- 상자 사기 판(`BoxShopView.swift` — 안드로이드 `BoxShopPage` 16): 꽉 찬 화면 · 파랑 빗금 / 보라 점 카드 · 확인 창(`BoxConfirmContent` — 같은 요청 번호로 다시).
+  뽑기 메인의 "SUP로 상자 사기" 제목 · "사기" · 상자 받는 곳 링크가 이 판을 연다. 예전 상자 시트(`BoxesSheet`)는 지웠다.
+- 기회 시트(`DrawChanceSheets.swift`): 기회 내역의 남은 기회 칸 → 무료 / 상급 기회 시트(스토어 판 `FreeChancesSheet` · `PremiumChancesSheet`),
+  무대의 "무료 기회 안내" → `FreeEmptySheet`(상급 칸이 보이면 "상급 뽑기 보기"). `DrawStatus.signupGranted` 를 읽는다.
+- 상자 받는 곳의 하루 걸음 상자 카드 — 서버 `step_box_claim` 의 steps(안드로이드와 같이 시트를 열 때 부른다, `RunStepBox.steps` 를 더했다).
+- 경험치 병 미리보기 — `my_shoe_xp` 의 xp · need(`ShoesStore.xpTank`). 강화 결과의 효율 · 착화감 막대 끝은 서버 `shoe_rules_v4` 등급 값.
+- 수리 시트의 몸을 상태 없는 `ShoeRepairContent` 로 나눴다(캡처). 기회 내역 뒤로는 곧은 화살표.
+- 캡처 더: `SHOE_C_18_market` · `SHOEB_16_shop` · `SHOE_C_07_repair` · `07b_repair_free` · `SHOEB_14_result` · `14c` · `14e` · `14l` · `SHOEB_15_ten`.
+- 남은 것: 포인트 시트 캡처(`SHOE_C_06` — 시트가 AppModel 을 바로 읽어 상태 없는 몸으로 나눠야 한다) · 상세 ⋯ 의 "신발 기록" 줄(iOS 에 신발 기록 화면이 없다).
+- 서버에 필요한 것: 없음.
+
 ## 효과음 (일꾼 A 2차)
 
 - 파일: `ios/tools/import_sounds.py`(ffmpeg) — `app/src/main/res/raw/*.ogg` → `ios/StepUp/Resources/Sounds/`(효과음 `sfx_*.caf` IMA4 · 배경음 `bgm_*.m4a` AAC, 이름 그대로). 소리를 바꾸면 안드로이드 ogg 를 바꾸고 다시 돌린다(`--check` 는 이름만 맞대어 봄).
