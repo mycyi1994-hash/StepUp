@@ -158,7 +158,7 @@ private struct RunLevelCard: View {
                     .contentShape(Rectangle())
                     .onTapGesture(perform: onToday)
                     .accessibilityAddTraits(.isButton)
-                    .accessibilityAction(onToday)
+                    .accessibilityAction { onToday() }
                     .accessibilityIdentifier("home-steps")
             }
         }

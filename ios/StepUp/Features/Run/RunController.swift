@@ -51,7 +51,7 @@ final class RunController: NSObject {
     /// 신발 묶음(출발 전 신발 바꾸기 · 능력치 5판 표시)
     @ObservationIgnored weak var shoes: ShoesStore? {
         didSet {
-            home.isV5 = { [weak shoes] id in shoes?.v5?.shoes[id] != nil }
+            home.isV5 = { [weak store = self.shoes] id in store?.v5?.shoes[id] != nil }
             home.applyRules()
         }
     }
