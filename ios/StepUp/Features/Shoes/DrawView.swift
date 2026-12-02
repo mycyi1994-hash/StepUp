@@ -45,9 +45,9 @@ struct DrawView: View {
         }
         .sheet(item: $sheet) { which in
             switch which {
-            case .odds: DrawOddsSheet()
+            case .odds: DrawOddsSheet(initialKind: tab)
             case .boxes: BoxSourcesSheet()
-            case .freeInfo: DrawOddsSheet()
+            case .freeInfo: DrawOddsSheet(initialKind: .free)
             }
         }
         .sheet(item: $buyKind) { kind in BoxesSheet(confirmFirst: kind) }

@@ -334,4 +334,20 @@ final class ShoesItemsShotsTests: ShotTestCase {
         shot("FORGE_DONE_ko_xp", dark: false) { done(xp, Array(items.prefix(1)), points: 40) }
         shotBoth("FORGE_DONE_ko_many") { done(many, items, points: 48) }
     }
+
+    @MainActor func testRules() throws {
+        func odd(_ r: String, _ p: Int) -> [String: Any] { ["rarity": r, "permille": NSNumber(value: p)] }
+        let odds = try XCTUnwrap(DrawOdds(JSONObject(["pools": [
+            ["pool": "FREE", "odds": [odd("COMMON", 790), odd("RARE", 200), odd("EPIC", 10)]],
+            ["pool": "PREMIUM", "odds": [odd("RARE", 600), odd("EPIC", 280), odd("LEGENDARY", 90), odd("REDLINE", 25), odd("FINISH", 5)]],
+        ]])))
+        let list = shoes
+        // 안드로이드 캡처는 WEB3 판(지갑 · 러닝 줄) — 스토어 판은 상급 상자 줄만
+        shotBoth("SHOEB_05_odds") {
+            self.overDetail(list[1]) {
+                Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
+                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16)
+            }
+        }
+    }
 }
