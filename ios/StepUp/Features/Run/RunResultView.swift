@@ -18,6 +18,7 @@ struct RunResultView: View {
     @State private var reasonSheet = false
     @State private var repairShoe: ServerSneaker?
     @State private var supPending = false
+    @State private var shareOpen = false
 
     var body: some View {
         let shoe = model.shoes.sneakers.first { $0.id == run.sneakerId } ?? model.shoes.equipped
@@ -45,7 +46,7 @@ struct RunResultView: View {
         )
         .sheet(isPresented: $more) {
             RunV3ResultMoreSheet(
-                shareText: shareText,
+                onShare: { more = false; shareOpen = true },
                 onRecords: { more = false; openRecords() },
                 onDelete: { more = false; deleteSheet = true },
                 onClose: { more = false }
@@ -70,6 +71,9 @@ struct RunResultView: View {
         .sheet(item: $repairShoe) { shoe in
             ShoeRepairSheet(shoe: shoe).environment(model)
         }
+        .sheet(isPresented: $shareOpen) {
+            RunShareSheet(run: run, shoe: shoe, shoeName: shoe.map { model.shoes.name($0) }, onDismiss: { shareOpen = false })
+        }
         // 서버가 적립을 확인한 러닝 · 확인된 러닝 3번 이상 · 30일에 한 번(내 정보 묶음의 `ReviewRequest`)
         .onChange(of: run.upload, initial: true) { _, upload in
             askReview(upload)
@@ -87,12 +91,6 @@ struct RunResultView: View {
     private func repairAction(_ shoe: ServerSneaker?) -> (() -> Void)? {
         guard let shoe, shoe.durabilityNow < shoe.durabilityMax || run.shoeWornOut == true else { return nil }
         return { repairShoe = shoe }
-    }
-
-    private var shareText: String {
-        let gps = RunV3ResultUi.gpsKm(run)
-        if let gps { return L("finish_share_activity", String(format: "%.2f", gps), RunV3ResultUi.duration(run.elapsedSec)) }
-        return L("run_free_share_time", RunV3ResultUi.duration(run.elapsedSec))
     }
 
     private var deleteSubject: String {
@@ -564,7 +562,7 @@ private struct RunV3RewardCard: View {
 
 /// ⋯ 시트 — 기록 공유 · 내 러닝 기록 보기 · 삭제(안드로이드 `RunSheet` 안 FreeRunButton 셋)
 struct RunV3ResultMoreSheet: View {
-    let shareText: String
+    let onShare: () -> Void
     let onRecords: () -> Void
     let onDelete: () -> Void
     let onClose: () -> Void
@@ -572,7 +570,7 @@ struct RunV3ResultMoreSheet: View {
     var body: some View {
         RunSheetPanel(onClose: onClose) {
             VStack(spacing: 10) {
-                ShareLink(item: shareText) {
+                Button(action: onShare) {
                     sheetLabel(L("run_share_record"), icon: "square.and.arrow.up", fill: StepUpColors.fill, ink: StepUpColors.label)
                 }
                 .buttonStyle(PressScale())
@@ -813,5 +811,63 @@ enum SupText {
         formatter.usesGroupingSeparator = true
         formatter.groupingSeparator = ","
         return formatter.string(from: NSNumber(value: down)) ?? String(format: "%.1f", down)
+    }
+}
+
+/// 러닝 공유(안드로이드 `RunShareSheet` — 13차 S-403 ~ S-405) — 카드 셋: 지도(달린 길) · 기록(파란 면) · 신발(신은 신발)
+struct RunShareSheet: View {
+    let run: SavedRun
+    let shoe: ServerSneaker?
+    let shoeName: String?
+    let onDismiss: () -> Void
+
+    var body: some View {
+        let km = RunV3ResultUi.gpsKm(run)
+        let distance = km.map { String(format: "%.2f", $0) } ?? "—"
+        let time = RunV3ResultUi.duration(run.elapsedSec)
+        let pace: String = {
+            guard let km, km >= 0.05, run.elapsedSec > 0 else { return "—" }
+            return RunV3ResultUi.pacePrime(Int64(Double(run.elapsedSec) / km)) + "/km"
+        }()
+        let started = Date(timeIntervalSince1970: TimeInterval(run.startedAt) / 1000)
+        let date = RecordText.format(started, key: "share_run_date_pattern")
+        let hour = RecordPeriod.calendar.component(.hour, from: started)
+        let part = L(hour >= 5 && hour <= 10 ? "share_daypart_morning" : hour >= 11 && hour <= 16 ? "share_daypart_day"
+                     : hour >= 17 && hour <= 21 ? "share_daypart_evening" : "share_daypart_night")
+        let title = L("share_run_title", date, part)
+        let track = RunTrack.decode(run.track).map(\.geo)
+        let face: ShareCards.ShoeFace? = shoe.map { s in
+            ShareCards.ShoeFace(art: BundleImage.visible(ShoeArt.imageName(modelId: s.modelId, faction: s.faction, rarity: s.rarity, variant: s.variant)),
+                                tier: L(s.rarity.nameKey), number: String(format: "No. %04lld", s.mintNumber),
+                                name: shoeName ?? "", rim: s.rarity.v12Rim)
+        }
+        let steps = RunV3Reward.grouped(run.countedSteps)
+        var options: [ShareCardOption] = []
+        if track.count >= 2 {
+            options.append(ShareCardOption(key: "map", label: L("share_chip_map")) {
+                ShareCards.runMap(track: track, km: distance, time: time, pace: pace, footer: date)
+            })
+        }
+        var stats = [ShareCards.Stat(label: L("share_card_time"), value: time), ShareCards.Stat(label: L("run_label_pace"), value: pace),
+                     ShareCards.Stat(label: L("share_card_steps"), value: steps)]
+        if let face { stats.append(ShareCards.Stat(label: L("share_card_shoe"), value: face.name)) }
+        options.append(ShareCardOption(key: "record", label: L("share_chip_record")) {
+            ShareCards.runRecord(title: title, km: distance, stats: stats)
+        })
+        if let face {
+            let line = L("share_run_with_shoe", RunShareSheet.withParticle(face.name, "과", "와"))
+            options.append(ShareCardOption(key: "shoe", label: L("share_chip_shoe")) {
+                ShareCards.runShoe(shoe: face, line: line, km: distance, time: time, pace: pace)
+            })
+        }
+        return StepUpShareSheet(options: options, text: L("share_run_text", distance, time), onDismiss: onDismiss)
+    }
+
+    /// 한국어 조사(안드로이드 `withParticle`) — 받침이 있으면 [withFinal]
+    static func withParticle(_ word: String, _ withFinal: String, _ without: String) -> String {
+        guard Locale.current.language.languageCode?.identifier == "ko" else { return word }
+        guard let last = word.trimmingCharacters(in: .whitespaces).unicodeScalars.last,
+              (0xAC00...0xD7A3).contains(last.value) else { return word + without }
+        return word + ((last.value - 0xAC00) % 28 != 0 ? withFinal : without)
     }
 }

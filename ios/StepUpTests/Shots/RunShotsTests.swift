@@ -104,7 +104,7 @@ final class RunShotsTests: ShotTestCase {
             ZStack(alignment: .bottom) {
                 self.result(name: name)
                 Color.black.opacity(0.32)
-                RunV3ResultMoreSheet(shareText: "", onRecords: {}, onDelete: {}, onClose: {})
+                RunV3ResultMoreSheet(onShare: {}, onRecords: {}, onDelete: {}, onClose: {})
                     .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(RunTone.sheet))
                     .clipShape(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28))
             }
