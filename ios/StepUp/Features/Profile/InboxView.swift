@@ -168,7 +168,7 @@ struct InboxContent: View {
                 BluePageHeaderBack(title: L("notif_title"))
                 if tab == .inbox && unread > 0 {
                     Button(action: onMarkAllRead) {
-                        Text(L("inbox_mark_all_read")).runText(16, .semibold).foregroundStyle(RunTone.cobaltText).frame(minHeight: 48)
+                        Text(L("inbox_mark_all_read")).runText(16, .semibold).foregroundStyle(StepUpColors.secondaryLabel).frame(minHeight: 48)
                     }
                     .buttonStyle(.plain)
                 }
