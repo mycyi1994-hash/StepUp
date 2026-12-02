@@ -498,7 +498,7 @@ struct StoryRunsSheet: View {
                 ScrollView {
                     VStack(spacing: 0) {
                         ForEach(Array(shown.enumerated()), id: \.offset) { index, run in
-                            StoryRunRow(run: run, days: StoryRunRules.daysAgo(run.day, options.today), attached: run.id == attachedId) { onPick(run) }
+                            StoryRunPickRow(run: run, days: StoryRunRules.daysAgo(run.day, options.today), attached: run.id == attachedId) { onPick(run) }
                             if index != shown.count - 1 { StoryDivider() }
                         }
                     }
@@ -513,7 +513,7 @@ struct StoryRunsSheet: View {
     }
 }
 
-private struct StoryRunRow: View {
+private struct StoryRunPickRow: View {
     let run: StoryRun
     let days: Int
     let attached: Bool
