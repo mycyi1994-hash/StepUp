@@ -128,3 +128,38 @@ final class StoriesShotsTests: ShotTestCase {
         }
     }
 }
+
+/// 크루 채팅 — 안드로이드 `TogetherShotsTest.t08_crewChat` 과 같은 장면 이름 · 같은 견본 값
+final class ChatRoomShotsTests: ShotTestCase {
+    private func at(_ hour: Int, _ minute: Int) -> String {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
+        let date = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: Date())!
+        return ISO8601DateFormatter().string(from: date)
+    }
+
+    private func message(_ id: Int64, _ author: String, _ name: String, _ body: String, _ hour: Int, _ minute: Int) -> ChatMessageRow {
+        let object: [String: Any] = ["id": id, "seq": id, "author_id": author, "author_name": name, "kind": "TEXT", "state": "VISIBLE",
+                                     "body": body, "created_at": at(hour, minute)]
+        return try! JSONDecoder().decode(ChatMessageRow.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    @MainActor func testCrewChat() {
+        let meta = try! JSONDecoder().decode(ChatMetaRow.self, from: JSONSerialization.data(withJSONObject: [
+            "crew_id": "afterwork", "name": "퇴근런", "owner_id": "u-junho", "role": "MEMBER", "member_count": 25, "notify": true,
+            "notice_count": 2, "pinned": ["id": 61, "title": "오늘도 천천히 3km 함께 달려요", "pinned": true],
+        ] as [String: Any]))
+        let messages = [
+            message(1, "u-minsu", "민수", "오늘 7시 30분에 출발해요.", 18, 40),
+            message(2, "u-jiyeon", "지연", "저도 오늘 함께할게요!", 18, 43),
+            message(3, "u-minsu", "민수", "회사에서 조금 늦게 나와서 7시 35분쯤 도착할 것 같아요", 18, 46),
+            message(4, "u-junho", "준호", "천천히 오세요. 출구 앞에서 몸 풀고 있을게요.", 18, 49),
+            message(5, "u-doyun", "도윤", "저는 바로 앞이라 먼저 가 있을게요", 18, 52),
+            message(6, "u-jiyeon", "지연", "오늘 바람 많이 분대요. 바람막이 챙기세요", 18, 55),
+        ]
+        shotBoth("T08_크루채팅") {
+            CrewChatRoomContent(crewName: "퇴근런", crewBg: 1, memberCount: 25, meta: meta, messages: messages, me: "u-doyun",
+                                loaded: true, failed: false, draft: .constant(""))
+        }
+    }
+}

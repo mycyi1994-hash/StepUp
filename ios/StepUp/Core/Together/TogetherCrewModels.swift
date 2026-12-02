@@ -149,9 +149,13 @@ struct ChatMessageRow: Decodable, Equatable, Identifiable, Sendable {
     let eventName: String?
     let clientId: String?
     let createdAt: String?
+    /// 답장 원문(채팅 방 — `ChatReplyRow`) · 지울 수 있는 내 메시지인가(서버가 정한다)
+    var reply: ChatReplyRow? = nil
+    var canDelete: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, seq, rev, kind, state, body, event
+        case id, seq, rev, kind, state, body, event, reply
+        case canDelete = "can_delete"
         case authorId = "author_id"
         case authorName = "author_name"
         case authorDeleted = "author_deleted"
@@ -172,9 +176,11 @@ struct ChatSyncRow: Decodable, Equatable, Sendable {
     let messages: [ChatMessageRow]?
     let reset: Bool?
     let lastRev: Int64?
+    /// 방 정보(이름 · 크루장 · 인원 · 알림 · 고정 공지 · 읽음)
+    var room: ChatMetaRow? = nil
 
     enum CodingKeys: String, CodingKey {
-        case messages, reset
+        case messages, reset, room
         case lastRev = "last_rev"
     }
 }
