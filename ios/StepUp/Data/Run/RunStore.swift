@@ -53,8 +53,21 @@ struct SavedRun: Codable, Equatable, Identifiable, Sendable {
     var group: RunGroupTag? = nil
     /// 크루 러닝의 크루를 서버에 적었다(`session_tag_crew` — 끊기면 다음 올리기 때 다시). 예전 줄 · 혼자 러닝은 nil
     var crewTagged: Bool? = nil
+    /// 고른 코스를 완주한 러닝 — 그 코스의 길(`RunCourse.encode`). 서버가 기록한 뒤 `course_run_submit` 으로 낸다(혼자 러닝 · 예전 줄은 nil)
+    var courseTrack: String? = nil
+    /// 코스 기록을 냈다(받았거나 서버에 없는 코스) — 끊기면 다음 올리기 때 다시
+    var courseSubmitted: Bool? = nil
+    /// 완주한 코스 이름(결과의 큰 수 위 한 줄)
+    var courseName: String? = nil
+    /// 코스 러닝 · 코스 녹화 러닝이었다 — 결과를 예전 결과 화면으로(안드로이드 `freeRunResult` 가 false). 혼자 자유 러닝은 nil
+    var classicRun: Bool? = nil
 
     var id: Int64 { startedAt }
+
+    /// 서버가 기록한 코스 완주 러닝인데 아직 코스 기록을 내지 못했다
+    var needsCourseSubmit: Bool {
+        upload == .signed && !(courseTrack?.isEmpty ?? true) && courseSubmitted != true
+    }
 
     /// 서버가 기록한 크루 러닝인데 아직 크루를 적지 못했다
     var needsCrewTag: Bool {

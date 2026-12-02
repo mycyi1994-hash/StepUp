@@ -218,7 +218,14 @@ struct RunSessionView: View {
                 }
             } else if let result = model.run.result {
                 // 크루 · 번개 러닝은 함께 뛰기 묶음의 결과(안드로이드 RunV3Result 의 Crew · Flash 갈래)
-                if result.group != nil { TogetherRunResultView(run: result) } else { RunResultView(run: result) }
+                // 코스 러닝 · 코스 녹화 러닝은 예전 결과 화면(안드로이드 `RunResultContent`)
+                if result.group != nil {
+                    TogetherRunResultView(run: result)
+                } else if result.classicRun == true {
+                    RunClassicResultView(run: result)
+                } else {
+                    RunResultView(run: result)
+                }
             } else {
                 Color.clear
             }

@@ -88,6 +88,25 @@
 
 서버에 필요한 것: 없음(지금 함수 그대로).
 
+### 함께 뛰기 3차 — 크루 · 대기실 · 결과를 라이브 안드로이드 그대로(일꾼 B2, 2026-12-02)
+
+| 무엇 | 파일 | 캡처 |
+|---|---|---|
+| 크루 탭(`CrewTabV3`) — 내 크루 머리(⌄ 크루 고르기 시트 · 다른 크루 찾기) · 예정 러닝 큰 카드(지도 · 자리 고리 `SeatRing` · 만나서 / 랜선 알약 · 인원 칩) · 방 줄 · 열린 방 없음 / 크루 찾기 띠 · 범위 칩(근처 5km · 전국 · 모집 중) · 크루 줄 | `Features/Together/CrewTabV3.swift` | `C_crew-07_tab` · `C_crew-01_find` |
+| 크루 보기(명함 `CrewDetailV3`) — 머리 그림 · 이번 주 숫자 · 소개 + 분위기 칩 · 모이는 곳 지도 · 달리는 때 · 가입 방식 · 크루원 · 아래 큰 버튼(신청 · 바로 가입 · 쉬는 중 · 꽉 참 · 기다림(누르면 신청 취소) · 크루원 · 관리) · 가입 신청 시트(`crew_apply`) | `CrewDetailV3.swift` · `Data/Together/TogetherServer+CrewV3.swift`(`crew_feed?id=` · `crew_home` · `crew_week` · `crew_apply` · `crew_application_cancel`) | `C_crew-02_view` · `03_join_request` · `04_join_waiting` |
+| 크루 홈 V3 — 같은 머리 · 이번 주 숫자 · 이번 주 많이 달린 크루원 · 더 보기 줄(채팅 · 다음 모임 · 크루 달리기 · 공지 · 크루원 · 관리) · ⋯ 메뉴(소개 · 크루원 · 게시판 · 같이 달리기 · 관리 / 나가기) | `CrewHomeV3.swift` | `T07_크루홈` |
+| 번개 대기실(`FlashLobbyV3`) — 머리 · 전국 지도(내 자리 · 고른 거리, 남의 자리는 서버가 안 보냄) · 파란 남은 시간 카드 · 3분 줄(`FlashEarlyLine`) · 스댕이 트랙 거리 배번 · 준비 마감 막대 · 방에서 나왔어요 창 | `LobbyFlashV3.swift` | `V3_02_번개대기실` · `02b` · `03` |
+| 크루 랜선 대기실(`CrewRemoteLobby`) — 머리 "크루, 랜선" · 전국 지도 · 크루원 거리 알약 · 보라 남은 시간 카드 · 배번 · 준비 마감 막대 | `LobbyCrewV3.swift` | `C_crewopen-02_remote` |
+| 크루 · 번개 결과(`RunV3Result` Crew · Flash) — 크루 줄 · 만나서 / 랜선 / ⚡번개 알약 · 함께 달린 사람 · 보상 이름과 값 줄 + 받은 SUP(서버 확인 뒤) · 한 문장 · 레벨 업 줄 · 크루는 공유 주 버튼 + 완료 | `ResultTogetherV3.swift`(러닝 탭 `RunTabView` 가 `group != nil` 이면 이것 — 한 줄) | `07_크루러닝결과` · `07b` · `13_번개러닝결과` |
+| 지도 투영 — `CrewV3MapBox` 가 앱 `StepUpTileMap` 과 같은 맞춤(가장자리 40 · 연속 배율, `CrewMapProjection`)으로 사람 · 스댕이를 좌표에 그린다. 캡처는 `CrewMapShot.provider`(같은 투영으로 타일을 받아 줄임) | `CrewTabV3.swift` · `StepUpTests/Shots/TogetherCrewShotsTests.swift` | |
+
+안드로이드와 다른 곳 · 남은 것(B2):
+- 크루 찾기의 "○○ 근처" 칩은 동네 이름을 모른다("내 주변") — 안드로이드는 고른 지역 · 지금 자리의 이름. 근처 거르기는 이 폰 위치 5km.
+- 크루 결과의 공유는 그림 공유(`RunShareSheet`, 글 "기록 공유") — 안드로이드는 크루 채팅으로 기록 보내기("크루에 기록 공유"). "더해질 수 있다" 한 문장은 출발 뒤 24시간으로 어림(안드로이드 `togetherResultLine` 은 서버 규칙의 창).
+- 크루 홈의 사람 · 크루원 · 모임 · 공지 줄은 예전 크루 화면(`CrewHomeView` — 대기실 목록 · 크루원)과 채팅 · 게시판으로 간다(안드로이드의 크루원 프로필 · 주간 기록 · 모임 · 공지 화면 U3_* 은 아직 없다).
+- 만나서 방 화면(meet-08 ~ 18) · 현장 대기실 · 크루 달리기 열기 흐름(crewopen-01 · 03 · meet-01 ~ 07 — 장소 · 코스 · 달력 · 시각) · 크루 관리 V3(U3_크루_관리 · 설정 · 신청 검토)는 아직 예전 iOS 화면(목록 모양 `LobbyView` · `CrewRoomCreateView` · `CrewManageView`).
+- 대기실 ⋯ 메뉴(크루원 명단 · 신발 · 크루에 알리기 · 방 취소)는 없다 — ⋯ 은 나가기만 묻는다. 크루 · 번개 달리는 중 화면(R1 · R2 · R4 · R10 ~ R14)은 러닝 탭 화면 그대로(크루 띠 · 체력 줄 없음).
+
 ## 러닝 탭 보강(일꾼 C, 2026-12-02)
 
 | 무엇 | 파일 |
@@ -208,6 +227,24 @@
 상자 받는 곳의 하루 걸음 상자 카드(iOS 에 서버 하루 걸음이 없다) · 무료 · 상급 기회 출처 시트(기회 내역 칸 · 무료 안내는 기회 받는 방법으로) ·
 강화 결과의 효율 · 착화감 막대 끝(등급 최고값 대신 `ShoeGradeTops.fallback`) · 경험치 병 미리보기(통 크기를 모른다 — `my_shoe_xp` 는 % 만) · 꽃가루 자리(같은 씨앗이지만 난수기가 달라 자리가 다르다).
 지갑 연결 시트(SHOEB_19)는 스토어 판 뽑기에 입구가 없어 만들지 않았다.
+
+### 4차(2026-12-02, 일꾼 A2) — 거래소 · 상자 사기 · 기회 시트 · 남은 캡처
+
+- 신발 거래소(`Features/Shoes/MarketViews.swift` · `Data/Economy/MarketAPI.swift` — 안드로이드 `MarketBoardScreen` · `MarketModelScreen`): 상세 ⋯ 신발 관리의
+  "신발 거래소" 줄 → 시세판(거래 가능 SUP · 거래 멈춤 띠 · 등급 칩 · 모델마다 마지막 거래) → 모델 장(시세 셋 · 매물 · 구매 입찰 · 체결 내역).
+  **거래는 멈춘 채**(`MarketFeature.trading = false` — 안드로이드 `MarketFeature.TRADING`): 입찰 · 판매 등록 · 구매 · 판매 버튼은 막혀 있고 보내지 않는다,
+  올린 매물 · 입찰은 시세판 아래 "내 거래"에서 거둔다(`market_cancel_listing` · `market_cancel_bid`). 뷰는 REST GET(`SupabaseService.restGet` — 같은 머리글 · 갈래).
+  안드로이드와 다른 곳: 모델 번호 없는 장의 그림은 등급 무대 대신 등급 색 칸 · 모델 장의 판매 등록 · 입찰 창은 만들지 않았다(거래 멈춤이라 열리지 않는다).
+- 상자 사기 판(`BoxShopView.swift` — 안드로이드 `BoxShopPage` 16): 꽉 찬 화면 · 파랑 빗금 / 보라 점 카드 · 확인 창(`BoxConfirmContent` — 같은 요청 번호로 다시).
+  뽑기 메인의 "SUP로 상자 사기" 제목 · "사기" · 상자 받는 곳 링크가 이 판을 연다. 예전 상자 시트(`BoxesSheet`)는 지웠다.
+- 기회 시트(`DrawChanceSheets.swift`): 기회 내역의 남은 기회 칸 → 무료 / 상급 기회 시트(스토어 판 `FreeChancesSheet` · `PremiumChancesSheet`),
+  무대의 "무료 기회 안내" → `FreeEmptySheet`(상급 칸이 보이면 "상급 뽑기 보기"). `DrawStatus.signupGranted` 를 읽는다.
+- 상자 받는 곳의 하루 걸음 상자 카드 — 서버 `step_box_claim` 의 steps(안드로이드와 같이 시트를 열 때 부른다, `RunStepBox.steps` 를 더했다).
+- 경험치 병 미리보기 — `my_shoe_xp` 의 xp · need(`ShoesStore.xpTank`). 강화 결과의 효율 · 착화감 막대 끝은 서버 `shoe_rules_v4` 등급 값.
+- 수리 시트의 몸을 상태 없는 `ShoeRepairContent` 로 나눴다(캡처). 기회 내역 뒤로는 곧은 화살표.
+- 캡처 더: `SHOE_C_18_market` · `SHOEB_16_shop` · `SHOE_C_07_repair` · `07b_repair_free` · `SHOEB_14_result` · `14c` · `14e` · `14l` · `SHOEB_15_ten`.
+- 남은 것: 포인트 시트 캡처(`SHOE_C_06` — 시트가 AppModel 을 바로 읽어 상태 없는 몸으로 나눠야 한다) · 상세 ⋯ 의 "신발 기록" 줄(iOS 에 신발 기록 화면이 없다).
+- 서버에 필요한 것: 없음.
 
 ## 효과음 (일꾼 A 2차)
 

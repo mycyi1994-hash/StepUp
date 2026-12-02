@@ -102,7 +102,7 @@ struct TogetherTabView: View {
             LobbyView().environment(model)
         }
         .sheet(item: $crewOpening) { crew in
-            CrewRoomCreateView(crewId: crew.id, crewName: crew.name).environment(model)
+            CrewOpenV3Screen(crew: crew).environment(model)
         }
         .onAppear {
             if feed == nil { feed = TogetherFeed(server: party.server) }

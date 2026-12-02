@@ -13,8 +13,42 @@ struct RunningView: View {
     @State private var goalEdit: Double?
     @State private var fullMap = false
     @State private var discardAsk = false
+    @State private var hubOpen = false
 
     var body: some View {
+        Group {
+            if let mode = classicMode {
+                RunClassicRunningView(engine: engine, now: now, mode: mode, onOpenCourses: openHub)
+            } else {
+                freeBody
+            }
+        }
+        // 러닝 코스(안드로이드 `Routes.COURSES`) — 러닝 정보의 "코스 고르기 / 코스 보기"
+        .fullScreenCover(isPresented: $hubOpen) {
+            RunCourseHubView(onBack: { hubOpen = false }, onRunCourse: { hubOpen = false })
+                .environment(model)
+        }
+    }
+
+    /// 자유 러닝이 아닌 러닝 — 고른 코스가 있으면 코스 러닝, "코스 만들기"로 녹화 중이면 녹화 러닝(안드로이드 `courseRun` · `recordingCourse`).
+    /// 크루 · 번개 러닝은 코스 러닝이 아니다
+    private var classicMode: RunClassicMode? {
+        guard model.run.group == nil else { return nil }
+        let courses = model.run.courses
+        if courses.recording { return .record }
+        if let course = courses.selected, course.hasTrack { return .course(course) }
+        return nil
+    }
+
+    private func openHub() {
+        // 시트가 내려간 뒤에 덮는다(한 번에 둘을 띄우지 않게)
+        Task {
+            try? await Task.sleep(for: .milliseconds(350))
+            hubOpen = true
+        }
+    }
+
+    @ViewBuilder private var freeBody: some View {
         let seconds = engine.elapsedSec(now: now)
         let distance = String(format: "%.2f", engine.liveKm)
         Group {
@@ -54,7 +88,8 @@ struct RunningView: View {
                     goalEdit = model.run.goalKm
                 },
                 onDiscard: { showDetails = false; discardAsk = true },
-                onClose: { showDetails = false }
+                onClose: { showDetails = false },
+                onCourse: { showDetails = false; openHub() }
             )
         }
         .sheet(isPresented: Binding(get: { goalEdit != nil }, set: { if !$0 { goalEdit = nil } })) {

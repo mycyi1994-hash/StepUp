@@ -209,12 +209,17 @@ struct CrewMapProjection {
 
     static func world(_ p: GeoPoint) -> CGPoint {
         let s = sin(p.lat * .pi / 180)
-        return CGPoint(x: (p.lng + 180) / 360 * 256, y: (0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * 256)
+        let x: Double = (p.lng + 180) / 360 * 256
+        let y: Double = (0.5 - log((1 + s) / (1 - s)) / (4 * Double.pi)) * 256
+        return CGPoint(x: x, y: y)
     }
 
     func screen(_ p: GeoPoint) -> CGPoint {
         let w = CrewMapProjection.world(p)
-        return CGPoint(x: (w.x - mid.x) * scale + size.width / 2, y: (w.y - mid.y) * scale + size.height / 2)
+        let k = CGFloat(scale)
+        let x: CGFloat = (w.x - mid.x) * k + size.width / 2
+        let y: CGFloat = (w.y - mid.y) * k + size.height / 2
+        return CGPoint(x: x, y: y)
     }
 
     /// 가운데로 [factor] 만큼 줄인 네모(더 당겨 보기)
@@ -294,7 +299,7 @@ struct CrewSeatRing: View {
         } else if meIn && index == people.count - 1 {
             PupFace(size: size, ring: ink.violet, ringWidth: 2)
         } else {
-            PersonDot(key: people[index], size: size)
+            CrewPersonDot(key: people[index], size: size)
         }
     }
 }
@@ -402,7 +407,7 @@ struct CrewRoomBigCardV3: View {
             ZStack(alignment: .topLeading) {
                 if room.remote {
                     HStack(spacing: -10) {
-                        ForEach(Array(room.memberNames.prefix(4).enumerated()), id: \.offset) { _, key in PersonDot(key: key, size: 44) }
+                        ForEach(Array(room.memberNames.prefix(4).enumerated()), id: \.offset) { _, key in CrewPersonDot(key: key, size: 44) }
                         PupFace(size: 62)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -442,7 +447,7 @@ struct CrewRoomLineV3: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
                 Spacer().frame(width: 8)
                 let faces = Array(room.memberNames.prefix(3))
-                if !faces.isEmpty { FaceStack(keys: faces, size: 30, max: 3, ring: .white) }
+                if !faces.isEmpty { CrewFaceStack(keys: faces, size: 30, max: 3) }
                 Spacer().frame(width: 8)
                 Text(room.remote ? String(room.members) : L("crew3_count_short", room.members, room.capacity)).v3Number(16, ink.sub)
             }
@@ -727,10 +732,10 @@ struct CrewFindBannerV3: View {
             Text(L("crew3_find_banner")).v3Text(23, tvHex(0xFF10192C), .extraBold, 1.35)
                 .padding(.leading, 22).padding(.top, 20)
             HStack(spacing: 0) {
-                PersonDot(key: "a", size: 50).offset(x: 14)
-                PersonDot(key: "b", size: 50).offset(x: 8)
+                CrewPersonDot(key: "a", size: 50).offset(x: 14)
+                CrewPersonDot(key: "b", size: 50).offset(x: 8)
                 PupFace(size: 86, ring: .white, ringWidth: 4)
-                PersonDot(key: "c", size: 50).offset(x: -8)
+                CrewPersonDot(key: "c", size: 50).offset(x: -8)
             }
             .padding(.trailing, 6).padding(.bottom, 12)
             .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
@@ -788,7 +793,7 @@ struct CrewFindRowV3: View {
                 Spacer().frame(width: 8)
                 VStack(alignment: .trailing, spacing: 6) {
                     let faces = (0..<min(3, card.members)).map { "\(card.id)-\($0)" }
-                    FaceStack(keys: faces, size: 28, max: 3, ring: .white)
+                    CrewFaceStack(keys: faces, size: 28, max: 3)
                     Text(String(card.members)).v3Text(13, ink.sub, .bold)
                 }
             }
@@ -972,5 +977,55 @@ struct CrewTabV3: View {
             }
             try? await Task.sleep(nanoseconds: 10_000_000_000)
         }
+    }
+}
+
+// MARK: - 크루 화면의 얼굴(안드로이드 `walk/CrewV3Kit` 의 `PersonDot` · `FaceStack` — 크루 얼굴 색 일곱)
+
+private let crewFaceColors: [UInt32] = [0xFFFFD6BE, 0xFFCFE0FF, 0xFFCDEFD9, 0xFFFFE3A3, 0xFFF6D0EC, 0xFFDCD3FF, 0xFFFFCFCF]
+
+/// 크루 얼굴 색 — 열쇠(앞뒤 빈칸 뗌)의 Java hashCode 로(안드로이드 `CrewV3.face`)
+func crewFaceColor(_ key: String) -> Color {
+    let n = Int64(crewFaceColors.count)
+    let h = Int64(javaHash(key.trimmingCharacters(in: .whitespaces)))
+    return tvHex(crewFaceColors[Int(((h % n) + n) % n)])
+}
+
+/// 크루원 한 사람 — 색 동그라미에 사람 모양(안드로이드 크루 `PersonDot`)
+struct CrewPersonDot: View {
+    let key: String
+    let size: CGFloat
+    var border: Color = .white
+    var borderWidth: CGFloat = 2
+
+    var body: some View {
+        Circle().fill(border).frame(width: size, height: size)
+            .overlay(
+                Circle().fill(crewFaceColor(key)).padding(borderWidth)
+                    .overlay(alignment: .bottom) {
+                        Image(systemName: "person.fill").font(.system(size: size * 0.6)).foregroundStyle(.white).offset(y: size * 0.06)
+                    }
+                    .clipShape(Circle().inset(by: borderWidth))
+            )
+            .accessibilityHidden(true)
+    }
+}
+
+/// 겹친 얼굴 줄 — 앞 [max] 명(안드로이드 크루 `FaceStack` — 겹침 28%)
+struct CrewFaceStack: View {
+    let keys: [String]
+    let size: CGFloat
+    var max: Int = 4
+
+    var body: some View {
+        let shown = Array(keys.prefix(max))
+        let step: CGFloat = size * 0.72
+        ZStack(alignment: .leading) {
+            ForEach(Array(shown.enumerated()), id: \.offset) { i, key in
+                CrewPersonDot(key: key, size: size).offset(x: step * CGFloat(i))
+            }
+        }
+        .frame(width: shown.isEmpty ? 0 : size + step * CGFloat(shown.count - 1), height: size, alignment: .leading)
+        .accessibilityHidden(true)
     }
 }
