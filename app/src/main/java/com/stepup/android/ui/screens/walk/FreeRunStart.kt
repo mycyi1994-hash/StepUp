@@ -57,13 +57,10 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import com.stepup.android.ui.components.RasterCache
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.graphics.drawscope.DrawScope
-import androidx.compose.ui.graphics.drawscope.clipPath
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.BlendMode
@@ -77,6 +74,11 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
+import com.airbnb.lottie.compose.LottieAnimation
+import com.airbnb.lottie.compose.LottieCompositionSpec
+import com.airbnb.lottie.compose.rememberLottieComposition
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.LocalWindowInfo
@@ -95,7 +97,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.text.PlatformTextStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.LineHeightStyle
 import androidx.compose.ui.text.style.TextOverflow
@@ -142,7 +143,7 @@ import com.stepup.android.ui.components.joinSentences
  * 자유러닝 시작 → 신발 점검(SHOE_CHECK, 시트) → 출발 확인 창(출발할까요?) → 권한 · 위치 기능(PREPARING, 기존 안내)
  * → 러닝 기록 시작 + 3 · 2 · 1 · 0(COUNTDOWN) → StepUP!(LAUNCH) → 가운데에서 지도가 펼쳐짐(REVEAL) → 기존 자유 러닝 화면(RUNNING).
  * 기록은 연출 앞에서 켜고(2026-11-26) 연출은 그 위에 다 보인다(2026-12-01).
- * 카운트다운에는 숫자와 원호만 둔다 — 제목 · 안내 · 취소 버튼은 최종안에서 뺐다. 기록 전 그만두기는 시스템 뒤로 가기.
+ * 카운트다운에는 스댕이 · 숫자 풍선만 둔다(2026-12-02 스댕이 판) — 제목 · 안내 · 취소 버튼은 없다. 기록 전 그만두기는 시스템 뒤로 가기.
  * 시간 · 거리 · 위치 · 일시정지 · 종료 · 신발 · 보상은 기존 러닝 서비스 그대로다 — 여기서는 시작 순간만 정한다.
  */
 
@@ -150,7 +151,6 @@ internal val StartNavy = Color(0xFF061B30)
 private val StartAccent = Color(0xFF1450FF)
 private val StartArcTip = Color(0xFF72A6FF)
 private val StartRevealLead = Color(0xFF5287FF)
-private val StartTrack = Color(0x21A9C2E4)
 internal val StartGlow = Color(0x1F1450FF)
 
 private val CheckBackdrop = Color(0xBA020B16)
@@ -723,8 +723,10 @@ internal fun FreeRunStartSequence(
  * 3·2·1·0 → StepUP! → 지도 펼침의 그림 — 시각만 받아 그린다(상태 없음). [clock] 은 3 이 보인 때부터(ms),
  * [revealSince] 는 지도 펼침이 시작된 때부터(ms, 아직이면 null). 시안 검사가 같은 그림을 고정 시각으로 찍는다.
  *
- * 한 판(같은 네이비 바탕) 위에서 숫자 · 원호 묶음이 빠지는 300ms 동안 투명한 StepUP! 겹이 함께 들어온다 — 둘 다 없는 프레임이 없다.
- * 펼침은 이 판 위에 선행 파랑 · 강조 파랑 원을 키우고, 마지막 원만큼 판에 구멍을 내 아래의 러닝 화면(이미 기록 중)을 드러낸다.
+ * 2026-12-02 스댕이 판(안 C — 사용자 "스댕이 느낌 강하게, 새로"): 밤 트랙의 출발선에 스댕이(Lottie)가 서서 풍선 끈을 잡고,
+ * 숫자는 풍선에 크게(숫자마다 새 풍선이 톡 부풀고 둥실 흔들린다). 0 다음 풍선이 터지며 꽃가루 · StepUP! 워드마크 · 스댕이 폴짝,
+ * 펼침은 지도가 위에서 비스듬히 덮어 내려오고(선행 파랑 · 강조 파랑 · 러닝 화면 순) 스댕이는 오른쪽으로 달려 나간다.
+ * 풍선이 빠지는 300ms 동안 StepUP! 겹이 같은 시작점에서 들어온다 — 둘 다 없는 프레임이 없다. 장면은 두 테마 모두 같은 밤 트랙이다.
  */
 @Composable
 internal fun FreeRunStartStage(
@@ -735,14 +737,21 @@ internal fun FreeRunStartStage(
 ) {
     // 기억해 둔 계산이 처음 받은 시계에 묶이지 않게 — 시계(함수)가 바뀌면 그 시계로 다시 센다(시각을 고정해 찍는 검사가 장면마다 새 시계를 준다)
     val currentClock by rememberUpdatedState(clock)
+    val currentReveal by rememberUpdatedState(revealSince)
     val digit by remember { derivedStateOf { FreeRunStartMotion.digitAt(currentClock()) } }
     val launched by remember { derivedStateOf { currentClock() >= FreeRunStartMotion.LAUNCH_AT } }
+    val countGone by remember { derivedStateOf { currentClock() >= FreeRunStartMotion.LAUNCH_AT + FreeRunStartMotion.LAUNCH_MS } }
+    val happy by remember { derivedStateOf { FreeRunStartMotion.pup(currentClock(), currentReveal(), reduced).happy } }
     val wordmark = stringResource(R.string.run_free_start_wordmark)
+    val context = LocalContext.current
+    val photo = remember(context) { com.stepup.android.ui.screens.home.RunPhotos.decode(context, START_PHOTO) }
+    val idleClip by rememberLottieComposition(LottieCompositionSpec.Asset(START_PUP_IDLE))
+    val touchClip by rememberLottieComposition(LottieCompositionSpec.Asset(START_PUP_TOUCH))
     BoxWithConstraints(
         modifier.fillMaxSize()
             .graphicsLayer {
                 compositingStrategy = CompositingStrategy.Offscreen
-                // 모션 감소 — 지도는 원형 확장 없이 200ms 교차 페이드(아래의 러닝 화면이 드러난다)
+                // 모션 감소 — 지도는 덮어 내려오지 않고 200ms 교차 페이드(아래의 러닝 화면이 드러난다)
                 alpha = if (reduced) {
                     revealSince()?.let { 1f - (it.toFloat() / FreeRunStartMotion.REDUCED_FADE_MS).coerceIn(0f, 1f) } ?: 1f
                 } else {
@@ -753,94 +762,136 @@ internal fun FreeRunStartStage(
                 drawContent()
                 if (reduced) return@drawWithContent
                 val since = revealSince() ?: return@drawWithContent
-                val radius = FreeRunStartMotion.maxRadius(size.width, size.height, 12.dp.toPx())
-                fun r(layer: FreeRunStartMotion.Layer) = radius * FreeRunStartMotion.revealFraction(layer, since)
-                drawCircle(StartRevealLead, r(FreeRunStartMotion.Layer.LEAD), center)
-                drawCircle(StartAccent, r(FreeRunStartMotion.Layer.ACCENT), center)
-                // 러닝 화면 층 — 이 판에 구멍을 내 아래(이미 기록 중인 자유 러닝 화면)를 드러낸다
-                drawCircle(Color.Black, r(FreeRunStartMotion.Layer.SCREEN), center, blendMode = BlendMode.Clear)
+                val extra = 12.dp.toPx()
+                val band = 14.dp.toPx()
+                // 경계 가까이만 — 러닝 화면 경계 아래로 강조 파랑 · 선행 파랑 띠가 앞서 간 만큼(띠마다 최대 [band]) 붙어 내려온다
+                fun edge(layer: FreeRunStartMotion.Layer, x: Float) =
+                    FreeRunStartMotion.wipeEdge(FreeRunStartMotion.revealFraction(layer, since), x, size.width, size.height, extra)
+                fun cover(at: (Float) -> Float): Path = Path().apply {
+                    moveTo(-extra, -extra)
+                    lineTo(size.width + extra, -extra)
+                    lineTo(size.width + extra, at(size.width))
+                    lineTo(-extra, at(0f))
+                    close()
+                }
+                fun screen(x: Float) = edge(FreeRunStartMotion.Layer.SCREEN, x)
+                fun accent(x: Float) = screen(x) + (edge(FreeRunStartMotion.Layer.ACCENT, x) - screen(x)).coerceIn(0f, band)
+                fun lead(x: Float) = accent(x) + (edge(FreeRunStartMotion.Layer.LEAD, x) - edge(FreeRunStartMotion.Layer.ACCENT, x)).coerceIn(0f, band)
+                drawPath(cover(::lead), StartRevealLead)
+                drawPath(cover(::accent), StartAccent)
+                // 러닝 화면 층 — 이 판에 구멍을 내 아래(이미 기록 중인 러닝 화면)를 드러낸다
+                drawPath(cover(::screen), Color.Black, blendMode = BlendMode.Clear)
             }
             // 연출 동안 아래 화면을 누르지 않게 막는다
             .pointerInput(Unit) { awaitPointerEventScope { while (true) awaitPointerEvent() } }
             .testTag("run-start-sequence"),
     ) {
-        val compact = maxWidth < 380.dp
-        val baseDiameter = if (compact) 224.dp else 244.dp
-        val diameter = minOf(baseDiameter, maxWidth - 48.dp, maxHeight * 0.5f)
-        val numberSize = (if (compact) 142.dp else 154.dp) * (diameter / baseDiameter)
-        val numberStyle = with(LocalDensity.current) {
-            TextStyle(
-                fontFamily = StepUpNumbers, fontWeight = FontWeight.ExtraBold, fontStyle = FontStyle.Italic,
-                fontSize = numberSize.toSp(), lineHeight = 1.em, letterSpacing = (-6).dp.toSp(), color = Color.White,
-                fontFeatureSettings = "tnum", platformStyle = PlatformTextStyle(includeFontPadding = false),
-                lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
-            )
-        }
-        // 바탕 — 딥 네이비, 가운데 옅은 파란 빛(타원 90% × 46%, 높이 48%)
+        val w = maxWidth
+        val h = maxHeight
+        // 자리 — 393 × 852 시안: 출발선 76% · 풍선 가운데 31% · 스댕이 키 약 165dp
+        val lineY = h * 0.76f
+        val pupH = minOf(w * 0.42f, h * 0.2f)
+        val pupBox = pupH * (PUP_LOTTIE_SIZE / PUP_ART_HEIGHT)
+        val balloonW = minOf(w * 0.5f, h * 0.27f, 210.dp)
+        val balloonH = balloonW * 1.15f
+        val balloonY = h * 0.31f
+        val density = LocalDensity.current
+
+        // 바탕 — 밤 트랙 사진(없으면 남색), 위쪽은 살짝 눌러 풍선 · 로고가 떠 보이게
         Canvas(Modifier.fillMaxSize()) {
             drawRect(StartNavy)
-            val c = Offset(size.width / 2f, size.height * 0.48f)
-            val rx = size.width * 0.9f
-            val ry = size.height * 0.46f
-            scale(rx / ry, 1f, pivot = c) {
-                drawCircle(
-                    Brush.radialGradient(0f to StartGlow, 0.8f to StartGlow.copy(alpha = 0f), center = c, radius = ry),
-                    radius = ry, center = c,
+            if (photo != null) {
+                val scale = maxOf(size.width / photo.width, size.height / photo.height)
+                val dw = photo.width * scale
+                val dh = photo.height * scale
+                drawImage(
+                    photo,
+                    dstOffset = IntOffset(((size.width - dw) / 2f).toInt(), ((size.height - dh) / 2f).toInt()),
+                    dstSize = IntSize(dw.toInt(), dh.toInt()),
+                    filterQuality = FilterQuality.Medium,
+                )
+            }
+            drawRect(Brush.verticalGradient(0f to StartNavy.copy(alpha = 0.45f), 0.55f to StartNavy.copy(alpha = 0f)))
+            // 출발선 — 흰 · 검정 체크 한 줄
+            val cell = 16.dp.toPx()
+            val top = lineY.toPx()
+            drawRect(Color.White, Offset(0f, top), Size(size.width, cell))
+            var x = cell
+            while (x < size.width) {
+                drawRect(StartLineInk, Offset(x, top), Size(cell, cell))
+                x += cell * 2
+            }
+        }
+
+        // 풍선 끈 — 풍선 매듭에서 스댕이 머리 위까지(풍선이 흔들리고 스댕이가 콩 뛰면 따라 움직인다). 풍선과 함께 빠진다
+        if (!countGone) Canvas(Modifier.fillMaxSize()) {
+            val t = clock()
+            val look = FreeRunStartMotion.balloon(t, reduced)
+            val exit = FreeRunStartMotion.countExit(t - FreeRunStartMotion.LAUNCH_AT, reduced)
+            val pup = FreeRunStartMotion.pup(t, revealSince(), reduced)
+            val half = balloonH.toPx() / 2f
+            val tilt = Math.toRadians(look.tilt.toDouble())
+            val knot = Offset(
+                size.width / 2f - (kotlin.math.sin(tilt) * half * 0.8f).toFloat(),
+                balloonY.toPx() + look.dy.dp.toPx() + (kotlin.math.cos(tilt) * half).toFloat(),
+            )
+            val paw = Offset(size.width / 2f, (lineY - pupH * 0.97f).toPx() - pup.hop * pupH.toPx())
+            val sag = Offset((knot.x + paw.x) / 2f + 6.dp.toPx(), (knot.y + paw.y) / 2f)
+            drawPath(
+                Path().apply { moveTo(knot.x, knot.y); quadraticTo(sag.x, sag.y, paw.x, paw.y) },
+                Color.White.copy(alpha = 0.85f * exit.alpha),
+                style = Stroke(1.5.dp.toPx()),
+            )
+        }
+
+        // 숫자 풍선 — 다 빠진 뒤로는 그리지 않는다(투명한 숫자를 화면 읽기가 "0"으로 읽지 않게)
+        if (!countGone) {
+            val tone = balloonTone(digit)
+            val numberStyle = with(density) {
+                TextStyle(
+                    fontFamily = StepUpNumbers, fontWeight = FontWeight.ExtraBold,
+                    fontSize = (balloonH * 0.56f).toSp(), lineHeight = 1.em, color = Color.White,
+                    fontFeatureSettings = "tnum", platformStyle = PlatformTextStyle(includeFontPadding = false),
+                    lineHeightStyle = LineHeightStyle(LineHeightStyle.Alignment.Center, LineHeightStyle.Trim.Both),
+                )
+            }
+            Box(
+                Modifier.offset(x = (w - balloonW) / 2, y = balloonY - balloonH / 2).size(balloonW, balloonH)
+                    .graphicsLayer {
+                        val t = clock()
+                        val look = FreeRunStartMotion.balloon(t, reduced)
+                        val exit = FreeRunStartMotion.countExit(t - FreeRunStartMotion.LAUNCH_AT, reduced)
+                        alpha = look.alpha * exit.alpha
+                        translationY = look.dy.dp.toPx()
+                        scaleX = look.scale * exit.scale
+                        scaleY = look.scale * exit.scale
+                        rotationZ = look.tilt
+                        // 매듭 쪽을 축으로 부풀고 흔들린다
+                        transformOrigin = TransformOrigin(0.5f, 0.9f)
+                    }
+                    .testTag("run-start-balloon"),
+            ) {
+                Canvas(Modifier.fillMaxSize()) { drawBalloon(tone) }
+                Text(
+                    digit.toString(), style = numberStyle, maxLines = 1, softWrap = false,
+                    modifier = Modifier.align(Alignment.Center).offset(y = (-4).dp)
+                        .wrapContentWidth(unbounded = true)
+                        .semantics { liveRegion = LiveRegionMode.Polite }
+                        .testTag("run-countdown-digit"),
                 )
             }
         }
-        // 숫자 · 원호 묶음 — 원호는 3 부터 로고 교차까지 한 번 이어 돈다(숫자마다 다시 돌지 않는다). 다 빠진 뒤로는 그리지 않는다 —
-        // 투명한 숫자를 화면 읽기가 "0"으로 읽지 않게
-        val countGone by remember { derivedStateOf { clock() >= FreeRunStartMotion.LAUNCH_AT + FreeRunStartMotion.LAUNCH_MS } }
-        if (!countGone) Box(
-            Modifier.align(Alignment.Center).size(diameter).graphicsLayer {
-                val look = FreeRunStartMotion.countExit(clock() - FreeRunStartMotion.LAUNCH_AT, reduced)
-                alpha = look.alpha
-                translationY = look.dy.dp.toPx()
-                scaleX = look.scale
-                scaleY = look.scale
-            },
-        ) {
-            Canvas(Modifier.fillMaxSize()) {
-                val outer = size.minDimension / 2f
-                // 얇은 트랙(안쪽 1px, 2px 테)
-                drawCircle(StartTrack, radius = outer - 2.dp.toPx(), style = Stroke(2.dp.toPx()))
-                // 모션 감소면 도는 원호를 그리지 않는다(시안과 같다)
-                if (!reduced) {
-                    val sweep = Brush.sweepGradient(
-                        0f to Color.Transparent,
-                        240f / 360f to Color.Transparent,
-                        250f / 360f to StartAccent.copy(alpha = 0x22 / 255f),
-                        350f / 360f to StartAccent,
-                        1f to StartArcTip,
-                        center = center,
-                    )
-                    // conic-gradient(from 0deg) 은 12시에서 시작한다 — 3시에서 시작하는 sweep 을 -90도 돌려 맞춘다
-                    rotate(FreeRunStartMotion.arcDegrees(clock()) - 90f) {
-                        drawCircle(sweep, radius = outer - 4.dp.toPx(), style = Stroke(8.dp.toPx()))
-                    }
-                }
-            }
-            Text(
-                digit.toString(), style = numberStyle, maxLines = 1, softWrap = false,
-                modifier = Modifier.align(Alignment.Center).offset(x = (-8).dp, y = 3.5.dp)
-                    .wrapContentWidth(unbounded = true)
-                    .graphicsLayer {
-                        val t = clock()
-                        val look = FreeRunStartMotion.numberEnter(t - FreeRunStartMotion.digitOnset(t), reduced)
-                        alpha = look.alpha
-                        translationY = look.dy.dp.toPx()
-                        scaleX = look.scale
-                        scaleY = look.scale
-                    }
-                    .semantics { liveRegion = LiveRegionMode.Polite }
-                    .testTag("run-countdown-digit"),
-            )
+
+        // 꽃가루 — 풍선이 터진 자리에서 퍼져 떨어진다(모션 감소면 없다)
+        if (!reduced && launched) Canvas(Modifier.fillMaxSize()) {
+            val p = FreeRunStartMotion.confetti(clock(), false) ?: return@Canvas
+            drawConfetti(Offset(size.width / 2f, balloonY.toPx()), p)
         }
-        // StepUP — 실제 워드마크 그림(투명한 겹, 카드 · 테두리 없음)
-        val groupWidth = minOf(maxWidth - 48.dp, 296.dp)
+
+        // StepUP — 실제 워드마크 그림(투명한 겹, 카드 · 테두리 없음). 풍선이 있던 높이에
+        val groupWidth = minOf(w - 48.dp, 296.dp)
         Row(
-            Modifier.align(Alignment.Center).width(groupWidth).height(82.dp)
+            Modifier.align(Alignment.TopCenter).offset(y = balloonY - 41.dp).width(groupWidth).height(82.dp)
                 .graphicsLayer {
                     val since = revealSince()
                     val look = if (since != null) {
@@ -863,120 +914,132 @@ internal fun FreeRunStartStage(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            // 워드마크 그림만(2026-10-18 사용자 "UP 옆 흰 일직선 줄 — 없애") — 시안의 굵은 이탤릭 "!"는 로고보다 길어 세로 줄로 보였다
+            // 워드마크 그림만(2026-10-18 사용자 "UP 옆 흰 일직선 줄 — 없애")
             RunStartWordmark(groupWidth)
         }
-        // 스댕이(2026-12-02) — 숫자 동안은 원 위에 앉아 숫자마다 콩, StepUP! 와 함께 로고 위로 폴짝, 펼침에서 쌩 달려 나간다.
-        // 자리는 가운데 기준 dp: 원 위(원 꼭대기에 살짝 걸침) · 로고 위(워드마크 높이 약 51dp 의 위)
-        val pupSize = (if (compact) 88.dp else 96.dp) * (diameter / baseDiameter)
-        val countSpot = -(diameter / 2 + pupSize * 0.36f)
-        val markSpot = -(26.dp + pupSize / 2 + 2.dp)
-        val dashTo = maxWidth / 2 + pupSize
-        if (reduced) {
-            // 모션 감소 — 뛰지 않는다. 원 위의 스댕이는 숫자와 함께 흐려지고, 로고 위의 스댕이는 로고와 함께 나타난다(같은 시작점)
-            if (!countGone) StartPup(
-                pupSize,
-                Modifier.align(Alignment.Center).offset(y = countSpot).graphicsLayer {
-                    alpha = FreeRunStartMotion.countExit(clock() - FreeRunStartMotion.LAUNCH_AT, true).alpha
-                },
-            )
-            StartPup(
-                pupSize,
-                Modifier.align(Alignment.Center).offset(y = markSpot).graphicsLayer {
-                    val since = revealSince()
-                    alpha = if (since != null) {
-                        FreeRunStartMotion.wordmarkExit(since, true).alpha
-                    } else {
-                        FreeRunStartMotion.wordmarkEnter(clock() - FreeRunStartMotion.LAUNCH_AT, true).alpha
-                    }
-                },
-            )
-        } else {
-            fun pupY(look: FreeRunStartMotion.Pup): Dp = countSpot + (markSpot - countSpot) * look.travel - look.hop.dp
-            // 반짝이 — 스댕이 둘레에서 터져 퍼진다(쪼그림 · 늘어남에 같이 찌그러지지 않게 따로 그린다)
-            Canvas(Modifier.fillMaxSize()) {
-                val (p, index) = FreeRunStartMotion.sparkle(clock(), revealSince(), false) ?: return@Canvas
-                val look = FreeRunStartMotion.pup(clock(), revealSince(), false)
-                val c = Offset(size.width / 2f, size.height / 2f + pupY(look).toPx())
-                drawPupSparkles(c, pupSize.toPx(), p, index)
-            }
-            StartPup(
-                pupSize,
-                Modifier.align(Alignment.Center).graphicsLayer {
-                    val look = FreeRunStartMotion.pup(clock(), revealSince(), false)
+
+        // 스댕이 — 발끝이 출발선 위. 숫자 동안 가만히(숨쉬기) 숫자마다 콩, StepUP! 와 함께 신난 얼굴로 폴짝, 펼침에서 오른쪽으로 쌩
+        LottieAnimation(
+            composition = if (happy) touchClip ?: idleClip else idleClip,
+            progress = { FreeRunStartMotion.pup(clock(), revealSince(), reduced).frame },
+            modifier = Modifier
+                .offset(
+                    x = w / 2 - pupBox * (PUP_LOTTIE_FOOT_X / PUP_LOTTIE_SIZE),
+                    y = lineY + 2.dp - pupBox * (PUP_LOTTIE_FOOT_Y / PUP_LOTTIE_SIZE),
+                )
+                .size(pupBox)
+                .graphicsLayer {
+                    val look = FreeRunStartMotion.pup(clock(), revealSince(), reduced)
                     alpha = look.alpha
-                    translationY = pupY(look).toPx()
-                    translationX = -look.dash * dashTo.toPx()
+                    translationY = -look.hop * pupH.toPx()
+                    translationX = look.dash * (w / 2 + pupBox / 2).toPx()
                     scaleX = look.scaleX
                     scaleY = look.scaleY
                     rotationZ = look.tilt
                     // 발끝을 축으로 쪼그리고 늘어난다
-                    transformOrigin = TransformOrigin(0.5f, 0.92f)
-                },
-            )
-        }
+                    transformOrigin = TransformOrigin(PUP_LOTTIE_FOOT_X / PUP_LOTTIE_SIZE, PUP_LOTTIE_FOOT_Y / PUP_LOTTIE_SIZE)
+                }
+                .testTag("run-start-pup"),
+        )
     }
 }
 
-/** 출발 연출의 스댕이 — 달리는 스댕이 그림(home_pup_track)에서 얼굴 · 몸 · 운동화를 둥글게 오려 흰 테를 두른 배지. 꾸밈이라 읽지 않는다 */
-@Composable
-private fun StartPup(size: Dp, modifier: Modifier) {
-    val resources = LocalContext.current.resources
-    val bitmap = remember(resources) { RasterCache.get(resources, R.drawable.home_pup_track) }
-    Canvas(modifier.size(size).testTag("run-start-pup")) {
-        val r = this.size.minDimension / 2f
-        val ring = 4.dp.toPx()
-        // 남색 판 위에 떠 보이게 옅은 그림자 · 흰 테
-        drawCircle(Color.Black.copy(alpha = 0.22f), r, center + Offset(0f, 3.dp.toPx()))
-        drawCircle(Color.White, r, center)
-        val inner = r - ring
-        if (bitmap != null) {
-            val clip = Path().apply { addOval(Rect(center, inner)) }
-            clipPath(clip) {
-                // LitePupCircle 과 같은 자리(낮 그림 170, 560 · 640 × 640)
-                val sx = 170.coerceAtMost(bitmap.width - 1)
-                val sy = 560.coerceAtMost(bitmap.height - 1)
-                val side = minOf(640, bitmap.width - sx, bitmap.height - sy)
-                drawImage(
-                    bitmap,
-                    srcOffset = IntOffset(sx, sy), srcSize = IntSize(side, side),
-                    dstOffset = IntOffset((center.x - inner).toInt(), (center.y - inner).toInt()),
-                    dstSize = IntSize((inner * 2).toInt(), (inner * 2).toInt()),
-                    filterQuality = FilterQuality.Medium,
+/** 출발 연출의 스댕이(Lottie 4단계) · 바탕 사진 — [com.stepup.android.ui.components.prewarmRunStartWordmark] 가 미리 푼다 */
+internal const val START_PUP_IDLE = "pup/lv4/idle_loop.json"
+internal const val START_PUP_TOUCH = "pup/lv4/touch.json"
+internal const val START_PHOTO = "01-blue-track"
+
+/** Lottie 판(1080 정사각) 안의 스댕이 — 발끝 자리 · 4단계 스댕이 키(스댕이 방과 같은 값) */
+private const val PUP_LOTTIE_SIZE = 1080f
+private const val PUP_LOTTIE_FOOT_X = 540f
+private const val PUP_LOTTIE_FOOT_Y = 900f
+private const val PUP_ART_HEIGHT = 520f
+
+private val StartLineInk = Color(0xFF121826)
+
+/** 풍선 색 — 몸 · 그늘. 3 분홍 · 2 보라 · 1 파랑 · 0 분홍 */
+private class BalloonTone(val body: Color, val shade: Color)
+
+private val BalloonPink = BalloonTone(Color(0xFFF68FA0), Color(0xFFE47C90))
+private val BalloonViolet = BalloonTone(Color(0xFF9A7BF2), Color(0xFF8566E2))
+private val BalloonBlue = BalloonTone(Color(0xFF2A56E8), Color(0xFF2048D4))
+
+private fun balloonTone(digit: Int): BalloonTone = when (digit) {
+    2 -> BalloonViolet
+    1 -> BalloonBlue
+    else -> BalloonPink
+}
+
+/** 풍선 하나 — 오른쪽 아래 그늘 · 왼쪽 위 빛 · 아래 매듭. 숫자는 위에 따로 쓴다 */
+private fun DrawScope.drawBalloon(tone: BalloonTone) {
+    val knot = 8.dp.toPx()
+    val body = Size(size.width, size.height - knot)
+    drawOval(tone.shade, Offset.Zero, body)
+    drawOval(tone.body, Offset.Zero, Size(body.width * 0.93f, body.height * 0.94f))
+    rotate(-28f, pivot = Offset(body.width * 0.27f, body.height * 0.2f)) {
+        drawOval(Color.White.copy(alpha = 0.3f), Offset(body.width * 0.2f, body.height * 0.1f), Size(body.width * 0.14f, body.height * 0.2f))
+    }
+    val cx = size.width / 2f
+    drawPath(
+        Path().apply {
+            moveTo(cx, body.height - 2.dp.toPx())
+            lineTo(cx + knot * 0.75f, size.height)
+            lineTo(cx - knot * 0.75f, size.height)
+            close()
+        },
+        tone.shade,
+    )
+}
+
+private val ConfettiColors = listOf(
+    Color(0xFFF68FA0), Color(0xFFFFD66B), Color(0xFF8AB4FF), Color.White, Color(0xFFB9A3FF),
+)
+
+/** 꽃가루 36조각 — 정해 둔 흩어짐(매번 같은 그림)으로 터져 오르다 떨어지고, 끝 30% 에서 흐려진다. 다섯째마다 하트 */
+private fun DrawScope.drawConfetti(origin: Offset, p: Float) {
+    val sec = p * FreeRunStartMotion.CONFETTI_MS / 1000f
+    val fade = if (p < 0.7f) 1f else 1f - (p - 0.7f) / 0.3f
+    val dp = density
+    for (i in 0 until CONFETTI_COUNT) {
+        val r1 = noise(i, 1)
+        val r2 = noise(i, 2)
+        val r3 = noise(i, 3)
+        val angle = Math.toRadians(-90.0 + (r1 - 0.5) * 170.0)
+        val speed = (260f + 420f * r2) * dp
+        val x = origin.x + (kotlin.math.cos(angle) * speed).toFloat() * sec
+        val y = origin.y + (kotlin.math.sin(angle) * speed).toFloat() * sec + 0.5f * CONFETTI_GRAVITY * dp * sec * sec
+        if (i % 5 == 4) {
+            drawHeart(Offset(x, y), 8f * dp, ConfettiColors[0].copy(alpha = fade))
+        } else {
+            rotate((r3 * 360f) + sec * (if (i % 2 == 0) 540f else -420f), pivot = Offset(x, y)) {
+                drawRoundRect(
+                    ConfettiColors[i % ConfettiColors.size].copy(alpha = fade),
+                    Offset(x - 4.5f * dp, y - 8f * dp), Size(9f * dp, 16f * dp), CornerRadius(3f * dp),
                 )
             }
-        } else {
-            drawCircle(StartPupSky, inner, center)
         }
     }
 }
 
-private val StartPupSky = Color(0xFF8CC4F5)
-private val SparkleColors = listOf(Color.White, Color(0xFFFFD66B), Color(0xFF9CC2FF))
-
-/** 반짝이 셋 — 차례([index])마다 자리를 돌려 놓고, 진행([p])에 따라 커졌다 작아지며 밖으로 퍼진다 */
-private fun DrawScope.drawPupSparkles(center: Offset, pupPx: Float, p: Float, index: Int) {
-    val grow = kotlin.math.sin(p * Math.PI).toFloat()
-    val reach = pupPx * (0.58f + 0.22f * p)
-    for (i in 0 until 3) {
-        val angle = Math.toRadians((-150.0 + i * 60.0) + index * 23.0)
-        val at = Offset(center.x + (kotlin.math.cos(angle) * reach).toFloat(), center.y + (kotlin.math.sin(angle) * reach).toFloat())
-        val arm = pupPx * (if (i == 1) 0.13f else 0.09f) * grow
-        if (arm <= 0f) continue
-        val waist = arm * 0.28f
-        val star = Path().apply {
-            moveTo(at.x, at.y - arm)
-            lineTo(at.x + waist, at.y - waist)
-            lineTo(at.x + arm, at.y)
-            lineTo(at.x + waist, at.y + waist)
-            lineTo(at.x, at.y + arm)
-            lineTo(at.x - waist, at.y + waist)
-            lineTo(at.x - arm, at.y)
-            lineTo(at.x - waist, at.y - waist)
+private fun DrawScope.drawHeart(c: Offset, r: Float, color: Color) {
+    drawPath(
+        Path().apply {
+            moveTo(c.x, c.y + r)
+            cubicTo(c.x - r * 1.6f, c.y - r * 0.1f, c.x - r * 0.9f, c.y - r * 1.4f, c.x, c.y - r * 0.5f)
+            cubicTo(c.x + r * 0.9f, c.y - r * 1.4f, c.x + r * 1.6f, c.y - r * 0.1f, c.x, c.y + r)
             close()
-        }
-        drawPath(star, SparkleColors[(i + index) % SparkleColors.size].copy(alpha = 0.95f * grow + 0.05f))
-    }
+        },
+        color,
+    )
+}
+
+private const val CONFETTI_COUNT = 36
+private const val CONFETTI_GRAVITY = 1_400f
+
+/** 조각마다 늘 같은 0..1 값 — 꽃가루가 프레임마다 흔들리지 않게 */
+private fun noise(i: Int, salt: Int): Float {
+    val v = kotlin.math.sin((i * 12.9898 + salt * 78.233) * 43.758) * 43_758.5453
+    return (v - kotlin.math.floor(v)).toFloat()
 }
 
 /**

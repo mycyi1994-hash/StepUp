@@ -17,6 +17,9 @@ import com.stepup.android.ui.lite.DistanceCard
 import com.stepup.android.ui.screens.profile.RecordCard
 import com.stepup.android.ui.screens.profile.RunRecordState
 import com.stepup.android.ui.screens.walk.FreeRunStartStage
+import com.stepup.android.ui.screens.walk.START_PUP_IDLE
+import com.stepup.android.ui.screens.walk.START_PUP_TOUCH
+import com.airbnb.lottie.LottieCompositionFactory
 import org.junit.Before
 import org.junit.Rule
 import org.junit.Test
@@ -26,7 +29,7 @@ import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
 /**
- * 2026-12-02 — 스댕이 출발 연출(3 · 2 · 1 · 0 → StepUP! → 펼침)의 장면과 내 정보 거리 카드(프로 · 라이트)의 긴 숫자 · 큰 글씨.
+ * 2026-12-02 — 스댕이 출발 연출(안 C — 3 · 2 · 1 · 0 풍선 → StepUP! → 펼침)의 장면과 내 정보 거리 카드(프로 · 라이트)의 긴 숫자 · 큰 글씨.
  * `-Pshots=1` 로만 돈다. 결과는 build/shots/스댕이출발_* · 거리카드_*.png.
  */
 @RunWith(RobolectricTestRunner::class)
@@ -35,12 +38,17 @@ import org.robolectric.annotation.GraphicsMode
 class PupCountKmShotsTest {
     @get:Rule val compose = createAndroidComposeRule<ComponentActivity>()
 
-    @Before fun setUp() = Shots.require()
+    @Before fun setUp() {
+        Shots.require()
+        // 앱은 신발 점검 동안 미리 읽는다(prewarmRunStartWordmark) — 캡처도 미리 읽어 첫 장면부터 스댕이가 보이게
+        val context = compose.activity
+        listOf(START_PUP_IDLE, START_PUP_TOUCH).forEach { LottieCompositionFactory.fromAssetSync(context, it) }
+    }
 
     private val phone = ShotSize(393, 852, 1f, "393")
 
-    private fun stage(name: String, clock: Long, reveal: Long? = null, reduced: Boolean = false) =
-        compose.shot("스댕이출발_$name", false, phone) {
+    private fun stage(name: String, clock: Long, reveal: Long? = null, reduced: Boolean = false, dark: Boolean = false) =
+        compose.shot("스댕이출발_$name", dark, phone) {
             Box(Modifier.fillMaxSize()) {
                 // 펼침이 드러내는 아래 화면 — 옅은 지도 바탕
                 Box(Modifier.fillMaxSize().background(Color(0xFFE9ECE4)))
@@ -48,16 +56,18 @@ class PupCountKmShotsTest {
             }
         }
 
-    @Test fun c01() = stage("01_숫자3_뛰는중", 210)
-    @Test fun c02() = stage("02_숫자2_반짝", 1_080)
-    @Test fun c03() = stage("03_숫자1_내려앉음", 2_490)
+    // 안 C(2026-12-02) — 밤 트랙 출발선 · 숫자 풍선 · StepUP! 꽃가루 · 지도가 덮으며 달려 나감
+    @Test fun c01() = stage("01_숫자3", 700)
+    @Test fun c02() = stage("02_숫자2_콩", 1_160)
+    @Test fun c03() = stage("03_숫자1", 2_700)
     @Test fun c04() = stage("04_숫자0_웅크림", 3_170)
-    @Test fun c05() = stage("05_StepUP_폴짝", 3_390)
-    @Test fun c06() = stage("06_StepUP_로고위", 3_640)
+    @Test fun c05() = stage("05_StepUP_폴짝", 3_420)
+    @Test fun c06() = stage("06_StepUP_내려앉음", 3_700)
     @Test fun c07() = stage("07_펼침_달려나감", 3_760 + 200, reveal = 200)
+    @Test fun c07b() = stage("07b_펼침_덮는중", 3_760 + 400, reveal = 400)
     @Test fun c08() = stage("08_모션감소_숫자", 1_500, reduced = true)
     @Test fun c09() = stage("09_모션감소_StepUP", 3_600, reduced = true)
-
+    @Test fun c10() = stage("10_어두운테마_숫자3", 700, dark = true)
 }
 
 /** 내 정보 거리 카드 — 0.0 · 42.3 · 1,234.5 km 세 장을 한 그림에(긴 창). 결과는 build/shots/거리카드_*.png */
