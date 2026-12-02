@@ -456,6 +456,10 @@ struct StoryPinsMap: UIViewRepresentable {
     var onTapMap: ((GeoPoint) -> Void)?
     /// 확대 · 축소 버튼이 누른 횟수(+1 확대 · −1 축소) — 바뀐 만큼 배율을 두 배씩
     var zoom = 0
+    /// 다시 가운데로 버튼이 누른 횟수 — 바뀌면 처음 맞춘 자리로
+    var recenter = 0
+    /// 손가락으로 지도를 옮겼다
+    var onMoved: (() -> Void)?
 
     /// 맞출 점 — 기준점 · 범위 동서 끝 · 핀 · 덤
     var focus: [GeoPoint] {
@@ -499,7 +503,9 @@ struct StoryPinsMap: UIViewRepresentable {
         let before = coordinator.parent
         coordinator.parent = self
         if before.focus != focus { coordinator.fit(map) }
-        if before.zoom != zoom {
+        if before.recenter != recenter {
+            coordinator.fit(map)
+        } else if before.zoom != zoom {
             let factor = pow(2.0, Double(before.zoom - zoom))
             var region = map.region
             region.span.latitudeDelta = min(160, region.span.latitudeDelta * factor)
@@ -566,6 +572,12 @@ struct StoryPinsMap: UIViewRepresentable {
         }
 
         func gestureRecognizer(_ g: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer) -> Bool { true }
+
+        func mapView(_ mapView: MKMapView, regionWillChangeAnimated animated: Bool) {
+            // 손가락으로 옮긴 것만(맞추기 · 버튼은 아니다)
+            let touched = mapView.subviews.first?.gestureRecognizers?.contains { $0.state == .began || $0.state == .changed } ?? false
+            if touched { parent.onMoved?() }
+        }
 
         func mapView(_ mapView: MKMapView, didSelect view: MKAnnotationView) {
             mapView.deselectAnnotation(view.annotation, animated: false)

@@ -23,8 +23,8 @@ final class TogetherShotsTests: ShotTestCase {
 
     @MainActor func testFlashTab() {
         let flashes = [
-            post(1, "내일 아침 각자 동네에서 3km", "민지", meetAt: tomorrow(6, 30), joined: 6, capacity: 10),
-            post(2, "망원 한강공원 7km 천천히", "도윤", meetAt: tomorrow(19, 0), joined: 2, capacity: 6),
+            post(502, "내일 아침 각자 동네에서 3km", "현수", meetAt: tomorrow(6, 30), joined: 6, capacity: 10),
+            post(503, "망원 한강공원 7km 천천히", "예린", meetAt: tomorrow(19, 0), joined: 2, capacity: 6),
         ]
         shotBoth("T01_모집중") {
             VStack(spacing: 0) {

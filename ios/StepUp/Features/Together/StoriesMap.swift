@@ -55,6 +55,8 @@ struct StoryMapContent: View {
     var onOpenPost: (Int64) -> Void = { _ in }
     var onLike: (PostRow) -> Void = { _ in }
     @State private var zoom = 0
+    @State private var recenter = 0
+    @State private var moved = false
 
     var body: some View {
         let items = selected != nil ? placeItems : area.nearby
@@ -68,13 +70,20 @@ struct StoryMapContent: View {
                 StoryPinsMap(pins: pins, origin: origin?.point,
                              originLabel: L(origin?.manual == true ? "story_origin_region" : "story_origin_me"),
                              selectedKey: selected?.key, interactive: true, rangeMeters: range.meters,
-                             onPin: { onSelect($0.place) }, zoom: zoom)
+                             onPin: { onSelect($0.place) }, zoom: zoom, recenter: recenter, onMoved: { moved = true })
                     .overlay(alignment: .topTrailing) {
-                        VStack(spacing: 8) {
-                            StoryZoomButton(systemImage: "plus", label: L("rec_zoom_in")) { zoom += 1 }
-                            StoryZoomButton(systemImage: "minus", label: L("rec_zoom_out")) { zoom -= 1 }
+                        VStack(spacing: 6) {
+                            StoryZoomButton(systemImage: "plus", label: L("rec_zoom_in")) { zoom += 1; moved = true }
+                            StoryZoomButton(systemImage: "minus", label: L("rec_zoom_out")) { zoom -= 1; moved = true }
                         }
                         .padding(10)
+                    }
+                    .overlay(alignment: .bottomTrailing) {
+                        // 지도를 옮겨 놓은 뒤에만 — 처음 맞춘 자리로
+                        if moved {
+                            StoryZoomButton(systemImage: "location", label: L("rec_map_recenter")) { recenter += 1; zoom = 0; moved = false }
+                                .padding(10)
+                        }
                     }
                     .frame(height: min(196, proxy.size.height * 0.26))
                     .background(RunTone.inset)
