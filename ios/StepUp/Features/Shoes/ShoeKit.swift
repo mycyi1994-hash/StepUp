@@ -582,6 +582,9 @@ struct StepUpTabs: View {
 /// 머리 줄(안드로이드 `MainHeader` — 높이 52, 왼쪽 워드마크 115 × 20, 오른쪽 SUP 알약). 신발 탭은 종이 없다
 struct ShellHeader: View {
     let balance: Double?
+    /// 알림 종(아이템 · 뽑기 머리 — 신발 탭은 없다). 캡처는 [bellUnread] 로 수를 넣는다
+    var bell = false
+    var bellUnread: Int?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -592,6 +595,7 @@ struct ShellHeader: View {
                 .accessibilityLabel("STEPUP")
             Spacer()
             SupPill(balance: balance)
+            if bell { HeaderBell(unread: bellUnread) }
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
@@ -819,51 +823,176 @@ struct DrawFanfare: View {
     var centerY: CGFloat = 0.45
     var animate = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 꽃가루가 처음 터진 때 — 새 결과(뷰가 새로 나타나면)마다 다시
+    @State private var born = Date()
 
-    private var spec: (rays: Int, rayAlpha: Double, glow: Color, spin: Double) {
+    /// 등급마다의 세기(안드로이드 `fanfareOf`) — 줄기 수 · 밝기 · 꽃가루 수 · 터지는 시간 · 빛 · 색 · 별 · 한 바퀴(초)
+    struct Spec {
+        let rays: Int
+        let rayAlpha: Double
+        let confetti: Int
+        let burstMs: Double
+        let glow: Color
+        let colors: [Color]
+        let stars: Int
+        let spin: Double
+    }
+
+    static func spec(_ rarity: ShoeRarity) -> Spec {
+        let c: (UInt32) -> Color = { ShoePalette.rgb($0) }
         switch rarity {
-        case .common: return (14, 0.07, ShoePalette.rgb(0x6F86E8), 60)
-        case .rare: return (18, 0.10, ShoePalette.rgb(0x4F7BFF), 50)
-        case .epic: return (22, 0.13, ShoePalette.rgb(0x9B7BFF), 40)
-        case .legendary: return (26, 0.16, ShoePalette.rgb(0xFFB238), 32)
-        case .redline: return (28, 0.17, ShoePalette.rgb(0xFF5A5F), 28)
-        case .finish: return (32, 0.18, ShoePalette.rgb(0x6FFFE0), 24)
+        case .common: return Spec(rays: 14, rayAlpha: 0.07, confetti: 30, burstMs: 1_500, glow: c(0x6F86E8),
+                                  colors: [c(0xFFFFFF), c(0x9CC4FF), c(0xFFE27A)], stars: 0, spin: 60)
+        case .rare: return Spec(rays: 18, rayAlpha: 0.10, confetti: 54, burstMs: 1_900, glow: c(0x4F7BFF),
+                                colors: [c(0xFFFFFF), c(0x5FA8FF), c(0x7BE3FF), c(0xFFD45A)], stars: 0, spin: 50)
+        case .epic: return Spec(rays: 22, rayAlpha: 0.13, confetti: 80, burstMs: 2_500, glow: c(0x9B7BFF),
+                                colors: [c(0xFFFFFF), c(0xB79BFF), c(0xFF7AC8), c(0x7BE3FF), c(0xFFD45A)], stars: 6, spin: 40)
+        case .legendary: return Spec(rays: 26, rayAlpha: 0.16, confetti: 110, burstMs: 3_100, glow: c(0xFFB238),
+                                     colors: [c(0xFFFFFF), c(0xFFD45A), c(0xFF9F2E), c(0xFF7AC8), c(0x7BE3FF)], stars: 12, spin: 32)
+        case .redline: return Spec(rays: 28, rayAlpha: 0.17, confetti: 120, burstMs: 3_300, glow: c(0xFF5A5F),
+                                   colors: [c(0xFFFFFF), c(0xFF5A5F), c(0xFFD45A), c(0xFF9F2E), c(0xB79BFF)], stars: 14, spin: 28)
+        case .finish: return Spec(rays: 32, rayAlpha: 0.18, confetti: 140, burstMs: 3_700, glow: c(0x6FFFE0),
+                                  colors: [c(0xFFFFFF), c(0xFF5A5F), c(0xFFD45A), c(0x6FFFA0), c(0x5FA8FF), c(0xB79BFF)], stars: 18, spin: 24)
         }
+    }
+
+    /// 꽃가루가 멈춰 보이는 자리(동작 줄이기 · 캡처) — 막 퍼진 뒤
+    static let frozenAt = 0.38
+
+    private struct Piece {
+        let dx: Double, dy: Double, speed: Double, w: Double, h: Double, spin0: Double, spinRate: Double, color: Color, round: Bool, delay: Double
+    }
+
+    private struct Star { let x: Double, y: Double, r: Double, phase: Double }
+
+    /// 늘 같은 차례의 수(씨앗마다) — 꽃가루 · 별 자리가 화면마다 바뀌지 않게
+    private struct Seeded {
+        var state: UInt64
+        mutating func next() -> Double {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(state >> 11) / Double(1 << 53)
+        }
+    }
+
+    private static func pieces(_ rarity: ShoeRarity, _ f: Spec) -> [Piece] {
+        var r = Seeded(state: UInt64(7_919 + rarity.order * 101))
+        return (0..<f.confetti).map { i in
+            let angle = r.next() < 0.7 ? Double.pi + r.next() * .pi : r.next() * .pi
+            let speed = 0.35 + r.next() * 0.55
+            let w = 5 + r.next() * 6, h = 2.5 + r.next() * 3
+            let spin0 = r.next() * 360, spinRate = (r.next() - 0.5) * 1_440
+            let round = r.next() < 0.25
+            let delay = i % 3 == 0 ? r.next() * 0.18 : 0
+            return Piece(dx: cos(angle), dy: sin(angle), speed: speed, w: w, h: h, spin0: spin0, spinRate: spinRate,
+                         color: f.colors[i % f.colors.count], round: round, delay: delay)
+        }
+    }
+
+    private static func stars(_ rarity: ShoeRarity, _ n: Int) -> [Star] {
+        var r = Seeded(state: UInt64(4_243 + rarity.order * 17))
+        return (0..<n).map { _ in Star(x: r.next(), y: 0.08 + r.next() * 0.7, r: 3 + r.next() * 4, phase: r.next()) }
     }
 
     var body: some View {
         let moving = animate && !reduceMotion && !AccountPrefs.reducedMotion
+        let f = Self.spec(rarity)
+        let pieces = Self.pieces(rarity, f)
+        let stars = Self.stars(rarity, f.stars)
         TimelineView(.animation(paused: !moving)) { timeline in
             let t = moving ? timeline.date.timeIntervalSinceReferenceDate : 0
+            let burst: Double = moving ? min(1, timeline.date.timeIntervalSince(born) * 1000 / f.burstMs) : Self.frozenAt
+            let twinkle: Double = moving ? (t.truncatingRemainder(dividingBy: 2.2)) / 2.2 : 0.3
             Canvas { ctx, size in
-                let s = spec
                 let center = CGPoint(x: size.width / 2, y: size.height * centerY)
                 let maxDim = max(size.width, size.height)
                 let minDim = min(size.width, size.height)
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                    Gradient(colors: [mix(ShoePalette.rgb(0x3A4FC8), s.glow, 0.45), ShoePalette.resultNavy, ShoePalette.resultNavyDeep]),
+                    Gradient(colors: [mix(ShoePalette.rgb(0x3A4FC8), f.glow, 0.45), ShoePalette.resultNavy, ShoePalette.resultNavyDeep]),
                     center: center, startRadius: 0, endRadius: maxDim * 0.78))
-                let spin = (t.truncatingRemainder(dividingBy: s.spin) / s.spin) * 2 * .pi
+                let spin = (t.truncatingRemainder(dividingBy: f.spin) / f.spin) * 2 * .pi
                 let reach = maxDim * 1.2
                 var rays = Path()
-                for i in 0..<s.rays {
-                    let a0 = Double(i) * 2 * .pi / Double(s.rays) + spin
-                    let a1 = a0 + .pi / Double(s.rays)
+                for i in 0..<f.rays {
+                    let a0 = Double(i) * 2 * .pi / Double(f.rays) + spin
+                    let a1 = a0 + .pi / Double(f.rays)
                     rays.move(to: center)
                     rays.addLine(to: CGPoint(x: center.x + reach * cos(a0), y: center.y + reach * sin(a0)))
                     rays.addLine(to: CGPoint(x: center.x + reach * cos(a1), y: center.y + reach * sin(a1)))
                     rays.closeSubpath()
                 }
-                ctx.fill(rays, with: .color(.white.opacity(s.rayAlpha)))
+                // 가운데서 밝고 가장자리로 갈수록 사라진다
+                ctx.fill(rays, with: .radialGradient(
+                    Gradient(colors: [.white.opacity(f.rayAlpha * 1.6), .white.opacity(f.rayAlpha * 0.55), .clear]),
+                    center: center, startRadius: 0, endRadius: maxDim * 0.5))
                 let pulse = moving ? 0.93 + 0.07 * sin(t * .pi / 1.4) : 1
                 let r = minDim * 0.62
                 ctx.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .radialGradient(
-                    Gradient(colors: [s.glow.opacity(0.55 * pulse), s.glow.opacity(0.18 * pulse), .clear]),
+                    Gradient(colors: [f.glow.opacity(0.55 * pulse), f.glow.opacity(0.18 * pulse), .clear]),
                     center: center, startRadius: 0, endRadius: r))
+                // 처음 번쩍임
+                let flash = min(1, max(0, 1 - burst / 0.18))
+                if flash > 0 {
+                    let fr = maxDim * 0.7
+                    ctx.fill(Path(ellipseIn: CGRect(x: center.x - fr, y: center.y - fr, width: fr * 2, height: fr * 2)), with: .radialGradient(
+                        Gradient(colors: [.white.opacity(0.75 * flash), .clear]), center: center, startRadius: 0, endRadius: fr))
+                }
+                // 반짝이는 별(에픽부터)
+                for star in stars { Self.drawStar(&ctx, star, size: size, twinkle: twinkle) }
+                // 가운데에서 터지는 꽃가루
+                if burst < 1 {
+                    for p in pieces { Self.drawPiece(&ctx, p, center: center, size: size, burst: burst) }
+                }
             }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+
+    private static func drawStar(_ ctx: inout GraphicsContext, _ s: Star, size: CGSize, twinkle: Double) {
+        let v: Double = (twinkle + s.phase).truncatingRemainder(dividingBy: 1)
+        let a: Double = min(1, max(0, 1 - abs(v * 2 - 1)))
+        guard a > 0.05 else { return }
+        let cx: CGFloat = CGFloat(s.x) * size.width
+        let cy: CGFloat = CGFloat(s.y) * size.height
+        let r: CGFloat = CGFloat(s.r * (0.6 + 0.4 * a))
+        let long: CGFloat = r * 2.2
+        let short: CGFloat = r * 0.35
+        var p = Path()
+        p.move(to: CGPoint(x: cx, y: cy - long))
+        p.addLine(to: CGPoint(x: cx + short, y: cy - short))
+        p.addLine(to: CGPoint(x: cx + long, y: cy))
+        p.addLine(to: CGPoint(x: cx + short, y: cy + short))
+        p.addLine(to: CGPoint(x: cx, y: cy + long))
+        p.addLine(to: CGPoint(x: cx - short, y: cy + short))
+        p.addLine(to: CGPoint(x: cx - long, y: cy))
+        p.addLine(to: CGPoint(x: cx - short, y: cy - short))
+        p.closeSubpath()
+        ctx.fill(p, with: .color(.white.opacity(0.9 * a)))
+    }
+
+    private static func drawPiece(_ ctx: inout GraphicsContext, _ p: Piece, center: CGPoint, size: CGSize, burst: Double) {
+        let tt: Double = min(1, max(0, (burst - p.delay) / (1 - p.delay)))
+        guard tt > 0 else { return }
+        let reach: Double = Double(min(size.width, size.height)) * 0.95
+        let gravity: Double = Double(size.height) * 0.55
+        let travel: Double = 1 - pow(1 - tt, 3)
+        let x: CGFloat = center.x + CGFloat(p.dx * p.speed * reach * travel)
+        let y: CGFloat = center.y + CGFloat(p.dy * p.speed * reach * travel + gravity * tt * tt)
+        let alpha: Double = tt > 0.7 ? 1 - (tt - 0.7) / 0.3 : 1
+        let color: Color = p.color.opacity(min(1, max(0, alpha)))
+        if p.round {
+            let r: CGFloat = CGFloat(p.h * 0.9)
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
+            return
+        }
+        let deg: Double = p.spin0 + p.spinRate * tt
+        let flip: Double = max(0.25, abs(cos(deg * Double.pi / 90)))
+        let w: CGFloat = CGFloat(p.w)
+        let h: CGFloat = CGFloat(p.h * flip)
+        var layer = ctx
+        layer.translateBy(x: x, y: y)
+        layer.rotate(by: .degrees(deg))
+        layer.fill(Path(CGRect(x: -w / 2, y: -h / 2, width: w, height: h)), with: .color(color))
     }
 
     private func mix(_ a: Color, _ b: Color, _ f: CGFloat) -> Color {
@@ -871,5 +1000,148 @@ struct DrawFanfare: View {
         UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: nil)
         UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: nil)
         return Color(red: r1 + (r2 - r1) * f, green: g1 + (g2 - g1) * f, blue: b1 + (b2 - b1) * f)
+    }
+}
+
+// MARK: - 돌보기 시트(안드로이드 `ShoeCareV3` · `ShoeCareParts` · `RunSheet`)
+
+enum CareStat { case efficiency, comfort, durability, luck
+    func color(dark: Bool) -> Color {
+        switch self {
+        case .efficiency: return ShoePalette.rgb(dark ? 0x3D74FA : 0x2453E6)
+        case .comfort: return ShoePalette.rgb(dark ? 0x8B74FF : 0x7B5CFF)
+        case .durability: return ShoePalette.rgb(dark ? 0x22C493 : 0x14B88A)
+        case .luck: return ShoePalette.rgb(dark ? 0xF0AE33 : 0xE39B1D)
+        }
+    }
+    var icon: String {
+        switch self {
+        case .efficiency: return "bolt.fill"
+        case .comfort: return "water.waves"
+        case .durability: return "shield.fill"
+        case .luck: return "sun.max.fill"
+        }
+    }
+}
+
+enum CarePalette {
+    static let repairNow = ShoePalette.rgb(0xFF8A1F)
+    static func repairAfter(dark: Bool) -> Color { ShoePalette.rgb(dark ? 0x4ADE80 : 0x22C55E) }
+    static let xpViolet = ShoePalette.rgb(0x7B5CFF)
+    static let xpBlue = ShoePalette.rgb(0x3D74FA)
+}
+
+extension ShoeText {
+    /// 안드로이드 `ShoeCareV3.numberText` — 숫자 [weight](숫자 글꼴) · 나머지 한글 글꼴 SemiBold × [unitScale]
+    static func care(_ text: String, _ size: CGFloat, _ color: Color, unitColor: Color? = nil, unitScale: CGFloat = 0.62) -> AttributedString {
+        let chars = Array(text)
+        var out = AttributedString()
+        var i = 0
+        while i < chars.count {
+            let num = isNumberChar(chars, i)
+            var j = i
+            while j < chars.count && isNumberChar(chars, j) == num { j += 1 }
+            var part = AttributedString(String(chars[i..<j]))
+            if num {
+                part.font = StepUpFont.number(size)
+                part.foregroundColor = color
+            } else {
+                part.font = StepUpFont.sans(size * unitScale, .semibold)
+                part.foregroundColor = unitColor ?? color
+            }
+            out += part
+            i = j
+        }
+        return out
+    }
+}
+
+/// 시트 머리(안드로이드 `CareSheetTitle` — 25 ExtraBold 줄 1.25 · 자간 −0.02, 아래 15 Medium). 오른쪽 40 비움(닫기 자리)
+struct CareSheetTitle: View {
+    let title: String
+    var subtitle: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(StepUpFont.sans(25, .extraBold)).tracking(-0.02 * 25).foregroundStyle(StepUpColors.label)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle { Text(subtitle).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.trailing, 40)
+    }
+}
+
+/// 시트 틀(안드로이드 `RunSheet` — 위 둥근 28 흰 판, 오른쪽 위 회색 원 닫기 38, 안 20 · 줄 사이 14)
+struct CareSheet<Content: View>: View {
+    let onClose: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14, content: content)
+                .padding(.horizontal, 20)
+                .padding(.top, 22)
+                .padding(.bottom, 16)
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                    .frame(width: 38, height: 38).background(Circle().fill(StepUpColors.fill))
+                    .frame(width: 48, height: 48)
+            }
+            .accessibilityLabel(L("common_close"))
+            .padding(.top, 8).padding(.trailing, 8)
+        }
+        .background(StepUpColors.card.ignoresSafeArea())
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(28)
+    }
+}
+
+/// 고리(안드로이드 `CareRing`) — 바닥 옅은 원, [after] 까지 옅은 색, [now] 까지 진한 색. 12시에서 시계 방향, 끝 둥글게
+struct CareRing: View {
+    let now: Double
+    let after: Double?
+    let nowColor: Color
+    let afterColor: Color
+    var stroke: CGFloat = 14
+    var track: Color = StepUpColors.fill
+    /// 지금 고리를 그라데이션으로(강화 — 보라 → 파랑)
+    var nowGradient: [Color]?
+
+    var body: some View {
+        ZStack {
+            Circle().inset(by: stroke / 2).stroke(track, lineWidth: stroke)
+            if let after, after > now {
+                Circle().inset(by: stroke / 2).trim(from: 0, to: min(1, after))
+                    .stroke(afterColor, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+            if now > 0 {
+                Circle().inset(by: stroke / 2).trim(from: 0, to: min(1, now))
+                    .stroke(nowGradient.map { AnyShapeStyle(LinearGradient(colors: $0, startPoint: .topLeading, endPoint: .bottomTrailing)) }
+                                ?? AnyShapeStyle(nowColor), style: StrokeStyle(lineWidth: stroke, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 분 글(안드로이드 `formatMinutes` — 소수 한 자리, .0 은 뺀다)
+enum CareFormat {
+    static func minutes(_ m: Double) -> String {
+        let r = (m * 10).rounded(.down) / 10
+        return r == r.rounded(.down) ? String(Int(r)) : String(format: "%.1f", r)
+    }
+
+    /// 안드로이드 `formatSupExact`(#,##0.####) — 소수 넷째 자리까지, 끝 0 은 뺀다
+    static func supExact(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 4
+        return f.string(from: NSNumber(value: (v * 10_000).rounded() / 10_000)) ?? String(v)
     }
 }

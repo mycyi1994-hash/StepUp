@@ -19,7 +19,7 @@ struct ShoesTabView: View {
     var body: some View {
         NavigationStack(path: $path) {
             VStack(spacing: 0) {
-                ShellHeader(balance: model.shoes.economy?.balance)
+                ShellHeader(balance: model.shoes.economy?.balance, bell: section == .draw)
                 StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: section == .draw ? 1 : 0) {
                     section = $0 == 1 ? .draw : .mine
                 }

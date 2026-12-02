@@ -9,6 +9,7 @@ struct RunTabView: View {
         case menu
         case history
         case ranking
+        case stats(Date)
         case detail(Int64)
     }
 
@@ -18,6 +19,9 @@ struct RunTabView: View {
     @State private var path: [Route] = []
     @State private var checking = false
     @State private var startAfterCheck = false
+    /// 혼자 러닝 권한 안내(안드로이드 `RunPermissionFlow(minimal = true)`) — 지금 보이는 카드
+    @State private var permSheet: RunPermissionSheet?
+    @State private var asker = RunPermissionAsker()
 
     private var run: RunController { model.run }
 
@@ -39,15 +43,26 @@ struct RunTabView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .menu:
-                    RunStartMenuView(onSolo: { checking = true }, onRecords: { path.append(.history) }, onRanking: { path.append(.ranking) })
+                    RunStartMenuView(onSolo: { askPermissions() }, onRecords: { path.append(.history) }, onRanking: { path.append(.ranking) })
                 case .history:
                     RunRecordsView(onBack: { if !path.isEmpty { path.removeLast() } }, onOpen: { path.append(.detail($0)) },
-                                   onStart: { path = []; checking = true })
+                                   onStart: { path = []; checking = true },
+                                   onStats: { path.append(.stats($0)) })
+                case .stats(let month):
+                    RunStatsView(start: month, onBack: { if !path.isEmpty { path.removeLast() } },
+                                 onOpenRun: { path.append(.detail($0)) }, onStart: { path = []; checking = true })
                 case .ranking:
                     RunCrewRankView(onBack: { if !path.isEmpty { path.removeLast() } })
                 case .detail(let startedAt):
                     RunDetailView(startedAt: startedAt)
                 }
+            }
+        }
+        .overlay {
+            if let sheet = permSheet {
+                RunPermissionCard(sheet: sheet, onPrimary: { permPrimary(sheet) }, onSecondary: { permSecondary(sheet) },
+                                  onDismiss: { permSheet = nil })
+                    .transition(.opacity)
             }
         }
         .sheet(isPresented: $checking, onDismiss: {
@@ -97,7 +112,10 @@ struct RunTabView: View {
         .onChange(of: LinkRouter.shared.pending) { _, link in openLink(link) }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
-            case .active: Task { await run.refreshHome() }
+            case .active:
+                Task { await run.refreshHome() }
+                // 설정에서 돌아오면 OS 를 다시 읽는다
+                if permSheet != nil { Task { await permAdvance() } }
             case .background: RunBackgroundTasks.schedule()
             default: break
             }
@@ -106,6 +124,49 @@ struct RunTabView: View {
 }
 
 extension RunTabView {
+    /// 혼자 러닝 줄 → 권한 안내(빠진 것이 없으면 바로 출발 전 신발 확인)
+    private func askPermissions() {
+        Task { await permAdvance() }
+    }
+
+    private func permAdvance() async {
+        if let next = await asker.next() {
+            permSheet = next
+        } else {
+            permSheet = nil
+            checking = true
+        }
+    }
+
+    private func permPrimary(_ sheet: RunPermissionSheet) {
+        Task {
+            switch sheet {
+            case .activityRationale: await asker.requestMotion()
+            case .locationRationale: await asker.requestLocation()
+            case .notificationRationale: await asker.requestNotifications()
+            case .activitySettings, .approximateLocation, .withoutLocation:
+                // 설정에서 켜고 돌아오면 다시 읽는다
+                asker.openSettings()
+                return
+            }
+            await permAdvance()
+        }
+    }
+
+    private func permSecondary(_ sheet: RunPermissionSheet) {
+        switch sheet {
+        case .notificationRationale:
+            // 나중에 — 묻지 않고 러닝으로. 이 선택을 매번 다시 묻지 않는다
+            asker.markNotificationChosen()
+            Task { await permAdvance() }
+        case .activitySettings:
+            permSheet = nil
+            path = []
+        default:
+            permSheet = nil
+        }
+    }
+
     /// 레벨업 · 처음 본 요약은 탭 첫 화면에서만 · 러닝 중 · 결과 · 출발 점검 중이 아닐 때
     private var noticeShown: Bool {
         run.home.levelNotice != nil && path.isEmpty && !run.isRecording && run.result == nil && !checking && run.recovery == nil

@@ -11,6 +11,7 @@ struct DrawView: View {
     @State private var sheet: Sheet?
     @State private var buyKind: BoxStatus.Kind?
     @State private var flowOpen = false
+    @State private var historyOpen = false
 
     enum Sheet: String, Identifiable {
         case odds, boxes, freeInfo
@@ -20,40 +21,15 @@ struct DrawView: View {
     private var draws: DrawStore { model.draws }
 
     var body: some View {
-        GeometryReader { proxy in
-            let premiumShown = (draws.status?.rewardLeft ?? 0) > 0 || draws.pending?.kind == .premium
-            let kind: DrawKind = premiumShown ? tab : .free
-            let buyViews = buyRows
-            let menuCount = draws.status == nil ? 0 : (draws.boxes != nil ? 2 : 1)
-            let menuHeight: CGFloat = menuCount == 0 ? 0 : CGFloat(menuCount * 64) + 14
-            let buyHeight: CGFloat = buyViews.isEmpty ? 0 : CGFloat(52 + buyViews.count * 80) + 14
-            let stageHeight = min(640, max(420, proxy.size.height - menuHeight - buyHeight - 30))
-            ScrollView {
-                VStack(spacing: 0) {
-                    Spacer().frame(height: 12)
-                    stage(kind: kind, tabs: premiumShown).frame(height: stageHeight)
-                    if !buyViews.isEmpty {
-                        Spacer().frame(height: 14)
-                        buyCard(buyViews)
-                    }
-                    if menuCount > 0 {
-                        Spacer().frame(height: 14)
-                        WhiteCard {
-                            if draws.boxes != nil {
-                                MenuRow(systemImage: "gift", title: L("boxes_title")) { sheet = .boxes }
-                                    .accessibilityIdentifier("draw-boxes")
-                                CardDivider()
-                            }
-                            MenuRow(systemImage: "info.circle", title: L("dv2_rules_title")) { sheet = .odds }
-                                .accessibilityIdentifier("draw-rules")
-                        }
-                    }
-                    Spacer().frame(height: 16)
-                }
-                .padding(.horizontal, 16)
-            }
-            .refreshable { await draws.refresh() }
-        }
+        DrawHomeContent(
+            status: draws.status, boxes: draws.boxes, pendingKind: draws.pending?.kind, statusFailed: draws.statusFailed,
+            signInRequired: model.shoes.signInRequired, tab: $tab,
+            onDraw: { kind, count in Task { await draws.draw(kind, count: count) } },
+            onCheck: { Task { await draws.checkPending() } },
+            onBoxes: { sheet = .boxes }, onOdds: { sheet = .odds }, onFreeInfo: { sheet = .freeInfo },
+            onReload: { Task { await draws.refresh() } }, onBuy: { buyKind = $0 }, onHistory: { historyOpen = true },
+            onRefresh: { await draws.refresh() }
+        )
         .task { await draws.refresh() }
         .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
         .onChange(of: draws.outcome) { _, outcome in if outcome != nil { flowOpen = true } }
@@ -69,16 +45,79 @@ struct DrawView: View {
         }
         .sheet(item: $sheet) { which in
             switch which {
-            case .odds: DrawOddsSheet()
-            case .boxes: BoxesSheet()
-            case .freeInfo: DrawOddsSheet()
+            case .odds: DrawOddsSheet(initialKind: tab)
+            case .boxes: BoxSourcesSheet()
+            case .freeInfo: DrawOddsSheet(initialKind: .free)
             }
         }
         .sheet(item: $buyKind) { kind in BoxesSheet(confirmFirst: kind) }
+        .fullScreenCover(isPresented: $historyOpen) { ChanceHistoryView() }
         .alert(L("dv2_stop_title"), isPresented: Binding(get: { draws.notice != nil }, set: { if !$0 { draws.notice = nil } })) {
             Button(L("dv2_ok"), role: .cancel) { draws.notice = nil }
         } message: {
             Text([L(draws.notice?.textKey ?? "dv2_stop_other"), L("dv2_stop_unused")].joined(separator: "\n"))
+        }
+    }
+
+}
+
+/// 뽑기 메인 본문(상태 없는 그림 — 화면 캡처도 이것을 그린다)
+struct DrawHomeContent: View {
+    let status: DrawStatus?
+    let boxes: BoxStatus?
+    let pendingKind: DrawKind?
+    let statusFailed: Bool
+    let signInRequired: Bool
+    @Binding var tab: DrawKind
+    let onDraw: (DrawKind, Int) -> Void
+    let onCheck: () -> Void
+    let onBoxes: () -> Void
+    let onOdds: () -> Void
+    let onFreeInfo: () -> Void
+    let onReload: () -> Void
+    let onBuy: (BoxStatus.Kind) -> Void
+    let onHistory: () -> Void
+    var onRefresh: () async -> Void = {}
+
+    var body: some View {
+        GeometryReader { proxy in
+            let premiumShown = (status?.rewardLeft ?? 0) > 0 || pendingKind == .premium
+            let kind: DrawKind = premiumShown ? tab : .free
+            let buyViews = buyRows
+            let menuCount = status == nil ? 0 : (boxes != nil ? 1 : 0) + 1 + (pendingKind == nil ? 1 : 0)
+            let menuHeight: CGFloat = menuCount == 0 ? 0 : CGFloat(menuCount * 64) + 14
+            let buyHeight: CGFloat = buyViews.isEmpty ? 0 : CGFloat(52 + buyViews.count * 80) + 14
+            let stageHeight = min(640, max(420, proxy.size.height - menuHeight - buyHeight - 30))
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    stage(kind: kind, tabs: premiumShown).frame(height: stageHeight)
+                    if !buyViews.isEmpty {
+                        Spacer().frame(height: 14)
+                        buyCard(buyViews)
+                    }
+                    if menuCount > 0 {
+                        Spacer().frame(height: 14)
+                        WhiteCard {
+                            if boxes != nil {
+                                MenuRow(systemImage: "gift", title: L("boxes_title")) { onBoxes() }
+                                    .accessibilityIdentifier("draw-boxes")
+                                CardDivider()
+                            }
+                            MenuRow(systemImage: "info.circle", title: L("dv2_rules_title")) { onOdds() }
+                                .accessibilityIdentifier("draw-rules")
+                            if pendingKind == nil {
+                                CardDivider()
+                                MenuRow(systemImage: "list.bullet", title: L("sb_history"), action: onHistory)
+                                    .accessibilityIdentifier("draw-history")
+                            }
+                        }
+                    }
+                    Spacer().frame(height: 16)
+                }
+                .padding(.horizontal, 16)
+            }
+            .refreshable { await onRefresh() }
         }
     }
 
@@ -114,7 +153,7 @@ struct DrawView: View {
             let top = max(0, proxy.size.height * 0.80 - h * 0.92)
             ZStack(alignment: .top) {
                 StageRing(centerY: 0.80, width: 0.40, height: 34)
-                BoxArt(kind: kind, gray: draws.status == nil)
+                BoxArt(kind: kind, gray: status == nil)
                     .frame(width: w)
                     .padding(.top, top)
                     .accessibilityLabel(L("draw_box_description"))
@@ -128,14 +167,14 @@ struct DrawView: View {
     @ViewBuilder private func stageValue(_ kind: DrawKind) -> some View {
         let key = kind == .free ? "free" : "premium"
         VStack(spacing: 0) {
-            if draws.pending?.kind == kind {
+            if pendingKind == kind {
                 Text(L("dv2_pending_label")).font(StepUpFont.sans(20, .extraBold)).foregroundStyle(.white)
                 Text(L("dv2_pending_value")).font(StepUpFont.sans(34, .extraBold)).foregroundStyle(.white).padding(.vertical, 10)
             } else {
                 Text(boxName(kind))
                     .font(StepUpFont.sans(20, .extraBold)).foregroundStyle(.white)
                     .accessibilityAddTraits(.isHeader)
-                if let status = draws.status {
+                if let status = status {
                     NumText(text: L("dv2_count", status.shownLeft(kind)), numSize: 64, color: .white, unitSize: 22)
                         .accessibilityIdentifier("draw-\(key)-left")
                 } else {
@@ -149,40 +188,40 @@ struct DrawView: View {
     }
 
     private func panelDetail(_ kind: DrawKind) -> String? {
-        guard let status = draws.status else { return model.shoes.signInRequired ? L("dv3_signed_out_title") : nil }
-        if draws.pending?.kind == kind { return L("draw_blue_pending_hint") }
+        guard let status = status else { return signInRequired ? L("dv3_signed_out_title") : nil }
+        if pendingKind == kind { return L("draw_blue_pending_hint") }
         if kind == .free && status.signupLeft > 0 { return L("draw_blue_free_breakdown", status.signupLeft, max(0, status.dailyLeft)) }
         return nil
     }
 
     @ViewBuilder private func stageButtons(_ kind: DrawKind) -> some View {
         let key = kind == .free ? "free" : "premium"
-        if let status = draws.status {
-            if draws.pending != nil {
-                StagePill(text: L("dv2_action_check")) { Task { await draws.checkPending() } }
+        if let status = status {
+            if pendingKind != nil {
+                StagePill(text: L("dv2_action_check")) { onCheck() }
                     .accessibilityIdentifier("draw-\(key)-action")
             } else if status.canDraw(kind) {
                 let many = min(DrawStore.batch, status.shownLeft(kind))
                 HStack(spacing: 12) {
                     if many >= 2 {
-                        StagePill(text: L("v13_draw_n", many), glass: true) { Task { await draws.draw(kind, count: many) } }
+                        StagePill(text: L("v13_draw_n", many), glass: true) { onDraw(kind, many) }
                             .containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 36 - 12) * 0.42 }
                             .accessibilityIdentifier("draw-\(key)-many")
                     }
-                    StagePill(text: L("sb_draw_one")) { Task { await draws.draw(kind) } }
+                    StagePill(text: L("sb_draw_one")) { onDraw(kind, 1) }
                         .accessibilityIdentifier("draw-\(key)-action")
                 }
             } else if kind == .free {
-                StagePill(text: L("dv2_action_free_info")) { sheet = .freeInfo }
+                StagePill(text: L("dv2_action_free_info")) { onFreeInfo() }
                     .accessibilityIdentifier("draw-\(key)-action")
             } else {
                 StagePill(text: L("update_reward_spent"), enabled: false) {}
                     .accessibilityIdentifier("draw-\(key)-action")
             }
-        } else if model.shoes.signInRequired {
+        } else if signInRequired {
             StagePill(text: L("dv2_action_sign_in"), enabled: false) {}
-        } else if draws.statusFailed {
-            StagePill(text: L("dv2_action_reload")) { Task { await draws.refresh() } }
+        } else if statusFailed {
+            StagePill(text: L("dv2_action_reload")) { onReload() }
         } else {
             StagePill(text: L("dv2_action_loading"), enabled: false) {}
         }
@@ -191,20 +230,20 @@ struct DrawView: View {
     // MARK: - SUP로 상자 사기(안드로이드 `DrawBoxBuyCard`)
 
     private var buyRows: [BoxStatus.Kind] {
-        guard draws.status != nil, let boxes = draws.boxes, !model.shoes.signInRequired else { return [] }
+        guard status != nil, let boxes = boxes, !signInRequired else { return [] }
         return [BoxStatus.Kind.normal, .premium].filter { boxes.block($0) != .notSelling }
     }
 
     private func buyCard(_ kinds: [BoxStatus.Kind]) -> some View {
         WhiteCard {
             HStack(spacing: 0) {
-                Button { sheet = .boxes } label: {
+                Button { onBoxes() } label: {
                     Text(L("sb_buy_with_sup")).font(StepUpFont.sans(17, .bold)).tracking(-0.03 * 17).foregroundStyle(StepUpColors.label)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityAddTraits(.isHeader)
-                Button { sheet = .odds } label: {
+                Button { onOdds() } label: {
                     Text(L("dv2_rules_odds")).font(StepUpFont.sans(14, .semibold)).foregroundStyle(StepUpColors.accentText)
                         .padding(.horizontal, 8).padding(.vertical, 12)
                 }
@@ -213,7 +252,7 @@ struct DrawView: View {
             .padding(.leading, 16).padding(.trailing, 8).padding(.top, 6)
             ForEach(Array(kinds.enumerated()), id: \.offset) { pair in
                 if pair.offset > 0 { CardDivider() }
-                if let boxes = draws.boxes { buyRow(pair.element, boxes) }
+                if let boxes = boxes { buyRow(pair.element, boxes) }
             }
         }
         .accessibilityIdentifier("draw-box-buy")
@@ -242,7 +281,7 @@ struct DrawView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
             .accessibilityElement(children: .combine)
             Spacer().frame(width: 10)
-            Button { buyKind = kind } label: {
+            Button { onBuy(kind) } label: {
                 Text(L("boxes_buy")).font(StepUpFont.sans(16, .extraBold)).foregroundStyle(block == nil ? Color.white : StepUpColors.tertiaryLabel)
                     .lineLimit(1).padding(.horizontal, 16).frame(minWidth: 72, minHeight: 44)
                     .background(Capsule().fill(block == nil ? ink : StepUpColors.fill))
@@ -287,13 +326,18 @@ struct DrawFlowCover: View {
     var body: some View {
         Group {
             if let outcome = draws.outcome, outcome.total > 1, batchDone || outcome.shoeIds.isEmpty {
-                DrawBatchResultView(outcome: outcome, openShoe: openShoe, close: close)
+                DrawBatchResultView(outcome: outcome, shoes: outcome.shoeIds.compactMap { model.shoes.sneaker($0) }, name: { model.shoes.name($0) },
+                                    again: min(DrawStore.batch, draws.status?.shownLeft(outcome.kind) ?? 0),
+                                    onAgain: { n in Task { await draws.draw(outcome.kind, count: n) } }, openShoe: openShoe, close: close)
             } else if let batch {
-                DrawBatchView(kind: batch.kind, total: batch.total, got: batch.got, done: batch.done) { batchDone = true }
+                DrawBatchView(kind: batch.kind, total: batch.total, shoes: batch.got.compactMap { model.shoes.sneaker($0) },
+                              got: batch.got.count, name: { model.shoes.name($0) }, done: batch.done) { batchDone = true }
             } else if let outcome = draws.outcome {
                 if let id = outcome.shoeIds.first, let shoe = model.shoes.sneaker(id) {
                     if opened == id {
-                        DrawResultView(outcome: outcome, shoe: shoe, openShoe: openShoe, close: close)
+                        DrawResultView(outcome: outcome, shoe: shoe, name: model.shoes.name(shoe), stats: model.shoes.stats(shoe),
+                                       canAgain: (draws.status?.canDraw(outcome.kind) ?? false) && (outcome.left ?? 0) > 0,
+                                       onAgain: { Task { await draws.draw(outcome.kind) } }, openShoe: openShoe, close: close)
                     } else {
                         DrawOpeningView(kind: outcome.kind, shoe: shoe) { opened = id }
                     }
@@ -387,7 +431,7 @@ private struct DrawOpeningView: View {
     let kind: DrawKind
     let shoe: ServerSneaker
     let finish: () -> Void
-    @State private var t: Double = 0
+    @State private var start = Date()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -399,27 +443,9 @@ private struct DrawOpeningView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     DrawFlowHeadline(title: L("draw_blue_opening_head"), sub: nil).padding(.top, 16)
-                    GeometryReader { proxy in
-                        let w = proxy.size.width
-                        ZStack {
-                            if let boxBody = BundleImage.named("draw_box_body") {
-                                Image(uiImage: boxBody).resizable().scaledToFit().frame(width: w * 0.8).offset(y: w * 0.18)
-                            }
-                            ShoeImage(shoe, trim: false).frame(width: w * 0.62)
-                                .offset(y: w * (0.18 - 0.38 * min(1, max(0, (t - 0.45) / 0.4))))
-                                .opacity(t > 0.4 ? 1 : 0)
-                            if let lid = BundleImage.named(kind == .premium ? "draw_box_lid_premium" : "draw_box_lid") {
-                                Image(uiImage: lid).resizable().scaledToFit().frame(width: w * 0.86)
-                                    .rotationEffect(.degrees(-24 * min(1, t / 0.35)), anchor: .bottomLeading)
-                                    .offset(x: -w * 0.18 * min(1, t / 0.35), y: -w * 0.02 - w * 0.22 * min(1, t / 0.35))
-                                    .opacity(1 - max(0, (t - 0.35) / 0.3))
-                            }
-                        }
-                        .frame(width: w, height: proxy.size.height)
-                    }
-                    .aspectRatio(1.05, contentMode: .fit)
-                    .frame(maxWidth: 420)
-                    .padding(.top, 8)
+                    UnboxingStage(shoe: shoe, kind: kind, start: start, reduced: reduceMotion || AccountPrefs.reducedMotion)
+                        .frame(maxWidth: 420)
+                        .padding(.top, 8)
                     Text(L("draw_blue_opening_note")).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
                         .multilineTextAlignment(.center).padding(.top, 8).padding(.bottom, 24)
                 }
@@ -429,7 +455,7 @@ private struct DrawOpeningView: View {
         .task {
             FeedbackCue.drawFlip.play()
             let reduced = reduceMotion || AccountPrefs.reducedMotion
-            withAnimation(.linear(duration: reduced ? 0.2 : 2.0)) { t = 1 }
+            start = Date()
             try? await Task.sleep(for: .milliseconds(reduced ? 200 : 2_000))
             finish()
         }
@@ -438,24 +464,26 @@ private struct DrawOpeningView: View {
 }
 
 /// DRAW12 · 13 · 14 — 빵빠레 위 등급 칩 · 이름(32) · No. · 신발 · 능력치 넷 · 남은 수 · 닫기 + 한 번 더 뽑기
-private struct DrawResultView: View {
-    @Environment(AppModel.self) private var model
+struct DrawResultView: View {
     let outcome: DrawStore.Outcome
     let shoe: ServerSneaker
+    let name: String
+    let stats: [V3Stat]
+    let canAgain: Bool
+    let onAgain: () -> Void
     let openShoe: (Int64) -> Void
     let close: () -> Void
     @State private var share: Image?
 
     var body: some View {
         let white = Color.white
-        let canAgain = (model.draws.status?.canDraw(outcome.kind) ?? false) && outcome.left != nil && (outcome.left ?? 0) > 0
         ZStack {
             DrawFanfare(rarity: shoe.rarity)
             VStack(spacing: 0) {
                 HStack {
                     Spacer()
                     if let share {
-                        ShareLink(item: share, message: Text(L("v13_draw_share_new", model.shoes.name(shoe))),
+                        ShareLink(item: share, message: Text(L("v13_draw_share_new", name)),
                                   preview: SharePreview(L("share_sheet_title"), image: share)) {
                             Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .semibold)).foregroundStyle(white)
                                 .frame(width: 48, height: 48)
@@ -466,7 +494,7 @@ private struct DrawResultView: View {
                 .frame(minHeight: 56)
                 VStack(spacing: 0) {
                     GradeChip(rarity: shoe.rarity, inverted: true, big: true)
-                    Text(model.shoes.name(shoe)).font(StepUpFont.sans(32, .extraBold)).foregroundStyle(white)
+                    Text(name).font(StepUpFont.sans(32, .extraBold)).foregroundStyle(white)
                         .multilineTextAlignment(.center).lineLimit(2).lineSpacing(6).padding(.top, 12)
                     NumText(text: String(format: "No.%04lld", shoe.mintNumber), numSize: 18, color: white.opacity(0.72), unitSize: 16)
                         .padding(.top, 6)
@@ -479,7 +507,7 @@ private struct DrawResultView: View {
                 .aspectRatio(1.3, contentMode: .fit)
                 .frame(maxWidth: 420)
                 .frame(maxHeight: .infinity)
-                .accessibilityLabel(L("dv2_result_cd", model.shoes.name(shoe), shoe.rarity.title))
+                .accessibilityLabel(L("dv2_result_cd", name, shoe.rarity.title))
                 resultStats
                 HStack(spacing: 8) {
                     Text(L(outcome.kind == .free ? "dv2_result_free_left" : "dv2_result_premium_left"))
@@ -505,7 +533,7 @@ private struct DrawResultView: View {
                         .containerRelativeFrame(.horizontal) { w, _ in (w - 40 - 12) * 0.42 }
                     if canAgain {
                         StagePill(text: L("dv2_draw_again"), ink: ShoePalette.resultNavy) {
-                            Task { await model.draws.draw(outcome.kind) }
+                            onAgain()
                         }
                     } else {
                         StagePill(text: L("dv2_open_shoes"), ink: ShoePalette.resultNavy) { openShoe(shoe.id) }
@@ -518,7 +546,7 @@ private struct DrawResultView: View {
         }
         .task {
             FeedbackCue.reveal(shoe.rarity).play()
-            let renderer = ImageRenderer(content: DrawShareCard(shoe: shoe, name: model.shoes.name(shoe), summary: nil, title: L("v13_draw_new_shoe")))
+            let renderer = ImageRenderer(content: DrawShareCard(shoe: shoe, name: name, summary: nil, title: L("v13_draw_new_shoe")))
             renderer.scale = 3
             if let image = renderer.uiImage { share = Image(uiImage: image) }
         }
@@ -527,7 +555,6 @@ private struct DrawResultView: View {
 
     /// 능력치 넷 — 이름(15 SemiBold 78%) 위 · 값(30 숫자) 아래, 고르게
     private var resultStats: some View {
-        let stats = model.shoes.stats(shoe)
         return HStack(spacing: 0) {
             ForEach(stats) { stat in
                 VStack(spacing: 2) {
@@ -547,19 +574,20 @@ private struct DrawResultView: View {
 }
 
 /// S-408 — 뽑는 중: 큰 카드 한 장(뒷면 → 가장 좋은 신발) · 아래 작은 카드 다섯 칸씩(받은 만큼 0.12초 간격으로 뒤집기)
-private struct DrawBatchView: View {
-    @Environment(AppModel.self) private var model
+struct DrawBatchView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let kind: DrawKind
     let total: Int
-    let got: [Int64]
+    let shoes: [ServerSneaker]
+    /// 받은 수(서버가 답한 만큼)
+    let got: Int
+    let name: (ServerSneaker) -> String
     let done: Bool
     let onDone: () -> Void
 
     @State private var turns: [Int: Double] = [:]
     @State private var bigTurn: Double = 0
 
-    private var shoes: [ServerSneaker] { got.compactMap { model.shoes.sneaker($0) } }
     private var best: ServerSneaker? { shoes.max { ($0.rarity.order, $1.id) < ($1.rarity.order, $0.id) } }
     private var reduced: Bool { reduceMotion || AccountPrefs.reducedMotion }
 
@@ -575,12 +603,12 @@ private struct DrawBatchView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     TurnCard(turn: bigTurn, back: { DrawCardBack(premium: kind == .premium, big: true) }) {
-                        if let best { V12ShoeCard(shoe: best, name: model.shoes.name(best)) }
+                        if let best { V12ShoeCard(shoe: best, name: name(best)) }
                     }
                     .frame(maxWidth: 220)
                     .containerRelativeFrame(.horizontal) { w, _ in min(220, w * 0.5) }
                     .padding(.top, 16)
-                    .accessibilityLabel(L("v13_draw_drawing_cd", min(got.count, total), total))
+                    .accessibilityLabel(L("v13_draw_drawing_cd", min(got, total), total))
                     Spacer().frame(height: 36)
                     VStack(spacing: 12) {
                         ForEach(Array(stride(from: 0, to: total, by: 5)), id: \.self) { start in
@@ -602,7 +630,7 @@ private struct DrawBatchView: View {
                 .padding(.horizontal, 20)
             }
         }
-        .onChange(of: got.count, initial: true) { _, count in
+        .onChange(of: got, initial: true) { _, count in
             for i in 0..<min(count, total) where turns[i] == nil {
                 turns[i] = 0
                 let delay = 0.12 * Double(i % 5)
@@ -629,18 +657,19 @@ private struct DrawBatchView: View {
 }
 
 /// S-364 — 빵빠레(가장 높은 등급, 가운데 0.3) 위 "N회 뽑기"(34) · 등급별 수 칩 · 받은 신발 두 줄 카드 · 한 번 더 N회 · 확인
-private struct DrawBatchResultView: View {
-    @Environment(AppModel.self) private var model
+struct DrawBatchResultView: View {
     let outcome: DrawStore.Outcome
+    let shoes: [ServerSneaker]
+    let name: (ServerSneaker) -> String
+    let again: Int
+    let onAgain: (Int) -> Void
     let openShoe: (Int64) -> Void
     let close: () -> Void
     @State private var share: Image?
 
-    private var shoes: [ServerSneaker] { outcome.shoeIds.compactMap { model.shoes.sneaker($0) } }
     private var best: ServerSneaker? { shoes.max { ($0.rarity.order, $1.id) < ($1.rarity.order, $0.id) } }
 
     var body: some View {
-        let again = min(DrawStore.batch, model.draws.status?.shownLeft(outcome.kind) ?? 0)
         ZStack {
             DrawFanfare(rarity: best?.rarity ?? .common, centerY: 0.3)
             VStack(spacing: 0) {
@@ -669,9 +698,9 @@ private struct DrawBatchResultView: View {
                     VStack(spacing: 12) {
                         ForEach(Array(stride(from: 0, to: shoes.count, by: 2)), id: \.self) { start in
                             HStack(spacing: 12) {
-                                BatchCard(shoe: shoes[start], name: model.shoes.name(shoes[start])) { openShoe(shoes[start].id) }
+                                BatchCard(shoe: shoes[start], name: name(shoes[start])) { openShoe(shoes[start].id) }
                                 if start + 1 < shoes.count {
-                                    BatchCard(shoe: shoes[start + 1], name: model.shoes.name(shoes[start + 1])) { openShoe(shoes[start + 1].id) }
+                                    BatchCard(shoe: shoes[start + 1], name: name(shoes[start + 1])) { openShoe(shoes[start + 1].id) }
                                 } else {
                                     Color.clear.frame(maxWidth: .infinity)
                                 }
@@ -689,7 +718,7 @@ private struct DrawBatchResultView: View {
                 HStack(spacing: 12) {
                     if again >= 2 {
                         StagePill(text: L("v13_draw_again_n", again), glass: true) {
-                            Task { await model.draws.draw(outcome.kind, count: again) }
+                            onAgain(again)
                         }
                         .containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 12) * 0.42 }
                     }
@@ -702,7 +731,7 @@ private struct DrawBatchResultView: View {
         .task {
             guard let best else { return }
             let summary = counts.map { L("v13_draw_tier_count", $0.0.title, $0.1) }.joinedShown()
-            let renderer = ImageRenderer(content: DrawShareCard(shoe: best, name: model.shoes.name(best), summary: summary,
+            let renderer = ImageRenderer(content: DrawShareCard(shoe: best, name: name(best), summary: summary,
                                                                 title: L("v13_draw_batch_title", shoes.count)))
             renderer.scale = 3
             if let image = renderer.uiImage { share = Image(uiImage: image) }

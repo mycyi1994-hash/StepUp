@@ -93,4 +93,261 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 .ignoresSafeArea(edges: .top)
         }
     }
+
+    // MARK: - 신발 상세 · 이름 바꾸기 · 뽑기 · 기회 내역
+
+    @MainActor private func detail(_ target: ServerSneaker) -> some View {
+        ShoeDetailContent(
+            shoe: target, name: ShoesStore.modelName(target), stats: ShoeStats.v3(target, tops: ShoeGradeTops.fallback, v5: v5(target)),
+            xpPct: 38, anyWorn: false, wearing: target.equipped, toast: nil,
+            onBack: {}, onMore: {}, onRename: {}, onRepair: {}, onUpgrade: {}, onPoints: {}, onLuck: {}, onWear: {}
+        )
+        .background(StepUpColors.background)
+    }
+
+    @MainActor func testDetail() {
+        let list = shoes
+        shotBoth("SHOES_A_02_detail") { self.detail(list[1]).ignoresSafeArea(edges: .top) }
+        shotBoth("SHOES_A_02b_detail_worn") { self.detail(list[0]).ignoresSafeArea(edges: .top) }
+    }
+
+    /// 상세 위 시트(안드로이드 `OverDetail` — 어둡게 덮고 아래 둥근 판)
+    @MainActor private func overDetail<Sheet: View>(_ target: ServerSneaker, @ViewBuilder _ sheet: () -> Sheet) -> some View {
+        ZStack(alignment: .bottom) {
+            detail(target)
+            StepUpColors.sheetScrim
+            VStack(spacing: 0) {
+                Capsule().fill(StepUpColors.handle).frame(width: 36, height: 5).padding(.top, 8)
+                VStack(alignment: .leading, spacing: 0, content: sheet)
+                    .padding(.horizontal, 22).padding(.top, 14).padding(.bottom, 34)
+            }
+            .frame(maxWidth: .infinity)
+            .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.card))
+        }
+        .ignoresSafeArea()
+    }
+
+    @MainActor func testRename() {
+        let list = shoes
+        shotBoth("SHOES_A_09_rename") {
+            self.overDetail(list[1]) {
+                ShoeRenameContent(shoe: list[1], original: "스플릿 힐 로드 러너", draft: .constant("출근길 러너"), hasNickname: true,
+                                  onSave: {}, onReset: {})
+            }
+        }
+    }
+
+    @MainActor func testLuck() throws {
+        let json = #"""
+        {"luck": 42, "start": 0.12, "find": 0.08, "reward": 0.15, "tiers": [0.7, 0.25, 0.05],
+         "loot": {"S": {"XP300": 0.6, "BOX": 0.4}, "M": {"XP600": 1}, "L": {"XP3100": 1}},
+         "damage_mult": 1, "find_daily_cap": 6, "effects": [{"kind": "CRIT", "chance": 0.05, "size": 3}]}
+        """#
+        let odds = try XCTUnwrap(LuckOdds(data: Data(json.utf8)))
+        let list = shoes
+        shotBoth("SHOES_A_10_luck") {
+            self.overDetail(list[1]) { LuckOddsContent(odds: odds, loaded: true, onClose: {}) }
+        }
+    }
+
+    private var drawStatus: DrawStatus {
+        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, runToday: 1, walletLinked: true)
+    }
+
+    private var boxStatus: BoxStatus? {
+        BoxStatus(JSONObject([
+            "daily_free": NSNumber(value: 3), "reward_steps_today": NSNumber(value: 2_860),
+            "run_boxes": [["steps": NSNumber(value: 2_000), "got": NSNumber(value: true)], ["steps": NSNumber(value: 4_000), "got": NSNumber(value: false)]],
+            "steps_week": NSNumber(value: 12_400), "week_target": NSNumber(value: 25_000), "week_got": NSNumber(value: false),
+            "streak_days": NSNumber(value: 7), "levels_got": [NSNumber(value: 5)], "normal_price": NSNumber(value: 40), "normal_limit": NSNumber(value: 3),
+            "normal_bought": NSNumber(value: 1), "premium_price": NSNumber(value: 600), "premium_limit": NSNumber(value: 2),
+            "premium_bought": NSNumber(value: 1), "free_left": NSNumber(value: 6), "gift_left": NSNumber(value: 1), "balance": NSNumber(value: 48.2),
+        ]))
+    }
+
+    @MainActor func testDrawHome() {
+        let status = drawStatus
+        let boxes = boxStatus
+        shotBoth("SHOEB_03_draw") {
+            VStack(spacing: 0) {
+                ShellHeader(balance: 48.2, bell: true, bellUnread: 2)
+                StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
+                DrawHomeContent(
+                    status: status, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.free),
+                    onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
+                )
+            }
+            .background(StepUpColors.background)
+        }
+    }
+
+    @MainActor func testHistory() {
+        // 안드로이드 견본: 오늘 2026-12-01 — 러닝 상자 07:58 · 어제 19:40 · 18:02 · 사흘 전 레벨 21:10 · 한 주 08:04
+        func at(_ daysAgo: Int, _ h: Int, _ m: Int) -> Int64 {
+            var calendar = Calendar(identifier: .gregorian)
+            calendar.timeZone = RunGameDay.zone
+            let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 1 - daysAgo, hour: h, minute: m))!
+            return Int64(date.timeIntervalSince1970 * 1000)
+        }
+        let recent = [
+            RecentReward(day: nil, kind: .runBox, atMs: at(0, 7, 58)),
+            RecentReward(day: nil, kind: .runBox, atMs: at(1, 19, 40)),
+            RecentReward(day: nil, kind: .runBox, atMs: at(1, 18, 2)),
+            RecentReward(day: nil, kind: .levelBox, atMs: at(3, 21, 10)),
+            RecentReward(day: nil, kind: .weekBox, atMs: at(3, 8, 4)),
+        ]
+        let now = at(0, 12, 0)
+        shotBoth("SHOEB_17_history") {
+            ChanceHistoryContent(freeLeft: 6, premiumLeft: 10, premiumShown: true, recent: recent, onKind: { _ in }, onClose: {}, nowMs: now)
+        }
+    }
+
+    @MainActor func testBottle() {
+        // 안드로이드 견본: 통 1,786 / 2,880 · 3,600 / 9,000 · 144 / 2,880 · 518 / 2,880
+        let targets = [shoe(9_521, "RARE", 2, 1101, 150, 160), shoe(9_522, "EPIC", 3, 1203, 200, 210),
+                       shoe(9_523, "RARE", 1, 1112, 150, 160), shoe(9_524, "RARE", 1, 1110, 150, 160)]
+        let pct: [Int64: Double] = [9_521: 62, 9_522: 40, 9_523: 5, 9_524: 18]
+        shotBoth("SHOE_C_11_bottle") {
+            XpBottleContent(bottleXp: 12_400, targets: targets, selected: 9_521, busy: false, message: nil,
+                            name: { ShoesStore.modelName($0) }, xpPct: { pct[$0.id] }, onSelect: { _ in }, onPour: {}, onBack: {})
+        }
+    }
+
+    @MainActor func testForge() throws {
+        // 안드로이드 견본: 레어 1101 Lv.2 통 1,740 / 2,880 · 레어 Lv.1 넷(500점) 가운데 둘 · 신은 신발은 막힘
+        func item(_ id: Int, _ model: Int, block: String? = nil) -> [String: Any] {
+            var row: [String: Any] = ["id": NSNumber(value: id), "rarity": "RARE", "level": NSNumber(value: 1), "model_id": NSNumber(value: model),
+                                      "variant": NSNumber(value: 0), "stars": NSNumber(value: 0), "durability_pct": NSNumber(value: 100),
+                                      "value": NSNumber(value: 500), "pct": NSNumber(value: 17.4)]
+            if let block { row["block"] = block }
+            return row
+        }
+        let json = JSONObject([
+            "ok": NSNumber(value: true),
+            "target": ["level": NSNumber(value: 2), "max_level": NSNumber(value: 20), "xp": NSNumber(value: 1_740), "need": NSNumber(value: 2_880)],
+            "crit": ["chance": NSNumber(value: 0.1), "mult": NSNumber(value: 2)], "max_materials": NSNumber(value: 10),
+            "items": [item(9_511, 1112), item(9_512, 1110), item(9_513, 1108), item(9_514, 1104, block: "EQUIPPED")],
+        ])
+        guard case .ok(let materials)? = ForgeXp.materials(json) else { return XCTFail("견본") }
+        let target = shoe(9_510, "RARE", 2, 1101, 150, 160)
+        shotBoth("SHOE_C_08_forge") {
+            ForgeEditContent(
+                shoe: target, name: ShoesStore.modelName(target), materials: materials, selected: [9_511, 9_512], quote: nil,
+                quoting: false, sending: false, unknown: false, message: nil,
+                itemName: { ShoesStore.modelName(modelId: $0.modelId, faction: "NONE", rarity: $0.rarity, variant: $0.variant) },
+                precious: { _ in false }, onToggle: { _ in }, onBulk: {}, onPrimary: {}
+            )
+            .background(StepUpColors.background)
+        }
+    }
+
+    @MainActor func testItemsUsedAndBox() {
+        let target = shoe(2, "RARE", 6, 1112, 66, 300)
+        shotBoth("ITEMS_05_used") {
+            BagUsedScreen(headline: L("iv3_used_durability"), big: "100%", sub: "스태빌리티 로드 러너", shoe: target,
+                          kind: .durabilityReset, onOk: {})
+        }
+        shot("ITEMS_06_box_open", dark: false) {
+            BoxOpenScene(kind: .free, left: 3, phase: .ready, onOpen: {}, onCheck: {}, onMore: {}, onClose: {}, still: true)
+        }
+        shot("ITEMS_07_box_result", dark: false) {
+            BoxOpenScene(kind: .free, left: 2, phase: .result(target, name: "스태빌리티 로드 러너", canMore: true),
+                         onOpen: {}, onCheck: {}, onMore: {}, onClose: {}, still: true)
+        }
+    }
+
+    @MainActor func testBoxSources() {
+        let boxes = boxStatus
+        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) — 걸음 상자 카드는 iOS 에 서버 걸음이 없어 뺐다
+        let streak = BoxStreak(start: "2026-11-28", done: 3, need: 7)
+        let list = shoes
+        shotBoth("SHOEB_04_boxes") {
+            self.overDetail(list[1]) {
+                Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
+                ScrollView {
+                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak, runnerOn: false, onShop: {})
+                        .padding(.top, 16)
+                }
+                .frame(maxHeight: 640)
+            }
+        }
+    }
+
+    // MARK: - 강화 결과(안드로이드 ForgeResultShotsTest 견본)
+
+    private func epic(level: Int, points: Int) -> ServerSneaker {
+        ServerSneaker(JSONObject([
+            "id": NSNumber(value: 9_601), "faction": "NONE", "rarity": "EPIC", "variant": NSNumber(value: 0), "level": NSNumber(value: level),
+            "max_level": NSNumber(value: 26), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
+            "status": "OWNED", "mint_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
+            "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "points_total": NSNumber(value: points),
+            "repair_cost_per_unit": NSNumber(value: 0.12),
+        ]))!
+    }
+
+    private func forgeItem(_ id: Int, _ rarity: String, _ model: Int?, _ value: Int) -> ForgeXp.Item {
+        ForgeXp.Item(id: Int64(id), rarity: ShoeRarity.of(rarity), level: 1, modelId: model, variant: 0, stars: 2, durabilityPct: 100,
+                     value: value, pct: nil, block: nil, precious: [])
+    }
+
+    private func forgeResult(_ json: [String: Any]) -> ForgeXp.Result? {
+        if case .ok(let r)? = ForgeXp.result(JSONObject(json)) { return r }
+        return nil
+    }
+
+    private func mat(_ id: Int, _ own: Int, crit: Bool, _ value: Int) -> [String: Any] {
+        ["id": NSNumber(value: id), "own": NSNumber(value: own), "inherit": NSNumber(value: 0), "crit": NSNumber(value: crit), "value": NSNumber(value: value)]
+    }
+
+    @MainActor func testForgeDone() throws {
+        let before = epic(level: 12, points: 40)
+        let items = [forgeItem(9_611, "COMMON", nil, 1_007), forgeItem(9_612, "RARE", 1_112, 4_400), forgeItem(9_613, "COMMON", nil, 1_007),
+                     forgeItem(9_614, "RARE", 1_105, 3_100), forgeItem(9_615, "COMMON", nil, 1_007)]
+        let level = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 13), "levels": NSNumber(value: 1),
+            "gain": NSNumber(value: 6_407), "pct_after": NSNumber(value: 52.8), "need_after": NSNumber(value: 9_860), "crits": NSNumber(value: 1),
+            "overflow": NSNumber(value: 0), "materials": [mat(9_611, 1_007, crit: true, 2_014), mat(9_612, 4_400, crit: false, 4_400)],
+        ]))
+        let xp = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 12), "levels": NSNumber(value: 0),
+            "gain": NSNumber(value: 1_007), "pct_after": NSNumber(value: 97.8), "need_after": NSNumber(value: 9_000), "crits": NSNumber(value: 0),
+            "overflow": NSNumber(value: 0), "materials": [mat(9_611, 1_007, crit: false, 1_007)],
+        ]))
+        let many = try XCTUnwrap(forgeResult([
+            "ok": NSNumber(value: true), "level_before": NSNumber(value: 12), "level_after": NSNumber(value: 14), "levels": NSNumber(value: 2),
+            "gain": NSNumber(value: 13_635), "pct_after": NSNumber(value: 26.1), "need_after": NSNumber(value: 10_700), "crits": NSNumber(value: 2),
+            "overflow": NSNumber(value: 0),
+            "materials": [mat(9_611, 1_007, crit: true, 2_014), mat(9_612, 4_400, crit: false, 4_400), mat(9_613, 1_007, crit: false, 1_007),
+                          mat(9_614, 3_100, crit: true, 6_200), mat(9_615, 1_007, crit: false, 1_007)],
+        ]))
+        func done(_ r: ForgeXp.Result, _ shown: [ForgeXp.Item], points: Int) -> some View {
+            ForgeDoneContent(
+                result: r, before: before, after: self.epic(level: r.levelAfter, points: points), name: "템포 로커 트레이너", maxLevel: 26,
+                needBefore: 9_000, critMult: 2, items: shown,
+                itemName: { ShoesStore.modelName(modelId: $0.modelId, faction: "NONE", rarity: $0.rarity, variant: $0.variant) },
+                onDetail: {}, onMore: {}
+            )
+            .background(StepUpColors.background)
+        }
+        shotBoth("FORGE_DONE_ko_level") { done(level, Array(items.prefix(2)), points: 44) }
+        shot("FORGE_DONE_ko_xp", dark: false) { done(xp, Array(items.prefix(1)), points: 40) }
+        shotBoth("FORGE_DONE_ko_many") { done(many, items, points: 48) }
+    }
+
+    @MainActor func testRules() throws {
+        func odd(_ r: String, _ p: Int) -> [String: Any] { ["rarity": r, "permille": NSNumber(value: p)] }
+        let odds = try XCTUnwrap(DrawOdds(JSONObject(["pools": [
+            ["pool": "FREE", "odds": [odd("COMMON", 790), odd("RARE", 200), odd("EPIC", 10)]],
+            ["pool": "PREMIUM", "odds": [odd("RARE", 600), odd("EPIC", 280), odd("LEGENDARY", 90), odd("REDLINE", 25), odd("FINISH", 5)]],
+        ]])))
+        let list = shoes
+        // 안드로이드 캡처는 WEB3 판(지갑 · 러닝 줄) — 스토어 판은 상급 상자 줄만
+        shotBoth("SHOEB_05_odds") {
+            self.overDetail(list[1]) {
+                Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
+                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16)
+            }
+        }
+    }
 }

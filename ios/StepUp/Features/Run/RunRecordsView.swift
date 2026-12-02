@@ -8,6 +8,7 @@ struct RunRecordsView: View {
     let onBack: () -> Void
     let onOpen: (Int64) -> Void
     let onStart: () -> Void
+    let onStats: (Date) -> Void
 
     @State private var period: RecordPeriod = .week(RecordPeriod.monday(of: Date()))
     @State private var sheet = false
@@ -27,7 +28,11 @@ struct RunRecordsView: View {
             onPeriod: { period = $0 },
             onOpenPeriod: { sheet = true },
             onOpen: onOpen,
-            onStart: onStart
+            onStart: onStart,
+            onStats: {
+                // 고른 달(전체 · 주면 이번 달)의 월간으로 시작
+                if case .month(let m) = period { onStats(m) } else { onStats(RecordPeriod.monthStart(Date())) }
+            }
         )
         .toolbar(.hidden, for: .navigationBar)
         .sheet(isPresented: $sheet) {
@@ -207,6 +212,7 @@ struct RecordsContent: View {
     var onOpenPeriod: () -> Void = {}
     var onOpen: (Int64) -> Void = { _ in }
     var onStart: () -> Void = {}
+    var onStats: (() -> Void)? = nil
 
     var body: some View {
         let rows = all.filter { period.contains($0.date) }.sorted { $0.startedAt > $1.startedAt }
@@ -214,7 +220,23 @@ struct RecordsContent: View {
         let firstEmpty = all.isEmpty || (rows.isEmpty && period == .all)
         let thisMonth = RecordPeriod.monthStart(today)
         VStack(spacing: 0) {
-            topBar
+            RunCrumbBar(title: L("hv3_records"), onBack: onBack) {
+                if !firstEmpty, let onStats {
+                    // 안드로이드 `HeaderLink` — "통계 ›"(누르는 곳 48 이상)
+                    Button(action: onStats) {
+                        HStack(spacing: 0) {
+                            Text(L("rec_stats")).runText(16, .semibold).foregroundStyle(RunTone.label)
+                            Image(systemName: "chevron.right").font(.system(size: 16, weight: .semibold)).foregroundStyle(RunTone.label)
+                                .frame(width: 22, height: 22)
+                        }
+                        .padding(.leading, 8).padding(.trailing, 2)
+                        .frame(minWidth: 48, minHeight: 48)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("records-stats")
+                }
+            }
             if !firstEmpty {
                 tabs(thisMonth: thisMonth)
                     .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 2)
@@ -255,8 +277,6 @@ struct RecordsContent: View {
         .background(RunTone.screen.ignoresSafeArea())
         .accessibilityIdentifier("records-screen")
     }
-
-    private var topBar: some View { RunCrumbBar(title: L("hv3_records"), onBack: onBack) }
 
     private func tabs(thisMonth: Date) -> some View {
         let monthLabel: String = {
