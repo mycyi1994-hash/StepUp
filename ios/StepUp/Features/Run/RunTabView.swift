@@ -71,12 +71,30 @@ struct RunTabView: View {
             Text(L("lite_run_recovery_body"))
         }
         .task { await run.refreshHome() }
+        // 링크(내 정보의 최근 러닝 · 푸시 run) — 내 기록은 기록 목록으로
+        .onAppear { openLink(LinkRouter.shared.pending) }
+        .onChange(of: LinkRouter.shared.pending) { _, link in openLink(link) }
         .onChange(of: scenePhase) { _, phase in
             switch phase {
             case .active: Task { await run.refreshHome() }
             case .background: RunBackgroundTasks.schedule()
             default: break
             }
+        }
+    }
+}
+
+extension RunTabView {
+    private func openLink(_ link: AppLink?) {
+        switch link {
+        case .records:
+            LinkRouter.shared.consume()
+            path = [.history]
+        case .run:
+            LinkRouter.shared.consume()
+            path = []
+        default:
+            break
         }
     }
 }

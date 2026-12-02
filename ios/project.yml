@@ -33,6 +33,10 @@ packages:
     # lottie-ios 의 공식 SPM 묶음(미리 빌드한 XCFramework — 받기 · 빌드가 빠르다)
     url: https://github.com/airbnb/lottie-spm
     exactVersion: 4.6.1
+  Firebase:
+    # 푸시만(FirebaseMessaging — 서버 push-send 가 FCM 하나로 보낸다). GoogleService-Info.plist 는 저장소에 넣지 않는다(없으면 푸시만 꺼짐)
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 12.8.0
 
 targets:
   StepUp:
@@ -60,9 +64,13 @@ targets:
         product: GoogleSignIn
       - package: Lottie
         product: Lottie
+      - package: Firebase
+        product: FirebaseMessaging
       - sdk: AuthenticationServices.framework
       - sdk: CoreLocation.framework
       - sdk: CoreMotion.framework
+      - sdk: UserNotifications.framework
+      - sdk: StoreKit.framework
       - sdk: ActivityKit.framework
       - sdk: BackgroundTasks.framework
       - sdk: MapKit.framework
