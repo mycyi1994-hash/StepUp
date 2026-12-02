@@ -1,0 +1,160 @@
+# iOS 앱을 App Store 제출용으로 만들고(.ipa) TestFlight 에 올린다 — 손으로만 돈다(Actions › iOS release › Run workflow).
+#
+# 서명은 Xcode 자동 서명 + App Store Connect API 키 하나로 한다(인증서 · 프로필 파일을 저장소 · 비밀에 두지 않는다 —
+# -allowProvisioningUpdates 가 배포 인증서 · 앱 ID · 프로필을 애플 서버에서 만들고 받는다).
+# 필요한 비밀(Settings › Environments › app-store › Environment secrets — docs/ios/APP-STORE.md 2장):
+#   APPLE_TEAM_ID            애플 개발자 팀 ID(10자)
+#   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8   App Store Connect › 사용자 및 액세스 › 통합 › 팀 키(역할: 앱 관리자) — .p8 내용 그대로
+#   GOOGLE_IOS_CLIENT_ID     구글 로그인 iOS 클라이언트 ID(없으면 구글 버튼이 꺼진 채로 빌드된다 — 제출 전엔 꼭 넣는다)
+#   GOOGLE_SERVICE_INFO_PLIST_B64  (선택) Firebase iOS 설정 파일을 base64 로 — 없으면 푸시만 꺼진다
+# 저장소 변수(선택): STEPUP_APP_STORE_ID — App Store Connect › 앱 정보 › Apple ID(숫자)
+name: iOS release
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_number:
+        description: "빌드 번호(올릴 때마다 커야 한다 — 같은 판 안에서 1, 2, 3 …)"
+        required: true
+        default: "1"
+      marketing_version:
+        description: "보이는 판(비우면 ios/Config/Shared.xcconfig 의 MARKETING_VERSION)"
+        required: false
+        default: ""
+      upload:
+        description: "TestFlight 에 올리기(끄면 .ipa 만 아티팩트로)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release
+  cancel-in-progress: false
+
+jobs:
+  archive:
+    runs-on: macos-15
+    timeout-minutes: 60
+    environment: app-store
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Check secrets
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          GID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+        run: |
+          missing=""
+          for v in TEAM KID ISS P8; do [ -n "${!v}" ] || missing="$missing $v"; done
+          if [ -n "$missing" ]; then echo "::error::비밀이 없습니다:$missing — docs/ios/APP-STORE.md 2장"; exit 1; fi
+          [ -n "$GID" ] || echo "::warning::GOOGLE_IOS_CLIENT_ID 가 없어 구글 로그인 버튼이 꺼진 채로 빌드됩니다"
+
+      - name: Strings from Android
+        run: python3 tools/import_strings.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Write signing config
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          GID: ${{ secrets.GOOGLE_IOS_CLIENT_ID }}
+          GPLIST: ${{ secrets.GOOGLE_SERVICE_INFO_PLIST_B64 }}
+          APPID: ${{ vars.STEPUP_APP_STORE_ID }}
+          MV: ${{ inputs.marketing_version }}
+          BN: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          [[ "$BN" =~ ^[0-9]{1,6}$ ]] || { echo "::error::빌드 번호는 숫자"; exit 1; }
+          {
+            echo "DEVELOPMENT_TEAM = $TEAM"
+            echo "CURRENT_PROJECT_VERSION = $BN"
+            [ -n "$MV" ] && echo "MARKETING_VERSION = $MV"
+            [ -n "$APPID" ] && echo "STEPUP_APP_STORE_ID = $APPID"
+            if [ -n "$GID" ]; then
+              echo "STEPUP_GOOGLE_IOS_CLIENT_ID = $GID"
+              echo "STEPUP_GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.${GID%.apps.googleusercontent.com}"
+            fi
+          } > Config/Secrets.xcconfig
+          mkdir -p "$RUNNER_TEMP/keys"
+          printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          if [ -n "$GPLIST" ]; then echo "$GPLIST" | base64 --decode > StepUp/GoogleService-Info.plist; fi
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Archive
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          xcodebuild archive \
+            -project StepUp.xcodeproj -scheme StepUp -configuration Release \
+            -destination 'generic/platform=iOS' \
+            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
+            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
+          test -d "$RUNNER_TEMP/StepUp.xcarchive" || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
+
+      - name: Export .ipa
+        env:
+          TEAM: ${{ secrets.APPLE_TEAM_ID }}
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          set -o pipefail
+          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
+          <?xml version="1.0" encoding="UTF-8"?>
+          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+          <plist version="1.0"><dict>
+            <key>method</key><string>app-store-connect</string>
+            <key>destination</key><string>export</string>
+            <key>teamID</key><string>$TEAM</string>
+            <key>signingStyle</key><string>automatic</string>
+            <key>uploadSymbols</key><true/>
+            <key>manageAppVersionAndBuildNumber</key><false/>
+          </dict></plist>
+          PLIST
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/export" \
+            -allowProvisioningUpdates \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -20
+          ls -la "$RUNNER_TEMP/export"
+
+      - name: Keep .ipa
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: StepUp-ios-ipa
+          path: ${{ runner.temp }}/export/*.ipa
+          retention-days: 14
+
+      - name: Upload to TestFlight
+        if: ${{ inputs.upload }}
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: |
+          mkdir -p ~/.appstoreconnect/private_keys
+          cp "$RUNNER_TEMP/keys/AuthKey_$KID.p8" ~/.appstoreconnect/private_keys/
+          xcrun altool --upload-app -t ios -f "$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)" --apiKey "$KID" --apiIssuer "$ISS"
+
+      - name: Clean keys
+        if: always()
+        run: rm -rf "$RUNNER_TEMP/keys" ~/.appstoreconnect Config/Secrets.xcconfig StepUp/GoogleService-Info.plist
