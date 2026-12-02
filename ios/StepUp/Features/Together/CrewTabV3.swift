@@ -209,12 +209,17 @@ struct CrewMapProjection {
 
     static func world(_ p: GeoPoint) -> CGPoint {
         let s = sin(p.lat * .pi / 180)
-        return CGPoint(x: (p.lng + 180) / 360 * 256, y: (0.5 - log((1 + s) / (1 - s)) / (4 * .pi)) * 256)
+        let x: Double = (p.lng + 180) / 360 * 256
+        let y: Double = (0.5 - log((1 + s) / (1 - s)) / (4 * Double.pi)) * 256
+        return CGPoint(x: x, y: y)
     }
 
     func screen(_ p: GeoPoint) -> CGPoint {
         let w = CrewMapProjection.world(p)
-        return CGPoint(x: (w.x - mid.x) * scale + size.width / 2, y: (w.y - mid.y) * scale + size.height / 2)
+        let k = CGFloat(scale)
+        let x: CGFloat = (w.x - mid.x) * k + size.width / 2
+        let y: CGFloat = (w.y - mid.y) * k + size.height / 2
+        return CGPoint(x: x, y: y)
     }
 
     /// 가운데로 [factor] 만큼 줄인 네모(더 당겨 보기)

@@ -473,11 +473,7 @@ struct FlashLobbyV3Screen: View {
             ? Double(readyBy - serverNow) / Double(readyWindowMsV3) : nil
         FlashLobbyV3Content(
             hostName: state?.people.first(where: \.host)?.name ?? "",
-            people: (state?.people ?? []).map { m in
-                var point: GeoPoint?
-                if let lat = m.lat, let lng = m.lng { point = GeoPoint(lat: lat, lng: lng) } else if m.me { point = locator.here }
-                return FlashLobbyPersonV3(id: m.userId, name: m.name ?? "", ready: m.isReady, me: m.me, goalKm: m.goalKm, point: point)
-            },
+            people: people(state),
             leftMs: plan > 0 ? plan - serverNow : nil, planMs: plan, fraction: fraction,
             readyCount: state?.readyCount ?? 0, partySize: size, myGoal: me?.goalKm, canAct: canAct,
             earlySolo: showEarly ? size <= 1 : nil, deadline: deadline,
@@ -491,6 +487,16 @@ struct FlashLobbyV3Screen: View {
             Button(L("crew3_leave"), role: .destructive) { Task { await party.leave() } }
             Button(L("crew3_stay"), role: .cancel) {}
         }
+    }
+
+    private func people(_ state: PartyStateRow?) -> [FlashLobbyPersonV3] {
+        (state?.people ?? []).map(person)
+    }
+
+    private func person(_ m: PartyMemberRow) -> FlashLobbyPersonV3 {
+        var point: GeoPoint?
+        if let lat = m.lat, let lng = m.lng { point = GeoPoint(lat: lat, lng: lng) } else if m.me { point = locator.here }
+        return FlashLobbyPersonV3(id: m.userId, name: m.name ?? "", ready: m.isReady, me: m.me, goalKm: m.goalKm, point: point)
     }
 
     private func buttonKind(canAct: Bool, me: PartyMemberRow?, state: PartyStateRow?, auto: Bool, size: Int) -> FlashLobbyButtonV3 {

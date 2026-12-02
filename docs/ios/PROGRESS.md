@@ -88,6 +88,25 @@
 
 서버에 필요한 것: 없음(지금 함수 그대로).
 
+### 함께 뛰기 3차 — 크루 · 대기실 · 결과를 라이브 안드로이드 그대로(일꾼 B2, 2026-12-02)
+
+| 무엇 | 파일 | 캡처 |
+|---|---|---|
+| 크루 탭(`CrewTabV3`) — 내 크루 머리(⌄ 크루 고르기 시트 · 다른 크루 찾기) · 예정 러닝 큰 카드(지도 · 자리 고리 `SeatRing` · 만나서 / 랜선 알약 · 인원 칩) · 방 줄 · 열린 방 없음 / 크루 찾기 띠 · 범위 칩(근처 5km · 전국 · 모집 중) · 크루 줄 | `Features/Together/CrewTabV3.swift` | `C_crew-07_tab` · `C_crew-01_find` |
+| 크루 보기(명함 `CrewDetailV3`) — 머리 그림 · 이번 주 숫자 · 소개 + 분위기 칩 · 모이는 곳 지도 · 달리는 때 · 가입 방식 · 크루원 · 아래 큰 버튼(신청 · 바로 가입 · 쉬는 중 · 꽉 참 · 기다림(누르면 신청 취소) · 크루원 · 관리) · 가입 신청 시트(`crew_apply`) | `CrewDetailV3.swift` · `Data/Together/TogetherServer+CrewV3.swift`(`crew_feed?id=` · `crew_home` · `crew_week` · `crew_apply` · `crew_application_cancel`) | `C_crew-02_view` · `03_join_request` · `04_join_waiting` |
+| 크루 홈 V3 — 같은 머리 · 이번 주 숫자 · 이번 주 많이 달린 크루원 · 더 보기 줄(채팅 · 다음 모임 · 크루 달리기 · 공지 · 크루원 · 관리) · ⋯ 메뉴(소개 · 크루원 · 게시판 · 같이 달리기 · 관리 / 나가기) | `CrewHomeV3.swift` | `T07_크루홈` |
+| 번개 대기실(`FlashLobbyV3`) — 머리 · 전국 지도(내 자리 · 고른 거리, 남의 자리는 서버가 안 보냄) · 파란 남은 시간 카드 · 3분 줄(`FlashEarlyLine`) · 스댕이 트랙 거리 배번 · 준비 마감 막대 · 방에서 나왔어요 창 | `LobbyFlashV3.swift` | `V3_02_번개대기실` · `02b` · `03` |
+| 크루 랜선 대기실(`CrewRemoteLobby`) — 머리 "크루, 랜선" · 전국 지도 · 크루원 거리 알약 · 보라 남은 시간 카드 · 배번 · 준비 마감 막대 | `LobbyCrewV3.swift` | `C_crewopen-02_remote` |
+| 크루 · 번개 결과(`RunV3Result` Crew · Flash) — 크루 줄 · 만나서 / 랜선 / ⚡번개 알약 · 함께 달린 사람 · 보상 이름과 값 줄 + 받은 SUP(서버 확인 뒤) · 한 문장 · 레벨 업 줄 · 크루는 공유 주 버튼 + 완료 | `ResultTogetherV3.swift`(러닝 탭 `RunTabView` 가 `group != nil` 이면 이것 — 한 줄) | `07_크루러닝결과` · `07b` · `13_번개러닝결과` |
+| 지도 투영 — `CrewV3MapBox` 가 앱 `StepUpTileMap` 과 같은 맞춤(가장자리 40 · 연속 배율, `CrewMapProjection`)으로 사람 · 스댕이를 좌표에 그린다. 캡처는 `CrewMapShot.provider`(같은 투영으로 타일을 받아 줄임) | `CrewTabV3.swift` · `StepUpTests/Shots/TogetherCrewShotsTests.swift` | |
+
+안드로이드와 다른 곳 · 남은 것(B2):
+- 크루 찾기의 "○○ 근처" 칩은 동네 이름을 모른다("내 주변") — 안드로이드는 고른 지역 · 지금 자리의 이름. 근처 거르기는 이 폰 위치 5km.
+- 크루 결과의 공유는 그림 공유(`RunShareSheet`, 글 "기록 공유") — 안드로이드는 크루 채팅으로 기록 보내기("크루에 기록 공유"). "더해질 수 있다" 한 문장은 출발 뒤 24시간으로 어림(안드로이드 `togetherResultLine` 은 서버 규칙의 창).
+- 크루 홈의 사람 · 크루원 · 모임 · 공지 줄은 예전 크루 화면(`CrewHomeView` — 대기실 목록 · 크루원)과 채팅 · 게시판으로 간다(안드로이드의 크루원 프로필 · 주간 기록 · 모임 · 공지 화면 U3_* 은 아직 없다).
+- 만나서 방 화면(meet-08 ~ 18) · 현장 대기실 · 크루 달리기 열기 흐름(crewopen-01 · 03 · meet-01 ~ 07 — 장소 · 코스 · 달력 · 시각) · 크루 관리 V3(U3_크루_관리 · 설정 · 신청 검토)는 아직 예전 iOS 화면(목록 모양 `LobbyView` · `CrewRoomCreateView` · `CrewManageView`).
+- 대기실 ⋯ 메뉴(크루원 명단 · 신발 · 크루에 알리기 · 방 취소)는 없다 — ⋯ 은 나가기만 묻는다. 크루 · 번개 달리는 중 화면(R1 · R2 · R4 · R10 ~ R14)은 러닝 탭 화면 그대로(크루 띠 · 체력 줄 없음).
+
 ## 러닝 탭 보강(일꾼 C, 2026-12-02)
 
 | 무엇 | 파일 |

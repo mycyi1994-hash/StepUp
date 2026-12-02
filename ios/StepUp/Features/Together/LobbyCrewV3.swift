@@ -353,9 +353,7 @@ struct CrewRemoteLobbyV3Screen: View {
         let readyState: Int = (!lobby || party.offline) ? 2 : (me?.isReady == true ? 1 : 0)
         CrewRemoteLobbyV3Content(
             crewName: party.title, roomName: state?.name ?? party.title,
-            people: (state?.people ?? []).map { m in
-                FlashLobbyPersonV3(id: m.userId, name: m.name ?? "", ready: m.isReady, me: m.me, goalKm: m.goalKm, point: nil)
-            },
+            people: (state?.people ?? []).map(Self.person),
             here: locator.here, leftMs: plan > 0 ? plan - serverNow : 0, fraction: fraction, myGoal: me?.goalKm,
             readyState: readyState, deadline: deadline,
             notice: party.offline ? "crew5_lobby_offline" : (state?.needTwo == true ? "fxc_need_two" : nil),
@@ -375,5 +373,9 @@ struct CrewRemoteLobbyV3Screen: View {
         } message: {
             Text(L(state?.iAmHost == true ? "crew3_leave_host_body" : "crew3_leave_body"))
         }
+    }
+
+    private static func person(_ m: PartyMemberRow) -> FlashLobbyPersonV3 {
+        FlashLobbyPersonV3(id: m.userId, name: m.name ?? "", ready: m.isReady, me: m.me, goalKm: m.goalKm, point: nil)
     }
 }
