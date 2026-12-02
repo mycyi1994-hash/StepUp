@@ -141,10 +141,14 @@ enum EconomyFormat {
         return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 
+    /// "12,400"(안드로이드 `"%,d"` — 늘 쉼표 묶음)
     static func whole(_ value: Int) -> String {
         let formatter = NumberFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.numberStyle = .decimal
+        formatter.usesGroupingSeparator = true
+        formatter.groupingSeparator = ","
+        formatter.groupingSize = 3
         return formatter.string(from: NSNumber(value: value)) ?? String(value)
     }
 

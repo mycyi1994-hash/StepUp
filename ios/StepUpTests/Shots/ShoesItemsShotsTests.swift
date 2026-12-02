@@ -99,7 +99,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
     @MainActor private func detail(_ target: ServerSneaker) -> some View {
         ShoeDetailContent(
             shoe: target, name: ShoesStore.modelName(target), stats: ShoeStats.v3(target, tops: ShoeGradeTops.fallback, v5: v5(target)),
-            xpPct: 38, anyWorn: false, wearing: target.equipped, toast: nil,
+            xpPct: 38, anyWorn: true, wearing: target.equipped, toast: nil,
             onBack: {}, onMore: {}, onRename: {}, onRepair: {}, onUpgrade: {}, onPoints: {}, onLuck: {}, onWear: {}
         )
         .background(StepUpColors.background)
