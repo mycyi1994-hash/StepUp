@@ -246,3 +246,27 @@
   `StepUpTileMap`(MKMapView + `StepUpTileOverlay`, 선 · 핀 · 누른 자리)을 쓴다.
 - 키: `ios/Config/Shared.xcconfig` 의 `STEPUP_MAPTILER_KEY`(안드로이드 MAPTILER_KEY 기본값 — 앱에 넣으라고 발급되는 공개 키) → Info.plist `StepUpMapTilerKey`.
 - 장소 이름 · 지역 · 동네 이름: `ios/StepUp/Data/Together/PlaceSearch.swift` — 안드로이드 `PlaceSearchApi` 와 같은 MapTiler Geocoding 주소 · 종류 · 120m 시설 규칙.
+
+### 함께 뛰기 B1 — 동네 이야기 나머지 · 크루 채팅 방 (2026-12-02)
+
+| 무엇 | 파일 |
+|---|---|
+| 규칙(안드로이드 `Stories.kt` · `StoryRuns.kt` 같은 값): 본문 ↔ 제목 · 본문 나누기 · 1,000자(코드포인트) · 3일 붙이기 기간(한국 날짜) · 기록 칸 상황 11가지 · 한 줄 이야기 세 묶음 · 장소 버튼 셋 · 신고 사유 넷(개인정보 = OTHER + PRIVACY) | `Core/Together/StoryRules.swift` · 검사 `StepUpTests/StoryRulesTests.swift` |
+| 서버: `story_create`(요청 번호 · 붙인 러닝) · `story_update`(러닝 바꿈 · 뺌 · 그대로) · `story_runs` · `content_report`(메모) · `post_feed` 한 줄 | `Data/Together/StoryServer.swift` |
+| 이 폰 상태(계정마다): 숨긴 글 · 쓰다 만 글 · 최근 장소 다섯 · 확인 한 줄(올렸어요 · 고쳤어요 · 지웠어요 · 숨겼어요 + 되돌리기 · 임시저장) · 범위 | `Features/Together/StoriesStore.swift` |
+| 목록: 지도 원 버튼 · 아래 주 버튼 "이야기 쓰기"(빈 목록이면 "첫 이야기 남기기") · 이어 쓰기 시트 · 장소 썸네일 → 그 장소 지도 · 숨김 걸러냄 | `StoriesTab.swift` · `StoriesList.swift` |
+| 글쓰기: 기록 칸(붙임 · 경로 없음 · 기간 지남 · 붙일 수 없음 · 불러오는 중 · 실패 · 달리는 중 · 확인 전 · 붙이기 · 오래됨 · 처음 · 중립) · 기록 고르기 시트(전체 · 오늘 ~ 3일 전) · 장소(장소 고르기 · 쉽게 고르기 시트 · 위치 없음 시트 · 지도에서 고르기 · 확인) · 한 줄 이야기 · 본문 · 안내 한 줄 · 나갈 때 임시저장 / 계속 / 버리기 | `StoriesComposeModel.swift` · `StoriesComposeView.swift` · `StoriesComposeParts.swift` · `StoriesPlacePicker.swift` |
+| 상세: 글쓴이 · 제목 · 본문 · 붙인 러닝 카드 · 장소 카드 · 좋아요(실패면 되돌림 + 한 줄) · 댓글(답글은 들여서) · 댓글 입력(200자 · 요청 번호 · 실패면 재시도) · 내 글 메뉴(고치기 · 지우기 확인) · 남의 글 메뉴(숨기기 · 신고 사유 넷 · 접수) | `StoriesDetail.swift` |
+| 지도: 위 지도(장소 알약 · 글 수 · 기준점 · 범위) · 핀을 누르면 그 장소 글 · 전체 장소 · 아래 글 행 | `StoriesMap.swift` · `StoriesKit.swift`(`StoryPinsMap`) |
+| 크루 채팅 방: 머리(크루 · 크루원 수 · ⋯) · 고정 공지 → 공지 · 날짜 줄 · 무리의 첫 줄에만 이름 · 크루장 라벨 · 내 메시지 읽지 않은 수 · 길게 눌러 답장 · 복사 · 지우기(서버가 허락한 것만) · 숨기기(크루장) · 신고 사유 셋 · 이전 대화 · 답장 원문으로 옮겨 강조 · 다시 연결 띠 | `Features/Together/CrewChatView.swift` · `Core/Together/ChatRoomModels.swift` · `Data/Together/ChatServer.swift` |
+| 채팅방 정보: 공지 목록 · 공지 · 크루원(크루장은 멤버 관리) · 채팅 알림 켜기 / 끄기(`crew_chat_notify_set`) · 대화 검색(`crew_chat_search` → 그 자리로) · 크루 상세 · 크루 나가기 | `Features/Together/ChatInfoViews.swift` |
+| 캡처 | `StepUpTests/Shots/StoriesShotsTests.swift` — T03 · T04 · T05 · T12 · T08 · U2_이야기_빈상태 · 쓰기_기록있음 · 기록첨부 · 장소고르기 · 범위시트 |
+
+안드로이드에 입구가 없어 만들지 않은 것: "내 주변"(`StoryLocationScreen` — 안드로이드 목록의 `onOpenLocation` 은 받기만 하고 부르지 않는다. 캡처 U2_이야기_내주변 은 검사가 길로 바로 들어가 찍은 것).
+
+안드로이드와 다른 곳 · 남은 것:
+- 채팅: 크루 머리 그림은 안드로이드 `CrewImage`(시각 · 이름이 든 그림) 대신 첫 글자 문장(`CrewEmblem`). 크루장의 "공지 등록 · 고치기 · 지우기 · 메시지를 공지로" · 크루원 프로필(07) · 사진 크게 보기 · 혼자 있는 새 크루 화면(30) · 새 메시지 N개 버튼 · 보내기 실패 줄의 다시 보내기 / 버리기(이 폰 대기 줄)는 아직 없다.
+- 이야기: 장소 핀 지도의 확대 · 축소 · 제자리 버튼 없음(두 손가락으로). 로그인 만료 뒤 "로그인하고 계속 쓰기"는 임시저장 뒤 로그아웃(로그인 화면으로).
+- 시트 높이는 내용만큼(`fitSheet`) — 손맛은 iOS 시트.
+
+서버에 필요한 것: 없음.
