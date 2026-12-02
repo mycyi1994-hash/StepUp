@@ -1,7 +1,7 @@
 # iOS 화면 캡처
 
 안드로이드 `app/src/test/java/com/stepup/android/shots/*ShotsTest.kt`(Robolectric)의 iOS 판. 서버 없이 화면 그림(`…Content`)에 가짜 값을 넣어
-PNG 로 굽고, 안드로이드 캡처(`app/build/shots/`)와 나란히 놓고 다른 곳을 고친다. 통과 · 실패를 보지 않는다.
+PNG 로 굽고, 안드로이드 캡처(`/home/user/StepUp/build/shots/` — `<장면>_<light|dark>_393.png`)와 나란히 놓고 다른 곳을 고친다. 통과 · 실패를 보지 않는다.
 
 ## 만드는 법
 
@@ -34,6 +34,7 @@ gh api <archive_download_url> > ios-shots.zip && unzip -o ios-shots.zip -d ios-s
 |---|---|---|
 | 내 정보 · 설정 | `PROFILE_01_home` · `01b_home_picked` · `02_level` · `03_edit` · `06_settings` · `07_goal` · `08_notif_settings` · `09_privacy` · `10_sound` · `11_theme` · `12_language` · `13_accounts` · `14_support` · `15_patch_notes` · `17_beta_codes` | `ProfileV3ShotsTest` 같은 이름 · 같은 값 |
 | 아직 iOS 에 없는 화면 | `PROFILE_04_wallet` · `05_achievements` · `16_inbox` | 있음 — iOS 화면을 만들 때 장면도 |
-| 시작 | `ENTRY_01_login` · `01b_login_offline` · `01c_login_verifying` · `02_access_code` · `03_update_required` · `04_launch` · `05_setup_edition` · `05b_setup_lite_soon` | 안드로이드 캡처 없음(이름은 iOS 가 정함) |
+| 시작 | `ENTRY_01_login` · `01b_login_offline` · `01c_login_verifying` · `02_access_code` · `03_update_required` · `04_launch` | 안드로이드 캡처 없음(이름은 iOS 가 정함) |
+| 첫 설정 | `EDITION_chooser` · `EDITION_lite_soon` | 같은 이름(안드로이드는 테스트 판이라 "나중에 바꿀 수 있어요" 줄이 있다 — 스토어 판 iOS 는 없다) |
 
 다른 묶음(러닝 · 함께 뛰기 · 신발 · 아이템)은 각 일꾼이 같은 틀로 `ios/StepUpTests/Shots/<묶음>ShotsTests.swift` 에 안드로이드 장면 이름 그대로 더한다.
