@@ -496,22 +496,6 @@ struct ContactSheet: View {
     }
 }
 
-/// 보조 버튼(안드로이드 `RunButton(kind = Secondary)`) — 회색 면 · 같은 높이
-struct SecondaryButton: View {
-    let title: String
-    let action: () -> Void
-
-    var body: some View {
-        Button(action: action) {
-            Text(title).stepUpText(StepUpType.button).foregroundStyle(StepUpColors.label)
-                .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
-                .background(Capsule().fill(StepUpColors.fill))
-                .contentShape(Capsule())
-        }
-        .buttonStyle(PressScale())
-    }
-}
-
 // MARK: - 업데이트 내역
 
 /// 업데이트 내역(안드로이드 `UpdateHistoryScreen`) — 판마다 카드(판 26 · 날짜 16 · 지금 판 칩), 점 8 · 글 17 SemiBold · NEW
@@ -559,7 +543,7 @@ struct PatchNotesContent: View {
                 .padding(.horizontal, 20)
                 .padding(.vertical, 18)
                 .frame(maxWidth: .infinity, alignment: .leading)
-                .v3Card()
+                .v3Box()
             }
         }
     }

@@ -3,44 +3,16 @@ import SwiftUI
 // 내 정보 · 설정 3판 부품 — 안드로이드 `ui/screens/settings/SettingsV3Kit.kt` · `components/BlueSettingsParts.kt` · `RunStyle.kt` 를 한 줄씩 옮긴 것.
 // dp → pt 1 : 1, 글자는 `runTextStyle`(Paperlogy · 자간 −0.03em · 줄 높이 배수)과 같게. 값을 바꾸면 두 앱을 함께.
 
-// MARK: - 러닝 톤(안드로이드 `RunTone` — NavyRunTone · LightRunTone)
+// MARK: - 러닝 톤(Design/RunKit.swift 의 `RunTone` 에 더한 것)
 
-enum RunTone {
-    static let screen = StepUpColors.pair(light: 0xFFF2F2F7, dark: 0xFF000000)
-    static let text = StepUpColors.pair(light: 0xFF000000, dark: 0xFFFFFFFF)
-    static let label = StepUpColors.pair(light: 0xFF848489, dark: 0xFF969CAA)
-    static let muted = StepUpColors.pair(light: 0xFF9C9CA2, dark: 0xFF6E7586)
-    static let cobalt = StepUpColors.pair(light: 0xFF1F5EFF, dark: 0xFF2F6BFF)
-    static let cobaltText = StepUpColors.pair(light: 0xFF1F5EFF, dark: 0xFF6E9BFF)
-    static let cyan = StepUpColors.pair(light: 0xFF1F5EFF, dark: 0xFF6E9BFF)
-    static let dangerText = StepUpColors.pair(light: 0xFFFF3B30, dark: 0xFFFF453A)
-    static let divider = StepUpColors.pair(light: 0x293C3C43, dark: 0x17FFFFFF)
-    static let track = StepUpColors.pair(light: 0xFFE3E3E8, dark: 0xFF222A3D)
+extension RunTone {
+    static let cyan = RunTone.cobaltText
     /// 파란 목록 면(`blueListColors().face`)
-    static let listFace = StepUpColors.pair(light: 0xFFFFFFFF, dark: 0xFF0E1424)
+    static let listFace = RunTone.panel
     static let skeleton = StepUpColors.pair(light: 0xFFE9E9EE, dark: 0xFF151C2D)
 }
 
-/// 안드로이드 `runTextStyle(size, color, weight, height)` — Paperlogy, 자간 −0.03em(13 이하 −0.02em), 줄 높이 = 크기 × height
-struct RunTextStyle: ViewModifier {
-    let size: CGFloat
-    let weight: StepUpFont.Weight
-    let height: CGFloat
-
-    func body(content: Content) -> some View {
-        content
-            .font(StepUpFont.sans(size, weight))
-            .tracking(size * (size <= 13 ? -0.02 : -0.03))
-            .lineSpacing(max(0, size * (height - 1.18)))
-    }
-}
-
 extension View {
-    /// `runTextStyle` — 색은 따로(.foregroundStyle). 굵기 이름은 안드로이드 FontWeight 그대로(SemiBold · Bold · ExtraBold)
-    func runText(_ size: CGFloat, _ weight: StepUpFont.Weight = .regular, height: CGFloat = 1.4) -> some View {
-        modifier(RunTextStyle(size: size, weight: weight, height: height))
-    }
-
     /// 숫자 글꼴(Saira) — `StepUpUi.type.numberStat.copy(fontSize)`
     func numberText(_ size: CGFloat) -> some View {
         font(StepUpFont.number(size))
@@ -102,7 +74,7 @@ enum V3 {
 
 extension View {
     /// `Modifier.v3Card(face, edge, radius)`
-    func v3Card(radius: CGFloat = V3.radius, face: Color = V3.face, edge: Color = V3.edge) -> some View {
+    func v3Box(radius: CGFloat = V3.radius, face: Color = V3.face, edge: Color = V3.edge) -> some View {
         background(RoundedRectangle(cornerRadius: radius).fill(face))
             .clipShape(RoundedRectangle(cornerRadius: radius))
             .overlay(RoundedRectangle(cornerRadius: radius).stroke(edge, lineWidth: 1))
@@ -131,7 +103,7 @@ struct V3Group<Content: View>: View {
     var body: some View {
         VStack(spacing: 0) { content }
             .frame(maxWidth: .infinity)
-            .v3Card()
+            .v3Box()
     }
 }
 

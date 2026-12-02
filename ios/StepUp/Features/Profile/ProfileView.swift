@@ -293,7 +293,7 @@ private struct WalletTile: View {
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(18)
-        .v3Card(radius: 26)
+        .v3Box(radius: 26)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("profile-wallet")
     }
@@ -336,7 +336,7 @@ private struct RecentRuns: View {
                     Text(L("pf_first_run")).runText(16, .medium).foregroundStyle(StepUpColors.secondaryLabel)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .padding(.horizontal, 20).padding(.vertical, 22)
-                        .v3Card()
+                        .v3Box()
                 } else {
                     V3Group {
                         ForEach(Array(recent.enumerated()), id: \.element.id) { index, run in

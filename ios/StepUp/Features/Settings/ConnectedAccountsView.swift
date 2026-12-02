@@ -111,7 +111,7 @@ struct ConnectedAccountsContent: View {
                     .padding(.horizontal, 18)
                     .padding(.vertical, 16)
                     .frame(minHeight: 96)
-                    .v3Card()
+                    .v3Box()
                     .accessibilityElement(children: .combine)
                 }
                 .padding(.top, 8)
