@@ -155,6 +155,8 @@ struct RunShoeCheckSheet: View {
                 .runCard(radius: 20)
             }
 
+            itemPicker
+
             if home.energySteps == 0 {
                 Text(L("run_check_energy_empty"))
                     .stepUpText(StepUpType.rowSubtitle)
@@ -181,7 +183,10 @@ struct RunShoeCheckSheet: View {
                 confirming = true
             }
             .accessibilityIdentifier("run-check-go")
-            Button(L("run_free_check_back")) { dismiss() }
+            Button(L("run_free_check_back")) {
+                model.items.clearPicks()
+                dismiss()
+            }
                 .stepUpText(StepUpType.smallButton)
                 .foregroundStyle(StepUpColors.secondaryLabel)
                 .frame(maxWidth: .infinity, minHeight: 44)
@@ -190,9 +195,52 @@ struct RunShoeCheckSheet: View {
         .padding(.bottom, 12)
         .background(StepUpColors.background.ignoresSafeArea())
         .presentationDetents([.large])
+        .task {
+            model.items.clearPicks()
+            await model.items.refresh()
+        }
         .alert(L("solo_confirm_title"), isPresented: $confirming) {
-            Button(L("solo_confirm_go")) { onGo() }
+            Button(L("solo_confirm_go")) {
+                // 고른 아이템을 이 출발에 싣는다 — 러닝이 켜지면 시작 시각에 묶인다
+                model.items.arm()
+                onGo()
+            }
             Button(L("common_cancel"), role: .cancel) {}
+        }
+    }
+
+    /// 러닝 아이템 고르기 — 가진 것만, 같은 묶음은 하나 · 이미 켜진 배수로 덮이는 것은 못 고름(ItemsStore 규칙)
+    @ViewBuilder private var itemPicker: some View {
+        let owned = (model.items.bag?.items ?? []).filter { $0.kind.runPick && $0.qty > 0 }
+        if !owned.isEmpty {
+            VStack(alignment: .leading, spacing: 8) {
+                Text(L("v13_check_items"))
+                    .stepUpText(StepUpType.caption)
+                    .foregroundStyle(StepUpColors.secondaryLabel)
+                ForEach(owned, id: \.kind) { item in
+                    let picked = model.items.picks.contains(item.kind)
+                    let covered = model.items.isCovered(item.kind)
+                    Button { model.items.toggle(item.kind) } label: {
+                        HStack {
+                            Image(systemName: picked ? "checkmark.circle.fill" : "circle")
+                                .foregroundStyle(picked ? StepUpColors.primary : StepUpColors.tertiaryLabel)
+                            Text(L(item.kind.nameKey))
+                                .stepUpText(StepUpType.rowTitle)
+                                .foregroundStyle(covered ? StepUpColors.tertiaryLabel : StepUpColors.label)
+                            Spacer()
+                            Text(L("solo_item_count", item.qty))
+                                .stepUpText(StepUpType.caption)
+                                .foregroundStyle(StepUpColors.secondaryLabel)
+                        }
+                        .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.plain)
+                    .disabled(covered && !picked)
+                    .accessibilityAddTraits(picked ? .isSelected : [])
+                }
+            }
+            .padding(16)
+            .runCard(radius: 20)
         }
     }
 

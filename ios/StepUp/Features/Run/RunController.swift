@@ -46,6 +46,15 @@ final class RunController: NSObject {
 
     /// 러닝 홈의 서버 값(러너 레벨 · 오늘의 보상 · 신은 신발 · 에너지)
     let home: RunHomeModel
+    /// 출발 전에 고른 러닝 아이템(신발 · 아이템 묶음의 `ItemsStore`) — 붙이면 올리기 차례 ②가 켜진다
+    @ObservationIgnored weak var items: ItemsStore? {
+        didSet {
+            uploader.bindItems = { [weak store = self.items] owner in
+                guard let store else { return true }
+                return await store.flush(currentOwner: owner)
+            }
+        }
+    }
 
     @ObservationIgnored let store: RunStore
     @ObservationIgnored private let server: SupabaseRunServer
@@ -165,6 +174,10 @@ final class RunController: NSObject {
         beginSensors(stepsFrom: Date(timeIntervalSince1970: TimeInterval(startedAt) / 1000))
         writeCheckpoint(force: true)
         liveActivity.start(engine: fresh, now: startedAt)
+        // 고른 러닝 아이템을 이 러닝 시작 시각에 묶는다(혼자 러닝의 출발 전 확인에서 고른 것만)
+        if let items {
+            Task { await items.startRun(startedAt: startedAt, owner: owner, fromCheck: group == nil) }
+        }
         guard fresh.startSneakerId == 0 else { return true }
         Task { [weak self] in
             guard let self else { return }

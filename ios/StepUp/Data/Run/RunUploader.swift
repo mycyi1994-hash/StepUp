@@ -45,6 +45,8 @@ struct UploadPass: Equatable {
     var signInRequired = false
     /// 과속 신고가 끊겨 러닝을 보내지 않았다
     var heldByOverspeed = false
+    /// 러닝 아이템을 묶지 못해 러닝을 보내지 않았다
+    var heldByItems = false
 }
 
 /// 쌓인 러닝을 서버로 올린다(안드로이드 `SessionUploadWorker` → `OverspeedReporter.flush` → `ClaimRepository.uploadPending`).
@@ -57,6 +59,8 @@ final class RunUploader {
     let store: RunStore
     let server: RunServer
     private(set) var running = false
+    /// ② 러닝 아이템 묶기(`ItemsStore.flush`) — 끊겨 남은 것이 있으면 false(그 차례에 러닝을 보내지 않는다). 없으면 건너뛴다
+    var bindItems: ((String) async -> Bool)?
 
     init(store: RunStore, server: RunServer) {
         self.store = store
@@ -97,6 +101,12 @@ final class RunUploader {
         store.setOverspeedStops(stops)
         guard overspeedClear else {
             pass.heldByOverspeed = true
+            return pass
+        }
+
+        // ② 러닝 아이템 — 서버는 이미 기록한 러닝에 아이템을 붙이지 않으므로 먼저 묶는다
+        if let bindItems, !(await bindItems(owner)) {
+            pass.heldByItems = true
             return pass
         }
 
