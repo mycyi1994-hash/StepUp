@@ -29,7 +29,12 @@ final class EconomyAPI: ItemsServer {
 
     /// 신발마다 다음 레벨까지 %(0118 `my_shoe_xp`) — 서버에 없으면 빈 표
     func shoeXp() async -> ServerAnswer<[Int64: Double]> {
-        Self.map(await shoeXpRows()) { rows in rows.pct }
+        switch await shoeXpRows() {
+        case .ok(let rows): return .ok(rows.pct)
+        case .retry(let reason): return .retry(reason)
+        case .rejected(let reason): return .rejected(reason)
+        case .signInRequired: return .signInRequired
+        }
     }
 
     /// `my_shoe_xp` 한 번 — 신발마다 % 와 통(지금 경험치 · 다음 레벨까지 필요한 양, 안드로이드 `ShoeXp`). 서버에 없으면 빈 표
