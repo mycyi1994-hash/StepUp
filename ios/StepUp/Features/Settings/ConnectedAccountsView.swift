@@ -280,6 +280,7 @@ enum AccountSession {
 
     static func forgetOnPhone(model: AppModel) async {
         AccountPrefs.forgetAccount()
+        InboxStore.shared.forget()
         LinkRouter.shared.forget()
         GoogleSignInFlow.signOut()
         await model.signOut()

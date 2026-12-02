@@ -52,8 +52,8 @@ final class ProfileV3ShotsTests: ShotTestCase {
         }
     }
 
-    @MainActor func testP01() { shotBoth("PROFILE_01_home") { ProfileHomeContent(profile: self.profile()) } }
-    @MainActor func testP01b() { shot("PROFILE_01b_home_picked", dark: true) { ProfileHomeContent(profile: self.profile(avatarId: 12)) } }
+    @MainActor func testP01() { shotBoth("PROFILE_01_home") { ProfileHomeContent(profile: self.profile(), unread: 2) } }
+    @MainActor func testP01b() { shot("PROFILE_01b_home_picked", dark: true) { ProfileHomeContent(profile: self.profile(avatarId: 12), unread: 2) } }
 
     @MainActor func testP02() {
         shotBoth("PROFILE_02_level") {
@@ -119,6 +119,20 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP14() { shotBoth("PROFILE_14_support") { NavigationStack { SupportContent() } } }
     @MainActor func testP15() { shotBoth("PROFILE_15_patch_notes") { NavigationStack { PatchNotesContent(current: "1.23.0") } } }
+
+    @MainActor func testP16() {
+        let hour: Int64 = 3_600_000, day: Int64 = 86_400_000
+        let items = [
+            InboxItem(id: 1, timestamp: now - 600_000, type: InboxType.partyInvite, argText: "퇴근런 크루", argAmount: 0, argExtra: "", read: false, actioned: false),
+            InboxItem(id: 2, timestamp: now - hour, type: InboxType.crewInvite, argText: "번개러닝", argAmount: 0, argExtra: "", read: false, actioned: false),
+            InboxItem(id: 3, timestamp: now - day, type: InboxType.eventClaimed, argText: "하루 목표", argAmount: 2.4, argExtra: "", read: true, actioned: true),
+            InboxItem(id: 4, timestamp: now - 87_000_000, type: InboxType.commentReply, argText: "민지", argAmount: 0, argExtra: "", read: true, actioned: false),
+            InboxItem(id: 5, timestamp: now - 3 * day, type: InboxType.courseComplete, argText: "한강 코스", argAmount: 0, argExtra: "", read: true, actioned: false),
+        ]
+        shotBoth("PROFILE_16_inbox") {
+            NavigationStack { InboxContent(tab: .inbox, items: items, unread: 2, notices: nil, now: self.now) }
+        }
+    }
 
     @MainActor func testP17() {
         let status = BetaCodeStatus(canIssue: true, dailyLimit: 1, issuedToday: 0, weeklyLimit: 1, issuedWeek: 0, leftToday: 1, leftWeek: 1)

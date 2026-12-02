@@ -197,3 +197,13 @@
 - 플랫폼이 달라 다른 곳: 리뷰 요청은 시스템 창(App Store 5.6.1 — 우리 팝업 대신, 때는 안드로이드 그대로 · 홈 4초 · 결과 2.5초) · 잠금화면은 Live Activity · 아이콘은 SF Symbols.
 - 남은 것: 결과(RunV3Result) · 내 기록(RecordsV3) · 크루 순위(리더보드) · 러너 레벨 알림 시트 모양 · 기록 상세 · 권한 안내(RunPermissionFlow) · 소리(신발 묶음 재생기에 잇기).
 
+
+### 알림 종 · 알림함(내 정보 일꾼 — 다른 탭이 쓰는 것)
+
+- **`HeaderBell(red:unread:action:)`** (`ios/StepUp/Features/Profile/InboxStore.swift`) — 안드로이드 `MainHeader` 의 알림 종 그대로(회색 원 36 · 누르는 곳 48 · 벨 20 · 안 읽은 알림이 있으면 (+9, −10) 자리에 점 8).
+  머리 줄 오른쪽에 `HeaderBell()` 를 넣는다 — **러닝 · 아이템 · 뽑기 머리는 파란 점(기본)**, 내 정보만 `HeaderBell(red: true)`. 신발 탭 머리에는 없다(안드로이드와 같게).
+  누르면 알림함(`LinkRouter.shared.open(.inbox)` → 내 정보 탭 아래). 캡처에서는 `HeaderBell(unread: 2)` 로 수를 정한다.
+- **`InboxStore.shared`** — 이 폰의 알림함(안드로이드 notifications 표). 안드로이드가 알림을 넣는 자리에서 같은 종류로 넣는다:
+  크루 가입 `InboxStore.shared.add(type: InboxType.crewJoined, argText: 크루 이름, argExtra: 크루 id)` · 함께 달리다 나간 사람 `InboxType.partyMemberLeft`(argText 이름).
+  로그아웃 · 삭제 때 비운다(`AccountSession.forgetOnPhone`). 설정 › 개인정보 "알림 기록 지우기"는 처리 안 한 초대 · 보상만 남긴다.
+- 알림 화면(`InboxView` — 내 알림 / 공지, 공지는 서버 `announcements` 익명 읽기 · 사본) · 공지 상세(`NoticeDetailContent`).

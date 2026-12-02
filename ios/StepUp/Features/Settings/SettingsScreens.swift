@@ -286,6 +286,8 @@ struct PrivacySettingsView: View {
     @Environment(\.scenePhase) private var scenePhase
     @State private var permissions = PermissionSnapshot.read()
     @State private var storedOpen = false
+    @State private var clearOpen = false
+    @State private var toast: String?
 
     static let privacyURL = URL(string: "https://stepupcrew.com/privacy.html")
     static let termsURL = URL(string: "https://stepupcrew.com/terms.html")
@@ -295,6 +297,7 @@ struct PrivacySettingsView: View {
             permissions: permissions,
             onOpenPhoneSettings: { if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) } },
             onOpenStored: { storedOpen = true },
+            onAskClear: { clearOpen = true },
             onOpenPolicy: { if let url = Self.privacyURL { openURL(url) } },
             onOpenTerms: { if let url = Self.termsURL { openURL(url) } }
         )
@@ -304,6 +307,28 @@ struct PrivacySettingsView: View {
         }
         .sheet(isPresented: $storedOpen) {
             StoredInfoSheet().presentationDetents([.large])
+        }
+        .sheet(isPresented: $clearOpen) {
+            ClearHistorySheet {
+                InboxStore.shared.clearHistory()
+                clearOpen = false
+                toast = L("set_cleared")
+                Task {
+                    try? await Task.sleep(for: .seconds(2.5))
+                    toast = nil
+                }
+            }
+            .presentationDetents([.medium])
+        }
+        .overlay(alignment: .bottom) {
+            if let toast {
+                Text(toast).runText(16, .medium, height: 1.45).foregroundStyle(RunTone.text)
+                    .padding(.horizontal, 18).padding(.vertical, 16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 16).fill(RunTone.sheet))
+                    .overlay(RoundedRectangle(cornerRadius: 16).stroke(RunTone.panelEdge, lineWidth: 1))
+                    .padding(.horizontal, 24).padding(.vertical, 16)
+            }
         }
     }
 }
@@ -338,6 +363,7 @@ struct PrivacyContent: View {
     let permissions: PermissionSnapshot
     var onOpenPhoneSettings: () -> Void = {}
     var onOpenStored: () -> Void = {}
+    var onAskClear: () -> Void = {}
     var onOpenPolicy: () -> Void = {}
     var onOpenTerms: () -> Void = {}
 
@@ -364,6 +390,8 @@ struct PrivacyContent: View {
                 V3Group {
                     V3NavRow(title: L("set_stored_info_desc"), action: onOpenStored)
                     V3Divider()
+                    V3NavRow(title: L("set_clear_history"), action: onAskClear)
+                    V3Divider()
                     V3NavRow(title: L("pv3_privacy_policy"), action: onOpenPolicy)
                     V3Divider()
                     V3NavRow(title: L("pv3_terms"), action: onOpenTerms)
@@ -388,6 +416,28 @@ private struct StoredInfoSheet: View {
             }
         } actions: {
             PrimaryButton(title: L("set_ok"), arrow: false) { dismiss() }
+        }
+    }
+}
+
+/// 알림 기록 지우기 확인(안드로이드 `ClearHistorySheet`) — 처리하지 않은 초대 · 보상은 남긴다
+private struct ClearHistorySheet: View {
+    let onClear: () -> Void
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        StepUpSheet(title: L("set_clear_title")) {
+            VStack(alignment: .leading, spacing: 12) {
+                Text(L("set_clear_heading")).runText(19, .bold).foregroundStyle(RunTone.label)
+                Text(L("set_clear_cannot_undo")).runText(16, .semibold, height: 1.5).foregroundStyle(RunTone.text)
+                Text(L("set_clear_keeps_data")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
+                Text(L("set_clear_keeps_pending")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
+            }
+        } actions: {
+            HStack(spacing: 12) {
+                SecondaryButton(title: L("set_cancel")) { dismiss() }
+                DangerButton(title: L("set_clear_action"), action: onClear)
+            }
         }
     }
 }

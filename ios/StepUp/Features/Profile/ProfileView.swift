@@ -8,7 +8,7 @@ struct ProfileView: View {
     @State private var path: [Route] = []
     @State private var showLevel = false
 
-    enum Route: Hashable { case settings, edit }
+    enum Route: Hashable { case settings, edit, inbox }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -26,10 +26,14 @@ struct ProfileView: View {
                 profile.loadLocal(owner: model.service.currentUserID)
             }
             .toolbar(.hidden, for: .navigationBar)
+            // 머리의 알림 종(어느 탭이든) — 알림함은 내 정보 아래
+            .onAppear { openLink(LinkRouter.shared.pending) }
+            .onChange(of: LinkRouter.shared.pending) { _, link in openLink(link) }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .settings: SettingsView()
                 case .edit: ProfileEditView()
+                case .inbox: InboxView(onOpenSettings: { path.append(.settings) })
                 }
             }
             .sheet(isPresented: $showLevel) {
@@ -40,11 +44,19 @@ struct ProfileView: View {
         }
         .environment(profile)
     }
+
+    private func openLink(_ link: AppLink?) {
+        guard link == .inbox else { return }
+        LinkRouter.shared.consume()
+        path = [.inbox]
+    }
 }
 
 /// 내 정보 첫 화면 그림(안드로이드 `ProfileHome` — 머리 · 사진 줄 · 파란 빗금 카드 · 지갑 칸 · 최근 러닝)
 struct ProfileHomeContent: View {
     let profile: ProfileModel
+    /// 캡처용 — 머리 종의 안 읽은 알림 수
+    var unread: Int?
     var onSettings: () -> Void = {}
     var onEdit: () -> Void = {}
     var onLevel: () -> Void = {}
@@ -53,7 +65,7 @@ struct ProfileHomeContent: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            MainHeader(onSettings: onSettings)
+            MainHeader(onSettings: onSettings, unread: unread)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     ProfileRow(profile: profile, onEdit: onEdit, onLevel: onLevel).padding(.top, 10)
@@ -70,15 +82,18 @@ struct ProfileHomeContent: View {
     }
 }
 
-/// 앱 셸 머리 — 높이 52, 왼쪽 워드마크(115 × 20), 오른쪽 회색 원 36(설정 톱니). 왼쪽 20 · 오른쪽 8
+/// 앱 셸 머리(내 정보) — 높이 52, 왼쪽 워드마크(115 × 20), 오른쪽 알림 종(빨간 점) · 회색 원 36(설정 톱니). 왼쪽 20 · 오른쪽 8
 struct MainHeader: View {
     var onSettings: () -> Void
+    /// 캡처용 — 안 읽은 알림 수를 정해 둔다
+    var unread: Int?
 
     var body: some View {
         HStack(spacing: 0) {
             Image("Wordmark").resizable().scaledToFit().frame(width: 115, height: 20, alignment: .leading)
                 .accessibilityLabel("StepUp")
             Spacer()
+            HeaderBell(red: true, unread: unread)
             Button(action: onSettings) {
                 Image(systemName: "gearshape")
                     .font(.system(size: 17, weight: .medium))

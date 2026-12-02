@@ -28,6 +28,8 @@ enum AppLink: Equatable, Sendable {
     case records
     /// 내 러닝 기록 하나(앱 안에서만 — 내 정보의 최근 러닝 줄, 러닝 시작 시각 ms)
     case record(Int64)
+    /// 알림함(앱 안에서만 — 머리의 알림 종)
+    case inbox
 
     static let host = "stepupcrew.com"
 
@@ -38,6 +40,7 @@ enum AppLink: Equatable, Sendable {
         case .bag: return .items
         case .run, .records, .record: return .run
         case .shoes, .draw: return .shoes
+        case .inbox: return .me
         }
     }
 
