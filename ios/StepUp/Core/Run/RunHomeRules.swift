@@ -236,6 +236,8 @@ struct RunDailyBar: Equatable, Sendable {
     var waiting: Bool
     var goalPaid: Double?
     var streak: Int?
+    /// 오늘 채우면 받을 목표 보너스(SUP, 연속 포함) — 눈금 글(안드로이드 `DailyBar.goalBonus`)
+    var goalBonus: Double? = nil
 
     static func slots(_ ticks: [RunDailyRewards.Tick]) -> [Slot] {
         let grouped = Dictionary(grouping: ticks.filter { $0.steps > 0 }, by: \.steps)
@@ -294,7 +296,8 @@ struct RunDailyBar: Equatable, Sendable {
             allGot: known && !slots.isEmpty && open.isEmpty,
             waiting: known && open.contains { $0.steps <= reward },
             goalPaid: known ? state?.goalPaid : nil,
-            streak: known ? state?.streak : nil
+            streak: known ? state?.streak : nil,
+            goalBonus: known ? state?.goalBonus : nil
         )
     }
 
