@@ -1,7 +1,10 @@
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
-R='/home/user/StepUp/app/src/main/res/'; D=R+'drawable-nodpi/'
+R='app/src/main/res/'; D=R+'drawable-nodpi/'
 S='design/store-2026-12'
-def font(w,s): return ImageFont.truetype(R+f'font/paperlogy_{w}.ttf',s)
+# 한글 · 영문은 앱 글꼴 Paperlogy, 일본어 · 중국어는 Paperlogy 에 없는 한자가 있어 WenQuanYi Zen Hei
+def font(w,s,lang='ko'):
+  if lang in ('ja','zh'): return ImageFont.truetype('/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc',s)
+  return ImageFont.truetype(R+f'font/paperlogy_{w}.ttf',s)
 TXT={'ko':('혼자 말고 같이,','함께 달리는 러닝 크루'),'en':('Run together,','not alone.'),'ja':('ひとりじゃなく、','みんなで走ろう'),'zh':('不再一个人跑，','和跑团一起出发')}
 W,H=1024,500
 top=(7,11,20); bot=(17,64,190)
@@ -23,6 +26,7 @@ for lang,(l1,l2) in TXT.items():
   im.alpha_composite(pup,(500,50))
   logo=Image.open(D+'logo_wordmark_white.png').convert('RGBA'); logo.thumbnail((280,56))
   im.alpha_composite(logo,(64,110))
-  d=ImageDraw.Draw(im); f1=font('8extrabold',54)
-  d.text((64,205),l1,font=f1,fill='white'); d.text((64,275),l2,font=f1,fill=(150,188,255))
+  d=ImageDraw.Draw(im); f1=font('8extrabold',54,lang)
+  sw=2 if lang in ('ja','zh') else 0
+  d.text((64,205),l1,font=f1,fill='white',stroke_width=sw,stroke_fill='white'); d.text((64,275),l2,font=f1,fill=(150,188,255),stroke_width=sw,stroke_fill=(150,188,255))
   im.convert('RGB').save(f'{S}/feature_{lang}.png')

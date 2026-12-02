@@ -160,3 +160,14 @@ ko / en 은 대화에 드린 것 그대로. 일본어 · 중국어:
 - 每日奖励和步数宝箱
 </zh-CN>
 ```
+
+## 그림
+
+| 칸 | 파일 | 크기 |
+|---|---|---|
+| 그래픽 이미지 | `feature_ko.png` · `feature_en.png` · `feature_ja.png` · `feature_zh.png` | 1024×500 |
+| 휴대전화 스크린샷 7장 | `screens/<언어>_1.png` ~ `_7.png` (홈 · 달리는 중 · 크루 · 만나서 대기실 · 내 신발 · 뽑기 · 러닝 결과) | 1080×1920 |
+| 앱 아이콘 | `app-icon-512.png` (design/brand 의 앱 아이콘을 줄인 것) | 512×512 |
+
+- 스크린샷 속 앱 화면은 한국어 캡처(Robolectric, 시험용 데이터)다 — 다른 언어는 위 제목 줄만 그 언어. 실제 사람 이름 · 운영 숫자는 없다.
+- 다시 만들기: `./gradlew :app:testDebugUnitTest -Pshots=1 --tests 'com.stepup.android.shots.*'` → `python3 design/store-2026-12/screens.py` · `feature.py`.
