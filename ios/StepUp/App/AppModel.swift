@@ -8,6 +8,8 @@ import Supabase
 final class AppModel {
     let service: SupabaseService
     let access: AccessGateStore
+    /// 혼자 러닝 — 달리는 동안은 업데이트 화면이 러닝을 가리지 않는다
+    let run: RunController
 
     private(set) var signedIn = false
     private(set) var sessionChecked = false
@@ -23,6 +25,7 @@ final class AppModel {
         let service = service ?? SupabaseService()
         self.service = service
         self.access = access ?? AccessGateStore()
+        run = RunController(service: service)
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
@@ -33,7 +36,7 @@ final class AppModel {
         RootStage.resolve(.init(
             sessionChecked: sessionChecked,
             updateRequired: service.updateRequired,
-            runBusy: runBusy,
+            runBusy: runBusy || run.isRecording,
             signedIn: signedIn,
             access: access.state,
             accessChecked: access.checked,

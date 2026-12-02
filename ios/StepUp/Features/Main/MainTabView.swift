@@ -35,12 +35,19 @@ struct MainTabView: View {
     var body: some View {
         TabView(selection: $selection) {
             ForEach(Tab.allCases) { tab in
-                PlaceholderScreen(title: L(tab.titleKey))
+                screen(for: tab)
                     .tabItem { Label(L(tab.titleKey), systemImage: tab.systemImage) }
                     .tag(tab)
             }
         }
         .tint(StepUpColors.primary)
+    }
+
+    @ViewBuilder private func screen(for tab: Tab) -> some View {
+        switch tab {
+        case .run: RunTabView()
+        default: PlaceholderScreen(title: L(tab.titleKey))
+        }
     }
 }
 
