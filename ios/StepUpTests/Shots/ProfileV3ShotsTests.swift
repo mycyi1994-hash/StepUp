@@ -5,7 +5,8 @@ import XCTest
 /// 내 정보 · 설정 3판 — 안드로이드 `ProfileV3ShotsTest.kt` 와 같은 장면 이름 · 같은 값(PROFILE_01 ~ 17).
 /// iOS 에 아직 없는 화면(04 지갑 · 05 업적 · 16 알림함)은 장면이 없다 — docs/ios/SHOTS.md 의 표.
 final class ProfileV3ShotsTests: ShotTestCase {
-    private let now: Int64 = RunController.nowMs()
+    /// 안드로이드 장면과 같은 시각(ProfileV3ShotsTest `now`)
+    private let now: Int64 = 1_796_000_000_000
 
     private var level: RunnerLevel {
         RunnerLevel.parse(Data("""
