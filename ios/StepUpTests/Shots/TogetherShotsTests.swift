@@ -4,10 +4,10 @@ import XCTest
 
 /// 함께 뛰기 — 안드로이드 `TogetherV3ShotsTest` 와 같은 장면 이름 · 같은 견본 값(서버 없이 그림만)
 final class TogetherShotsTests: ShotTestCase {
-    /// 내일 hh:mm(폰 시간대)
+    /// 내일 hh:mm(한국 시간 — ShotKit 이 캡처의 시간대를 Asia/Seoul 로 둔다)
     private func tomorrow(_ hour: Int, _ minute: Int) -> String {
-        var calendar = Calendar.current
-        calendar.timeZone = .current
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Seoul")!
         let day = calendar.date(byAdding: .day, value: 1, to: Date())!
         let at = calendar.date(bySettingHour: hour, minute: minute, second: 0, of: day)!
         return ISO8601DateFormatter().string(from: at)
