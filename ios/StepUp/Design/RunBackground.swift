@@ -225,13 +225,13 @@ struct PlacePhoto: View {
     var widthPt: CGFloat = 393
     var time: TimeOfDay = RunBackground.now()
 
-    @State private var image: UIImage?
-
     var body: some View {
         let pick = Self.pick(place: place, lat: lat, lng: lng, seed: seed ?? place ?? "", time: time)
+        // 줄인 그림은 캐시에 남는다 — 그 자리에서 풀어 첫 그림부터 사진이 있게(목록 줄 · 캡처)
+        let image = RunBackground.image(pick.key, maxWidthPx: widthPt * 3)
+        let g = pick.grade.map(RunBackground.grade)
         ZStack {
             if let image {
-                let g = pick.grade.map(RunBackground.grade)
                 Image(uiImage: image).resizable().scaledToFill()
                     .saturation(g?.saturation ?? 1)
                     .brightness(g.map { $0.brightness - 1 } ?? 0)
@@ -240,11 +240,6 @@ struct PlacePhoto: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipped()
-        .task(id: pick.key) {
-            let key = pick.key
-            let px = widthPt * UIScreen.main.scale
-            image = await Task.detached(priority: .utility) { RunBackground.image(key, maxWidthPx: px) }.value
-        }
     }
 
     static func pick(place: String?, lat: Double?, lng: Double?, seed: String, time: TimeOfDay) -> RunBackground.Pick {

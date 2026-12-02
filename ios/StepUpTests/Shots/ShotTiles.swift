@@ -13,8 +13,8 @@ enum ShotTiles {
                       route: UIColor = UIColor(red: 0x2F / 255, green: 0x6B / 255, blue: 1, alpha: 1),
                       pins: Bool = true, here: GeoPoint? = nil) -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
-        let scale: CGFloat = 2
-        let pxW = size.width * scale, pxH = size.height * scale
+        let baseScale: CGFloat = 2
+        let pxW = size.width * baseScale, pxH = size.height * baseScale
         let pts = track.isEmpty ? (center.map { [$0] } ?? []) : track
         guard !pts.isEmpty else { return nil }
         // 경로가 다 들어오는 가장 큰 줌(가장자리 7% — 안드로이드 결과 지도처럼 길이 칸의 8할 남짓)
@@ -29,13 +29,21 @@ enum ShotTiles {
         if fixedZoom == nil {
             while zoom > 3 {
                 let ws = pts.map { world($0, zoom) }
-                let w = (ws.map(\.x).max()! - ws.map(\.x).min()!) * scale / 2
-                let h = (ws.map(\.y).max()! - ws.map(\.y).min()!) * scale / 2
+                let w = (ws.map(\.x).max()! - ws.map(\.x).min()!) * baseScale / 2
+                let h = (ws.map(\.y).max()! - ws.map(\.y).min()!) * baseScale / 2
                 if w * 2 <= pxW * 0.86 && h * 2 <= pxH * 0.86 { break }
                 zoom -= 1
             }
         }
         let ws = pts.map { world($0, zoom) }
+        // 정수 줌 사이는 타일을 크게 그려 맞춘다(안드로이드 `TilePlan.of(magnify =)`) — 길이 칸의 86% 까지
+        var mag: CGFloat = 1
+        if fixedZoom == nil, pts.count >= 2 {
+            let w = max(1, ws.map(\.x).max()! - ws.map(\.x).min()!)
+            let h = max(1, ws.map(\.y).max()! - ws.map(\.y).min()!)
+            mag = min(1.99, max(1, min(pxW * 0.86 / (w * baseScale), pxH * 0.86 / (h * baseScale))))
+        }
+        let scale = baseScale * mag
         let mid: CGPoint = center.map { world($0, zoom) }
             ?? CGPoint(x: (ws.map(\.x).max()! + ws.map(\.x).min()!) / 2, y: (ws.map(\.y).max()! + ws.map(\.y).min()!) / 2)
         // 타일 한 칸 256 을 화면 2배로 — 1 world px = scale 화면 px
@@ -66,43 +74,43 @@ enum ShotTiles {
                 path.lineCapStyle = .round
                 path.lineJoinStyle = .round
                 UIColor(white: 1, alpha: 0.6).setStroke()
-                path.lineWidth = 9 * scale
+                path.lineWidth = 9 * baseScale
                 path.stroke()
                 route.setStroke()
-                path.lineWidth = 5.5 * scale
+                path.lineWidth = 5.5 * baseScale
                 path.stroke()
             }
             if pins, track.count >= 2, let first = track.first, let last = track.last {
                 // 끝 — 파란 원 · 흰 테두리 · 흰 화살표(안드로이드 RouteMarkers.Pin)
                 let e = screen(last)
-                let endRect = CGRect(x: e.x - 14 * scale, y: e.y - 14 * scale, width: 28 * scale, height: 28 * scale)
+                let endRect = CGRect(x: e.x - 14 * baseScale, y: e.y - 14 * baseScale, width: 28 * baseScale, height: 28 * baseScale)
                 UIColor.white.setFill()
-                UIBezierPath(ovalIn: endRect.insetBy(dx: -2.5 * scale, dy: -2.5 * scale)).fill()
+                UIBezierPath(ovalIn: endRect.insetBy(dx: -2.5 * baseScale, dy: -2.5 * baseScale)).fill()
                 route.setFill()
                 UIBezierPath(ovalIn: endRect).fill()
                 let arrow = UIBezierPath()
-                arrow.move(to: CGPoint(x: e.x + 6 * scale, y: e.y - 6 * scale))
-                arrow.addLine(to: CGPoint(x: e.x - 7 * scale, y: e.y - 1 * scale))
-                arrow.addLine(to: CGPoint(x: e.x - 1 * scale, y: e.y + 1 * scale))
-                arrow.addLine(to: CGPoint(x: e.x + 1 * scale, y: e.y + 7 * scale))
+                arrow.move(to: CGPoint(x: e.x + 6 * baseScale, y: e.y - 6 * baseScale))
+                arrow.addLine(to: CGPoint(x: e.x - 7 * baseScale, y: e.y - 1 * baseScale))
+                arrow.addLine(to: CGPoint(x: e.x - 1 * baseScale, y: e.y + 1 * baseScale))
+                arrow.addLine(to: CGPoint(x: e.x + 1 * baseScale, y: e.y + 7 * baseScale))
                 arrow.close()
                 UIColor.white.setFill()
                 arrow.fill()
                 // 출발 — 남색 점 · 파란 테두리, 끝 위에
                 let s = screen(first)
-                let dot = UIBezierPath(ovalIn: CGRect(x: s.x - 10 * scale, y: s.y - 10 * scale, width: 20 * scale, height: 20 * scale))
+                let dot = UIBezierPath(ovalIn: CGRect(x: s.x - 10 * baseScale, y: s.y - 10 * baseScale, width: 20 * baseScale, height: 20 * baseScale))
                 UIColor(red: 0x1B / 255, green: 0x24 / 255, blue: 0x40 / 255, alpha: 1).setFill()
                 dot.fill()
                 route.setStroke()
-                dot.lineWidth = 4 * scale
+                dot.lineWidth = 4 * baseScale
                 dot.stroke()
             }
             if let here {
                 let h = screen(here)
                 UIColor.white.setFill()
-                UIBezierPath(ovalIn: CGRect(x: h.x - 11 * scale, y: h.y - 11 * scale, width: 22 * scale, height: 22 * scale)).fill()
+                UIBezierPath(ovalIn: CGRect(x: h.x - 11 * baseScale, y: h.y - 11 * baseScale, width: 22 * baseScale, height: 22 * baseScale)).fill()
                 route.setFill()
-                UIBezierPath(ovalIn: CGRect(x: h.x - 8 * scale, y: h.y - 8 * scale, width: 16 * scale, height: 16 * scale)).fill()
+                UIBezierPath(ovalIn: CGRect(x: h.x - 8 * baseScale, y: h.y - 8 * baseScale, width: 16 * baseScale, height: 16 * baseScale)).fill()
             }
         }
     }
