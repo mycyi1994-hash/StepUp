@@ -124,6 +124,19 @@ enum ProfileName {
     }
 }
 
+/// Apple 로 처음 로그인할 때 받은 이름(Apple 은 첫 로그인에만 준다) → 서버 이름(`profile_name_set`).
+/// 비었으면 보내지 않는다 — 서버 0138 이 메타데이터 full_name 이 없으면 '러너'로 둔다
+enum AppleName {
+    static func of(_ name: PersonNameComponents?, locale: Locale = .current) -> String? {
+        guard let name else { return nil }
+        let formatter = PersonNameComponentsFormatter()
+        formatter.style = .default
+        formatter.locale = locale
+        let text = ProfileName.clean(formatter.string(from: name))
+        return text.isEmpty ? nil : text
+    }
+}
+
 /// 리뷰 요청 때(안드로이드 `domain/ReviewPrompt.kt` 와 같은 값). iOS 는 우리 팝업을 쓰지 않고 그때 시스템 요청만 부른다(가이드라인 5.6.1)
 enum ReviewPrompt {
     static let intervalDays: Int64 = 30

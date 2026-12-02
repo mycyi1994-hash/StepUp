@@ -3,7 +3,8 @@ import SwiftUI
 
 /// 연결된 계정(안드로이드 `ConnectedAccountsScreen` — 시안 13): 로그인한 계정 카드, 아래 로그아웃(테두리 버튼) · 빨간 글 계정 삭제.
 ///
-/// - 로그아웃: 이 폰의 로그인 · 사본만 지운다(서버 기록은 그대로 — 같은 계정으로 다시 들어오면 돌아온다). 달리는 중에는 막는다.
+/// - 로그아웃: 이 폰의 로그인 · 사본만 지운다(서버 기록은 그대로 — 같은 계정으로 다시 들어오면 돌아온다).
+///   달리는 중이면 안드로이드처럼 러닝을 끝내 저장하고(잠깐 올려 보고, 못 올린 것은 그 계정으로 다시 들어올 때 올린다) 나간다.
 /// - 계정 삭제(`account_delete`, 5.1.1(v)): 서버가 지웠다고 답한 뒤에만 이 폰을 정리한다. 응답을 잃으면 "모름" — 다시 보내지 않고 문의로.
 ///   Apple 로 로그인한 계정이면 확인 뒤 Apple 재인증으로 authorizationCode 를 받아 `apple-revoke` 로 토큰을 취소하고(실패해도 이어 간다) 지운다.
 struct ConnectedAccountsView: View {
@@ -33,7 +34,7 @@ struct ConnectedAccountsView: View {
                         .contentShape(Capsule())
                 }
                 .buttonStyle(PressScale())
-                .disabled(loggingOut || model.run.isRecording || step == .deleting)
+                .disabled(loggingOut || step == .deleting)
                 .accessibilityIdentifier("settings-logout")
 
                 Button {
@@ -44,7 +45,7 @@ struct ConnectedAccountsView: View {
                         .foregroundStyle(StepUpColors.live)
                         .frame(minHeight: 44)
                 }
-                .disabled(step == .deleting || loggingOut || model.run.isRecording)
+                .disabled(step == .deleting || loggingOut)
                 .accessibilityIdentifier("settings-delete-account")
 
                 if step == .failed { SettingsNote(text: L("set_delete_failed"), isError: true) }
@@ -102,6 +103,7 @@ struct ConnectedAccountsView: View {
     private func logout() async {
         loggingOut = true
         defer { loggingOut = false }
+        await AccountSession.endRun(model: model)
         await PushManager.shared.unregister(service: model.service)
         await AccountSession.forgetOnPhone(model: model)
     }
@@ -117,6 +119,8 @@ struct ConnectedAccountsView: View {
             }
             _ = await api.revokeApple(authorizationCode: code)
         }
+        // 달리는 중이면 먼저 끝낸다(지울 계정이라 올리지 않는다)
+        await AccountSession.endRun(model: model, upload: false)
         switch await api.deleteAccount() {
         case .deleted:
             await PushManager.shared.unregister(service: model.service)
@@ -133,6 +137,22 @@ struct ConnectedAccountsView: View {
 /// 서버 기록은 건드리지 않는다. 로그인 표시는 맨 마지막에 지운다(그 순간 첫 화면이 로그인으로 바뀐다)
 @MainActor
 enum AccountSession {
+    /// 로그아웃 · 계정 삭제 전 — 달리는 러닝을 끝내 저장하고, 대기실이면 나온다.
+    /// [upload] 면 쌓인 러닝을 5초까지 올려 본다(못 올리면 그 계정으로 다시 로그인할 때 올린다 — 러닝 줄에 계정이 적혀 있다)
+    static func endRun(model: AppModel, upload: Bool = true) async {
+        if model.run.isRecording { model.run.stop() }
+        model.run.dismissResult()
+        await model.together.leave()
+        guard upload else { return }
+        let work = Task { await model.run.uploadPending() }
+        let timeout = Task {
+            try? await Task.sleep(for: .seconds(5))
+            work.cancel()
+        }
+        await work.value
+        timeout.cancel()
+    }
+
     static func forgetOnPhone(model: AppModel) async {
         AccountPrefs.forgetAccount()
         LinkRouter.shared.forget()

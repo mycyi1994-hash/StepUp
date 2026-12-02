@@ -3,6 +3,7 @@ import AudioToolbox
 import BackgroundTasks
 import Foundation
 import UIKit
+import UserNotifications
 
 /// 러닝 중 소리 · 진동 — 안드로이드 `RunSounds`(1km · 과속 · 오래 멈춤 · 신발 다 씀)의 iOS 판.
 /// 소리는 안드로이드와 같은 파일(`FeedbackCue.lap` = sfx_run_km · `.runWarning` = sfx_run_warning — Core/Sound). 설정 "효과음"을 따르고,
@@ -62,7 +63,9 @@ final class RunLiveActivity {
             timeLabel: L("lite_run_time"),
             distanceLabel: L("lite_run_km"),
             paceLabel: L("lite_run_pace"),
-            pausedLabel: L("run_status_paused")
+            pausedLabel: L("run_status_paused"),
+            pauseLabel: L("run_notif_pause"),
+            resumeLabel: L("run_notif_resume")
         )
         let state = Self.state(engine, now: now)
         do {
@@ -153,6 +156,25 @@ enum RunBackgroundTasks {
         }
         task.expirationHandler = {
             work.cancel()
+        }
+    }
+}
+
+/// 이 폰 알림(로컬) — 걸음 상자 도착(안드로이드 `StepBoxNotifier`). 알림을 허용한 사람에게만(권한은 푸시 묶음이 묻는다)
+@MainActor
+enum RunLocalNotice {
+    static func stepBox(need: Int) {
+        Task {
+            let center = UNUserNotificationCenter.current()
+            let status = await center.notificationSettings().authorizationStatus
+            guard status == .authorized || status == .provisional || status == .ephemeral else { return }
+            let content = UNMutableNotificationContent()
+            content.title = L("step_box_notice_title")
+            content.body = L("step_box_notice_body", need)
+            content.sound = .default
+            // 하루 하나 — 같은 날 다시 와도 하나로
+            let id = "step_box_" + RunGameDay.of(RunController.nowMs())
+            try? await center.add(UNNotificationRequest(identifier: id, content: content, trigger: nil))
         }
     }
 }

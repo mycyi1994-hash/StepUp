@@ -36,8 +36,15 @@
 - 리뷰 요청: 우리 팝업 없음(5.6.1). 때 규칙은 `ReviewRequest.shouldAskAfterRun` · `shouldAskOnHome` 에 있고, 러닝 결과 · 러닝 홈이 `@Environment(\.requestReview)` 를 부른 뒤 `markShown()` 하면 된다(아직 아무 화면도 부르지 않는다). 설정 줄은 App Store 번호가 있으면 리뷰 쓰기 주소, 없으면 시스템 요청.
 - 업적 · 알림함 · 지갑 상세 · 하루 러닝 목표 · 도움말(자주 묻는 질문) · 개인정보 화면의 권한 상태 칩 · 알림 기록 지우기는 아직 없다. 기본 이미지(이모지) · 신은 신발 얼굴도 없다(사진 · 빈 원만).
 - 소리 · 진동 설정(`AccountPrefs.sounds` · `tapSounds` · `haptics`)은 `SoundPlayer`(Core/Sound — 아래 "효과음")가 읽는다.
-- Apple 로 처음 로그인할 때 받은 이름을 `profile_name_set` 으로 보내는 일은 로그인 화면(`LoginView`) 몫으로 남겼다.
-- 로그아웃은 달리는 중에 막는다(안드로이드는 러닝을 끝내고 나간다).
+- 2차(같은 날): Apple 첫 로그인 이름(`fullName` → `AppleName.of` → `profile_name_set`, 16자, 비면 보내지 않음 — 서버에 막히면 폰에 두고 내 정보가 다시 보냄) ·
+  로그아웃 · 삭제는 달리는 중에도 된다(러닝을 끝내 저장 · 대기실이면 나옴 · 로그아웃은 5초까지 올려 보고 나머지는 그 계정으로 다시 들어올 때 — `AccountSession.endRun`) ·
+  첫 실행 권한 차례 위치 → 움직임 → 알림(`Core/Push/FirstRunPermissions.swift` — 아래 탭이 처음 뜰 때 한 번, 시스템 창만. 러닝 홈의 걸음 읽기는 그 차례 전에는 기다린다) ·
+  로그인 화면은 안드로이드 `LoginContent` 모양(로고 · 제목 · 한 줄 · 버튼 위 안내 칸 — 확인 중 · 끊김 · 실패, 약관 줄 없음) ·
+  접속 코드는 로그인 화면 위 가운데 창(`AccessCodeHost` — X 는 창만 닫고 구글 버튼 · Apple 로그인이 다시 연다) ·
+  강제 업데이트는 App Store 앱으로(`AppStoreLink` — 앱 번호는 xcconfig `STEPUP_APP_STORE_ID`, 비면 자리 값 `0` 이라 App Store 검색을 연다) ·
+  권한 글 네 언어(`Resources/*.lproj/InfoPlist.strings` — 손으로 쓴 파일, import_strings 가 건드리지 않는다) · 개인정보 매니페스트에 사용자 콘텐츠 · 제품 상호작용 · 기기 ID(푸시 주소) ·
+  실행 화면 로고(`Assets` 의 `Wordmark` = 안드로이드 `logo_wordmark` · `_on_dark`) · 내 정보 최근 러닝 줄은 러닝 탭의 그 러닝 상세(`AppLink.record`).
+- 업적 · 알림함은 만들지 않는다(안드로이드에서 뺐다).
 
 서버 · 운영에 필요한 것
 - `push_register` 3-인자 판(0139) · `push-send` 의 `apns` 묶음(sound · thread-id) · Firebase 프로젝트에 APNs 키(.p8) · 앱 번들의 `GoogleService-Info.plist`(빌드 때 넣는다).
@@ -86,14 +93,9 @@
 - 효과음: 1km · 경고(과속 · 오래 멈춤 · 신발 다 씀)는 안드로이드와 같은 파일(`sfx_run_km` · `sfx_run_warning`)을 `SoundPlayer.run` 으로 — 앱이 뒤 · 화면 꺼짐이면 시스템 소리로 같은 파일. 신발 20% · 10% 는 진동만.
 - 신발 수명 · 적립 분은 효율 포인트의 닳음 · 에너지 배수(0119 `wear_mult` · `energy_mult`)를 셈하지 않는다(1분마다 5, 착화감만). 포인트를 많이 넣은 신발은 실제보다 조금 길게 보일 수 있다 — 끝난 뒤 값은 서버 값.
 - 신발 이름은 도감 키(`shoe_<모델>`)가 있으면 그것, 없으면 등급 이름(신발 별명 `ShoeNickname` · 신발 그림은 신발 탭 일꾼 몫).
-- 출발 전 확인에 신발 바꾸기 · 배터리 안내는 없다(신발 바꾸기는 신발 탭). 수리 · 신발 고르기는 신발 탭을 연다(`Notification.Name.stepUpOpenTab`).
-- Live Activity 에는 일시정지 버튼이 없다(App Intents 를 더할 때). 잠금화면 위 러닝 화면(안드로이드 `LockRunHost`)은 iOS 에 없다 — Live Activity 가 대신한다.
-- 걸음 상자를 받았을 때 푸시 대신 러닝 홈 한 줄(로컬 알림 권한을 아직 묻지 않는다).
 - 메뉴의 크루 · 번개 칸 · 이번 주 순위는 두지 않았다(크루 · 번개는 함께 뛰기 탭).
 
 남은 것:
-- 오늘의 활동 시트(목표 바꾸기 · 이번 주 · 연속 상세) · 러너 레벨 설명 시트 · 레벨업 알림.
-- 위치 꺼짐 · 대략 위치 띠(러닝 중 권한이 바뀐 경우). 카운트다운 · 일시정지 · 다시 달리기 · 러닝 끝 소리(`FeedbackCue.countdown` · `.pause` · `.resume` · `.finish`)는 아직 부르지 않는다.
 
 서버에 필요한 것: 없음(모두 지금 있는 함수 — `runner_me` · `box_status` · `my_economy` · `my_sneakers` · `shoe_rules_v4` · `steps_sync` · `step_box_claim`).
 
@@ -103,6 +105,21 @@
 - 1km 랩(코칭) · 신발 내구도 미리보기 · 신발 다 씀 경고 · 잠금화면 현황(Live Activity) · 지도 · 3·2·1 연출 · 출발 전 신발 점검 · 소리 · 진동 · "위치 신호 약함" 띠는 아직 없다.
 - 하루 걸음(`steps_sync`) · 걸음 상자 · 업로드 보조 `BGProcessingTask` 는 아직 없다.
 - 러닝 기록 목록 · 상세 화면은 아직 없다(결과 화면 한 번만).
+
+(러닝 탭 보강) 2차(같은 날):
+- 오늘의 활동 시트(러닝 홈 "오늘 걸음" 칸을 누르면): 오늘 러닝 걸음 · 목표 · 남은 걸음, 러닝 시간 · 오늘의 SUP(서버가 확인한 러닝만), 이번 주(주간 상급 상자 · 스텝 서지) · 연속,
+  목표 바꾸기(`profile_set_daily_goal` — 범위 · 단위는 `shoe_rules_v4` 의 goal, 4,000 ~ 20,000 · 500, 오늘 보상 걸음이 있으면 내일부터 — 서버가 정하고 앱은 `goal_next` 로 알린다) — `Features/Run/RunSheets.swift`.
+- 러너 레벨 ⓘ → 내 정보 묶음의 `RunnerLevelSheet` 재사용 · 레벨업 / 처음 본 요약 시트(`Core/Run/RunnerLevelNotice.swift` — 안드로이드 `RunnerLevelNotices`, 계정마다 본 값 · 닫아야 본 것,
+  러닝 탭 첫 화면에서만 · 러닝 중 · 결과 · 점검 중 아님).
+- 달리는 중 위치 꺼짐 · 대략 위치 띠(권한 · 정확도가 바뀌면, 위치가 다시 오면 거둠).
+- 출발 전 확인의 "신발 교체" → 내 신발 목록, 1초 꾹 눌러 신음(신발 묶음 `ShoesStore.equip` = `sneaker_equip`), 확인된 뒤 점검으로.
+- 신발 수명 · 적립 분 · 달리는 중 닳음은 서버 규칙 그대로: `shoe_rules_v4` 의 등급 `point_rate_bps` · `stats`(wear_per_minute · eff_wear_exp · eff_energy_exp · steps_per_energy)로
+  효율 포인트 배수(`RunShoeRules.apply` — 안드로이드 `lifeSecOf` · `energyMultOf`, 5판 신발 · IMPORT · MINT 는 1). `stats` 가 없는 예전 서버는 부작용 없음(LEGACY).
+- Live Activity 일시정지 / 다시 달리기 버튼(`LiveActivityIntent` — `RunPauseIntent` · `RunResumeIntent`, 앱 안에서 `RunController.pause/resume`).
+- 리뷰 요청: 결과 화면(서버가 확인한 러닝 · 확인된 러닝 3번 이상) · 러닝 홈(내 정보 묶음 `ReviewRequest.shouldAskOnHome`) → `requestReview`(StoreKit) → `markShown`.
+- 걸음 상자 도착 로컬 알림(알림을 허용한 사람에게만 · 하루 하나).
+
+남은 것(2차 뒤): 카운트다운 · 일시정지 · 결과 효과음(재생기는 있다 — 아래 "효과음") · 출발 전 배터리 안내(iOS 는 해당 없음) · 손상된 5판 신발 줄.
 
 ## 신발 · 뽑기 · 아이템 (일꾼 A)
 

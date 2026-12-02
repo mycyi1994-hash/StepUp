@@ -70,6 +70,10 @@ struct RunningView: View {
             band(L("run_overspeed_band", RunOverspeed.secondsLeft(streak, now: now)), body: L("run_overspeed_body"), alert: true)
         } else if engine.paused {
             band(L("run_status_paused"), body: nil, alert: false)
+        } else if model.run.locationIssue == .off {
+            band(L("run_loc_off_title"), body: L("run_location_off_hint"), alert: true)
+        } else if model.run.locationIssue == .approximate {
+            band(L("run_free_pm_approx_title"), body: L("run_location_approx_hint"), alert: false)
         } else if engine.isStill(now: now) {
             band(L("run_still_title"), body: L("run_still_body"), alert: false)
         } else if engine.shoeWornOut(now: now) {

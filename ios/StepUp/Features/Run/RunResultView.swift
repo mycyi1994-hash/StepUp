@@ -1,10 +1,14 @@
+import StoreKit
 import SwiftUI
 
 /// 러닝 결과 — 기록(거리 · 시간 · 페이스 · 걸음)이 주인공이고, 보상은 **서버가 답한 뒤에만** 금액을 보인다.
 /// 서버 확인 전에는 "확인 중" · "정산 대기"만(앱이 셈한 금액 · "적립 완료"를 미리 쓰지 않는다).
 struct RunResultView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.requestReview) private var requestReview
     let run: SavedRun
+
+    @State private var reviewAsked = false
 
     var body: some View {
         ScrollView {
@@ -56,6 +60,21 @@ struct RunResultView: View {
             PrimaryButton(title: L("lite_run_done"), arrow: false) { model.run.dismissResult() }
                 .padding(.horizontal, StepUpMetrics.gutter)
                 .padding(.bottom, 12)
+        }
+        // 서버가 적립을 확인한 러닝 · 확인된 러닝 3번 이상 · 30일에 한 번(내 정보 묶음의 `ReviewRequest`)
+        .onChange(of: run.upload, initial: true) { _, upload in askReview(upload) }
+    }
+
+    private func askReview(_ upload: SavedRun.Upload) {
+        guard !reviewAsked, upload == .signed else { return }
+        let confirmed = model.run.myRuns.filter { $0.upload == .signed }.count
+        guard ReviewRequest.shouldAskAfterRun(runs: confirmed, confirmed: true) else { return }
+        reviewAsked = true
+        ReviewRequest.markShown()
+        Task {
+            // 금액이 먼저 보이게 잠깐 뒤에
+            try? await Task.sleep(for: .seconds(1.5))
+            requestReview()
         }
     }
 

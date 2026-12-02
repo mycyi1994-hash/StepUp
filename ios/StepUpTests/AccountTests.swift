@@ -42,6 +42,7 @@ final class AppLinkTests: XCTestCase {
         XCTAssertEqual(AppLink.post(1).tab, .together)
         XCTAssertEqual(AppLink.draw.tab, .shoes)
         XCTAssertEqual(AppLink.records.tab, .run)
+        XCTAssertEqual(AppLink.record(5).tab, .run)
     }
 }
 
@@ -147,6 +148,28 @@ final class AccountModelTests: XCTestCase {
         XCTAssertFalse(AccountAPI.missingFunction("알림 토큰이 올바르지 않습니다 (22023)"))
     }
 
+    func testAppleName() {
+        var name = PersonNameComponents()
+        XCTAssertNil(AppleName.of(nil))
+        XCTAssertNil(AppleName.of(name))
+        name.givenName = "Minji"
+        name.familyName = "Kim"
+        let english = AppleName.of(name, locale: Locale(identifier: "en_US"))
+        XCTAssertEqual(english, "Minji Kim")
+        name.givenName = String(repeating: "a", count: 30)
+        XCTAssertEqual(AppleName.of(name, locale: Locale(identifier: "en_US"))?.count, 16)
+    }
+
+    func testAppStoreLink() {
+        XCTAssertFalse(AppStoreLink.isReal(""))
+        XCTAssertFalse(AppStoreLink.isReal(AppStoreLink.placeholderID))
+        XCTAssertTrue(AppStoreLink.isReal("1234567890"))
+        XCTAssertNil(AppStoreLink.page(id: AppStoreLink.placeholderID))
+        XCTAssertEqual(AppStoreLink.update(id: "1234567890").absoluteString, "itms-apps://apps.apple.com/app/id1234567890")
+        XCTAssertTrue(AppStoreLink.update(id: AppStoreLink.placeholderID).absoluteString.contains("search"))
+        XCTAssertEqual(AppConfig(info: [:]).resolvedAppStoreID, AppStoreLink.placeholderID)
+    }
+
     func testThemeMode() {
         XCTAssertEqual(ThemeMode.of(nil), .system)
         XCTAssertEqual(ThemeMode.of("DARK"), .dark)
@@ -202,5 +225,27 @@ final class ProfileTotalsTests: XCTestCase {
         XCTAssertEqual(totals.runs, 2)
         XCTAssertEqual(totals.meters, 8000)
         XCTAssertEqual(totals.weekMeters, 3000)
+    }
+}
+
+/// 심사: 권한 창의 사용 목적 글이 네 언어 모두에 있다 · 개인정보 매니페스트가 들어갔다
+final class AppReviewBundleTests: XCTestCase {
+    func testUsageDescriptionsInEveryLanguage() throws {
+        let keys = ["NSLocationWhenInUseUsageDescription", "NSLocationAlwaysAndWhenInUseUsageDescription",
+                    "NSMotionUsageDescription", "NSPhotoLibraryUsageDescription"]
+        for key in keys {
+            XCTAssertNotNil(Bundle.main.object(forInfoDictionaryKey: key), key)
+        }
+        for lang in ["ko", "en", "ja", "zh-Hans"] {
+            let path = try XCTUnwrap(Bundle.main.path(forResource: "InfoPlist", ofType: "strings", inDirectory: nil, forLocalization: lang), lang)
+            let table = try XCTUnwrap(NSDictionary(contentsOfFile: path) as? [String: String], lang)
+            for key in keys {
+                XCTAssertFalse((table[key] ?? "").isEmpty, "\(lang) \(key)")
+            }
+        }
+    }
+
+    func testPrivacyManifestIsBundled() {
+        XCTAssertNotNil(Bundle.main.url(forResource: "PrivacyInfo", withExtension: "xcprivacy"))
     }
 }

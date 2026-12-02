@@ -42,6 +42,8 @@ final class AppModel {
         items.onChanged = { [weak shoesStore] in await shoesStore?.refresh() }
         // 러닝: 출발 전에 고른 아이템을 시작 시각에 묶고, 올리기 전에 서버에 붙인다
         run.items = items
+        // 출발 전 신발 바꾸기 · 능력치 5판 신발의 수명 셈
+        run.shoes = shoesStore
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
