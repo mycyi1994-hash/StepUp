@@ -42,11 +42,11 @@ struct BoxOpenScene: View {
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1 / 30, paused: still || reduceMotion)) { context in
-            let t = still || reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
-            let spin = (t.truncatingRemainder(dividingBy: 60)) / 60 * 360
+            let t: Double = still || reduceMotion ? 0 : context.date.timeIntervalSinceReferenceDate
+            let spin: Double = Self.spin(t)
             // 1.6초 위아래(−6 ~ 6) · 흔들림 90ms(−3 ~ 3도)
-            let bob = phase == .ready ? -6 + 12 * (0.5 - 0.5 * cos(t / 1.6 * .pi)) : 0
-            let shake = waiting ? -3 + 6 * (0.5 - 0.5 * cos(t / 0.09 * .pi)) : 0
+            let bob: Double = phase == .ready ? Self.wave(t, period: 1.6, amplitude: 6) : 0
+            let shake: Double = waiting ? Self.wave(t, period: 0.09, amplitude: 3) : 0
             ZStack {
                 LinearGradient(colors: [BoxSceneColor.top, BoxSceneColor.bottom], startPoint: .top, endPoint: .bottom).ignoresSafeArea()
                 rays(spin).ignoresSafeArea()
@@ -179,27 +179,54 @@ struct BoxOpenScene: View {
         .accessibilityIdentifier("bag-box-result")
     }
 
+    private static func spin(_ t: Double) -> Double {
+        t.truncatingRemainder(dividingBy: 60) / 60 * 360
+    }
+
+    /// −amplitude ~ amplitude 를 period 초 동안 오가는 값
+    private static func wave(_ t: Double, period: Double, amplitude: Double) -> Double {
+        let phase: Double = 0.5 - 0.5 * cos(t / period * Double.pi)
+        return -amplitude + 2 * amplitude * phase
+    }
+
     /// 빛줄기 — 가운데에서 퍼지는 쐐기 열여덟, 가운데 보라 빛
     private func rays(_ turn: Double) -> some View {
         Canvas { ctx, size in
-            let center = CGPoint(x: size.width / 2, y: size.height * 0.45)
-            let reach = max(size.width, size.height) * 1.2
-            let n = 18
-            var path = Path()
-            for i in 0..<n {
-                let a0 = Double(i) * 2 * .pi / Double(n) + turn * .pi / 180
-                let a1 = a0 + .pi / Double(n)
-                path.move(to: center)
-                path.addLine(to: CGPoint(x: center.x + reach * cos(a0), y: center.y + reach * sin(a0)))
-                path.addLine(to: CGPoint(x: center.x + reach * cos(a1), y: center.y + reach * sin(a1)))
-                path.closeSubpath()
-            }
-            ctx.fill(path, with: .color(.white.opacity(0.06)))
-            let r = size.width * 0.62
-            ctx.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)),
-                     with: .radialGradient(Gradient(colors: [BoxSceneColor.glow.opacity(0.62), .clear]), center: center, startRadius: 0, endRadius: r))
+            Self.drawRays(&ctx, size: size, turn: turn)
         }
         .accessibilityHidden(true)
+    }
+
+    private static func wedge(_ center: CGPoint, _ reach: CGFloat, _ a0: Double, _ a1: Double) -> Path {
+        let x0: CGFloat = center.x + reach * CGFloat(cos(a0))
+        let y0: CGFloat = center.y + reach * CGFloat(sin(a0))
+        let x1: CGFloat = center.x + reach * CGFloat(cos(a1))
+        let y1: CGFloat = center.y + reach * CGFloat(sin(a1))
+        var path = Path()
+        path.move(to: center)
+        path.addLine(to: CGPoint(x: x0, y: y0))
+        path.addLine(to: CGPoint(x: x1, y: y1))
+        path.closeSubpath()
+        return path
+    }
+
+    private static func drawRays(_ ctx: inout GraphicsContext, size: CGSize, turn: Double) {
+        let center = CGPoint(x: size.width / 2, y: size.height * 0.45)
+        let reach: CGFloat = max(size.width, size.height) * 1.2
+        let n = 18
+        let step: Double = 2 * Double.pi / Double(n)
+        let half: Double = Double.pi / Double(n)
+        let offset: Double = turn * Double.pi / 180
+        var path = Path()
+        for i in 0..<n {
+            let a0: Double = Double(i) * step + offset
+            path.addPath(wedge(center, reach, a0, a0 + half))
+        }
+        ctx.fill(path, with: .color(.white.opacity(0.06)))
+        let r: CGFloat = size.width * 0.62
+        let circle = Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2))
+        let glow = Gradient(colors: [BoxSceneColor.glow.opacity(0.62), .clear])
+        ctx.fill(circle, with: .radialGradient(glow, center: center, startRadius: 0, endRadius: r))
     }
 }
 
