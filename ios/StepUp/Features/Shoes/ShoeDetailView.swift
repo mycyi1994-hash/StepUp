@@ -179,7 +179,7 @@ struct ShoeDetailContent: View {
 
     private func backRow(_ shoe: ServerSneaker?) -> some View {
         HStack(spacing: 0) {
-            Button(action: onBack) label: {
+            Button(action: onBack) {
                 Image(systemName: "arrow.left")
                     .font(.system(size: 22, weight: .semibold))
                     .foregroundStyle(shoe == nil ? StepUpColors.label : .white)
@@ -196,7 +196,7 @@ struct ShoeDetailContent: View {
                     .background(Capsule().fill(Color.white))
             }
             if shoe != nil {
-                Button(action: onMore) label: {
+                Button(action: onMore) {
                     Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
                         .frame(width: 48, height: 48)
                 }
@@ -217,7 +217,7 @@ struct ShoeDetailContent: View {
                 Spacer().frame(height: top)
                 backRow(shoe)
                 Spacer(minLength: 0)
-                Button(action: onRename) label: {
+                Button(action: onRename) {
                     ShoeImage(shoe)
                         .frame(height: inner * 0.58)
                         .containerRelativeFrame(.horizontal) { w, _ in w * 0.78 }

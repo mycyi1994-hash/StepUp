@@ -96,7 +96,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
 
     // MARK: - 신발 상세 · 이름 바꾸기 · 뽑기 · 기회 내역
 
-    private func detail(_ target: ServerSneaker) -> some View {
+    @MainActor private func detail(_ target: ServerSneaker) -> some View {
         ShoeDetailContent(
             shoe: target, name: ShoesStore.modelName(target), stats: ShoeStats.v3(target, tops: ShoeGradeTops.fallback, v5: v5(target)),
             xpPct: 38, anyWorn: false, wearing: target.equipped, toast: nil,
@@ -112,7 +112,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
     }
 
     /// 상세 위 시트(안드로이드 `OverDetail` — 어둡게 덮고 아래 둥근 판)
-    private func overDetail<Sheet: View>(_ target: ServerSneaker, @ViewBuilder _ sheet: () -> Sheet) -> some View {
+    @MainActor private func overDetail<Sheet: View>(_ target: ServerSneaker, @ViewBuilder _ sheet: () -> Sheet) -> some View {
         ZStack(alignment: .bottom) {
             detail(target)
             StepUpColors.sheetScrim
