@@ -242,6 +242,19 @@ enum ShareCards {
         }
     }
 
+    /// 순위 카드(S-418) — 제목 · 큰 순위 · 바뀐 칸 · 크루 이름 · 두 칸
+    @MainActor static func ranking(title: String, rank: String, change: String?, name: String, stats: [Stat]) -> UIImage? {
+        render(navy: false) {
+            ZStack(alignment: .topLeading) {
+                line(title, size: 56, weight: .bold, color: .white, baseline: 560)
+                big(rank, unit: nil, baseline: 900, size: 320)
+                if let change { line(change, size: 52, weight: .bold, color: soft, baseline: 1000) }
+                line(name, size: 72, weight: .extraBold, color: .white, baseline: 1180)
+                grid(stats, top: 1330)
+            }
+        }
+    }
+
     // MARK: - 틀
 
     @MainActor private static func render<Content: View>(navy: Bool, @ViewBuilder _ content: () -> Content) -> UIImage? {

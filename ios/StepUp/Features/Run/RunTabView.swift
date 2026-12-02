@@ -9,6 +9,7 @@ struct RunTabView: View {
         case menu
         case history
         case ranking
+        case leaderboard
         case stats(Date)
         case detail(Int64)
     }
@@ -52,7 +53,9 @@ struct RunTabView: View {
                     RunStatsView(start: month, onBack: { if !path.isEmpty { path.removeLast() } },
                                  onOpenRun: { path.append(.detail($0)) }, onStart: { path = []; checking = true })
                 case .ranking:
-                    RunCrewRankView(onBack: { if !path.isEmpty { path.removeLast() } })
+                    RunCrewRankView(onBack: { if !path.isEmpty { path.removeLast() } }, onPersonal: { path.append(.leaderboard) })
+                case .leaderboard:
+                    RunLeaderboardView(onBack: { if !path.isEmpty { path.removeLast() } })
                 case .detail(let startedAt):
                     RunDetailView(startedAt: startedAt)
                 }

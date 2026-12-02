@@ -73,16 +73,29 @@ enum ShotTiles {
                 path.stroke()
             }
             if pins, track.count >= 2, let first = track.first, let last = track.last {
+                // 끝 — 파란 원 · 흰 테두리 · 흰 화살표(안드로이드 RouteMarkers.Pin)
+                let e = screen(last)
+                let endRect = CGRect(x: e.x - 14 * scale, y: e.y - 14 * scale, width: 28 * scale, height: 28 * scale)
+                UIColor.white.setFill()
+                UIBezierPath(ovalIn: endRect.insetBy(dx: -2.5 * scale, dy: -2.5 * scale)).fill()
+                route.setFill()
+                UIBezierPath(ovalIn: endRect).fill()
+                let arrow = UIBezierPath()
+                arrow.move(to: CGPoint(x: e.x + 6 * scale, y: e.y - 6 * scale))
+                arrow.addLine(to: CGPoint(x: e.x - 7 * scale, y: e.y - 1 * scale))
+                arrow.addLine(to: CGPoint(x: e.x - 1 * scale, y: e.y + 1 * scale))
+                arrow.addLine(to: CGPoint(x: e.x + 1 * scale, y: e.y + 7 * scale))
+                arrow.close()
+                UIColor.white.setFill()
+                arrow.fill()
+                // 출발 — 남색 점 · 파란 테두리, 끝 위에
                 let s = screen(first)
-                UIColor(red: 0x1B / 255, green: 0x24 / 255, blue: 0x40 / 255, alpha: 1).setFill()
                 let dot = UIBezierPath(ovalIn: CGRect(x: s.x - 10 * scale, y: s.y - 10 * scale, width: 20 * scale, height: 20 * scale))
+                UIColor(red: 0x1B / 255, green: 0x24 / 255, blue: 0x40 / 255, alpha: 1).setFill()
                 dot.fill()
                 route.setStroke()
                 dot.lineWidth = 4 * scale
                 dot.stroke()
-                let e = screen(last)
-                route.setFill()
-                UIBezierPath(ovalIn: CGRect(x: e.x - 15 * scale, y: e.y - 15 * scale, width: 30 * scale, height: 30 * scale)).fill()
             }
             if let here {
                 let h = screen(here)
