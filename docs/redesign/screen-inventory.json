@@ -383,13 +383,6 @@
       "verification": "pending"
     },
     {
-      "id": "Routes.SETTINGS_MODE",
-      "parent": "Profile",
-      "chrome": "Detail",
-      "implementation": "S2 batch G (PR #32): Lite/Runner mode picker",
-      "verification": "S2SetupTest covers the mode step (form-checks/setup-3-mode.png); this settings route itself not in the capture set"
-    },
-    {
       "id": "Routes.SETTINGS_THEME",
       "parent": "Profile",
       "chrome": "Detail",
@@ -1397,7 +1390,7 @@
     {
       "id": "DrawCheckScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/gacha/DrawFlowScreens.kt",
-      "line": 322,
+      "line": 323,
       "implementation": "신발 뽑기 디자인 — 19 결과 확인 지연(시계 배지, 새로 뽑지 않고 서버 목록 · 현황을 다시 읽는다) — see docs/redesign/shoe-draw-v3/README.md",
       "verification": "ShoeDrawTabsDesignTest (screen-gallery/shoe-draw-v3/) + ShoeDrawTest; emulator run pending CI",
       "evidence": "docs/redesign/shoe-draw-v3/README.md"
@@ -1451,7 +1444,7 @@
     {
       "id": "ShoeUpgradeScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/items/ShoeUpgradeScreen.kt",
-      "line": 150,
+      "line": 152,
       "implementation": "신발 강화 — 파란 톤 v4 강화 전달본 UP01–UP15 · UP18(UP16 없음, UP17 은 2026-10-04 재료 규칙으로 없어짐): see docs/redesign/blue-v4-2026-10/IMPLEMENTATION-REPORT.md · docs/redesign/shoe-upgrade-2026-10-01/README.md — 재료 신발 3개 · 확률(0054 forge_*, 규칙 forge-v2)",
       "verification": "ShoeUpgradeDesignTest (Experience QA community suite, screen-gallery/shoe-upgrade/) + ShoeForgeTest (unit) + supabase/tests forge block: device run pending"
     },
@@ -1572,7 +1565,7 @@
     {
       "id": "ProfileEditScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/profile/ProfileEditScreen.kt",
-      "line": 184,
+      "line": 187,
       "implementation": "프로필 수정 v1(2026-09-28 전달본): scenes 01–11, saved notice 12 on the profile — see docs/redesign/profile-edit-v1/README.md",
       "verification": "ProfileEditDesignTest (Experience QA community suite, screen-gallery/profile-edit-v1/) + AvatarPhotoStoreTest: Experience QA run 36350039338 (e8a1021) passed (PR #49)"
     },
@@ -1682,7 +1675,7 @@
     {
       "id": "SettingsHomeScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/settings/SettingsHomeScreen.kt",
-      "line": 89,
+      "line": 88,
       "implementation": "설정 v1(2026-09-28): see docs/redesign/settings-v1/README.md",
       "verification": "SettingsDesignTest (Experience QA community suite, screen-gallery/settings-v1/): Experience QA 147 · 148 passed (PR #48)",
       "evidence": [],
@@ -1701,13 +1694,6 @@
       "line": 74,
       "implementation": "설정 v1(2026-09-28): see docs/redesign/settings-v1/README.md",
       "verification": "SettingsDesignTest (Experience QA community suite, screen-gallery/settings-v1/): Experience QA 147 · 148 passed (PR #48)"
-    },
-    {
-      "id": "ModeSettingsScreen",
-      "source": "app/src/main/java/com/stepup/android/ui/screens/setup/S2SetupScreens.kt",
-      "line": 132,
-      "implementation": "pending",
-      "verification": "pending"
     },
     {
       "id": "SplashScreen",
@@ -1887,7 +1873,7 @@
       "kind": "Dialog",
       "owner": "FullScreenLayer",
       "source": "app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt",
-      "line": 429,
+      "line": 439,
       "verification": "pending"
     },
     {
@@ -1957,14 +1943,14 @@
       "kind": "DropdownMenu",
       "owner": "LobbyHeader",
       "source": "app/src/main/java/com/stepup/android/ui/screens/walk/CrewLobby.kt",
-      "line": 611,
+      "line": 614,
       "verification": "pending"
     },
     {
       "kind": "ModalBottomSheet",
       "owner": "LobbySheetFrame",
       "source": "app/src/main/java/com/stepup/android/ui/screens/walk/CrewLobby.kt",
-      "line": 1115,
+      "line": 1118,
       "verification": "pending"
     },
     {
