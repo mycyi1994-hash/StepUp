@@ -47,13 +47,21 @@ struct RunnerLevelSheetBody: View {
     let level: RunnerLevel
     @Environment(\.colorScheme) private var scheme
 
+    /// "다음 레벨까지 5,800걸음" — 안드로이드처럼 한 줄로 서는 폭이면 한 줄(390pt 폭은 393dp 보다 3 좁아 넘칠 때만 조금 줄인다), 그래도 안 되면 두 줄
+    private func nextLine(_ text: String) -> some View {
+        ViewThatFits(in: .horizontal) {
+            Text(text).runText(16, .bold).foregroundStyle(.white).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            Text(text).runText(15, .bold).foregroundStyle(.white).lineLimit(1).fixedSize(horizontal: true, vertical: false)
+            Text(text).runText(16, .bold).foregroundStyle(.white).lineLimit(2)
+        }
+    }
+
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
             HStack(spacing: 18) {
                 Text("Lv.\(level.level)").numberText(56).foregroundStyle(.white).lineLimit(1)
                 VStack(alignment: .leading, spacing: 10) {
-                    Text(level.stepsToNext.map { L("rl_card_to_next", Self.steps($0)) } ?? L("rl_card_max"))
-                        .runText(16, .bold).foregroundStyle(.white).lineLimit(2)
+                    nextLine(level.stepsToNext.map { L("rl_card_to_next", Self.steps($0)) } ?? L("rl_card_max"))
                     LevelBar(progress: level.progress, track: .white.opacity(0.3), fill: .white, height: 10)
                 }
             }

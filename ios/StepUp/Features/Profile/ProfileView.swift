@@ -9,7 +9,7 @@ struct ProfileView: View {
     @State private var path: [Route] = []
     @State private var showLevel = false
 
-    enum Route: Hashable { case settings, edit, inbox, achievements }
+    enum Route: Hashable { case settings, edit, inbox, achievements, wallet }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -17,6 +17,7 @@ struct ProfileView: View {
                 profile: profile,
                 achievements: achievements.loaded ? (achievements.unlockedCount, achievements.list.count) : nil,
                 onAchievements: { path.append(.achievements) },
+                onWallet: { path.append(.wallet) },
                 onSettings: { path.append(.settings) },
                 onEdit: { path.append(.edit) },
                 onLevel: { showLevel = true },
@@ -41,6 +42,7 @@ struct ProfileView: View {
                 case .edit: ProfileEditView()
                 case .inbox: InboxView(onOpenSettings: { path.append(.settings) })
                 case .achievements: AchievementsView()
+                case .wallet: WalletView()
                 }
             }
             .sheet(isPresented: $showLevel) {
@@ -68,6 +70,8 @@ struct ProfileHomeContent: View {
     /// 업적(모은 수, 전체) — 모르면 nil("—")
     var achievements: (Int, Int)?
     var onAchievements: () -> Void = {}
+    /// 지갑 칸 → 지갑(안드로이드 `onOpenWallet`)
+    var onWallet: () -> Void = {}
     var onSettings: () -> Void = {}
     var onEdit: () -> Void = {}
     var onLevel: () -> Void = {}
@@ -82,7 +86,7 @@ struct ProfileHomeContent: View {
                     ProfileRow(profile: profile, onEdit: onEdit, onLevel: onLevel).padding(.top, 10)
                     RecordCard(records: profile.records, weekMeters: profile.weekMeters).padding(.top, 18)
                     HStack(spacing: 12) {
-                        WalletTile(balance: profile.loaded ? profile.balance : nil)
+                        WalletTile(balance: profile.loaded ? profile.balance : nil, action: onWallet)
                         AchievementTileHome(value: achievements, action: onAchievements)
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -313,18 +317,23 @@ private struct PupBadge: View {
 /// 지갑 칸 — 색 칸 아이콘(46) · 이름(17 SemiBold) · 큰 숫자(30). 모서리 26, 안쪽 18
 private struct WalletTile: View {
     let balance: Double?
+    var action: () -> Void = {}
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            V3IconTile(systemImage: "wallet.pass", tint: .blue, size: 46)
-            Text(L("me_path_wallet")).runText(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 14)
-            // 읽기 전에 "0 SUP"을 보이면 잔액이 사라진 것처럼 읽힌다
-            V3Number(value: balance.map(ProfileHomeContent.sup) ?? "—", unit: balance == nil ? nil : "SUP", size: 30, unitSize: 17)
-                .padding(.top, 4)
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                V3IconTile(systemImage: "wallet.pass", tint: .blue, size: 46)
+                Text(L("me_path_wallet")).runText(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 14)
+                // 읽기 전에 "0 SUP"을 보이면 잔액이 사라진 것처럼 읽힌다
+                V3Number(value: balance.map(ProfileHomeContent.sup) ?? "—", unit: balance == nil ? nil : "SUP", size: 30, unitSize: 17)
+                    .padding(.top, 4)
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(18)
+            .v3Box(radius: 26)
+            .contentShape(RoundedRectangle(cornerRadius: 26))
         }
-        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .padding(18)
-        .v3Box(radius: 26)
+        .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("profile-wallet")
     }
