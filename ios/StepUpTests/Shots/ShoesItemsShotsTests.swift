@@ -207,9 +207,12 @@ final class ShoesItemsShotsTests: ShotTestCase {
         let targets = [shoe(9_521, "RARE", 2, 1101, 150, 160), shoe(9_522, "EPIC", 3, 1203, 200, 210),
                        shoe(9_523, "RARE", 1, 1112, 150, 160), shoe(9_524, "RARE", 1, 1110, 150, 160)]
         let pct: [Int64: Double] = [9_521: 62, 9_522: 40, 9_523: 5, 9_524: 18]
+        let tanks: [Int64: ShoeXpTank] = [9_521: ShoeXpTank(xp: 1_786, need: 2_880), 9_522: ShoeXpTank(xp: 3_600, need: 9_000),
+                                          9_523: ShoeXpTank(xp: 144, need: 2_880), 9_524: ShoeXpTank(xp: 518, need: 2_880)]
         shotBoth("SHOE_C_11_bottle") {
             XpBottleContent(bottleXp: 12_400, targets: targets, selected: 9_521, busy: false, message: nil,
-                            name: { ShoesStore.modelName($0) }, xpPct: { pct[$0.id] }, onSelect: { _ in }, onPour: {}, onBack: {})
+                            name: { ShoesStore.modelName($0) }, xpPct: { pct[$0.id] }, tank: { tanks[$0.id] },
+                            onSelect: { _ in }, onPour: {}, onBack: {})
         }
     }
 
@@ -258,14 +261,15 @@ final class ShoesItemsShotsTests: ShotTestCase {
 
     @MainActor func testBoxSources() {
         let boxes = boxStatus
-        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) — 걸음 상자 카드는 iOS 에 서버 걸음이 없어 뺐다
+        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) · 하루 걸음 상자 6,000 가운데 4,120(서버 step_box_claim)
         let streak = BoxStreak(start: "2026-11-28", done: 3, need: 7)
         let list = shoes
         shotBoth("SHOEB_04_boxes") {
             self.overDetail(list[1]) {
                 Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 ScrollView {
-                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak, runnerOn: false, onShop: {})
+                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak,
+                                      stepBox: RunStepBox(on: true, need: 6_000, got: false, isNew: false, steps: 4_120), runnerOn: false, onShop: {})
                         .padding(.top, 16)
                 }
                 .frame(maxHeight: 640)
@@ -348,6 +352,79 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16)
             }
+        }
+    }
+
+    // MARK: - 거래소 · 상자 사기(안드로이드 ShoeCareV3ShotsTest.Market · ShoesDrawShotsTest.Shop 견본)
+
+    @MainActor func testMarket() {
+        func q(_ rarity: String, _ model: Int, _ last: Double?) -> MarketQuote {
+            MarketQuote(key: MarketModelKey(faction: "NONE", rarity: rarity, variant: 0, modelId: model), supply: 10, lastPrice: last)
+        }
+        let board = MarketBoardState(loading: false, problem: nil,
+                                     quotes: [q("RARE", 1101, 84.2), q("EPIC", 1203, 420), q("RARE", 1108, 96.5), q("RARE", 1110, 12.8), q("RARE", 1112, nil)],
+                                     tradable: 48.2)
+        shotBoth("SHOE_C_18_market") {
+            MarketBoardContent(board: board, message: nil, listingName: { _ in nil }, onBack: {}, onOpenModel: { _ in },
+                               onCancelListing: { _ in }, onCancelBid: { _ in }, onRetry: {}, onConsumeMessage: {})
+        }
+    }
+
+    @MainActor func testShop() {
+        let boxes = boxStatus
+        shotBoth("SHOEB_16_shop") {
+            BoxShopContent(boxes: boxes, loading: false, failed: false, note: nil, onAsk: { _ in }, onReload: {}, onClose: {})
+        }
+    }
+
+    // MARK: - 수리 · 뽑기 결과(안드로이드 ShoeCareV3ShotsTest.Repair · ShoesDrawShotsTest.Result · Ten 견본)
+
+    @MainActor func testRepair() {
+        // 안드로이드 견본: 레어 1107 Lv.6 내구도 78 / 300 · 1점 0.12 → 26.64 SUP, 잔고 48.2
+        let worn = shoe(9_502, "RARE", 6, 1107, 78, 300)
+        let behind = list(1)
+        func sheet(_ free: Bool) -> some View {
+            ZStack(alignment: .bottom) {
+                self.detail(behind)
+                StepUpColors.sheetScrim
+                ShoeRepairContent(current: worn, name: ShoesStore.modelName(worn), free: free, cost: free ? 0 : worn.fullRepairCost,
+                                  balance: 48.2, partial: nil, unsentRuns: false, freeNextMs: nil, stage: .ready, wasPartial: false,
+                                  onSend: { _, _ in }, onClose: {})
+                    .frame(height: 700)
+                    .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.card))
+            }
+            .ignoresSafeArea()
+        }
+        shotBoth("SHOE_C_07_repair") { sheet(false) }
+        shot("SHOE_C_07b_repair_free", dark: false) { sheet(true) }
+    }
+
+    private func list(_ i: Int) -> ServerSneaker { shoes[i] }
+
+    @MainActor func testDrawResult() {
+        func drawn(_ id: Int64, _ rarity: String, _ model: Int?) -> ServerSneaker {
+            let s = shoe(id, rarity, 1, model ?? 0, 130, 130, eff: 1_500, comfort: 600)
+            return model == nil ? ServerSneaker(JSONObject(["id": NSNumber(value: id), "faction": "NONE", "rarity": rarity,
+                "variant": NSNumber(value: 0), "level": NSNumber(value: 1), "max_level": NSNumber(value: 20),
+                "efficiency_bps": NSNumber(value: 1_500), "comfort_bps": NSNumber(value: 600), "durability": NSNumber(value: 100),
+                "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP", "status": "OWNED",
+                "mint_number": NSNumber(value: 5_021), "durability_now": NSNumber(value: 130), "durability_max": NSNumber(value: 130),
+                "points_total": NSNumber(value: 0), "repair_cost_per_unit": NSNumber(value: 0.12)]))! : s
+        }
+        func result(_ s: ServerSneaker) -> some View {
+            DrawResultView(outcome: DrawStore.Outcome(kind: .free, total: 1, shoeIds: [s.id], stop: nil, unsure: false, left: 5),
+                           shoe: s, name: ShoesStore.modelName(s), stats: ShoeStats.v3(s, tops: ShoeGradeTops.fallback, v5: nil),
+                           canAgain: true, onAgain: {}, openShoe: { _ in }, close: {})
+        }
+        shotBoth("SHOEB_14_result") { result(drawn(1, "RARE", 1109)) }
+        shot("SHOEB_14c_result_common", dark: false) { result(drawn(1, "COMMON", nil)) }
+        shot("SHOEB_14e_result_epic", dark: false) { result(drawn(1, "EPIC", 1203)) }
+        shot("SHOEB_14l_result_legendary", dark: false) { result(drawn(1, "LEGENDARY", 1306)) }
+        let got: [ServerSneaker] = [drawn(11, "EPIC", 1201), drawn(12, "RARE", 1105), drawn(13, "RARE", 1113)]
+            + (14...20).map { drawn(Int64($0), "COMMON", nil) }
+        shotBoth("SHOEB_15_ten") {
+            DrawBatchResultView(outcome: DrawStore.Outcome(kind: .free, total: 10, shoeIds: got.map(\.id), stop: nil, unsure: false, left: 0),
+                                shoes: got, name: { ShoesStore.modelName($0) }, again: 0, onAgain: { _ in }, openShoe: { _ in }, close: {})
         }
     }
 }
