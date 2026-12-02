@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 라이트 러닝 · 라이트 번개러닝(2026-12-01 라이트 시안 03 ~ 12 — ui/lite/run). SUP · 신발 내구도 · 아이템 · 운은 쓰지 않는다 -->
+<resources>
+    <string name="lite_run_solo">혼자 러닝</string>
+    <plurals name="lite_run_flash_chip">
+        <item quantity="other">번개러닝 %1$d명</item>
+    </plurals>
+    <string name="lite_run_distance">거리</string>
+    <string name="lite_run_pace">페이스</string>
+    <string name="lite_run_steps">걸음</string>
+    <string name="lite_run_time">시간</string>
+    <string name="lite_run_goal">목표</string>
+    <string name="lite_run_km">km</string>
+    <string name="lite_run_me">나</string>
+    <string name="lite_run_pause">일시정지</string>
+    <string name="lite_run_resume">다시 달리기</string>
+    <string name="lite_run_end">끝내기</string>
+    <string name="lite_run_hold_end">꾹 눌러서 끝내기</string>
+    <string name="lite_run_hold_tip">꾹 누르면 러닝이 끝나요</string>
+    <string name="lite_run_saving">저장하는 중</string>
+    <string name="lite_run_save_failed">기록을 저장하지 못했어요</string>
+    <string name="lite_run_save_retry">다시 저장</string>
+    <string name="lite_run_notice_location_off">휴대폰 위치가 꺼져 있어요</string>
+    <string name="lite_run_notice_precise">정확한 위치를 켜야 거리를 잴 수 있어요</string>
+    <string name="lite_run_notice_overspeed">속도가 너무 빨라 %1$d초 뒤 러닝이 멈춰요</string>
+    <string name="lite_run_notice_signal">위치 신호가 약해요</string>
+    <string name="lite_run_notice_still">30초 넘게 멈춰 있어요</string>
+    <string name="lite_run_other_active">이미 달리는 러닝이 있어요</string>
+    <string name="lite_run_recovery_title">멈춘 러닝이 있어요</string>
+    <string name="lite_run_recovery_body">이어 달리면 멈춘 때부터 다시 기록해요</string>
+    <string name="lite_run_recovery_body_pro">프로에서 시작한 러닝이라 프로 기록에 저장돼요</string>
+    <string name="lite_run_recovery_resume">이어 달리기</string>
+    <string name="lite_run_recovery_finish">여기서 끝내기</string>
+    <string name="lite_run_result_title">러닝을 마쳤어요</string>
+    <string name="lite_run_arrived">%1$skm 도착</string>
+    <string name="lite_run_points_checking">포인트 확인 중</string>
+    <string name="lite_run_points_earned">+%1$d 포인트</string>
+    <string name="lite_run_points_none">포인트를 받지 못했어요</string>
+    <string name="lite_run_cap_reached">오늘 받을 수 있는 포인트를 모두 받았어요</string>
+    <string name="lite_run_void_check">기록을 확인할 수 없는 러닝이에요</string>
+    <string name="lite_run_void_mock">가짜 위치가 잡힌 러닝이에요</string>
+    <string name="lite_run_level_up">신발 레벨이 올랐어요</string>
+    <string name="lite_run_level">Lv.%1$d</string>
+    <plurals name="lite_run_together">
+        <item quantity="other">%1$d명이 함께 달렸어요</item>
+    </plurals>
+    <string name="lite_run_share">공유</string>
+    <string name="lite_run_done">확인</string>
+    <string name="lite_run_ad">광고</string>
+
+    <string name="lite_flash">번개러닝</string>
+    <plurals name="lite_flash_gathered">
+        <item quantity="other">지금 %1$d명이 모여 있어요</item>
+    </plurals>
+    <string name="lite_flash_none_open">지금 열린 번개러닝이 없어요</string>
+    <string name="lite_flash_open_list">열린 번개러닝</string>
+    <plurals name="lite_flash_count">
+        <item quantity="other">%1$d개</item>
+    </plurals>
+    <plurals name="lite_flash_people">
+        <item quantity="other">%1$d명</item>
+    </plurals>
+    <string name="lite_flash_until_start">출발까지</string>
+    <string name="lite_flash_open">번개러닝 열기</string>
+    <string name="lite_flash_open_go">열기</string>
+    <string name="lite_flash_when">언제 출발할까요?</string>
+    <string name="lite_flash_after_minutes">%1$d분 뒤</string>
+    <string name="lite_flash_unavailable">지금은 번개러닝을 열 수 없어요</string>
+    <string name="lite_flash_failed">연결이 끊겨 불러오지 못했어요</string>
+    <string name="lite_flash_retry">다시 불러오기</string>
+    <string name="lite_flash_sign_in">다시 로그인해 주세요</string>
+    <string name="lite_flash_my_distance">내 거리</string>
+    <string name="lite_flash_goal_km">%1$dkm</string>
+    <string name="lite_flash_ready">준비 완료</string>
+    <string name="lite_flash_ready_done">준비 완료</string>
+    <string name="lite_flash_waiting">기다리는 중</string>
+    <string name="lite_flash_ready_cancel">준비 취소</string>
+    <string name="lite_flash_ready_by">%1$s 안에 준비 완료를 눌러 주세요</string>
+    <string name="lite_flash_offline">연결이 끊겨 다시 잇는 중이에요</string>
+    <string name="lite_flash_reconnect">다시 연결</string>
+    <string name="lite_flash_ready_timeout">준비 완료를 누르지 않아 방에서 나왔어요</string>
+    <string name="lite_flash_removed">진행자가 방에서 내보냈어요</string>
+    <string name="lite_flash_closed">닫힌 방이에요</string>
+    <string name="lite_flash_left_behind">방이 먼저 출발했어요</string>
+    <string name="lite_flash_start_blocked">이 휴대폰에서 러닝을 시작하지 못했어요</string>
+    <string name="lite_flash_full">방이 다 찼어요</string>
+    <string name="lite_run_void_clock">시각이 맞지 않아 기록을 확인하지 못했어요</string>
+    <string name="lite_run_void_long">너무 긴 러닝은 포인트를 받지 못해요</string>
+    <string name="lite_run_void_signup">가입하기 전에 시작한 러닝이에요</string>
+    <string name="lite_run_void_steps">달린 시간에 비해 걸음이 너무 많아요</string>
+    <string name="lite_run_void_speed">속도가 사람이 달리는 범위를 넘었어요</string>
+    <string name="lite_run_void_overlap">같은 시간에 올린 다른 러닝이 있어요</string>
+    <string name="lite_flash_past">출발 시각이 지난 번개러닝이에요</string>
+    <string name="lite_flash_gone">없어진 번개러닝이에요</string>
+    <string name="lite_flash_too_often">번개러닝을 너무 자주 열었어요. 잠시 뒤에 다시 열어 주세요.</string>
+    <string name="lite_flash_refused">지금은 들어갈 수 없어요</string>
+    <string name="lite_flash_back_to_list">번개러닝 목록으로</string>
+</resources>

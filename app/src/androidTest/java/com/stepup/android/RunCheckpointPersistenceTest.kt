@@ -50,6 +50,23 @@ class RunCheckpointPersistenceTest {
         } finally { file.delete(); File(file.path + ".new").delete(); File(file.path + ".bak").delete() }
     }
 
+    @Test fun liteRunKeepsItsEditionAndFlashPostAcrossRecovery() = runBlocking {
+        // 판 6 — 되살린 라이트 러닝이 프로로 저장 · 정산되지 않게(2026-12-01 라이트 / 프로)
+        val file = file()
+        try {
+            val base = checkpoint()
+            val lite = base.copy(
+                state = base.state.copy(edition = com.stepup.android.domain.RunEdition.LITE, flashPostId = 77, group = RunGroup.FLASH),
+            )
+            RunCheckpointStore(file).save(lite)
+            val restored = RunCheckpointStore(file).read()!!
+            assertEquals(com.stepup.android.domain.RunEdition.LITE, restored.state.edition)
+            assertEquals(77L, restored.state.flashPostId)
+            assertTrue(restored.pausedForRecovery().lite)
+            assertEquals(lite, restored)
+        } finally { file.delete(); File(file.path + ".new").delete(); File(file.path + ".bak").delete() }
+    }
+
     @Test fun interruptedWriteAndCorruptReadDoNotDiscardCommittedData() = runBlocking {
         val file = file()
         try {

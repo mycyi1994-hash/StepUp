@@ -188,11 +188,12 @@ class ShoeXpInfoTest {
             java.io.File("app/src/main/java/com/stepup/android/data/local/AppDatabase.kt"),
         ).first { it.exists() }.readText()
         val version = Regex("""(?m)^\s*version\s*=\s*(\d+)\s*,?\s*$""").find(source)!!.groupValues[1].toInt()
-        assertEquals(23, version)
+        // 판 24(라이트 / 프로 — LiteRunMigrationTest)부터는 이 판 위에 쌓인다
+        assertTrue(version >= 23)
         assertTrue(AppDatabase.MIGRATION_22_23 in AppDatabase.MIGRATIONS)
         assertEquals(22, AppDatabase.MIGRATION_22_23.startVersion)
         assertEquals(23, AppDatabase.MIGRATION_22_23.endVersion)
-        // 판마다 한 칸씩 빠짐없이 이어진다(6 → 23)
+        // 판마다 한 칸씩 빠짐없이 이어진다(6 → 지금 판)
         assertEquals((6 until version).toList(), AppDatabase.MIGRATIONS.map { it.startVersion })
         assertTrue(AppDatabase.MIGRATIONS.all { it.endVersion == it.startVersion + 1 })
 

@@ -200,7 +200,7 @@ class ExperienceUiTest {
             21 -> CrewBoardScreen(crewId)
             22 -> FlashRunDetailScreen(postId)
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> SneakerDexScreen()
             27 -> com.stepup.android.ui.screens.events.NewsScreen()

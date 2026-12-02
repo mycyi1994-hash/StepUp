@@ -86,7 +86,18 @@ enum class DeleteStep { Closed, Confirm, Deleting, Failed, Unknown }
  * 보냈는데 응답을 못 받았으면 결과를 단정하지 않는다 — 자동으로 다시 보내지 않고 문의 길을 준다.
  */
 @Composable
-fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit = {}) {
+fun ConnectedAccountsScreen(
+    onBack: () -> Unit = {},
+    onConnectWallet: () -> Unit = {},
+    /** 지갑 주소 연결 줄 — LITE(블록체인 없음)는 끈다 */
+    showWallet: Boolean = com.stepup.android.BuildConfig.WALLET_LINK,
+    /**
+     * LITE 설정에서 열었다(2026-12-01 라이트 점검) — 아래 삭제는 라이트 계정만 지운다(lite_account_delete — 라이트 기록 · 포인트 · 신발).
+     * 프로 계정 · 로그인은 그대로다. 프로의 계정 삭제(모두 지움)는 프로 설정에만 있다. 지운 뒤 [onLiteDeleted]
+     */
+    lite: Boolean = false,
+    onLiteDeleted: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     var reads by remember { mutableIntStateOf(0) }
@@ -136,6 +147,25 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
             return
         }
         step = DeleteStep.Deleting
+        if (lite) {
+            // 라이트 계정만 — 여러 번 해도 같은 일이라, 답을 못 받았으면 지우지 못한 것으로 보이고 다시 누르게 한다
+            scope.launch {
+                val outcome = try {
+                    com.stepup.android.data.repo.LiteRepository.shared.deleteAccount()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    com.stepup.android.data.repo.LiteDeletion.Failed
+                }
+                if (outcome == com.stepup.android.data.repo.LiteDeletion.Deleted) {
+                    step = DeleteStep.Closed
+                    onLiteDeleted()
+                } else {
+                    step = DeleteStep.Failed
+                }
+            }
+            return
+        }
         scope.launch {
             val outcome = try {
                 ServiceLocator.server.deleteAccount()
@@ -175,6 +205,8 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
             }
         },
         onOpenContact = { contactOpen = true }, onCloseContact = { contactOpen = false },
+        showWallet = showWallet,
+        lite = lite,
     )
 }
 
@@ -210,6 +242,9 @@ fun ConnectedAccountsContent(
     onAskLogout: () -> Unit = {},
     onLogout: () -> Unit = {},
     onCloseLogout: () -> Unit = {},
+    showWallet: Boolean = com.stepup.android.BuildConfig.WALLET_LINK,
+    /** LITE — 삭제 줄 · 확인 창이 라이트 계정만 지우는 것으로 바뀐다 */
+    lite: Boolean = false,
 ) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
     Column(Modifier.fillMaxSize().padding(horizontal = com.stepup.android.ui.components.RunSpec.Gutter)) {
@@ -233,7 +268,7 @@ fun ConnectedAccountsContent(
                 },
             )
             // 지갑 주소 연결은 모든 판에(WALLET_LINK, 2026-10-29) — 스토어 판도 서명으로 계정에 잇기만 한다
-            if (com.stepup.android.BuildConfig.WALLET_LINK) {
+            if (showWallet) {
                 val canConnect = wallet == WalletLink.NotLinked || wallet == WalletLink.Unknown
                 AccountCard(
                     leading = { V3IconTile(Icons.Outlined.AccountBalanceWallet, V3Tint.Amber, size = 56.dp) },
@@ -264,14 +299,18 @@ fun ConnectedAccountsContent(
                         .feedbackClickable(role = Role.Button, onClick = onAskDelete).testTag("connected-delete"),
                     contentAlignment = Alignment.Center,
                 ) {
-                    Text(stringResource(R.string.set_delete_account), style = runTextStyle(17.sp, Color(0xFFE5484D), FontWeight.Bold))
+                    Text(
+                        stringResource(if (lite) R.string.lsh_delete_row else R.string.set_delete_account),
+                        style = runTextStyle(17.sp, Color(0xFFE5484D), FontWeight.Bold),
+                    )
                 }
             }
         }
     }
 
     when (step) {
-        DeleteStep.Confirm, DeleteStep.Deleting, DeleteStep.Failed -> DeleteAccountSheet(step, onDelete, onCloseDelete)
+        DeleteStep.Confirm, DeleteStep.Deleting, DeleteStep.Failed ->
+            if (lite) LiteDeleteSheet(step, onDelete, onCloseDelete) else DeleteAccountSheet(step, onDelete, onCloseDelete)
         DeleteStep.Unknown -> DeleteUnknownSheet(onContact = onOpenContact, onClose = onCloseDelete)
         DeleteStep.Closed -> Unit
     }
@@ -337,6 +376,39 @@ private fun DeleteAccountSheet(step: DeleteStep, onDelete: () -> Unit, onDismiss
             Text(
                 stringResource(R.string.set_delete_failed), style = runTextStyle(16.sp, t.dangerText, FontWeight.Bold, 1.45f),
                 modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("delete-failed"),
+            )
+        }
+    }
+}
+
+/**
+ * LITE 계정만 지우기 확인(2026-12-01 라이트 점검) — 라이트 기록 · 포인트 · 신발이 지워지고 PRO 계정은 그대로라는 한 문장.
+ * 지우기는 여러 번 해도 같은 일이라 결과를 모르는 창(SET15)은 두지 않는다 — 못 받았으면 실패로 알리고 다시 누르게 한다
+ */
+@Composable
+private fun LiteDeleteSheet(step: DeleteStep, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val t = runTone()
+    val deleting = step == DeleteStep.Deleting
+    BlueSheet(
+        title = stringResource(R.string.lsh_delete_title), onDismiss = onDismiss,
+        dismissible = !deleting, showClose = !deleting, modifier = Modifier.testTag("lite-delete-sheet"),
+        actions = {
+            if (deleting) {
+                RunButton(stringResource(R.string.set_deleting), {}, Modifier.testTag("delete-busy"), busy = true)
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RunButton(stringResource(R.string.set_cancel), onDismiss, Modifier.weight(1f), kind = RunButtonKind.Secondary)
+                    RunButton(stringResource(R.string.lsh_delete_action), onDelete, Modifier.weight(1f).testTag("lite-delete-confirm"),
+                        kind = RunButtonKind.Danger)
+                }
+            }
+        },
+    ) {
+        Text(stringResource(R.string.lsh_delete_body), style = runTextStyle(17.sp, t.label, FontWeight.Medium, 1.5f))
+        if (step == DeleteStep.Failed) {
+            Text(
+                stringResource(R.string.lsh_delete_failed), style = runTextStyle(16.sp, t.dangerText, FontWeight.Bold, 1.45f),
+                modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("lite-delete-failed"),
             )
         }
     }

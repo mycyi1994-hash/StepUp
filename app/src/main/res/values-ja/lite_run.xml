@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ライトのラン、ライトのフラッシュラン(2026-12-01 ライト試案 03 から 12、ui/lite/run)。SUP、シューズ耐久度、アイテム、運は使わない -->
+<resources>
+    <string name="lite_run_solo">ひとりラン</string>
+    <plurals name="lite_run_flash_chip">
+        <item quantity="other">フラッシュラン %1$d人</item>
+    </plurals>
+    <string name="lite_run_distance">距離</string>
+    <string name="lite_run_pace">ペース</string>
+    <string name="lite_run_steps">歩数</string>
+    <string name="lite_run_time">時間</string>
+    <string name="lite_run_goal">目標</string>
+    <string name="lite_run_km">km</string>
+    <string name="lite_run_me">自分</string>
+    <string name="lite_run_pause">一時停止</string>
+    <string name="lite_run_resume">再開</string>
+    <string name="lite_run_end">終了</string>
+    <string name="lite_run_hold_end">長押しで終了</string>
+    <string name="lite_run_hold_tip">長押しするとランが終わります</string>
+    <string name="lite_run_saving">保存しています</string>
+    <string name="lite_run_save_failed">記録を保存できませんでした</string>
+    <string name="lite_run_save_retry">もう一度保存</string>
+    <string name="lite_run_notice_location_off">スマホの位置情報がオフです</string>
+    <string name="lite_run_notice_precise">正確な位置情報をオンにすると距離を測れます</string>
+    <string name="lite_run_notice_overspeed">速すぎるため%1$d秒後にランが止まります</string>
+    <string name="lite_run_notice_signal">位置情報の信号が弱いです</string>
+    <string name="lite_run_notice_still">30秒以上止まっています</string>
+    <string name="lite_run_other_active">すでに走っているランがあります</string>
+    <string name="lite_run_recovery_title">止まったランがあります</string>
+    <string name="lite_run_recovery_body">再開すると止まったところから記録を続けます</string>
+    <string name="lite_run_recovery_body_pro">プロで始めたランなのでプロの記録に保存されます</string>
+    <string name="lite_run_recovery_resume">ランを再開</string>
+    <string name="lite_run_recovery_finish">ここで終了</string>
+    <string name="lite_run_result_title">ランが終わりました</string>
+    <string name="lite_run_arrived">%1$skm 到着</string>
+    <string name="lite_run_points_checking">ポイント確認中</string>
+    <string name="lite_run_points_earned">+%1$d ポイント</string>
+    <string name="lite_run_points_none">ポイントはもらえませんでした</string>
+    <string name="lite_run_cap_reached">今日もらえるポイントをすべてもらいました</string>
+    <string name="lite_run_void_check">記録を確認できないランです</string>
+    <string name="lite_run_void_mock">偽の位置情報が検出されたランです</string>
+    <string name="lite_run_level_up">シューズのレベルが上がりました</string>
+    <string name="lite_run_level">Lv.%1$d</string>
+    <plurals name="lite_run_together">
+        <item quantity="other">%1$d人で一緒に走りました</item>
+    </plurals>
+    <string name="lite_run_share">共有</string>
+    <string name="lite_run_done">OK</string>
+    <string name="lite_run_ad">広告</string>
+
+    <string name="lite_flash">フラッシュラン</string>
+    <plurals name="lite_flash_gathered">
+        <item quantity="other">いま%1$d人が集まっています</item>
+    </plurals>
+    <string name="lite_flash_none_open">いま開いているフラッシュランはありません</string>
+    <string name="lite_flash_open_list">開いているフラッシュラン</string>
+    <plurals name="lite_flash_count">
+        <item quantity="other">%1$d件</item>
+    </plurals>
+    <plurals name="lite_flash_people">
+        <item quantity="other">%1$d人</item>
+    </plurals>
+    <string name="lite_flash_until_start">スタートまで</string>
+    <string name="lite_flash_open">フラッシュランを開く</string>
+    <string name="lite_flash_open_go">開く</string>
+    <string name="lite_flash_when">いつスタートしますか?</string>
+    <string name="lite_flash_after_minutes">%1$d分後</string>
+    <string name="lite_flash_unavailable">いまはフラッシュランを開けません</string>
+    <string name="lite_flash_failed">接続が切れて読み込めませんでした</string>
+    <string name="lite_flash_retry">もう一度読み込む</string>
+    <string name="lite_flash_sign_in">もう一度ログインしてください</string>
+    <string name="lite_flash_my_distance">自分の距離</string>
+    <string name="lite_flash_goal_km">%1$dkm</string>
+    <string name="lite_flash_ready">準備完了</string>
+    <string name="lite_flash_ready_done">準備完了</string>
+    <string name="lite_flash_waiting">待機中</string>
+    <string name="lite_flash_ready_cancel">準備を取り消す</string>
+    <string name="lite_flash_ready_by">%1$s以内に準備完了を押してください</string>
+    <string name="lite_flash_offline">接続が切れたのでつなぎ直しています</string>
+    <string name="lite_flash_reconnect">再接続</string>
+    <string name="lite_flash_ready_timeout">準備完了を押さなかったためルームから出ました</string>
+    <string name="lite_flash_removed">進行役がルームから外しました</string>
+    <string name="lite_flash_closed">閉じたルームです</string>
+    <string name="lite_flash_left_behind">ルームが先にスタートしました</string>
+    <string name="lite_flash_start_blocked">このスマホでランを始められませんでした</string>
+    <string name="lite_flash_full">ルームが満員です</string>
+    <string name="lite_run_void_clock">時刻が合わないため記録を確認できませんでした</string>
+    <string name="lite_run_void_long">長すぎるランはポイントがもらえません</string>
+    <string name="lite_run_void_signup">登録する前に始めたランです</string>
+    <string name="lite_run_void_steps">走った時間に比べて歩数が多すぎます</string>
+    <string name="lite_run_void_speed">人が走れる速さを超えていました</string>
+    <string name="lite_run_void_overlap">同じ時間に保存された別のランがあります</string>
+    <string name="lite_flash_past">出発時刻が過ぎたフラッシュランです</string>
+    <string name="lite_flash_gone">なくなったフラッシュランです</string>
+    <string name="lite_flash_too_often">フラッシュランを開く回数が多すぎます。しばらくしてからもう一度開いてください。</string>
+    <string name="lite_flash_refused">今は参加できません</string>
+    <string name="lite_flash_back_to_list">フラッシュランの一覧へ</string>
+</resources>

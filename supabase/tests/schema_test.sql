@@ -15004,6 +15004,353 @@ do $$ begin
 end $$;
 update public.economy_settings set value = '"OPEN"' where key = 'access_mode';
 
+\echo '── 라이트(0135) — 계정 · 하루 최대 · 레벨 · 무효 · 한 번만 · 남의 줄 · 라이트 번개 ─────────────'
+reset role;
+call pg_temp.login(null);
+select set_config('request.jwt.claims', '', false);
+insert into auth.users (id, email, created_at) values
+  ('e1350000-0000-0000-0000-000000000001', 'lite1@test', now() - interval '30 days'),
+  ('e1350000-0000-0000-0000-000000000002', 'lite2@test', now() - interval '30 days'),
+  ('e1350000-0000-0000-0000-000000000003', 'pro3@test', now() - interval '30 days')
+on conflict do nothing;
+update public.profiles set created_at = now() - interval '30 days'
+ where id in ('e1350000-0000-0000-0000-000000000001', 'e1350000-0000-0000-0000-000000000002', 'e1350000-0000-0000-0000-000000000003');
+
+-- n 일 전(한국 날짜) 그 시각
+create or replace function pg_temp.lite_at(p_days int, p_hm text) returns timestamptz
+language sql as $$
+  select (((now() at time zone 'Asia/Seoul')::date - p_days) + p_hm::time) at time zone 'Asia/Seoul'
+$$;
+-- 러닝 하나 올리기 — 시작 · 달린 분 · 걸음 · 거리(m) · 더할 칸
+create or replace function pg_temp.lrun(p_client text, p_start timestamptz, p_min int, p_steps int, p_dist numeric,
+                                        p_extra jsonb default '{}') returns jsonb
+language sql as $$
+  select public.lite_record_run(jsonb_build_object(
+    'client_id', p_client, 'started_at', p_start, 'ended_at', p_start + make_interval(mins => p_min),
+    'active_sec', p_min * 60, 'steps', p_steps, 'distance_m', p_dist) || p_extra)::jsonb
+$$;
+
+do $$ begin
+  perform pg_temp.ok(economy.lite_cap(1) = 60 and economy.lite_cap(20) = 160 and economy.lite_cap(2) = 65
+      and economy.lite_cap(10) = 107 and economy.lite_cap(11) = 113 and economy.lite_cap(19) = 155,
+    format('하루 최대 — Lv1 60 · Lv2 65 · Lv10 107 · Lv11 113 · Lv19 155 · Lv20 160 (반올림) (%s, %s, %s) (0135)',
+      economy.lite_cap(2), economy.lite_cap(10), economy.lite_cap(11)));
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.lite_join()', 'execute')
+      and has_function_privilege('authenticated', 'public.lite_record_run(jsonb)', 'execute')
+      and has_function_privilege('authenticated', 'public.lite_flash_open(uuid, integer, text)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.lite_ensure(uuid)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.lite_cap(integer)', 'execute'),
+    '권한 — 앱은 lite_* 만, 셈 · 계정 만들기는 서버 안 (0135)');
+end $$;
+
+set role authenticated;
+call pg_temp.login('e1350000-0000-0000-0000-000000000001');
+do $$
+declare v jsonb; v2 jsonb;
+begin
+  v := public.lite_me()::jsonb;
+  perform pg_temp.ok(not (v ->> 'joined')::boolean and (v ->> 'points')::int = 0 and v -> 'shoe' = 'null'::jsonb,
+    format('라이트 전 — joined false · 0 · 신발 없음 (%s) (0135)', v));
+  v := public.lite_join()::jsonb;
+  v2 := public.lite_join()::jsonb;
+  perform pg_temp.ok((v ->> 'joined')::boolean and v = v2
+      and (select count(*) from public.lite_accounts) = 1 and (select count(*) from public.lite_shoes) = 1
+      and v #>> '{shoe,model}' = 'BASIC' and (v #>> '{shoe,level}')::int = 1 and (v #>> '{shoe,max_level}')::int = 20
+      and (v #>> '{shoe,steps_per_level}')::int = 20000 and (v #>> '{shoe,cap}')::int = 60 and (v ->> 'today_cap')::int = 60,
+    format('lite_join — 두 번 불러도 계정 · 기본 신발 하나, Lv1 · 하루 60 (%s) (0135)', v));
+end $$;
+
+-- 한 날에 둘 — 50P 뒤 남은 10P 만
+do $$
+declare a jsonb; b jsonb; a2 jsonb; v jsonb;
+begin
+  a := pg_temp.lrun('lite-a', pg_temp.lite_at(3, '09:00'), 30, 1500, 5000);
+  perform pg_temp.ok(a ->> 'verdict' = 'OK' and (a ->> 'points')::int = 50 and (a ->> 'today_points')::int = 50
+      and (a ->> 'today_cap')::int = 60 and not (a ->> 'level_up')::boolean and (a ->> 'level')::int = 1 and a ->> 'reason' = '',
+    format('러닝 — 1,500보 ÷ 30 = 50P (%s) (0135)', a));
+  b := pg_temp.lrun('lite-b', pg_temp.lite_at(3, '10:00'), 30, 3000, 5000);
+  perform pg_temp.ok(b ->> 'verdict' = 'OK' and (b ->> 'points')::int = 10 and (b ->> 'today_points')::int = 60,
+    format('같은 날 둘째 — 100P 셈이어도 하루 최대 60 에서 남은 10P 만 (%s) (0135)', b));
+  a2 := pg_temp.lrun('lite-a', pg_temp.lite_at(3, '09:00'), 30, 1500, 5000);
+  perform pg_temp.ok(a2 = a and (select count(*) from public.lite_runs) = 2,
+    '같은 client_id 를 다시 보내면 같은 답 · 줄은 그대로 (0135)');
+  v := public.lite_me()::jsonb;
+  perform pg_temp.ok((v ->> 'points')::int = 60 and (v ->> 'runs')::int = 2 and (v ->> 'total_m')::int = 10000
+      and (v ->> 'today_points')::int = 0,
+    format('lite_me — 포인트 60 · 러닝 2 · 10km, 오늘은 0 (%s) (0135)', v));
+end $$;
+
+-- 레벨업 — 2만 보마다, 그 러닝의 하루 최대는 올릴 때 레벨
+do $$
+declare c jsonb; v jsonb;
+begin
+  c := pg_temp.lrun('lite-c', pg_temp.lite_at(2, '07:00'), 120, 19000, 15000);
+  perform pg_temp.ok(c ->> 'verdict' = 'OK' and (c ->> 'points')::int = 60 and (c ->> 'level_up')::boolean
+      and (c ->> 'level')::int = 2 and (c ->> 'today_cap')::int = 65,
+    format('23,500보 — Lv2 로, 이 러닝은 Lv1 하루 최대 60P · 다음은 65 (%s) (0135)', c));
+  v := public.lite_me()::jsonb;
+  perform pg_temp.ok((v #>> '{shoe,level}')::int = 2 and (v #>> '{shoe,steps_in_level}')::int = 3500 and (v #>> '{shoe,cap}')::int = 65,
+    format('신발 — Lv2 · 이번 레벨 3,500보 (%s) (0135)', v -> 'shoe'));
+end $$;
+reset role;
+update public.lite_shoes set level = 19, steps_in_level = 19000 where user_id = 'e1350000-0000-0000-0000-000000000001';
+set role authenticated;
+do $$
+declare d jsonb; e jsonb; v jsonb;
+begin
+  d := pg_temp.lrun('lite-d', pg_temp.lite_at(1, '07:00'), 30, 5000, 5000);
+  perform pg_temp.ok((d ->> 'level')::int = 20 and (d ->> 'level_up')::boolean and (d ->> 'points')::int = 155 and (d ->> 'today_cap')::int = 160,
+    format('Lv19 → 20 — 이 러닝은 Lv19 하루 최대 155P (%s) (0135)', d));
+  e := pg_temp.lrun('lite-e', pg_temp.lite_at(1, '08:00'), 120, 25000, 15000);
+  v := public.lite_me()::jsonb;
+  perform pg_temp.ok((e ->> 'level')::int = 20 and not (e ->> 'level_up')::boolean and (e ->> 'points')::int = 5
+      and (v #>> '{shoe,level}')::int = 20 and (v #>> '{shoe,steps_in_level}')::int = 0,
+    format('Lv20 에서 멈춘다 — 레벨업 없음 · 남은 5P (%s · %s) (0135)', e, v -> 'shoe'));
+end $$;
+
+-- 무효 — 0P · 신발 안 자람 · 원장 없음, 까닭은 한 문장
+do $$
+declare r jsonb; v_shoe_before bigint; v_pts_before bigint; v_reasons text := '';
+begin
+  select total_steps into v_shoe_before from public.lite_shoes;
+  select points into v_pts_before from public.lite_accounts;
+  r := pg_temp.lrun('lite-v-speed', pg_temp.lite_at(4, '09:00'), 10, 1000, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID' and (r ->> 'points')::int = 0, format('평균 시속 30km — 무효 (%s) (0135)', r));
+  v_reasons := v_reasons || (r ->> 'reason');
+  r := pg_temp.lrun('lite-v-steps', pg_temp.lite_at(4, '10:00'), 10, 3000, 1500);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID', format('1초 5보 — 무효 (%s) (0135)', r));
+  v_reasons := v_reasons || (r ->> 'reason');
+  r := pg_temp.lrun('lite-v-overlap', pg_temp.lite_at(3, '09:10'), 30, 1500, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID' and r ->> 'reason' like '%같은 시간%', format('겹치는 러닝 — 무효 (%s) (0135)', r));
+  v_reasons := v_reasons || (r ->> 'reason');
+  r := pg_temp.lrun('lite-v-future', now() + interval '1 hour', 30, 1500, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID', format('앞날의 러닝 — 무효 (%s) (0135)', r));
+  v_reasons := v_reasons || (r ->> 'reason');
+  r := pg_temp.lrun('lite-v-signup', now() - interval '60 days', 30, 1500, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID' and r ->> 'reason' like '%가입%', format('가입 전 러닝 — 무효 (%s) (0135)', r));
+  v_reasons := v_reasons || (r ->> 'reason');
+  r := pg_temp.lrun('lite-v-long', pg_temp.lite_at(6, '01:00'), 400, 1500, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID', format('6시간 넘는 러닝 — 무효 (%s) (0135)', r));
+  r := public.lite_record_run(jsonb_build_object('client_id', 'lite-v-active', 'started_at', pg_temp.lite_at(4, '11:00'),
+         'ended_at', pg_temp.lite_at(4, '11:10'), 'active_sec', 900, 'steps', 100, 'distance_m', 100))::jsonb;
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID', format('달린 시간 > 러닝 시간 — 무효 (%s) (0135)', r));
+  r := pg_temp.lrun('lite-v-route', pg_temp.lite_at(4, '12:00'), 10, 1000, 1000,
+         jsonb_build_object('route', pg_temp.track(pg_temp.lite_at(4, '12:00'), 60, 0.00009)));
+  perform pg_temp.ok(r ->> 'verdict' = 'VOID', format('경로에 시속 36km 구간 1분 — 무효 (%s) (0135)', r));
+  r := pg_temp.lrun('lite-ok-route', pg_temp.lite_at(4, '13:00'), 10, 1000, 1000,
+         jsonb_build_object('route', pg_temp.track(pg_temp.lite_at(4, '13:00'), 300, 0.00003)));
+  perform pg_temp.ok(r ->> 'verdict' = 'OK' and (r ->> 'points')::int = 33, format('사람 속도 경로 — 33P (%s) (0135)', r));
+  perform pg_temp.ok(position('·' in v_reasons) = 0, '무효 까닭에 가운뎃점 없음 (0135)');
+  perform pg_temp.ok((select total_steps from public.lite_shoes) = v_shoe_before + 1000
+      and (select points from public.lite_accounts) = v_pts_before + 33,
+    '무효 러닝은 신발도 포인트도 늘리지 않는다 (0135)');
+end $$;
+call pg_temp.must_fail($q$ select public.lite_record_run('{"client_id": "x", "started_at": "어제"}') $q$, '모양이 틀린 러닝은 거절 (0135)');
+call pg_temp.must_fail($q$ select public.lite_record_run(jsonb_build_object('client_id', 'neg', 'started_at', now() - interval '1 hour',
+  'ended_at', now(), 'active_sec', 60, 'steps', -5, 'distance_m', 0)) $q$, '음수 걸음은 거절 (0135)');
+
+-- 목록 · 상세
+do $$
+declare l jsonb; d jsonb; v_id uuid;
+begin
+  l := public.lite_runs()::jsonb;
+  perform pg_temp.ok(jsonb_array_length(l) = (select count(*) from public.lite_runs)
+      and (l -> 0 ->> 'started_at')::timestamptz >= (l -> 1 ->> 'started_at')::timestamptz
+      and l -> 0 ? 'flash' and l -> 0 ? 'verdict' and not (l -> 0 ? 'route'),
+    format('lite_runs — 모두 · 최근 것부터 (%s개) (0135)', jsonb_array_length(l)));
+  perform pg_temp.ok(jsonb_array_length(public.lite_runs(2)::jsonb) = 2
+      and jsonb_array_length(public.lite_runs(30, pg_temp.lite_at(3, '09:30'))::jsonb)
+          = (select count(*) from public.lite_runs where started_at < pg_temp.lite_at(3, '09:30')),
+    'lite_runs — 개수 · 이전 것 (0135)');
+  select id into v_id from public.lite_runs where client_id = 'lite-v-speed';
+  d := public.lite_run(v_id)::jsonb;
+  perform pg_temp.ok(d ->> 'verdict' = 'VOID' and d ->> 'reason' <> '' and d ? 'route', format('lite_run — 까닭 · 경로 (%s) (0135)', d));
+  perform set_config('stepup.lite_run_id', v_id::text, false);
+end $$;
+
+-- 남의 줄
+call pg_temp.login('e1350000-0000-0000-0000-000000000002');
+do $$ begin
+  perform pg_temp.ok((select count(*) from public.lite_runs) = 0 and (select count(*) from public.lite_accounts) = 0
+      and (select count(*) from public.lite_shoes) = 0,
+    'RLS — 남의 라이트 계정 · 신발 · 러닝은 보이지 않는다 (0135)');
+end $$;
+call pg_temp.must_fail($q$ select public.lite_run(current_setting('stepup.lite_run_id')::uuid) $q$, '남의 러닝 상세는 거절 (0135)');
+call pg_temp.must_fail($q$ insert into public.lite_runs (user_id, client_id, started_at, ended_at, day, active_sec, steps, distance_m, verdict)
+  values (auth.uid(), 'direct', now(), now(), current_date, 0, 0, 0, 'OK') $q$, '앱 역할은 라이트 러닝을 바로 쓰지 못한다 (0135)');
+call pg_temp.must_fail($q$ update public.lite_accounts set points = 1000000 $q$, '앱 역할은 포인트를 바로 고치지 못한다 (0135)');
+call pg_temp.must_fail($q$ select * from economy.lite_points $q$, '원장은 앱 역할이 읽지 못한다 (0135)');
+
+-- 라이트 번개 — 라이트끼리, 프로 목록에는 없다
+call pg_temp.login('e1350000-0000-0000-0000-000000000003');
+do $$
+declare v_pro bigint;
+begin
+  v_pro := public.post_create('FLASH', null, '프로 번개', '', '', 0, now() + interval '20 minutes', 10, null, null, null, 'REMOTE');
+  perform set_config('stepup.pro_flash', v_pro::text, false);
+end $$;
+call pg_temp.login('e1350000-0000-0000-0000-000000000001');
+do $$
+declare o jsonb; o2 jsonb; l jsonb; r jsonb; v_pro bigint := current_setting('stepup.pro_flash')::bigint;
+begin
+  o := public.lite_flash_open('e1350000-0000-0000-0000-0000000000f1', 5)::jsonb;
+  o2 := public.lite_flash_open('e1350000-0000-0000-0000-0000000000f1', 5)::jsonb;
+  perform pg_temp.ok(o = o2 and (o ->> 'party_id') is not null, format('lite_flash_open — 같은 요청이면 같은 글 · 방 (%s) (0135)', o));
+  perform set_config('stepup.lite_flash', o ->> 'post_id', false);
+  perform set_config('stepup.lite_party', o ->> 'party_id', false);
+  l := public.lite_flash_list()::jsonb;
+  perform pg_temp.ok(exists (select 1 from jsonb_array_elements(l) e where (e ->> 'id')::bigint = (o ->> 'post_id')::bigint
+                               and (e ->> 'mine')::boolean and (e ->> 'joined')::boolean and e ->> 'edition' = 'LITE'
+                               and (e ->> 'party_id')::bigint = (o ->> 'party_id')::bigint and e ->> 'category' = 'FLASH'
+                               and e ? 'meet_at' and e ? 'joined_count' and e ->> 'run_mode' = 'REMOTE')
+      and not exists (select 1 from jsonb_array_elements(l) e where (e ->> 'id')::bigint = v_pro),
+    format('lite_flash_list — 라이트 번개만, post_feed 와 같은 칸 (%s) (0135)', l));
+  perform pg_temp.ok(not exists (select 1 from public.post_feed where id = (o ->> 'post_id')::bigint)
+      and exists (select 1 from public.post_feed where id = v_pro)
+      and not exists (select 1 from public.flash_roster where post_id = (o ->> 'post_id')::bigint),
+    '프로 피드 · 명단에는 라이트 번개가 없다(연 사람에게도) (0135)');
+  r := pg_temp.lrun('lite-flash', pg_temp.lite_at(5, '09:00'), 20, 2000, 3000, jsonb_build_object('flash_post_id', (o ->> 'post_id')::bigint));
+  perform pg_temp.ok(r ->> 'verdict' = 'OK' and (select flash_post_id from public.lite_runs where client_id = 'lite-flash') = (o ->> 'post_id')::bigint,
+    format('라이트 번개 러닝은 lite_record_run 으로 — 글이 붙는다 (%s) (0135)', r));
+  r := pg_temp.lrun('lite-proflash', pg_temp.lite_at(5, '10:00'), 20, 2000, 3000, jsonb_build_object('flash_post_id', v_pro));
+  perform pg_temp.ok((select flash_post_id from public.lite_runs where client_id = 'lite-proflash') is null,
+    '프로 번개 글은 라이트 러닝에 붙지 않는다 (0135)');
+end $$;
+call pg_temp.login('e1350000-0000-0000-0000-000000000003');
+do $$ begin
+  perform pg_temp.ok(not exists (select 1 from public.post_feed where id = current_setting('stepup.lite_flash')::bigint),
+    '프로 사람의 피드에도 라이트 번개는 없다 (0135)');
+end $$;
+call pg_temp.must_fail($q$ select public.join_flash(current_setting('stepup.lite_flash')::bigint) $q$, '라이트 계정 없는 사람은 라이트 번개에 들어가지 못한다 (0135)');
+call pg_temp.login('e1350000-0000-0000-0000-000000000002');
+do $$
+declare v_n int;
+begin
+  perform public.lite_join();
+  v_n := public.join_flash(current_setting('stepup.lite_flash')::bigint);
+  perform pg_temp.ok(v_n = 2
+      and exists (select 1 from jsonb_array_elements(public.lite_flash_list()::jsonb) e
+                   where (e ->> 'id')::bigint = current_setting('stepup.lite_flash')::bigint and (e ->> 'joined')::boolean
+                     and (e ->> 'joined_count')::int = 2 and not (e ->> 'mine')::boolean),
+    '라이트 계정이 있으면 라이트 번개에 든다 (0135)');
+  perform pg_temp.ok(public.party_open(null, current_setting('stepup.lite_flash')::bigint) is not null,
+    '라이트 번개 대기실은 예전 party_open 그대로 (0135)');
+end $$;
+
+-- 점검 고침 — 라이트 번개 방은 체인 기록을 남기지 않고, 프로 러닝을 그 방에 묶지 않는다(프로 방은 그대로)
+reset role;
+call pg_temp.login(null);
+select set_config('request.jwt.claims', '', false);
+do $$
+declare
+  v_lite bigint := current_setting('stepup.lite_party')::bigint;
+  v_pro bigint;
+  v_at timestamptz := now();
+  v_for1 bigint; v_for2 bigint; v_for3 bigint;
+begin
+  update public.economy_settings set value = 'true' where key in ('chain_jobs_enabled', 'chain_activity_enabled');
+  update public.economy_settings set value = value || '{"PARTY_START": 50, "FLASH_RUN": 50}' where key = 'chain_activity_daily';
+  insert into public.party_runs (party_id, user_id, starts_at) values
+    (v_lite, 'e1350000-0000-0000-0000-000000000001', v_at), (v_lite, 'e1350000-0000-0000-0000-000000000002', v_at);
+  update public.parties set status = 'COUNTDOWN', starts_at = v_at where id = v_lite;
+  perform pg_temp.ok(not exists (select 1 from public.chain_jobs
+                                  where (kind = 'PARTY_START' and ref = 'party_start:' || v_lite)
+                                     or (kind = 'FLASH_RUN' and args ->> 'party_id' = v_lite::text)),
+    '라이트 번개 방은 출발 · 출석 체인 기록을 남기지 않는다 (0135)');
+  insert into public.parties (flash_post_id, host_id, status, starts_at)
+  values (current_setting('stepup.pro_flash')::bigint, 'e1350000-0000-0000-0000-000000000003', 'LOBBY', v_at) returning id into v_pro;
+  insert into public.party_runs (party_id, user_id, starts_at) values
+    (v_pro, 'e1350000-0000-0000-0000-000000000003', v_at), (v_pro, 'e1350000-0000-0000-0000-000000000002', v_at);
+  update public.parties set status = 'COUNTDOWN' where id = v_pro;
+  perform pg_temp.ok(exists (select 1 from public.chain_jobs where kind = 'PARTY_START' and ref = 'party_start:' || v_pro)
+      and (select count(*) from public.chain_jobs where kind = 'FLASH_RUN' and args ->> 'party_id' = v_pro::text) = 2,
+    '프로 번개 방은 그대로 출발 · 출석을 기록한다 (0135)');
+  select f.party_id into v_for1 from economy.party_for('e1350000-0000-0000-0000-000000000001', v_at + interval '20 seconds', v_at + interval '30 minutes') f;
+  select f.party_id into v_for2 from economy.party_for('e1350000-0000-0000-0000-000000000002', v_at + interval '20 seconds', v_at + interval '30 minutes') f;
+  select f.party_id into v_for3 from economy.party_for('e1350000-0000-0000-0000-000000000003', v_at + interval '20 seconds', null::timestamptz) f;
+  perform pg_temp.ok(v_for1 is null and v_for2 = v_pro and v_for3 = v_pro,
+    format('party_for — 라이트 번개 방은 건너뛰고(같은 때 두 방이면 프로 방) 프로 방은 그대로 (%s · %s · %s) (0135)', v_for1, v_for2, v_for3));
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.party_is_lite(bigint)', 'execute')
+      and not has_function_privilege('authenticated', 'economy.party_for(uuid, timestamptz, timestamptz)', 'execute'),
+    '방 판정 · party_for 는 앱이 부르지 못한다 (0135)');
+end $$;
+
+-- 라이트 계정만 지우기 — 이 사람의 라이트 줄만, 프로 기록 · 로그인 · 남의 라이트 줄은 그대로. 다시 들어오면 새 계정
+do $$
+declare v_pro_run bigint;
+begin
+  v_pro_run := pg_temp.run('e1350000-0000-0000-0000-000000000002', -1, 3000);
+  perform set_config('stepup.lite_pro_run', v_pro_run::text, false);
+  perform pg_temp.ok(not has_function_privilege('anon', 'public.lite_account_delete()', 'execute')
+      and has_function_privilege('authenticated', 'public.lite_account_delete()', 'execute'),
+    '라이트 계정 지우기 — 로그인한 사람만 (0135)');
+end $$;
+set role authenticated;
+call pg_temp.login('e1350000-0000-0000-0000-000000000002');
+do $$
+declare r jsonb; d jsonb; v jsonb;
+begin
+  r := pg_temp.lrun('lite2-a', pg_temp.lite_at(2, '09:00'), 30, 1500, 5000);
+  perform pg_temp.ok(r ->> 'verdict' = 'OK' and (r ->> 'points')::int = 50, format('지우기 전 — 라이트 러닝 50P (%s) (0135)', r));
+  d := public.lite_account_delete()::jsonb;
+  perform pg_temp.ok((d ->> 'ok')::boolean and (d ->> 'runs')::int = 1, format('lite_account_delete — 러닝 1 (%s) (0135)', d));
+  v := public.lite_me()::jsonb;
+  perform pg_temp.ok(not (v ->> 'joined')::boolean and (v ->> 'points')::int = 0 and jsonb_array_length(public.lite_runs()::jsonb) = 0,
+    format('지운 뒤 — 라이트 계정 없음 · 기록 없음 (%s) (0135)', v));
+  v := public.lite_join()::jsonb;
+  perform pg_temp.ok((v ->> 'joined')::boolean and (v ->> 'points')::int = 0 and (v ->> 'runs')::int = 0
+      and (v #>> '{shoe,level}')::int = 1 and (v #>> '{shoe,steps_in_level}')::int = 0,
+    format('다시 들어오면 새 라이트 계정 · 기본 신발 Lv1 (%s) (0135)', v));
+end $$;
+reset role;
+call pg_temp.login(null);
+do $$ begin
+  perform pg_temp.ok(not exists (select 1 from public.lite_runs where user_id = 'e1350000-0000-0000-0000-000000000002')
+      and not exists (select 1 from economy.lite_points where user_id = 'e1350000-0000-0000-0000-000000000002')
+      and (select count(*) from public.lite_shoes where user_id = 'e1350000-0000-0000-0000-000000000002') = 1,
+    '지운 사람의 라이트 러닝 · 원장은 없고 새 기본 신발 하나만 (0135)');
+  perform pg_temp.ok(exists (select 1 from auth.users where id = 'e1350000-0000-0000-0000-000000000002')
+      and exists (select 1 from public.profiles where id = 'e1350000-0000-0000-0000-000000000002')
+      and exists (select 1 from public.walk_sessions where id = current_setting('stepup.lite_pro_run')::bigint)
+      and exists (select 1 from public.flash_participants where user_id = 'e1350000-0000-0000-0000-000000000002')
+      and exists (select 1 from public.chain_jobs where user_id = 'e1350000-0000-0000-0000-000000000002' and kind = 'FLASH_RUN'),
+    '프로 계정 · 프로 러닝 · 번개 참가 · 체인 기록은 그대로 (0135)');
+  perform pg_temp.ok(exists (select 1 from public.lite_accounts where user_id = 'e1350000-0000-0000-0000-000000000001')
+      and exists (select 1 from public.lite_runs where user_id = 'e1350000-0000-0000-0000-000000000001')
+      and exists (select 1 from economy.lite_points where user_id = 'e1350000-0000-0000-0000-000000000001'),
+    '남의 라이트 계정 · 러닝 · 원장은 그대로 (0135)');
+end $$;
+call pg_temp.login('e1350000-0000-0000-0000-000000000002');
+
+-- 스위치를 끄면 거절
+reset role;
+update public.economy_settings set value = 'false' where key = 'lite_enabled';
+set role authenticated;
+do $$
+declare v_state text;
+begin
+  begin
+    perform public.lite_me();
+    v_state := 'ok';
+  exception when others then
+    get stacked diagnostics v_state = returned_sqlstate;
+  end;
+  perform pg_temp.ok(v_state = '42501', format('lite_enabled false — 42501 로 거절 (%s) (0135)', v_state));
+end $$;
+reset role;
+update public.economy_settings set value = 'true' where key = 'lite_enabled';
+
+-- 계정을 지우면 라이트 줄도 함께
+call pg_temp.login(null);
+delete from auth.users where id = 'e1350000-0000-0000-0000-000000000001';
+do $$ begin
+  perform pg_temp.ok(not exists (select 1 from public.lite_accounts where user_id = 'e1350000-0000-0000-0000-000000000001')
+      and not exists (select 1 from public.lite_runs where user_id = 'e1350000-0000-0000-0000-000000000001')
+      and not exists (select 1 from public.lite_shoes where user_id = 'e1350000-0000-0000-0000-000000000001')
+      and not exists (select 1 from economy.lite_points where user_id = 'e1350000-0000-0000-0000-000000000001'),
+    '계정을 지우면 라이트 계정 · 신발 · 러닝 · 원장도 지워진다 (0135)');
+end $$;
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'

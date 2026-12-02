@@ -190,7 +190,10 @@ fun RunScreen(
 ) {
     // 러닝 서비스는 끝난 러닝을 백그라운드 스레드에서 내놓는다. 화면은 그 값을 메인 스레드에서 받는다 — 기기 테스트의
     // 즉시 실행 환경에서 결과 목록(LazyColumn)을 백그라운드 스레드에서 처음 그리다 멈췄다(Looper 없음, QA 147)
-    val session by viewModel.session.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+    val liveSession = viewModel.session.collectAsStateWithLifecycle(context = Dispatchers.Main.immediate)
+    // 라이트 러닝(달리는 중 · 방금 끝난 결과)은 프로 러닝 화면이 그리지 않는다 — 이어 달리기 · 프로 결과로 넘어가지 않게(2026-12-01 라이트 점검).
+    // 상태로 둔다 — 버튼 · 효과가 누른 때의 값을 읽는다(예전 `by` 와 같다)
+    val session by remember(liveSession) { androidx.compose.runtime.derivedStateOf { liveSession.value.proView() } }
     // 경로 좌표는 읽을 때마다 새 목록을 만든다(track.toGeoPoints) — 갱신(1초에 여러 번)마다 여러 번 만들지 않게 경로가 바뀔 때만
     val geoTrack = remember(session.track) { session.geoTrack }
     val energy by viewModel.energy.collectAsStateWithLifecycle()

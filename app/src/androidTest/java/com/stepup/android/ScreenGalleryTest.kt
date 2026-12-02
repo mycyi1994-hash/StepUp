@@ -411,7 +411,7 @@ class ScreenGalleryTest {
             21 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.crewBoard(crewId))
             22 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.flashDetail(101L))
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.SNEAKER_DEX)
             27 -> NewsScreen()
