@@ -535,7 +535,7 @@ struct ForgeDoneContent: View {
     /// 남색 카드(그림만) · 이름 · 등급 + No. · "Lv. 13 / 26"
     private func header(_ shoe: ServerSneaker) -> some View {
         HStack(spacing: 14) {
-            V12ShoeCard(shoe: shoe, name: name, mini: true).frame(width: 168 * 0.72)
+            V12ShoeCard(shoe: shoe, name: name, mini: true, miniLabels: false).frame(width: 168 * 0.72)
             VStack(alignment: .leading, spacing: 6) {
                 Text(name).ui(21, .bold).foregroundStyle(StepUpColors.label).lineLimit(3)
                 HStack(spacing: 8) {

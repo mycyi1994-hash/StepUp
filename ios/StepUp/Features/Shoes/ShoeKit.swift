@@ -697,6 +697,8 @@ struct V12ShoeCard: View {
     let shoe: ServerSneaker
     let name: String
     var mini = false
+    /// 작은 카드의 등급 · Lv 글(안드로이드 `miniLabels` — 강화 머리는 그림만)
+    var miniLabels = true
 
     static let ratio: CGFloat = 0.72
 
@@ -713,7 +715,7 @@ struct V12ShoeCard: View {
             .clipShape(RoundedRectangle(cornerRadius: radius))
             if mini {
                 ShoeImage(shoe).frame(maxWidth: .infinity).aspectRatio(1.45, contentMode: .fit).padding(.horizontal, 4)
-                VStack {
+                if miniLabels { VStack {
                     HStack {
                         Text(shoe.rarity.title)
                             .font(StepUpFont.sans(9, .bold))
@@ -728,7 +730,7 @@ struct V12ShoeCard: View {
                         LevelCoin(level: shoe.level, size: 18)
                     }
                 }
-                .padding(6)
+                .padding(6) }
             } else {
                 VStack(alignment: .leading, spacing: 0) {
                     HStack {

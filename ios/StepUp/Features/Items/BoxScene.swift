@@ -259,10 +259,12 @@ struct BagUsedScreen: View {
                 .ignoresSafeArea()
                 .accessibilityHidden(true)
                 VStack(spacing: 0) {
-                    Spacer(minLength: 0).frame(maxHeight: .infinity).layoutPriority(0.8)
+                    // 위 0.8 : 아래 1.2 — 같은 몫의 빈칸 둘 : 셋
+                    Spacer(minLength: 0)
+                    Spacer(minLength: 0)
                     Group {
                         if let shoe {
-                            ShoeImage(shoe, trim: false)
+                            ShoeImage(shoe)
                         } else if let image = BundleImage.named(kind.imageName) {
                             Image(uiImage: image).resizable().scaledToFit().scaleEffect(0.9)
                         }
@@ -276,7 +278,9 @@ struct BagUsedScreen: View {
                     if let sub {
                         Text(sub).ui(17, .regular).foregroundStyle(StepUpColors.secondaryLabel).multilineTextAlignment(.center).padding(.top, 8)
                     }
-                    Spacer(minLength: 0).frame(maxHeight: .infinity)
+                    Spacer(minLength: 0)
+                    Spacer(minLength: 0)
+                    Spacer(minLength: 0)
                     PrimaryButton(title: L("dv2_ok"), arrow: false, action: onOk)
                         .padding(.bottom, 12)
                         .accessibilityIdentifier("bag-used-ok")
