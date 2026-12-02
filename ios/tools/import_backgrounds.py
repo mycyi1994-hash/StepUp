@@ -20,6 +20,9 @@ def main():
     os.makedirs(DST)
     total = 0
     names = set()
+    # 다른 묶음(내 정보 등)이 이미 같은 이름으로 넣은 그림은 건너뛴다 — 앱 묶음은 평평해 같은 이름이 둘이면 빌드가 멈춘다
+    res = os.path.join(ROOT, "ios", "StepUp", "Resources")
+    elsewhere = {f for d, _, fs in os.walk(res) if not d.startswith(DST) for f in fs}
     for d in sorted(os.listdir(SRC)):
         path = os.path.join(SRC, d)
         if not os.path.isdir(path):
@@ -30,6 +33,9 @@ def main():
             if f in names:
                 sys.exit(f"이름 겹침: {f}")
             names.add(f)
+            if f in elsewhere:
+                print(f"이미 있음(건너뜀): {f}")
+                continue
             shutil.copy2(os.path.join(path, f), os.path.join(DST, f))
             total += os.path.getsize(os.path.join(path, f))
     spots = json.load(open(os.path.join(SRC, "spots.json"), encoding="utf-8"))
