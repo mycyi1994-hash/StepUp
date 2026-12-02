@@ -15856,6 +15856,40 @@ select set_config('request.path', '', false);
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
+-- iOS 앱 서버 몫(0139) — 푸시 플랫폼 · 플랫폼별 최소 판 · 새 앱 판단
+reset role;
+set role authenticated;
+call pg_temp.login('d1380000-0000-0000-0000-000000000001');
+select public.push_register('ios-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa', 'ko', 'ios');
+select public.push_register('and-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa', 'ko');
+reset role;
+do $$ begin
+  perform pg_temp.ok((select platform from public.push_tokens where token = 'ios-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa') = 'ios'
+                     and (select platform from public.push_tokens where token = 'and-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa') = 'android',
+    '푸시 토큰: 세 인자 판은 ios, 예전 두 인자 판은 android (0139)');
+end $$;
+delete from public.push_tokens where token like '%-token-0139-%';
+-- 강제 업데이트는 플랫폼마다 — 안드로이드 판을 올려도 iOS 는 막히지 않고, iOS 판을 올리면 iOS 만 막힌다
+update public.economy_settings set value = '50' where key = 'app_min_version_code';
+select set_config('request.path', '/rest/v1/rpc/my_economy', false);
+select set_config('request.jwt.claim.sub', 'd1380000-0000-0000-0000-000000000001', false);
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple"}}', false);
+select set_config('request.headers', '{"x-stepup-version": "3", "x-stepup-platform": "ios"}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(economy.request_platform() = 'ios' and economy.request_app_version() = 999,
+    'iOS 앱은 안드로이드 최소 판에 막히지 않고 새 앱으로 본다 (0139)');
+end $$;
+update public.economy_settings set value = '5' where key = 'app_min_version_code_ios';
+call pg_temp.must_fail($q$ select public.access_gate() $q$, 'iOS 최소 판보다 낮은 iOS 앱은 업데이트 (0139)');
+select set_config('request.headers', '{"x-stepup-version": "40"}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, '안드로이드는 예전 최소 판 그대로 (0139)');
+update public.economy_settings set value = '0' where key in ('app_min_version_code', 'app_min_version_code_ios');
+select set_config('request.headers', '', false);
+select set_config('request.path', '', false);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
