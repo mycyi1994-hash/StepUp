@@ -5,6 +5,11 @@
     <string name="tv3_tab_flash">Flash runs</string>
     <string name="tv3_tab_crew">Crew</string>
     <string name="tv3_tab_community">Community</string>
+    <string name="tv3_tab_chat">Chat</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
     <string name="tv3_search">Search</string>
     <string name="tv3_search_hint">Search by name or words</string>
     <string name="tv3_search_close">Close search</string>

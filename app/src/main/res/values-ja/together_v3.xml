@@ -4,6 +4,10 @@
     <string name="tv3_tab_flash">フラッシュラン</string>
     <string name="tv3_tab_crew">クルー</string>
     <string name="tv3_tab_community">コミュニティ</string>
+    <string name="tv3_tab_chat">チャット</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">未読メッセージ%1$d件</item>
+    </plurals>
     <string name="tv3_search">検索</string>
     <string name="tv3_search_hint">名前や文章で検索</string>
     <string name="tv3_search_close">検索を閉じる</string>

@@ -30,9 +30,6 @@ object ChatRoutes {
     /** 04 · 05 채팅방 정보(24 · 37 알림, 크루 나가기) */
     const val INFO = "chat/room/{crewId}/info"
 
-    /** 06 크루원 */
-    const val MEMBERS = "chat/room/{crewId}/members"
-
     /** 07 · 33 크루원 프로필(34 내보내기) */
     const val MEMBER = "chat/room/{crewId}/member/{userId}"
 
@@ -61,11 +58,10 @@ object ChatRoutes {
     const val ENDED = "chat/ended"
 
     /** 하단 탭 없이 자기 머리를 그리는 채팅 화면(공통 머리 · 탭 규칙에 쓴다) */
-    val ALL: List<String> = listOf(ROOM, INFO, MEMBERS, MEMBER, NOTICES, NOTICE, NOTICE_EDIT, SEARCH, PHOTO, VIEWER, REPORTED, ENDED)
+    val ALL: List<String> = listOf(ROOM, INFO, MEMBER, NOTICES, NOTICE, NOTICE_EDIT, SEARCH, PHOTO, VIEWER, REPORTED, ENDED)
 
     fun room(crewId: String) = "chat/room/$crewId"
     fun info(crewId: String) = "chat/room/$crewId/info"
-    fun members(crewId: String) = "chat/room/$crewId/members"
     fun member(crewId: String, userId: String) = "chat/room/$crewId/member/${Uri.encode(userId)}"
     fun notices(crewId: String) = "chat/room/$crewId/notices"
     fun notice(crewId: String, noticeId: Long) = "chat/room/$crewId/notice/$noticeId"
@@ -77,7 +73,7 @@ object ChatRoutes {
     fun reported(crewId: String) = "chat/room/$crewId/reported"
 }
 
-/** 크루 채팅 목록으로 돌아가라는 요청 — 커뮤니티 화면이 크루 채팅 글자 탭을 연다 */
+/** 크루 채팅 목록으로 돌아가라는 요청 — 함께 뛰기 화면이 위 탭 "채팅"을 연다 */
 object ChatListFocus {
     var requested by mutableStateOf(false)
 }
@@ -141,7 +137,7 @@ fun NavHostController.openChatRoom(crewId: String) {
 private val crewIdArg = navArgument("crewId") { type = NavType.StringType }
 
 /**
- * 채팅 화면들을 길에 올린다. [communityRoute] 는 채팅 목록이 있는 커뮤니티 탭, [onMyProfile] 은 크루원 목록에서 "나"를
+ * 채팅 화면들을 길에 올린다. [communityRoute] 는 채팅 목록이 있는 커뮤니티 탭, [onMyProfile] 은 대화에서 내 이름을
  * 눌렀을 때(내 정보 탭).
  */
 fun NavGraphBuilder.chatGraph(
@@ -189,16 +185,6 @@ fun NavGraphBuilder.chatGraph(
                 onEnded = ended,
                 onManageMembers = { navController.navigate(crewManageMembersRoute(id)) },
             ),
-        )
-    }
-    composable(ChatRoutes.MEMBERS, arguments = listOf(crewIdArg)) { entry ->
-        val id = entry.arguments?.getString("crewId").orEmpty()
-        ChatMembersScreen(
-            viewModel(factory = ChatPeopleViewModel.Factory),
-            onBack = back,
-            onOpen = { userId -> navController.navigate(ChatRoutes.member(id, userId)) },
-            onMe = onMyProfile,
-            onEnded = ended,
         )
     }
     composable(ChatRoutes.MEMBER, arguments = listOf(crewIdArg, navArgument("userId") { type = NavType.StringType })) { entry ->

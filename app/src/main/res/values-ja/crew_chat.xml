@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- クルーチャット(2026-09-29) — コミュニティの3番目のテキストタブ -->
 <resources>
-    <string name="chat_tab">クルーチャット</string>
 
-    <string name="chat_list_title">マイクルーのトーク</string>
-    <string name="chat_list_sub">加入したクルーのメンバー同士で話しましょう。</string>
-    <string name="chat_list_role_member">メンバー%1$d人</string>
-    <string name="chat_list_role_owner">メンバー%1$d人、自分がリーダー</string>
     <string name="chat_list_new">新しいクルー</string>
     <string name="chat_list_empty_line">まだトークがありません。最初のあいさつをどうぞ。</string>
-    <string name="chat_list_footer">クルーの画像と名前でトークルームを探せます。</string>
     <string name="chat_list_error">トーク一覧を読み込めませんでした</string>
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: 写真</string>
-    <string name="chat_none_title">一緒に走るクルーを探しましょう</string>
-    <string name="chat_none_body">クルーに加入するとクルーチャットが開きます。</string>
+    <string name="chat_none_title">まだ参加しているクルーがありません</string>
+    <string name="chat_none_body">クルーに参加すると、ここでクルーメンバーと話せます</string>
     <string name="chat_none_find">クルーを探す</string>
-    <string name="chat_none_create">マイクルーを作る</string>
 
     <string name="chat_members_count">メンバー%1$d人</string>
     <string name="chat_more">トークルーム情報</string>
@@ -97,11 +90,11 @@
     <string name="chat_photo_denied_body">端末の設定でStepUpの写真へのアクセスを許可してください。\n文字のトークはそのまま続けられます。</string>
     <string name="chat_photo_settings">端末の設定を開く</string>
     <string name="chat_photo_other">別の写真を選ぶ</string>
-    <string name="chat_preview_bar">写真のプレビュー</string>
-    <string name="chat_preview_count">選択した写真1枚</string>
-    <string name="chat_preview_caption">写真と一緒に送る言葉（任意）</string>
-    <string name="chat_preview_caption_hint">写真と一緒に送る言葉</string>
-    <string name="chat_preview_send">写真を送る</string>
+    <string name="chat_preview_bar">記録を送る</string>
+    <string name="chat_preview_count">選んだ記録1件</string>
+    <string name="chat_preview_caption">記録と一緒に送る言葉（任意）</string>
+    <string name="chat_preview_caption_hint">記録と一緒に送る言葉</string>
+    <string name="chat_preview_send">送る</string>
     <string name="chat_photo_error_title">写真を送れませんでした</string>
     <string name="chat_photo_error_body">選んだ写真と入力した説明は残っています。\n接続を確認してから再送信してください。</string>
     <string name="chat_photo_retry">写真を再送信</string>
@@ -138,13 +131,6 @@
     <string name="chat_os_settings">端末の設定を開く</string>
     <string name="chat_os_later">あとで</string>
 
-    <string name="chat_members_bar">メンバー</string>
-    <string name="chat_members_heading">一緒に話す%1$d人</string>
-    <string name="chat_members_sub">%1$sのメンバーだけが参加します。</string>
-    <string name="chat_member_owner">リーダー</string>
-    <string name="chat_member_me">自分</string>
-    <string name="chat_member_member">一緒に走るメンバー</string>
-    <string name="chat_members_error">メンバーを読み込めませんでした</string>
     <string name="chat_profile_bar">メンバーのプロフィール</string>
     <string name="chat_profile_role">%1$s %2$s</string>
     <string name="chat_profile_since">%1$sから一緒です</string>

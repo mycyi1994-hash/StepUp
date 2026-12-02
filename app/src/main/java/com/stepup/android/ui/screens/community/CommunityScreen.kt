@@ -64,6 +64,8 @@ import com.stepup.android.core.ServiceLocator
 import com.stepup.android.data.repo.Crew
 import com.stepup.android.data.repo.CrewJoinPolicy
 import com.stepup.android.domain.CrewDraft
+import com.stepup.android.ui.screens.community.chat.unreadTotal
+import kotlinx.coroutines.launch
 import com.stepup.android.ui.screens.community.crew.CrewStartSheets
 import com.stepup.android.ui.screens.community.crew.SHEET_DRAFT_DISCARD
 import com.stepup.android.ui.screens.community.crew.SHEET_DRAFT_RESUME
@@ -91,12 +93,13 @@ import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
 
 /**
- * 함께 뛰기(2026-12-01 리디자인 — docs/redesign/together-2026-12-01) — 큰 제목 "함께 뛰기" + 찾기 원, 위 탭 셋 번개러닝 · 크루 · 커뮤니티.
+ * 함께 뛰기(2026-12-01 리디자인 — docs/redesign/together-2026-12-01) — 큰 제목 "함께 뛰기" + 찾기 원, 위 탭 넷 번개러닝 · 크루 · 커뮤니티 · 채팅.
  *
  * **번개러닝**: 곧 출발하는 방 · 다른 방 · "번개러닝 열기"(입력 없이 방을 연다 — [FlashRunsTab]).
  * **크루**: 크루 칸([crewContent] 이 없으면 예전 크루 찾기 · 모집 목록).
  * **커뮤니티**: 러닝 뒤 올린 이야기(지역 · 최신 · 이야기 카드 · "이야기 쓰기").
- * 크루 채팅은 머리에 두지 않는다(시안) — 크루 화면 안의 입구와 채팅 화면에서 돌아오는 길([ChatListFocus])은 그대로 둔다.
+ * **채팅**(2026-12-02 사용자 결정): 내 크루들의 대화 목록 — 다른 탭에 있으면 "채팅" 옆에 읽지 않은 수. 채팅 화면에서 "채팅 목록으로" ·
+ * 참여 종료로 돌아오면([ChatListFocus]) 이 탭. 크루 화면 안의 "크루 채팅" 입구는 그대로 둔다.
  */
 @Composable
 fun CommunityScreen(
@@ -134,8 +137,6 @@ fun CommunityScreen(
 ) {
     val tab by viewModel.tab.collectAsStateWithLifecycle()
     var segment by rememberSaveable { mutableStateOf(SEGMENT_MEETUPS) }
-    // 채팅을 닫으면 돌아갈 세그먼트
-    var lastSegment by rememberSaveable { mutableStateOf(SEGMENT_MEETUPS) }
     var allMeetups by rememberSaveable { mutableStateOf(false) }
     // 머리의 찾기 — 지금 칸의 목록을 이름 · 글로 거른다
     var searching by rememberSaveable { mutableStateOf(false) }
@@ -166,20 +167,26 @@ fun CommunityScreen(
     LaunchedEffect(chatRequested) {
         if (chatRequested) {
             viewModel.selectTab(CommunityTab.BOARD)
-            if (segment != SEGMENT_CHAT) lastSegment = segment
             segment = SEGMENT_CHAT; allMeetups = false
             com.stepup.android.ui.screens.community.chat.ChatListFocus.requested = false
         }
     }
     val closeSearch = { searching = false; query = "" }
-    BackHandler(enabled = tab == CommunityTab.CREW || allMeetups || segment == SEGMENT_CHAT || searching) {
+    BackHandler(enabled = tab == CommunityTab.CREW || allMeetups || searching) {
         when {
             tab == CommunityTab.CREW -> viewModel.selectTab(CommunityTab.BOARD)
             allMeetups -> allMeetups = false
-            searching -> closeSearch()
-            else -> segment = lastSegment
+            else -> closeSearch()
         }
     }
+    // "채팅" 옆 읽지 않은 수 — 채팅 목록과 같은 값(내 크루 대화 목록). 함께 뛰기가 다시 보일 때 한 번 읽고, 채팅 탭은 보이는 동안 스스로 읽는다
+    val chatRooms by com.stepup.android.core.ServiceLocator.crewChat.rooms.collectAsStateWithLifecycle()
+    val chatScope = androidx.compose.runtime.rememberCoroutineScope()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        val job = chatScope.launch { runCatching { com.stepup.android.core.ServiceLocator.crewChat.refreshRooms() } }
+        onPauseOrDispose { job.cancel() }
+    }
+    val chatUnread = chatRooms.unreadTotal()
     // 크루 칸의 찾기는 크루 목록이 쓰는 찾기와 같은 값(같은 뷰모델) — 새 크루 칸(CrewTabV3)도 이 값으로 거른다.
     // 예전엔 새 크루 칸일 때 넘기지 않아 찾기 칸에 쳐도 아무것도 바뀌지 않았다
     val crewList: com.stepup.android.ui.screens.community.crew.CrewListViewModel =
@@ -216,11 +223,6 @@ fun CommunityScreen(
                     modifier = Modifier.testTag("community-map"),
                 )
             }
-            segment == SEGMENT_CHAT -> com.stepup.android.ui.components.NavHeader(
-                title = stringResource(R.string.chat_tab),
-                onBack = { segment = lastSegment },
-                backDescription = stringResource(R.string.cd_back),
-            )
             else -> {
                 TogetherHeaderV3(
                     searching = searching,
@@ -230,8 +232,9 @@ fun CommunityScreen(
                     onCloseSearch = closeSearch,
                 )
                 TogetherTabsV3(
-                    selected = segment.coerceIn(0, 2),
+                    selected = segment.coerceIn(0, 3),
                     onSelect = { segment = it },
+                    chatUnread = chatUnread,
                     modifier = Modifier.padding(top = 6.dp).guideTarget(GuideTour.Targets.COMMUNITY_SEGMENTS),
                 )
             }
@@ -272,8 +275,8 @@ fun CommunityScreen(
                 com.stepup.android.ui.screens.community.chat.ChatListActions(
                     onOpenRoom = onOpenChat,
                     onFindCrews = { segment = SEGMENT_CREWS },
-                    onCreate = { resume -> (crewActions?.onCreate ?: onCreateCrew)(resume) },
                 ),
+                query = query.trim(),
             )
             else -> com.stepup.android.ui.screens.community.stories.StoriesTab(
                 viewModel = storiesViewModel,
@@ -826,7 +829,7 @@ private fun SearchField(
 private const val SEGMENT_MEETUPS = TOGETHER_TAB_FLASH
 private const val SEGMENT_CREWS = TOGETHER_TAB_CREW
 private const val SEGMENT_STORIES = TOGETHER_TAB_COMMUNITY
-private const val SEGMENT_CHAT = 3
+private const val SEGMENT_CHAT = TOGETHER_TAB_CHAT
 
 /**
  * 커뮤니티 위 글자 탭 셋(CM01) — 같은 폭, 고른 탭은 기울인 굵은 시안 글자와 그 아래 시안 밑줄, 탭 사이 가는 세로선,

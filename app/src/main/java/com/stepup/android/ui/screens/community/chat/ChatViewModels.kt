@@ -26,7 +26,6 @@ import com.stepup.android.domain.ChatNoticeMeeting
 import com.stepup.android.domain.ChatReportReason
 import com.stepup.android.domain.ChatRoomMeta
 import com.stepup.android.domain.ChatRules
-import com.stepup.android.domain.CrewMember
 import com.stepup.android.domain.CrewPerson
 import java.util.UUID
 import kotlinx.coroutines.Job
@@ -70,14 +69,8 @@ private fun <T> ChatOutcome<T>.confirmError(): ChatConfirmError =
 
 class ChatListViewModel(
     private val repo: CrewChatRepository,
-    crewCards: com.stepup.android.data.repo.CrewCardRepository,
 ) : ViewModel() {
     val rooms: StateFlow<ChatRoomsState> = repo.rooms
-
-    /** 31 "내 크루 만들기" — 남겨 둔 만들기 초안이 있으면 이어 쓸지 먼저 묻는다(크루 모집과 같은 시트) */
-    val createDraft: StateFlow<com.stepup.android.domain.CrewDraft?> =
-        crewCards.draft(com.stepup.android.domain.CrewDraft.KEY_CREATE)
-            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
 
     private var poll: Job? = null
 
@@ -99,7 +92,7 @@ class ChatListViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ChatListViewModel(ServiceLocator.crewChat, ServiceLocator.crewCards) }
+            initializer { ChatListViewModel(ServiceLocator.crewChat) }
         }
     }
 }
@@ -685,7 +678,7 @@ class ChatInfoViewModel(
 }
 
 // ─────────────────────────────────────────────────────────────
-// 06 크루원 · 07 · 33 크루원 프로필 · 34 내보내기
+// 07 · 33 크루원 프로필 · 34 내보내기
 // ─────────────────────────────────────────────────────────────
 
 class ChatPeopleViewModel(
@@ -695,7 +688,6 @@ class ChatPeopleViewModel(
     val crewId: String = saved.get<String>("crewId").orEmpty()
     val userId: String = saved.get<String>("userId").orEmpty()
 
-    val members = MutableStateFlow<ChatLoad<List<CrewMember>>>(ChatLoad.Loading)
     val person = MutableStateFlow<ChatLoad<CrewPerson>>(ChatLoad.Loading)
     val meta = MutableStateFlow(repo.snapshot(crewId)?.meta)
     val me = MutableStateFlow("")
@@ -709,17 +701,6 @@ class ChatPeopleViewModel(
 
     init {
         viewModelScope.launch { me.value = repo.me() }
-    }
-
-    fun loadMembers() {
-        viewModelScope.launch {
-            refreshMeta()
-            members.value = when (val outcome = repo.members(crewId)) {
-                is ChatOutcome.Ok -> ChatLoad.Ready(outcome.value)
-                is ChatOutcome.Ended -> ChatLoad.Ended.also { _ended.value = true }
-                else -> ChatLoad.Failed
-            }
-        }
     }
 
     fun loadPerson() {
