@@ -1,70 +1,80 @@
 import SwiftUI
 
-/// 뽑기(안드로이드 `MysteryBoxScreen` · `DrawHome` · `DrawBatchScreens` · `DrawSheets` · `BoxSheets`) — 스토어 판과 같다.
-/// 무료 뽑기 · 10회(한 번씩 차례로) · 상급은 선물(GIFT)이 있을 때만 · 확률 시트 · 상자 받는 곳 · 상자 사기 · 결과를 잃으면 이어 확인.
+/// 뽑기 메인(안드로이드 `DrawHome` — 스토어 판). 큰 파란 무대(둥근 30, 안 18): 무료 / 상급 탭(상급 선물이 있을 때만) · 상자 · 이름 · 남은 수 ·
+/// "N회 뽑기"(반투명) + "1회 뽑기"(흰). 무대 아래 "SUP로 상자 사기" 카드 · 흰 카드(상자 받는 곳 · 기회 받는 방법).
+/// 뽑은 뒤는 꽉 찬 화면(확인 중 → 상자 열기 → 결과 · 여러 번이면 뽑는 중 → 결과).
 struct DrawView: View {
     @Environment(AppModel.self) private var model
     let openShoe: (Int64) -> Void
 
+    @State private var tab: DrawKind = .free
     @State private var sheet: Sheet?
+    @State private var buyKind: BoxStatus.Kind?
+    @State private var flowOpen = false
 
     enum Sheet: String, Identifiable {
-        case odds, boxes
+        case odds, boxes, freeInfo
         var id: String { rawValue }
     }
 
     private var draws: DrawStore { model.draws }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                if let status = draws.status {
-                    if draws.pending != nil {
-                        pendingCard
+        GeometryReader { proxy in
+            let premiumShown = (draws.status?.rewardLeft ?? 0) > 0 || draws.pending?.kind == .premium
+            let kind: DrawKind = premiumShown ? tab : .free
+            let buyViews = buyRows
+            let menuCount = draws.status == nil ? 0 : (draws.boxes != nil ? 2 : 1)
+            let menuHeight: CGFloat = menuCount == 0 ? 0 : CGFloat(menuCount * 64) + 14
+            let buyHeight: CGFloat = buyViews.isEmpty ? 0 : CGFloat(52 + buyViews.count * 80) + 14
+            let stageHeight = min(640, max(420, proxy.size.height - menuHeight - buyHeight - 30))
+            ScrollView {
+                VStack(spacing: 0) {
+                    Spacer().frame(height: 12)
+                    stage(kind: kind, tabs: premiumShown).frame(height: stageHeight)
+                    if !buyViews.isEmpty {
+                        Spacer().frame(height: 14)
+                        buyCard(buyViews)
                     }
-                    freeCard(status)
-                    if status.rewardLeft > 0 {
-                        premiumCard(status)
+                    if menuCount > 0 {
+                        Spacer().frame(height: 14)
+                        WhiteCard {
+                            if draws.boxes != nil {
+                                MenuRow(systemImage: "gift", title: L("boxes_title")) { sheet = .boxes }
+                                    .accessibilityIdentifier("draw-boxes")
+                                CardDivider()
+                            }
+                            MenuRow(systemImage: "info.circle", title: L("dv2_rules_title")) { sheet = .odds }
+                                .accessibilityIdentifier("draw-rules")
+                        }
                     }
-                    links
-                } else if draws.statusFailed {
-                    StateMessage(title: L("dv2_load_failed_title"), detail: L("dv2_load_failed_body"),
-                                 actionTitle: L("dv2_action_reload")) { Task { await draws.refresh() } }
-                } else {
-                    ProgressView(L("draw_blue_subtitle_loading")).frame(maxWidth: .infinity).padding(.top, 40)
+                    Spacer().frame(height: 16)
                 }
+                .padding(.horizontal, 16)
             }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.bottom, 24)
+            .refreshable { await draws.refresh() }
         }
-        .refreshable { await draws.refresh() }
         .task { await draws.refresh() }
-        .overlay { if draws.busy { drawingOverlay } }
+        .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
+        .onChange(of: draws.outcome) { _, outcome in if outcome != nil { flowOpen = true } }
+        .fullScreenCover(isPresented: $flowOpen, onDismiss: { draws.outcome = nil }) {
+            DrawFlowCover(openShoe: { id in
+                flowOpen = false
+                draws.outcome = nil
+                openShoe(id)
+            }, close: {
+                flowOpen = false
+                draws.outcome = nil
+            })
+        }
         .sheet(item: $sheet) { which in
             switch which {
             case .odds: DrawOddsSheet()
             case .boxes: BoxesSheet()
+            case .freeInfo: DrawOddsSheet()
             }
         }
-        .sheet(isPresented: Binding(get: { draws.outcome != nil }, set: { if !$0 { draws.outcome = nil } })) {
-            if let outcome = draws.outcome {
-                DrawResultSheet(outcome: outcome, openShoe: { id in
-                    draws.outcome = nil
-                    openShoe(id)
-                })
-            }
-        }
-        .overlay(alignment: .bottom) {
-            if let added = draws.runReward {
-                ToastText(text: L("dv2_run_reward", added))
-                    .accessibilityIdentifier("draw-run-reward")
-                    .task {
-                        try? await Task.sleep(for: .seconds(3))
-                        draws.runReward = nil
-                    }
-            }
-        }
-        .animation(.easeInOut(duration: 0.2), value: draws.runReward)
+        .sheet(item: $buyKind) { kind in BoxesSheet(confirmFirst: kind) }
         .alert(L("dv2_stop_title"), isPresented: Binding(get: { draws.notice != nil }, set: { if !$0 { draws.notice = nil } })) {
             Button(L("dv2_ok"), role: .cancel) { draws.notice = nil }
         } message: {
@@ -72,335 +82,682 @@ struct DrawView: View {
         }
     }
 
-    private var pendingCard: some View {
-        VStack(alignment: .leading, spacing: 10) {
-            Text(L("dv2_check_header"))
-                .stepUpText(StepUpType.rowTitle)
-                .foregroundStyle(StepUpColors.label)
-            Text(L("dv2_check_note"))
-                .stepUpText(StepUpType.rowSubtitle)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            PrimaryButton(title: L("dv2_action_check"), arrow: false) { Task { await draws.checkPending() } }
-                .accessibilityIdentifier("draw-check")
-        }
-        .padding(16)
-        .stepUpCard()
-    }
+    // MARK: - 무대
 
-    private func freeCard(_ status: DrawStatus) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L("dv2_free"))
-                    .stepUpText(StepUpType.section)
-                    .foregroundStyle(StepUpColors.label)
-                Spacer()
-                Text(L("dv2_count", status.freeLeft))
-                    .stepUpText(StepUpType.numberRow)
-                    .foregroundStyle(StepUpColors.label)
-                    .accessibilityIdentifier("draw-free-left")
-            }
-            if status.signupLeft > 0 {
-                Text(L("draw_blue_free_breakdown", status.signupLeft, max(0, status.dailyLeft)))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            if status.freeLeft == 0 {
-                Text(L("dv2_free_empty_title"))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            drawButtons(.free, left: status.shownLeft(.free), canDraw: status.canDraw(.free), title: L("dv2_action_free"))
-        }
-        .padding(16)
-        .stepUpCard()
-    }
-
-    private func premiumCard(_ status: DrawStatus) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack(alignment: .firstTextBaseline) {
-                Text(L("dv2_premium"))
-                    .stepUpText(StepUpType.section)
-                    .foregroundStyle(StepUpColors.label)
-                Spacer()
-                Text(L("dv2_count", status.shownLeft(.premium)))
-                    .stepUpText(StepUpType.numberRow)
-                    .foregroundStyle(StepUpColors.label)
-                    .accessibilityIdentifier("draw-premium-left")
-            }
-            Text(L("dv2_premium_now"))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            drawButtons(.premium, left: status.shownLeft(.premium), canDraw: status.canDraw(.premium), title: L("dv2_action_premium"))
-        }
-        .padding(16)
-        .stepUpCard()
-    }
-
-    @ViewBuilder private func drawButtons(_ kind: DrawKind, left: Int, canDraw: Bool, title: String) -> some View {
-        let blocked = draws.busy || draws.pending != nil
-        PrimaryButton(title: title, state: canDraw && !blocked ? .idle : .disabled, arrow: false) {
-            Task { await draws.draw(kind) }
-        }
-        .accessibilityIdentifier("draw-\(kind.rawValue.lowercased())-one")
-        if left >= 2 {
-            let count = min(DrawStore.batch, left)
-            SecondaryButton(title: L("v13_draw_n", count), enabled: canDraw && !blocked) {
-                Task { await draws.draw(kind, count: count) }
-            }
-            .accessibilityIdentifier("draw-\(kind.rawValue.lowercased())-many")
-        }
-    }
-
-    private var links: some View {
+    private func stage(kind: DrawKind, tabs: Bool) -> some View {
         VStack(spacing: 0) {
-            linkRow(L("boxes_title"), detail: L("boxes_sub")) { sheet = .boxes }
-                .accessibilityIdentifier("draw-boxes")
-            Divider().overlay(StepUpColors.separator)
-            linkRow(L("dv2_rules_odds"), detail: nil) { sheet = .odds }
-                .accessibilityIdentifier("draw-odds")
+            if tabs {
+                StageTabs(labels: [L("dv2_free"), L("dv2_premium")], selected: kind == .free ? 0 : 1) { tab = $0 == 0 ? .free : .premium }
+            }
+            stageBox(kind)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .padding(.top, 8)
+            stageValue(kind)
+            if let detail = panelDetail(kind) {
+                Text(detail).font(StepUpFont.sans(14, .semibold)).foregroundStyle(Color.white.opacity(0.8))
+                    .multilineTextAlignment(.center).padding(.top, 2)
+            }
+            Spacer().frame(height: 16)
+            stageButtons(kind)
         }
-        .padding(.horizontal, 16)
-        .stepUpCard()
+        .padding(18)
+        .background(BlueStageBackground())
+        .clipShape(RoundedRectangle(cornerRadius: 30))
+        .accessibilityIdentifier("draw-\(kind == .free ? "free" : "premium")")
     }
 
-    private func linkRow(_ title: String, detail: String?, action: @escaping () -> Void) -> some View {
-        Button(action: action) {
-            HStack {
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(title)
-                        .stepUpText(StepUpType.rowTitle)
-                        .foregroundStyle(StepUpColors.label)
-                    if let detail {
-                        Text(detail)
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                            .multilineTextAlignment(.leading)
+    /// 무대 위 큰 상자 — 고리(가운데 y 0.80 · 폭 0.40 · 높이 34) 위에 상자(폭 = min(300, 칸 × 0.84, 높이 × 1.2))
+    private func stageBox(_ kind: DrawKind) -> some View {
+        GeometryReader { proxy in
+            let w = min(300, proxy.size.width * 0.84, proxy.size.height * 1.2)
+            let h = w * 501 / 943
+            let top = max(0, proxy.size.height * 0.80 - h * 0.92)
+            ZStack(alignment: .top) {
+                StageRing(centerY: 0.80, width: 0.40, height: 34)
+                BoxArt(kind: kind, gray: draws.status == nil)
+                    .frame(width: w)
+                    .padding(.top, top)
+                    .accessibilityLabel(L("draw_box_description"))
+            }
+            .frame(width: proxy.size.width, height: proxy.size.height)
+        }
+    }
+
+    private func boxName(_ kind: DrawKind) -> String { L(kind == .premium ? "boxes_premium" : "boxes_normal") }
+
+    @ViewBuilder private func stageValue(_ kind: DrawKind) -> some View {
+        let key = kind == .free ? "free" : "premium"
+        VStack(spacing: 0) {
+            if draws.pending?.kind == kind {
+                Text(L("dv2_pending_label")).font(StepUpFont.sans(20, .extraBold)).foregroundStyle(.white)
+                Text(L("dv2_pending_value")).font(StepUpFont.sans(34, .extraBold)).foregroundStyle(.white).padding(.vertical, 10)
+            } else {
+                Text(boxName(kind))
+                    .font(StepUpFont.sans(20, .extraBold)).foregroundStyle(.white)
+                    .accessibilityAddTraits(.isHeader)
+                if let status = draws.status {
+                    NumText(text: L("dv2_count", status.shownLeft(kind)), numSize: 64, color: .white, unitSize: 22)
+                        .accessibilityIdentifier("draw-\(key)-left")
+                } else {
+                    Text("—").font(StepUpFont.sans(44, .extraBold)).foregroundStyle(.white).padding(.vertical, 4)
+                }
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("draw-\(key)-value")
+    }
+
+    private func panelDetail(_ kind: DrawKind) -> String? {
+        guard let status = draws.status else { return model.shoes.signInRequired ? L("dv3_signed_out_title") : nil }
+        if draws.pending?.kind == kind { return L("draw_blue_pending_hint") }
+        if kind == .free && status.signupLeft > 0 { return L("draw_blue_free_breakdown", status.signupLeft, max(0, status.dailyLeft)) }
+        return nil
+    }
+
+    @ViewBuilder private func stageButtons(_ kind: DrawKind) -> some View {
+        let key = kind == .free ? "free" : "premium"
+        if let status = draws.status {
+            if draws.pending != nil {
+                StagePill(text: L("dv2_action_check")) { Task { await draws.checkPending() } }
+                    .accessibilityIdentifier("draw-\(key)-action")
+            } else if status.canDraw(kind) {
+                let many = min(DrawStore.batch, status.shownLeft(kind))
+                HStack(spacing: 12) {
+                    if many >= 2 {
+                        StagePill(text: L("v13_draw_n", many), glass: true) { Task { await draws.draw(kind, count: many) } }
+                            .containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 36 - 12) * 0.42 }
+                            .accessibilityIdentifier("draw-\(key)-many")
                     }
+                    StagePill(text: L("sb_draw_one")) { Task { await draws.draw(kind) } }
+                        .accessibilityIdentifier("draw-\(key)-action")
                 }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(StepUpColors.secondaryLabel)
+            } else if kind == .free {
+                StagePill(text: L("dv2_action_free_info")) { sheet = .freeInfo }
+                    .accessibilityIdentifier("draw-\(key)-action")
+            } else {
+                StagePill(text: L("update_reward_spent"), enabled: false) {}
+                    .accessibilityIdentifier("draw-\(key)-action")
             }
-            .padding(.vertical, 14)
-            .contentShape(Rectangle())
+        } else if model.shoes.signInRequired {
+            StagePill(text: L("dv2_action_sign_in"), enabled: false) {}
+        } else if draws.statusFailed {
+            StagePill(text: L("dv2_action_reload")) { Task { await draws.refresh() } }
+        } else {
+            StagePill(text: L("dv2_action_loading"), enabled: false) {}
         }
-        .buttonStyle(.plain)
     }
 
-    private var drawingOverlay: some View {
-        ZStack {
-            StepUpColors.sheetScrim.ignoresSafeArea()
-            VStack(spacing: 14) {
-                ProgressView().tint(StepUpColors.onPrimary)
-                switch draws.phase {
-                case .drawing(_, done: let done, total: let total) where total > 1:
-                    Text(L("v13_draw_drawing_cd", min(done + 1, total), total))
-                case .checking:
-                    Text(L("dv2_check_head"))
-                default:
-                    Text(L("draw_blue_request_head"))
+    // MARK: - SUP로 상자 사기(안드로이드 `DrawBoxBuyCard`)
+
+    private var buyRows: [BoxStatus.Kind] {
+        guard draws.status != nil, let boxes = draws.boxes, !model.shoes.signInRequired else { return [] }
+        return [BoxStatus.Kind.normal, .premium].filter { boxes.block($0) != .notSelling }
+    }
+
+    private func buyCard(_ kinds: [BoxStatus.Kind]) -> some View {
+        WhiteCard {
+            HStack(spacing: 0) {
+                Button { sheet = .boxes } label: {
+                    Text(L("sb_buy_with_sup")).font(StepUpFont.sans(17, .bold)).tracking(-0.03 * 17).foregroundStyle(StepUpColors.label)
+                        .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12).contentShape(Rectangle())
                 }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(.isHeader)
+                Button { sheet = .odds } label: {
+                    Text(L("dv2_rules_odds")).font(StepUpFont.sans(14, .semibold)).foregroundStyle(StepUpColors.accentText)
+                        .padding(.horizontal, 8).padding(.vertical, 12)
+                }
+                .buttonStyle(.plain)
             }
-            .stepUpText(StepUpType.rowTitle)
-            .foregroundStyle(StepUpColors.onPrimary)
-            .padding(24)
-            .background(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius).fill(Color.black.opacity(0.7)))
+            .padding(.leading, 16).padding(.trailing, 8).padding(.top, 6)
+            ForEach(Array(kinds.enumerated()), id: \.offset) { pair in
+                if pair.offset > 0 { CardDivider() }
+                if let boxes = draws.boxes { buyRow(pair.element, boxes) }
+            }
         }
-        .accessibilityIdentifier("draw-busy")
+        .accessibilityIdentifier("draw-box-buy")
+    }
+
+    private func buyRow(_ kind: BoxStatus.Kind, _ boxes: BoxStatus) -> some View {
+        let normal = kind == .normal
+        let ink = normal ? ShoePalette.stageBlue : ShoePalette.cardViolet
+        let block = boxes.block(kind)
+        let limit = normal ? boxes.normalLimit : boxes.premiumLimit
+        let bought = normal ? boxes.normalBought : boxes.premiumBought
+        let sub: String
+        switch block {
+        case .limit: sub = L(normal ? "boxes_block_limit_day" : "boxes_block_limit_week")
+        case .balance: sub = L("boxes_block_balance")
+        default: sub = L(normal ? "sb_left_today" : "sb_left_week", max(0, limit - bought))
+        }
+        return HStack(spacing: 0) {
+            BoxArt(kind: normal ? .free : .premium).frame(width: 72)
+            Spacer().frame(width: 12)
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L(normal ? "boxes_normal" : "boxes_premium")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
+                NumText(text: L("price_sup", EconomyFormat.sup(boxes.price(kind))), numSize: 20, color: ink, unitSize: 13)
+                Text(sub).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .accessibilityElement(children: .combine)
+            Spacer().frame(width: 10)
+            Button { buyKind = kind } label: {
+                Text(L("boxes_buy")).font(StepUpFont.sans(16, .extraBold)).foregroundStyle(block == nil ? Color.white : StepUpColors.tertiaryLabel)
+                    .lineLimit(1).padding(.horizontal, 16).frame(minWidth: 72, minHeight: 44)
+                    .background(Capsule().fill(block == nil ? ink : StepUpColors.fill))
+            }
+            .buttonStyle(PressScale())
+            .disabled(block != nil)
+            .accessibilityIdentifier("draw-box-buy-\(normal ? "normal" : "premium")-action")
+        }
+        .padding(.horizontal, 16).padding(.vertical, 10)
+        .frame(minHeight: 80)
     }
 }
 
-/// 뽑기 결과 — 뒷면 카드가 차례로 뒤집히며 공개(안드로이드 `DrawFlowScreens` · `DrawBatchScreens`). 한 켤레면 크게, 여럿이면 3칸 격자.
-/// 뒤집을 때 sfx_gacha_flip, 다 뒤집으면 가장 높은 등급의 공개 소리 하나. 모션 줄이기면 바로 앞면.
-/// 상자를 연 것도 뽑기라 같은 연출이다(산 상자는 뽑기 수로 쌓인다).
-struct DrawResultSheet: View {
+extension BoxStatus.Kind: Identifiable {
+    var id: String { rawValue }
+}
+
+// MARK: - 뽑은 뒤(꽉 찬 화면)
+
+/// 안드로이드 `DrawRequestScreen` → `DrawOpeningScreen` → `DrawResultScreen`, 여러 번이면 `DrawBatchScreen` → `DrawBatchResultScreen`
+struct DrawFlowCover: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
+    let openShoe: (Int64) -> Void
+    let close: () -> Void
+
+    @State private var opened: Int64?
+    @State private var batchDone = false
+
+    private var draws: DrawStore { model.draws }
+
+    /// 여러 번 뽑기 — 뽑는 중과 다 받은 뒤가 같은 화면(뒤집은 카드가 그대로 남게)
+    private var batch: (kind: DrawKind, total: Int, got: [Int64], done: Bool)? {
+        if let outcome = draws.outcome, outcome.total > 1 {
+            return (outcome.kind, outcome.total, outcome.shoeIds, true)
+        }
+        if case .drawing(let kind, done: _, total: let total) = draws.phase, total > 1 {
+            return (kind, total, draws.batchGot, false)
+        }
+        return nil
+    }
+
+    var body: some View {
+        Group {
+            if let outcome = draws.outcome, outcome.total > 1, batchDone || outcome.shoeIds.isEmpty {
+                DrawBatchResultView(outcome: outcome, openShoe: openShoe, close: close)
+            } else if let batch {
+                DrawBatchView(kind: batch.kind, total: batch.total, got: batch.got, done: batch.done) { batchDone = true }
+            } else if let outcome = draws.outcome {
+                if let id = outcome.shoeIds.first, let shoe = model.shoes.sneaker(id) {
+                    if opened == id {
+                        DrawResultView(outcome: outcome, shoe: shoe, openShoe: openShoe, close: close)
+                    } else {
+                        DrawOpeningView(kind: outcome.kind, shoe: shoe) { opened = id }
+                    }
+                } else {
+                    Color.clear.onAppear(perform: close)
+                }
+            } else {
+                switch draws.phase {
+                case .drawing(let kind, done: _, total: _), .checking(let kind):
+                    DrawRequestView(kind: kind, close: close)
+                case .idle:
+                    Color.clear
+                }
+            }
+        }
+        .background(StepUpColors.background.ignoresSafeArea())
+        .onChange(of: draws.busy) { _, busy in if busy { batchDone = false } }
+    }
+}
+
+/// 흐름 머리(안드로이드 `DrawFlowBar` — 높이 56, 뒤로 · 가운데 제목 18 Bold · 오른쪽)
+private struct DrawFlowBar<Trailing: View>: View {
+    let title: String
+    let onBack: () -> Void
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        ZStack {
+            HStack {
+                Button(action: onBack) {
+                    Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(L("cd_back"))
+                Spacer()
+                trailing()
+            }
+            Text(title).font(StepUpFont.sans(18, .bold)).foregroundStyle(StepUpColors.label).lineLimit(1)
+                .padding(.horizontal, 60).accessibilityAddTraits(.isHeader)
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 56)
+    }
+}
+
+/// 흐름 큰 제목(가운데, 기울인 굵은 28) · 한 줄(15 Medium)
+private struct DrawFlowHeadline: View {
+    let title: String
+    let sub: String?
+
+    var body: some View {
+        VStack(spacing: 8) {
+            Text(title).font(StepUpFont.sans(28, .black)).italic().foregroundStyle(StepUpColors.label).multilineTextAlignment(.center)
+            if let sub {
+                Text(sub).ui(15, .medium, line: 1.45).foregroundStyle(StepUpColors.secondaryLabel).multilineTextAlignment(.center)
+            }
+        }
+        .frame(maxWidth: .infinity)
+    }
+}
+
+/// DRAW10 — 결과 확인 중(버튼 없음, 섞는 소리는 DrawStore 가 낸다)
+private struct DrawRequestView: View {
+    let kind: DrawKind
+    let close: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DrawFlowBar(title: L("dv2_check_header"), onBack: close) { EmptyView() }
+            ScrollView {
+                VStack(spacing: 0) {
+                    DrawFlowHeadline(title: L("draw_blue_request_head"), sub: L("draw_blue_request_sub")).padding(.top, 20)
+                    ZStack(alignment: .bottom) {
+                        StageRing(alpha: 0.35, centerY: 0.86, width: 0.46).colorMultiply(StepUpColors.primary)
+                        BoxArt(kind: kind).frame(maxWidth: 280).padding(.bottom, 30)
+                    }
+                    .frame(maxWidth: 420).frame(height: 260).padding(.top, 16)
+                    ProgressView().controlSize(.large).padding(.top, 18)
+                    Text(L("dv2_wait")).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 12).padding(.bottom, 24)
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .accessibilityIdentifier("draw-requesting")
+    }
+}
+
+/// DRAW11 — 상자 열기(약 2초, 동작 줄이기면 0.2초 · 건너뛰기). 몸통 · 뚜껑 그림으로 뚜껑이 열리고 신발이 올라온다
+private struct DrawOpeningView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let kind: DrawKind
+    let shoe: ServerSneaker
+    let finish: () -> Void
+    @State private var t: Double = 0
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DrawFlowBar(title: L(kind == .free ? "dv2_free" : "dv2_premium"), onBack: finish) {
+                Button(action: finish) {
+                    Text(L("dv2_skip")).ui(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.horizontal, 12).frame(minHeight: 48)
+                }
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    DrawFlowHeadline(title: L("draw_blue_opening_head"), sub: nil).padding(.top, 16)
+                    GeometryReader { proxy in
+                        let w = proxy.size.width
+                        ZStack {
+                            if let boxBody = BundleImage.named("draw_box_body") {
+                                Image(uiImage: boxBody).resizable().scaledToFit().frame(width: w * 0.8).offset(y: w * 0.18)
+                            }
+                            ShoeImage(shoe).frame(width: w * 0.62)
+                                .offset(y: w * (0.18 - 0.38 * min(1, max(0, (t - 0.45) / 0.4))))
+                                .opacity(t > 0.4 ? 1 : 0)
+                            if let lid = BundleImage.named(kind == .premium ? "draw_box_lid_premium" : "draw_box_lid") {
+                                Image(uiImage: lid).resizable().scaledToFit().frame(width: w * 0.86)
+                                    .rotationEffect(.degrees(-24 * min(1, t / 0.35)), anchor: .bottomLeading)
+                                    .offset(x: -w * 0.18 * min(1, t / 0.35), y: -w * 0.02 - w * 0.22 * min(1, t / 0.35))
+                                    .opacity(1 - max(0, (t - 0.35) / 0.3))
+                            }
+                        }
+                        .frame(width: w, height: proxy.size.height)
+                    }
+                    .aspectRatio(1.05, contentMode: .fit)
+                    .frame(maxWidth: 420)
+                    .padding(.top, 8)
+                    Text(L("draw_blue_opening_note")).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                        .multilineTextAlignment(.center).padding(.top, 8).padding(.bottom, 24)
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .task {
+            FeedbackCue.drawFlip.play()
+            let reduced = reduceMotion || AccountPrefs.reducedMotion
+            withAnimation(.linear(duration: reduced ? 0.2 : 2.0)) { t = 1 }
+            try? await Task.sleep(for: .milliseconds(reduced ? 200 : 2_000))
+            finish()
+        }
+        .accessibilityIdentifier("draw-opening")
+    }
+}
+
+/// DRAW12 · 13 · 14 — 빵빠레 위 등급 칩 · 이름(32) · No. · 신발 · 능력치 넷 · 남은 수 · 닫기 + 한 번 더 뽑기
+private struct DrawResultView: View {
+    @Environment(AppModel.self) private var model
+    let outcome: DrawStore.Outcome
+    let shoe: ServerSneaker
+    let openShoe: (Int64) -> Void
+    let close: () -> Void
+    @State private var share: Image?
+
+    var body: some View {
+        let white = Color.white
+        let canAgain = (model.draws.status?.canDraw(outcome.kind) ?? false) && outcome.left != nil && (outcome.left ?? 0) > 0
+        ZStack {
+            DrawFanfare(rarity: shoe.rarity)
+            VStack(spacing: 0) {
+                HStack {
+                    Spacer()
+                    if let share {
+                        ShareLink(item: share, message: Text(L("v13_draw_share_new", model.shoes.name(shoe))),
+                                  preview: SharePreview(L("share_sheet_title"), image: share)) {
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .semibold)).foregroundStyle(white)
+                                .frame(width: 48, height: 48)
+                        }
+                        .accessibilityLabel(L("v13_draw_share"))
+                    }
+                }
+                .frame(minHeight: 56)
+                VStack(spacing: 0) {
+                    GradeChip(rarity: shoe.rarity, inverted: true, big: true)
+                    Text(model.shoes.name(shoe)).font(StepUpFont.sans(32, .extraBold)).foregroundStyle(white)
+                        .multilineTextAlignment(.center).lineLimit(2).lineSpacing(6).padding(.top, 12)
+                    NumText(text: String(format: "No.%04lld", shoe.mintNumber), numSize: 18, color: white.opacity(0.72), unitSize: 16)
+                        .padding(.top, 6)
+                }
+                .accessibilityElement(children: .combine)
+                ZStack {
+                    StageRing(centerY: 0.80, width: 0.40, height: 30)
+                    ShoeImage(shoe).scaleEffect(1.3).offset(y: -8)
+                }
+                .aspectRatio(1.3, contentMode: .fit)
+                .frame(maxWidth: 420)
+                .frame(maxHeight: .infinity)
+                .accessibilityLabel(L("dv2_result_cd", model.shoes.name(shoe), shoe.rarity.title))
+                resultStats
+                HStack(spacing: 8) {
+                    Text(L(outcome.kind == .free ? "dv2_result_free_left" : "dv2_result_premium_left"))
+                        .font(StepUpFont.sans(15, .semibold)).foregroundStyle(white.opacity(0.72))
+                    if let left = outcome.left {
+                        NumText(text: L("dv2_count", left), numSize: 20, color: white, unitSize: 14)
+                    } else {
+                        Text(L("dv2_pending_value")).font(StepUpFont.sans(15, .bold)).foregroundStyle(white)
+                    }
+                }
+                .padding(.top, 14)
+                if canAgain {
+                    Button { openShoe(shoe.id) } label: {
+                        Text(L("dv2_open_shoes")).font(StepUpFont.sans(15, .bold)).foregroundStyle(white.opacity(0.85))
+                            .padding(.horizontal, 12).frame(minHeight: 52)
+                    }
+                    .padding(.top, 2)
+                } else {
+                    Spacer().frame(height: 14)
+                }
+                HStack(spacing: 12) {
+                    StagePill(text: L("dv2_close"), glass: true, action: close)
+                        .containerRelativeFrame(.horizontal) { w, _ in (w - 40 - 12) * 0.42 }
+                    if canAgain {
+                        StagePill(text: L("dv2_draw_again"), ink: ShoePalette.resultNavy) {
+                            Task { await model.draws.draw(outcome.kind) }
+                        }
+                    } else {
+                        StagePill(text: L("dv2_open_shoes"), ink: ShoePalette.resultNavy) { openShoe(shoe.id) }
+                    }
+                }
+                .frame(minHeight: 58)
+                .padding(.bottom, 12)
+            }
+            .padding(.horizontal, 20)
+        }
+        .task {
+            FeedbackCue.reveal(shoe.rarity).play()
+            let renderer = ImageRenderer(content: DrawShareCard(shoe: shoe, name: model.shoes.name(shoe), summary: nil, title: L("v13_draw_new_shoe")))
+            renderer.scale = 3
+            if let image = renderer.uiImage { share = Image(uiImage: image) }
+        }
+        .accessibilityIdentifier("draw-result")
+    }
+
+    /// 능력치 넷 — 이름(15 SemiBold 78%) 위 · 값(30 숫자) 아래, 고르게
+    private var resultStats: some View {
+        let stats = model.shoes.stats(shoe)
+        return HStack(spacing: 0) {
+            ForEach(stats) { stat in
+                VStack(spacing: 2) {
+                    Text(stat.label).font(StepUpFont.sans(15, .semibold)).foregroundStyle(Color.white.opacity(0.78))
+                    switch stat.value {
+                    case .number(let n, let unit):
+                        NumText(text: unit.map { $0 == "%" ? n + $0 : L("v4s_minutes", n) } ?? n, numSize: 30, color: .white, unitSize: 15)
+                    case .words(let w):
+                        Text(w).font(StepUpFont.sans(20, .bold)).foregroundStyle(.white)
+                    }
+                }
+                .frame(maxWidth: .infinity)
+                .accessibilityElement(children: .combine)
+            }
+        }
+    }
+}
+
+/// S-408 — 뽑는 중: 큰 카드 한 장(뒷면 → 가장 좋은 신발) · 아래 작은 카드 다섯 칸씩(받은 만큼 0.12초 간격으로 뒤집기)
+private struct DrawBatchView: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    let kind: DrawKind
+    let total: Int
+    let got: [Int64]
+    let done: Bool
+    let onDone: () -> Void
+
+    @State private var turns: [Int: Double] = [:]
+    @State private var bigTurn: Double = 0
+
+    private var shoes: [ServerSneaker] { got.compactMap { model.shoes.sneaker($0) } }
+    private var best: ServerSneaker? { shoes.max { ($0.rarity.order, $1.id) < ($1.rarity.order, $0.id) } }
+    private var reduced: Bool { reduceMotion || AccountPrefs.reducedMotion }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            DrawFlowBar(title: L("v13_draw_drawing"), onBack: { if done { onDone() } }) {
+                if done {
+                    Button(action: onDone) {
+                        Text(L("dv2_skip")).ui(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.horizontal, 12).frame(minHeight: 48)
+                    }
+                }
+            }
+            ScrollView {
+                VStack(spacing: 0) {
+                    TurnCard(turn: bigTurn, back: { DrawCardBack(premium: kind == .premium, big: true) }) {
+                        if let best { V12ShoeCard(shoe: best, name: model.shoes.name(best)) }
+                    }
+                    .frame(maxWidth: 220)
+                    .containerRelativeFrame(.horizontal) { w, _ in min(220, w * 0.5) }
+                    .padding(.top, 16)
+                    .accessibilityLabel(L("v13_draw_drawing_cd", min(got.count, total), total))
+                    Spacer().frame(height: 36)
+                    VStack(spacing: 12) {
+                        ForEach(Array(stride(from: 0, to: total, by: 5)), id: \.self) { start in
+                            HStack(spacing: 8) {
+                                ForEach(start..<start + 5, id: \.self) { i in
+                                    if i < total {
+                                        TurnCard(turn: turns[i] ?? 0, back: { DrawCardBack(premium: kind == .premium, big: false) }) {
+                                            if i < shoes.count { V12ShoeCard(shoe: shoes[i], name: "", mini: true) }
+                                        }
+                                        .frame(maxWidth: .infinity)
+                                    } else {
+                                        Color.clear.frame(maxWidth: .infinity)
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, 20)
+            }
+        }
+        .onChange(of: got.count, initial: true) { _, count in
+            for i in 0..<min(count, total) where turns[i] == nil {
+                turns[i] = 0
+                let delay = 0.12 * Double(i % 5)
+                if reduced {
+                    turns[i] = 1
+                } else {
+                    withAnimation(.easeInOut(duration: 0.48).delay(delay)) { turns[i] = 1 }
+                }
+            }
+        }
+        .task(id: done) {
+            guard done, best != nil else { return }
+            if !reduced { try? await Task.sleep(for: .milliseconds(600)) }
+            SoundPlayer.shared.stop(.drawShuffle)
+            FeedbackCue.drawFlip.play()
+            if reduced { bigTurn = 1 } else { withAnimation(.easeInOut(duration: 0.9)) { bigTurn = 1 } }
+            if !reduced { try? await Task.sleep(for: .milliseconds(900)) }
+            if let best { FeedbackCue.reveal(best.rarity).play() }
+            try? await Task.sleep(for: .milliseconds(reduced ? 200 : 700))
+            onDone()
+        }
+        .accessibilityIdentifier("draw-batch")
+    }
+}
+
+/// S-364 — 빵빠레(가장 높은 등급, 가운데 0.3) 위 "N회 뽑기"(34) · 등급별 수 칩 · 받은 신발 두 줄 카드 · 한 번 더 N회 · 확인
+private struct DrawBatchResultView: View {
+    @Environment(AppModel.self) private var model
     let outcome: DrawStore.Outcome
     let openShoe: (Int64) -> Void
-
-    /// 앞면이 된 카드 수
-    @State private var shown = 0
-    @State private var shareImage: Image?
+    let close: () -> Void
+    @State private var share: Image?
 
     private var shoes: [ServerSneaker] { outcome.shoeIds.compactMap { model.shoes.sneaker($0) } }
     private var best: ServerSneaker? { shoes.max { ($0.rarity.order, $1.id) < ($1.rarity.order, $0.id) } }
-    private var revealed: Bool { shown >= shoes.count }
 
     var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
+        let again = min(DrawStore.batch, model.draws.status?.shownLeft(outcome.kind) ?? 0)
+        ZStack {
+            DrawFanfare(rarity: best?.rarity ?? .common, centerY: 0.3)
+            VStack(spacing: 0) {
                 HStack {
-                    SheetHeader(title: outcome.total > 1 ? L("v13_draw_batch_title", outcome.total)
-                                                         : (outcome.kind == .free ? L("dv2_result_free") : L("dv2_result_premium"))) { dismiss() }
-                    if revealed, let shareImage, let best {
-                        ShareLink(item: shareImage, message: Text(shareText(best)),
-                                  preview: SharePreview(L("share_sheet_title"), image: shareImage)) {
-                            Image(systemName: "square.and.arrow.up")
-                                .font(.system(size: 18, weight: .semibold))
-                                .foregroundStyle(StepUpColors.label)
-                                .frame(width: 44, height: 44)
+                    Spacer()
+                    if let share, let best {
+                        ShareLink(item: share, message: Text(L("v13_draw_share_ten", shoes.count, best.rarity.title)),
+                                  preview: SharePreview(L("share_sheet_title"), image: share)) {
+                            Image(systemName: "square.and.arrow.up").font(.system(size: 20, weight: .semibold)).foregroundStyle(.white)
+                                .frame(width: 48, height: 48)
                         }
                         .accessibilityLabel(L("v13_draw_share"))
-                        .accessibilityIdentifier("draw-share")
                     }
                 }
-                if shoes.count == 1, let shoe = shoes.first {
-                    VStack(spacing: 10) {
-                        FlipCard(faceUp: shown > 0) {
-                            GradeStage(shoe: shoe)
-                        }
-                        .frame(maxWidth: 320)
-                        RarityTag(rarity: shoe.rarity).opacity(revealed ? 1 : 0)
-                        Text(model.shoes.name(shoe))
-                            .stepUpText(StepUpType.section)
-                            .foregroundStyle(StepUpColors.label)
-                            .multilineTextAlignment(.center)
-                            .opacity(revealed ? 1 : 0)
-                        Text(L("dv2_result_added"))
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                            .opacity(revealed ? 1 : 0)
+                .frame(minHeight: 56)
+                Text(L("v13_draw_n", shoes.count)).font(StepUpFont.sans(34, .extraBold)).foregroundStyle(.white).accessibilityAddTraits(.isHeader)
+                HStack(spacing: 10) {
+                    ForEach(Array(counts.enumerated()), id: \.offset) { pair in
+                        NumText(text: L("v13_draw_tier_count", pair.element.0.title, pair.element.1), numSize: 19, color: .white, unitSize: 17)
+                            .padding(.horizontal, 18).padding(.vertical, 8)
+                            .background(Capsule().fill(pair.element.0.tierColor))
                     }
-                    .frame(maxWidth: .infinity)
-                    .accessibilityElement(children: .combine)
-                    .accessibilityLabel(revealed ? L("dv2_result_cd", model.shoes.name(shoe), shoe.rarity.title) : "")
-                } else {
-                    LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                        ForEach(Array(shoes.enumerated()), id: \.element.id) { pair in
-                            let shoe = pair.element
-                            Button { openShoe(shoe.id) } label: {
-                                FlipCard(faceUp: pair.offset < shown) {
-                                    VStack(spacing: 4) {
-                                        GradeStage(shoe: shoe, small: true)
-                                        RarityTag(rarity: shoe.rarity)
-                                    }
-                                    .padding(6)
+                }
+                .padding(.top, 14)
+                ScrollView {
+                    VStack(spacing: 12) {
+                        ForEach(Array(stride(from: 0, to: shoes.count, by: 2)), id: \.self) { start in
+                            HStack(spacing: 12) {
+                                BatchCard(shoe: shoes[start], name: model.shoes.name(shoes[start])) { openShoe(shoes[start].id) }
+                                if start + 1 < shoes.count {
+                                    BatchCard(shoe: shoes[start + 1], name: model.shoes.name(shoes[start + 1])) { openShoe(shoes[start + 1].id) }
+                                } else {
+                                    Color.clear.frame(maxWidth: .infinity)
                                 }
                             }
-                            .buttonStyle(PressScale())
-                            .disabled(!revealed)
-                            .accessibilityLabel(pair.offset < shown ? L("v13_draw_cell_cd", model.shoes.name(shoe), shoe.rarity.title) : "")
+                        }
+                        if let note = noteText {
+                            Text(note).ui(14, .medium, line: 1.4).foregroundStyle(Color.white.opacity(0.8)).multilineTextAlignment(.center).padding(.top, 4)
+                        }
+                        if let left = outcome.left {
+                            Text(L("v13_draw_left", left)).ui(14, .semibold).foregroundStyle(Color.white.opacity(0.8))
                         }
                     }
+                    .padding(.top, 18).padding(.bottom, 8)
                 }
-                if revealed {
-                    if let left = outcome.left {
-                        ValueRow(title: outcome.kind == .free ? L("dv2_result_free_left") : L("dv2_result_premium_left"),
-                                 value: L("dv2_count", left))
+                HStack(spacing: 12) {
+                    if again >= 2 {
+                        StagePill(text: L("v13_draw_again_n", again), glass: true) {
+                            Task { await model.draws.draw(outcome.kind, count: again) }
+                        }
+                        .containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 12) * 0.42 }
                     }
-                    if outcome.unsure {
-                        Text(L("v13_draw_unsure"))
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                    } else if outcome.stop != nil {
-                        Text(L("v13_draw_stopped", outcome.total, outcome.shoeIds.count))
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                    }
-                    PrimaryButton(title: L("v13_draw_ok"), arrow: false) { dismiss() }
-                        .accessibilityIdentifier("draw-result-ok")
-                    if outcome.shoeIds.count == 1, let id = outcome.shoeIds.first {
-                        SecondaryButton(title: L("dv2_open_shoes")) { openShoe(id) }
-                    }
-                } else {
-                    SecondaryButton(title: L("dv2_skip")) { revealAll() }
-                        .accessibilityIdentifier("draw-reveal-all")
+                    StagePill(text: L("v13_draw_ok"), ink: ShoePalette.resultNavy, action: close)
+                }
+                .padding(.top, 8).padding(.bottom, 12)
+            }
+            .padding(.horizontal, 16)
+        }
+        .task {
+            guard let best else { return }
+            let summary = counts.map { L("v13_draw_tier_count", $0.0.title, $0.1) }.joinedShown()
+            let renderer = ImageRenderer(content: DrawShareCard(shoe: best, name: model.shoes.name(best), summary: summary,
+                                                                title: L("v13_draw_batch_title", shoes.count)))
+            renderer.scale = 3
+            if let image = renderer.uiImage { share = Image(uiImage: image) }
+        }
+        .accessibilityIdentifier("draw-batch-result")
+    }
+
+    private var noteText: String? {
+        if outcome.unsure { return L("v13_draw_unsure") }
+        if outcome.stop != nil { return L("v13_draw_stopped", outcome.total, shoes.count) }
+        return nil
+    }
+
+    /// 등급별 수 — 높은 등급부터
+    private var counts: [(ShoeRarity, Int)] {
+        ShoeRarity.allCases.reversed().compactMap { r in
+            let n = shoes.filter { $0.rarity == r }.count
+            return n > 0 ? (r, n) : nil
+        }
+    }
+}
+
+/// 받은 신발 한 장(안드로이드 `BatchCard`) — 등급 옅은 바탕(일반 흰), 오른쪽 위 등급 칩, 가운데 신발, 아래 이름(16 Bold #10192C). 레어부터 빛 테두리 3
+private struct BatchCard: View {
+    let shoe: ServerSneaker
+    let name: String
+    let action: () -> Void
+
+    var body: some View {
+        let glow = shoe.rarity != .common
+        Button(action: action) {
+            ZStack {
+                RoundedRectangle(cornerRadius: 24).fill(shoe.rarity.gradeTint)
+                ShoeImage(shoe).aspectRatio(1.7, contentMode: .fit).containerRelativeFrame(.horizontal) { w, _ in (w - 32 - 12) / 2 * 0.74 }
+                    .padding(.top, 6).padding(.bottom, 34)
+                VStack {
+                    HStack { Spacer(); GradeChip(rarity: shoe.rarity) }.padding(.top, 10).padding(.trailing, 10)
+                    Spacer()
+                    Text(name).font(StepUpFont.sans(16, .bold)).foregroundStyle(ShoePalette.rgb(0x10192C)).lineLimit(1)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .padding(.leading, 16).padding(.trailing, 12).padding(.bottom, 12)
                 }
             }
-            .padding(StepUpMetrics.gutter)
+            .frame(maxWidth: .infinity, minHeight: 118)
+            .overlay { if glow { RoundedRectangle(cornerRadius: 24).stroke(shoe.rarity.tierColor, lineWidth: 3) } }
+            .clipShape(RoundedRectangle(cornerRadius: 24))
+            .shadow(color: glow ? shoe.rarity.tierColor.opacity(0.5) : .clear, radius: 7)
         }
-        .background(StepUpColors.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .interactiveDismissDisabled(!revealed)
-        .task { await reveal() }
-    }
-
-    /// 한 장씩 뒤집는다(첫 장 0.45초 뒤, 그다음 0.3초 간격)
-    private func reveal() async {
-        if reduceMotion || AccountPrefs.reducedMotion {
-            revealAll()
-            return
-        }
-        try? await Task.sleep(for: .milliseconds(450))
-        while shown < shoes.count {
-            if Task.isCancelled { return }
-            FeedbackCue.drawFlip.play()
-            withAnimation(.easeInOut(duration: 0.35)) { shown += 1 }
-            try? await Task.sleep(for: .milliseconds(shoes.count > 1 ? 300 : 400))
-        }
-        finish()
-    }
-
-    private func revealAll() {
-        guard !revealed else { return }
-        withAnimation(.easeInOut(duration: 0.25)) { shown = shoes.count }
-        finish()
-    }
-
-    private func finish() {
-        guard shareImage == nil, let best else { return }
-        FeedbackCue.reveal(best.rarity).play()
-        let card = DrawShareCard(shoe: best, name: model.shoes.name(best),
-                                 summary: shoes.count > 1 ? tierSummary : nil,
-                                 title: shoes.count > 1 ? L("v13_draw_batch_title", shoes.count) : L("v13_draw_new_shoe"))
-        let renderer = ImageRenderer(content: card)
-        renderer.scale = 3
-        if let image = renderer.uiImage { shareImage = Image(uiImage: image) }
-    }
-
-    /// 등급별 수(높은 등급부터) — "레전더리 1, 레어 3"
-    private var tierSummary: String {
-        ShoeRarity.allCases.reversed().compactMap { rarity -> String? in
-            let n = shoes.filter { $0.rarity == rarity }.count
-            return n > 0 ? L("v13_draw_tier_count", rarity.title, n) : nil
-        }.joinedShown()
-    }
-
-    private func shareText(_ best: ServerSneaker) -> String {
-        shoes.count > 1 ? L("v13_draw_share_ten", shoes.count, best.rarity.title) : L("v13_draw_share_new", model.shoes.name(best))
-    }
-}
-
-/// 뒷면 ↔ 앞면 카드(y 축으로 돌린다)
-struct FlipCard<Front: View>: View {
-    let faceUp: Bool
-    @ViewBuilder let front: () -> Front
-
-    var body: some View {
-        ZStack {
-            front()
-                .opacity(faceUp ? 1 : 0)
-                .rotation3DEffect(.degrees(faceUp ? 0 : -180), axis: (x: 0, y: 1, z: 0))
-            CardBack()
-                .opacity(faceUp ? 0 : 1)
-                .rotation3DEffect(.degrees(faceUp ? 180 : 0), axis: (x: 0, y: 1, z: 0))
-        }
-    }
-}
-
-/// 카드 뒷면 — 남색 면 · 로고 글자
-private struct CardBack: View {
-    var body: some View {
-        GradeOctagon()
-            .fill(LinearGradient(colors: [Color(red: 0.07, green: 0.16, blue: 0.38), Color(red: 0.03, green: 0.07, blue: 0.16)],
-                                 startPoint: .top, endPoint: .bottom))
-            .overlay(GradeOctagon().stroke(Color.white.opacity(0.35), lineWidth: 2))
-            .overlay(
-                Text("StepUP")
-                    .font(.system(size: 18, weight: .heavy, design: .rounded))
-                    .italic()
-                    .foregroundStyle(Color.white.opacity(0.85))
-                    .minimumScaleFactor(0.4)
-                    .padding(8)
-            )
-            .aspectRatio(GradeStage.ratio, contentMode: .fit)
-            .accessibilityHidden(true)
+        .buttonStyle(PressScale())
+        .accessibilityLabel(L("v13_draw_cell_cd", name, shoe.rarity.title))
     }
 }
 
 /// 공유 그림(9 : 16) — 가장 높은 등급 신발 · 이름 · 등급별 수 · 바닥 글
-private struct DrawShareCard: View {
+struct DrawShareCard: View {
     let shoe: ServerSneaker
     let name: String
     let summary: String?
@@ -408,243 +765,19 @@ private struct DrawShareCard: View {
 
     var body: some View {
         VStack(spacing: 18) {
-            Text(title)
-                .font(.system(size: 22, weight: .bold))
-                .foregroundStyle(Color.white.opacity(0.8))
-            GradeStage(shoe: shoe).frame(width: 300)
-            Text(shoe.rarity.title)
-                .font(.system(size: 18, weight: .bold))
-                .foregroundStyle(shoe.rarity.color)
-            Text(name)
-                .font(.system(size: 26, weight: .heavy))
-                .foregroundStyle(Color.white)
-                .multilineTextAlignment(.center)
+            Text(title).font(StepUpFont.sans(22, .bold)).foregroundStyle(Color.white.opacity(0.8))
+            ShoeImage(shoe).frame(width: 300, height: 220)
+            GradeChip(rarity: shoe.rarity, inverted: true, big: true)
+            Text(name).font(StepUpFont.sans(26, .extraBold)).foregroundStyle(.white).multilineTextAlignment(.center)
             if let summary {
-                Text(summary)
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(Color.white.opacity(0.75))
-                    .multilineTextAlignment(.center)
+                Text(summary).font(StepUpFont.sans(16, .semibold)).foregroundStyle(Color.white.opacity(0.75)).multilineTextAlignment(.center)
             }
             Spacer(minLength: 0)
-            Text(L("share_card_footer"))
-                .font(.system(size: 14, weight: .medium))
-                .foregroundStyle(Color.white.opacity(0.6))
+            Text(L("share_card_footer")).font(StepUpFont.sans(14, .medium)).foregroundStyle(Color.white.opacity(0.6))
         }
         .padding(.vertical, 48)
         .padding(.horizontal, 24)
         .frame(width: 360, height: 640)
-        .background(LinearGradient(colors: [Color(red: 0.03, green: 0.07, blue: 0.16), Color(red: 0.07, green: 0.16, blue: 0.38)],
-                                   startPoint: .top, endPoint: .bottom))
-    }
-}
-
-/// 등급별 확률(서버 `draw_odds` — 뽑기가 쓰는 표 그대로). 못 읽었으면 표를 두지 않는다
-struct DrawOddsSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                SheetHeader(title: L("dv2_rules_title")) { dismiss() }
-                VStack(alignment: .leading, spacing: 8) {
-                    ValueRow(title: L("dv2_rules_daily"), value: L("dv2_free"))
-                    ValueRow(title: L("dv2_rules_signup"), value: L("dv2_free"))
-                }
-                .padding(16)
-                .stepUpCard()
-                if let odds = model.draws.odds {
-                    Text(L("dv2_rules_odds"))
-                        .stepUpText(StepUpType.section)
-                        .foregroundStyle(StepUpColors.label)
-                    table(L("dv2_free"), odds.free)
-                    if !odds.premium.isEmpty { table(L("dv2_premium"), odds.premium) }
-                }
-                Text(L("dv2_rules_note"))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            .padding(StepUpMetrics.gutter)
-        }
-        .background(StepUpColors.background.ignoresSafeArea())
-        .presentationDetents([.medium, .large])
-        .accessibilityIdentifier("draw-odds-sheet")
-    }
-
-    private func table(_ title: String, _ rows: [(ShoeRarity, Int)]) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text(title)
-                .stepUpText(StepUpType.rowTitle)
-                .foregroundStyle(StepUpColors.label)
-            ForEach(Array(rows.enumerated()), id: \.offset) { pair in
-                ValueRow(title: pair.element.0.title, value: DrawOdds.percent(pair.element.1) + "%", valueColor: pair.element.0.color)
-            }
-        }
-        .padding(16)
-        .stepUpCard()
-    }
-}
-
-/// 상자 받는 곳 · 사기(서버 0116 `box_status` · `box_buy`). 산 상자는 무료(일반) · 상급 뽑기 수로 쌓인다 — 열기는 뽑기다.
-/// 확률은 사기 화면에서 바로 확인할 수 있게 확률 표를 함께 둔다(App Store 3.1.1).
-struct BoxesSheet: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    @State private var confirm: BoxStatus.Kind?
-    @State private var buying = false
-    @State private var line: String?
-    /// 응답을 잃고 다시 눌러도 한 번만(같은 번호)
-    @State private var request = EconomyAPI.requestId()
-
-    private var draws: DrawStore { model.draws }
-
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                SheetHeader(title: L("boxes_title")) { dismiss() }
-                if let boxes = draws.boxes {
-                    Text(L("boxes_sub"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                    receive(boxes)
-                    buyCard(boxes, .normal)
-                    buyCard(boxes, .premium)
-                    if let line {
-                        Text(line)
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.accentText)
-                    }
-                    if let odds = draws.odds {
-                        VStack(alignment: .leading, spacing: 8) {
-                            Text(L("dv2_rules_odds"))
-                                .stepUpText(StepUpType.rowTitle)
-                                .foregroundStyle(StepUpColors.label)
-                            oddsLine(L("boxes_normal"), odds.free)
-                            if !odds.premium.isEmpty { oddsLine(L("boxes_premium"), odds.premium) }
-                        }
-                        .padding(16)
-                        .stepUpCard()
-                    }
-                    Text(L("boxes_rules_note"))
-                        .stepUpText(StepUpType.caption)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                } else if draws.boxesFailed {
-                    StateMessage(title: L("boxes_failed"), actionTitle: L("boxes_retry")) { Task { await draws.refreshBoxes() } }
-                } else {
-                    ProgressView(L("boxes_loading")).frame(maxWidth: .infinity).padding(.top, 24)
-                }
-            }
-            .padding(StepUpMetrics.gutter)
-        }
-        .background(StepUpColors.background.ignoresSafeArea())
-        .presentationDetents([.large])
-        .task { await draws.refreshBoxes() }
-        .alert(confirm == .premium ? L("boxes_confirm_title_premium") : L("boxes_confirm_title_normal"),
-               isPresented: Binding(get: { confirm != nil }, set: { if !$0 { confirm = nil } })) {
-            Button(L("common_cancel"), role: .cancel) { confirm = nil }
-            if let kind = confirm, let boxes = draws.boxes {
-                Button(L("boxes_confirm_buy", EconomyFormat.sup(boxes.price(kind)))) {
-                    Task { await buy(kind) }
-                }
-            }
-        } message: {
-            if let kind = confirm, let boxes = draws.boxes {
-                Text(L(kind == .premium ? "boxes_confirm_body_premium" : "boxes_confirm_body_normal", EconomyFormat.sup(boxes.price(kind))))
-            }
-        }
-    }
-
-    private func receive(_ boxes: BoxStatus) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ValueRow(title: L("boxes_check_in"), value: L("boxes_per_day", boxes.dailyFree))
-            if !boxes.runBoxes.isEmpty {
-                ValueRow(title: L("boxes_run", EconomyFormat.whole(boxes.stepsToday)),
-                         value: L("boxes_entry_runs", boxes.runBoxes.filter(\.got).count, boxes.runBoxes.count))
-            }
-            if boxes.weekTarget > 0 {
-                ValueRow(title: L("boxes_week", EconomyFormat.whole(boxes.stepsWeek)),
-                         value: boxes.weekGot ? L("boxes_got") : L("boxes_steps_progress", EconomyFormat.whole(boxes.stepsWeek), EconomyFormat.whole(boxes.weekTarget)))
-            }
-            if boxes.streakDays > 0 {
-                ValueRow(title: L("boxes_streak", boxes.streakDays), value: L("boxes_streak_value", boxes.streakDays))
-            }
-            ValueRow(title: L("boxes_levels"), value: L("boxes_levels_value"))
-        }
-        .padding(16)
-        .stepUpCard()
-    }
-
-    private func buyCard(_ boxes: BoxStatus, _ kind: BoxStatus.Kind) -> some View {
-        let block = boxes.block(kind)
-        return VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                Text(kind == .normal ? L("boxes_normal") : L("boxes_premium"))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-                Spacer()
-                Text(L("price_sup", EconomyFormat.sup(boxes.price(kind))))
-                    .stepUpText(StepUpType.rowTitle)
-                    .foregroundStyle(StepUpColors.label)
-            }
-            Text(kind == .normal ? L("boxes_buy_today", boxes.normalBought, boxes.normalLimit)
-                                 : L("boxes_buy_week", boxes.premiumBought, boxes.premiumLimit))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            if let block {
-                Text(blockText(block, kind))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.live)
-            }
-            SecondaryButton(title: L("boxes_buy_line", EconomyFormat.sup(boxes.price(kind))), enabled: block == nil && !buying) {
-                confirm = kind
-            }
-            .accessibilityIdentifier("boxes-buy-\(kind.rawValue.lowercased())")
-        }
-        .padding(16)
-        .stepUpCard()
-    }
-
-    private func oddsLine(_ title: String, _ rows: [(ShoeRarity, Int)]) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title)
-                .stepUpText(StepUpType.rowSubtitle)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-            Text(rows.map { "\($0.0.title) \(DrawOdds.percent($0.1))%" }.joinedShown())
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.label)
-        }
-    }
-
-    private func blockText(_ block: BoxStatus.Block, _ kind: BoxStatus.Kind) -> String {
-        switch block {
-        case .notSelling: return L("boxes_block_selling")
-        case .limit: return kind == .normal ? L("boxes_block_limit_day") : L("boxes_block_limit_week")
-        case .balance: return L("boxes_block_balance")
-        }
-    }
-
-    private func buy(_ kind: BoxStatus.Kind) async {
-        confirm = nil
-        buying = true
-        let answer = await draws.buy(kind, request: request)
-        buying = false
-        switch answer {
-        case .bought(let kind):
-            request = EconomyAPI.requestId()
-            line = kind == .normal ? L("boxes_bought_normal") : L("boxes_bought_premium")
-        case .refused(let key):
-            request = EconomyAPI.requestId()
-            if key == "boxes_block_limit_day", let boxes = draws.boxes {
-                line = L("boxes_refused_limit_day", boxes.normalLimit)
-            } else if key == "boxes_block_limit_week", let boxes = draws.boxes {
-                line = L("boxes_refused_limit_week", boxes.premiumLimit)
-            } else {
-                line = L(key)
-            }
-        case .retry:
-            line = L("boxes_retry_note")
-        case .signIn:
-            line = L("boxes_refused_sign_in")
-        }
+        .background(LinearGradient(colors: [ShoePalette.resultNavyDeep, ShoePalette.resultNavy], startPoint: .top, endPoint: .bottom))
     }
 }
