@@ -215,9 +215,8 @@ struct RunSessionView: View {
         Group {
             if let engine = model.run.engine {
                 ZStack {
+                    // 크루 · 번개 러닝도 같은 틀 — 지도 위 모드 칩(머리글자 + "크루, 만나서" · ⚡번개러닝)은 러닝 화면이 그린다(안드로이드 `ModeChip`)
                     RunningView(engine: engine, now: model.run.now)
-                        // 크루 · 번개 러닝은 지도 위 알약을 함께 뛰기 묶음이 덮는다(안드로이드 R1 · R2 — 겹 하나)
-                        .overlay(alignment: .topLeading) { TogetherRunningBandV3() }
                     if let countdown = model.run.countdownFor, countdown == engine.startedAt {
                         RunCountdownOverlay(startedAt: countdown) {
                             if model.run.countdownFor == countdown { model.run.countdownFor = nil }

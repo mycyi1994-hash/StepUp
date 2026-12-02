@@ -14,6 +14,10 @@ struct RunningView: View {
     @State private var fullMap = false
     @State private var discardAsk = false
     @State private var hubOpen = false
+    /// 모임 러닝 — 마칠까요 창 · 도착(안드로이드 `confirmStop` · `arrivedFor`) · 크루 체력(`crew_run_today` 의 오늘 크루 체력)
+    @State private var finishAsk = false
+    @State private var arrivedFor: Int64 = 0
+    @State private var crewPool: CrewPoolRow?
 
     var body: some View {
         Group {
@@ -55,8 +59,10 @@ struct RunningView: View {
             if fullMap {
                 RunFullMapView(distance: distance, time: RunV3ResultUi.duration(seconds), paused: engine.paused,
                                onClose: { fullMap = false }) {
-                    RunLiveMap(track: engine.track, here: engine.here)
+                    RunLiveMap(track: engine.track, here: engine.here, others: peers, group: model.run.group != nil)
                 }
+            } else if let arrival = arrivalShown(seconds: seconds) {
+                arrival
             } else {
                 RunLiveSoloContent(
                     time: RunClockText.text(seconds: seconds),
@@ -69,11 +75,13 @@ struct RunningView: View {
                     shoeName: model.shoes.equipped.map { model.shoes.name($0) },
                     shoePercent: engine.shoePercent(now: now),
                     onPrimary: { if engine.paused { model.run.resume() } else { model.run.pause() } },
-                    onStop: { model.run.stop() },
+                    onStop: { if groupUi == nil { model.run.stop() } else { askFinish() } },
                     onBandAction: bandAction,
                     onDetails: { showDetails = true },
                     onExpandMap: { fullMap = true },
-                    map: { RunLiveMap(track: engine.track, here: engine.here) }
+                    group: groupUi,
+                    holdToStop: groupUi == nil,
+                    map: { RunLiveMap(track: engine.track, here: engine.here, others: peers, group: model.run.group != nil) }
                 )
             }
         }
@@ -103,10 +111,108 @@ struct RunningView: View {
                 )
             }
         }
+        .sheet(isPresented: $finishAsk) { finishSheet(seconds: seconds) }
+        .onChange(of: arrivalReached, initial: true) { _, reached in
+            // 도착 — 한 번 멈추고 도착 화면(저장은 "결과 보기"가 한다)
+            guard reached, !engine.paused, arrivedFor != engine.startedAt else { return }
+            arrivedFor = engine.startedAt
+            model.run.pause()
+            SoundPlayer.shared.run(.finish)
+        }
+        .task(id: crewPoolKey) { await pollCrewPool() }
         .sheet(isPresented: $discardAsk) {
             RunDiscardSheet(time: RunV3ResultUi.duration(seconds), distance: engine.gpsKm > 0 ? String(format: "%.2f", engine.gpsKm) : nil,
                             onDiscard: { discardAsk = false; model.run.discard() },
                             onCancel: { discardAsk = false })
+        }
+    }
+
+    // MARK: 모임 러닝(번개 · 크루 — 안드로이드 `runV3Prep`)
+
+    private var groupLinked: Bool {
+        guard let group = model.run.group else { return false }
+        let party = model.together
+        return RunV3GroupPrep.linked(group: group, phaseRunning: party.phase == .running, partyId: party.partyId, state: party.state)
+    }
+
+    private var groupUi: RunV3GroupUi? {
+        guard let group = model.run.group else { return nil }
+        return RunV3GroupPrep.ui(group: group, linked: groupLinked, state: model.together.state,
+                                 myKm: myKm, runGoalKm: model.run.goalKm, pool: crewPool)
+    }
+
+    /// 거리 — 위치가 꺼져 있고 잡힌 적이 없으면 모른다(안드로이드 `timeOnly`)
+    private var myKm: Double? {
+        if model.run.locationIssue == .off && engine.track.isEmpty { return nil }
+        return engine.liveKm
+    }
+
+    private var peers: [RunMapPeer] {
+        RunV3GroupPrep.peers(linked: groupLinked, state: model.together.state)
+    }
+
+    private var arrivalGoal: Double? {
+        guard let ui = groupUi else { return nil }
+        return RunV3GroupPrep.arrivalGoal(mode: ui.mode, state: model.together.state)
+    }
+
+    private var arrivalReached: Bool {
+        guard let goal = arrivalGoal, let km = myKm else { return false }
+        return km >= goal
+    }
+
+    private func arrivalShown(seconds: Int64) -> RunV3ArrivalContent? {
+        guard let ui = groupUi, let goal = arrivalGoal, engine.paused, arrivedFor == engine.startedAt else { return nil }
+        let title = ui.mode == .flash ? L("rv3_arrived_title", RunV3Text.kmShort(goal)) : L("rv3_course_done")
+        let others: [RunV3Runner] = ui.mode == .crewMeet
+            ? (model.together.state?.people ?? []).filter { !$0.me }.map { RunV3Runner(id: $0.userId, name: $0.name ?? "", km: $0.km) }
+            : []
+        return RunV3ArrivalContent(mode: ui.mode, crewName: ui.crewName, crewModeKnown: ui.crewModeKnown, goalKm: goal, title: title,
+                                   time: RunClockText.text(seconds: seconds), pace: groupPace(seconds: seconds), others: others,
+                                   onResult: { model.run.stop() })
+    }
+
+    private func groupPace(seconds: Int64) -> String {
+        RunPace.text(secPerKm: RunPace.secPerKm(seconds: seconds, meters: engine.liveKm * 1000))
+    }
+
+    /// 모임 러닝의 정지 — 멈추고 마칠지 묻는다(안드로이드 `askEnd`)
+    private func askFinish() {
+        if !engine.paused { model.run.pause() }
+        finishAsk = true
+    }
+
+    @ViewBuilder private func finishSheet(seconds: Int64) -> some View {
+        let distance = myKm.map { String(format: "%.2f", $0) } ?? "—"
+        let save = { finishAsk = false; model.run.stop() }
+        let resume = { finishAsk = false; model.run.resume() }
+        if model.run.group?.kind == .crew {
+            RunCrewFinishSheet(end: crewEnd, distance: distance, time: RunClockText.text(seconds: seconds), pace: groupPace(seconds: seconds),
+                               onSave: save, onContinue: resume)
+        } else {
+            RunFinishSheet(time: RunClassicText.minSec(seconds), km: distance, onSave: save, onContinue: resume, onDiscard: nil,
+                           titleKey: "run_crew_finish_title", noteKey: "run_crew_finish_note", saveKey: "run_crew_finish_save")
+        }
+    }
+
+    /// 진행자 · 참가자 · 혼자(안드로이드 `crewEnd`)
+    private var crewEnd: RunCrewFinishSheet.End {
+        guard groupLinked, let state = model.together.state, state.people.contains(where: { !$0.me }) else { return .alone }
+        return state.iAmHost ? .host : .member
+    }
+
+    private var crewPoolKey: String {
+        guard let group = model.run.group, group.kind == .crew else { return "" }
+        return group.crewId
+    }
+
+    /// 크루 체력 — 달리는 동안 15초마다 오늘 크루 체력(읽기만, 박동은 함께 뛰기 묶음이 보낸다)
+    private func pollCrewPool() async {
+        let crewId = crewPoolKey
+        guard !crewId.isEmpty else { crewPool = nil; return }
+        while !Task.isCancelled {
+            if let today = try? await model.together.server.crewRunToday(crewId) { crewPool = today.pool }
+            try? await Task.sleep(for: .seconds(15))
         }
     }
 
@@ -147,6 +253,10 @@ struct RunningView: View {
 
     /// 띠 하나 — 지금 할 수 있는 일 · 러닝이 멈추는 일부터(안드로이드 `v3Band` 차례)
     private var band: RunV3Band? {
+        if let alone = aloneText {
+            return RunV3Band(icon: "flag", title: L("rv3_alone_title"), body: L("rv3_alone_left", alone), highlight: alone,
+                             tone: .violet, tag: "run-crew-alone")
+        }
         if let streak = engine.liveOverspeed(now: now) {
             let left = RunOverspeed.secondsLeft(streak, now: now)
             return RunV3Band(icon: "speedometer", title: L("rv3_overspeed_title"), body: L("rv3_overspeed_left", left), highlight: "\(left)",
@@ -158,11 +268,21 @@ struct RunningView: View {
         if !engine.paused && engine.isStill(now: now) {
             return RunV3Band(icon: "clock", title: L("run_still_title"), action: L("run_pause"), tag: "run-still")
         }
+        if model.run.group != nil, model.together.offline {
+            return RunV3Band(icon: "wifi.slash", title: L("run_crew_offline_band"), action: L("run_crew_reconnect_again"), tag: "run-crew-offline")
+        }
+        if model.run.group?.kind == .crew, !groupLinked {
+            return RunV3Band(icon: "link", title: L("run_crew_detached_band"), tag: "run-crew-detached")
+        }
         if engine.gpsLost(now: now) {
             return RunV3Band(icon: "scope", title: L("rv3_gps_weak_title"), body: L("rv3_gps_weak_body"), tag: "run-gps-weak")
         }
         if model.run.locationIssue == .approximate {
             return RunV3Band(icon: "scope", title: L("run_gps_approx"), action: L("run_free_settings"), tag: "run-location-approx")
+        }
+        if let ui = groupUi, ui.poolEmpty, !engine.paused {
+            return RunV3Band(icon: "heart", title: L("rv3_pool_empty_title"), body: L("rv3_pool_empty_body"), tone: .violet,
+                             tag: "run-crew-pool-empty")
         }
         if engine.shoeWornOut(now: now) {
             let body = model.run.home.wornPercent.map { L("rv3_worn_body_some", $0) } ?? L("rv3_worn_body_none")
@@ -171,8 +291,17 @@ struct RunningView: View {
         return nil
     }
 
+    /// 혼자 남은 크루 러닝이 끝나기까지 "m:ss"(안드로이드 `crewAloneLeft`)
+    private var aloneText: String? {
+        guard model.run.group?.kind == .crew, let until = model.together.aloneUntil else { return nil }
+        let left = max(0, Int((until - now + 999) / 1000))
+        return String(format: "%d:%02d", left / 60, left % 60)
+    }
+
     private func bandAction() {
-        if band?.tag == "run-still" {
+        if band?.tag == "run-crew-offline" {
+            Task { await model.together.refresh() }
+        } else if band?.tag == "run-still" {
             model.run.pause()
         } else if let url = URL(string: UIApplication.openSettingsURLString) {
             UIApplication.shared.open(url)
@@ -224,13 +353,20 @@ struct RunLiveSoloContent<Map: View>: View {
     var onExpandMap: (() -> Void)? = nil
     /// 화면 캡처 — 정지를 누르고 있는 모습(안드로이드 R5)
     var previewHolding = false
+    /// 번개 · 크루 러닝(안드로이드 `RunV3Ui` 의 모드 · 트랙 · 크루 체력) — nil 이면 혼자 러닝
+    var group: RunV3GroupUi? = nil
+    /// 혼자 러닝은 1초 길게 눌러 끝낸다 — 모임 러닝은 누르면 마칠지 묻는다(onStop 이 창을 연다)
+    var holdToStop = true
+    /// 트랙 카드를 누르면 함께 달리는 사람(안드로이드 `onTrack`)
+    var onTrack: (() -> Void)? = nil
     @ViewBuilder let map: () -> Map
 
     @State private var locked = false
     @State private var tip: String?
     @Environment(\.colorScheme) private var scheme
 
-    private var accent: Color { scheme == .dark ? RunV3Colors.blueDark : RunV3Colors.blue }
+    private var mode: RunV3Mode { group?.mode ?? .solo }
+    private var accent: Color { RunV3Colors.accent(mode, dark: scheme == .dark) }
 
     var body: some View {
         ZStack(alignment: .bottom) {
@@ -241,12 +377,13 @@ struct RunLiveSoloContent<Map: View>: View {
                 statCard
                 Spacer().frame(height: 12)
                 trackCard.frame(minHeight: 168).layoutPriority(1)
-                if let shoe {
+                if mode == .solo, let shoe {
                     Spacer().frame(height: 10)
                     RunShoeCardV3(shoe: shoe, name: shoeName ?? "", percent: shoePercent)
                 }
                 Spacer().frame(height: 14)
-                RunControlsV3(paused: paused, onPrimary: onPrimary, onStop: onStop, onHint: { tip = L("run_hold_tip") }, holding: previewHolding)
+                RunControlsV3(paused: paused, onPrimary: onPrimary, onStop: onStop, onHint: { tip = L("run_hold_tip") }, holding: previewHolding,
+                              holdToStop: holdToStop)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -262,6 +399,7 @@ struct RunLiveSoloContent<Map: View>: View {
             }
             if locked {
                 RunV3Lock(time: time, distance: distance, pace: pace, paused: paused, accent: accent,
+                          mode: mode, crewName: group?.crewName ?? "", goal: group?.lockGoal,
                           onPrimary: onPrimary, onUnlock: { locked = false })
             }
         }
@@ -279,13 +417,9 @@ struct RunLiveSoloContent<Map: View>: View {
         return ZStack(alignment: .topLeading) {
             StepUpColors.mapBackground
             map().accessibilityIdentifier("run-live-map")
-            Text(L("rv3_chip_solo")).font(StepUpFont.sans(15, .extraBold)).tracking(-0.45).foregroundStyle(StepUpColors.label).lineLimit(1)
-                .padding(.leading, 14).padding(.trailing, 16).frame(minHeight: 40)
-                .background(Capsule().fill(surface)).stepUpRim(Capsule(), .surface)
+            RunV3ModeChip(mode: mode, crewName: group?.crewName ?? "", crewModeKnown: group?.crewModeKnown ?? true, paused: paused)
                 .padding(12)
                 .padding(.trailing, onDetails != nil ? 104 : 52)
-                .accessibilityAddTraits(.isHeader)
-                .accessibilityIdentifier(paused ? "run-mode-chip" : "run-status")
             HStack(spacing: 8) {
                 Spacer()
                 if let onDetails {
@@ -360,17 +494,7 @@ struct RunLiveSoloContent<Map: View>: View {
         .background {
             RoundedRectangle(cornerRadius: 24).fill(face).overlay {
                 if !paused {
-                    // 혼자 러닝 — 흰 빗금(간격 30 · 굵기 13 · 6%)
-                    Canvas { context, size in
-                        var x = -size.height
-                        while x < size.width + size.height {
-                            var line = Path()
-                            line.move(to: CGPoint(x: x, y: size.height))
-                            line.addLine(to: CGPoint(x: x + size.height, y: 0))
-                            context.stroke(line, with: .color(.white.opacity(0.06)), lineWidth: 13)
-                            x += 30
-                        }
-                    }
+                    RunV3CardPattern(mode: mode)
                 }
             }
             .clipShape(RoundedRectangle(cornerRadius: 24))
@@ -391,12 +515,30 @@ struct RunLiveSoloContent<Map: View>: View {
                 PupCrop(name: dark ? "home_pup_night" : "home_pup_track",
                         src: dark ? CGRect(x: 0, y: 40, width: 941, height: 600) : CGRect(x: 0, y: 1225, width: 941, height: 447))
                     .scaledToFill()
-                SignpostTrack(km: km, accent: accent)
+                trackBody
+            }
+            if let pool = group?.pool {
+                RunV3PoolChip(fraction: pool, empty: group?.poolEmpty ?? false)
+                    .padding(12)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .clipShape(shape)
+        .contentShape(shape)
+        .onTapGesture { onTrack?() }
         .accessibilityIdentifier("run-track")
+    }
+
+    @ViewBuilder private var trackBody: some View {
+        switch group?.track ?? .signposts(km: km) {
+        case let .goals(runners, ownGoals, shared):
+            RunV3GoalsTrack(runners: runners, ownGoals: ownGoals, sharedGoalKm: shared, accent: accent)
+        case let .pack(count, packKm, course, others):
+            RunV3PackTrack(count: count, km: packKm, courseKm: course, others: others, accent: accent)
+        case let .signposts(signKm):
+            SignpostTrack(km: signKm, accent: accent)
+        }
     }
 }
 
@@ -589,14 +731,18 @@ private struct RunControlsV3: View {
     let onStop: () -> Void
     let onHint: () -> Void
 
+    let holdToStop: Bool
+
     @State private var holding: Bool
     @State private var done = false
 
-    init(paused: Bool, onPrimary: @escaping () -> Void, onStop: @escaping () -> Void, onHint: @escaping () -> Void, holding: Bool = false) {
+    init(paused: Bool, onPrimary: @escaping () -> Void, onStop: @escaping () -> Void, onHint: @escaping () -> Void, holding: Bool = false,
+         holdToStop: Bool = true) {
         self.paused = paused
         self.onPrimary = onPrimary
         self.onStop = onStop
         self.onHint = onHint
+        self.holdToStop = holdToStop
         _holding = State(initialValue: holding)
     }
     @Environment(\.colorScheme) private var scheme
@@ -620,36 +766,49 @@ private struct RunControlsV3: View {
                 .buttonStyle(PressScale())
                 .accessibilityLabel(pauseLabel)
                 .accessibilityIdentifier("run-primary-action")
-                ZStack {
-                    Capsule().fill(holding ? RunV3Colors.stopSoft : (scheme == .dark ? Color(argb: 0xFF141C2E) : .white))
-                    GeometryReader { p in
-                        Rectangle().fill(RunV3Colors.stop).frame(width: holding ? p.size.width : 0)
-                            .animation(holding ? .linear(duration: 1) : nil, value: holding)
-                    }
-                    .clipShape(Capsule())
-                    HStack(spacing: 10) {
-                        RoundedRectangle(cornerRadius: 5).fill(holding ? .white : RunV3Colors.stop).frame(width: holding ? 14 : 22, height: holding ? 14 : 22)
-                        if holding { Text(L("rv3_stopping")).font(StepUpFont.sans(19, .bold)).foregroundStyle(.white).lineLimit(1) }
-                    }
+                if !holdToStop {
+                    // 모임 러닝 — 누르면 마칠지 묻는 창(안드로이드 `pressable(onClick = onStop)`)
+                    Button(action: onStop) { stopFace }
+                        .buttonStyle(PressScale())
+                        .frame(width: height)
+                        .accessibilityLabel(L("v13_run_end"))
+                        .accessibilityIdentifier("run-finish")
+                } else {
+                    stopFace
+                    .frame(width: stopW)
+                    .onLongPressGesture(minimumDuration: 1, perform: {
+                        guard !done else { return }
+                        done = true
+                        onStop()
+                    }, onPressingChanged: { down in
+                        withAnimation(.easeOut(duration: 0.18)) { holding = down }
+                        if !down && !done { onHint() }
+                    })
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(L("v13_run_end"))
+                    .accessibilityAction { onHint() }
+                    .accessibilityAction(named: L("v13_run_end")) { if !done { done = true; onStop() } }
+                    .accessibilityIdentifier("run-finish")
                 }
-                .stepUpRim(Capsule(), .surface)
-                .frame(width: stopW)
-                .onLongPressGesture(minimumDuration: 1, perform: {
-                    guard !done else { return }
-                    done = true
-                    onStop()
-                }, onPressingChanged: { down in
-                    withAnimation(.easeOut(duration: 0.18)) { holding = down }
-                    if !down && !done { onHint() }
-                })
-                .accessibilityElement(children: .ignore)
-                .accessibilityLabel(L("v13_run_end"))
-                .accessibilityAction { onHint() }
-                .accessibilityAction(named: L("v13_run_end")) { if !done { done = true; onStop() } }
-                .accessibilityIdentifier("run-finish")
             }
         }
         .frame(height: 64)
+    }
+
+    private var stopFace: some View {
+        ZStack {
+            Capsule().fill(holding ? RunV3Colors.stopSoft : (scheme == .dark ? Color(argb: 0xFF141C2E) : .white))
+            GeometryReader { p in
+                Rectangle().fill(RunV3Colors.stop).frame(width: holding ? p.size.width : 0)
+                    .animation(holding ? .linear(duration: 1) : nil, value: holding)
+            }
+            .clipShape(Capsule())
+            HStack(spacing: 10) {
+                RoundedRectangle(cornerRadius: 5).fill(holding ? .white : RunV3Colors.stop).frame(width: holding ? 14 : 22, height: holding ? 14 : 22)
+                if holding { Text(L("rv3_stopping")).font(StepUpFont.sans(19, .bold)).foregroundStyle(.white).lineLimit(1) }
+            }
+        }
+        .stepUpRim(Capsule(), .surface)
     }
 }
 
@@ -660,6 +819,9 @@ private struct RunV3Lock: View {
     let pace: String
     let paused: Bool
     let accent: Color
+    var mode: RunV3Mode = .solo
+    var crewName = ""
+    var goal: RunV3LockGoal?
     let onPrimary: () -> Void
     let onUnlock: () -> Void
     @State private var holding = false
@@ -678,12 +840,20 @@ private struct RunV3Lock: View {
             Spacer()
             RunPupFace(size: 160, ring: .white).overlay(Circle().stroke(accent.opacity(0.12), lineWidth: 6))
             Spacer().frame(height: 22)
-            Text(L("rv3_chip_solo")).font(StepUpFont.sans(16.5, .extraBold)).foregroundStyle(accent)
+            HStack(spacing: 4) {
+                if mode == .flash {
+                    Image(systemName: "bolt.fill").font(.system(size: 17)).foregroundStyle(RunV3Colors.bolt)
+                }
+                Text(modeName).font(StepUpFont.sans(16.5, .extraBold)).foregroundStyle(accent).lineLimit(1)
+            }
             Text(time).font(StepUpFont.number(112)).foregroundStyle(StepUpColors.label).lineLimit(1).minimumScaleFactor(0.5)
             Spacer().frame(height: 10)
             HStack(spacing: 44) {
                 stat(distance, "km")
                 stat(pace, L("run_label_pace"))
+            }
+            if let goal, goal.goal > 0 {
+                goalBar(goal)
             }
             Spacer()
             HStack(spacing: 14) {
@@ -722,10 +892,38 @@ private struct RunV3Lock: View {
         .accessibilityIdentifier("run-locked")
     }
 
+    private var modeName: String {
+        switch mode {
+        case .flash: return L("post_cat_flash")
+        case .solo: return L("rv3_chip_solo")
+        case .crewMeet, .crewRemote: return crewName
+        }
+    }
+
+    /// 목표 막대(안드로이드 `lockGoal` — 모임 러닝만)
+    private func goalBar(_ goal: RunV3LockGoal) -> some View {
+        let f: CGFloat = CGFloat(min(1, max(0, goal.km / goal.goal)))
+        return VStack(spacing: 8) {
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    RoundedRectangle(cornerRadius: 7).fill(accent.opacity(0.14))
+                    if f > 0 { RoundedRectangle(cornerRadius: 7).fill(accent).frame(width: proxy.size.width * f) }
+                }
+            }
+            .frame(height: 14)
+            HStack {
+                Text(verbatim: "0").font(StepUpFont.sans(15, .regular)).foregroundStyle(StepUpColors.secondaryLabel)
+                Spacer()
+                Text(L("rv3_goal_km", RunV3Text.kmShort(goal.goal))).font(StepUpFont.sans(15, .regular)).foregroundStyle(StepUpColors.secondaryLabel)
+            }
+        }
+        .padding(.top, 30)
+    }
+
     private func stat(_ value: String, _ label: String) -> some View {
         VStack(spacing: 2) {
-            Text(value).font(StepUpFont.number(34)).foregroundStyle(StepUpColors.label)
-            Text(label).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel)
+            Text(value).font(StepUpFont.number(46)).foregroundStyle(StepUpColors.label)
+            Text(label).font(StepUpFont.sans(15, .regular)).foregroundStyle(StepUpColors.secondaryLabel)
         }
     }
 }

@@ -11,11 +11,13 @@ enum ShotTiles {
     /// [size](pt) 칸에 [track] 이 다 들어오는(또는 [center] 를 가운데로 [zoom] 의) 지도 그림
     static func image(track: [GeoPoint], center: GeoPoint? = nil, zoom fixedZoom: Int? = nil, size: CGSize,
                       route: UIColor = UIColor(red: 0x2F / 255, green: 0x6B / 255, blue: 1, alpha: 1),
-                      pins: Bool = true, here: GeoPoint? = nil) -> UIImage? {
+                      pins: Bool = true, here: GeoPoint? = nil, fit: [GeoPoint]? = nil, peers: [RunMapPeer] = [],
+                      arrow: Bool = false) -> UIImage? {
         guard size.width > 0, size.height > 0 else { return nil }
         let baseScale: CGFloat = 2
         let pxW = size.width * baseScale, pxH = size.height * baseScale
-        let pts = track.isEmpty ? (center.map { [$0] } ?? []) : track
+        // [fit] — 이 점들이 다 들어오게(안드로이드 `followFrame` — 지금 자리 + 같이 달리는 사람 + 그 거울 점)
+        let pts = fit ?? (track.isEmpty ? (center.map { [$0] } ?? []) : track)
         guard !pts.isEmpty else { return nil }
         // 경로가 다 들어오는 가장 큰 줌(가장자리 7% — 안드로이드 결과 지도처럼 길이 칸의 8할 남짓)
         func world(_ p: GeoPoint, _ z: Int) -> CGPoint {
@@ -105,7 +107,35 @@ enum ShotTiles {
                 dot.lineWidth = 4 * baseScale
                 dot.stroke()
             }
-            if let here {
+            for peer in peers {
+                // 크루원 — 흰 테두리 15 · 남색 13 · 흰 첫 글자(안드로이드 `crewPins`)
+                let p = screen(peer.point)
+                UIColor(red: 0xF5 / 255, green: 0xF8 / 255, blue: 1, alpha: 1).setFill()
+                UIBezierPath(ovalIn: CGRect(x: p.x - 15 * baseScale, y: p.y - 15 * baseScale, width: 30 * baseScale, height: 30 * baseScale)).fill()
+                UIColor(red: 0x20 / 255, green: 0x3E / 255, blue: 0x60 / 255, alpha: 1).setFill()
+                UIBezierPath(ovalIn: CGRect(x: p.x - 13 * baseScale, y: p.y - 13 * baseScale, width: 26 * baseScale, height: 26 * baseScale)).fill()
+                let text = RunMapPeer.initial(peer.name) as NSString
+                let attrs: [NSAttributedString.Key: Any] = [.font: UIFont.systemFont(ofSize: 11 * baseScale, weight: .bold), .foregroundColor: UIColor.white]
+                let ts = text.size(withAttributes: attrs)
+                text.draw(at: CGPoint(x: p.x - ts.width / 2, y: p.y - ts.height / 2), withAttributes: attrs)
+            }
+            if arrow, let here {
+                // 모임 러닝 — 지금 자리에 파란 원 · 흰 화살표(안드로이드 RouteMarkers.Pin 의 끝)
+                let e = screen(here)
+                let endRect = CGRect(x: e.x - 14 * baseScale, y: e.y - 14 * baseScale, width: 28 * baseScale, height: 28 * baseScale)
+                UIColor.white.setFill()
+                UIBezierPath(ovalIn: endRect.insetBy(dx: -2.5 * baseScale, dy: -2.5 * baseScale)).fill()
+                route.setFill()
+                UIBezierPath(ovalIn: endRect).fill()
+                let head = UIBezierPath()
+                head.move(to: CGPoint(x: e.x + 6 * baseScale, y: e.y - 6 * baseScale))
+                head.addLine(to: CGPoint(x: e.x - 7 * baseScale, y: e.y - 1 * baseScale))
+                head.addLine(to: CGPoint(x: e.x - 1 * baseScale, y: e.y + 1 * baseScale))
+                head.addLine(to: CGPoint(x: e.x + 1 * baseScale, y: e.y + 7 * baseScale))
+                head.close()
+                UIColor.white.setFill()
+                head.fill()
+            } else if let here {
                 let h = screen(here)
                 UIColor.white.setFill()
                 UIBezierPath(ovalIn: CGRect(x: h.x - 11 * baseScale, y: h.y - 11 * baseScale, width: 22 * baseScale, height: 22 * baseScale)).fill()
@@ -142,10 +172,14 @@ struct ShotTileMapView: View {
     var zoom: Int? = nil
     var pins = true
     var here: GeoPoint? = nil
+    var fit: [GeoPoint]? = nil
+    var peers: [RunMapPeer] = []
+    var arrow = false
 
     var body: some View {
         GeometryReader { proxy in
-            if let image = ShotTiles.image(track: track, center: center, zoom: zoom, size: proxy.size, pins: pins, here: here) {
+            if let image = ShotTiles.image(track: track, center: center, zoom: zoom, size: proxy.size, pins: pins, here: here,
+                                           fit: fit, peers: peers, arrow: arrow) {
                 Image(uiImage: image).resizable().frame(width: proxy.size.width, height: proxy.size.height)
                     .overlay { MapAttribution() }
             } else {

@@ -9,7 +9,7 @@ extension GeoPoint {
 /// 러닝 지도 한 장(안드로이드 `LiveRouteMap`) — MapTiler 타일(`StepUpTileOverlay` — 안드로이드와 같은 타일 · 밝은 색) 위에 경로 선(흰 테두리 + 색),
 /// 출발 점 · 끝 화살표(Pin) 또는 지금 자리(Live). [follow] 면 지금 자리를 따라가고 두 손가락 확대만, 아니면 경로 전체가 보이게.
 struct RunTileMap: UIViewRepresentable {
-    enum Markers: Equatable { case live, pin }
+    enum Markers: Equatable { case live, pin, head }
 
     var track: [GeoPoint]
     var here: GeoPoint?
@@ -20,6 +20,8 @@ struct RunTileMap: UIViewRepresentable {
     var interactive = false
     /// 고른 코스(안드로이드 `LiveRouteMap(course =)` — 옅은 점선 안내 선, 경로 아래)
     var course: [GeoPoint] = []
+    /// 같이 달리는 사람(안드로이드 `others` · `crewPins` — 남색 동그라미 + 이름 첫 글자)
+    var others: [RunMapPeer] = []
 
     /// 따라갈 때 화면 폭으로 보일 거리(m) — 안드로이드 기본 줌 + 30%
     static let followSpan: CLLocationDistance = 650
@@ -49,11 +51,12 @@ struct RunTileMap: UIViewRepresentable {
     private func update(_ map: MKMapView, _ c: Coordinator, first: Bool) {
         c.routeColor = routeColor
         c.outline = outline
-        if c.lastTrack != track || c.lastHere != here || c.lastMarkers != markers || c.lastCourse != course {
+        if c.lastTrack != track || c.lastHere != here || c.lastMarkers != markers || c.lastCourse != course || c.lastOthers != others {
             c.lastTrack = track
             c.lastHere = here
             c.lastMarkers = markers
             c.lastCourse = course
+            c.lastOthers = others
             map.removeOverlays(map.overlays.filter { $0 is MKPolyline })
             map.removeAnnotations(map.annotations)
             if course.count >= 2 {
@@ -73,12 +76,21 @@ struct RunTileMap: UIViewRepresentable {
                 if let end = track.last, track.count >= 2 { map.addAnnotation(RunMark(kind: .end, coordinate: end.coordinate)) }
             case .live:
                 if let point = here ?? track.last { map.addAnnotation(RunMark(kind: .here, coordinate: point.coordinate)) }
+            case .head:
+                if let point = here ?? track.last { map.addAnnotation(RunMark(kind: .end, coordinate: point.coordinate)) }
+            }
+            for peer in others {
+                map.addAnnotation(RunMark(kind: .peer(RunMapPeer.initial(peer.name)), coordinate: peer.point.coordinate))
             }
         }
         if follow {
             guard let center = here ?? track.last else { return }
             if first { c.span = Self.followSpan }
-            map.setRegion(MKCoordinateRegion(center: center.coordinate, latitudinalMeters: c.span, longitudinalMeters: c.span), animated: !first)
+            // 같이 달리는 사람도 함께 들어오게(안드로이드 `followFrame` — 지금 자리는 가운데, 곁의 점이 들어오는 만큼 넓힌다)
+            let here = CLLocation(latitude: center.lat, longitude: center.lng)
+            let far = others.map { here.distance(from: CLLocation(latitude: $0.point.lat, longitude: $0.point.lng)) }.max() ?? 0
+            let span = max(c.span, far > 0 ? far * 2.4 + 80 : 0)
+            map.setRegion(MKCoordinateRegion(center: center.coordinate, latitudinalMeters: span, longitudinalMeters: span), animated: !first)
         } else if first || c.fitted != track.count + course.count {
             c.fitted = track.count + course.count
             var rect = MKMapRect.null
@@ -96,7 +108,7 @@ struct RunTileMap: UIViewRepresentable {
     final class CourseGuide: MKPolyline {}
 
     final class RunMark: NSObject, MKAnnotation {
-        enum Kind { case start, end, here }
+        enum Kind { case start, end, here, peer(String) }
         let kind: Kind
         let coordinate: CLLocationCoordinate2D
         init(kind: Kind, coordinate: CLLocationCoordinate2D) {
@@ -111,6 +123,7 @@ struct RunTileMap: UIViewRepresentable {
         var lastHere: GeoPoint?
         var lastMarkers: Markers?
         var lastCourse: [GeoPoint] = []
+        var lastOthers: [RunMapPeer] = []
         var fitted = -1
         var span: CLLocationDistance = RunTileMap.followSpan
         var routeColor = UIColor.systemBlue
@@ -160,6 +173,8 @@ struct RunTileMap: UIViewRepresentable {
             case .here:
                 host = UIHostingController(rootView: Circle().fill(Color(uiColor: routeColor)).frame(width: 16, height: 16)
                     .overlay(Circle().stroke(Color.white, lineWidth: 3)).shadow(radius: 3).frame(width: 28, height: 28)).view
+            case .peer(let initial):
+                host = UIHostingController(rootView: RunMapPeerDot(initial: initial)).view
             }
             host.backgroundColor = .clear
             host.frame = CGRect(x: 0, y: 0, width: 30, height: 30)
@@ -187,9 +202,12 @@ struct RunLiveMap: View {
     let track: [TrackPoint]
     let here: GeoPoint?
     var course: [GeoPoint] = []
+    /// 모임 러닝 — 같이 달리는 사람 · 끝 화살표(안드로이드 `crewLiveMap` — RouteMarkers.Pin · crewPins)
+    var others: [RunMapPeer] = []
+    var group = false
 
     var body: some View {
-        RunTileMap(track: track.map(\.geo), here: here, follow: true, markers: .live, course: course)
+        RunTileMap(track: track.map(\.geo), here: here, follow: true, markers: group ? .head : .live, course: course, others: others)
             .overlay { MapAttribution() }
             .accessibilityHidden(true)
     }
@@ -202,5 +220,28 @@ struct RunRouteMap: View {
     var body: some View {
         RunTileMap(track: track.map(\.geo), here: nil, follow: false, markers: .pin, interactive: true)
             .overlay { MapAttribution() }
+    }
+}
+
+/// 지도 위 같이 달리는 사람 한 명
+struct RunMapPeer: Equatable {
+    var point: GeoPoint
+    var name: String
+
+    /// 이름 첫 글자(이모지처럼 두 단위 글자도 반으로 자르지 않는다)
+    static func initial(_ name: String) -> String {
+        name.trimmingCharacters(in: .whitespaces).first.map(String.init) ?? "?"
+    }
+}
+
+/// 크루원 표시(안드로이드 `crewPins` — 흰 테두리 15 · 남색 13 · 흰 굵은 첫 글자 11)
+struct RunMapPeerDot: View {
+    let initial: String
+
+    var body: some View {
+        Circle().fill(Color(argb: 0xFF203E60)).frame(width: 26, height: 26)
+            .overlay(Text(initial).font(.system(size: 11, weight: .bold)).foregroundStyle(.white))
+            .padding(2).background(Circle().fill(Color(argb: 0xFFF5F8FF)))
+            .frame(width: 30, height: 30)
     }
 }

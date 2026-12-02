@@ -437,12 +437,16 @@ struct RunFinishSheet: View {
     let onSave: () -> Void
     let onContinue: () -> Void
     let onDiscard: (() -> Void)?
+    /// 번개러닝(안드로이드 `FinishSheetContent(title, note, saveLabel)`) — 함께 달리기 글
+    var titleKey = "run_finish_title"
+    var noteKey = "run_finish_note"
+    var saveKey = "run_save_finish"
 
     var body: some View {
         RunSheetPanel(onClose: onContinue) {
-            RunSheetText(L("run_finish_title"), body: L("run_finish_body", time, km), note: L("run_finish_note"))
+            RunSheetText(L(titleKey), body: L("run_finish_body", time, km), note: L(noteKey))
             Spacer().frame(height: 20)
-            PrimaryButton(title: L("run_save_finish"), arrow: false, action: onSave).accessibilityIdentifier("run-end-save")
+            PrimaryButton(title: L(saveKey), arrow: false, action: onSave).accessibilityIdentifier("run-end-save")
             Spacer().frame(height: 10)
             SecondaryButton(title: L("run_continue"), action: onContinue).accessibilityIdentifier("run-end-continue")
             if let onDiscard {
