@@ -39,7 +39,7 @@ final class RunShotsTests: ShotTestCase {
             RunHomeContent(
                 level: level, earn: earn, today: HomeTodaySteps(steps: permission ? steps : nil, goal: 6_000),
                 needsPermission: !permission, shoe: s, shoeName: name, v5: nil, urgent: false, runItem: nil,
-                rules: .fallback, running: false, balance: nil
+                rules: .fallback, running: false, balance: nil, bellUnread: 2
             )
         }
     }
