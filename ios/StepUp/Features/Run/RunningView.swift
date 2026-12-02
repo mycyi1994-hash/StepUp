@@ -46,7 +46,7 @@ struct RunningView: View {
             }
             .background(StepUpColors.background.ignoresSafeArea())
             .accessibilityIdentifier("run-live")
-            if let bubble = heldTip ? L("run_hold_tip") : tip {
+            if let bubble = heldTip ? Optional(L("run_hold_tip")) : tip {
                 Text(bubble).ktext(14, .semibold).foregroundStyle(.white).multilineTextAlignment(.center)
                     .padding(.horizontal, 16).padding(.vertical, 10)
                     .background(Capsule().fill(Color.black.opacity(0.8)))

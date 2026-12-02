@@ -125,74 +125,8 @@ struct MyShoesView: View {
     }
 
     private var ready: some View {
-        let shown = sort.sorted(store.sneakers.filter { filter == nil || $0.rarity == filter })
-        return ScrollView {
-            VStack(spacing: 0) {
-                Spacer().frame(height: 14)
-                if let worn = store.equipped {
-                    MineStage(shoe: worn, name: store.name(worn), stats: store.stats(worn), canRepair: worn.repairable,
-                              onOpen: { open(worn.id) }, onRepair: { repairId = worn.id })
-                    Spacer().frame(height: 24)
-                }
-                listHead
-                chips
-                Spacer().frame(height: 10)
-                VStack(spacing: 12) {
-                    ForEach(shown) { shoe in
-                        MineRow(shoe: shoe, name: store.name(shoe), stats: store.stats(shoe)) { open(shoe.id) }
-                    }
-                }
-                Spacer().frame(height: 24)
-            }
-        }
-        .accessibilityIdentifier("my-shoes")
-    }
-
-    /// "보유 신발 12"(20 ExtraBold · 수 20 숫자 글꼴 파랑) · 오른쪽 정렬(15 SemiBold · ⌄ 20)
-    private var listHead: some View {
-        HStack(spacing: 0) {
-            HStack(spacing: 8) {
-                Text(L("my_shoes_owned")).ui(20, .extraBold).foregroundStyle(StepUpColors.label)
-                    .accessibilityAddTraits(.isHeader)
-                Text("\(store.sneakers.count)").uiNum(20).foregroundStyle(StepUpColors.accentText)
-                    .accessibilityIdentifier("vault-count")
-            }
-            .accessibilityElement(children: .combine)
-            Spacer()
-            Button { sortOpen = true } label: {
-                HStack(spacing: 0) {
-                    Text(L(sort.titleKey)).ui(15, .semibold).lineLimit(1)
-                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).frame(width: 20, height: 20)
-                }
-                .foregroundStyle(StepUpColors.secondaryLabel)
-                .padding(.horizontal, 10)
-                .frame(minHeight: 40)
-                .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityIdentifier("vault-sort")
-        }
-        .padding(.leading, StepUpMetrics.gutter)
-        .padding(.trailing, 8)
-    }
-
-    /// 등급 칩 줄(안드로이드 `MineChips` — 높이 44 알약, 사이 8, 좌우 20 · 위아래 4)
-    private var chips: some View {
-        let counts: [(ShoeRarity?, Int)] = [(nil, store.sneakers.count)] + ShoeRarity.allCases.compactMap { r in
-            let n = store.sneakers.filter { $0.rarity == r }.count
-            return n > 0 ? (r, n) : nil
-        }
-        return ScrollView(.horizontal, showsIndicators: false) {
-            HStack(spacing: 8) {
-                ForEach(Array(counts.enumerated()), id: \.offset) { pair in
-                    MineChip(label: pair.element.0?.title ?? L("vault_filter_all"), count: pair.element.1, on: pair.element.0 == filter) {
-                        filter = pair.element.0
-                    }
-                }
-            }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.vertical, 4)
-        }
+        MyShoesList(shoes: store.sneakers, equipped: store.equipped, name: { store.name($0) }, stats: { store.stats($0) },
+                    sort: sort, filter: $filter, onOpen: open, onRepair: { repairId = $0 }, onSort: { sortOpen = true })
     }
 
     /// 정렬 시트(안드로이드 `RunSheet` 안 — 제목 22 ExtraBold, 줄 52 · 고른 줄 파랑 Bold + ✓)
@@ -223,6 +157,90 @@ struct MyShoesView: View {
         .padding(.top, 24)
         .presentationDetents([.height(320)])
         .presentationDragIndicator(.visible)
+    }
+}
+
+/// 내 신발 본문(상태 없는 그림 — 화면 캡처도 이것을 그린다). 안드로이드 `MyShoesReady` 의 차례 · 간격
+struct MyShoesList: View {
+    let shoes: [ServerSneaker]
+    let equipped: ServerSneaker?
+    let name: (ServerSneaker) -> String
+    let stats: (ServerSneaker) -> [V3Stat]
+    let sort: MyShoesView.Sort
+    @Binding var filter: ShoeRarity?
+    let onOpen: (Int64) -> Void
+    let onRepair: (Int64) -> Void
+    let onSort: () -> Void
+
+    var body: some View {
+        let shown = sort.sorted(shoes.filter { filter == nil || $0.rarity == filter })
+        ScrollView {
+            VStack(spacing: 0) {
+                Spacer().frame(height: 14)
+                if let worn = equipped {
+                    MineStage(shoe: worn, name: name(worn), stats: stats(worn), canRepair: worn.repairable,
+                              onOpen: { onOpen(worn.id) }, onRepair: { onRepair(worn.id) })
+                    Spacer().frame(height: 24)
+                }
+                listHead
+                chips
+                Spacer().frame(height: 10)
+                VStack(spacing: 12) {
+                    ForEach(shown) { shoe in
+                        MineRow(shoe: shoe, name: name(shoe), stats: stats(shoe)) { onOpen(shoe.id) }
+                    }
+                }
+                Spacer().frame(height: 24)
+            }
+        }
+        .accessibilityIdentifier("my-shoes")
+    }
+
+    /// "보유 신발 12"(20 ExtraBold · 수 20 숫자 글꼴 파랑) · 오른쪽 정렬(15 SemiBold · ⌄ 20)
+    private var listHead: some View {
+        HStack(spacing: 0) {
+            HStack(spacing: 8) {
+                Text(L("my_shoes_owned")).ui(20, .extraBold).foregroundStyle(StepUpColors.label)
+                    .accessibilityAddTraits(.isHeader)
+                Text("\(shoes.count)").uiNum(20).foregroundStyle(StepUpColors.accentText)
+                    .accessibilityIdentifier("vault-count")
+            }
+            .accessibilityElement(children: .combine)
+            Spacer()
+            Button(action: onSort) {
+                HStack(spacing: 0) {
+                    Text(L(sort.titleKey)).ui(15, .semibold).lineLimit(1)
+                    Image(systemName: "chevron.down").font(.system(size: 13, weight: .semibold)).frame(width: 20, height: 20)
+                }
+                .foregroundStyle(StepUpColors.secondaryLabel)
+                .padding(.horizontal, 10)
+                .frame(minHeight: 40)
+                .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("vault-sort")
+        }
+        .padding(.leading, StepUpMetrics.gutter)
+        .padding(.trailing, 8)
+    }
+
+    /// 등급 칩 줄(안드로이드 `MineChips` — 높이 44 알약, 사이 8, 좌우 16 · 위아래 4)
+    private var chips: some View {
+        let counts: [(ShoeRarity?, Int)] = [(nil, shoes.count)] + ShoeRarity.allCases.compactMap { r in
+            let n = shoes.filter { $0.rarity == r }.count
+            return n > 0 ? (r, n) : nil
+        }
+        return ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(Array(counts.enumerated()), id: \.offset) { pair in
+                    MineChip(label: pair.element.0?.title ?? L("vault_filter_all"), count: pair.element.1, on: pair.element.0 == filter) {
+                        filter = pair.element.0
+                    }
+                }
+            }
+            .padding(.horizontal, StepUpMetrics.gutter)
+            .padding(.vertical, 4)
+        }
     }
 }
 

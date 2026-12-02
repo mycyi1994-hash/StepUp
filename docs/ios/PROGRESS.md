@@ -175,3 +175,14 @@
 - 화면에서 부르기: `FeedbackCue.drawFlip.play()` · 반복 소리 멈춤 `SoundPlayer.shared.stop(.drawShuffle)` · 스댕이 방 배경음 `SoundPlayer.shared.setAmbient(.pupRoom(stage:))`.
 - 단 곳: 뽑기(섞기 반복 · 뒤집기 · 등급 공개) · 강화(기다림 · 성공 / 레벨업 · 거절) · 수리 끝 · 신기 · 포인트(한 칸 · 나누기 끝) · 경험치 병 · 아이템(고르기 · 쓰기) · 상자 사기 · 러닝 1km · 경고.
   다른 탭(러닝 카운트다운 · 일시정지 · 결과 · 함께 뛰기 · 내 정보)은 각 일꾼이 배치표 이름으로 부른다.
+
+3차(2026-12-02 — 사용자 "iOS = 라이브 안드로이드를 그대로 복사"): 러닝 탭 화면을 안드로이드 Compose 를 한 줄씩 따라 다시 짰다.
+- 부품: `Design/RunKit.swift`(RunTone · `ktext`(머티리얼 기본 글자) · `runText` · `stepUpRim` · RunSheetPanel · RunDialogPanel · CenterDialog · RunNotice · SmallButton · TextJoin).
+- 러닝 홈 C1(HomeLevelCard · HomeShoeSection · PupBanner · PupSoonDialog — `PupFeature.OPEN = false` 그대로), 오늘의 활동(TodayActivity · TodayRewards · RewardTrack · 더 보기),
+  하루 러닝 목표(GoalSheetBody), 러닝 시작(RunStartV3Body — 크루 카드 · 열린 번개 · 혼자 러닝 · 내 기록 | 크루 순위, 잠근 메뉴는 자리 없음),
+  출발 전 확인(FreeRunShoeCheck · SoloShoeStage · SoloStatCells · SoloItemTiles · SoloStartConfirm · ShoePickV3), 시작 연출(FreeRunStartStage + `Core/Run/FreeRunStartMotion.swift`),
+  달리는 중(FreeRunMapLive · RunShoeStrip · HoldEndPill · 잠금). 그림은 drawable-nodpi · assets 원본(`Resources/Run`).
+- 안드로이드에 없어 지운 것: 러닝 홈의 걸음 상자 한 줄 · 출발 전 따로 뜨던 신발 고르기 시트 · 시작 연출의 "누르면 건너뛰기"(안드로이드는 터치를 막는다) · 시작 메뉴의 잠긴 칸 셋.
+- 플랫폼이 달라 다른 곳: 리뷰 요청은 시스템 창(App Store 5.6.1 — 우리 팝업 대신, 때는 안드로이드 그대로 · 홈 4초 · 결과 2.5초) · 잠금화면은 Live Activity · 아이콘은 SF Symbols.
+- 남은 것: 결과(RunV3Result) · 내 기록(RecordsV3) · 크루 순위(리더보드) · 러너 레벨 알림 시트 모양 · 기록 상세 · 권한 안내(RunPermissionFlow) · 소리(신발 묶음 재생기에 잇기).
+

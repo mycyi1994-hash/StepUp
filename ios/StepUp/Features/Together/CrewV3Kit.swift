@@ -174,7 +174,7 @@ struct CrewV3Top: View {
         HStack(spacing: 0) {
             if let onBack {
                 Button(action: onBack) {
-                    Image(systemName: "chevron.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(ink.label)
+                    Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(ink.label)
                         .frame(width: 48, height: 48)
                 }
                 .accessibilityLabel(L("cd_back"))
