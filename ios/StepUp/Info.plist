@@ -63,6 +63,10 @@
 	<key>NSMotionUsageDescription</key>
 	<string>러닝과 하루 걸음 수를 세려고 걸음 센서를 써요.</string>
 
+	<!-- 푸시: APNs 토큰은 앱 대리자가 Firebase 에 직접 넘긴다(Core/Push) -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+
 	<key>UIBackgroundModes</key>
 	<array>
 		<string>location</string>

@@ -42,6 +42,8 @@ struct MainTabView: View {
             }
         }
         .tint(StepUpColors.primary)
+        // 내 정보 묶음(Features/Profile): 푸시 등록 · 링크로 고른 탭
+        .modifier(AccountBoot(selection: $selection))
         // 크루 · 번개가 출발하면 러닝 화면은 러닝 탭이 덮는다
         .onChange(of: model.together.runTabRequest) { _, _ in selection = .run }
     }
@@ -49,6 +51,7 @@ struct MainTabView: View {
     @ViewBuilder private func screen(for tab: Tab) -> some View {
         switch tab {
         case .run: RunTabView()
+        case .me: ProfileView()
         case .together: TogetherTabView()
         default: PlaceholderScreen(title: L(tab.titleKey))
         }
