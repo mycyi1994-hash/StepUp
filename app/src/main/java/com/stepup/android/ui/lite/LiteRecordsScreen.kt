@@ -45,7 +45,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -86,20 +88,44 @@ class LiteRecordsViewModel(
     private val _state = MutableStateFlow<LiteRunsState>(LiteRunsState.Loading)
     val state: StateFlow<LiteRunsState> = _state.asStateFlow()
     private var loading = false
+    /** 읽는 동안 새로 올린 러닝이 있었다 — 끝나면 한 번 더 */
+    private var again = false
+    /** 처음 화면에 들어온 때는 init 이 이미 읽는다 */
+    private var resumedOnce = false
 
     init {
         reload()
     }
 
-    fun reload() {
+    /** 처음부터 다시 — 불러오는 중을 보인다(다시 시도) */
+    fun reload() = load(quiet = false)
+
+    /**
+     * 보이는 줄은 그대로 두고 뒤에서 다시 읽는다 — 라이트 러닝을 서버에 올린 뒤 · 화면으로 돌아왔을 때.
+     * 못 읽으면 보이던 줄을 그대로 둔다.
+     */
+    fun refresh() {
+        if (loading) { again = true; return }
+        load(quiet = true)
+    }
+
+    /** 화면이 다시 보였다(기록 상세 · 다른 앱에서 돌아옴) */
+    fun onResume() {
+        if (!resumedOnce) { resumedOnce = true; return }
+        refresh()
+    }
+
+    private fun load(quiet: Boolean) {
         if (loading) return
         loading = true
-        _state.value = LiteRunsState.Loading
+        val shown = _state.value as? LiteRunsState.Ready
+        if (!quiet || shown == null) _state.value = LiteRunsState.Loading
         viewModelScope.launch {
             val monthStart = LocalDate.now(zone).withDayOfMonth(1).atStartOfDay(zone).toInstant().toEpochMilli()
             val all = ArrayList<LiteRun>()
             var more = true
             var pages = 0
+            var result: LiteRunsState? = null
             while (more && pages < FIRST_PAGES) {
                 when (val r = repo.runs(before = all.lastOrNull()?.startedAt)) {
                     is LiteCall.Ok -> {
@@ -108,17 +134,35 @@ class LiteRecordsViewModel(
                         pages++
                         if ((all.lastOrNull()?.startedAt ?: 0L) < monthStart) break
                     }
-                    LiteCall.Missing -> { _state.value = LiteRunsState.Missing; loading = false; return@launch }
+                    LiteCall.Missing -> { result = LiteRunsState.Missing; break }
                     LiteCall.SignIn, LiteCall.Failed -> {
-                        _state.value = if (all.isEmpty()) LiteRunsState.Failed else LiteRunsState.Ready(all.toList(), more = true)
-                        loading = false
-                        return@launch
+                        result = if (all.isEmpty()) LiteRunsState.Failed else LiteRunsState.Ready(all.toList(), more = true)
+                        break
                     }
                 }
             }
-            _state.value = LiteRunsState.Ready(all.distinctBy { it.id }, more)
+            val fresh = result ?: LiteRunsState.Ready(all.distinctBy { it.id }, more)
+            val now = _state.value as? LiteRunsState.Ready
+            _state.value = when {
+                // 조용히 다시 읽다 못 읽었다 — 보이던 줄 그대로
+                quiet && now != null && fresh !is LiteRunsState.Ready -> now
+                quiet && now != null && fresh is LiteRunsState.Ready -> merged(fresh, now)
+                else -> fresh
+            }
             loading = false
+            if (again) {
+                again = false
+                load(quiet = true)
+            }
         }
+    }
+
+    /** 새로 읽은 앞 장 + 이미 더 받아 둔 뒤쪽 줄(목록이 짧아져 위로 튀지 않게) */
+    private fun merged(fresh: LiteRunsState.Ready, shown: LiteRunsState.Ready): LiteRunsState.Ready {
+        val oldest = fresh.runs.lastOrNull()?.startedAt ?: return fresh
+        val ids = fresh.runs.mapTo(HashSet()) { it.id }
+        val older = shown.runs.filter { it.startedAt < oldest && it.id !in ids }
+        return if (older.isEmpty()) fresh else LiteRunsState.Ready(fresh.runs + older, more = shown.more)
     }
 
     /** 다음 장(목록 끝에 닿았을 때) */
@@ -147,6 +191,11 @@ class LiteRecordsViewModel(
 @Composable
 fun LiteRecordsScreen(onBack: () -> Unit, onOpen: (String) -> Unit, model: LiteRecordsViewModel = viewModel { LiteRecordsViewModel() }) {
     val state by model.state.collectAsStateWithLifecycle()
+    // 라이트 러닝을 서버에 올렸다 · 화면으로 돌아왔다 — 보이는 줄은 그대로 두고 다시 읽는다
+    LaunchedEffect(model) {
+        com.stepup.android.data.repo.LiteRuns.uploads.changed.collect { model.refresh() }
+    }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { model.onResume() }
     LiteRecordsContent(state, onBack = onBack, onOpen = onOpen, onRetry = model::reload, onMore = model::loadMore)
 }
 
