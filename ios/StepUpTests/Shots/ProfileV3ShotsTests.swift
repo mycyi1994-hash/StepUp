@@ -195,7 +195,7 @@ final class EntryShotsTests: ShotTestCase {
     }
 
     @MainActor func testUpdate() { shotBoth("ENTRY_03_update_required") { UpdateRequiredContent() } }
-    @MainActor func testLaunch() { shotBoth("ENTRY_04_launch") { LaunchView() } }
+    @MainActor func testLaunch() { shotBoth("ENTRY_04_launch") { LaunchView(animated: false) } }
     @MainActor func testSetup() { shotBoth("EDITION_chooser") { EditionChooserContent() } }
     @MainActor func testSetupSoon() { shot("EDITION_lite_soon", dark: true) { EditionChooserContent(notice: L("edition_lite_soon")) } }
 }
