@@ -1,0 +1,125 @@
+import SwiftUI
+import XCTest
+@testable import StepUp
+
+/// 러닝 탭 — 안드로이드 `HomeV3ShotsTest` 와 같은 장면 이름 · 같은 견본 값(H_home-* · H_start-*).
+/// 숫자는 화면 확인용 견본이다(앱은 서버 값만 쓴다).
+final class RunShotsTests: ShotTestCase {
+    private let now = Int64(Date().timeIntervalSince1970 * 1000)
+
+    private func decode<T: Decodable>(_ type: T.Type, _ json: [String: Any]) -> T {
+        try! JSONDecoder().decode(T.self, from: JSONSerialization.data(withJSONObject: json))
+    }
+
+    private func iso(_ ms: Int64) -> String {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
+    }
+
+    /// 안드로이드 견본 신발 — 레어 Lv1 · 모델 1112 · 효율 500 · 착화감 300 · 내구도 225 / 300
+    private var shoe: ServerSneaker {
+        ServerSneaker(JSONObject([
+            "id": NSNumber(value: 9_401), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 1),
+            "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 500), "comfort_bps": NSNumber(value: 300),
+            "durability": NSNumber(value: 75.0), "equipped": NSNumber(value: true), "origin": "FREE", "chain_state": "APP", "status": "OWNED",
+            "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
+            "durability_now": NSNumber(value: 225), "durability_max": NSNumber(value: 300), "repair_cost_per_unit": NSNumber(value: 0.12),
+        ]))!
+    }
+
+    private var level: RunnerLevel {
+        RunnerLevel.parse(Data(#"{"enabled":true,"level":3,"max_level":30,"steps":24200,"level_steps":10000,"level_from":20000,"next_at":30000,"to_next":5800,"energy_minutes":24,"boxes":{"free":2,"gift":0},"rewards":{"energy_minutes_per_level":2,"free_every_level":1,"gift_every":5,"badge_levels":[10,20,30]}}"#.utf8))!
+    }
+
+    private func home(name: String, level: RunnerLevel?, earn: HomeEarnTime = HomeEarnTime(minutesLeft: 14, fraction: 0.58, dailyMinutes: 24),
+                      steps: Int? = 3_240, permission: Bool = true) -> some View {
+        let s = shoe
+        return WithTabs {
+            RunHomeContent(
+                level: level, earn: earn, today: HomeTodaySteps(steps: permission ? steps : nil, goal: 6_000),
+                needsPermission: !permission, shoe: s, shoeName: name, v5: nil, urgent: false, runItem: nil,
+                rules: .fallback, running: false, balance: nil
+            )
+        }
+    }
+
+    @MainActor func testHome() {
+        let name = ShoesStore.modelName(shoe)
+        shotBoth("H_home-01_main") { self.home(name: name, level: self.level) }
+        shot("H_home-02_energy-empty", dark: true) {
+            self.home(name: name, level: self.level, earn: HomeEarnTime(minutesLeft: 0, fraction: 0, dailyMinutes: 24), steps: 9_120)
+        }
+        shot("H_home-03_unknown", dark: false) {
+            self.home(name: name, level: nil, earn: HomeEarnTime(minutesLeft: nil, fraction: 0, dailyMinutes: nil), permission: false)
+        }
+    }
+
+    // ── 러닝 시작 ──
+
+    private func crew(_ id: String, _ name: String, _ bg: Int, _ members: Int, joined: Bool = false) -> CrewRow {
+        decode(CrewRow.self, ["id": id, "name": name, "area": "마포구", "member_count": members, "joined": joined,
+                              "recruiting": true, "image_bg": bg])
+    }
+
+    private var myCrew: CrewRow { crew("afterwork", "퇴근런 크루", 0, 25, joined: true) }
+    private var nearby: [CrewRow] { [crew("afterwork", "퇴근런 크루", 0, 25), crew("hangang", "한강 새벽런", 1, 48), crew("gongdeok", "공덕 점심런", 2, 8)] }
+
+    private var room: PartyRoomRow {
+        var plan = Calendar.current.date(bySettingHour: 20, minute: 0, second: 0, of: Date())!
+        if plan < Date() { plan = plan.addingTimeInterval(86_400) }
+        return decode(PartyRoomRow.self, [
+            "id": 8801, "name": "공덕 한 바퀴", "status": "LOBBY", "host_name": "준호", "members_count": 4, "ready_count": 0, "capacity": 10,
+            "course_name": "공덕 한 바퀴", "course_km": 3.2, "mine": false, "kicked": false, "run_mode": "TOGETHER",
+            "meet_place": "공덕역 2번 출구", "plan_at": iso(Int64(plan.timeIntervalSince1970 * 1000)),
+        ])
+    }
+
+    private func flash(_ id: Int64, _ author: String, minutes: Int64, joined: Int, seconds: Int64 = 0) -> PostRow {
+        decode(PostRow.self, [
+            "id": id, "category": "FLASH", "author": author, "title": "\(author)님의 번개러닝", "body": "", "created_at": iso(now - 600_000),
+            "meet_at": iso(now + minutes * 60_000 + seconds * 1000), "capacity": 10, "joined_count": joined, "joined": false, "mine": false,
+            "run_mode": "REMOTE",
+        ])
+    }
+
+    private var flashes: [PostRow] { [flash(1, "소라", minutes: 7, joined: 4, seconds: 42), flash(2, "준호", minutes: 13, joined: 2, seconds: 5), flash(3, "지연", minutes: 18, joined: 3)] }
+
+    private func start(_ state: RunStartCrew, _ list: [PostRow]? = nil) -> some View {
+        let shown = list ?? flashes
+        let t = now
+        return WithTabs { RunStartMenuContent(state: state, flashes: shown, now: t, balance: 48.2) }
+    }
+
+    @MainActor func testStart() {
+        shotBoth("H_start-01_crew-next") { self.start(.next(self.myCrew, self.room)) }
+        shotBoth("H_start-02_crew-none") { self.start(.noRoom(self.myCrew, doneToday: false, failed: false)) }
+        shotBoth("H_start-03_no-crew") { self.start(.noCrew(self.nearby), Array(self.flashes.prefix(3))) }
+        shotBoth("H_start-04_first") { self.start(.firstTime(self.flashes.first, self.nearby.first)) }
+        shot("H_start-04_first-none", dark: false) { self.start(.firstTime(nil, self.nearby.first), []) }
+        shot("H_start-02b_no-flash", dark: false) { self.start(.noRoom(self.myCrew, doneToday: false, failed: false), []) }
+    }
+}
+
+/// 앱 틀의 하단 탭 자리(모양만 — 안드로이드 `FakeTabs` 높이 80)
+private struct WithTabs<Content: View>: View {
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        VStack(spacing: 0) {
+            content().frame(maxHeight: .infinity)
+            HStack {
+                ForEach(Array(["figure.run", "person.3", "shoe", "shippingbox", "person.crop.circle"].enumerated()), id: \.offset) { i, icon in
+                    VStack(spacing: 2) {
+                        Image(systemName: icon).font(.system(size: 22))
+                        Text(L(["tab_run", "tab_community", "tab_customize", "tab_items", "tab_me"][i])).font(StepUpFont.sans(12, .regular))
+                    }
+                    .foregroundStyle(i == 0 ? StepUpColors.primary : StepUpColors.secondaryLabel)
+                    .frame(maxWidth: .infinity)
+                }
+            }
+            .frame(height: 80)
+            .background(StepUpColors.card)
+        }
+    }
+}
