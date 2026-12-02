@@ -12,13 +12,15 @@ struct BoxSourcesSheet: View {
     var body: some View {
         let draws = model.draws
         CareSheet(onClose: { dismiss() }) {
-            Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).padding(.trailing, 48)
+            // 안드로이드 DrawSheetPanel — 제목은 22, 본문은 16(RunSpec.Gutter) 안쪽
+            Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).padding(.trailing, 48).padding(.leading, 2)
                 .accessibilityAddTraits(.isHeader)
             BoxSourcesContent(
                 boxes: draws.boxes, loading: draws.boxes == nil && !draws.boxesFailed, failed: draws.boxesFailed,
                 streak: BoxStreak.cells(model.run.home.rewards, need: draws.boxes?.streakDays ?? 0),
                 stepBox: stepBox, runnerOn: model.run.home.runnerLevel != nil, onShop: onShop
             )
+            .padding(.horizontal, -4)
             if draws.boxes == nil && draws.boxesFailed {
                 PrimaryButton(title: L("dv2_action_reload"), arrow: false) { Task { await draws.refreshBoxes() } }
             }

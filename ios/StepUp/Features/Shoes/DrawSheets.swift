@@ -10,13 +10,14 @@ struct DrawOddsSheet: View {
     var body: some View {
         let draws = model.draws
         CareSheet(onClose: { dismiss() }) {
-            Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).padding(.trailing, 48)
+            Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label).padding(.trailing, 48).padding(.leading, 2)
                 .accessibilityAddTraits(.isHeader)
             DrawRulesContent(
                 dailyTotal: draws.status?.dailyTotal ?? 0, odds: draws.odds,
                 premiumShown: (draws.status?.rewardLeft ?? 0) > 0 || draws.pending?.kind == .premium, initialKind: initialKind
             )
             .padding(.top, 16)
+            .padding(.horizontal, -4)
         }
         .presentationDetents([.large])
         .task { await draws.refresh() }

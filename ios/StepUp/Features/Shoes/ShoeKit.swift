@@ -424,6 +424,8 @@ struct StagePill: View {
     var enabled = true
     var ink: Color = ShoePalette.stageBlue
     var busy = false
+    /// 높이(안드로이드 `StagePill` heightIn(min = 54) — 무대 안에서 남는 높이를 먹지 않게 고정)
+    var height: CGFloat = 54
     let action: () -> Void
 
     var body: some View {
@@ -442,7 +444,7 @@ struct StagePill: View {
                         .padding(.horizontal, 16)
                 }
             }
-            .frame(minHeight: 54)
+            .frame(height: height)
         }
         .buttonStyle(PressScale())
         .disabled(!enabled || busy)

@@ -178,8 +178,8 @@ private struct BoxShopCard: View {
                     .frame(width: proxy.size.width, height: proxy.size.height)
             }
             Spacer().frame(height: 6)
-            StagePill(text: L("boxes_buy"), enabled: block == nil, ink: normal ? ShoePalette.stageBlue : ShoePalette.cardViolet, action: onAsk)
-                .frame(minHeight: 56)
+            StagePill(text: L("boxes_buy"), enabled: block == nil, ink: normal ? ShoePalette.stageBlue : ShoePalette.cardViolet,
+                      height: 56, action: onAsk)
                 .accessibilityIdentifier("boxes-buy-\(normal ? "normal" : "premium")-action")
         }
         .padding(20)

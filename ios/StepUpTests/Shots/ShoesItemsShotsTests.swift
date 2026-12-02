@@ -270,9 +270,9 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 ScrollView {
                     BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak,
                                       stepBox: RunStepBox(on: true, need: 6_000, got: false, isNew: false, steps: 4_120), runnerOn: false, onShop: {})
-                        .padding(.top, 16)
+                        .padding(.top, 16).padding(.horizontal, -6)
                 }
-                .frame(maxHeight: 640)
+                .frame(maxHeight: 740)
             }
         }
     }
@@ -350,7 +350,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
         shotBoth("SHOEB_05_odds") {
             self.overDetail(list[1]) {
                 Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
-                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16)
+                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16).padding(.horizontal, -6)
             }
         }
     }
