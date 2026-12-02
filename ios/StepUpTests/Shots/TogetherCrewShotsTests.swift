@@ -162,4 +162,24 @@ final class TogetherCrewShotsTests: ShotTestCase {
         shot("V3_02b_번개대기실_준비함", dark: false) { self.flashLobby(meReady: true) }
         shot("V3_03_방에서나옴", dark: false) { self.flashLobby(kicked: true) }
     }
+
+    // MARK: 크루 랜선 대기실(안드로이드 CrewV3ShotsTest C_crewopen-02)
+
+    @MainActor func remoteLobby() -> some View {
+        let people = [
+            FlashLobbyPersonV3(id: "u-junho", name: "준호", ready: true, me: false, goalKm: 5, point: nil),
+            FlashLobbyPersonV3(id: "u-me", name: "도윤", ready: false, me: true, goalKm: 5, point: nil),
+            FlashLobbyPersonV3(id: "u-sora", name: "소라", ready: true, me: false, goalKm: 10, point: nil),
+            FlashLobbyPersonV3(id: "u-hyun", name: "현우", ready: false, me: false, goalKm: 3, point: nil),
+            FlashLobbyPersonV3(id: "u-ji", name: "지연", ready: true, me: false, goalKm: 7, point: nil),
+        ]
+        return CrewRemoteLobbyV3Content(
+            crewName: "퇴근런 크루", roomName: "준호님의 크루 달리기", people: people, here: nil, leftMs: 134_000,
+            fraction: Double(466_000) / Double(466_000 + 134_000), myGoal: 5, readyState: 0, deadline: nil, notice: nil)
+    }
+
+    @MainActor func testRemoteLobby() {
+        useMap()
+        shotBoth("C_crewopen-02_remote") { self.remoteLobby() }
+    }
 }
