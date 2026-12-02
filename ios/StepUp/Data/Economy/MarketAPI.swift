@@ -28,11 +28,12 @@ struct MarketModelKey: Hashable, Sendable {
     /// 줄 값만으로 그림 · 이름이 정해지는가(안드로이드 `MarketShoeLook.pinsDesign`) — 모델 번호 없는 0066 뒤 레어 이상은 매물마다 다르다
     var pinsDesign: Bool {
         if modelId != nil || faction != "NONE" { return true }
-        return DrawRulesContent.artModel(tier) == nil
+        // 도감 모델이 없는 등급(일반)만 줄 값으로 그림이 정해진다
+        return tier == .common
     }
 
     /// 장의 이름(안드로이드 `modelName(key)`)
-    var name: String {
+    @MainActor var name: String {
         if modelId != nil || pinsDesign {
             return ShoesStore.modelName(modelId: modelId, faction: faction, rarity: tier, variant: variant)
         }
