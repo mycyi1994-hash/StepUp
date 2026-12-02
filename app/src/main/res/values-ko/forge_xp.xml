@@ -57,7 +57,6 @@
     <string name="fxp_done_crit">%1$d켤레가 대성공해 그 신발 값의 %2$s배로 들어갔어요</string>
     <string name="fxp_done_boxes">상급 상자 %1$d개가 뽑기에 쌓였어요</string>
     <string name="fxp_done_full">내구도를 가득 채웠어요</string>
-    <string name="fxp_done_burned">넣은 신발은 사라졌어요.</string>
     <string name="fxp_done_overflow">최대 레벨이라 남은 경험치는 사라졌어요.</string>
     <string name="fxp_done_more">더 넣기</string>
     <string name="fxp_crit_tag">대성공 ×%1$s</string>

@@ -57,7 +57,6 @@
     <string name="fxp_done_crit">%1$d critical. Those shoes counted %2$s×.</string>
     <string name="fxp_done_boxes">%1$d premium boxes added to your draws</string>
     <string name="fxp_done_full">Durability is full again</string>
-    <string name="fxp_done_burned">The shoes you added are used up.</string>
     <string name="fxp_done_overflow">It\'s at the max level, so the leftover XP was lost.</string>
     <string name="fxp_done_more">Add more</string>
     <string name="fxp_crit_tag">Critical ×%1$s</string>

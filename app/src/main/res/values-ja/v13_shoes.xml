@@ -13,7 +13,6 @@
     <string name="v13_upg_points_value">+%1$d</string>
     <string name="v13_upg_where">振り分け先</string>
     <string name="v13_upg_where_value">効率、履き心地、耐久度</string>
-    <string name="v13_upg_burn">失敗はなく、入れたシューズは消えます</string>
     <string name="v13_upg_pairs">%1$d足</string>
     <string name="v13_upg_after_level">Lv.%1$d %2$s</string>
 </resources>

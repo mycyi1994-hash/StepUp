@@ -41,6 +41,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
@@ -1277,16 +1279,13 @@ private fun XpEditingHead(state: ShoeUpgradeState, actions: UpgradeActions) {
     }
 }
 
-/** 목록 아래 — 만렙 넘침 · 사라짐 안내(주 버튼은 아래 고정 줄) */
+/** 목록 아래 — 만렙 넘침 안내(주 버튼은 아래 고정 줄). "실패는 없고, 넣은 신발은 사라져요"는 뺐다(2026-12-02) */
 @Composable
 private fun XpEditingFoot(state: ShoeUpgradeState) {
-    val t = runTone()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (state.liveXpQuote?.overflowPossible == true) {
             RunNotice(stringResource(R.string.fxp_overflow), kind = com.stepup.android.ui.components.RunNoticeKind.Warn, tag = "upgrade-overflow")
         }
-        Text(stringResource(R.string.v13_upg_burn), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
-            modifier = Modifier.testTag("upgrade-burn-note"))
     }
 }
 
@@ -1306,34 +1305,93 @@ private fun XpEditingButton(state: ShoeUpgradeState, actions: UpgradeActions) {
         modifier = Modifier.testTag("upgrade-primary"))
 }
 
-/** 넣은(넣는 · 확인 중) 재료 — 작은 그림들, 대성공이면 "×2" */
+/**
+ * 넣은(넣는 · 확인 중) 재료 — 한 줄에 세 켤레, 화면 폭을 다 채운다(2026-12-02 "오른쪽이 비어 보인다").
+ * 마지막 줄이 모자라면 가운데로. 대성공이면 금빛 칸(금빛 바탕 · 금 테두리 · 비스듬한 빛)에 "대성공 ×2".
+ */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun XpMaterialThumbs(materials: List<XpMaterial>, crits: Map<Long, String>, locked: Boolean) {
     val t = runTone()
-    FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        materials.forEach { m ->
-            val crit = crits[m.id]
-            val name = m.shoe.shoeName()
-            Column(
-                Modifier.width(96.dp).then(slotSurface()).padding(6.dp)
-                    .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, crit).joinToString(", ") }
-                    .testTag("xp-thumb-${m.id}"),
-                horizontalAlignment = Alignment.CenterHorizontally,
-            ) {
-                Box(Modifier.fillMaxWidth().aspectRatio(1.45f), contentAlignment = Alignment.Center) {
-                    SneakerVisual(m.shoe, Modifier.fillMaxSize().alpha(if (locked) 0.55f else 1f))
-                    if (locked) Icon(Icons.Filled.Lock, contentDescription = null, tint = t.text, modifier = Modifier.size(22.dp))
-                }
-                Text(name, style = runTextStyle(12.sp, t.text, FontWeight.SemiBold, 1.2f), maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
-                if (crit != null) {
-                    Text(crit, style = runTextStyle(12.sp, critColor(t.dark), FontWeight.ExtraBold), maxLines = 1,
-                        modifier = Modifier.testTag("xp-crit-${m.id}"))
+    val gap = 8.dp
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth().testTag("xp-thumbs")) {
+        val tile = (maxWidth - gap * 2) / 3
+        FlowRow(
+            Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.spacedBy(gap, Alignment.CenterHorizontally),
+            verticalArrangement = Arrangement.spacedBy(gap),
+            maxItemsInEachRow = 3,
+        ) {
+            materials.forEach { m ->
+                val crit = crits[m.id]
+                val name = m.shoe.shoeName()
+                Column(
+                    Modifier.width(tile).then(if (crit != null) critSurface(t.dark) else slotSurface()).padding(6.dp)
+                        .semantics(mergeDescendants = true) { contentDescription = listOfNotNull(name, crit).joinToString(", ") }
+                        .testTag("xp-thumb-${m.id}"),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Box(Modifier.fillMaxWidth().aspectRatio(1.45f), contentAlignment = Alignment.Center) {
+                        SneakerVisual(m.shoe, Modifier.fillMaxSize().alpha(if (locked) 0.55f else 1f))
+                        if (locked) Icon(Icons.Filled.Lock, contentDescription = null, tint = t.text, modifier = Modifier.size(22.dp))
+                    }
+                    Text(name, style = runTextStyle(12.sp, if (crit != null) critText(t.dark) else t.text, FontWeight.SemiBold, 1.2f),
+                        maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                    if (crit != null) {
+                        Text(
+                            crit, style = runTextStyle(12.sp, critBadgeText, FontWeight.ExtraBold), maxLines = 1,
+                            modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(50))
+                                .background(Brush.horizontalGradient(listOf(CritGoldDeep, CritGold, CritGoldDeep)))
+                                .padding(horizontal = 8.dp, vertical = 2.dp).testTag("xp-crit-${m.id}"),
+                        )
+                    }
                 }
             }
         }
     }
+}
+
+private val CritGold = Color(0xFFFFD45A)
+private val CritGoldDeep = Color(0xFFE59A12)
+private val critBadgeText = Color(0xFF3A2200)
+
+/** 대성공 칸의 이름 글 — 금빛 바탕 위에서 읽히게 */
+private fun critText(dark: Boolean): Color = if (dark) Color(0xFFFFF3C4) else Color(0xFF5A3600)
+
+/**
+ * 대성공 칸 — 금빛 바탕 · 두 겹 금 테두리 · 비스듬히 지나가는 빛(모션 줄이기면 빛은 멈춘 채 한가운데).
+ * 같은 결과 화면의 다른 칸(파란 슬롯)과 한눈에 갈린다.
+ */
+@Composable
+private fun critSurface(dark: Boolean): Modifier {
+    val motion = com.stepup.android.ui.experience.LocalMotion.current
+    val shine = if (motion.decorative) {
+        val loop = androidx.compose.animation.core.rememberInfiniteTransition(label = "crit-shine")
+        loop.animateFloat(
+            initialValue = -0.6f, targetValue = 1.6f,
+            animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+                androidx.compose.animation.core.tween(1800, delayMillis = 900, easing = androidx.compose.animation.core.LinearEasing),
+            ),
+            label = "crit-shine-x",
+        ).value
+    } else 0.5f
+    val face = if (dark) listOf(Color(0xFF5A3A06), Color(0xFF8A5A0C), Color(0xFF3E2804))
+    else listOf(Color(0xFFFFF6D8), Color(0xFFFFE08A), Color(0xFFFFF0C0))
+    return Modifier.clip(SlotShape)
+        .background(Brush.linearGradient(face), SlotShape)
+        .drawWithContent {
+            drawContent()
+            val w = size.width
+            val x = w * shine
+            drawRect(
+                Brush.linearGradient(
+                    listOf(Color.Transparent, Color.White.copy(alpha = if (dark) .22f else .55f), Color.Transparent),
+                    start = androidx.compose.ui.geometry.Offset(x - w * .35f, 0f),
+                    end = androidx.compose.ui.geometry.Offset(x + w * .35f, size.height),
+                ),
+            )
+        }
+        .border(2.dp, Brush.linearGradient(listOf(CritGold, CritGoldDeep, CritGold)), SlotShape)
 }
 
 /** 결과 화면의 경험치 막대 — 강화 화면의 경험치 고리와 같은 보라 */
@@ -1419,9 +1477,6 @@ private fun XpDoneBody(state: ShoeUpgradeState, phase: UpgradePhase.XpDone) {
             }
         }
         if (shown.isNotEmpty()) XpMaterialThumbs(shown, crits, locked = false)
-        RunDivider()
-        Text(stringResource(R.string.fxp_done_burned), style = runTextStyle(14.sp, t.label, FontWeight.Medium),
-            modifier = Modifier.fillMaxWidth(), textAlign = TextAlign.Center)
         if (result.overflow > 0) {
             RunNotice(stringResource(R.string.fxp_done_overflow), tag = "upgrade-xp-overflow")
         } else if (result.after.maxed) {

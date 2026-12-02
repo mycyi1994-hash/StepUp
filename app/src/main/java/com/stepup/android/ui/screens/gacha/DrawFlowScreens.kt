@@ -194,7 +194,8 @@ internal fun DrawResultContent(
     val grade = tier.label()
     val white = androidx.compose.ui.graphics.Color.White
     Box(Modifier.fillMaxSize().testTag("draw-result")) {
-        ResultRays(Modifier.fillMaxSize())
+        // 빵빠레 — 등급 빛 · 도는 줄기 · 꽃가루(등급이 높을수록 크게, 동작 줄이기면 멈춘 그림)
+        DrawFanfare(tier, Modifier.fillMaxSize(), animate = animate, key = result.shoe.id)
         Column(modifier.fillMaxSize().padding(horizontal = 20.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))
@@ -402,9 +403,11 @@ private suspend fun loadForgeHint(drawnId: Long, nicknames: Map<Long, String>): 
 }
 
 
-private fun Rarity.revealCue(): FeedbackCue = when (this) {
+private fun Rarity.revealCue(): FeedbackCue = revealCueOf(this)
+
+/** 공개 등급 소리(배치표 2026-11-26) — 일반 · 레어 · 에픽 이상 하나. 가방의 상자 열기도 같은 것을 낸다 */
+internal fun revealCueOf(rarity: Rarity): FeedbackCue = when (rarity) {
     Rarity.COMMON -> FeedbackCue.DrawCommon
     Rarity.RARE -> FeedbackCue.DrawRare
-    Rarity.EPIC -> FeedbackCue.DrawEpic
-    Rarity.LEGENDARY, Rarity.REDLINE, Rarity.FINISH -> FeedbackCue.DrawEpic
+    Rarity.EPIC, Rarity.LEGENDARY, Rarity.REDLINE, Rarity.FINISH -> FeedbackCue.DrawEpic
 }

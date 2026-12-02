@@ -57,7 +57,6 @@
     <string name="fxp_done_crit">%1$d足が大成功し、そのシューズの価値の%2$s倍が入りました</string>
     <string name="fxp_done_boxes">上級ボックス%1$d個がガチャに追加されました</string>
     <string name="fxp_done_full">耐久度を満タンにしました</string>
-    <string name="fxp_done_burned">入れたシューズはなくなりました。</string>
     <string name="fxp_done_overflow">最大レベルのため、余った経験値は消えました。</string>
     <string name="fxp_done_more">さらに入れる</string>
     <string name="fxp_crit_tag">大成功 ×%1$s</string>

@@ -13,7 +13,6 @@
     <string name="v13_upg_points_value">+%1$d</string>
     <string name="v13_upg_where">可分配到</string>
     <string name="v13_upg_where_value">效率、舒适度、耐久度</string>
-    <string name="v13_upg_burn">不会失败，放入的跑鞋会消失</string>
     <string name="v13_upg_pairs">%1$d 双</string>
     <string name="v13_upg_after_level">Lv.%1$d %2$s</string>
 </resources>

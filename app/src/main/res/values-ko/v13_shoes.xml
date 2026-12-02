@@ -13,7 +13,6 @@
     <string name="v13_upg_points_value">+%1$d개</string>
     <string name="v13_upg_where">나눌 곳</string>
     <string name="v13_upg_where_value">효율, 착화감, 내구도</string>
-    <string name="v13_upg_burn">실패는 없고, 넣은 신발은 사라져요</string>
     <string name="v13_upg_pairs">%1$d켤레</string>
     <string name="v13_upg_after_level">Lv.%1$d %2$s</string>
 </resources>

@@ -240,6 +240,11 @@ fun RunnerLevelNoticeHost(allowed: Boolean) {
     val scope = rememberCoroutineScope()
     val shown = notice ?: return
     if (!allowed || running) return
+    // 러너 레벨이 올랐다 — 업적 · 기록 갱신 소리(배치표 sfx_achievement), 창이 뜰 때 한 번
+    val feedback = com.stepup.android.ui.experience.LocalFeedback.current
+    androidx.compose.runtime.LaunchedEffect(shown) {
+        if (shown is RunnerLevelNotice.LevelUp) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.Achievement)
+    }
     RunnerLevelNoticeSheet(shown, onClose = { scope.launch { repo.consumeNotice() } })
 }
 
