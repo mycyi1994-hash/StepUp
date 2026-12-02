@@ -1393,7 +1393,7 @@
 "crew_bonus_row_level" = "Lv.%1$lld reward";
 "crew_bonus_row_total" = "Total on your shoe reward";
 "crew_boost" = "Run together for up to +%1$lld%%";
-"crew_boost_hint" = "Every crewmate adds +10% earnings, up to +50%.";
+"crew_boost_hint" = "The more crewmates run with you, the more you earn.";
 "crew_can_start" = "Ready to go";
 "crew_cancel_body" = "Only a request that is still waiting is canceled.\nYou can go back to the list afterwards.";
 "crew_cancel_failed" = "Couldn't cancel. Please try again shortly.";
@@ -2811,7 +2811,6 @@
 "fxp_crit_line" = "Each shoe has a %1$@ chance of a critical that counts it %2$@×.";
 "fxp_crit_tag" = "Critical ×%1$@";
 "fxp_done_boxes" = "%1$lld premium boxes added to your draws";
-"fxp_done_burned" = "The shoes you added are used up.";
 "fxp_done_crit" = "%1$lld critical. Those shoes counted %2$@×.";
 "fxp_done_full" = "Durability is full again";
 "fxp_done_level_kicker" = "Level up";
@@ -2887,7 +2886,7 @@
 "guide4_body" = "Join flash runs sorted by distance, share tips, and post freely. The ranking card shows where you stand this week.";
 "guide4_tip" = "Tip: the + button writes a new post.";
 "guide4_title" = "Community board";
-"guide5_body" = "Join or create a crew, then open a lobby. When everyone is ready the host starts the run — each runner who runs with you adds +10%.";
+"guide5_body" = "Join or create a crew, then open a lobby. When everyone is ready the run starts, and the more people run with you, the more you earn.";
 "guide5_tip" = "Tip: start together and stay within 200m of each other to count toward the group!";
 "guide5_title" = "Crews & party runs";
 "guide6_body" = "Weekly step campaigns and invite rewards pay real SUP. Actionable notifications let you claim rewards right from the inbox.";
@@ -2901,6 +2900,12 @@
 "guide_prev" = "Back";
 "guide_skip" = "Skip";
 "guide_start" = "Start StepUp";
+"hc1_daily_minutes" = "%1$lld min a day";
+"hc1_earn_left" = "Earning time left today";
+"hc1_level_open" = "See runner level";
+"hc1_min_unit" = "min";
+"hc1_refill" = "Refills at midnight";
+"hc1_shoe_life" = "Shoe life";
 "history_map_empty" = "No GPS runs in this period.";
 "history_map_entry_sub" = "See all your routes on one map";
 "history_map_stats" = "%1$lld runs, %2$@ km";
@@ -6005,6 +6010,10 @@
 "tag_limited" = "LIMITED TIME";
 "tag_mission" = "MISSION";
 "tag_weekly" = "WEEKLY CHALLENGE";
+"tb2_flash_early_soon" = "If everyone is ready, you start as soon as 3 minutes have passed";
+"tb2_flash_solo_soon" = "After 3 minutes you can start on your own";
+"tb2_meet_note" = "Crew members who were actually near each other at the start get the in-person table and the full level bonus. Anyone who was not nearby gets the online table.";
+"tb2_remote_note" = "Online crew runs get the online table and %1$@%% of the level bonus.";
 "tb_blend_note" = "Efficiency is %1$@%% your shoe + %2$@%% the average shoe of crew members who ran together.";
 "tb_bonus_note" = "Only crew members who ran together count. With 0–1 runners there is no bonus. The level bonus is added separately.";
 "tb_daily_max" = "Up to about %1$@ SUP a day";
@@ -6489,7 +6498,6 @@
 "v13_stats_title" = "Stats";
 "v13_trading_paused" = "trading paused";
 "v13_upg_after_level" = "Lv.%1$lld %2$@";
-"v13_upg_burn" = "Never fails, and added shoes are used up";
 "v13_upg_energy" = "Daily energy";
 "v13_upg_level" = "Level";
 "v13_upg_pairs" = "%1$lld pairs";

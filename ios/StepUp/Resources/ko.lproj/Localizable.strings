@@ -1393,7 +1393,7 @@
 "crew_bonus_row_level" = "Lv.%1$lld 보상";
 "crew_bonus_row_total" = "내 신발 기준 보상에 총";
 "crew_boost" = "함께 달리면 최대 +%1$lld%%";
-"crew_boost_hint" = "크루원 1명당 적립 +10%, 최대 +50%까지 붙어요.";
+"crew_boost_hint" = "크루원과 함께 달린 사람이 많을수록 적립이 더 붙어요.";
 "crew_can_start" = "출발할 수 있어요";
 "crew_cancel_body" = "아직 가입 전인 신청만 취소해요.\n취소 후에는 목록으로 돌아갈 수 있어요.";
 "crew_cancel_failed" = "취소하지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -2811,7 +2811,6 @@
 "fxp_crit_line" = "켤레마다 %1$@ 확률로 대성공이 나면 그 신발 값의 %2$@배가 들어가요.";
 "fxp_crit_tag" = "대성공 ×%1$@";
 "fxp_done_boxes" = "상급 상자 %1$lld개가 뽑기에 쌓였어요";
-"fxp_done_burned" = "넣은 신발은 사라졌어요.";
 "fxp_done_crit" = "%1$lld켤레가 대성공해 그 신발 값의 %2$@배로 들어갔어요";
 "fxp_done_full" = "내구도를 가득 채웠어요";
 "fxp_done_level_kicker" = "레벨업";
@@ -2887,7 +2886,7 @@
 "guide4_body" = "가까운 순으로 정렬된 번개러닝에 참가하고, 꿀팁과 자유 글을 나눠보세요. 랭킹 카드에서 이번 주 내 순위도 확인할 수 있어요.";
 "guide4_tip" = "팁: + 글쓰기 버튼으로 새 글을 올려요.";
 "guide4_title" = "커뮤니티 게시판";
-"guide5_body" = "크루에 가입하거나 직접 만들고 대기실을 열어보세요. 전원 준비되면 진행자가 출발하고, 함께 달린 1명마다 적립 +10%가 붙어요.";
+"guide5_body" = "크루에 가입하거나 직접 만들고 대기실을 열어보세요. 전원 준비되면 출발하고, 함께 달린 사람이 많을수록 적립이 더 붙어요.";
 "guide5_tip" = "팁: 함께 출발해 서로 200m 안에서 달려야 같이 달린 인원으로 세요!";
 "guide5_title" = "크루와 파티런";
 "guide6_body" = "주간 걸음 캠페인과 친구 초대 보상으로 실제 SUP를 받아요. 알림함에서 바로 보상을 수령할 수도 있어요.";
@@ -2901,6 +2900,12 @@
 "guide_prev" = "이전";
 "guide_skip" = "건너뛰기";
 "guide_start" = "StepUp 시작하기";
+"hc1_daily_minutes" = "하루 %1$lld분";
+"hc1_earn_left" = "오늘 적립 남은 시간";
+"hc1_level_open" = "러너 레벨 자세히 보기";
+"hc1_min_unit" = "분";
+"hc1_refill" = "내일 0시에 다시 차요";
+"hc1_shoe_life" = "신발 수명";
 "history_map_empty" = "이 기간에 GPS로 기록한 러닝이 없어요.";
 "history_map_entry_sub" = "달린 길을 한 지도에 겹쳐 봐요";
 "history_map_stats" = "%1$lld번 달려 %2$@ km";
@@ -6005,6 +6010,10 @@
 "tag_limited" = "기간 한정";
 "tag_mission" = "미션";
 "tag_weekly" = "주간 챌린지";
+"tb2_flash_early_soon" = "모두 준비하면 3분이 지나자마자 출발해요";
+"tb2_flash_solo_soon" = "3분이 지나면 혼자서도 출발할 수 있어요";
+"tb2_meet_note" = "출발할 때 실제로 곁에 있던 크루원은 만나서 표와 레벨 보너스 전부를 받아요. 곁에 없던 사람은 랜선 표로 받아요.";
+"tb2_remote_note" = "랜선 크루 러닝은 랜선 표와 레벨 보너스의 %1$@%%를 받아요.";
 "tb_blend_note" = "효율은 내 신발 %1$@%% + 함께 달린 크루원 신발 평균 %2$@%%로 셈해요.";
 "tb_bonus_note" = "함께 달린 같은 크루원만 세요. 0~1명은 보너스가 없어요. 레벨 보너스는 따로 더해요.";
 "tb_daily_max" = "하루 최대 약 %1$@ SUP";
@@ -6489,7 +6498,6 @@
 "v13_stats_title" = "능력치";
 "v13_trading_paused" = "거래 쉬는 중";
 "v13_upg_after_level" = "Lv.%1$lld %2$@";
-"v13_upg_burn" = "실패는 없고, 넣은 신발은 사라져요";
 "v13_upg_energy" = "하루 에너지";
 "v13_upg_level" = "레벨";
 "v13_upg_pairs" = "%1$lld켤레";

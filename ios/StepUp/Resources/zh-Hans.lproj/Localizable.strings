@@ -1393,7 +1393,7 @@
 "crew_bonus_row_level" = "Lv.%1$lld 奖励";
 "crew_bonus_row_total" = "在我的鞋子奖励上合计";
 "crew_boost" = "一起跑最多 +%1$lld%%";
-"crew_boost_hint" = "每多一位队友，收益 +10%，最高叠到 +50%。";
+"crew_boost_hint" = "一起跑的队友越多，收益越多。";
 "crew_can_start" = "可以出发了";
 "crew_cancel_body" = "只会取消尚未通过的申请。\n取消后可以返回列表。";
 "crew_cancel_failed" = "取消失败，请稍后重试。";
@@ -2811,7 +2811,6 @@
 "fxp_crit_line" = "每双有%1$@的概率大成功，按该鞋子价值的%2$@倍计算。";
 "fxp_crit_tag" = "大成功 ×%1$@";
 "fxp_done_boxes" = "%1$lld个高级箱子已加入抽取次数";
-"fxp_done_burned" = "放入的鞋子已经消失。";
 "fxp_done_crit" = "%1$lld双大成功，按该鞋子价值的%2$@倍计算";
 "fxp_done_full" = "耐久度已回满";
 "fxp_done_level_kicker" = "升级";
@@ -2887,7 +2886,7 @@
 "guide4_body" = "参加按距离排序的闪电跑，分享干货和日常。排行卡片显示你本周的名次。";
 "guide4_tip" = "提示：点 + 按钮发新帖。";
 "guide4_title" = "社区论坛";
-"guide5_body" = "加入或创建跑团，然后打开等候室。全员准备好后队长开跑，每位一起跑的跑者 +10%。";
+"guide5_body" = "加入或创建跑团，然后打开等候室。全员准备好后出发，一起跑的人越多，收益越多。";
 "guide5_tip" = "提示：一起出发并彼此保持在 200 米以内，才会计入一起跑的人数！";
 "guide5_title" = "跑团与组队跑";
 "guide6_body" = "每周步数活动和邀请奖励都发真 SUP。在通知里就能直接领取奖励。";
@@ -2901,6 +2900,12 @@
 "guide_prev" = "上一步";
 "guide_skip" = "跳过";
 "guide_start" = "开始使用 StepUp";
+"hc1_daily_minutes" = "每天%1$lld分钟";
+"hc1_earn_left" = "今日剩余收益时间";
+"hc1_level_open" = "查看跑者等级详情";
+"hc1_min_unit" = "分钟";
+"hc1_refill" = "明天0点重新充满";
+"hc1_shoe_life" = "跑鞋寿命";
 "history_map_empty" = "这段时间没有 GPS 跑步记录。";
 "history_map_entry_sub" = "在一张地图上查看所有路线";
 "history_map_stats" = "跑了 %1$lld 次，共 %2$@ km";
@@ -6005,6 +6010,10 @@
 "tag_limited" = "限时";
 "tag_mission" = "任务";
 "tag_weekly" = "每周挑战";
+"tb2_flash_early_soon" = "大家都准备好的话，3 分钟一到就出发";
+"tb2_flash_solo_soon" = "3 分钟后一个人也可以出发";
+"tb2_meet_note" = "出发时真正在身边的跑团成员按线下表获得加成，并获得全部等级加成。不在身边的人按线上表获得。";
+"tb2_remote_note" = "线上跑团跑按线上表获得加成，并获得等级加成的%1$@%%。";
 "tb_blend_note" = "效率按自己的跑鞋 %1$@%% + 一起跑的成员跑鞋平均 %2$@%% 计算。";
 "tb_bonus_note" = "只计算一起跑的同一跑团成员。0~1 人没有加成。等级加成另外计算。";
 "tb_daily_max" = "每天最多约 %1$@ SUP";
@@ -6489,7 +6498,6 @@
 "v13_stats_title" = "属性";
 "v13_trading_paused" = "交易暂停中";
 "v13_upg_after_level" = "Lv.%1$lld %2$@";
-"v13_upg_burn" = "不会失败，放入的跑鞋会消失";
 "v13_upg_energy" = "每日能量";
 "v13_upg_level" = "等级";
 "v13_upg_pairs" = "%1$lld 双";
