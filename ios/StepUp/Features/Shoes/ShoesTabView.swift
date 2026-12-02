@@ -9,6 +9,8 @@ struct ShoesTabView: View {
         case detail(Int64)
         case forge(Int64)
         case dex
+        case market
+        case marketModel(MarketModelKey)
     }
 
     @Environment(AppModel.self) private var model
@@ -39,9 +41,13 @@ struct ShoesTabView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .detail(let id):
-                    ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) })
+                    ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) }, openMarket: { path.append(.market) })
                 case .forge(let id):
                     ShoeForgeView(targetId: id)
+                case .market:
+                    MarketBoardView(openModel: { path.append(.marketModel($0)) })
+                case .marketModel(let key):
+                    MarketModelView(key: key)
                 case .dex:
                     SneakerDexView(shoes: model.shoes.sneakers, name: { model.shoes.name($0) }, onOpen: { path.append(.detail($0)) })
                 }

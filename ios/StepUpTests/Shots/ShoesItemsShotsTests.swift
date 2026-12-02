@@ -258,14 +258,15 @@ final class ShoesItemsShotsTests: ShotTestCase {
 
     @MainActor func testBoxSources() {
         let boxes = boxStatus
-        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) — 걸음 상자 카드는 iOS 에 서버 걸음이 없어 뺐다
+        // 안드로이드 견본: 오늘 2026-12-01 · 연속 7일 가운데 3칸(오늘 아직) · 하루 걸음 상자 6,000 가운데 4,120(서버 step_box_claim)
         let streak = BoxStreak(start: "2026-11-28", done: 3, need: 7)
         let list = shoes
         shotBoth("SHOEB_04_boxes") {
             self.overDetail(list[1]) {
                 Text(L("boxes_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 ScrollView {
-                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak, runnerOn: false, onShop: {})
+                    BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak,
+                                      stepBox: RunStepBox(on: true, need: 6_000, got: false, isNew: false, steps: 4_120), runnerOn: false, onShop: {})
                         .padding(.top, 16)
                 }
                 .frame(maxHeight: 640)
@@ -348,6 +349,28 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16)
             }
+        }
+    }
+
+    // MARK: - 거래소 · 상자 사기(안드로이드 ShoeCareV3ShotsTest.Market · ShoesDrawShotsTest.Shop 견본)
+
+    @MainActor func testMarket() {
+        func q(_ rarity: String, _ model: Int, _ last: Double?) -> MarketQuote {
+            MarketQuote(key: MarketModelKey(faction: "NONE", rarity: rarity, variant: 0, modelId: model), supply: 10, lastPrice: last)
+        }
+        let board = MarketBoardState(loading: false, problem: nil,
+                                     quotes: [q("RARE", 1101, 84.2), q("EPIC", 1203, 420), q("RARE", 1108, 96.5), q("RARE", 1110, 12.8), q("RARE", 1112, nil)],
+                                     tradable: 48.2)
+        shotBoth("SHOE_C_18_market") {
+            MarketBoardContent(board: board, message: nil, listingName: { _ in nil }, onBack: {}, onOpenModel: { _ in },
+                               onCancelListing: { _ in }, onCancelBid: { _ in }, onRetry: {}, onConsumeMessage: {})
+        }
+    }
+
+    @MainActor func testShop() {
+        let boxes = boxStatus
+        shotBoth("SHOEB_16_shop") {
+            BoxShopContent(boxes: boxes, loading: false, failed: false, note: nil, onAsk: { _ in }, onReload: {}, onClose: {})
         }
     }
 }

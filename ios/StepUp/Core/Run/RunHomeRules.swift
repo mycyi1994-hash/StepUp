@@ -632,6 +632,8 @@ struct RunStepBox: Equatable, Sendable {
     var need: Int
     var got: Bool
     var isNew: Bool
+    /// 오늘 걸음(서버가 센 값 — 상자 받는 곳의 하루 걸음 카드)
+    var steps: Int = 0
 
     static func parse(_ data: Data) -> RunStepBox? {
         guard let o = RunJSON.object(data) else { return nil }
@@ -639,7 +641,8 @@ struct RunStepBox: Equatable, Sendable {
             on: RunJSON.bool(o["on"]) ?? false,
             need: RunJSON.int(o["need"]) ?? 0,
             got: RunJSON.bool(o["got"]) ?? false,
-            isNew: RunJSON.bool(o["new"]) ?? false
+            isNew: RunJSON.bool(o["new"]) ?? false,
+            steps: RunJSON.int(o["steps"]) ?? 0
         )
     }
 }
