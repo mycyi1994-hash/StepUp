@@ -47,6 +47,10 @@ final class PartyStore {
     private(set) var pickedShoeName: String?
     /// 서버가 혼자 남은 내 크루 러닝을 끝내는 폰 시각 — 그때까지 알림 · 진동, 지나면 멈춘다
     private(set) var aloneUntil: Int64?
+    /// 크루 방의 끝 화면(놓친 출발 · 진행자가 취소) — 함께 뛰기 탭이 덮어 보인다(LobbyMeetV3)
+    var terminal: CrewTerminalV3?
+    /// 진행자가 바뀐 때(앞 진행자 이름, 새 진행자 이름) — 대기실 위 몇 초
+    var handover: HostHandoverV3?
 
     @ObservationIgnored let server: TogetherServer
     @ObservationIgnored private let run: RunController
@@ -316,13 +320,16 @@ final class PartyStore {
             offline = false
             offset = TogetherRules.clockOffset(serverNow: row.serverNow, localNow: RunController.nowMs())
             if let gone = row.gone {
+                if gone == "room_closed" { markCancelled(row) }
                 close(noticeKey: TogetherRules.refusalKey(gone))
                 return
             }
             if row.status == "FINISHED" {
+                markCancelled(row)
                 close(noticeKey: "crew3_room_gone")
                 return
             }
+            noteHostChange(before: state, now: row)
             // 출발한 뒤(카운트다운 · 달리는 중) 명단에서 빠진 사람 — 알림함에(안드로이드 partyDepartures)
             if let before = state, before.id == row.id {
                 for member in TogetherRules.departures(before: before, now: row) {
@@ -393,10 +400,12 @@ final class PartyStore {
 
     /// 함께 출발하지 못했다 — 크루 방이면 달리지 않은 오늘 크루 러닝을 돌려받고, 돌려받았으면(또는 번개면) 나온다
     private func giveUp(_ id: Int64, blocked: Bool) async {
+        let missedState = state
         phase = .idle
         partyId = nil
         state = nil
         noticeKey = blocked ? "tlf_start_blocked_toast" : "tlf_missed_toast"
+        if kind == .crew, !blocked { terminal = missedTerminal(missedState) }
         if kind == .crew {
             if (try? await server.crewRunRelease(id)) == true { try? await server.partyLeave(id) }
         } else {

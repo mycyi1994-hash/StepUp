@@ -370,6 +370,14 @@ struct TogetherRunResultView: View {
     @State private var more = false
     @State private var shareOpen = false
     @State private var reasonSheet = false
+    @State private var crewShare = false
+    @State private var togetherRule: TogetherRuleV3?
+
+    /// 크루가 적힌 러닝이면 그 크루 채팅으로(CR21), 아니면 그림 공유
+    private var crewShareId: String? {
+        guard run.group?.kind == .crew, let id = run.group?.crewId, !id.isEmpty else { return nil }
+        return id
+    }
 
     var body: some View {
         let kind: TogetherResultKindV3 = run.group?.kind == .flash ? .flash : .crew
@@ -382,9 +390,10 @@ struct TogetherRunResultView: View {
             reward: reward,
             rows: breakdown.0,
             sentence: reward.settle == .done ? breakdown.1 : nil,
-            shareLabel: L(kind == .crew ? "run_share" : "run_share_record"),
+            shareLabel: L(kind == .crew ? (crewShareId == nil ? "run_share" : "run_crew_share") : "run_share_record"),
             sharePrimary: kind == .crew,
-            onDone: { model.run.dismissResult() }, onMore: { more = true }, onShare: { shareOpen = true },
+            onDone: { model.run.dismissResult() }, onMore: { more = true },
+            onShare: { if crewShareId != nil { crewShare = true } else { shareOpen = true } },
             onReason: { reasonSheet = true }, onHistory: { model.run.dismissResult(); LinkRouter.shared.open(.records) },
             map: {
                 guard track.count >= 2 else { return nil }
@@ -406,6 +415,20 @@ struct TogetherRunResultView: View {
         .sheet(isPresented: $shareOpen) {
             let shoe = model.shoes.sneakers.first { $0.id == run.sneakerId } ?? model.shoes.equipped
             RunShareSheet(run: run, shoe: shoe, shoeName: shoe.map { model.shoes.name($0) }, onDismiss: { shareOpen = false })
+        }
+        .task { if togetherRule == nil { togetherRule = await model.together.server.togetherRule() } }
+        .fullScreenCover(isPresented: $crewShare) {
+            let km = RunV3ResultUi.gpsKm(run).map { String(format: "%.2f", $0) } ?? "0.00"
+            let pace: String = {
+                guard let k = RunV3ResultUi.gpsKm(run), k >= 0.05, run.elapsedSec > 0 else { return "—" }
+                return RunV3ResultUi.pacePrime(Int64(Double(run.elapsedSec) / k))
+            }()
+            let crew = model.together.crewResult?.crewName ?? run.group?.title ?? ""
+            CrewRecordShareV3(run: run, crewId: crewShareId ?? "", crewName: crew, crewBg: CrewMakeRules.bg(nil, id: crewShareId ?? ""),
+                              message: L("run_cr_share_message", km, RunV3ResultUi.duration(run.elapsedSec), pace),
+                              onClose: { crewShare = false },
+                              onOpenChat: { model.run.dismissResult(); LinkRouter.shared.open(.crewChat(crewShareId ?? "")) })
+                .environment(model)
         }
         .sheet(isPresented: $reasonSheet) {
             RunSheetPanel(onClose: { reasonSheet = false }) {
@@ -481,9 +504,11 @@ struct TogetherRunResultView: View {
                 rows.append(CrewRewardLineV3(label: L("crew_reward_row_level", outcome.xp?.levelBefore ?? 1), value: "+" + String(format: "%.2f", level)))
             }
         }
-        // 함께 달린 사람은 친구가 올릴 때마다 더해진다(0120 — 출발 뒤 24시간) · 공용 체력이 바닥났다
+        // 함께 달린 사람은 친구가 올릴 때마다 서버가 더한다(0120 — 서버 규칙의 더하는 시간 안, 안드로이드 togetherResultLine) · 공용 체력이 바닥났다
         let sentence: String?
-        if RunController.nowMs() - run.startedAt < 24 * 3_600_000 {
+        let counting = total > 0 && outcome.bonus?.status == "CONFIRMED" && (outcome.bonus?.count ?? 0) >= 1
+            && (togetherRule?.topupOpen(startedAt: run.startedAt, now: RunController.nowMs()) ?? false)
+        if counting {
             sentence = L("crew_reward_more_coming")
         } else if (outcome.reason ?? "").contains("크루 체력을 다 썼습니다") {
             sentence = L("crew_reward_pool_out")
@@ -491,5 +516,125 @@ struct TogetherRunResultView: View {
             sentence = nil
         }
         return (rows, sentence)
+    }
+}
+
+// MARK: - 크루에 기록 공유(CR21 — 안드로이드 `CrewShareScreen`)
+
+/// 받는 크루(이 러닝의 크루) · 보낼 글 미리보기 · 경로 그림 켜기 → 크루 채팅에 보내기(`crew_chat_send`, 요청 번호로 한 번만)
+struct CrewRecordShareV3: View {
+    @Environment(AppModel.self) private var model
+    let run: SavedRun
+    let crewId: String
+    let crewName: String
+    let crewBg: Int
+    let message: String
+    let onClose: () -> Void
+    let onOpenChat: (() -> Void)?
+
+    @State private var includeRoute = false
+    @State private var phase = 0 // 0 보내기 전 · 1 보내는 중 · 2 보냄 · 3 실패
+    @State private var clientId = UUID().uuidString
+
+    var body: some View {
+        let hasRoute = RunTrack.decode(run.track).count >= 2
+        VStack(spacing: 0) {
+            CrewV3TopBar(title: L("run_crew_share_title"), onBack: { if phase != 1 { onClose() } }) { EmptyView() }
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    HStack(spacing: 12) {
+                        CrewEmblem(monogram: crewName, color: CrewV3.emblem(crewBg), size: 48)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(crewName).runText(17, .bold).foregroundStyle(RunTone.text).lineLimit(1)
+                            Text(L("run_crew_share_target")).runText(14).foregroundStyle(RunTone.label)
+                        }
+                    }
+                    .padding(.top, 8)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(L("run_crew_share_message_label")).runText(13, .medium).foregroundStyle(RunTone.label)
+                        Text(message).runText(16, .semibold, height: 1.55).foregroundStyle(RunTone.text)
+                        if includeRoute {
+                            RunRecordCard(run: run).frame(height: 220).clipShape(RoundedRectangle(cornerRadius: 12)).padding(.top, 4)
+                        }
+                    }
+                    .padding(16)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(StepUpColors.card))
+                    .padding(.top, 16)
+                    Toggle(isOn: $includeRoute) {
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(L("run_crew_share_route")).runText(16, .bold).foregroundStyle(RunTone.text)
+                            Text(L(hasRoute ? "run_crew_share_route_body" : "run_result_route_none")).runText(13).foregroundStyle(RunTone.label)
+                        }
+                    }
+                    .disabled(!hasRoute || phase == 1 || phase == 2)
+                    .padding(.top, 14)
+                    if phase == 2 { Text(L("run_cr_shared")).runText(14, .bold).foregroundStyle(StepUpColors.success).padding(.top, 12) }
+                    if phase == 3 { Text(L("run_cr_send_failed")).runText(14, .bold).foregroundStyle(StepUpColors.live).padding(.top, 12) }
+                }
+                .padding(.horizontal, 16)
+            }
+            VStack(spacing: 10) {
+                if phase == 2 {
+                    if let onOpenChat { PrimaryButton(title: L("run_crew_open_chat"), arrow: false) { onClose(); onOpenChat() } }
+                    SecondaryButton(title: L("common_close"), action: onClose)
+                } else {
+                    PrimaryButton(title: L("run_crew_share_send"), state: phase == 1 ? .loading : .idle, arrow: false, systemImage: "paperplane") { send() }
+                }
+            }
+            .padding(.horizontal, 16).padding(.top, 10).padding(.bottom, 12)
+        }
+        .background(StepUpColors.background.ignoresSafeArea())
+        .interactiveDismissDisabled(phase == 1)
+        .onChange(of: includeRoute) { _, _ in if phase == 3 { phase = 0 }; clientId = UUID().uuidString }
+    }
+
+    private func send() {
+        guard phase != 1, phase != 2 else { return }
+        phase = 1
+        var image: String?
+        if includeRoute {
+            let renderer = ImageRenderer(content: RunRecordCard(run: run).frame(width: 540, height: 675))
+            renderer.scale = 1
+            image = renderer.uiImage.flatMap(ChatPhotoEncoder.base64)
+        }
+        Task {
+            do {
+                _ = try await model.together.server.chatSend(crewId, clientId: clientId, body: message, image: image)
+                phase = 2
+            } catch {
+                phase = 3
+            }
+        }
+    }
+}
+
+// MARK: - 크루 · 번개 달리는 중의 띠(러닝 화면 위 겹 — 안드로이드 R1 · R2 의 지도 위 크루 알약)
+
+/// 지도 위 왼쪽 위 알약 — 크루면 "퇴 퇴근런 크루, 만나서 / 랜선", 번개면 "⚡ 번개러닝". 혼자 러닝 알약 자리를 덮는다
+struct TogetherRunningBandV3: View {
+    @Environment(AppModel.self) private var model
+    @Environment(\.colorScheme) private var scheme
+
+    var body: some View {
+        if let group = model.run.group, model.run.isRecording {
+            let ink = CrewV3Ink.of(scheme)
+            let remote = model.together.state?.isRemote
+            HStack(spacing: 10) {
+                if group.kind == .crew {
+                    CrewEmblem(monogram: group.title, color: CrewV3.emblem(CrewMakeRules.bg(nil, id: group.crewId)),
+                               size: 32)
+                    Text(remote == nil ? group.title : joinShownV3([group.title, L(remote == true ? "crew3_mode_remote_short" : "crew3_mode_meet_short")]))
+                        .v3Text(16, ink.label, .extraBold).lineLimit(1)
+                } else {
+                    Image(systemName: "bolt.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(tvHex(0xFFFFB020))
+                    Text(L("tv3_flash_label")).v3Text(16, ink.label, .extraBold)
+                }
+            }
+            .padding(.leading, 8).padding(.trailing, 18).padding(.vertical, 7)
+            .background(Capsule().fill(ink.dark ? tvHex(0xEE0F1829) : Color.white))
+            .padding(.top, 28).padding(.leading, 30)
+            .allowsHitTesting(false)
+        }
     }
 }

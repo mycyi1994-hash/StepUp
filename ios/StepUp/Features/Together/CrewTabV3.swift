@@ -144,6 +144,8 @@ struct CrewV3MapBox<Overlay: View>: View {
     var route: [GeoPoint] = []
     /// 맞춘 뒤 더 당겨 보기(안드로이드 `StepUpMap(magnify)`)
     var magnify: Double = 1
+    /// 맞출 때 가장자리(pt) — 앱 지도는 40 으로 맞추므로 그보다 작으면 그만큼 당긴다(안드로이드 전국 지도는 거의 가장자리 없이 맞춘다)
+    var edge: CGFloat = 40
     /// 지도 좌표로 그릴 것(내 자리 · 사람) — 지도의 투영을 받는다
     var projected: ((CrewMapProjection) -> AnyView)? = nil
     @ViewBuilder var overlay: () -> Overlay
@@ -152,8 +154,8 @@ struct CrewV3MapBox<Overlay: View>: View {
     var body: some View {
         let ink = CrewV3Ink.of(scheme)
         let raw: [GeoPoint] = focus ?? (center.map { crewRangeSpan($0, meters: spanMeters) } ?? [])
-        let points: [GeoPoint] = CrewMapProjection.shrink(raw, by: magnify)
         GeometryReader { geo in
+            let points: [GeoPoint] = CrewMapProjection.shrink(raw, by: magnify * edgeFactor(geo.size))
             ZStack {
                 (ink.dark ? tvHex(0xFF1A2233) : tvHex(0xFFEDEBE4))
                 if !points.isEmpty {
@@ -166,6 +168,14 @@ struct CrewV3MapBox<Overlay: View>: View {
             .frame(width: geo.size.width, height: geo.size.height)
         }
         .clipped()
+    }
+
+    /// 가장자리 [edge] 로 맞춘 것과 같게 — 40 으로 맞추는 지도에 넘길 네모를 줄이는 배율
+    private func edgeFactor(_ size: CGSize) -> Double {
+        guard edge < 40, size.width > 80, size.height > 80 else { return 1 }
+        let w = Double((size.width - 2 * edge) / (size.width - 80))
+        let h = Double((size.height - 2 * edge) / (size.height - 80))
+        return max(1, min(w, h))
     }
 
     @ViewBuilder private func mapLayer(points: [GeoPoint], size: CGSize) -> some View {
@@ -403,7 +413,7 @@ struct CrewRoomBigCardV3: View {
 
     private var mapPart: some View {
         let center: GeoPoint? = room.meetPoint ?? room.course?.points.first ?? crewPoint
-        return CrewV3MapBox(center: center, spanMeters: 650, focus: room.remote ? crewKoreaSpan : nil) {
+        return CrewV3MapBox(center: center, spanMeters: 650, focus: room.remote ? crewKoreaSpan : nil, edge: room.remote ? 12 : 40) {
             ZStack(alignment: .topLeading) {
                 if room.remote {
                     HStack(spacing: -10) {
@@ -911,6 +921,8 @@ struct CrewTabV3: View {
     @State private var rooms: PartyRoomsRow?
     @State private var roomsFailed = false
     @State private var locator = StoryLocator()
+    /// 지금 자리의 동네 이름(MapTiler 역지오코딩 — "○○ 근처")
+    @State private var hereName: String?
 
     private var mine: [CrewRow] { feed.myCrews }
     private var crew: CrewRow? { mine.first { $0.id == picked } ?? mine.first }
@@ -929,12 +941,16 @@ struct CrewTabV3: View {
             } else {
                 CrewTabFindV3(
                     crews: findList, loading: feed.crews.isEmpty && (feed.crewsLoad == .loading || feed.crewsLoad == .idle),
-                    failed: feed.crewsLoad == .failed && feed.crews.isEmpty, area: nil, near: near, recruitingOnly: recruitingOnly,
+                    failed: feed.crewsLoad == .failed && feed.crews.isEmpty, area: hereName, near: near, recruitingOnly: recruitingOnly,
                     onNear: { near = true; locator.ask(); locator.start() }, onNationwide: { near = false },
                     onRecruiting: { recruitingOnly.toggle() }, onOpen: onOpenCrew, onCreate: onCreate,
                     onMine: (crew != nil && !searching) ? { finding = false } : nil,
                     onRetry: { Task { await feed.refreshCrews() } })
             }
+        }
+        .onAppear { locator.start() }
+        .task(id: locator.here) {
+            if let here = locator.here, let name = await PlaceSearch.areaName(here), !name.isEmpty { hereName = name }
         }
         .sheet(isPresented: $choosing) {
             CrewChoiceSheetV3(crews: mine, selected: crew?.id ?? "") { id in

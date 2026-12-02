@@ -19,6 +19,8 @@ enum TogetherRoute: Hashable {
     case crewInfo(String)
     /// 크루 달리기 목록 · 크루원(예전 크루 홈)
     case crewRooms(String)
+    /// 들어가기 전 만나서 방(meet-08)
+    case roomPreview(String, Int64)
 }
 
 /// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
@@ -37,6 +39,8 @@ struct TogetherTabView: View {
     @State private var entering: Int64?
     /// 크루 달리기 열기(크루 탭의 주 버튼)
     @State private var crewOpening: CrewRow?
+    /// 크루 달리기 열기 시트가 다 닫혔다(대기실 덮기는 그 뒤)
+    @State private var sheetGone = true
 
     private var party: PartyStore { model.together }
 
@@ -57,11 +61,13 @@ struct TogetherTabView: View {
                     .navigationDestination(for: TogetherRoute.self) { route in
                         switch route {
                         case .crew(let id):
-                            CrewHomeV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) }, onOpenRun: { crewOpening = $0 })
+                            CrewHomeV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) }, onOpenRun: { sheetGone = false; crewOpening = $0 })
                         case .crewInfo(let id):
                             CrewDetailV3Screen(feed: feed, crewId: id,
                                                onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manage($0)) })
                         case .crewRooms(let id): CrewHomeView(feed: feed, crewId: id)
+                        case .roomPreview(let id, let pid):
+                            if let crew = feed.crew(id) { CrewRoomPreviewV3Screen(crew: crew, partyId: pid) }
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)
                         case .post(let id): PostDetailView(feed: feed, postId: id)
                         case .manage(let id): CrewManageView(feed: feed, crewId: id)
@@ -98,10 +104,19 @@ struct TogetherTabView: View {
         }
         .noticeBanner(Binding(get: { party.noticeKey }, set: { party.noticeKey = $0 }))
         // 대기실은 화면을 덮는다 — 출발 연출 · 러닝이 켜질 때는 걷는다(러닝 화면은 러닝 탭이 덮는다)
-        .fullScreenCover(isPresented: Binding(get: { party.presentsLobby }, set: { _ in })) {
+        // 시트(크루 달리기 열기)가 떠 있는 동안은 덮지 않는다 — 시트가 다 닫힌 뒤(onDismiss) 연다(시트 위에서 덮으면 대기실이 열리지 않았다)
+        .fullScreenCover(isPresented: Binding(get: { party.presentsLobby && crewOpening == nil && sheetGone }, set: { _ in })) {
             LobbyView().environment(model)
         }
-        .sheet(item: $crewOpening) { crew in
+        .fullScreenCover(item: Binding(get: { party.terminal?.kind == .missed ? party.terminal : nil }, set: { party.terminal = $0 })) { terminal in
+            CrewTerminalV3View(terminal: terminal) { id in path.append(.crew(id)) }.environment(model)
+        }
+        .overlay {
+            if let terminal = party.terminal, terminal.kind == .cancelled {
+                CrewTerminalV3View(terminal: terminal) { _ in }.environment(model)
+            }
+        }
+        .sheet(item: $crewOpening, onDismiss: { sheetGone = true }) { crew in
             CrewOpenV3Screen(crew: crew).environment(model)
         }
         .onAppear {
@@ -133,8 +148,13 @@ struct TogetherTabView: View {
                       onOpenCrew: { id in path.append(feed.crew(id)?.isJoined == true ? .crew(id) : .crewInfo(id)) },
                       onOpenCrewHome: { path.append(.crew($0)) },
                       onCreate: { path.append(.makeCrew) },
-                      onOpenRun: { crewOpening = $0 },
-                      onOpenRoom: { crew, room in Task { await party.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id) } })
+                      onOpenRun: { sheetGone = false; crewOpening = $0 },
+                      onOpenRoom: { crew, room in
+                          // 만나서 방이고 아직 들어가지 않았으면 방 화면부터(안드로이드 needsPreview)
+                          if room.needsPreview { path.append(.roomPreview(crew.id, room.id)) } else {
+                              Task { await party.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id) }
+                          }
+                      })
         case TogetherTabsV3.chat:
             ChatListBody(rooms: chatRooms, failed: chatFailed, query: q,
                          onOpenRoom: { path.append(.chat($0)) },
