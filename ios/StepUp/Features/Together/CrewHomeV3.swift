@@ -139,7 +139,7 @@ struct CrewHomeV3Content: View {
     private func memberRow(_ member: CrewWeekMemberV3Row, _ ink: CrewV3Ink) -> some View {
         Button { actions.onPerson(member.userId) } label: {
             HStack(spacing: 0) {
-                PersonDot(key: member.userId, size: 46)
+                CrewPersonDot(key: member.userId, size: 46)
                 Spacer().frame(width: 16)
                 Text(member.name ?? "").v3Text(17, ink.label, .bold).lineLimit(1)
                 if member.userId == home.ownerId {

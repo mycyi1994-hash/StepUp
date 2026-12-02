@@ -376,14 +376,14 @@ private struct StoryPlaceCard: View {
                 if compact {
                     Image(systemName: "mappin.and.ellipse").font(.system(size: 26)).foregroundStyle(RunTone.cobaltText).padding(.horizontal, 8)
                 } else {
-                    StoryPlaceThumb(place: place).frame(width: 104, height: 80)
+                    StoryPlaceThumb(place: place, showPin: true).frame(width: 104, height: 80)
                 }
                 VStack(alignment: .leading, spacing: 2) {
                     Text(place.name).runText(18, .extraBold).foregroundStyle(RunTone.text).lineLimit(1)
                     if !distance.isEmpty { Text(distance).runText(15, .medium).foregroundStyle(RunTone.label) }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "arrow.up.left.and.arrow.down.right").font(.system(size: 20, weight: .semibold))
+                Image(systemName: "arrow.up.right.and.arrow.down.left").font(.system(size: 20, weight: .semibold))
                     .foregroundStyle(RunTone.cobaltText).padding(8)
                     .accessibilityLabel(L("story_view_map"))
             }

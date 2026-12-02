@@ -393,12 +393,18 @@ struct StoryRouteThumb: View {
 /// 장소 지도 썸네일(안드로이드 `StoryPlaceThumb` — 이름 없이)
 struct StoryPlaceThumb: View {
     let place: StoryPlace
+    var showPin = true
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 12)
-        StepUpTileMap(focus: [place.point], content: TileMapContent(pins: [place.point]))
+        StepUpTileMap(focus: [place.point])
             .allowsHitTesting(false)
             .background(RunTone.inset)
+            .overlay {
+                if showPin {
+                    Image(systemName: "mappin.circle.fill").font(.system(size: 24)).foregroundStyle(RunTone.cobaltText)
+                }
+            }
             .clipShape(shape)
             .overlay(shape.stroke(RunTone.panelEdge, lineWidth: 1))
     }
@@ -448,6 +454,8 @@ struct StoryPinsMap: UIViewRepresentable {
     var picked: GeoPoint?
     var onPin: ((StoryPin) -> Void)?
     var onTapMap: ((GeoPoint) -> Void)?
+    /// 확대 · 축소 버튼이 누른 횟수(+1 확대 · −1 축소) — 바뀐 만큼 배율을 두 배씩
+    var zoom = 0
 
     /// 맞출 점 — 기준점 · 범위 동서 끝 · 핀 · 덤
     var focus: [GeoPoint] {
@@ -491,6 +499,13 @@ struct StoryPinsMap: UIViewRepresentable {
         let before = coordinator.parent
         coordinator.parent = self
         if before.focus != focus { coordinator.fit(map) }
+        if before.zoom != zoom {
+            let factor = pow(2.0, Double(before.zoom - zoom))
+            var region = map.region
+            region.span.latitudeDelta = min(160, region.span.latitudeDelta * factor)
+            region.span.longitudeDelta = min(320, region.span.longitudeDelta * factor)
+            map.setRegion(region, animated: true)
+        }
         if before.pins != pins || before.selectedKey != selectedKey || before.origin != origin || before.picked != picked {
             coordinator.draw(map)
         }
