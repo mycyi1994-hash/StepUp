@@ -265,13 +265,13 @@ private struct RecordCard: View {
     }
 }
 
-/// 최근 러닝 한 줄 — 혼자 러닝(iOS 는 아직 혼자 러닝뿐) · 날짜와 시각 · 거리 · 시간. 누르면 러닝 탭의 내 기록
+/// 최근 러닝 한 줄 — 혼자 러닝 · 날짜와 시각 · 거리 · 시간. 누르면 러닝 탭의 그 러닝 상세(뒤로 가면 내 기록)
 private struct RecentRunRow: View {
     let run: SavedRun
 
     var body: some View {
         Button {
-            LinkRouter.shared.open(.records)
+            LinkRouter.shared.open(.record(run.startedAt))
         } label: {
             HStack(spacing: 14) {
                 SettingsIcon(systemImage: "figure.run", tint: .gray, size: 46)

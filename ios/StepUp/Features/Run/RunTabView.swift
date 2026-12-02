@@ -116,6 +116,9 @@ extension RunTabView {
         case .records:
             LinkRouter.shared.consume()
             path = [.history]
+        case .record(let startedAt):
+            LinkRouter.shared.consume()
+            path = [.history, .detail(startedAt)]
         case .run:
             LinkRouter.shared.consume()
             path = []

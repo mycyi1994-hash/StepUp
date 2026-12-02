@@ -94,7 +94,7 @@ private struct ReviewRow: View {
 /// 러닝 결과 화면(서버가 확인한 러닝)이나 러닝 홈이 [shouldAskAfterRun] · [shouldAskOnHome] 을 보고 `@Environment(\.requestReview)` 를 부른 뒤 [markShown].
 enum ReviewRequest {
     static func writeReviewURL(appStoreID: String) -> URL? {
-        guard !appStoreID.isEmpty, appStoreID.allSatisfy(\.isNumber) else { return nil }
+        guard AppStoreLink.isReal(appStoreID) else { return nil }
         return URL(string: "https://apps.apple.com/app/id\(appStoreID)?action=write-review")
     }
 

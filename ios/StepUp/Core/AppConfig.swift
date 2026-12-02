@@ -34,9 +34,34 @@ struct AppConfig: Equatable {
         googleClientID.hasSuffix(".apps.googleusercontent.com") && !googleClientID.contains("PLACEHOLDER")
     }
 
-    /// 업데이트 화면이 여는 App Store 주소 — 앱 번호가 없으면 nil
-    var appStoreURL: URL? {
-        guard !appStoreID.isEmpty, appStoreID.allSatisfy(\.isNumber) else { return nil }
-        return URL(string: "https://apps.apple.com/app/id\(appStoreID)")
+    /// 앱 번호 — Config 의 STEPUP_APP_STORE_ID, 비었으면 자리 값([AppStoreLink.placeholderID])
+    var resolvedAppStoreID: String {
+        AppStoreLink.isReal(appStoreID) ? appStoreID : AppStoreLink.placeholderID
+    }
+
+    /// 이 앱의 App Store 주소 — 앱 번호가 아직 없으면(자리 값) nil
+    var appStoreURL: URL? { AppStoreLink.page(id: resolvedAppStoreID) }
+
+    /// 업데이트 화면이 여는 곳 — App Store 앱으로 이 앱 화면, 앱 번호가 아직 없으면 App Store 검색("StepUp")
+    var updateURL: URL { AppStoreLink.update(id: resolvedAppStoreID) }
+}
+
+/// App Store 주소. 앱 번호는 App Store Connect 에서 앱을 만든 뒤 Config/Shared.xcconfig 의 STEPUP_APP_STORE_ID 로 넣는다.
+/// 그 전에는 [placeholderID](0 — 실제 앱이 아니다)라 이 앱 화면 대신 검색을 연다(남의 앱을 열지 않게)
+enum AppStoreLink {
+    /// 자리 값 — 진짜 앱 번호를 받으면 xcconfig 에 넣는다(여기를 바꾸지 않는다)
+    static let placeholderID = "0"
+
+    static func isReal(_ id: String) -> Bool {
+        !id.isEmpty && id != placeholderID && id.allSatisfy(\.isNumber)
+    }
+
+    static func page(id: String) -> URL? {
+        isReal(id) ? URL(string: "https://apps.apple.com/app/id\(id)") : nil
+    }
+
+    static func update(id: String) -> URL {
+        if isReal(id), let url = URL(string: "itms-apps://apps.apple.com/app/id\(id)") { return url }
+        return URL(string: "itms-apps://apps.apple.com/search?term=StepUp") ?? URL(fileURLWithPath: "/")
     }
 }
