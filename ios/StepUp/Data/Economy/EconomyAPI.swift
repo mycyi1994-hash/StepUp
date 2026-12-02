@@ -113,6 +113,18 @@ final class EconomyAPI: ItemsServer {
         }
     }
 
+    /// 행운 확률 표(0131 `luck_odds`) — 서버에 없으면 nil
+    func luckOdds(_ id: Int64) async -> ServerAnswer<LuckOdds?> {
+        let answer = await call("luck_odds", ["p_sneaker": id])
+        if case .rejected(let reason) = answer, isMissingServerFunction(reason) { return .ok(nil) }
+        return Self.map(answer) { data in .some(LuckOdds(data: data)) }
+    }
+
+    /// 경험치 병을 이 신발에 모두 붓는다(0131 `xp_bottle_pour`)
+    func pourBottle(_ id: Int64) async -> ServerAnswer<BottlePour> {
+        Self.map(await call("xp_bottle_pour", ["p_sneaker": id])) { JSONObject(data: $0).flatMap { BottlePour($0) } }
+    }
+
     // MARK: - 경험치 강화(0118)
 
     func forgeMaterials(_ target: Int64) async -> ServerAnswer<ForgeXp.Answer<ForgeXp.Materials>> {

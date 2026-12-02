@@ -159,10 +159,17 @@ enum ShoeArt {
         }
     }
 
-    /// 그림 파일 이름(확장자 없이). 앱에는 불 속성 그림만 담았다 — 0066 뒤 새 신발은 모두 'NONE'(불 그림)이다
-    static func imageName(modelId: Int?, rarity: ShoeRarity, variant: Int) -> String {
+    /// 그림 파일 이름(확장자 없이) — 예전 도감은 속성마다(물 · 바람 · 번개 · 불). 0066 뒤 새 신발의 'NONE' 은 불 그림
+    static func imageName(modelId: Int?, faction: String = "NONE", rarity: ShoeRarity, variant: Int) -> String {
         if let modelId, knownModel(modelId) { return "shoe_\(modelId)" }
-        return String(format: "sneaker_fire_%02d", legacyIndex(rarity: rarity, variant: variant))
+        return String(format: "sneaker_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
+    }
+
+    /// 등급 그림(뒤 효과 · 앞 효과 · 프레임 — 440 × 418 한 좌표계, 2배 그림). 일반은 앞 효과가 없다
+    static func grade(_ rarity: ShoeRarity, small: Bool = false) -> (back: String, front: String?, frame: String) {
+        let base = "shoe_grade_" + rarity.rawValue.lowercased()
+        let tail = small ? "_small" : ""
+        return (base + "_back" + tail, rarity == .common ? nil : base + "_front" + tail, base + "_frame" + tail)
     }
 
     /// 이름 문자열 키 — 모르는 새 모델이면 nil(화면은 "신발 모델 N")
@@ -269,12 +276,15 @@ struct StatV5Snapshot: Equatable, Sendable {
 
     let rule: String
     let shoes: [Int64: Shoe]
+    /// 만렙 신발이 주운 경험치(경험치 병, 0131) — 붓기 전까지 쌓인다
+    let bottleXp: Int64
 
     var on: Bool { rule == "V5" }
 
-    init(rule: String, shoes: [Int64: Shoe]) {
+    init(rule: String, shoes: [Int64: Shoe], bottleXp: Int64 = 0) {
         self.rule = rule
         self.shoes = shoes
+        self.bottleXp = bottleXp
     }
 
     init?(_ o: JSONObject) {
@@ -287,6 +297,7 @@ struct StatV5Snapshot: Equatable, Sendable {
                            comfortPct: row.double("comfort_pct") ?? 0, damaged: row.bool("damaged") ?? false)
         }
         shoes = map
+        bottleXp = max(0, o.int64("bottle_xp") ?? 0)
     }
 
     func shoe(_ id: Int64) -> Shoe? { on ? shoes[id] : nil }
@@ -376,5 +387,113 @@ struct PointsDraft: Equatable, Sendable {
     /// 이 값으로 줄일 수 있는가(다시 나누기가 없으면 처음 값 아래로 못 간다)
     static func floor(_ shoe: ServerSneaker, luck: Int) -> PointsDraft {
         shoe.pointsRespec ? PointsDraft(efficiency: 0, comfort: 0, durability: 0, luck: 0) : PointsDraft(shoe: shoe, luck: luck)
+    }
+}
+
+/// 행운 확률 표(서버 `luck_odds` — 꾸준함 · 흐름 · 게이지 전의 기본 값). 안드로이드 `LuckOdds`
+struct LuckOdds: Equatable, Sendable {
+    struct Effect: Equatable, Sendable {
+        let kind: String
+        let chance: Double
+        let size: Double
+        let count: Int?
+        let cap: Int?
+    }
+
+    let luck: Double
+    let start: Double
+    let find: Double
+    let reward: Double
+    /** 줍기 소 · 중 · 대 비율 */
+    let tiers: [Double]
+    /// 소(S) · 중(M) · 대(L)마다 줍는 것과 비율 — "XP300" · "SHARD1" · "BOX" · 아이템 종류(서버가 준 차례 그대로)
+    let loot: [String: [(String, Double)]]
+    let damageMult: Double
+    let findDailyCap: Int
+    let effects: [Effect]
+
+    static func == (lhs: LuckOdds, rhs: LuckOdds) -> Bool {
+        lhs.luck == rhs.luck && lhs.start == rhs.start && lhs.find == rhs.find && lhs.reward == rhs.reward &&
+            lhs.tiers == rhs.tiers && lhs.effects == rhs.effects && lhs.damageMult == rhs.damageMult &&
+            lhs.findDailyCap == rhs.findDailyCap &&
+            lhs.loot.mapValues { $0.map { "\($0.0)=\($0.1)" } } == rhs.loot.mapValues { $0.map { "\($0.0)=\($0.1)" } }
+    }
+
+    init?(data: Data) {
+        guard let any = try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed]),
+              let raw = (any as? [String: Any]) ?? ((any as? [Any])?.first as? [String: Any]) else { return nil }
+        let o = JSONObject(raw)
+        guard o.has("luck") || o.has("start") else { return nil }
+        luck = o.double("luck") ?? 0
+        start = o.double("start") ?? 0
+        find = o.double("find") ?? 0
+        reward = o.double("reward") ?? 0
+        tiers = ((raw["tiers"] as? [Any]) ?? []).compactMap { item in
+            (item as? NSNumber)?.doubleValue ?? (item as? String).flatMap(Double.init)
+        }
+        // 서버 jsonb 의 키 차례는 JSONSerialization 이 지키지 않는다 — 비율이 큰 것부터
+        var table: [String: [(String, Double)]] = [:]
+        for (tier, value) in (raw["loot"] as? [String: Any]) ?? [:] {
+            let parts = ((value as? [String: Any]) ?? [:]).compactMap { key, p -> (String, Double)? in
+                guard let v = (p as? NSNumber)?.doubleValue ?? (p as? String).flatMap(Double.init) else { return nil }
+                return (key, v)
+            }
+            table[tier] = parts.sorted { ($0.1, $1.0) > ($1.1, $0.0) }
+        }
+        loot = table
+        damageMult = o.double("damage_mult") ?? 1
+        findDailyCap = o.int("find_daily_cap") ?? 0
+        effects = o.objects("effects").compactMap { e in
+            guard let kind = e.string("kind") else { return nil }
+            return Effect(kind: kind, chance: e.double("chance") ?? 0, size: e.double("size") ?? 0, count: e.int("count"), cap: e.int("cap"))
+        }
+    }
+
+    /// 0.12 → "12%" · 0.085 → "8.5%"
+    static func pct(_ v: Double) -> String {
+        let tenths = Int((v * 1000).rounded())
+        return tenths % 10 == 0 ? "\(tenths / 10)%" : "\(tenths / 10).\(abs(tenths % 10))%"
+    }
+
+    /// 1 → "1" · 1.5 → "1.5"
+    static func num(_ v: Double) -> String {
+        v == v.rounded(.down) ? String(Int64(v)) : String(format: "%.2f", v)
+    }
+}
+
+/// 경험치 병 붓기(`xp_bottle_pour`)의 답
+struct BottlePour: Equatable, Sendable {
+    let ok: Bool
+    let code: String?
+    let poured: Int64
+    let left: Int64
+    let levels: Int
+
+    init?(_ o: JSONObject) {
+        guard o.has("ok") else { return nil }
+        ok = o.bool("ok") ?? false
+        code = o.string("code")
+        poured = o.int64("poured") ?? 0
+        left = o.int64("left") ?? 0
+        levels = o.int("levels") ?? 0
+    }
+
+    /// 부을 수 있는 신발 — 앱 안 · 포인트가 있는 신발(예전 IMPORT · MINT 빼고) · 만렙 아님
+    static func targets(_ shoes: [ServerSneaker]) -> [ServerSneaker] {
+        shoes.filter { $0.inApp && $0.hasPoints && !$0.atMaxLevel }
+    }
+}
+
+/// 가진 만큼 수리(잔고가 모자랄 때) — 안드로이드 `partialRepairOf`. 고칠 양 = 내림(잔고 ÷ 1점 값), 1 이상이고 가득보다 적을 때만.
+/// 비용은 서버와 같은 반올림(소수 넷째 자리)이고 잔고를 넘지 않는다.
+enum PartialRepair {
+    static func of(missing: Int, perUnit: Double, balance: Double) -> (units: Int, cost: Double)? {
+        guard missing > 1, perUnit > 0, balance.isFinite, balance > 0 else { return nil }
+        let have = (balance * 10_000).rounded() / 10_000
+        func cost(_ n: Int) -> Double { (Double(n) * perUnit * 10_000).rounded() / 10_000 }
+        var units = min(Int((have / perUnit).rounded(.down)), missing - 1)
+        while units > 0 && cost(units) > have { units -= 1 }
+        guard units >= 1 else { return nil }
+        return (units, cost(units))
     }
 }

@@ -224,3 +224,85 @@ final class RunHomeRulesTests: XCTestCase {
         XCTAssertNil(RunCountdownTimeline.digit(at: 3_200))
     }
 }
+
+/// 2차: 서버 규칙(shoe_rules_v4) 그대로의 수명 · 에너지 · 목표 · 러너 레벨 알림
+final class RunServerRulesTests: XCTestCase {
+    private func data(_ json: String) -> Data { Data(json.utf8) }
+
+    private let rulesJSON = """
+    {"grades":[{"rarity":"COMMON","point_rate_bps":100},{"rarity":"RARE","point_rate_bps":150}],
+     "stats":{"worn_rate":0.3,"eff_wear_exp":1,"eff_energy_exp":1,"wear_per_minute":5,"steps_per_energy":600},
+     "goal":{"min":4000,"max":20000,"default":6000,"step":500}}
+    """
+
+    func testLifeUsesEfficiencyPointMultiplier() throws {
+        let rules = try XCTUnwrap(RunShoeRules.parse(data(rulesJSON)))
+        // 150 · 포인트당 1% · 효율 포인트 50 이면 배수 1.5 → 1,200초(안드로이드 `lifeSecOf` 의 예)
+        var shoe = RunShoe(id: 1, rarity: "COMMON", level: 5, durability: 10, durabilityNow: 150, durabilityMax: 1_500)
+        shoe.pointsEfficiency = 50
+        let applied = rules.apply(shoe, v5: false)
+        XCTAssertEqual(applied.wearMult, 1.5, accuracy: 1e-9)
+        XCTAssertEqual(applied.lifeSec(150), 1_200)
+        XCTAssertEqual(applied.earnMinutes, 20)
+        XCTAssertEqual(applied.wear?.lifeSec, 1_200)
+        // 5판 신발 · 예전 신발은 배수 1
+        XCTAssertEqual(rules.apply(shoe, v5: true).lifeSec(150), 1_800)
+        shoe.origin = "IMPORT"
+        XCTAssertEqual(rules.apply(shoe, v5: false).wearMult, 1)
+    }
+
+    func testEnergyMultiplierShortensEarnableSteps() {
+        XCTAssertEqual(RunEnergy.earnableSteps(energy: 10, multiplier: 1.5), 4_000)
+        XCTAssertEqual(RunEnergy.earnableSteps(energy: 10, multiplier: 0.5), 6_000)
+    }
+
+    func testLegacyServerHasNoPointSideEffects() throws {
+        let rules = try XCTUnwrap(RunShoeRules.parse(data(#"{"grades":[{"rarity":"COMMON","point_rate_bps":100}]}"#)))
+        XCTAssertEqual(rules.wornRate, 0)
+        var shoe = RunShoe(id: 1, rarity: "COMMON", level: 5, durability: 10, durabilityNow: 150, durabilityMax: 1_500)
+        shoe.pointsEfficiency = 50
+        XCTAssertEqual(rules.apply(shoe, v5: false).wearMult, 1)
+    }
+
+    func testGoalFitLikeServer() {
+        let goal = RunShoeRules.fallback.goal
+        XCTAssertEqual(goal.fit(6_240), 6_000)
+        XCTAssertEqual(goal.fit(6_260), 6_500)
+        XCTAssertEqual(goal.fit(1_000), 4_000)
+        XCTAssertEqual(goal.fit(99_999), 20_000)
+    }
+
+    private func level(_ json: String) -> RunnerLevel { RunnerLevel.parse(Data(json.utf8))! }
+
+    func testRunnerLevelNotices() {
+        let fresh = level(#"{"level":1,"steps":100,"boxes":{"free":0,"gift":0}}"#)
+        XCTAssertNil(RunnerLevelNotices.of(seen: nil, now: fresh))
+        let veteran = level(#"{"level":4,"steps":35000,"energy_minutes":26,"boxes":{"free":3,"gift":0}}"#)
+        XCTAssertEqual(RunnerLevelNotices.of(seen: nil, now: veteran),
+                       .welcome(level: 4, freeBoxes: 3, giftBoxes: 0, snapshot: RunnerSeen.of(veteran)))
+        let seen = RunnerSeen(level: 9, freeBoxes: 8, giftBoxes: 1, energyMinutes: 36)
+        let up = level(#"{"level":10,"steps":95000,"energy_minutes":36,"boxes":{"free":9,"gift":2}}"#)
+        guard case .levelUp(let from, let to, let ef, let et, let free, let gift, let badge, _)? = RunnerLevelNotices.of(seen: seen, now: up) else {
+            return XCTFail("레벨업이어야 한다")
+        }
+        XCTAssertEqual([from, to, free, gift], [9, 10, 1, 1])
+        XCTAssertNil(ef)
+        XCTAssertNil(et)
+        XCTAssertEqual(badge, 10)
+        XCTAssertNil(RunnerLevelNotices.of(seen: RunnerSeen.of(up), now: up))
+        XCTAssertEqual(RunnerSeen.decode(seen.encode()), seen)
+        XCTAssertNil(RunnerSeen.decode("x,1,2,"))
+    }
+
+    func testDailyRewardsWeekFields() throws {
+        let state = try XCTUnwrap(RunDailyRewards.parse(data("""
+        {"day":"2026-12-02","reward_steps_today":100,"goal":6000,"streak":3,"streak_best":9,"streak_box_in":4,
+         "steps_week":20000,"week_target":42000,"week_got":false,"surge":{"steps":20000,"target":50000,"reward":30,"claimed":false},"ticks":[]}
+        """), fetchedAt: 0))
+        XCTAssertEqual(state.streakNow(today: "2026-12-02"), 2)
+        XCTAssertNil(state.streakNow(today: "2026-12-03"))
+        XCTAssertEqual(state.weekTarget, 42_000)
+        XCTAssertEqual(state.surgeTarget, 50_000)
+        XCTAssertEqual(state.streakBest, 9)
+    }
+}

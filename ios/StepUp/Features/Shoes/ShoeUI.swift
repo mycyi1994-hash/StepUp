@@ -34,23 +34,26 @@ extension ShoeRarity {
 /// 신발 그림 한 장 — 그림이 없으면 신발 아이콘
 struct ShoeImage: View {
     let modelId: Int?
+    let faction: String
     let rarity: ShoeRarity
     let variant: Int
 
     init(_ shoe: ServerSneaker) {
         modelId = shoe.modelId
+        faction = shoe.faction
         rarity = shoe.rarity
         variant = shoe.variant
     }
 
-    init(modelId: Int?, rarity: ShoeRarity, variant: Int) {
+    init(modelId: Int?, faction: String = "NONE", rarity: ShoeRarity, variant: Int) {
         self.modelId = modelId
+        self.faction = faction
         self.rarity = rarity
         self.variant = variant
     }
 
     var body: some View {
-        if let image = BundleImage.named(ShoeArt.imageName(modelId: modelId, rarity: rarity, variant: variant)) {
+        if let image = BundleImage.named(ShoeArt.imageName(modelId: modelId, faction: faction, rarity: rarity, variant: variant)) {
             Image(uiImage: image)
                 .resizable()
                 .scaledToFit()
@@ -63,6 +66,61 @@ struct ShoeImage: View {
                 .foregroundStyle(rarity.color)
                 .accessibilityHidden(true)
         }
+    }
+}
+
+/// 등급 무대(안드로이드 `SneakerImage` 등급 프레임 v8) — 440 × 418 한 좌표계: 팔각 무대 면 → 뒤 효과 → 신발 → 앞 효과 → 프레임.
+/// [small] 은 목록 칸(1배 그림 · 무대 면 + 신발 + 프레임만).
+struct GradeStage: View {
+    let shoe: ServerSneaker
+    var small = false
+
+    static let ratio: CGFloat = 440 / 418
+
+    var body: some View {
+        GeometryReader { proxy in
+            let w = proxy.size.width
+            let h = proxy.size.height
+            let art = ShoeArt.grade(shoe.rarity, small: small)
+            ZStack(alignment: .topLeading) {
+                GradeOctagon()
+                    .fill(Color(red: 8 / 255, green: 19 / 255, blue: 32 / 255))
+                if !small { layer(art.back) }
+                ShoeImage(shoe)
+                    .frame(width: w * (small ? 296 : 320) / 440, height: h * (small ? 296 : 320) / 418)
+                    .offset(x: w * (small ? 69 : 61) / 440, y: h * (small ? 69 : 58) / 418)
+                if !small, let front = art.front { layer(front) }
+                layer(art.frame)
+            }
+            .frame(width: w, height: h)
+        }
+        .aspectRatio(Self.ratio, contentMode: .fit)
+        .accessibilityHidden(true)
+    }
+
+    @ViewBuilder private func layer(_ name: String) -> some View {
+        if let image = BundleImage.named(name) {
+            Image(uiImage: image).resizable()
+        }
+    }
+}
+
+/// 프레임 바깥 팔각형 — 무대 면을 이 모양으로 깔면 프레임 띠가 가장자리를 덮는다
+struct GradeOctagon: Shape {
+    func path(in rect: CGRect) -> Path {
+        let x = rect.width / 440
+        let y = rect.height / 418
+        var path = Path()
+        path.move(to: CGPoint(x: 53 * x, y: 25 * y))
+        path.addLine(to: CGPoint(x: 387 * x, y: 25 * y))
+        path.addLine(to: CGPoint(x: 415 * x, y: 53 * y))
+        path.addLine(to: CGPoint(x: 415 * x, y: 365 * y))
+        path.addLine(to: CGPoint(x: 387 * x, y: 393 * y))
+        path.addLine(to: CGPoint(x: 53 * x, y: 393 * y))
+        path.addLine(to: CGPoint(x: 25 * x, y: 365 * y))
+        path.addLine(to: CGPoint(x: 25 * x, y: 53 * y))
+        path.closeSubpath()
+        return path
     }
 }
 

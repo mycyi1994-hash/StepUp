@@ -25,9 +25,10 @@ final class RunHomeAPI {
         }
     }
 
-    func runnerMe() async -> Answer<RunRunnerLevel> {
+    /// 러너 레벨 — 홈 카드(RunRunnerLevel)와 내 정보 묶음의 모델(RunnerLevel — 상자 · 보상 · 알림)을 같은 응답에서
+    func runnerMe() async -> Answer<(RunRunnerLevel, RunnerLevel?)> {
         switch await call("runner_me") {
-        case .ok(let data): return RunRunnerLevel.parse(data).map { .ok($0) } ?? .failed
+        case .ok(let data): return RunRunnerLevel.parse(data).map { .ok(($0, RunnerLevel.parse(data))) } ?? .failed
         case .missing: return .missing
         case .failed: return .failed
         }
@@ -55,11 +56,18 @@ final class RunHomeAPI {
         return try? JSONDecoder().decode([RunShoe].self, from: data)
     }
 
-    /// 다 닳은 뒤 적립 비율(shoe_rules_v4 의 stats.worn_rate) — 모르면 nil
-    func wornRate() async -> Double? {
-        guard case .ok(let data) = await call("shoe_rules_v4"),
-              let o = RunJSON.object(data), let stats = o["stats"] as? [String: Any] else { return nil }
-        return RunJSON.double(stats["worn_rate"])
+    /// 신발 규칙(shoe_rules_v4 — 등급 포인트 값 · stats · 목표) — 못 읽으면 nil
+    func rules() async -> RunShoeRules? {
+        guard case .ok(let data) = await call("shoe_rules_v4") else { return nil }
+        return RunShoeRules.parse(data)
+    }
+
+    /// 하루 러닝 목표(0118 `profile_set_daily_goal` — 오늘 보상 걸음이 있으면 다음 날부터). 서버가 적은 값, 못 보내면 nil
+    func setDailyGoal(_ goal: Int) async -> Int? {
+        let body = (try? JSONSerialization.data(withJSONObject: ["p_goal": goal])) ?? Data("{}".utf8)
+        guard case .ok(let data) = await call("profile_set_daily_goal", body: body) else { return nil }
+        let text = String(decoding: data, as: UTF8.self).trimmingCharacters(in: .whitespacesAndNewlines)
+        return Int(text) ?? RunJSON.int((try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])))
     }
 
     func stepsSync(_ days: [RunDaySteps]) async -> Bool {

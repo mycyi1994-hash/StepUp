@@ -44,6 +44,18 @@ final class RunController: NSObject {
     /// 하루 걸음 상자를 방금 받았다(기준 걸음) — 러닝 홈이 한 줄 알린다
     var stepBoxNews: Int? = nil
 
+    /// 달리는 중 위치 문제(위치 꺼짐 · 대략 위치) — 러닝 화면의 띠
+    enum LocationIssue: Equatable { case off, approximate }
+    private(set) var locationIssue: LocationIssue? = nil
+
+    /// 신발 묶음(출발 전 신발 바꾸기 · 능력치 5판 표시)
+    @ObservationIgnored weak var shoes: ShoesStore? {
+        didSet {
+            home.isV5 = { [weak shoes] id in shoes?.v5?.shoes[id] != nil }
+            home.applyRules()
+        }
+    }
+
     /// 러닝 홈의 서버 값(러너 레벨 · 오늘의 보상 · 신은 신발 · 에너지)
     let home: RunHomeModel
     /// 출발 전에 고른 러닝 아이템(신발 · 아이템 묶음의 `ItemsStore`) — 붙이면 올리기 차례 ②가 켜진다
@@ -92,7 +104,16 @@ final class RunController: NSObject {
         dailySteps = DailyStepsSync(api: api)
         liveActivity = RunLiveActivity()
         super.init()
-        dailySteps.onNewBox = { [weak self] need in self?.stepBoxNews = need }
+        dailySteps.onNewBox = { [weak self] need in
+            self?.stepBoxNews = need
+            RunLocalNotice.stepBox(need: need)
+        }
+        home.owner = { [weak self] in self?.server.currentOwner }
+        // 잠금화면 현황의 일시정지 · 다시 달리기 버튼(App Intents — 앱 안에서 돈다)
+        RunActivityActions.handle = { [weak self] pause in
+            guard let self else { return }
+            if pause { self.pause() } else { self.resume() }
+        }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.distanceFilter = kCLDistanceFilterNone
@@ -161,9 +182,8 @@ final class RunController: NSObject {
         // 출발 때 신은 신발 — 홈이 읽어 둔 것이 있으면 바로(내구도 미리보기도), 없으면 뒤에서 묻는다(안드로이드 startSneakerId)
         if let shoe = home.shoe {
             fresh.startSneakerId = shoe.id
-            if shoe.hasDurabilityMax {
-                fresh.shoeWear = RunShoeWear(durabilityNow: shoe.durabilityNow, durabilityMax: shoe.durabilityMax)
-            }
+            // 분당 닳음은 서버 규칙 그대로(효율 포인트 배수까지 — 안드로이드 `ShoeRules.lifeSecOf`)
+            fresh.shoeWear = shoe.wear
         }
         engine = fresh
         result = nil
@@ -333,6 +353,7 @@ final class RunController: NSObject {
         manager.showsBackgroundLocationIndicator = true
         backgroundSession = CLBackgroundActivitySession()
         manager.startUpdatingLocation()
+        updateLocationIssue()
         if CMPedometer.isStepCountingAvailable() {
             pedometer.startUpdates(from: stepsFrom) { [weak self] data, _ in
                 guard let total = data?.numberOfSteps.intValue else { return }
@@ -349,6 +370,7 @@ final class RunController: NSObject {
     }
 
     private func endSensors() {
+        locationIssue = nil
         ticker?.cancel()
         ticker = nil
         manager.stopUpdatingLocation()
@@ -397,6 +419,8 @@ final class RunController: NSObject {
 
     fileprivate func onLocations(_ fixes: [LocationFix]) {
         guard var engine else { return }
+        // 위치가 다시 온다 — 꺼짐 띠를 거둔다(대략 위치는 권한 값으로 다시 본다)
+        if locationIssue == .off, !fixes.isEmpty { updateLocationIssue() }
         for fix in fixes {
             if engine.onFix(fix) {
                 // 과속이 30초 이어졌다 — 금지 시간 · 신고를 먼저 적고 멈춘다(앱이 죽어도 남게)
@@ -411,7 +435,24 @@ final class RunController: NSObject {
         self.engine = engine
     }
 
+    /// 달리는 동안 위치 권한 · 정확도가 바뀌었다 — 띠로 알린다(러닝은 그대로, 시간 · 걸음은 계속)
+    private func updateLocationIssue() {
+        guard engine != nil else {
+            locationIssue = nil
+            return
+        }
+        switch manager.authorizationStatus {
+        case .denied, .restricted: locationIssue = .off
+        default: locationIssue = manager.accuracyAuthorization == .reducedAccuracy ? .approximate : nil
+        }
+    }
+
+    fileprivate func locationFailed(_ error: Error) {
+        if (error as? CLError)?.code == .denied { locationIssue = .off }
+    }
+
     fileprivate func authorizationChanged() {
+        updateLocationIssue()
         guard manager.authorizationStatus != .notDetermined, let waiter = authorizationWaiter else { return }
         authorizationWaiter = nil
         waiter.resume()
@@ -472,6 +513,7 @@ extension RunController: CLLocationManagerDelegate {
     }
 
     nonisolated func locationManager(_ manager: CLLocationManager, didFailWithError error: Error) {
-        // 위치를 잠깐 못 잡았다 — 러닝은 계속(시간 · 걸음은 그대로 기록)
+        // 위치를 잠깐 못 잡았다 — 러닝은 계속(시간 · 걸음은 그대로 기록). 위치가 꺼졌으면 띠
+        Task { @MainActor in self.locationFailed(error) }
     }
 }

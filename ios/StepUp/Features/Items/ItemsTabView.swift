@@ -12,6 +12,7 @@ struct ItemsTabView: View {
     @State private var request = EconomyAPI.requestId()
     /// 끊겨 결과를 모르는 종류 — 같은 것을 다시 누르면 같은 요청 번호로 보낸다
     @State private var retryKind: ItemKind?
+    @State private var bottleOpen = false
 
     private var items: ItemsStore { model.items }
 
@@ -19,6 +20,9 @@ struct ItemsTabView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 16) {
+                    if let v5 = model.shoes.v5, v5.on, v5.bottleXp > 0 {
+                        XpBottleCard(xp: v5.bottleXp) { bottleOpen = true }
+                    }
                     if let bag = items.bag {
                         if let event = bag.event, event.endsAtMs > EconomyTime.nowMillis() {
                             eventCard(event)
@@ -54,11 +58,12 @@ struct ItemsTabView: View {
         }
         .task {
             await items.refresh()
-            if model.shoes.equipped == nil { await model.shoes.refresh() }
+            if !model.shoes.loaded || model.shoes.equipped == nil { await model.shoes.refresh() }
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await items.refresh() } }
         }
+        .sheet(isPresented: $bottleOpen) { XpBottleSheet() }
         .confirmationDialog(using.map { L("iv3_use_title", L($0.nameKey)) } ?? "",
                             isPresented: Binding(get: { using != nil }, set: { if !$0 { using = nil } }),
                             titleVisibility: .visible) {
@@ -184,9 +189,11 @@ struct ItemsTabView: View {
         retryKind = nil
         switch answer {
         case .ok(let left):
+            FeedbackCue.itemUse.play()
             request = EconomyAPI.requestId()
             show(L("v13_bag_used_toast", L(kind.nameKey), left))
         case .rejected(let reason):
+            FeedbackCue.error.play()
             request = EconomyAPI.requestId()
             show(L(ItemUseError.key(reason)))
         case .retry:

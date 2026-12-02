@@ -54,6 +54,17 @@ struct DrawView: View {
                 })
             }
         }
+        .overlay(alignment: .bottom) {
+            if let added = draws.runReward {
+                ToastText(text: L("dv2_run_reward", added))
+                    .accessibilityIdentifier("draw-run-reward")
+                    .task {
+                        try? await Task.sleep(for: .seconds(3))
+                        draws.runReward = nil
+                    }
+            }
+        }
+        .animation(.easeInOut(duration: 0.2), value: draws.runReward)
         .alert(L("dv2_stop_title"), isPresented: Binding(get: { draws.notice != nil }, set: { if !$0 { draws.notice = nil } })) {
             Button(L("dv2_ok"), role: .cancel) { draws.notice = nil }
         } message: {
@@ -198,74 +209,232 @@ struct DrawView: View {
     }
 }
 
-/// 뽑기 결과 — 받은 신발 3칸 격자(한 켤레면 크게)
+/// 뽑기 결과 — 뒷면 카드가 차례로 뒤집히며 공개(안드로이드 `DrawFlowScreens` · `DrawBatchScreens`). 한 켤레면 크게, 여럿이면 3칸 격자.
+/// 뒤집을 때 sfx_gacha_flip, 다 뒤집으면 가장 높은 등급의 공개 소리 하나. 모션 줄이기면 바로 앞면.
+/// 상자를 연 것도 뽑기라 같은 연출이다(산 상자는 뽑기 수로 쌓인다).
 struct DrawResultSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     let outcome: DrawStore.Outcome
     let openShoe: (Int64) -> Void
+
+    /// 앞면이 된 카드 수
+    @State private var shown = 0
+    @State private var shareImage: Image?
+
+    private var shoes: [ServerSneaker] { outcome.shoeIds.compactMap { model.shoes.sneaker($0) } }
+    private var best: ServerSneaker? { shoes.max { ($0.rarity.order, $1.id) < ($1.rarity.order, $0.id) } }
+    private var revealed: Bool { shown >= shoes.count }
 
     var body: some View {
         ScrollView {
             VStack(alignment: .leading, spacing: 16) {
-                SheetHeader(title: outcome.total > 1 ? L("v13_draw_batch_title", outcome.total)
-                                                     : (outcome.kind == .free ? L("dv2_result_free") : L("dv2_result_premium"))) { dismiss() }
-                let shoes = outcome.shoeIds.compactMap { model.shoes.sneaker($0) }
-                if outcome.shoeIds.count == 1, let shoe = shoes.first {
+                HStack {
+                    SheetHeader(title: outcome.total > 1 ? L("v13_draw_batch_title", outcome.total)
+                                                         : (outcome.kind == .free ? L("dv2_result_free") : L("dv2_result_premium"))) { dismiss() }
+                    if revealed, let shareImage, let best {
+                        ShareLink(item: shareImage, message: Text(shareText(best)),
+                                  preview: SharePreview(L("share_sheet_title"), image: shareImage)) {
+                            Image(systemName: "square.and.arrow.up")
+                                .font(.system(size: 18, weight: .semibold))
+                                .foregroundStyle(StepUpColors.label)
+                                .frame(width: 44, height: 44)
+                        }
+                        .accessibilityLabel(L("v13_draw_share"))
+                        .accessibilityIdentifier("draw-share")
+                    }
+                }
+                if shoes.count == 1, let shoe = shoes.first {
                     VStack(spacing: 10) {
-                        ShoeImage(shoe).frame(height: 200)
-                        RarityTag(rarity: shoe.rarity)
+                        FlipCard(faceUp: shown > 0) {
+                            GradeStage(shoe: shoe)
+                        }
+                        .frame(maxWidth: 320)
+                        RarityTag(rarity: shoe.rarity).opacity(revealed ? 1 : 0)
                         Text(model.shoes.name(shoe))
                             .stepUpText(StepUpType.section)
                             .foregroundStyle(StepUpColors.label)
                             .multilineTextAlignment(.center)
+                            .opacity(revealed ? 1 : 0)
                         Text(L("dv2_result_added"))
                             .stepUpText(StepUpType.rowSubtitle)
                             .foregroundStyle(StepUpColors.secondaryLabel)
+                            .opacity(revealed ? 1 : 0)
                     }
                     .frame(maxWidth: .infinity)
                     .accessibilityElement(children: .combine)
-                    .accessibilityLabel(L("dv2_result_cd", model.shoes.name(shoe), shoe.rarity.title))
+                    .accessibilityLabel(revealed ? L("dv2_result_cd", model.shoes.name(shoe), shoe.rarity.title) : "")
                 } else {
                     LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 10) {
-                        ForEach(shoes) { shoe in
+                        ForEach(Array(shoes.enumerated()), id: \.element.id) { pair in
+                            let shoe = pair.element
                             Button { openShoe(shoe.id) } label: {
-                                VStack(spacing: 4) {
-                                    ShoeImage(shoe).frame(height: 64)
-                                    RarityTag(rarity: shoe.rarity)
+                                FlipCard(faceUp: pair.offset < shown) {
+                                    VStack(spacing: 4) {
+                                        GradeStage(shoe: shoe, small: true)
+                                        RarityTag(rarity: shoe.rarity)
+                                    }
+                                    .padding(6)
                                 }
-                                .padding(8)
-                                .frame(maxWidth: .infinity)
-                                .stepUpCard()
                             }
                             .buttonStyle(PressScale())
-                            .accessibilityLabel(L("v13_draw_cell_cd", model.shoes.name(shoe), shoe.rarity.title))
+                            .disabled(!revealed)
+                            .accessibilityLabel(pair.offset < shown ? L("v13_draw_cell_cd", model.shoes.name(shoe), shoe.rarity.title) : "")
                         }
                     }
                 }
-                if let left = outcome.left {
-                    ValueRow(title: outcome.kind == .free ? L("dv2_result_free_left") : L("dv2_result_premium_left"),
-                             value: L("dv2_count", left))
-                }
-                if outcome.unsure {
-                    Text(L("v13_draw_unsure"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                } else if outcome.stop != nil {
-                    Text(L("v13_draw_stopped", outcome.total, outcome.shoeIds.count))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                }
-                PrimaryButton(title: L("v13_draw_ok"), arrow: false) { dismiss() }
-                    .accessibilityIdentifier("draw-result-ok")
-                if outcome.shoeIds.count == 1, let id = outcome.shoeIds.first {
-                    SecondaryButton(title: L("dv2_open_shoes")) { openShoe(id) }
+                if revealed {
+                    if let left = outcome.left {
+                        ValueRow(title: outcome.kind == .free ? L("dv2_result_free_left") : L("dv2_result_premium_left"),
+                                 value: L("dv2_count", left))
+                    }
+                    if outcome.unsure {
+                        Text(L("v13_draw_unsure"))
+                            .stepUpText(StepUpType.rowSubtitle)
+                            .foregroundStyle(StepUpColors.secondaryLabel)
+                    } else if outcome.stop != nil {
+                        Text(L("v13_draw_stopped", outcome.total, outcome.shoeIds.count))
+                            .stepUpText(StepUpType.rowSubtitle)
+                            .foregroundStyle(StepUpColors.secondaryLabel)
+                    }
+                    PrimaryButton(title: L("v13_draw_ok"), arrow: false) { dismiss() }
+                        .accessibilityIdentifier("draw-result-ok")
+                    if outcome.shoeIds.count == 1, let id = outcome.shoeIds.first {
+                        SecondaryButton(title: L("dv2_open_shoes")) { openShoe(id) }
+                    }
+                } else {
+                    SecondaryButton(title: L("dv2_skip")) { revealAll() }
+                        .accessibilityIdentifier("draw-reveal-all")
                 }
             }
             .padding(StepUpMetrics.gutter)
         }
         .background(StepUpColors.background.ignoresSafeArea())
         .presentationDetents([.large])
+        .interactiveDismissDisabled(!revealed)
+        .task { await reveal() }
+    }
+
+    /// 한 장씩 뒤집는다(첫 장 0.45초 뒤, 그다음 0.3초 간격)
+    private func reveal() async {
+        if reduceMotion || AccountPrefs.reducedMotion {
+            revealAll()
+            return
+        }
+        try? await Task.sleep(for: .milliseconds(450))
+        while shown < shoes.count {
+            if Task.isCancelled { return }
+            FeedbackCue.drawFlip.play()
+            withAnimation(.easeInOut(duration: 0.35)) { shown += 1 }
+            try? await Task.sleep(for: .milliseconds(shoes.count > 1 ? 300 : 400))
+        }
+        finish()
+    }
+
+    private func revealAll() {
+        guard !revealed else { return }
+        withAnimation(.easeInOut(duration: 0.25)) { shown = shoes.count }
+        finish()
+    }
+
+    private func finish() {
+        guard shareImage == nil, let best else { return }
+        FeedbackCue.reveal(best.rarity).play()
+        let card = DrawShareCard(shoe: best, name: model.shoes.name(best),
+                                 summary: shoes.count > 1 ? tierSummary : nil,
+                                 title: shoes.count > 1 ? L("v13_draw_batch_title", shoes.count) : L("v13_draw_new_shoe"))
+        let renderer = ImageRenderer(content: card)
+        renderer.scale = 3
+        if let image = renderer.uiImage { shareImage = Image(uiImage: image) }
+    }
+
+    /// 등급별 수(높은 등급부터) — "레전더리 1, 레어 3"
+    private var tierSummary: String {
+        ShoeRarity.allCases.reversed().compactMap { rarity -> String? in
+            let n = shoes.filter { $0.rarity == rarity }.count
+            return n > 0 ? L("v13_draw_tier_count", rarity.title, n) : nil
+        }.joinedShown()
+    }
+
+    private func shareText(_ best: ServerSneaker) -> String {
+        shoes.count > 1 ? L("v13_draw_share_ten", shoes.count, best.rarity.title) : L("v13_draw_share_new", model.shoes.name(best))
+    }
+}
+
+/// 뒷면 ↔ 앞면 카드(y 축으로 돌린다)
+struct FlipCard<Front: View>: View {
+    let faceUp: Bool
+    @ViewBuilder let front: () -> Front
+
+    var body: some View {
+        ZStack {
+            front()
+                .opacity(faceUp ? 1 : 0)
+                .rotation3DEffect(.degrees(faceUp ? 0 : -180), axis: (x: 0, y: 1, z: 0))
+            CardBack()
+                .opacity(faceUp ? 0 : 1)
+                .rotation3DEffect(.degrees(faceUp ? 180 : 0), axis: (x: 0, y: 1, z: 0))
+        }
+    }
+}
+
+/// 카드 뒷면 — 남색 면 · 로고 글자
+private struct CardBack: View {
+    var body: some View {
+        GradeOctagon()
+            .fill(LinearGradient(colors: [Color(red: 0.07, green: 0.16, blue: 0.38), Color(red: 0.03, green: 0.07, blue: 0.16)],
+                                 startPoint: .top, endPoint: .bottom))
+            .overlay(GradeOctagon().stroke(Color.white.opacity(0.35), lineWidth: 2))
+            .overlay(
+                Text("StepUP")
+                    .font(.system(size: 18, weight: .heavy, design: .rounded))
+                    .italic()
+                    .foregroundStyle(Color.white.opacity(0.85))
+                    .minimumScaleFactor(0.4)
+                    .padding(8)
+            )
+            .aspectRatio(GradeStage.ratio, contentMode: .fit)
+            .accessibilityHidden(true)
+    }
+}
+
+/// 공유 그림(9 : 16) — 가장 높은 등급 신발 · 이름 · 등급별 수 · 바닥 글
+private struct DrawShareCard: View {
+    let shoe: ServerSneaker
+    let name: String
+    let summary: String?
+    let title: String
+
+    var body: some View {
+        VStack(spacing: 18) {
+            Text(title)
+                .font(.system(size: 22, weight: .bold))
+                .foregroundStyle(Color.white.opacity(0.8))
+            GradeStage(shoe: shoe).frame(width: 300)
+            Text(shoe.rarity.title)
+                .font(.system(size: 18, weight: .bold))
+                .foregroundStyle(shoe.rarity.color)
+            Text(name)
+                .font(.system(size: 26, weight: .heavy))
+                .foregroundStyle(Color.white)
+                .multilineTextAlignment(.center)
+            if let summary {
+                Text(summary)
+                    .font(.system(size: 16, weight: .semibold))
+                    .foregroundStyle(Color.white.opacity(0.75))
+                    .multilineTextAlignment(.center)
+            }
+            Spacer(minLength: 0)
+            Text(L("share_card_footer"))
+                .font(.system(size: 14, weight: .medium))
+                .foregroundStyle(Color.white.opacity(0.6))
+        }
+        .padding(.vertical, 48)
+        .padding(.horizontal, 24)
+        .frame(width: 360, height: 640)
+        .background(LinearGradient(colors: [Color(red: 0.03, green: 0.07, blue: 0.16), Color(red: 0.07, green: 0.16, blue: 0.38)],
+                                   startPoint: .top, endPoint: .bottom))
     }
 }
 
@@ -440,7 +609,7 @@ struct BoxesSheet: View {
             Text(title)
                 .stepUpText(StepUpType.rowSubtitle)
                 .foregroundStyle(StepUpColors.secondaryLabel)
-            Text(rows.map { "\($0.0.title) \(DrawOdds.percent($0.1))%" }.joined(separator: ", "))
+            Text(rows.map { "\($0.0.title) \(DrawOdds.percent($0.1))%" }.joinedShown())
                 .stepUpText(StepUpType.caption)
                 .foregroundStyle(StepUpColors.label)
         }

@@ -11,7 +11,7 @@ struct ShoeDetailView: View {
     @State private var toast: String?
 
     enum Sheet: Identifiable {
-        case repair, points, rename
+        case repair, points, rename, luck
         var id: Int { hashValue }
     }
 
@@ -36,6 +36,7 @@ struct ShoeDetailView: View {
                 case .repair: ShoeRepairSheet(shoe: shoe)
                 case .points: ShoePointsSheet(shoe: shoe)
                 case .rename: ShoeRenameSheet(shoe: shoe)
+                case .luck: LuckOddsSheet(shoe: shoe)
                 }
             }
         }
@@ -51,8 +52,8 @@ struct ShoeDetailView: View {
             VStack(alignment: .leading, spacing: 16) {
                 // 그림 · 이름
                 VStack(spacing: 10) {
-                    ShoeImage(shoe)
-                        .frame(height: 220)
+                    GradeStage(shoe: shoe)
+                        .frame(maxWidth: 340)
                         .frame(maxWidth: .infinity)
                     RarityTag(rarity: shoe.rarity)
                     Button { sheet = .rename } label: {
@@ -130,7 +131,14 @@ struct ShoeDetailView: View {
             ValueRow(title: L("my_shoes_stat_efficiency"), value: "\(shoe.efficiencyIndex)")
             if let v5 {
                 ValueRow(title: L("sdv_stat_comfort"), value: "+\(EconomyFormat.sup(v5.comfortPct))%")
-                ValueRow(title: L("v5_stat_luck"), value: EconomyFormat.sup(v5.luck))
+                Button { sheet = .luck } label: {
+                    HStack(spacing: 6) {
+                        ValueRow(title: L("v5_stat_luck"), value: EconomyFormat.sup(v5.luck))
+                        Image(systemName: "info.circle").foregroundStyle(StepUpColors.secondaryLabel)
+                    }
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("shoe-luck-odds")
             } else {
                 ValueRow(title: L("sdv_stat_comfort"), value: "\(shoe.comfortIndex)")
             }
@@ -210,7 +218,9 @@ struct ShoeDetailView: View {
         let answer = await store.equip(shoe.id)
         wearing = false
         switch answer {
-        case .ok: show(L("sdv_worn_toast", store.name(shoe)))
+        case .ok:
+            FeedbackCue.equip.play()
+            show(L("sdv_worn_toast", store.name(shoe)))
         case .signInRequired: show(L("care_sign_in_wear"))
         case .retry: show(L("sdv_error_unknown_title"))
         case .rejected: show(L("sdv_error_title"))

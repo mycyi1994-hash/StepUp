@@ -103,6 +103,7 @@ struct RunShoeCheckSheet: View {
     let onGo: () -> Void
 
     @State private var confirming = false
+    @State private var picking = false
 
     private var home: RunHomeModel { model.run.home }
 
@@ -183,13 +184,18 @@ struct RunShoeCheckSheet: View {
                 confirming = true
             }
             .accessibilityIdentifier("run-check-go")
-            Button(L("run_free_check_back")) {
-                model.items.clearPicks()
-                dismiss()
-            }
-                .stepUpText(StepUpType.smallButton)
-                .foregroundStyle(StepUpColors.secondaryLabel)
+            HStack {
+                Button(L("run_free_check_back")) {
+                    model.items.clearPicks()
+                    dismiss()
+                }
                 .frame(maxWidth: .infinity, minHeight: 44)
+                Button(L("run_free_check_change")) { picking = true }
+                    .frame(maxWidth: .infinity, minHeight: 44)
+                    .accessibilityIdentifier("run-check-change-shoe")
+            }
+            .stepUpText(StepUpType.smallButton)
+            .foregroundStyle(StepUpColors.secondaryLabel)
         }
         .padding(.horizontal, StepUpMetrics.gutter)
         .padding(.bottom, 12)
@@ -198,6 +204,9 @@ struct RunShoeCheckSheet: View {
         .task {
             model.items.clearPicks()
             await model.items.refresh()
+        }
+        .sheet(isPresented: $picking) {
+            RunShoePickSheet().environment(model)
         }
         .alert(L("solo_confirm_title"), isPresented: $confirming) {
             Button(L("solo_confirm_go")) {

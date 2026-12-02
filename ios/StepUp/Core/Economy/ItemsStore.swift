@@ -124,6 +124,7 @@ final class ItemsStore {
     }
 
     func toggle(_ kind: ItemKind) {
+        FeedbackCue.itemSet.play()
         picks = RunItemPicks.keepUseful(RunItemPicks.toggle(picks, kind), bag: bag, now: now())
     }
 

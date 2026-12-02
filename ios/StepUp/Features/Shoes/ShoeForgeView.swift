@@ -210,6 +210,7 @@ struct ShoeForgeView: View {
             }
             selected.append(item.id)
         }
+        FeedbackCue.select.play()
         message = nil
         Task { await requote() }
     }
@@ -265,14 +266,19 @@ struct ShoeForgeView: View {
     private func send(again: Bool) async {
         stage = .sending
         message = nil
+        FeedbackCue.upgradeCharge.play()
         let answer = await store.api.forgeAdd(key: key, target: targetId, materials: sentMaterials, quote: sentQuote)
         switch answer {
         case .ok(.ok(let result)):
+            SoundPlayer.shared.stop(.upgradeCharge)
+            (result.levels > 0 ? FeedbackCue.shoeLevelUp : FeedbackCue.upgradeSuccess).play()
             stage = .done(result)
             selected = []
             quote = nil
             await store.refresh()
         case .ok(.error(let reason)):
+            SoundPlayer.shared.stop(.upgradeCharge)
+            FeedbackCue.error.play()
             stage = .picking
             message = reason == "QUOTE_CHANGED" ? L("fxp_quote_changed") : L(ForgeXp.targetBlockKey(reason))
             await load()

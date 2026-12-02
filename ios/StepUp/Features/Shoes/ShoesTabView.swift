@@ -161,8 +161,8 @@ private struct WearingCard: View {
 
     var body: some View {
         HStack(spacing: 14) {
-            ShoeImage(shoe)
-                .frame(width: 96, height: 96)
+            GradeStage(shoe: shoe, small: true)
+                .frame(width: 110)
             VStack(alignment: .leading, spacing: 6) {
                 RarityTag(rarity: shoe.rarity)
                 Text(model.shoes.name(shoe))
@@ -194,9 +194,8 @@ private struct ShoeGridCell: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             ZStack(alignment: .topTrailing) {
-                ShoeImage(shoe)
+                GradeStage(shoe: shoe, small: true)
                     .frame(maxWidth: .infinity)
-                    .frame(height: 110)
                 if shoe.equipped {
                     Text(L("my_shoes_wearing"))
                         .stepUpText(StepUpType.unit)

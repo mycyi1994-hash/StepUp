@@ -1,4 +1,5 @@
 import ActivityKit
+import AppIntents
 import Foundation
 
 /// 잠금화면 · 다이내믹 아일랜드의 러닝 현황(안드로이드 `RunNotification` 의 실시간 알림 · `LockRunPanel` 몫).
@@ -19,6 +20,41 @@ struct RunActivityAttributes: ActivityAttributes {
     var distanceLabel: String
     var paceLabel: String
     var pausedLabel: String
+    var pauseLabel: String
+    var resumeLabel: String
+}
+
+/// 잠금화면 현황의 일시정지 · 다시 달리기 — 버튼은 확장이 그리고, 누르면 앱 안에서 돈다(LiveActivityIntent).
+/// 앱이 [RunActivityActions.handle] 를 붙인다(확장에서는 비어 있다).
+@MainActor
+enum RunActivityActions {
+    static var handle: ((Bool) -> Void)?
+}
+
+struct RunPauseIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Pause run"
+    static let isDiscoverable = false
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        RunActivityActions.handle?(true)
+        return .result()
+    }
+}
+
+struct RunResumeIntent: LiveActivityIntent {
+    static let title: LocalizedStringResource = "Resume run"
+    static let isDiscoverable = false
+
+    init() {}
+
+    @MainActor
+    func perform() async throws -> some IntentResult {
+        RunActivityActions.handle?(false)
+        return .result()
+    }
 }
 
 enum RunActivityClock {

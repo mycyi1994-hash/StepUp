@@ -142,6 +142,22 @@ struct RunDailyRewards: Equatable, Sendable {
     var goalBonus: Double?
     var streak: Int?
     var ticks: [Tick]
+    // 오늘의 활동 시트(안드로이드 `DailyRewards` 의 칸 그대로)
+    var streakBest: Int? = nil
+    var streakBoxIn: Int? = nil
+    var stepsWeek: Int = 0
+    var weekTarget: Int = 0
+    var weekGot: Bool = false
+    var surgeSteps: Int64? = nil
+    var surgeTarget: Int64? = nil
+    var surgeReward: Double? = nil
+    var surgeClaimed: Bool = false
+
+    /// 지금까지 이어진 목표 연속(오늘 받았으면 오늘까지, 아직이면 어제까지) — 오늘 상태가 아니면 nil
+    func streakNow(today: String) -> Int? {
+        guard isFor(today: today), let streak else { return nil }
+        return goalPaid != nil ? streak : max(0, streak - 1)
+    }
 
     func isFor(today: String) -> Bool { day == today }
 
@@ -176,7 +192,16 @@ struct RunDailyRewards: Equatable, Sendable {
             goalPaid: goalPaid,
             goalBonus: RunJSON.double(o["goal_bonus"]),
             streak: RunJSON.int(o["streak"]),
-            ticks: ticks
+            ticks: ticks,
+            streakBest: RunJSON.int(o["streak_best"]),
+            streakBoxIn: RunJSON.int(o["streak_box_in"]),
+            stepsWeek: RunJSON.int(o["steps_week"]) ?? 0,
+            weekTarget: RunJSON.int(o["week_target"]) ?? 0,
+            weekGot: RunJSON.bool(o["week_got"]) ?? false,
+            surgeSteps: (o["surge"] as? [String: Any]).flatMap { RunJSON.int64($0["steps"]) },
+            surgeTarget: (o["surge"] as? [String: Any]).flatMap { RunJSON.int64($0["target"]) },
+            surgeReward: (o["surge"] as? [String: Any]).flatMap { RunJSON.double($0["reward"]) },
+            surgeClaimed: (o["surge"] as? [String: Any]).flatMap { RunJSON.bool($0["claimed"]) } ?? false
         )
     }
 }
@@ -329,7 +354,18 @@ struct RunShoe: Equatable, Sendable, Decodable {
         case modelId = "model_id"
         case durabilityNow = "durability_now"
         case durabilityMax = "durability_max"
+        case pointsEfficiency = "points_efficiency"
+        case origin
     }
+
+    /// 효율 포인트(0119 — 닳는 속도 · 에너지 배수에 쓴다) · 출처(IMPORT · MINT 는 포인트가 없다)
+    var pointsEfficiency: Int = 0
+    var origin: String = ""
+    /// 이 신발이 닳는 속도 · 에너지를 쓰는 속도의 배수(서버 `economy.wear_mult` · `energy_mult`) — [RunShoeRules.apply] 가 채운다
+    var wearMult: Double = 1
+    var energyMult: Double = 1
+    /// 포인트 없는 신발이 1분에 닳는 양(서버 stats.wear_per_minute)
+    var baseWearPerMinute: Int = RunShoe.wearPerMinute
 
     init(id: Int64, faction: String = "NONE", rarity: String, level: Int, efficiencyBps: Int = 0, comfortBps: Int = 0,
          durability: Double, equipped: Bool = true, modelId: Int? = nil, durabilityNow: Int, durabilityMax: Int) {
@@ -359,9 +395,27 @@ struct RunShoe: Equatable, Sendable, Decodable {
         modelId = try? c.decodeIfPresent(Int.self, forKey: .modelId)
         durabilityNow = (try? c.decode(Int.self, forKey: .durabilityNow)) ?? 0
         durabilityMax = (try? c.decode(Int.self, forKey: .durabilityMax)) ?? 0
+        pointsEfficiency = (try? c.decode(Int.self, forKey: .pointsEfficiency)) ?? 0
+        origin = (try? c.decode(String.self, forKey: .origin)) ?? ""
     }
 
-    /// 1분마다 닳는 내구도(서버 0064 — 효율 포인트 배수는 셈하지 않는다)
+    /// 포인트를 받을 수 있는 신발(안드로이드 `upgradable`)
+    var upgradable: Bool { origin != "IMPORT" && origin != "MINT" }
+
+    /// 내구도 [points] 로 달릴 수 있는 초(내려서) — 서버 정산과 같은 식: 내구도 × 60 ÷ 분당 닳음 ÷ 닳는 배수(안드로이드 `ShoeRules.lifeSecOf`)
+    func lifeSec(_ points: Int) -> Int64 {
+        let perMinute = Double(max(1, baseWearPerMinute)) * max(1e-9, wearMult)
+        return Int64((Double(max(0, points)) * 60 / perMinute + 1e-6).rounded(.down))
+    }
+
+    /// 출발 때 내구도 미리보기(분당 닳음은 이 신발의 배수까지)
+    var wear: RunShoeWear? {
+        guard hasDurabilityMax else { return nil }
+        return RunShoeWear(durabilityNow: durabilityNow, durabilityMax: durabilityMax,
+                           wearPerMinute: Double(max(1, baseWearPerMinute)) * max(1e-9, wearMult))
+    }
+
+    /// 1분마다 닳는 내구도(서버 0064 · stats.wear_per_minute 의 기본값 — 효율 포인트 배수는 [wearMult])
     static let wearPerMinute = 5
     /// 내구도 1 로 달리는 초
     static let secondsPerPoint: Int64 = 12
@@ -377,13 +431,13 @@ struct RunShoe: Equatable, Sendable, Decodable {
     /// 남은 내구도로 가득 적립하며 달릴 분 — 최대 내구도를 모르면 nil
     var earnMinutes: Int? {
         guard hasDurabilityMax else { return nil }
-        return Int(Int64(max(0, durabilityNow)) * Self.secondsPerPoint / 60)
+        return Int(lifeSec(durabilityNow) / 60)
     }
 
     /// "약 N분만 보상" 을 알릴 분 — 알리지 않을 때는 nil(안드로이드 `lowDurabilityMinutes` — 10분 또는 가득의 절반보다 적게 남았을 때)
     var lowMinutes: Int? {
         guard hasDurabilityMax, durabilityNow < durabilityMax, let left = earnMinutes else { return nil }
-        let full = Int(Int64(durabilityMax) * Self.secondsPerPoint / 60)
+        let full = Int(lifeSec(durabilityMax) / 60)
         return left < min(10, full / 2) ? left : nil
     }
 
@@ -426,15 +480,16 @@ enum RunEnergy {
     static let runStepsPerMinute = 165
     static let minEnergyFactor = 0.3
 
-    static func earnableSteps(energy: Double, efficiency: Double = 1) -> Int {
-        let factor = min(1, max(minEnergyFactor, efficiency))
+    /// [multiplier] 는 효율 포인트를 넣은 신발이 에너지를 더 쓰는 배수(1 이상, 서버 `economy.energy_mult`)
+    static func earnableSteps(energy: Double, efficiency: Double = 1, multiplier: Double = 1, stepsPerEnergy: Double = stepsPerEnergy) -> Int {
+        let factor = min(1, max(minEnergyFactor, efficiency)) * max(1, multiplier)
         return Int((max(0, energy) * stepsPerEnergy / factor).rounded(.down))
     }
 
     /// 오늘 적립 남은 분 — 에너지를 모르면 nil. 걸음이 있으면 최소 1분
     static func minutesLeft(energy: Double?, shoe: RunShoe?) -> Int? {
         guard let energy else { return nil }
-        let steps = earnableSteps(energy: energy, efficiency: shoe?.energyEfficiency ?? 1)
+        let steps = earnableSteps(energy: energy, efficiency: shoe?.energyEfficiency ?? 1, multiplier: shoe?.energyMult ?? 1)
         return steps <= 0 ? 0 : max(1, steps / runStepsPerMinute)
     }
 }
@@ -489,8 +544,8 @@ struct RunShoeWear: Codable, Equatable, Sendable {
         return min(100, max(0, Int((100 * left / Double(durabilityMax) + 1e-9).rounded(.down))))
     }
 
-    /// 가득 적립하며 달릴 수 있는 초(내구도 1 = 12초)
-    var lifeSec: Int64 { Int64(max(0, durabilityNow)) * RunShoe.secondsPerPoint }
+    /// 가득 적립하며 달릴 수 있는 초(내구도 × 60 ÷ 분당 닳음 — 포인트 없는 신발은 내구도 1 = 12초)
+    var lifeSec: Int64 { Int64((Double(max(0, durabilityNow)) * 60 / max(1e-9, wearPerMinute) + 1e-6).rounded(.down)) }
 
     func wornOut(activeSec: Int64) -> Bool { activeSec >= lifeSec }
 }
@@ -601,5 +656,77 @@ enum RunCountdownTimeline {
         if t < zeroAt { return 1 }
         if t < launchAt { return 0 }
         return nil
+    }
+}
+
+// MARK: - 신발 규칙(shoe_rules_v4)
+
+/// 서버 신발 규칙 중 러닝 쪽이 쓰는 것 — 안드로이드 `ShoeRules`(grades 의 point_rate_bps · stats · goal). 못 읽으면 [fallback](0119 기본값)
+struct RunShoeRules: Equatable, Sendable {
+    struct Goal: Equatable, Sendable {
+        var min: Int
+        var max: Int
+        var defaultGoal: Int
+        var step: Int
+
+        /// 가까운 단위 · 범위 밖은 끝값(서버 `economy.goal_clamp` · 안드로이드 `GoalRule.fit`)
+        func fit(_ goal: Int) -> Int {
+            let unit = Swift.max(1, step)
+            let rounded = Int((Double(goal) / Double(unit)).rounded()) * unit
+            return Swift.min(self.max, Swift.max(self.min, rounded))
+        }
+    }
+
+    var pointRateBps: [String: Int]
+    var wornRate: Double
+    var effWearExp: Double
+    var effEnergyExp: Double
+    var wearPerMinute: Int
+    var stepsPerEnergy: Double
+    var goal: Goal
+
+    static let fallback = RunShoeRules(
+        pointRateBps: [:], wornRate: 0.30, effWearExp: 1, effEnergyExp: 1, wearPerMinute: 5, stepsPerEnergy: 600,
+        goal: Goal(min: 4_000, max: 20_000, defaultGoal: 6_000, step: 500)
+    )
+
+    static func parse(_ data: Data) -> RunShoeRules? {
+        guard let o = RunJSON.object(data) else { return nil }
+        var rules = fallback
+        for case let g as [String: Any] in (o["grades"] as? [Any]) ?? [] {
+            if let rarity = RunJSON.string(g["rarity"]), let rate = RunJSON.int(g["point_rate_bps"]) { rules.pointRateBps[rarity] = rate }
+        }
+        if let st = o["stats"] as? [String: Any] {
+            rules.wornRate = RunJSON.double(st["worn_rate"]) ?? rules.wornRate
+            rules.effWearExp = min(1, max(0, RunJSON.double(st["eff_wear_exp"]) ?? rules.effWearExp))
+            rules.effEnergyExp = min(1, max(0, RunJSON.double(st["eff_energy_exp"]) ?? rules.effEnergyExp))
+            rules.wearPerMinute = RunJSON.int(st["wear_per_minute"]).flatMap { $0 > 0 ? $0 : nil } ?? rules.wearPerMinute
+            rules.stepsPerEnergy = RunJSON.double(st["steps_per_energy"]).flatMap { $0 > 0 ? $0 : nil } ?? rules.stepsPerEnergy
+        } else {
+            // 0119 전 서버 — 효율 포인트의 부작용 · 닳은 뒤 적립이 없다(안드로이드 `StatRule.LEGACY`)
+            rules.wornRate = 0
+            rules.effWearExp = 0
+            rules.effEnergyExp = 0
+        }
+        if let g = o["goal"] as? [String: Any], let lo = RunJSON.int(g["min"]), let hi = RunJSON.int(g["max"]), lo <= hi {
+            rules.goal = Goal(min: lo, max: hi, defaultGoal: RunJSON.int(g["default"]) ?? rules.goal.defaultGoal,
+                              step: RunJSON.int(g["step"]).flatMap { $0 > 0 ? $0 : nil } ?? 500)
+        }
+        return rules
+    }
+
+    func pointMult(rarity: String, points: Int) -> Double {
+        1 + Double(pointRateBps[rarity] ?? 0) * Double(max(0, points)) / 10_000
+    }
+
+    /// 신발에 배수를 채운다 — [v5] 면(능력치 5판 신발) 효율에 부작용이 없어 1(안드로이드 `wearPoints`)
+    func apply(_ shoe: RunShoe, v5: Bool) -> RunShoe {
+        var out = shoe
+        let points = (v5 || !shoe.upgradable) ? 0 : shoe.pointsEfficiency
+        let mult = pointMult(rarity: shoe.rarity, points: points)
+        out.wearMult = pow(mult, effWearExp)
+        out.energyMult = pow(mult, effEnergyExp)
+        out.baseWearPerMinute = wearPerMinute
+        return out
     }
 }
