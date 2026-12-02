@@ -1,5 +1,14 @@
 # StepUp — 작업 메모
 
+## 최신 — Apple 로 로그인 들이기 (2026-12-02, 서버 0138) · iOS 앱은 `claude/ios-app` 브랜치(PR #234)
+
+사용자 "애플로그인허용" — App Store 는 구글 로그인을 주면 Apple 로그인도 요구한다(4.8). 0126 의 문지기 · 가입 훅 · 0127 의 이름 트리거가 구글만 들이던 것을
+**구글 · Apple**(`economy.login_providers()` — 스위치 `apple_login` "ON" / "OFF")로. 이메일 · 익명 · 전화는 그대로 시험 계정 · 워커 계정만.
+**`public.access_gate` · `hook_before_user_created` · `handle_new_user` 는 0138 이 마지막 정의다**(0126 · 0127 본문 + Apple) — 다시 고칠 때 0138 을 복사한다.
+**0139(iOS 서버 몫)**: 앱은 머리글 `x-stepup-platform: ios` — 강제 업데이트 판은 플랫폼마다(`app_min_version_code_ios`), iOS 는 새 앱 기능 판(`economy.request_app_version`)을
+늘 999 로 본다, 푸시는 `push_register(토큰, 언어, 'ios')`(FCM 토큰 — push-send 에 apns 묶음). **`public.access_gate` 는 0139 가 마지막 정의다.**
+대시보드에서 Apple 공급자를 켜는 손일 · Apple 토큰 취소(계정 삭제)는 docs/운영-배포후-할일.md. iOS 앱 이식은 main 과 따로 `claude/ios-app`(docs/ios/).
+
 ## 최신 — 지갑 보상은 선물 상급 뽑기(GIFT) · 첫 뽑기 에픽 확정 없앰 (2026-12-02, 서버 0137)
 
 운영에서 본 것: 지갑 첫 연결 선물(BONUS 10)과 연결 뒤 1km 러닝 선물(RUN)은 스토어 판(`WEB3` false — 상급 뽑기는 GIFT 만 센다)에서 보이지도 쓰이지도 않았다.

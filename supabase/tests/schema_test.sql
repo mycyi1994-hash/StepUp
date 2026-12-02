@@ -15815,6 +15815,81 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
+-- Apple 로 로그인(0138) — 구글 · Apple 은 문 · 가입 훅을 지나가고, 이메일은 예전처럼 막힌다. 끄면 Apple 도 막힌다
+reset role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('d1380000-0000-0000-0000-000000000001', 'apple138@privaterelay.appleid.com', '{"full_name": "애플 러너"}', '{"provider": "apple", "providers": ["apple"]}'),
+  ('d1380000-0000-0000-0000-000000000002', 'noname138@privaterelay.appleid.com', '{}', '{"provider": "apple"}')
+on conflict do nothing;
+do $$ begin
+  perform pg_temp.ok((select display_name from public.profiles where id = 'd1380000-0000-0000-0000-000000000001') = '애플 러너'
+                     and (select display_name from public.profiles where id = 'd1380000-0000-0000-0000-000000000002') = '러너',
+    'Apple 새 계정 이름은 Apple 이 준 이름, 없으면 러너 (0138)');
+  perform pg_temp.ok(public.hook_before_user_created('{"user": {"email": "a@icloud.com", "app_metadata": {"provider": "apple"}}}') = '{}'::jsonb
+                     and public.hook_before_user_created('{"user": {"email": "a@b.com", "app_metadata": {"provider": "google"}}}') = '{}'::jsonb
+                     and public.hook_before_user_created('{"user": {"email": "x@b.com", "app_metadata": {"provider": "email"}}}') ? 'error',
+    '가입 훅: 구글 · Apple 은 가입, 이메일은 막힘 (0138)');
+end $$;
+select set_config('request.path', '/rest/v1/rpc/my_economy', false);
+select set_config('request.jwt.claim.sub', 'd1380000-0000-0000-0000-000000000001', false);
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple", "providers": ["apple"]}}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(true, 'Apple 로그인은 이메일 계정 줄에 걸리지 않는다 (0138)');
+end $$;
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple"}}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(true, 'Apple 로그인(provider 한 값)도 지나간다 (0138)');
+end $$;
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "email"}}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, '이메일 계정은 그대로 막힌다 (0138)');
+update public.economy_settings set value = '"OFF"' where key = 'apple_login';
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple", "providers": ["apple"]}}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, 'Apple 끄기(apple_login OFF)면 Apple 계정도 막힌다 (0138)');
+do $$ begin
+  perform pg_temp.ok(public.hook_before_user_created('{"user": {"email": "a@icloud.com", "app_metadata": {"provider": "apple"}}}') ? 'error',
+    'Apple 끄기면 가입 훅도 Apple 을 막는다 (0138)');
+end $$;
+update public.economy_settings set value = '"ON"' where key = 'apple_login';
+select set_config('request.path', '', false);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
+-- iOS 앱 서버 몫(0139) — 푸시 플랫폼 · 플랫폼별 최소 판 · 새 앱 판단
+reset role;
+set role authenticated;
+call pg_temp.login('d1380000-0000-0000-0000-000000000001');
+select public.push_register('ios-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa', 'ko', 'ios');
+select public.push_register('and-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa', 'ko');
+reset role;
+do $$ begin
+  perform pg_temp.ok((select platform from public.push_tokens where token = 'ios-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa') = 'ios'
+                     and (select platform from public.push_tokens where token = 'and-token-0139-aaaaaaaaaaaaaaaaaaaaaaaa') = 'android',
+    '푸시 토큰: 세 인자 판은 ios, 예전 두 인자 판은 android (0139)');
+end $$;
+delete from public.push_tokens where token like '%-token-0139-%';
+-- 강제 업데이트는 플랫폼마다 — 안드로이드 판을 올려도 iOS 는 막히지 않고, iOS 판을 올리면 iOS 만 막힌다
+update public.economy_settings set value = '50' where key = 'app_min_version_code';
+select set_config('request.path', '/rest/v1/rpc/my_economy', false);
+select set_config('request.jwt.claim.sub', 'd1380000-0000-0000-0000-000000000001', false);
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple"}}', false);
+select set_config('request.headers', '{"x-stepup-version": "3", "x-stepup-platform": "ios"}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(economy.request_platform() = 'ios' and economy.request_app_version() = 999,
+    'iOS 앱은 안드로이드 최소 판에 막히지 않고 새 앱으로 본다 (0139)');
+end $$;
+update public.economy_settings set value = '5' where key = 'app_min_version_code_ios';
+call pg_temp.must_fail($q$ select public.access_gate() $q$, 'iOS 최소 판보다 낮은 iOS 앱은 업데이트 (0139)');
+select set_config('request.headers', '{"x-stepup-version": "40"}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, '안드로이드는 예전 최소 판 그대로 (0139)');
+update public.economy_settings set value = '0' where key in ('app_min_version_code', 'app_min_version_code_ios');
+select set_config('request.headers', '', false);
+select set_config('request.path', '', false);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'

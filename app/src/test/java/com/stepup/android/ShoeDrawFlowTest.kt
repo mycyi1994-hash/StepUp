@@ -97,6 +97,14 @@ class ShoeDrawFlowTest {
         assertEquals("a draw does not change today's count", 0, runChancesAdded(3, linked.copy(runToday = 3, rewardLeft = 0)))
         assertEquals("new day starts again from zero", 0, runChancesAdded(3, linked.copy(runToday = 0)))
         assertEquals("no wallet, no running chances", 0, runChancesAdded(0, fresh.copy(runToday = 1)))
+        // 어제 4 를 보고 오늘 2 를 받으면 2 를 알린다 — 기억한 수는 그 날짜와 함께 본다
+        val today = java.time.LocalDate.of(2026, 12, 2)
+        val yesterday4 = com.stepup.android.ui.screens.gacha.seenOn(4, "2026-12-01", today)
+        assertEquals(0, yesterday4)
+        assertEquals("yesterday's count does not hide today's", 2, runChancesAdded(yesterday4, linked.copy(runToday = 2)))
+        assertEquals(4, com.stepup.android.ui.screens.gacha.seenOn(4, "2026-12-02", today))
+        assertEquals("old memory without a day is kept", 4, com.stepup.android.ui.screens.gacha.seenOn(4, null, today))
+        assertEquals(null, com.stepup.android.ui.screens.gacha.seenOn(null, "2026-12-02", today))
     }
 
     @Test fun walletLinkIsShownOnlyAfterTheServerSaysSo() {
