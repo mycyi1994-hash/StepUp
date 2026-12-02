@@ -1,103 +1,46 @@
 import AuthenticationServices
 import SwiftUI
 
-/// 연결된 계정(안드로이드 `ConnectedAccountsScreen` — 시안 13): 로그인한 계정 카드, 아래 로그아웃(테두리 버튼) · 빨간 글 계정 삭제.
+/// 연결된 계정(안드로이드 `ConnectedAccountsScreen` · `ConnectedAccountsContent`) — 소셜 계정 카드(읽기만 · 연결됨 칩),
+/// 아래 로그아웃(파란 테두리) · 빨간 글 계정 삭제(로그인한 사람에게만). 확인은 시트로.
 ///
-/// - 로그아웃: 이 폰의 로그인 · 사본만 지운다(서버 기록은 그대로 — 같은 계정으로 다시 들어오면 돌아온다).
-///   달리는 중이면 안드로이드처럼 러닝을 끝내 저장하고(잠깐 올려 보고, 못 올린 것은 그 계정으로 다시 들어올 때 올린다) 나간다.
+/// - 로그아웃: 이 폰의 로그인 · 사본만 지운다. 달리는 중이면 러닝을 끝내 저장하고(잠깐 올려 보고) 나간다.
 /// - 계정 삭제(`account_delete`, 5.1.1(v)): 서버가 지웠다고 답한 뒤에만 이 폰을 정리한다. 응답을 잃으면 "모름" — 다시 보내지 않고 문의로.
-///   Apple 로 로그인한 계정이면 확인 뒤 Apple 재인증으로 authorizationCode 를 받아 `apple-revoke` 로 토큰을 취소하고(실패해도 이어 간다) 지운다.
+///   Apple 로 로그인한 계정이면 Apple 재인증으로 authorizationCode 를 받아 `apple-revoke` 로 토큰을 취소하고(실패해도 이어 간다) 지운다.
 struct ConnectedAccountsView: View {
     @Environment(AppModel.self) private var model
-    @Environment(\.openURL) private var openURL
 
-    enum DeleteStep: Equatable { case closed, confirm, deleting, failed, unknown }
-
-    @State private var askLogout = false
+    @State private var step: ConnectedAccountsContent.DeleteStep = .closed
+    @State private var logoutOpen = false
     @State private var loggingOut = false
-    @State private var step: DeleteStep = .closed
+    @State private var contactOpen = false
 
     private var api: AccountAPI { AccountAPI(service: model.service) }
 
     var body: some View {
-        SettingsPage(title: L("set_connected")) {
-            accountCard
-            VStack(spacing: 14) {
-                Button {
-                    askLogout = true
-                } label: {
-                    Text(L("set_logout"))
-                        .stepUpText(StepUpType.button)
-                        .foregroundStyle(StepUpColors.label)
-                        .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
-                        .overlay(Capsule().stroke(StepUpColors.separator, lineWidth: 1.5))
-                        .contentShape(Capsule())
-                }
-                .buttonStyle(PressScale())
-                .disabled(loggingOut || step == .deleting)
-                .accessibilityIdentifier("settings-logout")
-
-                Button {
-                    step = .confirm
-                } label: {
-                    Text(step == .deleting ? L("set_deleting") : L("set_delete_account"))
-                        .stepUpText(StepUpType.rowTitle)
-                        .foregroundStyle(StepUpColors.live)
-                        .frame(minHeight: 44)
-                }
-                .disabled(step == .deleting || loggingOut)
-                .accessibilityIdentifier("settings-delete-account")
-
-                if step == .failed { SettingsNote(text: L("set_delete_failed"), isError: true) }
-            }
-            .padding(.top, 8)
+        ConnectedAccountsContent(
+            signedIn: model.service.currentUserID != nil,
+            apple: api.signedInWithApple,
+            account: api.email,
+            onAskLogout: { logoutOpen = true },
+            onAskDelete: { step = .confirm }
+        )
+        .sheet(isPresented: $logoutOpen) {
+            LogoutSheet(busy: loggingOut, onLogout: { Task { await logout() } }, onCancel: { logoutOpen = false })
+                .presentationDetents([.medium])
+                .interactiveDismissDisabled(loggingOut)
         }
-        .confirmationDialog(L("set_logout_title"), isPresented: $askLogout, titleVisibility: .visible) {
-            Button(L("set_logout"), role: .destructive) { Task { await logout() } }
-            Button(L("set_cancel"), role: .cancel) {}
-        } message: {
-            Text(L("set_logout_body"))
-        }
-        .sheet(isPresented: Binding(get: { step == .confirm }, set: { if !$0, step == .confirm { step = .closed } })) {
-            DeleteConfirmSheet { Task { await delete() } } onCancel: { step = .closed }
+        .sheet(isPresented: Binding(get: { [.confirm, .deleting, .failed].contains(step) },
+                                    set: { if !$0, step != .deleting { step = .closed } })) {
+            DeleteAccountSheet(step: step, onDelete: { Task { await delete() } }, onCancel: { step = .closed })
                 .presentationDetents([.large])
+                .interactiveDismissDisabled(step == .deleting)
         }
-        .alert(L("set_delete_unknown_title"), isPresented: Binding(get: { step == .unknown }, set: { if !$0 { step = .closed } })) {
-            Button(L("set_contact_mail")) { if let url = SettingsView.mailURL { openURL(url) } }
-            Button(L("set_close"), role: .cancel) {}
-        } message: {
-            Text(L("set_delete_unknown_heading") + "\n" + L("set_delete_unknown_body"))
+        .sheet(isPresented: Binding(get: { step == .unknown }, set: { if !$0 { step = .closed } })) {
+            DeleteUnknownSheet(onContact: { step = .closed; contactOpen = true }, onClose: { step = .closed })
+                .presentationDetents([.medium])
         }
-    }
-
-    private var accountCard: some View {
-        let apple = api.signedInWithApple
-        return HStack(spacing: 16) {
-            ZStack {
-                Circle().fill(apple ? Color.black : Color.white)
-                if apple {
-                    Image(systemName: "apple.logo").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
-                } else {
-                    Text("G").font(.system(size: 26, weight: .heavy)).foregroundStyle(Color(red: 0x42 / 255, green: 0x85 / 255, blue: 0xF4 / 255))
-                }
-            }
-            .frame(width: 56, height: 56)
-            .overlay(Circle().stroke(Color(white: 0.9), lineWidth: 1))
-            VStack(alignment: .leading, spacing: 2) {
-                Text(apple ? "Apple" : "Google").stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
-                Text(api.email ?? L("pv3_google_signed_in"))
-                    .stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
-            }
-            Spacer()
-            Text(L("set_connected"))
-                .stepUpText(StepUpType.caption)
-                .foregroundStyle(StepUpColors.success)
-        }
-        .padding(18)
-        .frame(minHeight: 96)
-        .background(RoundedRectangle(cornerRadius: 24).fill(StepUpColors.card))
-        .overlay(RoundedRectangle(cornerRadius: 24).stroke(StepUpColors.rim, lineWidth: 1))
-        .accessibilityElement(children: .combine)
+        .sheet(isPresented: $contactOpen) { ContactSheet().presentationDetents([.medium]) }
     }
 
     private func logout() async {
@@ -114,7 +57,7 @@ struct ConnectedAccountsView: View {
         if apple {
             // Apple 재인증 — 닫으면 지우지 않는다(다시 누를 수 있다)
             guard let code = await AppleReauth.authorizationCode() else {
-                step = .closed
+                step = .confirm
                 return
             }
             _ = await api.revokeApple(authorizationCode: code)
@@ -133,8 +76,190 @@ struct ConnectedAccountsView: View {
     }
 }
 
-/// 이 폰에서 계정을 잊는다 — 로그아웃 · 계정 삭제(서버가 지운 뒤) 둘 다(안드로이드 `forgetAccountOnPhone`).
-/// 서버 기록은 건드리지 않는다. 로그인 표시는 맨 마지막에 지운다(그 순간 첫 화면이 로그인으로 바뀐다)
+/// 상태 없는 그림(화면 캡처가 바로 그린다)
+struct ConnectedAccountsContent: View {
+    enum DeleteStep: Equatable { case closed, confirm, deleting, failed, unknown }
+
+    let signedIn: Bool?
+    var apple = false
+    var account: String?
+    var onAskLogout: () -> Void = {}
+    var onAskDelete: () -> Void = {}
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BluePageHeaderBack(title: L("set_connected"))
+            ScrollView {
+                VStack(spacing: 14) {
+                    // 소셜 계정은 읽기 전용 — 이 휴대폰의 로그인 상태만
+                    HStack(spacing: 16) {
+                        if apple { AppleMark() } else { GoogleMark() }
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(signedIn == true && account != nil ? (apple ? "Apple" : "Google") : L("set_social_account"))
+                                .runText(20, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                            if signedIn == true, let account {
+                                Text(account).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
+                            }
+                        }
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        switch signedIn {
+                        case true?: V3Chip(text: L("set_wallet_linked"), tint: .green)
+                        case nil: V3Chip(text: L("set_checking"), tint: .gray)
+                        case false?: V3Chip(text: L("set_not_connected"), tint: .amber)
+                        }
+                    }
+                    .padding(.horizontal, 18)
+                    .padding(.vertical, 16)
+                    .frame(minHeight: 96)
+                    .v3Box()
+                    .accessibilityElement(children: .combine)
+                }
+                .padding(.top, 8)
+            }
+            if signedIn == true {
+                VStack(spacing: 0) {
+                    V3OutlinedButton(text: L("set_logout"), action: onAskLogout).accessibilityIdentifier("connected-logout")
+                    Button(action: onAskDelete) {
+                        Text(L("set_delete_account")).runText(17, .bold).foregroundStyle(V3.danger)
+                            .frame(maxWidth: .infinity, minHeight: 48).contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .padding(.top, 6)
+                    .accessibilityIdentifier("connected-delete")
+                }
+                .padding(.vertical, 12)
+            }
+        }
+        .padding(.horizontal, V3.gutter)
+        .background(RunTone.screen.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+}
+
+/// 뒤로 가기가 붙은 머리(BluePage 를 쓰지 않는 화면용)
+struct BluePageHeaderBack: View {
+    let title: String
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        BluePageHeader(title: title, onBack: { dismiss() })
+    }
+}
+
+/// 구글 표시 — 56 흰 원 · 옅은 둘레 · 파란 "G"(26 ExtraBold)
+private struct GoogleMark: View {
+    var body: some View {
+        Text("G").runText(26, .extraBold).foregroundStyle(Color(red: 0x42 / 255, green: 0x85 / 255, blue: 0xF4 / 255))
+            .frame(width: 56, height: 56)
+            .background(Circle().fill(Color.white))
+            .overlay(Circle().stroke(Color(red: 0xE3 / 255, green: 0xE6 / 255, blue: 0xEC / 255), lineWidth: 1))
+    }
+}
+
+/// Apple 표시 — iOS 만(안드로이드에는 Apple 로그인이 없다). 구글 표시와 같은 틀
+private struct AppleMark: View {
+    var body: some View {
+        Image(systemName: "apple.logo").font(.system(size: 24, weight: .semibold)).foregroundStyle(.white)
+            .frame(width: 56, height: 56)
+            .background(Circle().fill(Color.black))
+            .overlay(Circle().stroke(Color(red: 0xE3 / 255, green: 0xE6 / 255, blue: 0xEC / 255), lineWidth: 1))
+    }
+}
+
+/// 빨간 주 버튼(안드로이드 `RunButton(kind = Danger)`)
+struct DangerButton: View {
+    let title: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Text(title).stepUpText(StepUpType.button).foregroundStyle(.white)
+                .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
+                .background(Capsule().fill(RunTone.dangerText))
+                .contentShape(Capsule())
+        }
+        .buttonStyle(PressScale())
+    }
+}
+
+/// 로그아웃 확인 — 취소 · 로그아웃 나란히
+private struct LogoutSheet: View {
+    let busy: Bool
+    let onLogout: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        StepUpSheet(title: L("set_logout_title")) {
+            Text(L("set_logout_body")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
+        } actions: {
+            HStack(spacing: 12) {
+                SecondaryButton(title: L("set_cancel"), action: onCancel)
+                PrimaryButton(title: L("set_logout"), state: busy ? .loading : .idle, arrow: false, action: onLogout)
+                    .accessibilityIdentifier("logout-confirm")
+            }
+        }
+    }
+}
+
+/// 계정 삭제 확인 · 처리 중 · 실패 — 지워지는 것 · 크루장 · 크루 채팅 · 되돌릴 수 없음 · 이 폰의 기록
+private struct DeleteAccountSheet: View {
+    let step: ConnectedAccountsContent.DeleteStep
+    let onDelete: () -> Void
+    let onCancel: () -> Void
+
+    var body: some View {
+        StepUpSheet(title: L("set_delete_title")) {
+            VStack(alignment: .leading, spacing: 14) {
+                Text(L("set_delete_heading")).runText(18, .bold).foregroundStyle(RunTone.label)
+                VStack(alignment: .leading, spacing: 4) {
+                    ForEach(["set_delete_item_runs", "set_delete_item_sup", "set_delete_item_places"], id: \.self) {
+                        Text(L($0)).runText(17, .medium).foregroundStyle(RunTone.text)
+                    }
+                }
+                Text(L("set_delete_crew_leader")).runText(15, .medium, height: 1.45).foregroundStyle(RunTone.label)
+                Text(L("set_delete_crew_chat")).runText(15, .medium, height: 1.45).foregroundStyle(RunTone.label)
+                Rectangle().fill(RunTone.divider).frame(height: 1)
+                Text(L("set_delete_cannot_undo")).runText(17, .bold).foregroundStyle(RunTone.dangerText)
+                Text(L("set_delete_phone_note")).runText(15, .medium, height: 1.45).foregroundStyle(RunTone.text.opacity(0.9))
+                if step == .failed {
+                    Text(L("set_delete_failed")).runText(16, .bold, height: 1.45).foregroundStyle(RunTone.dangerText).padding(.top, 6)
+                }
+            }
+        } actions: {
+            if step == .deleting {
+                PrimaryButton(title: L("set_deleting"), state: .loading, arrow: false) {}
+            } else {
+                HStack(spacing: 12) {
+                    SecondaryButton(title: L("set_cancel"), action: onCancel)
+                    DangerButton(title: L("set_delete_action"), action: onDelete).accessibilityIdentifier("delete-confirm")
+                }
+            }
+        }
+    }
+}
+
+/// 삭제 결과 모름 — 단정하지 않고 같은 요청을 다시 보내지 않는다
+private struct DeleteUnknownSheet: View {
+    let onContact: () -> Void
+    let onClose: () -> Void
+
+    var body: some View {
+        StepUpSheet(title: L("set_delete_unknown_title")) {
+            VStack(spacing: 14) {
+                Text(L("set_delete_unknown_heading")).runText(16, .semibold).foregroundStyle(RunTone.label)
+                Text(L("set_delete_unknown_body")).runText(16, .medium, height: 1.55).foregroundStyle(RunTone.label)
+            }
+            .multilineTextAlignment(.center)
+            .frame(maxWidth: .infinity)
+        } actions: {
+            VStack(spacing: 10) {
+                PrimaryButton(title: L("set_contact_options"), arrow: false, action: onContact)
+                SecondaryButton(title: L("set_close"), action: onClose)
+            }
+        }
+    }
+}
+
 @MainActor
 enum AccountSession {
     /// 로그아웃 · 계정 삭제 전 — 달리는 러닝을 끝내 저장하고, 대기실이면 나온다.
@@ -158,47 +283,6 @@ enum AccountSession {
         LinkRouter.shared.forget()
         GoogleSignInFlow.signOut()
         await model.signOut()
-    }
-}
-
-/// 계정 삭제 확인(시안 13 아래 · 안드로이드 `DeleteConfirmSheet`) — 지워지는 것 · 되돌릴 수 없음 · 크루장 · 이 폰의 기록
-private struct DeleteConfirmSheet: View {
-    let onDelete: () -> Void
-    let onCancel: () -> Void
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 14) {
-            Text(L("set_delete_title")).stepUpText(StepUpType.section).foregroundStyle(StepUpColors.label).padding(.top, 24)
-            Text(L("set_delete_heading")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.label)
-            VStack(alignment: .leading, spacing: 8) {
-                ForEach(["set_delete_item_runs", "set_delete_item_sup", "set_delete_item_places"], id: \.self) { key in
-                    HStack(alignment: .firstTextBaseline, spacing: 8) {
-                        Circle().fill(StepUpColors.tertiaryLabel).frame(width: 5, height: 5)
-                        Text(L(key)).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
-                    }
-                }
-            }
-            Text(L("set_delete_crew_leader")).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel)
-            Text(L("set_delete_phone_note")).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel)
-            Text(L("set_delete_cannot_undo")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.live)
-            Spacer()
-            Button(action: onDelete) {
-                Text(L("set_delete_action"))
-                    .stepUpText(StepUpType.button)
-                    .foregroundStyle(.white)
-                    .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
-                    .background(Capsule().fill(StepUpColors.live))
-            }
-            .buttonStyle(PressScale())
-            .accessibilityIdentifier("settings-delete-confirm")
-            Button(action: onCancel) {
-                Text(L("set_cancel")).stepUpText(StepUpType.button).foregroundStyle(StepUpColors.label)
-                    .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
-            }
-        }
-        .padding(.horizontal, StepUpMetrics.titleGutter)
-        .padding(.bottom, 16)
-        .background(StepUpColors.elevated.ignoresSafeArea())
     }
 }
 

@@ -7,11 +7,14 @@ enum AccountPrefs {
 
     enum Key {
         static let nickname = "nickname"
+        /// 고른 기본 이미지 번호(AvatarEmojis) · 내 사진(avatarCustom) — 없으면 신은 신발
+        static let avatarId = "avatar_id"
         /// "계정:이름" — 이 이름을 그 계정의 서버에 보냈는가
         static let nicknameSynced = "nickname_synced"
         static let themeMode = "theme_mode"
         static let sounds = "experience_sounds"
         static let tapSounds = "experience_tap_sounds"
+        static let ambience = "experience_ambience"
         static let haptics = "experience_haptics"
         static let reducedMotion = "experience_reduced_motion"
         static let notifyPush = "notify_push"
@@ -97,6 +100,16 @@ enum AccountPrefs {
 
     // MARK: - 프로필 사진(이 폰에만)
 
+    /// 내 사진을 골랐다(안드로이드 `UserPrefs.AVATAR_CUSTOM`)
+    static let avatarCustom = 100
+
+    static var avatarId: Int? {
+        get { UserDefaults.standard.object(forKey: Key.avatarId) as? Int }
+        set {
+            if let newValue { UserDefaults.standard.set(newValue, forKey: Key.avatarId) } else { UserDefaults.standard.removeObject(forKey: Key.avatarId) }
+        }
+    }
+
     static var avatarURL: URL? {
         FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask).first?
             .appendingPathComponent("profile", isDirectory: true)
@@ -135,6 +148,7 @@ enum AccountPrefs {
         nickname = ""
         markNicknameSynced(owner: nil, name: nil)
         deleteAvatar()
+        avatarId = nil
         set(nil as String?, Key.pushRegistered)
     }
 }
