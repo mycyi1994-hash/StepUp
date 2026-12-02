@@ -219,3 +219,11 @@
   크루 가입 `InboxStore.shared.add(type: InboxType.crewJoined, argText: 크루 이름, argExtra: 크루 id)` · 함께 달리다 나간 사람 `InboxType.partyMemberLeft`(argText 이름).
   로그아웃 · 삭제 때 비운다(`AccountSession.forgetOnPhone`). 설정 › 개인정보 "알림 기록 지우기"는 처리 안 한 초대 · 보상만 남긴다.
 - 알림 화면(`InboxView` — 내 알림 / 공지, 공지는 서버 `announcements` 익명 읽기 · 사본) · 공지 상세(`NoticeDetailContent`).
+
+### 공용 지도 타일 · 장소 이름 (일꾼 B, 2026-12-02)
+
+- `ios/StepUp/Design/MapTiles.swift` — 모든 지도가 깐다. 안드로이드 `MapTiles.kt` 와 같은 출처(MapTiler `streets-v2/256` 래스터, 키가 없으면 OSM 공용 타일) ·
+  같은 밝은 색(`BrightMapFilter` 행렬을 `CIColorMatrix` 로) · User-Agent · 출처 글(`MapTiles.attribution`). SwiftUI `Map` 에는 타일을 깔 수 없어
+  `StepUpTileMap`(MKMapView + `StepUpTileOverlay`, 선 · 핀 · 누른 자리)을 쓴다.
+- 키: `ios/Config/Shared.xcconfig` 의 `STEPUP_MAPTILER_KEY`(안드로이드 MAPTILER_KEY 기본값 — 앱에 넣으라고 발급되는 공개 키) → Info.plist `StepUpMapTilerKey`.
+- 장소 이름 · 지역 · 동네 이름: `ios/StepUp/Data/Together/PlaceSearch.swift` — 안드로이드 `PlaceSearchApi` 와 같은 MapTiler Geocoding 주소 · 종류 · 120m 시설 규칙.
