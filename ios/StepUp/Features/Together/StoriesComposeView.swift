@@ -92,8 +92,8 @@ struct StoryComposeView: View {
                                         onPick: { showRuns = true; model.onReturn() },
                                         onRemove: { model.removeRun() },
                                         onRetry: { Task { await model.loadRecords() } },
-                                        onStartRun: { leaveFor(model, LinkRouter.shared.open(.run)) },
-                                        onHistory: { leaveFor(model, LinkRouter.shared.open(.records)) }),
+                                        onStartRun: { model.saveDraft(notify: false); LinkRouter.shared.open(.run) },
+                                        onHistory: { model.saveDraft(notify: false); LinkRouter.shared.open(.records) }),
                                      onDone: onDone)
                 .sheet(item: Binding(get: { quick.map(QuickBox.init) }, set: { if $0 == nil { quick = nil } })) { box in
                     StoryQuickPlaceSheet(mode: box.mode, sources: sources,
@@ -153,12 +153,6 @@ struct StoryComposeView: View {
     private func leave(_ model: StoryComposeModel) {
         if model.submitting { return }
         if model.changed() { leaving = true } else { dismiss() }
-    }
-
-    /// 러닝 · 지난 기록에 다녀와도 쓰던 글이 남게 먼저 저장한다(목록에 "임시저장했어요"는 띄우지 않는다)
-    private func leaveFor(_ model: StoryComposeModel, _ go: @autoclosure () -> Void) {
-        model.saveDraft(notify: false)
-        go()
     }
 
     private func openPicker(_ mode: StoryPickMode) {
