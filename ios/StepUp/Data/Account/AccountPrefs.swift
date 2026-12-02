@@ -17,6 +17,8 @@ enum AccountPrefs {
         static let ambience = "experience_ambience"
         static let haptics = "experience_haptics"
         static let reducedMotion = "experience_reduced_motion"
+        /// 날씨에 맞춰 풍경 바꾸기(안드로이드 `weather_background`, 기본 끔) — 켠 사람만 대략적인 위치를 Open-Meteo 에 보낸다
+        static let weatherBackground = "weather_background"
         static let notifyPush = "notify_push"
         static let notifyGoal = "notify_goal_reminder"
         static let notifyInvite = "notify_party_invite"

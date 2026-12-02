@@ -152,18 +152,26 @@ struct ExperienceSettingsView: View {
     @AppStorage(AccountPrefs.Key.tapSounds) private var tapSounds = false
     @AppStorage(AccountPrefs.Key.haptics) private var haptics = true
     @AppStorage(AccountPrefs.Key.reducedMotion) private var reducedMotion = false
+    @AppStorage(AccountPrefs.Key.weatherBackground) private var weather = false
 
     var body: some View {
-        ExperienceContent(sounds: $sounds, ambience: $ambience, tapSounds: $tapSounds, haptics: $haptics, reducedMotion: $reducedMotion)
+        ExperienceContent(sounds: $sounds, ambience: $ambience, tapSounds: $tapSounds, haptics: $haptics, reducedMotion: $reducedMotion,
+                          weather: $weather, onPreview: { SoundPlayer.shared.play(.achievement) })
+            // 끄면 받아 둔 날씨를 버린다(안드로이드 `WeatherBackground.clear`)
+            .onChange(of: weather) { _, on in if !on { WeatherBackground.shared.clear() } }
     }
 }
 
+/// 소리, 진동, 동작(안드로이드 `ExperienceContent`) — 다섯 스위치 + 날씨 풍경 스위치, 아래 "효과 미리 듣기"(업적 소리 한 번 —
+/// 효과음이나 진동이 켜져 있을 때만), 스댕이 그림
 struct ExperienceContent: View {
     @Binding var sounds: Bool
     @Binding var ambience: Bool
     @Binding var tapSounds: Bool
     @Binding var haptics: Bool
     @Binding var reducedMotion: Bool
+    @Binding var weather: Bool
+    var onPreview: () -> Void = {}
 
     var body: some View {
         BluePage(title: L("set_experience")) {
@@ -177,7 +185,11 @@ struct ExperienceContent: View {
                 V3SwitchRow(title: L("experience_haptic"), description: L("experience_haptic_desc"), isOn: $haptics)
                 V3Divider()
                 V3SwitchRow(title: L("experience_motion"), description: L("experience_motion_desc"), isOn: $reducedMotion)
+                V3Divider()
+                V3SwitchRow(title: L("experience_weather"), description: L("experience_weather_desc"), isOn: $weather)
             }
+            V3OutlinedButton(text: L("experience_preview"), enabled: sounds || haptics, action: onPreview)
+                .accessibilityIdentifier("experience-preview")
             PupSceneCard()
         }
     }
@@ -448,10 +460,14 @@ private struct ClearHistorySheet: View {
 struct SupportView: View {
     @State private var expanded = -1
     @State private var contactOpen = false
+    @State private var guideOpen = false
 
     var body: some View {
-        SupportContent(expanded: expanded, onToggle: { expanded = expanded == $0 ? -1 : $0 }, onOpenContact: { contactOpen = true })
+        SupportContent(expanded: expanded, onToggle: { expanded = expanded == $0 ? -1 : $0 }, onOpenContact: { contactOpen = true },
+                       onOpenGuide: { guideOpen = true })
             .sheet(isPresented: $contactOpen) { ContactSheet().presentationDetents([.medium]) }
+            // 앱 사용 안내 — 한 장짜리 다시 보기(뒤로 가면 여기로)
+            .navigationDestination(isPresented: $guideOpen) { GuideReplayView() }
     }
 }
 
@@ -459,6 +475,7 @@ struct SupportContent: View {
     var expanded = -1
     var onToggle: (Int) -> Void = { _ in }
     var onOpenContact: () -> Void = {}
+    var onOpenGuide: () -> Void = {}
 
     /// 스토어 판(WEB3 꺼짐)의 질문 — 꺼내기(출금)는 없다
     static let faq: [(String, String)] = [
@@ -479,6 +496,9 @@ struct SupportContent: View {
             }
             V3Group {
                 V3NavRow(title: L("set_contact_mail"), description: L("pv3_mail_desc"), systemImage: "envelope", tint: .blue, action: onOpenContact)
+                V3Divider()
+                V3NavRow(title: L("onb_guide_row_desc"), systemImage: "book", tint: .green, action: onOpenGuide)
+                    .accessibilityIdentifier("support-guide")
             }
             .padding(.top, 4)
             PupSceneCard().padding(.top, 4)
