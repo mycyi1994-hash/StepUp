@@ -214,7 +214,11 @@ B2 2차(같은 날 — "Not done" 끝까지):
 - 걸음 통계: 하루 걸음을 폰에 쌓는다 `Data/Run/DailyStepStore.swift`(계정마다 · 처음엔 CMPedometer 7일 · 그 뒤 하루 걸음 올리기가 어제 · 오늘을 큰 값으로) →
   `Features/Run/RunAnalyticsView.swift`(주간 / 3개월 — 막대 · 점선 목표선 · 그날 / 그 주 창 · 합계 · 하루 평균 · 최고 · 달성률 · 이달 거리 · 최근 러닝 · 달별 · 러닝 통계) · 기록 지도(`RunHistoryMapView`).
   통계 화면 아래 "걸음 통계와 기록 지도" 줄. 검사 `StepStatsTests`. 캡처 `RunCourseShotsTests`(안드로이드 캡처가 없어 이름은 iOS 가 정함).
-- 안드로이드와 다른 곳: 코스 줄 · 게시판 줄의 장소 사진(안드로이드 `rememberPlacePhoto` — 장소 사진 묶음이 iOS 에 없다)은 빈 칸 · 코스 만들기의 "마지막 러닝 길"은 이 폰의 마지막 러닝(앱을 다시 켜면 비어 있다 — 안드로이드도 프로세스 안에서만) ·
+- 장소 사진(2차): 안드로이드 `assets/backgrounds`(장소 40곳 × 시간대 넉 장 · 종류 대표 · spots.json, 19.2MB)를 `Resources/Backgrounds/` 로(`ios/tools/import_backgrounds.py` — 다른 묶음에 같은 이름이 있으면 건너뜀) ·
+  규칙 `Design/RunBackground.swift`(안드로이드 `RunBackground.kt` 그대로 — 장소 + 시간대 → 장소 기본 + 색보정 → 종류 대표 → 망원 저녁, `kindFor` 는 자바 hashCode) · 그림 `PlacePhoto(place:lat:lng:seed:)`.
+  코스 · 게시판 줄에 씀. **다른 묶음이 쓸 자리**(안드로이드 `rememberPlacePhoto` · `rememberSpotPhoto`): 시작 화면(`SplashScreen`) · 업데이트 필요(`UpdateRequiredScreen`) · 크루 상세(`CrewDetailScreen`) · 번개 상세(`FlashRunDetailScreen`) · 지도(`MapScreen`) · 함께 뛰기 첫 화면(`TogetherHome`) · 신발 카드(`ShoeCard`).
+  `run_photos`(15장)는 지금 안드로이드 어디서도 그리지 않아 옮기지 않았다.
+- 안드로이드와 다른 곳: 코스 만들기의 "마지막 러닝 길"은 이 폰의 마지막 러닝(앱을 다시 켜면 비어 있다 — 안드로이드도 프로세스 안에서만) ·
   CMPedometer 는 7일만 알아 처음 켜기 전 기록은 없다 · 기록 지도의 겹칠수록 밝게(Plus 섞기)는 옅은 선 겹침으로.
 - 서버에 필요한 것: 없음.
 
