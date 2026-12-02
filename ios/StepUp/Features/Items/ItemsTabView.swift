@@ -46,7 +46,7 @@ struct ItemsTabView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            ShellHeader(balance: model.shoes.economy?.balance)
+            ShellHeader(balance: model.shoes.economy?.balance, bell: true)
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
                     Text(L("tab_items")).font(StepUpFont.sans(30, .extraBold)).tracking(-0.045 * 30)

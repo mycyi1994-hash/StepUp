@@ -197,6 +197,8 @@ struct BoxStatus: Equatable, Sendable {
     let freeLeft: Int
     let giftLeft: Int
     let balance: Double
+    /// 최근 받은 것(서버 box_status 의 recent — 3일)
+    var recent: [RecentReward] = []
 
     init?(_ o: JSONObject) {
         guard o.has("balance") || o.has("normal_price") else { return nil }
@@ -219,6 +221,10 @@ struct BoxStatus: Equatable, Sendable {
         freeLeft = o.int("free_left") ?? 0
         giftLeft = o.int("gift_left") ?? 0
         balance = o.double("balance") ?? 0
+        recent = o.objects("recent").compactMap { row in
+            guard let kind = RecentReward.Kind(rawValue: row.string("kind") ?? "") else { return nil }
+            return RecentReward(day: row.string("day").map { String($0.prefix(10)) }, kind: kind, atMs: row.millis("at"))
+        }
     }
 
     enum Kind: String, Sendable {
@@ -242,4 +248,24 @@ struct BoxStatus: Equatable, Sendable {
         if balance < price { return .balance }
         return nil
     }
+}
+
+/// 최근에 받은 것 하나(안드로이드 `RecentReward`) — 그날(한국 날짜) · 종류 · 받은 시각
+struct RecentReward: Equatable, Sendable {
+    enum Kind: String, Sendable {
+        case runBox = "RUN_BOX", weekBox = "WEEK_BOX", streakBox = "STREAK_BOX", levelBox = "LEVEL_BOX", goal = "GOAL"
+
+        /// 어느 종류의 기회인가 — 러닝 상자는 무료 뽑기, 한 주 · 연속 · 신발 레벨은 상급
+        var drawKind: DrawKind? {
+            switch self {
+            case .runBox: .free
+            case .weekBox, .streakBox, .levelBox: .premium
+            case .goal: nil
+            }
+        }
+    }
+
+    let day: String?
+    let kind: Kind
+    let atMs: Int64?
 }

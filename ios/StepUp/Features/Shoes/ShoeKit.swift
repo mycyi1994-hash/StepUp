@@ -582,6 +582,9 @@ struct StepUpTabs: View {
 /// 머리 줄(안드로이드 `MainHeader` — 높이 52, 왼쪽 워드마크 115 × 20, 오른쪽 SUP 알약). 신발 탭은 종이 없다
 struct ShellHeader: View {
     let balance: Double?
+    /// 알림 종(아이템 · 뽑기 머리 — 신발 탭은 없다). 캡처는 [bellUnread] 로 수를 넣는다
+    var bell = false
+    var bellUnread: Int?
 
     var body: some View {
         HStack(spacing: 0) {
@@ -592,6 +595,7 @@ struct ShellHeader: View {
                 .accessibilityLabel("STEPUP")
             Spacer()
             SupPill(balance: balance)
+            if bell { HeaderBell(unread: bellUnread) }
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
@@ -871,5 +875,144 @@ struct DrawFanfare: View {
         UIColor(a).getRed(&r1, green: &g1, blue: &b1, alpha: nil)
         UIColor(b).getRed(&r2, green: &g2, blue: &b2, alpha: nil)
         return Color(red: r1 + (r2 - r1) * f, green: g1 + (g2 - g1) * f, blue: b1 + (b2 - b1) * f)
+    }
+}
+
+// MARK: - 돌보기 시트(안드로이드 `ShoeCareV3` · `ShoeCareParts` · `RunSheet`)
+
+enum CareStat { case efficiency, comfort, durability, luck
+    func color(dark: Bool) -> Color {
+        switch self {
+        case .efficiency: return ShoePalette.rgb(dark ? 0x3D74FA : 0x2453E6)
+        case .comfort: return ShoePalette.rgb(dark ? 0x8B74FF : 0x7B5CFF)
+        case .durability: return ShoePalette.rgb(dark ? 0x22C493 : 0x14B88A)
+        case .luck: return ShoePalette.rgb(dark ? 0xF0AE33 : 0xE39B1D)
+        }
+    }
+    var icon: String {
+        switch self {
+        case .efficiency: return "bolt.fill"
+        case .comfort: return "water.waves"
+        case .durability: return "shield.fill"
+        case .luck: return "sun.max.fill"
+        }
+    }
+}
+
+enum CarePalette {
+    static let repairNow = ShoePalette.rgb(0xFF8A1F)
+    static func repairAfter(dark: Bool) -> Color { ShoePalette.rgb(dark ? 0x4ADE80 : 0x22C55E) }
+    static let xpViolet = ShoePalette.rgb(0x7B5CFF)
+    static let xpBlue = ShoePalette.rgb(0x3D74FA)
+}
+
+extension ShoeText {
+    /// 안드로이드 `ShoeCareV3.numberText` — 숫자 [weight](숫자 글꼴) · 나머지 한글 글꼴 SemiBold × [unitScale]
+    static func care(_ text: String, _ size: CGFloat, _ color: Color, unitColor: Color? = nil, unitScale: CGFloat = 0.62) -> AttributedString {
+        let chars = Array(text)
+        var out = AttributedString()
+        var i = 0
+        while i < chars.count {
+            let num = isNumberChar(chars, i)
+            var j = i
+            while j < chars.count && isNumberChar(chars, j) == num { j += 1 }
+            var part = AttributedString(String(chars[i..<j]))
+            if num {
+                part.font = StepUpFont.number(size)
+                part.foregroundColor = color
+            } else {
+                part.font = StepUpFont.sans(size * unitScale, .semibold)
+                part.foregroundColor = unitColor ?? color
+            }
+            out += part
+            i = j
+        }
+        return out
+    }
+}
+
+/// 시트 머리(안드로이드 `CareSheetTitle` — 25 ExtraBold 줄 1.25 · 자간 −0.02, 아래 15 Medium). 오른쪽 40 비움(닫기 자리)
+struct CareSheetTitle: View {
+    let title: String
+    var subtitle: String?
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            Text(title).font(StepUpFont.sans(25, .extraBold)).tracking(-0.02 * 25).foregroundStyle(StepUpColors.label)
+                .accessibilityAddTraits(.isHeader)
+            if let subtitle { Text(subtitle).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel) }
+        }
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .padding(.trailing, 40)
+    }
+}
+
+/// 시트 틀(안드로이드 `RunSheet` — 위 둥근 28 흰 판, 오른쪽 위 회색 원 닫기 38, 안 20 · 줄 사이 14)
+struct CareSheet<Content: View>: View {
+    let onClose: () -> Void
+    @ViewBuilder let content: () -> Content
+
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 14, content: content)
+                .padding(.horizontal, 20)
+                .padding(.top, 22)
+                .padding(.bottom, 16)
+        }
+        .overlay(alignment: .topTrailing) {
+            Button(action: onClose) {
+                Image(systemName: "xmark").font(.system(size: 15, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                    .frame(width: 38, height: 38).background(Circle().fill(StepUpColors.fill))
+                    .frame(width: 48, height: 48)
+            }
+            .accessibilityLabel(L("common_close"))
+            .padding(.top, 8).padding(.trailing, 8)
+        }
+        .background(StepUpColors.card.ignoresSafeArea())
+        .presentationDragIndicator(.visible)
+        .presentationCornerRadius(28)
+    }
+}
+
+/// 고리(안드로이드 `CareRing`) — 바닥 옅은 원, [after] 까지 옅은 색, [now] 까지 진한 색. 12시에서 시계 방향, 끝 둥글게
+struct CareRing: View {
+    let now: Double
+    let after: Double?
+    let nowColor: Color
+    let afterColor: Color
+    var stroke: CGFloat = 14
+    var track: Color = StepUpColors.fill
+
+    var body: some View {
+        ZStack {
+            Circle().inset(by: stroke / 2).stroke(track, lineWidth: stroke)
+            if let after, after > now {
+                Circle().inset(by: stroke / 2).trim(from: 0, to: min(1, after))
+                    .stroke(afterColor, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+            if now > 0 {
+                Circle().inset(by: stroke / 2).trim(from: 0, to: min(1, now))
+                    .stroke(nowColor, style: StrokeStyle(lineWidth: stroke, lineCap: .round)).rotationEffect(.degrees(-90))
+            }
+        }
+        .accessibilityHidden(true)
+    }
+}
+
+/// 분 글(안드로이드 `formatMinutes` — 소수 한 자리, .0 은 뺀다)
+enum CareFormat {
+    static func minutes(_ m: Double) -> String {
+        let r = (m * 10).rounded(.down) / 10
+        return r == r.rounded(.down) ? String(Int(r)) : String(format: "%.1f", r)
+    }
+
+    /// 안드로이드 `formatSupExact`(#,##0.####) — 소수 넷째 자리까지, 끝 0 은 뺀다
+    static func supExact(_ v: Double) -> String {
+        let f = NumberFormatter()
+        f.locale = Locale(identifier: "en_US_POSIX")
+        f.numberStyle = .decimal
+        f.minimumFractionDigits = 0
+        f.maximumFractionDigits = 4
+        return f.string(from: NSNumber(value: (v * 10_000).rounded() / 10_000)) ?? String(v)
     }
 }

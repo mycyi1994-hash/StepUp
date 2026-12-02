@@ -64,6 +64,10 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
     let pointsRespec: Bool
     /// 내구도 1 고치는 값(무료 수리가 남아 있으면 서버가 0 을 준다)
     let repairCostPerUnit: Double
+    /// 포인트 전 뽑은 값(서버 0116 — 포인트 미리 셈)
+    let durabilityBase: Int
+    let efficiencyBaseBps: Int
+    let comfortBaseBps: Int
 
     init?(_ o: JSONObject) {
         guard let id = o.int64("id") else { return nil }
@@ -93,6 +97,9 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
         pointsDurability = o.int("points_durability") ?? 0
         pointsRespec = o.bool("points_respec") ?? false
         repairCostPerUnit = o.double("repair_cost_per_unit") ?? 0
+        durabilityBase = o.int("durability_base") ?? (o.int("durability_max") ?? 0)
+        efficiencyBaseBps = o.int("efficiency_base_bps") ?? (o.int("efficiency_bps") ?? 0)
+        comfortBaseBps = o.int("comfort_base_bps") ?? (o.int("comfort_bps") ?? 0)
     }
 
     /// 고칠 내구도
