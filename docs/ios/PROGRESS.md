@@ -53,18 +53,31 @@
 | 서버 | `Data/Together/TogetherServer.swift` | `party_*` · `flash_open_quick` · `join_flash` · `crew_join` · `crew_leave` · `crew_roster` · `crew_run_today` · `crew_run_beat` · `crew_run_result` · `crew_run_release` · `post_create`(요청 번호) · `post_set_like` · `comment_create`(요청 번호) · `content_report` · `user_block` — 모두 `SupabaseService.send` 를 지난다 |
 | 대기실 · 출발 | `Features/Together/PartyStore.swift`(`AppModel.together`) | 대기실 2초 · 서버가 출발시키면 출발 시각에 러닝 탭으로 넘어가 `RunController.start(group:)`. 앱이 뒤면 돌아올 때까지, 2분 넘으면 그 방에서 나오고 크루 러닝을 돌려받는다. 달리는 중 5초마다 `party_ping`(30초 안의 위치만) · 크루면 `crew_run_beat`(서버가 끝내면 적립 끝 시각에 멈춤). 끝나면 ENDED · 진행자 `party_finish` / 나머지 `party_leave` · 크루 결과는 5초마다 3분까지 |
 | 화면 | `Features/Together/*View*.swift` | 위 탭 번개러닝 / 크루 / 커뮤니티 · 번개 목록 · 번개러닝 열기 · 번개 모집 글쓰기 · 내 크루 · 크루 찾기(가입 · 신청) · 크루 홈(오늘 크루 체력 · 열린 대기실 · 크루원 · 게시판 · 나가기) · 크루 달리기 열기(만나서 / 랜선 · 장소 · 시각 · 정원) · 대기실(남은 시간 · 언제 · 어디 · 사람 · 거리 · 준비 · 진행자 출발 · 나가기) · 크루 결과 카드 · 글 상세(좋아요 · 댓글 · 신고 · 차단 · 내 글 지우기) |
-| 러닝 연결 | `RunController` · `RunStore` · `RunServerAPI` | 러닝 · 체크포인트 · 저장본에 `RunGroupTag`(예전 저장본도 읽힘) · `record_session` 의 `p_party_size` = 함께 출발한 인원 · 기록된 뒤 `session_tag_crew` |
+| 러닝 연결 | `RunController` · `RunStore` · `RunServerAPI` | 러닝 · 체크포인트 · 저장본에 `RunGroupTag`(예전 저장본도 읽힘) · `record_session` 의 `p_party_size` = 함께 출발한 인원 · 기록된 뒤 `session_tag_crew`(2차 — 받을 때까지) |
 | 검사 | `StepUpTests/TogetherRulesTests.swift` | 서버 시각 · 번개 목록 · 출발 시각 · 2분 · 서버가 끝낸 크루 러닝 · 결과 확정 · 거절 글 · 방 차례 · 보내는 인자 · 예전 체크포인트 |
+
+2차(같은 날) — 남은 것 채움:
+
+| 묶음 | 파일 | 무엇 |
+|---|---|---|
+| 코스 · 신발 | `Features/Together/LobbyCrewParts.swift` · `Core/Together/TogetherCrewModels.swift` | 크루 대기실의 지금 코스 · 진행자만 코스 정하기 / 바꾸기 / 빼기(`party_set_course` — 판 + 1, 진행자 뺀 준비 풀림) · 공유 코스(`course_feed`) · 지도에서 직접 그리기(누른 곳을 곧은 줄로 · 300점 · 100km, 출발점으로 잇기 · 되돌리기) · 크루 러닝에 신을 신발(`party_pick_shoe`) |
+| 크루 만들기 · 관리 | `Features/Together/CrewManageViews.swift` | 색 넷 · 이름 · 소개 · 가입 방식(`crew_create_card` 요청 번호 + `crew_set_join_policy` 세 번까지 — 안드로이드 `CrewMakeV3`), 크루장: 가입 신청 승인 / 거절 · 크루장 넘기기 · 내보내기 |
+| 크루 채팅 | `Features/Together/CrewChatView.swift` | `crew_chat_sync` 4초(바뀐 판만) · 글(요청 번호) · **내 러닝 기록 보내기만**(최근 30개 → 기록 카드 그림 → JPEG base64 180,000자 안, 갤러리 · 카메라 없음) · 읽음 · 지움 / 숨김 · 드나듦 줄 |
+| 혼자 남음 · 되살리기 | `PartyStore` | 서버가 혼자 남은 크루 러닝을 끝내면(`reward_until` 앞) 로컬 알림 · 진동 한 번, 그 시각에 멈춤. 되살린 모임 러닝은 함께 뛰기가 이어 받아 `party_ping` · `crew_run_beat` 를 다시 낸다 |
+| 출발 연출 | `MainTabView` · `PartyStore.launchOverlayFrom` | 러닝 탭의 `RunCountdownOverlay` 를 앱 맨 위에 — 서버 출발 시각 3.76초 전부터, 끝나는 때 러닝이 켜진다 |
+| 크루 적기 | `RunController.tagCrews` · `SavedRun.crewTagged` | `session_tag_crew` 를 기록된 크루 러닝마다 받을 때까지(끊기면 다음 올리기 때) |
+| 번개 제목 | `ios/tools/import_strings.py` · `TogetherRules.flashTitles` | 안드로이드 string-array 를 `이름.번호` 키로 옮긴다 — 번개러닝 열기(`flash_open_quick` 의 p_title) · 모집 글의 기본 제목은 열 개 가운데 하나 |
+| 검사 | `StepUpTests/TogetherCrewTests.swift` | 경로 글이 서버 형식 · 그린 코스 한도 · 점 줄이기 · 크루 이름 · 색 · 채팅 합치기 · 동기화 줄 · 사진 한도 · 혼자 남음 · 번개 제목 열 개 · 크루 적기 |
 
 안드로이드와 다른 곳 · 남은 것:
 - 대기실은 모달이 아니라 함께 뛰기 탭 자리를 채운다(러닝 탭의 러닝 화면과 겹쳐 띄우지 않게). 크루 결과는 러닝 결과 화면이 아니라 함께 뛰기 탭 위 카드.
-- 출발 연출(`CrewLaunchOverlay` 3 · 2 · 1) · 대기실 듀얼 레일 · 사진 터널 · 지도 · 참가자 격자 모양은 없다(목록 모양).
-- 번개러닝 열기의 제목은 보내지 않는다(서버가 지은 기본 제목 — 안드로이드는 `flash_title_templates` 배열에서 골라 보낸다. 문자열 배열은 아직 옮기지 않았다). 번개 모집 글의 기본 제목은 "번개러닝 모집".
-- 크루 대기실 코스(고르기 · 그리기 · 바꾸기)는 없다 — 늘 자유 코스. 신발 고르기(`party_pick_shoe`) · 위치 공유(`party_share` · `party_live`) · 진행자 내보내기 · 크루에 알리기 · 공유 링크 없음.
-- `session_tag_crew` 는 기록된 그때 한 번만 보낸다(안드로이드는 끊기면 다시 낸다).
-- 크루 채팅 · 크루 명함(23길) · 크루 만들기 · 크루 관리(신청 검토 · 크루장) · 동네 이야기(장소 · 지도) · 땅따먹기 · 크루 순위는 아직 없다.
-- 혼자 남아 서버가 끝낸 크루 러닝의 1분 알림(소리 · 진동 · 로컬 알림)은 없다 — 적립 끝 시각에 러닝을 멈추고 한 줄만.
-- 앱이 죽었다 되살린 모임 러닝은 모임 표시(인원 · 크루)를 지닌 채 올라가지만 대기실 · 박동은 다시 잇지 않는다(서버는 30초 무소식으로 본다).
+- 대기실 듀얼 레일 · 사진 터널 · 코스 지도 미리보기 · 참가자 격자 모양은 없다(목록 모양). 코스가 바뀌었다는 창(`crew5_course_updated_*`) 없이 대기실 줄이 바뀐다. 내 코스(폰에 저장한 코스)는 iOS 에 아직 없어 공유 코스 · 그리기만.
+- 고른 신발은 서버가 `party_state` 로 돌려주지 않아 이 폰이 기억한다(앱을 다시 열면 "내 신발"은 신은 신발로 보인다 — 서버에는 남아 있다).
+- 위치 공유(`party_share` · `party_live`) · 진행자 내보내기 · 크루에 알리기 · 공유 링크 없음.
+- 크루 채팅: 답장 · 공지 · 검색 · 신고 · 알림 끄기 · 이전 대화 더 읽기 · 크루장의 숨기기 · 내 메시지 지우기 메뉴는 없다(서버 상태는 그대로 그린다). 채팅 목록 화면 없이 크루 홈에서 들어간다.
+- 크루 만들기 뒤 크루 명함(23길) · 소개 고치기 · 모집 설정 · 해산 없음.
+- 혼자 남음은 알림 한 번(1분 동안 되풀이하는 소리는 없다) · 러닝 화면의 남은 초 띠 없음.
+- 동네 이야기(장소 · 지도) · 땅따먹기 · 크루 순위는 아직 없다.
 
 서버에 필요한 것: 없음(지금 함수 그대로).
 

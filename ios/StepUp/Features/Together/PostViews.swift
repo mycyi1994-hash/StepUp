@@ -285,8 +285,8 @@ struct PostComposeView: View {
                     .padding(.bottom, 8)
             }
             .onAppear {
-                // 번개는 제목을 비워 두지 않는다(안드로이드는 기본 제목 열 개 가운데 하나로 채운다)
-                if flash, title.isEmpty { title = L("d26_flash_header") }
+                // 번개는 제목을 비워 두지 않는다 — 기본 제목 열 개 가운데 하나로 채운다(안드로이드 `flash_title_templates`)
+                if flash, title.isEmpty { title = TogetherRules.flashTitles().randomElement() ?? L("d26_flash_header") }
             }
         }
     }

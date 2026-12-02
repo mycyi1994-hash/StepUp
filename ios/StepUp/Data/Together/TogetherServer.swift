@@ -103,9 +103,12 @@ final class TogetherServer {
     }
 
     /// 번개러닝을 입력 없이 연다(0132) — 같은 요청 번호면 같은 방
-    func flashOpenQuick(request: String) async throws -> FlashQuickRow {
+    func flashOpenQuick(request: String, title: String?) async throws -> FlashQuickRow {
         try await call { client in
-            try await client.rpc("flash_open_quick", params: ["p_request": AnyJSON.string(request)]).execute().value
+            try await client.rpc("flash_open_quick", params: [
+                "p_request": AnyJSON.string(request),
+                "p_title": title.map { AnyJSON.string($0) } ?? .null,
+            ]).execute().value
         }
     }
 
@@ -224,7 +227,7 @@ final class TogetherServer {
 
     // MARK: - 공통
 
-    private func call<T>(_ work: (SupabaseClient) async throws -> T) async throws -> T {
+    func call<T>(_ work: (SupabaseClient) async throws -> T) async throws -> T {
         do {
             return try await service.send(work)
         } catch let error as PostgrestError {
@@ -240,7 +243,7 @@ final class TogetherServer {
         }
     }
 
-    private func callVoid(_ name: String, _ params: [String: AnyJSON]) async throws {
+    func callVoid(_ name: String, _ params: [String: AnyJSON]) async throws {
         try await call { client in _ = try await client.rpc(name, params: params).execute() }
     }
 }

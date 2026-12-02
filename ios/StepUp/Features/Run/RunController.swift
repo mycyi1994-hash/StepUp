@@ -261,11 +261,27 @@ final class RunController: NSObject {
         guard !uploading else { return }
         uploading = true
         let pass = await uploader.uploadPending()
+        await tagCrews()
         uploading = false
         needsSignIn = pass.signInRequired
         if let shown = result { result = store.run(startedAt: shown.startedAt) ?? shown }
         // 서버가 러닝을 기록했다 — 보상 걸음 · 레벨 · 신발 내구도가 바뀌었다
         if pass.signed > 0 { await home.refresh() }
+    }
+
+    /// 기록된 크루 러닝의 크루 적기 — 받았거나 거절이면 다시 내지 않고, 끊기면 다음 차례에
+    private func tagCrews() async {
+        let owner = server.currentOwner
+        for run in store.runs() where run.needsCrewTag && run.owner == owner {
+            switch await server.tagCrew(run) {
+            case .ok, .rejected:
+                guard var saved = store.run(startedAt: run.startedAt) else { continue }
+                saved.crewTagged = true
+                store.upsert(saved)
+            case .retry, .signInRequired:
+                return
+            }
+        }
     }
 
     /// 러닝 홈을 열 때 · 앱으로 돌아올 때 — 서버 값 · 하루 걸음 · 쌓인 러닝

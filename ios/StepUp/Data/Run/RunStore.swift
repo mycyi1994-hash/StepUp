@@ -51,8 +51,15 @@ struct SavedRun: Codable, Equatable, Identifiable, Sendable {
     var rewardLuck: Double?
     /// 크루 · 번개 러닝이면 그 모임(인원 · 크루) — 혼자 러닝이면 nil
     var group: RunGroupTag? = nil
+    /// 크루 러닝의 크루를 서버에 적었다(`session_tag_crew` — 끊기면 다음 올리기 때 다시). 예전 줄 · 혼자 러닝은 nil
+    var crewTagged: Bool? = nil
 
     var id: Int64 { startedAt }
+
+    /// 서버가 기록한 크루 러닝인데 아직 크루를 적지 못했다
+    var needsCrewTag: Bool {
+        upload == .signed && !(group?.crewId.isEmpty ?? true) && crewTagged != true
+    }
 
     /// 서버로 올릴 줄인가 — 걸음이나 시간이 있는 아직 확인 안 된 러닝(안드로이드 `pendingUploads` 조건)
     var needsUpload: Bool {

@@ -22,6 +22,9 @@ struct LobbyView: View {
                     }
                     if let state = party.state {
                         infoCard(state)
+                        if party.kind == .crew, state.status == "LOBBY" {
+                            LobbyCrewRows(state: state)
+                        }
                         if party.kind == .flash, let me = state.me {
                             goalPicker(me)
                         }

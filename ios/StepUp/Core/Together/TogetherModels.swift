@@ -90,13 +90,20 @@ struct CrewRow: Decodable, Equatable, Identifiable, Sendable {
     let recruiting: Bool?
     let level: Int?
     let weekKm: Double?
+    let imageBg: Int?
+    let pendingCount: Int?
 
     enum CodingKeys: String, CodingKey {
         case id, name, tagline, area, joined, requested, owned, recruiting, level
         case joinPolicy = "join_policy"
         case memberCount = "member_count"
         case weekKm = "week_km"
+        case imageBg = "image_bg"
+        case pendingCount = "pending_count"
     }
+
+    var isOwner: Bool { owned ?? false }
+    var bg: Int { CrewMakeRules.bg(imageBg, id: id) }
 
     var isJoined: Bool { joined ?? false }
     var isRequested: Bool { requested ?? false }

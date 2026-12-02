@@ -6,7 +6,8 @@
 - 안드로이드처럼 한 언어에 없는 키는 기본(en) 글로 채운다(iOS 는 키마다 개발 언어로 떨어지지 않으므로 파일에 함께 적는다).
 - 서식: %1$d → %1$lld, %d → %lld, %1$s · %s → %1$@ · %@, %1$,d → %1$lld(묶음 쉼표는 iOS 서식에 없다 — 화면이 숫자를 직접 꾸민다).
   서식이 있는 글에서 서식이 아닌 % 는 %% 로 바꾼다. 서식이 없는 글은 그대로(안드로이드도 인자 없이 읽으면 그대로 보인다).
-- plurals 는 Localizable.stringsdict 로(첫 정수 인자가 수량). string-array 는 옮기지 않는다(쓸 화면을 만들 때 따로).
+- plurals 는 Localizable.stringsdict 로(첫 정수 인자가 수량). string-array 는 칸마다 `이름.번호`(0 부터) 키로 — 화면은 없는 키가 나올 때까지 읽는다
+  (`LArray`).
 
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
 """
@@ -118,6 +119,9 @@ def read_lang(folder: Path) -> tuple[dict[str, str], dict[str, dict[str, str]]]:
             if el.tag == "string":
                 # <xliff:g> · <b> 같은 안쪽 꼬리표는 글만 남긴다
                 strings[name] = convert_format(unescape_android("".join(el.itertext())), formatted)
+            elif el.tag == "string-array":
+                for i, item in enumerate(el.findall("item")):
+                    strings[f"{name}.{i}"] = convert_format(unescape_android("".join(item.itertext())), formatted)
             elif el.tag == "plurals":
                 plurals[name] = {
                     item.get("quantity"): convert_format(unescape_android("".join(item.itertext())), formatted)

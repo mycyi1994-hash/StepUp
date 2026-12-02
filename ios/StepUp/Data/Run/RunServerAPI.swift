@@ -18,11 +18,14 @@ final class SupabaseRunServer: RunServer {
         if run.sneakerId > 0, case .rejected(let reason) = first, Self.missingFunction(reason) {
             answer = await sendRecord(run, withSneaker: false)
         }
-        // 크루 러닝이었으면 어느 크루였는지 적는다(안드로이드 followUp — 비어 있을 때만 적으므로 다시 보내도 한 번). 러닝 확인을 막지 않는다
-        if case .ok = answer, let crew = run.group?.crewId, !crew.isEmpty {
-            _ = await service.rpcRaw("session_tag_crew", body: Self.json(Self.tagCrewBody(run, crewId: crew)), expectedUser: run.owner)
-        }
         return answer
+    }
+
+    /// 크루 러닝이었으면 어느 크루였는지 적는다(안드로이드 followUp — 서버는 비어 있을 때만 적으므로 다시 보내도 한 번).
+    /// 러닝 확인을 막지 않는다 — 끊기면 [RunController.tagCrews] 가 다음 올리기 때 다시 낸다
+    func tagCrew(_ run: SavedRun) async -> ServerAnswer<Data> {
+        guard let crew = run.group?.crewId, !crew.isEmpty else { return .rejected("not_crew") }
+        return await service.rpcRaw("session_tag_crew", body: Self.json(Self.tagCrewBody(run, crewId: crew)), expectedUser: run.owner)
     }
 
     nonisolated static func tagCrewBody(_ run: SavedRun, crewId: String) -> [String: Any] {

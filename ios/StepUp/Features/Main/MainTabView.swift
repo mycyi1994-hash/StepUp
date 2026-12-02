@@ -47,6 +47,18 @@ struct MainTabView: View {
         .modifier(AccountBoot(selection: $selection))
         // 크루 · 번개가 출발하면 러닝 화면은 러닝 탭이 덮는다
         .onChange(of: model.together.runTabRequest) { _, _ in selection = .run }
+        // 크루 · 번개 출발 연출(3 · 2 · 1 · StepUP!) — 끝나는 때가 서버 출발 시각
+        .overlay {
+            if let from = model.together.launchOverlayFrom {
+                RunCountdownOverlay(startedAt: from) {
+                    if model.together.launchOverlayFrom == from { model.together.launchOverlayFrom = nil }
+                }
+                .transition(.opacity)
+            }
+        }
+        // 되살린 모임 러닝 — 대기실 · 박동을 다시 잇는다
+        .task { model.together.adoptRecoveredRun() }
+        .onChange(of: model.run.group?.partyId) { _, _ in model.together.adoptRecoveredRun() }
         // 러닝 홈의 수리 · 신발 고르기 → 신발 탭
         .onReceive(NotificationCenter.default.publisher(for: .stepUpOpenTab)) { note in
             if let raw = note.object as? String, let tab = Tab(rawValue: raw) { selection = tab }

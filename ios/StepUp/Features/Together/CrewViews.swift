@@ -5,6 +5,8 @@ import SwiftUI
 /// 크루 칸 — 내 크루 · 크루 찾기(가입 · 신청)
 struct CrewTabList: View {
     let feed: TogetherFeed
+    let onOpenCrew: (String) -> Void
+    @State private var making = false
 
     var body: some View {
         List {
@@ -54,6 +56,14 @@ struct CrewTabList: View {
         .listStyle(.plain)
         .scrollContentBackground(.hidden)
         .refreshable { await feed.refreshCrews() }
+        .safeAreaInset(edge: .bottom) {
+            PrimaryButton(title: L("crew3_make"), arrow: false, systemImage: "plus") { making = true }
+                .padding(.horizontal, StepUpMetrics.gutter)
+                .padding(.bottom, 12)
+        }
+        .sheet(isPresented: $making) {
+            CrewMakeView(feed: feed) { id in onOpenCrew(id) }
+        }
     }
 }
 
@@ -61,6 +71,13 @@ private struct CrewRowView: View {
     let crew: CrewRow
 
     var body: some View {
+        HStack(spacing: 12) {
+            CrewFace(name: crew.name, bg: crew.bg)
+            info
+        }
+    }
+
+    private var info: some View {
         VStack(alignment: .leading, spacing: 4) {
             Text(crew.name)
                 .stepUpText(StepUpType.rowTitle)
@@ -141,6 +158,29 @@ struct CrewHomeView: View {
                     Text(L("crew_board")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
                 }
                 .listRowBackground(Color.clear)
+                if crew?.isJoined == true {
+                    NavigationLink(value: TogetherRoute.chat(crewId)) {
+                        Text(L("crewhome_chat")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
+                    }
+                    .listRowBackground(Color.clear)
+                }
+                if crew?.isOwner == true {
+                    NavigationLink(value: TogetherRoute.manage(crewId)) {
+                        HStack {
+                            Text(L("crew_manage_button")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
+                            if let pending = crew?.pendingCount, pending > 0 {
+                                Spacer()
+                                Text("\(pending)")
+                                    .stepUpText(StepUpType.caption)
+                                    .foregroundStyle(StepUpColors.onPrimary)
+                                    .padding(.horizontal, 8)
+                                    .padding(.vertical, 2)
+                                    .background(Capsule().fill(StepUpColors.primary))
+                            }
+                        }
+                    }
+                    .listRowBackground(Color.clear)
+                }
             }
             Section {
                 ForEach(roster) { member in

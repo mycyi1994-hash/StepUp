@@ -5,6 +5,8 @@ enum TogetherRoute: Hashable {
     case crew(String)
     case board(String)
     case post(Int64)
+    case manage(String)
+    case chat(String)
 }
 
 /// 함께 뛰기 탭 — 위 탭 번개러닝 / 크루 / 커뮤니티(안드로이드 `TogetherV3` 2026-12-01). 대기실에 들어가 있으면 탭 자리를 대기실이 채운다
@@ -48,7 +50,7 @@ struct TogetherTabView: View {
                         }
                         switch segment {
                         case .flash: FlashListView(feed: feed)
-                        case .crew: CrewTabList(feed: feed)
+                        case .crew: CrewTabList(feed: feed) { path.append(.crew($0)) }
                         case .community: CommunityListView(feed: feed)
                         }
                     }
@@ -60,6 +62,8 @@ struct TogetherTabView: View {
                         case .crew(let id): CrewHomeView(feed: feed, crewId: id)
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)
                         case .post(let id): PostDetailView(feed: feed, postId: id)
+                        case .manage(let id): CrewManageView(feed: feed, crewId: id)
+                        case .chat(let id): CrewChatView(feed: feed, crewId: id)
                         }
                     }
                 }
@@ -273,6 +277,14 @@ enum TogetherTime {
         formatter.locale = Locale.current
         formatter.setLocalizedDateFormatFromTemplate("MMMd HH:mm")
         return formatter.string(from: date)
+    }
+
+    /// 날짜와 시각 — 폰 언어의 모양
+    static func dateTime(_ ms: Int64) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale.current
+        formatter.setLocalizedDateFormatFromTemplate("yMMMd HH:mm")
+        return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
     }
 
     /// 남은 시간 "3:05"

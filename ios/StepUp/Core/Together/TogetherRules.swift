@@ -150,6 +150,24 @@ enum TogetherRules {
         return localNow >= until
     }
 
+    /// 서버가 내 크루 러닝을 곧 끝낸다 — 끝난 상태이고 적립 끝 시각이 아직 앞이면 그 시각(폰 시각), 아니면 nil
+    static func aloneUntil(_ live: CrewRunLiveRow, localNow: Int64) -> Int64? {
+        guard live.crewRun == true, live.state == "ENDED", let until = live.rewardUntil.flatMap(ServerTime.ms), until > localNow else { return nil }
+        return until
+    }
+
+    /// 번개 기본 제목(안드로이드 `flash_title_templates` — 문자열 배열은 `이름.번호` 키로 옮겨 온다)
+    static func flashTitles() -> [String] {
+        var titles: [String] = []
+        for index in 0..<50 {
+            let key = "flash_title_templates.\(index)"
+            let text = L(key)
+            if text == key || text.isEmpty { break }
+            titles.append(text)
+        }
+        return titles
+    }
+
     /// 크루 러닝 결과의 금액을 보여도 되나 — 서버가 확정한 뒤에만(확정 전 숫자 없음)
     static func showsReward(_ result: CrewRunResultRow) -> Bool {
         (result.settled ?? false) && result.reward?.total != nil

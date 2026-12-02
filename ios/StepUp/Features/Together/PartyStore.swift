@@ -1,6 +1,8 @@
 import Foundation
 import Observation
+import AudioToolbox
 import UIKit
+import UserNotifications
 
 /// 지금 들어가 있는 대기실(크루 · 번개) 하나 — 안드로이드 `CrewRepository.party` + `PartyRunStartHost` + `CrewRunRepository` 의 iOS 판.
 ///
@@ -38,6 +40,13 @@ final class PartyStore {
     private(set) var runTabRequest = 0
     /// 1초마다 — 카운트다운 다시 그리기
     private(set) var now: Int64 = RunController.nowMs()
+    /// 출발 연출(3 · 2 · 1 · StepUP!)이 시작하는 폰 시각 — 끝나는 때가 서버 출발 시각(안드로이드 `CrewLaunchOverlay`)
+    var launchOverlayFrom: Int64?
+    /// 크루 대기실에서 고른 신발(서버 `party_pick_shoe` — party_state 는 돌려주지 않아 이 폰이 기억한다). nil 이면 신은 신발
+    private(set) var pickedShoeId: Int64?
+    private(set) var pickedShoeName: String?
+    /// 서버가 혼자 남은 내 크루 러닝을 끝내는 폰 시각 — 그때까지 알림 · 진동, 지나면 멈춘다
+    private(set) var aloneUntil: Int64?
 
     @ObservationIgnored let server: TogetherServer
     @ObservationIgnored private let run: RunController
@@ -82,9 +91,11 @@ final class PartyStore {
         busy = true
         defer { busy = false }
         do {
-            let opened = try await server.flashOpenQuick(request: flashRequest)
+            // 번개 글의 제목 — 이 폰의 언어로 고른 기본 제목(서버가 한국어로 짓지 않게, 안드로이드와 같다)
+            let title = TogetherRules.flashTitles().randomElement()
+            let opened = try await server.flashOpenQuick(request: flashRequest, title: title)
             flashRequest = UUID().uuidString
-            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: L("tv3_flash_label"))
+            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: title ?? L("tv3_flash_label"))
         } catch {
             noticeKey = refusal(error)
         }
@@ -137,6 +148,10 @@ final class PartyStore {
         offline = false
         crewResult = nil
         resultPending = false
+        pickedShoeId = nil
+        pickedShoeName = nil
+        aloneUntil = nil
+        launchOverlayFrom = nil
         phase = .lobby
         startLoop()
     }
@@ -175,6 +190,48 @@ final class PartyStore {
         } catch {
             noticeKey = refusal(error)
         }
+    }
+
+    /// 진행자 — 코스를 바꾸거나(nil 이면 뺀다) 그린 코스를 둔다. 진행자를 뺀 모두의 준비가 풀린다. 됐으면 true
+    func setCourse(_ course: RoomCourse?) async -> Bool {
+        guard phase == .lobby, let id = partyId, state?.iAmHost == true else { return false }
+        do {
+            _ = try await server.partySetCourse(id, course: course)
+            await refresh()
+            return true
+        } catch {
+            noticeKey = "crew5_course_change_failed"
+            return false
+        }
+    }
+
+    /// 크루 러닝에 신을 신발 — nil 이면 신은 신발로
+    func pickShoe(_ sneakerId: Int64?, name: String) async {
+        guard phase == .lobby, kind == .crew, let id = partyId else { return }
+        do {
+            try await server.partyPickShoe(id, sneakerId: sneakerId)
+            pickedShoeId = sneakerId
+            pickedShoeName = name
+        } catch {
+            noticeKey = "crew5_shoes_failed"
+        }
+    }
+
+    /// 앱이 죽었다 되살린 모임 러닝 — 대기실 · 박동(위치 · 공용 체력)을 다시 잇는다
+    func adoptRecoveredRun() {
+        guard phase == .idle, let group = run.group, let engine = run.engine else { return }
+        kind = group.kind
+        partyId = group.partyId
+        crewId = group.crewId
+        flashPostId = group.flashPostId
+        title = group.title
+        state = nil
+        crewResult = nil
+        resultPending = false
+        aloneUntil = nil
+        launchedStartedAt = engine.startedAt
+        phase = .running
+        startLoop()
     }
 
     /// 대기실에서 나온다 — 출발 전이라 오늘 크루 러닝은 그대로
@@ -223,9 +280,14 @@ final class PartyStore {
                        TogetherRules.shouldLaunch(state, localNow: RunController.nowMs(), offset: self.offset) {
                         await self.launch(id, state)
                     }
-                    // 출발 시각이 2초보다 가까우면 그때 맞춰 깬다
-                    let left = self.untilStartMs.map { max(200, $0) } ?? TogetherRules.lobbyPollMs
-                    wait = min(TogetherRules.lobbyPollMs, left)
+                    // 출발 연출을 시작할 때 · 출발 시각이 2초보다 가까우면 그때 맞춰 깬다
+                    let localNow = RunController.nowMs()
+                    let left = self.state.flatMap { TogetherRules.untilStart($0, localNow: localNow, offset: self.offset) }
+                    if self.phase == .lobby, let left, let state = self.state {
+                        self.armLaunchOverlay(state, left: left, localNow: localNow)
+                    }
+                    let target = left.map { $0 > RunCountdownTimeline.revealAt ? $0 - RunCountdownTimeline.revealAt : $0 }
+                    wait = min(TogetherRules.lobbyPollMs, max(200, target ?? TogetherRules.lobbyPollMs))
                 case .running:
                     await self.whileRunning(id)
                     wait = TogetherRules.runningPollMs
@@ -276,6 +338,14 @@ final class PartyStore {
         state = nil
     }
 
+    /// 출발 시각 3.76초 전부터 3 · 2 · 1 · StepUP! 를 앱 맨 위에 — 끝나는 때 러닝이 켜진다(기록은 출발 시각부터)
+    private func armLaunchOverlay(_ state: PartyStateRow, left: Int64, localNow: Int64) {
+        guard launchOverlayFrom == nil, state.status == "COUNTDOWN", left > 0, left <= RunCountdownTimeline.revealAt,
+              !run.isRecording, UIApplication.shared.applicationState == .active else { return }
+        launchOverlayFrom = localNow + left - RunCountdownTimeline.revealAt
+        runTabRequest += 1
+    }
+
     /// 서버가 출발시켰다 — 이 폰의 러닝을 켠다
     private func launch(_ id: Int64, _ state: PartyStateRow) async {
         let local = RunController.nowMs()
@@ -295,9 +365,11 @@ final class PartyStore {
             }
             return
         }
-        // 러닝 화면은 러닝 탭이 덮는다 — 먼저 넘어가고 켠다
-        runTabRequest += 1
-        try? await Task.sleep(for: .milliseconds(400))
+        // 러닝 화면은 러닝 탭이 덮는다 — 연출로 이미 넘어갔으면 바로, 아니면 먼저 넘어가고 켠다
+        if launchOverlayFrom == nil {
+            runTabRequest += 1
+            try? await Task.sleep(for: .milliseconds(400))
+        }
         let tag = RunGroupTag(kind: kind, partyId: id, crewId: kind == .crew ? crewId : "",
                               flashPostId: flashPostId, partySize: max(1, state.people.count), title: title)
         if await run.start(group: tag), let engine = run.engine {
@@ -330,19 +402,38 @@ final class PartyStore {
         let fresh = engine.here != nil && RunController.nowMs() - engine.hereAt < 30_000
         try? await server.partyPing(id, lat: fresh ? engine.here?.lat : nil, lng: fresh ? engine.here?.lng : nil)
         if kind == .crew {
-            if let live = try? await server.crewRunBeat(id, state: TogetherRules.beatState(paused: engine.paused)),
-               TogetherRules.serverEnded(live, localNow: RunController.nowMs()),
-               run.group?.partyId == id {
-                // 함께 달리던 모두가 마쳐 서버가 내 크루 러닝도 끝냈다
-                noticeKey = "crew_alone_body"
-                run.stop()
+            if let live = try? await server.crewRunBeat(id, state: TogetherRules.beatState(paused: engine.paused)) {
+                let localNow = RunController.nowMs()
+                if aloneUntil == nil, let until = TogetherRules.aloneUntil(live, localNow: localNow) {
+                    aloneUntil = until
+                    alertAlone(secondsLeft: Int((until - localNow + 999) / 1000))
+                }
+                if TogetherRules.serverEnded(live, localNow: localNow), run.group?.partyId == id {
+                    // 함께 달리던 모두가 마쳐 서버가 내 크루 러닝도 끝냈다
+                    noticeKey = "crew_alone_ended_title"
+                    run.stop()
+                }
             }
         }
+    }
+
+    /// 혼자 남았다 — 알림(앱이 뒤에 있어도) · 진동 한 번(안드로이드 채널 `crew_run_alert`)
+    private func alertAlone(secondsLeft: Int) {
+        noticeKey = "crew_alone_notif_title"
+        UINotificationFeedbackGenerator().notificationOccurred(.warning)
+        AudioServicesPlayAlertSound(SystemSoundID(kSystemSoundID_Vibrate))
+        let content = UNMutableNotificationContent()
+        content.title = L("crew_alone_notif_title")
+        content.body = L("crew_alone_notif_body", max(1, secondsLeft))
+        content.sound = .default
+        let request = UNNotificationRequest(identifier: "crew-run-alone", content: content, trigger: nil)
+        UNUserNotificationCenter.current().add(request)
     }
 
     private func afterRun(_ id: Int64) async {
         let wasHost = state?.iAmHost ?? false
         let started = launchedStartedAt
+        aloneUntil = nil
         phase = .finished
         if kind == .crew { _ = try? await server.crewRunBeat(id, state: "ENDED") }
         for attempt in 1...3 {
