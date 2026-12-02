@@ -5,15 +5,18 @@ import SwiftUI
 struct ProfileView: View {
     @Environment(AppModel.self) private var model
     @State private var profile = ProfileModel()
+    @State private var achievements = AchievementsModel()
     @State private var path: [Route] = []
     @State private var showLevel = false
 
-    enum Route: Hashable { case settings, edit, inbox }
+    enum Route: Hashable { case settings, edit, inbox, achievements }
 
     var body: some View {
         NavigationStack(path: $path) {
             ProfileHomeContent(
                 profile: profile,
+                achievements: achievements.loaded ? (achievements.unlockedCount, achievements.list.count) : nil,
+                onAchievements: { path.append(.achievements) },
                 onSettings: { path.append(.settings) },
                 onEdit: { path.append(.edit) },
                 onLevel: { showLevel = true },
@@ -21,7 +24,10 @@ struct ProfileView: View {
                 onRun: { LinkRouter.shared.open(.record($0)) }
             )
             .refreshable { await profile.reload(service: model.service, shoes: model.shoes) }
-            .task { await profile.reload(service: model.service, shoes: model.shoes) }
+            .task {
+                await profile.reload(service: model.service, shoes: model.shoes)
+                await achievements.load(model: model)
+            }
             .onChange(of: model.run.result?.serverSessionId) { _, _ in
                 profile.loadLocal(owner: model.service.currentUserID)
             }
@@ -34,6 +40,7 @@ struct ProfileView: View {
                 case .settings: SettingsView()
                 case .edit: ProfileEditView()
                 case .inbox: InboxView(onOpenSettings: { path.append(.settings) })
+                case .achievements: AchievementsView()
                 }
             }
             .sheet(isPresented: $showLevel) {
@@ -43,6 +50,7 @@ struct ProfileView: View {
             }
         }
         .environment(profile)
+        .environment(achievements)
     }
 
     private func openLink(_ link: AppLink?) {
@@ -57,6 +65,9 @@ struct ProfileHomeContent: View {
     let profile: ProfileModel
     /// 캡처용 — 머리 종의 안 읽은 알림 수
     var unread: Int?
+    /// 업적(모은 수, 전체) — 모르면 nil("—")
+    var achievements: (Int, Int)?
+    var onAchievements: () -> Void = {}
     var onSettings: () -> Void = {}
     var onEdit: () -> Void = {}
     var onLevel: () -> Void = {}
@@ -70,7 +81,12 @@ struct ProfileHomeContent: View {
                 VStack(alignment: .leading, spacing: 0) {
                     ProfileRow(profile: profile, onEdit: onEdit, onLevel: onLevel).padding(.top, 10)
                     RecordCard(records: profile.records, weekMeters: profile.weekMeters).padding(.top, 18)
-                    WalletTile(balance: profile.loaded ? profile.balance : nil).padding(.top, 14)
+                    HStack(spacing: 12) {
+                        WalletTile(balance: profile.loaded ? profile.balance : nil)
+                        AchievementTileHome(value: achievements, action: onAchievements)
+                    }
+                    .fixedSize(horizontal: false, vertical: true)
+                    .padding(.top, 14)
                     RecentRuns(recent: profile.recent, onRecords: onRecords, onRun: onRun).padding(.top, 22)
                 }
                 .padding(.horizontal, V3.gutter)
@@ -306,11 +322,42 @@ private struct WalletTile: View {
             V3Number(value: balance.map(ProfileHomeContent.sup) ?? "—", unit: balance == nil ? nil : "SUP", size: 30, unitSize: 17)
                 .padding(.top, 4)
         }
-        .frame(maxWidth: .infinity, alignment: .leading)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
         .padding(18)
         .v3Box(radius: 26)
         .accessibilityElement(children: .combine)
         .accessibilityIdentifier("profile-wallet")
+    }
+}
+
+/// 업적 칸 — 주황 색 칸(트로피) · "업적" · "12 / 100"(읽기 전 "—")
+private struct AchievementTileHome: View {
+    let value: (Int, Int)?
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 0) {
+                V3IconTile(systemImage: "trophy", tint: .amber, size: 46)
+                Text(L("v12_achievements")).runText(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 14)
+                if let value {
+                    HStack(alignment: .firstTextBaseline, spacing: 0) {
+                        Text("\(value.0)").numberText(30).foregroundStyle(StepUpColors.label)
+                        Text(" / \(value.1)").numberText(21).foregroundStyle(StepUpColors.tertiaryLabel)
+                    }
+                    .padding(.top, 4)
+                } else {
+                    V3Number(value: "—", size: 30, unitSize: 17).padding(.top, 4)
+                }
+            }
+            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+            .padding(18)
+            .v3Box(radius: 26)
+            .contentShape(RoundedRectangle(cornerRadius: 26))
+        }
+        .buttonStyle(.plain)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("profile-achievements")
     }
 }
 
