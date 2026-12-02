@@ -7,56 +7,48 @@ enum TogetherRoute: Hashable {
     case post(Int64)
     case manage(String)
     case chat(String)
+    /// 모든 번개러닝(지난 · 찬 번개까지)
+    case allFlashes
+    /// 크루 만들기(CrewMakeV3)
+    case makeCrew
 }
 
-/// 함께 뛰기 탭 — 위 탭 번개러닝 / 크루 / 커뮤니티(안드로이드 `TogetherV3` 2026-12-01). 대기실에 들어가 있으면 탭 자리를 대기실이 채운다
-/// (러닝 탭의 러닝 화면과 겹쳐 띄우지 않으려고 모달이 아니다).
+/// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
+/// 대기실(번개 · 크루)은 안드로이드처럼 화면을 덮어 연다(그 번개 · 방의 길로 넘어가는 것과 같다).
 struct TogetherTabView: View {
-    enum Segment: String, CaseIterable, Identifiable {
-        case flash, crew, community
-        var id: String { rawValue }
-        var titleKey: String {
-            switch self {
-            case .flash: return "tv3_tab_flash"
-            case .crew: return "tv3_tab_crew"
-            case .community: return "tv3_tab_community"
-            }
-        }
-    }
-
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
-    @State private var segment: Segment = .flash
+    @State private var segment = TogetherTabsV3.flash
+    @State private var searching = false
+    @State private var query = ""
     @State private var feed: TogetherFeed?
     @State private var path: [TogetherRoute] = []
+    @State private var chatRooms: [ChatRoomRow]?
+    @State private var chatFailed = false
+    @State private var fullOf: String?
+    @State private var entering: Int64?
 
     private var party: PartyStore { model.together }
 
     var body: some View {
         Group {
-            if party.phase == .lobby {
-                LobbyView()
-            } else if let feed {
+            if let feed {
                 NavigationStack(path: $path) {
-                    VStack(spacing: 12) {
-                        Picker("", selection: $segment) {
-                            ForEach(Segment.allCases) { Text(L($0.titleKey)).tag($0) }
-                        }
-                        .pickerStyle(.segmented)
-                        .padding(.horizontal, StepUpMetrics.gutter)
+                    VStack(spacing: 0) {
+                        TogetherHeaderV3(searching: searching, query: $query, onSearch: { searching = true },
+                                         onCloseSearch: { searching = false; query = "" })
+                        TogetherTabsV3(selected: segment, onSelect: { segment = $0 }, chatUnread: chatUnread)
+                            .padding(.top, 6)
                         if party.phase == .finished, party.kind == .crew {
                             CrewRunResultCard()
                                 .padding(.horizontal, StepUpMetrics.gutter)
+                                .padding(.top, 12)
                         }
-                        switch segment {
-                        case .flash: FlashListView(feed: feed)
-                        case .crew: CrewTabList(feed: feed) { path.append(.crew($0)) }
-                        case .community: CommunityListView(feed: feed)
-                        }
+                        content(feed)
                     }
                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
                     .background(StepUpColors.background.ignoresSafeArea())
-                    .navigationTitle(L("tab_community"))
+                    .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: TogetherRoute.self) { route in
                         switch route {
                         case .crew(let id): CrewHomeView(feed: feed, crewId: id)
@@ -64,12 +56,22 @@ struct TogetherTabView: View {
                         case .post(let id): PostDetailView(feed: feed, postId: id)
                         case .manage(let id): CrewManageView(feed: feed, crewId: id)
                         case .chat(let id): CrewChatView(feed: feed, crewId: id)
+                        case .allFlashes: FlashListView(feed: feed)
+                        case .makeCrew:
+                            CrewMakeView(feed: feed) { id in
+                                // 만든 크루 홈으로 — 만들기 화면은 길에서 뺀다
+                                path.removeLast()
+                                path.append(.crew(id))
+                            }
                         }
                     }
                 }
-                .task { await feed.refreshIfStale() }
+                .task {
+                    await feed.refreshIfStale()
+                    await loadChatRooms()
+                }
                 .onChange(of: scenePhase) { _, phase in
-                    if phase == .active { Task { await feed.refreshIfStale() } }
+                    if phase == .active { Task { await feed.refreshIfStale(); await loadChatRooms() } }
                 }
                 .noticeBanner(Binding(get: { feed.noticeKey }, set: { feed.noticeKey = $0 }))
             } else {
@@ -77,15 +79,74 @@ struct TogetherTabView: View {
             }
         }
         .noticeBanner(Binding(get: { party.noticeKey }, set: { party.noticeKey = $0 }))
+        // 대기실은 화면을 덮는다 — 출발 연출 · 러닝이 켜질 때는 걷는다(러닝 화면은 러닝 탭이 덮는다)
+        .fullScreenCover(isPresented: Binding(get: { party.presentsLobby }, set: { _ in })) {
+            LobbyView().environment(model)
+        }
         .onAppear {
             if feed == nil { feed = TogetherFeed(server: party.server) }
+        }
+    }
+
+    private var chatUnread: Int { (chatRooms ?? []).reduce(0) { $0 + max(0, $1.unread ?? 0) } }
+
+    @ViewBuilder private func content(_ feed: TogetherFeed) -> some View {
+        let q = query.trimmingCharacters(in: .whitespaces)
+        switch segment {
+        case TogetherTabsV3.flash:
+            let flashes = TogetherRules.flashes(feed.posts, now: party.now).filter { post in
+                q.isEmpty || post.title.localizedCaseInsensitiveContains(q) || post.authorName.localizedCaseInsensitiveContains(q)
+            }
+            FlashRunsBody(
+                flashes: flashes, now: party.now,
+                failed: feed.postsLoad == .failed, loaded: feed.postsLoad == .loaded,
+                onRetry: { Task { await feed.refreshPosts() } },
+                onEnter: { post in enterFlash(post, feed) },
+                entering: entering,
+                onAllFlashes: { path.append(.allFlashes) },
+                opening: party.busy,
+                onOpen: { Task { await party.openFlashQuick() } },
+                fullOf: $fullOf)
+        case TogetherTabsV3.crew:
+            CrewTabList(feed: feed, onOpenCrew: { path.append(.crew($0)) }, onMake: { path.append(.makeCrew) })
+        case TogetherTabsV3.chat:
+            ChatListBody(rooms: chatRooms, failed: chatFailed, query: q,
+                         onOpenRoom: { path.append(.chat($0)) },
+                         onFindCrews: { segment = TogetherTabsV3.crew },
+                         onRetry: { Task { await loadChatRooms() } })
+                .task { await loadChatRooms() }
+        default:
+            CommunityListView(feed: feed)
+        }
+    }
+
+    /// 방을 누르면(파란 카드의 "들어가기"도) 참가한 뒤 그 번개의 대기실로 — 찬 방이면 한 줄 알림만
+    private func enterFlash(_ post: PostRow, _ feed: TogetherFeed) {
+        guard entering == nil else { return }
+        if TogetherRules.isFull(post), !post.isJoined, !post.isMine {
+            withAnimation { fullOf = post.authorName }
+            return
+        }
+        entering = post.id
+        Task {
+            await party.openFlash(post)
+            entering = nil
+        }
+    }
+
+    private func loadChatRooms() async {
+        do {
+            chatRooms = try await party.server.chatRooms()
+            chatFailed = false
+        } catch {
+            if chatRooms == nil { chatFailed = true }
         }
     }
 }
 
 // MARK: - 번개러닝
 
-/// 번개러닝 칸 — 앞으로 열릴 번개(가까운 시각 먼저) · 누르면 참가하고 대기실로 · 아래 "번개러닝 열기"
+/// 모든 번개러닝(안드로이드 `BoardTab(onlyFlash = true)`) — 번개 목록 · 오른쪽 위 모집 글쓰기
 struct FlashListView: View {
     @Environment(AppModel.self) private var model
     let feed: TogetherFeed
@@ -111,12 +172,9 @@ struct FlashListView: View {
             .listStyle(.plain)
             .scrollContentBackground(.hidden)
             .refreshable { await feed.refreshPosts() }
-            PrimaryButton(title: L("tv3_open_flash"), state: model.together.busy ? .loading : .idle, arrow: false, systemImage: "bolt.fill") {
-                Task { await model.together.openFlashQuick() }
-            }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.bottom, 12)
         }
+        .background(StepUpColors.background.ignoresSafeArea())
+        .navigationTitle(L("tv3_all_flashes"))
         .toolbar {
             ToolbarItem(placement: .topBarTrailing) {
                 Button { composing = true } label: { Image(systemName: "square.and.pencil") }

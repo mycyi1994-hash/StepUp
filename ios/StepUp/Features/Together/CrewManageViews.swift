@@ -7,25 +7,17 @@ struct CrewFace: View {
     var size: CGFloat = 44
 
     var body: some View {
-        let hex = CrewMakeRules.colors[((bg % CrewMakeRules.colors.count) + CrewMakeRules.colors.count) % CrewMakeRules.colors.count]
-        RoundedRectangle(cornerRadius: size * 0.28)
-            .fill(Color(red: Double((hex >> 16) & 0xFF) / 255, green: Double((hex >> 8) & 0xFF) / 255, blue: Double(hex & 0xFF) / 255))
-            .frame(width: size, height: size)
-            .overlay(
-                Text(String(name.trimmingCharacters(in: .whitespaces).prefix(1)))
-                    .font(StepUpFont.sans(size * 0.42, .bold))
-                    .foregroundStyle(Color(red: 0.91, green: 0.93, blue: 0.90))
-            )
-            .accessibilityHidden(true)
+        CrewEmblem(monogram: name.trimmingCharacters(in: .whitespaces), color: CrewV3.emblem(bg), size: size)
     }
 }
 
 // MARK: - 크루 만들기
 
-/// 크루 만들기 — 색 · 이름 · 소개 · 가입 방식(안드로이드 `CrewMakeV3`). 만들면 그 크루 홈으로
+/// 크루 만들기 — 색 · 이름 · 소개 · 가입 방식(안드로이드 `CrewMakeV3Screen` · `CrewMakeV3Content` 를 한 줄씩). 만들면 그 크루 홈으로
 struct CrewMakeView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     let feed: TogetherFeed
     let onCreated: (String) -> Void
 
@@ -41,66 +33,105 @@ struct CrewMakeView: View {
     @State private var clientKey = UUID().uuidString
 
     var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    HStack {
-                        Spacer()
-                        CrewFace(name: name.isEmpty ? " " : name, bg: bg, size: 88)
-                        Spacer()
-                    }
-                    .listRowBackground(Color.clear)
-                }
-                Section(L("crew3_make_color")) {
-                    HStack(spacing: 12) {
-                        ForEach(0..<CrewMakeRules.colors.count, id: \.self) { index in
-                            Button { bg = index } label: {
-                                CrewFace(name: name.isEmpty ? " " : name, bg: index, size: 52)
-                                    .overlay(RoundedRectangle(cornerRadius: 52 * 0.28).stroke(StepUpColors.primary, lineWidth: bg == index ? 3 : 0))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("\(L("crew3_make_color")) \(index + 1)")
-                            .accessibilityAddTraits(bg == index ? .isSelected : [])
+        let ink = CrewV3Ink.of(scheme)
+        VStack(spacing: 0) {
+            CrewV3Top(title: L("crew3_make"), onBack: { dismiss() })
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    // 미리보기 — 크루 보기의 머리와 같은 모양
+                    CrewV3Card {
+                        CrewCoverV3(name: name.isEmpty ? " " : name, bg: bg, height: 150, inCard: true)
+                        VStack(alignment: .leading, spacing: 0) {
+                            Text(name.isEmpty ? L("crew3_make_name_hint") : name)
+                                .v3Text(24, name.isEmpty ? ink.faint : ink.label, .extraBold).lineLimit(1)
+                            Text(L("crew3_members_n", 1)).v3Text(15, ink.sub)
                         }
+                        .padding(.horizontal, 20)
+                        .padding(.bottom, 18)
                     }
-                }
-                Section(L("crew3_make_name")) {
-                    TextField(L("crew3_make_name_hint"), text: $name)
-                        .onChange(of: name) { _, value in if value.count > CrewMakeRules.nameMax { name = String(value.prefix(CrewMakeRules.nameMax)) } }
-                }
-                Section(L("crew3_make_intro")) {
-                    TextField(L("crew3_make_intro_hint"), text: $intro, axis: .vertical)
-                        .lineLimit(2...5)
-                        .onChange(of: intro) { _, value in if value.count > CrewMakeRules.taglineMax { intro = String(value.prefix(CrewMakeRules.taglineMax)) } }
-                }
-                Section(L("crew3_join_policy")) {
-                    Picker(L("crew3_join_policy"), selection: $open) {
-                        Text(L("crew3_join_open")).tag(true)
-                        Text(L("crew3_join_approval")).tag(false)
+                    CrewV3Label(text: L("crew3_make_color"))
+                    CrewV3Card {
+                        HStack {
+                            ForEach(0..<CrewV3.emblemColors.count, id: \.self) { index in
+                                let on = index == bg
+                                let color = CrewV3.emblem(index)
+                                Button { bg = index } label: {
+                                    Circle().fill(color).padding(on ? 6 : 4)
+                                        .overlay(Circle().stroke(on ? color : .clear, lineWidth: 3))
+                                        .frame(width: 56, height: 56)
+                                }
+                                .buttonStyle(.plain)
+                                .frame(maxWidth: .infinity)
+                                .accessibilityLabel("\(L("crew3_make_color")) \(index + 1)")
+                                .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
+                            }
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 12)
                     }
-                    .pickerStyle(.segmented)
-                    Text(L(open ? "crew3_join_open_long" : "crew3_join_approval_long"))
-                        .stepUpText(StepUpType.caption)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
+                    CrewV3Label(text: L("crew3_make_name"))
+                    makeField($name, hint: L("crew3_make_name_hint"), max: CrewMakeRules.nameMax,
+                              counter: "\(name.count)/\(CrewMakeRules.nameMax)", minHeight: 60, single: true, ink: ink)
+                    CrewV3Label(text: L("crew3_make_intro"))
+                    makeField($intro, hint: L("crew3_make_intro_hint"), max: CrewMakeRules.taglineMax,
+                              counter: nil, minHeight: 104, single: false, ink: ink)
+                    CrewV3Label(text: L("crew3_join_policy"))
+                    HStack(spacing: 0) {
+                        policyHalf(L("crew3_join_open"), L("crew3_join_open_sub"), on: open, ink: ink) { open = true }
+                        policyHalf(L("crew3_join_approval"), L("crew3_join_approval_sub"), on: !open, ink: ink) { open = false }
+                    }
+                    .padding(5)
+                    .background(RoundedRectangle(cornerRadius: 20).fill(ink.dark ? ink.chip : tvHex(0xFFE9EBF1)))
+                    Spacer().frame(height: 12)
                 }
+                .padding(.horizontal, 16)
+            }
+            VStack(spacing: 6) {
                 if let failedKey {
-                    Text(L(failedKey)).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.live)
+                    Text(L(failedKey)).v3Text(14, StepUpColors.live, .semibold).frame(maxWidth: .infinity, alignment: .leading)
                 }
-            }
-            .disabled(busy)
-            .navigationTitle(L("crew3_make"))
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) { Button(L("common_cancel")) { dismiss() } }
-            }
-            .safeAreaInset(edge: .bottom) {
-                PrimaryButton(title: L("crew3_make"), state: busy ? .loading : (CrewMakeRules.nameOk(name) ? .idle : .disabled), arrow: false) {
+                PrimaryButton(title: L("crew3_make"), state: busy ? .loading : (CrewMakeRules.nameOk(name) ? .idle : .disabled)) {
                     Task { await create() }
                 }
-                .padding(.horizontal, StepUpMetrics.gutter)
-                .padding(.bottom, 8)
             }
+            .padding(.horizontal, 16)
+            .padding(.top, 10)
+            .padding(.bottom, 12)
         }
+        .background(ink.screen.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    private func makeField(_ text: Binding<String>, hint: String, max: Int, counter: String?, minHeight: CGFloat,
+                           single: Bool, ink: CrewV3Ink) -> some View {
+        let shape = RoundedRectangle(cornerRadius: 20)
+        return HStack(alignment: single ? .center : .top, spacing: 8) {
+            TextField("", text: text, prompt: Text(hint).foregroundStyle(ink.faint), axis: single ? .horizontal : .vertical)
+                .v3Text(18, ink.label, .bold, 1.45)
+                .onChange(of: text.wrappedValue) { _, value in if value.count > max { text.wrappedValue = String(value.prefix(max)) } }
+                .accessibilityLabel(hint)
+            if let counter { Text(counter).v3Text(15, ink.faint) }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 16)
+        .frame(maxWidth: .infinity, minHeight: minHeight, alignment: single ? .leading : .topLeading)
+        .background(ink.card)
+        .clipShape(shape)
+        .overlay(shape.inset(by: 0.5).stroke(ink.line, lineWidth: 1))
+    }
+
+    private func policyHalf(_ title: String, _ sub: String, on: Bool, ink: CrewV3Ink, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 0) {
+                Text(title).v3Text(17, on ? ink.label : ink.sub, .extraBold)
+                Text(sub).v3Text(13, ink.sub)
+            }
+            .frame(maxWidth: .infinity)
+            .padding(.vertical, 12)
+            .background(RoundedRectangle(cornerRadius: 16).fill(on ? ink.card : .clear))
+        }
+        .buttonStyle(.plain)
+        .accessibilityAddTraits(on ? [.isSelected, .isButton] : .isButton)
     }
 
     private func create() async {
@@ -139,7 +170,6 @@ struct CrewMakeView: View {
             }
         }
         await feed.refreshCrews()
-        dismiss()
         onCreated(crewId)
     }
 }

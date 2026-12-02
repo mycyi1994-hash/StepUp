@@ -83,6 +83,11 @@ extension TogetherServer {
 
     // MARK: - 크루 채팅
 
+    /// 내 크루 대화 목록(채팅 탭)
+    func chatRooms() async throws -> [ChatRoomRow] {
+        try await call { client in try await client.rpc("crew_chat_rooms").execute().value }
+    }
+
     /// 방을 따라온다 — [sinceRev] 뒤에 바뀐 메시지. nil 이면 최근 50개(reset)
     func chatSync(_ crewId: String, sinceRev: Int64?) async throws -> ChatSyncRow {
         try await call { client in

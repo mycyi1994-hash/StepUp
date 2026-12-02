@@ -53,6 +53,7 @@ final class PartyStore {
     @ObservationIgnored private var loop: Task<Void, Never>?
     @ObservationIgnored private var clock: Task<Void, Never>?
     @ObservationIgnored private var launchedStartedAt: Int64?
+    private(set) var launching = false
     @ObservationIgnored private var flashRequest = UUID().uuidString
 
     init(server: TogetherServer, run: RunController) {
@@ -61,6 +62,8 @@ final class PartyStore {
     }
 
     var inRoom: Bool { phase == .lobby }
+    /// 대기실을 덮어 보일 때 — 출발 연출 · 러닝 켜기가 시작되면 걷는다
+    var presentsLobby: Bool { phase == .lobby && launchOverlayFrom == nil && !launching && !run.isRecording }
     var untilStartMs: Int64? { state.flatMap { TogetherRules.untilStart($0, localNow: now, offset: offset) } }
 
     // MARK: - 들어가기
@@ -365,10 +368,12 @@ final class PartyStore {
             }
             return
         }
-        // 러닝 화면은 러닝 탭이 덮는다 — 연출로 이미 넘어갔으면 바로, 아니면 먼저 넘어가고 켠다
+        // 러닝 화면은 러닝 탭이 덮는다 — 연출로 이미 넘어갔으면 바로, 아니면 대기실을 걷고 넘어간 뒤 켠다
+        launching = true
+        defer { launching = false }
         if launchOverlayFrom == nil {
             runTabRequest += 1
-            try? await Task.sleep(for: .milliseconds(400))
+            try? await Task.sleep(for: .milliseconds(700))
         }
         let tag = RunGroupTag(kind: kind, partyId: id, crewId: kind == .crew ? crewId : "",
                               flashPostId: flashPostId, partySize: max(1, state.people.count), title: title)
