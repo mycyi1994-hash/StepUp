@@ -27,6 +27,8 @@ struct TogetherTabView: View {
     @State private var chatFailed = false
     @State private var fullOf: String?
     @State private var entering: Int64?
+    /// 크루 달리기 열기(크루 탭의 주 버튼)
+    @State private var crewOpening: CrewRow?
 
     private var party: PartyStore { model.together }
 
@@ -83,6 +85,9 @@ struct TogetherTabView: View {
         .fullScreenCover(isPresented: Binding(get: { party.presentsLobby }, set: { _ in })) {
             LobbyView().environment(model)
         }
+        .sheet(item: $crewOpening) { crew in
+            CrewRoomCreateView(crewId: crew.id, crewName: crew.name).environment(model)
+        }
         .onAppear {
             if feed == nil { feed = TogetherFeed(server: party.server) }
         }
@@ -108,7 +113,12 @@ struct TogetherTabView: View {
                 onOpen: { Task { await party.openFlashQuick() } },
                 fullOf: $fullOf)
         case TogetherTabsV3.crew:
-            CrewTabList(feed: feed, onOpenCrew: { path.append(.crew($0)) }, onMake: { path.append(.makeCrew) })
+            CrewTabV3(feed: feed, query: q,
+                      onOpenCrew: { path.append(.crew($0)) },
+                      onOpenCrewHome: { path.append(.crew($0)) },
+                      onCreate: { path.append(.makeCrew) },
+                      onOpenRun: { crewOpening = $0 },
+                      onOpenRoom: { crew, room in Task { await party.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id) } })
         case TogetherTabsV3.chat:
             ChatListBody(rooms: chatRooms, failed: chatFailed, query: q,
                          onOpenRoom: { path.append(.chat($0)) },

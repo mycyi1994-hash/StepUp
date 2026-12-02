@@ -101,9 +101,13 @@ struct CrewRow: Decodable, Equatable, Identifiable, Sendable {
     let weekKm: Double?
     let imageBg: Int?
     let pendingCount: Int?
+    /// 크루의 자리 · 정원(크루 탭의 근처 칩 · 모집 중)
+    var lat: Double? = nil
+    var lng: Double? = nil
+    var capacity: Int? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, name, tagline, area, joined, requested, owned, recruiting, level
+        case id, name, tagline, area, joined, requested, owned, recruiting, level, lat, lng, capacity
         case joinPolicy = "join_policy"
         case memberCount = "member_count"
         case weekKm = "week_km"
@@ -117,6 +121,8 @@ struct CrewRow: Decodable, Equatable, Identifiable, Sendable {
     var isJoined: Bool { joined ?? false }
     var isRequested: Bool { requested ?? false }
     var members: Int { memberCount ?? 0 }
+    var point: GeoPoint? { if let lat, let lng { return GeoPoint(lat: lat, lng: lng) }; return nil }
+    var isFull: Bool { (capacity ?? 0) > 0 && members >= (capacity ?? 0) }
 }
 
 /// 크루원 한 줄 — `crew_roster`
@@ -226,9 +232,18 @@ struct PartyRoomRow: Decodable, Equatable, Identifiable, Sendable {
     let runMode: String?
     let meetPlace: String?
     let planAt: String?
+    /// 들어온 사람 이름 앞 넷 · 만나는 곳 좌표 · 코스 경로(0074 `party_room_json` · 0072)
+    var memberNames: [String]? = nil
+    var meetLat: Double? = nil
+    var meetLng: Double? = nil
+    var courseTrack: String? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, name, status, capacity, mine, kicked
+        case memberNames = "member_names"
+        case meetLat = "meet_lat"
+        case meetLng = "meet_lng"
+        case courseTrack = "course_track"
         case hostName = "host_name"
         case createdAt = "created_at"
         case membersCount = "members_count"
