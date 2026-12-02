@@ -102,29 +102,49 @@ struct StatsUi: Equatable {
     var anyRecords: Bool
 
     static func of(window: StatWindow, all: [RecordItem], today: Date) -> StatsUi {
-        let c = RecordPeriod.calendar
-        let marks = all.filter { window.period.contains($0.date) && !$0.void }
-        let day = c.startOfDay(for: today)
-        func bar(_ first: Date, _ last: Date) -> StatBar {
-            let inside = marks.filter { c.startOfDay(for: $0.date) >= first && c.startOfDay(for: $0.date) <= last }
-            return StatBar(first: first, last: last, meters: inside.reduce(0) { $0 + max(0, $1.meters) }, runs: inside.count, future: first > day)
+        let c: Calendar = RecordPeriod.calendar
+        let period: RecordPeriod = window.period
+        let marks: [RecordItem] = all.filter { item in period.contains(item.date) && !item.void }
+        let day: Date = c.startOfDay(for: today)
+        func sum(_ items: [RecordItem]) -> Double {
+            var total = 0.0
+            for item in items { total += max(0, item.meters) }
+            return total
         }
-        let bars: [StatBar]
+        func bar(_ first: Date, _ last: Date) -> StatBar {
+            let inside: [RecordItem] = marks.filter { item in
+                let d: Date = c.startOfDay(for: item.date)
+                return d >= first && d <= last
+            }
+            return StatBar(first: first, last: last, meters: sum(inside), runs: inside.count, future: first > day)
+        }
+        var bars: [StatBar] = []
         switch window {
         case .week(let monday):
-            bars = (0..<7).map { i in let d = c.date(byAdding: .day, value: i, to: monday)!; return bar(d, d) }
+            for i in 0..<7 {
+                let d: Date = c.date(byAdding: .day, value: i, to: monday) ?? monday
+                bars.append(bar(d, d))
+            }
         case .month(let first):
-            let length = c.range(of: .day, in: .month, for: first)?.count ?? 30
-            bars = [(1, 7), (8, 14), (15, 21), (22, 28), (29, length)].filter { $0.0 <= length }.map { s, e in
-                bar(c.date(byAdding: .day, value: s - 1, to: first)!, c.date(byAdding: .day, value: e - 1, to: first)!)
+            let length: Int = c.range(of: .day, in: .month, for: first)?.count ?? 30
+            let ranges: [(Int, Int)] = [(1, 7), (8, 14), (15, 21), (22, 28), (29, length)]
+            for (s, e) in ranges where s <= length {
+                let a: Date = c.date(byAdding: .day, value: s - 1, to: first) ?? first
+                let b: Date = c.date(byAdding: .day, value: e - 1, to: first) ?? first
+                bars.append(bar(a, b))
             }
         }
         // 가장 많이 달린 날 — 거리가 있는 날만, 같으면 앞선 날
-        let grouped = Dictionary(grouping: marks) { c.startOfDay(for: $0.date) }
-        let best = grouped.map { d, inside in StatBar(first: d, last: d, meters: inside.reduce(0) { $0 + max(0, $1.meters) }, runs: inside.count, future: false) }
-            .filter { $0.meters > 0 }
-            .sorted { $0.first < $1.first }
-            .reduce(nil as StatBar?) { best, next in (best == nil || next.meters > best!.meters) ? next : best }
+        let grouped: [Date: [RecordItem]] = Dictionary(grouping: marks) { c.startOfDay(for: $0.date) }
+        var best: StatBar?
+        for d in grouped.keys.sorted() {
+            let inside: [RecordItem] = grouped[d] ?? []
+            let meters: Double = sum(inside)
+            guard meters > 0 else { continue }
+            if best == nil || meters > best!.meters {
+                best = StatBar(first: d, last: d, meters: meters, runs: inside.count, future: false)
+            }
+        }
         return StatsUi(window: window, totals: .of(marks), bars: bars, canGoNext: window.canGoNext(today: today),
                        thisMonth: RecordPeriod.monthStart(today), marks: marks, best: best,
                        anyRecords: all.contains { !$0.void })
@@ -287,6 +307,12 @@ struct RunStatsContent: View {
         }
     }
 
+    private func emptyTitle(_ month: Date?) -> String {
+        guard let month else { return L("rec_stats_empty_week") }
+        if month == ui.thisMonth { return L("rec_stats_empty_month") }
+        return L("rec_stats_empty_named_month", RecordText.format(month, key: "rec_month_name_pattern"))
+    }
+
     private var emptyMessage: AnyView {
         let month: Date? = { if case .month(let m) = ui.window { return m } else { return nil } }()
         return AnyView(VStack(spacing: 0) {
@@ -295,9 +321,7 @@ struct RunStatsContent: View {
             if !ui.anyRecords {
                 Text(L("run_rec_stats_empty")).runText(15, .semibold, height: 1.45).foregroundStyle(RunTone.text).multilineTextAlignment(.center)
             } else {
-                Text(month == nil ? L("rec_stats_empty_week")
-                     : (month == ui.thisMonth ? L("rec_stats_empty_month")
-                        : L("rec_stats_empty_named_month", RecordText.format(month!, key: "rec_month_name_pattern"))))
+                Text(emptyTitle(month))
                     .runText(15, .semibold, height: 1.45).foregroundStyle(RunTone.text).multilineTextAlignment(.center)
                 Text(L(ui.window.isWeek ? "rec_stats_empty_week_body" : "rec_stats_empty_month_body"))
                     .runText(13, .medium).foregroundStyle(RunTone.label).multilineTextAlignment(.center)
@@ -548,11 +572,19 @@ private struct StatBarChart: View {
     static func niceStep(_ maxKm: Double) -> Double {
         guard maxKm > 0 else { return 0.5 }
         let steps = [0.5, 1, 2, 3, 5, 10, 20, 25, 50, 100, 200, 250, 500, 1000]
-        let ok = steps.filter { (maxKm / $0).rounded(.up) <= 3 && chartTop(maxKm, $0) >= maxKm * 1.1 }
-        return ok.min { a, b in
-            let ta = chartTop(maxKm, a), tb = chartTop(maxKm, b)
-            return ta != tb ? ta < tb : a > b
-        } ?? 1000
+        var best: Double?
+        for step in steps {
+            let cells: Double = (maxKm / step).rounded(.up)
+            let top: Double = chartTop(maxKm, step)
+            guard cells <= 3, top >= maxKm * 1.1 else { continue }
+            if let b = best {
+                let bTop: Double = chartTop(maxKm, b)
+                if top < bTop || (top == bTop && step > b) { best = step }
+            } else {
+                best = step
+            }
+        }
+        return best ?? 1000
     }
 
     static func chartTop(_ maxKm: Double, _ step: Double) -> Double { step * max(1, (maxKm / step).rounded(.up)) }

@@ -145,6 +145,18 @@
 - 남은 것: 개인 순위(예전 리더보드 화면 — 크루 순위 머리의 "개인 순위") · 내 기록의 통계 화면("통계 ›") · 러닝 권한 안내 흐름(`RunPermissionFlow` — iOS 는 시스템 창을 곧바로 띄운다) ·
   공유 카드 그림(안드로이드 `RunShareSheet`).
 
+(러닝 탭) 5차(2026-12-02):
+- 달리는 중 지도 카드에 ⋯(러닝 정보 시트 — 시간 · 거리 · 목표 · 달성률 · 수정 · 선택한 코스 · 지금 속도 · 내구도 · 측정 까닭 · 멈춘 뒤 저장 없이 종료) ·
+  지도 크게 보기(`RunFullMapView`) · 목표 수정 시트(0.5km, 1 ~ 42) · 저장 없이 끝내기(`RunController.discard` — 기록을 남기지 않음). `Features/Run/RunLiveSheets.swift`.
+- 내 기록 "통계 ›" → 통계 화면(`Features/Run/RunStatsView.swift` — 주간 · 월간, 이전 · 다음, 막대(눌러 고름), 가장 많이 달린 날, 고른 날 카드, 시간 · 평균 페이스).
+- 혼자 러닝 권한 안내 카드(`Features/Run/RunPermissionFlow.swift` — 안드로이드 `RunPermissionFlow(minimal)`, 활동 → 위치 → 알림). iOS 는 거절한 권한을 다시 물을 수 없어 거절은 "설정에서".
+- 공유 시트 · 카드(`Design/ShareSheet.swift` — 안드로이드 `StepUpShareSheet` · `ShareCards` 의 runMap · runRecord · runShoe, 9:16 1080 × 1920). 다른 화면도 `StepUpShareSheet(options:text:)` 로 쓴다.
+  보낼 곳은 이미지 저장 · 더보기(시스템 공유 창) — iOS 는 인스타그램 · 카카오톡 · X 앱으로 그림을 바로 넘길 수 없다.
+- 지도: 달리는 중 · 결과 · 기록 지도를 `RunTileMap`(공용 `StepUpTileOverlay` — MapTiler 타일 · 밝은 색, 흰 테두리 길 · 출발 점 · 끝 화살표 · 지금 자리 · 출처 글)으로.
+  캡처는 `StepUpTests/Shots/ShotTiles.swift`(같은 타일을 그 자리에서 받아 붙임).
+- 남은 것: 개인 순위(안드로이드 `LeaderboardScreen` — 남색 움직이는 바탕 · 크루 / 개인 판 · 규칙 시트 · 순위 공유)와 크루 순위 머리의 "개인 순위" 줄 · 통계의 "걸음 통계" 줄(예전 걸음 통계 화면) ·
+  러닝 정보의 "코스 고르기"(코스 화면 없음).
+
 ## 신발 · 뽑기 · 아이템 (일꾼 A)
 
 | 묶음 | 파일 | 무엇 |

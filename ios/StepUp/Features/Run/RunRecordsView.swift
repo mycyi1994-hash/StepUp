@@ -144,16 +144,18 @@ struct RecordTotals: Equatable {
     var measured: Int
 
     static func of(_ rows: [RecordItem]) -> RecordTotals {
-        let counted = rows.filter { !$0.void }
-        let paced = counted.filter { $0.meters >= RunPace.minMeters && $0.seconds > 0 }
-        return RecordTotals(
-            runs: counted.count,
-            meters: counted.reduce(0) { $0 + max(0, $1.meters) },
-            seconds: counted.reduce(0) { $0 + max(0, $1.seconds) },
-            pacedMeters: paced.reduce(0) { $0 + $1.meters },
-            pacedSeconds: paced.reduce(0) { $0 + $1.seconds },
-            measured: counted.filter { $0.meters > 0 }.count
-        )
+        var t = RecordTotals(runs: 0, meters: 0, seconds: 0, pacedMeters: 0, pacedSeconds: 0, measured: 0)
+        for row in rows where !row.void {
+            t.runs += 1
+            t.meters += max(0, row.meters)
+            t.seconds += max(0, row.seconds)
+            if row.meters > 0 { t.measured += 1 }
+            if row.meters >= RunPace.minMeters && row.seconds > 0 {
+                t.pacedMeters += row.meters
+                t.pacedSeconds += row.seconds
+            }
+        }
+        return t
     }
 }
 
