@@ -26,7 +26,7 @@ struct RunHomeView: View {
                     VStack(alignment: .leading, spacing: 0) {
                         Spacer().frame(height: 6)
                         HomeLevelCard(
-                            level: home.runnerLevel, earn: earnTime, today: todayShown(),
+                            level: home.runnerLevel, earn: earnTime, today: todayStepsShown(),
                             needsPermission: home.bar(pendingSteps: 0) == nil && motionDenied,
                             onLevel: { levelInfoShown = true },
                             onRequestPermission: openSettings,
@@ -85,7 +85,7 @@ struct RunHomeView: View {
     }
 
     /// 오늘 걸음 — 오늘의 보상(0118)이 있으면 서버가 센 러닝 걸음 · 그 날의 목표, 없으면 이 폰의 하루 걸음 · 목표
-    private func todayShown() -> HomeTodaySteps {
+    private func todayStepsShown() -> HomeTodaySteps {
         if let bar = home.bar(pendingSteps: 0) {
             return HomeTodaySteps(steps: bar.known ? bar.rewardSteps : nil, goal: bar.known ? bar.goal : nil)
         }
