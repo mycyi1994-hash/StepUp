@@ -30,7 +30,7 @@ struct ConnectedAccountsView: View {
                 .presentationDetents([.medium])
                 .interactiveDismissDisabled(loggingOut)
         }
-        .sheet(isPresented: Binding(get: { [.confirm, .deleting, .failed].contains(step) },
+        .sheet(isPresented: Binding(get: { step == .confirm || step == .deleting || step == .failed },
                                     set: { if !$0, step != .deleting { step = .closed } })) {
             DeleteAccountSheet(step: step, onDelete: { Task { await delete() } }, onCancel: { step = .closed })
                 .presentationDetents([.large])

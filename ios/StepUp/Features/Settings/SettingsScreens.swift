@@ -38,18 +38,25 @@ struct ThemeContent: View {
     let selected: ThemeMode
     var onPick: (ThemeMode) -> Void = { _ in }
 
-    private static let options: [(ThemeMode, String)] = [
-        (.system, "set_theme_system"), (.dark, "set_theme_dark"), (.light, "set_theme_light"),
-    ]
+    private static let options: [ThemeMode] = [.system, .dark, .light]
+
+    private static func label(_ mode: ThemeMode) -> String {
+        switch mode {
+        case .system: return "set_theme_system"
+        case .dark: return "set_theme_dark"
+        case .light: return "set_theme_light"
+        }
+    }
 
     var body: some View {
         BluePage(title: L("set_theme")) {
-            ForEach(Self.options, id: \.0) { mode, label in
+            ForEach(Self.options, id: \.self) { mode in
+                let labelKey = Self.label(mode)
                 Button { onPick(mode) } label: {
                     HStack(spacing: 18) {
                         swatch(mode)
                         VStack(alignment: .leading, spacing: 2) {
-                            Text(L(label)).runText(19, .bold).foregroundStyle(StepUpColors.label)
+                            Text(L(labelKey)).runText(19, .bold).foregroundStyle(StepUpColors.label)
                             if mode == .system {
                                 Text(L("pv3_theme_system_desc")).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
                             }
