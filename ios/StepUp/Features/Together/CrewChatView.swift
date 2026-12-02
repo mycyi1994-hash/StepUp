@@ -69,6 +69,12 @@ struct CrewChatView: View {
     @State private var highlight: Int64?
     @State private var showInfo = false
     @State private var openNotice: ChatNoticeRow?
+    /// 이 폰에서 보내는 중 · 못 보낸 메시지(서버가 받기 전)
+    @State private var outbox: [ChatOutgoing] = []
+    @State private var editNotice: ChatNoticeEditTarget?
+    @State private var openMember: ChatMemberTarget?
+    @State private var openPhoto: ChatPhotoTarget?
+    @State private var pushRoute: ChatRouteBox?
 
     private var server: TogetherServer { model.together.server }
     private var me: String { server.currentUserID?.lowercased() ?? "" }
@@ -86,6 +92,7 @@ struct CrewChatView: View {
             } else {
                 CrewChatRoomContent(
                     crewName: meta?.name ?? feed.crew(crewId)?.name, crewBg: meta?.imageBg ?? feed.crew(crewId)?.imageBg,
+                    crewHasImage: meta?.hasImage ?? false, crewImageVer: meta?.imageVer ?? 0,
                     memberCount: meta?.memberCount ?? feed.crew(crewId)?.memberCount,
                     meta: meta, messages: messages, me: me, loaded: loaded, failed: failed, online: online,
                     olderLoading: olderLoading, highlight: highlight, images: images, toast: toast,
@@ -100,7 +107,14 @@ struct CrewChatView: View {
                     onSeen: { seq in Task { await markRead(seq) } },
                     onSend: { Task { await sendText() } },
                     onAttach: { picking = true },
-                    onCancelReply: { replyTo = nil })
+                    onCancelReply: { replyTo = nil },
+                    outbox: outbox,
+                    onFace: { id in openMember = ChatMemberTarget(userId: id) },
+                    onPhoto: { message in openPhoto = ChatPhotoTarget(id: message.id) },
+                    onManageNotice: { if let pinned = meta?.pinned { editNotice = ChatNoticeEditTarget(notice: pinned, seed: nil) } },
+                    onResend: { id in Task { await resend(id) } },
+                    onDiscard: { id in outbox.removeAll { $0.clientId == id } },
+                    onRecruit: { path(.manage(crewId)) })
             }
         }
         .toolbar(.hidden, for: .navigationBar)
@@ -112,7 +126,33 @@ struct CrewChatView: View {
             ChatInfoView(feed: feed, crewId: crewId, meta: meta, onSearchPick: { id in showInfo = false; reveal(id) },
                          onNotify: { on in if let m = meta { meta = m.with(notify: on) } })
         }
-        .navigationDestination(item: $openNotice) { notice in ChatNoticeDetailView(notice: notice, crewName: meta?.name ?? "") }
+        .navigationDestination(item: $openNotice) { notice in
+            ChatNoticeDetailView(notice: notice, crewName: meta?.name ?? "", ownerId: meta?.ownerId, isOwner: meta?.isOwner ?? false,
+                                 onEdit: { editNotice = ChatNoticeEditTarget(notice: $0, seed: nil) },
+                                 onMeeting: { openNotice = nil; path(.crew(crewId)) },
+                                 onRoom: { openNotice = nil })
+        }
+        .navigationDestination(item: $editNotice) { target in
+            ChatNoticeEditView(crewId: crewId, notice: target.notice, seedBody: target.seed) {
+                editNotice = nil
+                openNotice = nil
+                Task { await sync() }
+            }
+        }
+        .navigationDestination(item: $openMember) { target in
+            ChatMemberView(feed: feed, crewId: crewId, userId: target.userId, crewName: meta?.name ?? "", isOwner: meta?.isOwner ?? false)
+        }
+        .navigationDestination(item: $pushRoute) { box in
+            switch box.route {
+            case .manage(let id): CrewManageView(feed: feed, crewId: id)
+            default: CrewHomeView(feed: feed, crewId: crewId)
+            }
+        }
+        .navigationDestination(item: $openPhoto) { target in
+            if let message = messages.first(where: { $0.id == target.id }) {
+                ChatPhotoViewerView(message: message, cached: images[message.id])
+            }
+        }
         .task(id: toast) {
             guard toast != nil else { return }
             try? await Task.sleep(for: .seconds(2.4))
@@ -148,7 +188,15 @@ struct CrewChatView: View {
                 if mine {
                     if message.canDelete ?? false { ChatSheetRow(title: L("chat_menu_delete"), warn: true) { sheet = .delete(message) } }
                 } else {
-                    if owner { ChatSheetRow(title: L("chat_menu_hide"), warn: true) { sheet = .hide(message) } }
+                    if owner {
+                        if !body.isEmpty {
+                            ChatSheetRow(title: L("chat_menu_notice")) {
+                                sheet = nil
+                                editNotice = ChatNoticeEditTarget(notice: nil, seed: body)
+                            }
+                        }
+                        ChatSheetRow(title: L("chat_menu_hide"), warn: true) { sheet = .hide(message) }
+                    }
                     ChatSheetRow(title: L("chat_menu_report")) { sheet = .report(message) }
                 }
                 Spacer().frame(height: 20)
@@ -172,7 +220,7 @@ struct CrewChatView: View {
                 }
                 .padding(.top, 16)
                 if sheetError {
-                    Text(L("chat_report_error")).runText(14, .semibold, height: 1.5).foregroundStyle(RunTone.dangerText).padding(.top, 12)
+                    Text(L("chat_report_error")).chatText(14, .semibold, height: 1.5).foregroundStyle(RunTone.dangerText).padding(.top, 12)
                 }
                 StoryButton(title: L("chat_report_send"), enabled: reportReason != nil, busy: busy) {
                     Task { await report(message) }
@@ -181,7 +229,7 @@ struct CrewChatView: View {
             }
         case .reported:
             StorySheet(title: L("chat_report_sent_title"), centered: true, onDismiss: { sheet = nil }) {
-                Text(L("chat_report_sent_body")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
+                Text(L("chat_report_sent_body")).chatText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
                     .multilineTextAlignment(.center).padding(.top, 8)
                 StoryButton(title: L("story_ok")) { sheet = nil }.padding(.top, 22)
             }
@@ -248,17 +296,35 @@ struct CrewChatView: View {
     private func sendText() async {
         let text = draft.trimmingCharacters(in: .whitespacesAndNewlines)
         guard ChatRoomRules.sendable(text), !sending else { return }
-        sending = true
-        defer { sending = false }
+        let item = ChatOutgoing(clientId: clientId, body: text, reply: replyTo, createdMs: RunController.nowMs())
+        outbox.append(item)
+        draft = ""
+        replyTo = nil
+        clientId = UUID().uuidString
+        await deliver(item.clientId)
+    }
+
+    /// 못 보낸 메시지 다시 보내기 — 같은 요청 번호라 서버에 둘이 되지 않는다
+    private func resend(_ id: String) async {
+        guard let index = outbox.firstIndex(where: { $0.clientId == id }) else { return }
+        outbox[index].failed = false
+        await deliver(id)
+    }
+
+    private func deliver(_ id: String) async {
+        guard let item = outbox.first(where: { $0.clientId == id }) else { return }
         do {
-            let row = try await server.chatSend(crewId, clientId: clientId, body: text, replyTo: replyTo?.id, image: nil)
+            let row = try await server.chatSend(crewId, clientId: item.clientId, body: item.body, replyTo: item.reply?.id, image: nil)
+            outbox.removeAll { $0.clientId == id }
             messages = ChatRules.merge(messages, [row], reset: false)
-            draft = ""
-            replyTo = nil
-            clientId = UUID().uuidString
         } catch {
-            toast = L("chat_action_error")
+            if let index = outbox.firstIndex(where: { $0.clientId == id }) { outbox[index].failed = true }
         }
+    }
+
+    /// 함께 뛰기 길로(크루 관리 · 크루 달리기)
+    private func path(_ route: TogetherRoute) {
+        pushRoute = ChatRouteBox(route: route)
     }
 
     /// 지우기 · 숨기기 — 서버가 돌려준 줄로 바꾼다
@@ -318,9 +384,36 @@ struct CrewChatView: View {
     }
 }
 
+/// 채팅에서 여는 다른 화면(item 으로 열려고 Hashable)
+struct ChatNoticeEditTarget: Hashable {
+    let notice: ChatNoticeRow?
+    let seed: String?
+}
+
+struct ChatPhotoTarget: Hashable {
+    let id: Int64
+}
+
+struct ChatMemberTarget: Hashable {
+    let userId: String
+}
+
+struct ChatRouteBox: Hashable {
+    let route: TogetherRoute
+}
+
+/// 이 폰에서 보내는 중 · 못 보낸 메시지(안드로이드 `ChatDelivery.SENDING · FAILED`)
+struct ChatOutgoing: Equatable {
+    let clientId: String
+    let body: String
+    let reply: ChatMessageRow?
+    let createdMs: Int64
+    var failed = false
+}
+
 extension ChatMetaRow {
     func with(notify: Bool) -> ChatMetaRow {
-        ChatMetaRow(crewId: crewId, name: name, imageBg: imageBg, ownerId: ownerId, role: role, memberCount: memberCount,
+        ChatMetaRow(crewId: crewId, name: name, imageBg: imageBg, hasImage: hasImage, imageVer: imageVer, ownerId: ownerId, role: role, memberCount: memberCount,
                     notify: notify, noticeCount: noticeCount, pinned: pinned, reads: reads)
     }
 }
@@ -329,6 +422,8 @@ extension ChatMetaRow {
 struct CrewChatRoomContent: View {
     let crewName: String?
     let crewBg: Int?
+    var crewHasImage = false
+    var crewImageVer = 0
     let memberCount: Int?
     let meta: ChatMetaRow?
     let messages: [ChatMessageRow]
@@ -355,15 +450,36 @@ struct CrewChatRoomContent: View {
     var onSend: () -> Void = {}
     var onAttach: () -> Void = {}
     var onCancelReply: () -> Void = {}
+    var outbox: [ChatOutgoing] = []
+    var onFace: (String) -> Void = { _ in }
+    var onPhoto: (ChatMessageRow) -> Void = { _ in }
+    var onManageNotice: () -> Void = {}
+    var onResend: (String) -> Void = { _ in }
+    var onDiscard: (String) -> Void = { _ in }
+    var onRecruit: () -> Void = {}
+    @State private var atBottom = true
+    @State private var seenSeq: Int64 = 0
+    @State private var jump = 0
+
+    /// 30 혼자 있는 새 크루 — 크루원이 나 혼자이고 사람이 쓴 메시지가 없다
+    private var solo: Bool {
+        guard let meta else { return false }
+        return (meta.memberCount ?? 0) <= 1 && !messages.contains { !$0.isEvent } && outbox.isEmpty
+    }
 
     var body: some View {
         VStack(spacing: 0) {
-            ChatRoomHeader(name: crewName, bg: crewBg, crewId: meta?.crewId ?? "", memberCount: memberCount, onBack: onBack, onInfo: onInfo)
+            if solo {
+                ChatSoloHeader(name: crewName ?? "", memberCount: memberCount, onBack: onBack, onInfo: onInfo)
+            } else {
+                ChatRoomHeader(name: crewName, bg: crewBg, crewId: meta?.crewId ?? "", hasImage: crewHasImage, imageVer: crewImageVer,
+                               memberCount: memberCount, onBack: onBack, onInfo: onInfo)
+            }
             ZStack(alignment: .bottom) {
                 if failed && !loaded {
                     VStack(spacing: 10) {
-                        Text(L("chat_error_title")).runText(19, .extraBold).foregroundStyle(RunTone.text)
-                        Text(L("chat_error_body")).runText(15, .medium).foregroundStyle(RunTone.label).multilineTextAlignment(.center)
+                        Text(L("chat_error_title")).chatText(19, .extraBold).foregroundStyle(RunTone.text)
+                        Text(L("chat_error_body")).chatText(15, .medium).foregroundStyle(RunTone.label).multilineTextAlignment(.center)
                         StoryButton(title: L("chat_error_retry"), style: .secondary, action: onRetry).frame(maxWidth: 240).padding(.top, 8)
                     }
                     .padding(24)
@@ -373,15 +489,20 @@ struct CrewChatRoomContent: View {
                 } else {
                     VStack(spacing: 0) {
                         if let pinned = meta?.pinned {
-                            ChatPinnedNotice(title: pinned.title ?? "", onOpen: onNotice)
+                            ChatPinnedNotice(title: pinned.title ?? "", owner: meta?.isOwner ?? false, onOpen: onNotice, onManage: onManageNotice)
                                 .padding(.horizontal, 16).padding(.top, 4).padding(.bottom, 8)
                         }
                         if !online { ChatReconnectBanner().padding(.horizontal, 16).padding(.top, 8) }
-                        messageList
+                        if solo {
+                            ChatSoloIntro(crewId: meta?.crewId ?? "", name: crewName ?? "", bg: CrewMakeRules.bg(crewBg, id: meta?.crewId ?? ""),
+                                          owner: meta?.isOwner ?? false, onRecruit: onRecruit)
+                        } else {
+                            messageList
+                        }
                     }
                 }
                 if let toast {
-                    Text(toast).runText(15, .semibold).foregroundStyle(.white)
+                    Text(toast).chatText(15, .semibold).foregroundStyle(.white)
                         .padding(.horizontal, 18).padding(.vertical, 12)
                         .background(Capsule().fill(Color.black.opacity(0.82)))
                         .padding(.bottom, 12)
@@ -407,6 +528,14 @@ struct CrewChatRoomContent: View {
                         ForEach(items) { item in
                             row(item, maxBubble: maxBubble).id(item.id)
                         }
+                        ForEach(outbox, id: \.clientId) { item in
+                            ChatOutgoingRow(item: item, maxBubble: maxBubble, onResend: { onResend(item.clientId) },
+                                            onDiscard: { onDiscard(item.clientId) })
+                                .id("out-\(item.clientId)")
+                        }
+                        Color.clear.frame(height: 1).id("bottom")
+                            .onAppear { atBottom = true; seenSeq = messages.last?.seq ?? 0 }
+                            .onDisappear { atBottom = false }
                     }
                     .padding(.top, 4)
                     .padding(.bottom, 10)
@@ -414,8 +543,18 @@ struct CrewChatRoomContent: View {
                 .defaultScrollAnchor(.bottom)
                 .mask(LinearGradient(stops: [.init(color: .clear, location: 0), .init(color: .black, location: 28 / max(28, proxy.size.height))],
                                      startPoint: .top, endPoint: .bottom))
-                .onChange(of: messages.last?.id) { _, last in
-                    if let last { withAnimation { reader.scrollTo("m-\(last)", anchor: .bottom) } }
+                .onChange(of: messages.last?.id) { _, _ in
+                    // 맨 아래를 보고 있거나 내가 보낸 것이면 따라 내려가고, 이전 대화를 보는 중이면 자리를 둔다
+                    let mineLast = messages.last.map { $0.authorId?.lowercased() == me } ?? false
+                    if atBottom || mineLast { withAnimation { reader.scrollTo("bottom", anchor: .bottom) } }
+                }
+                .onChange(of: outbox.count) { _, _ in withAnimation { reader.scrollTo("bottom", anchor: .bottom) } }
+                .onChange(of: jump) { _, _ in withAnimation { reader.scrollTo("bottom", anchor: .bottom) } }
+                .overlay(alignment: .bottom) {
+                    let unseen = atBottom ? 0 : messages.filter { $0.seq > seenSeq && $0.authorId?.lowercased() != me && !$0.isEvent }.count
+                    if unseen > 0 {
+                        ChatNewMessagesButton(count: unseen) { jump += 1 }.padding(.bottom, 12)
+                    }
                 }
                 .onChange(of: highlight) { _, id in
                     if let id { withAnimation { reader.scrollTo("m-\(id)", anchor: .center) } }
@@ -427,18 +566,20 @@ struct CrewChatRoomContent: View {
     @ViewBuilder private func row(_ item: ChatItem, maxBubble: CGFloat) -> some View {
         switch item {
         case .day(let text, _):
-            Text(text).runText(13, .medium).foregroundStyle(RunTone.label).frame(maxWidth: .infinity)
+            Text(text).chatText(13, .medium).foregroundStyle(RunTone.label).frame(maxWidth: .infinity)
                 .padding(.top, 16).padding(.bottom, 8)
         case .line(let message):
             if let line = ChatRules.eventLine(message) {
-                Text(line).runText(13.5, .medium).foregroundStyle(message.event == "NOTICE_CREATED" ? ChatInk.info : RunTone.label)
+                Text(line).chatText(13.5, .medium).foregroundStyle(message.event == "NOTICE_CREATED" ? ChatInk.info : RunTone.label)
                     .multilineTextAlignment(.center).frame(maxWidth: .infinity)
                     .padding(.horizontal, 24).padding(.vertical, 16)
             }
         case .bubble(let message, let mine, let header, let time, let owner, let unread):
             ChatBubbleRow(message: message, mine: mine, header: header, time: time, owner: owner, unread: unread,
                           highlight: highlight == message.id, maxBubble: maxBubble, image: images[message.id],
-                          onLongPress: { onLongPress(message) }, onReply: onReplyJump, onNeedImage: { onNeedImage(message.id) })
+                          onLongPress: { onLongPress(message) }, onReply: onReplyJump, onNeedImage: { onNeedImage(message.id) },
+                          onFace: { if let id = message.authorId, message.authorDeleted != true { onFace(id) } },
+                          onPhoto: { onPhoto(message) })
                 .onAppear { onSeen(message.seq) }
         }
     }
@@ -483,6 +624,8 @@ private struct ChatRoomHeader: View {
     let name: String?
     let bg: Int?
     let crewId: String
+    var hasImage = false
+    var imageVer = 0
     let memberCount: Int?
     let onBack: () -> Void
     let onInfo: () -> Void
@@ -497,11 +640,12 @@ private struct ChatRoomHeader: View {
             if let name {
                 Button(action: onInfo) {
                     HStack(spacing: 14) {
-                        CrewEmblem(monogram: name, color: CrewV3.emblem(CrewMakeRules.bg(bg, id: crewId)), size: 56)
+                        ChatCrewImage(crewId: crewId, name: name, bg: CrewMakeRules.bg(bg, id: crewId), hasImage: hasImage, imageVer: imageVer,
+                                      size: 56, radius: 13)
                         VStack(alignment: .leading, spacing: 0) {
-                            Text(name).runText(22, .extraBold, height: 1.25).foregroundStyle(RunTone.text).lineLimit(1)
+                            Text(name).chatText(22, .extraBold, height: 1.25).foregroundStyle(RunTone.text).lineLimit(1)
                             if let memberCount {
-                                Text(L("chat_members_count", memberCount)).runText(15, .medium, height: 1.3).foregroundStyle(RunTone.label).lineLimit(1)
+                                Text(L("chat_members_count", memberCount)).chatText(15, .medium, height: 1.3).foregroundStyle(RunTone.label).lineLimit(1)
                             }
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
@@ -512,7 +656,7 @@ private struct ChatRoomHeader: View {
                 }
                 .buttonStyle(.plain)
             } else {
-                Text(L("chat_ended_bar")).runText(20, .extraBold, height: 1.25).foregroundStyle(RunTone.text)
+                Text(L("chat_ended_bar")).chatText(20, .extraBold, height: 1.25).foregroundStyle(RunTone.text)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
             Button(action: onInfo) {
@@ -529,28 +673,122 @@ private struct ChatRoomHeader: View {
 /// 고정 공지 — 누르면 공지
 private struct ChatPinnedNotice: View {
     let title: String
+    var owner = false
     let onOpen: () -> Void
+    var onManage: () -> Void = {}
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 16)
-        Button(action: onOpen) {
-            HStack(spacing: 12) {
-                Image(systemName: "megaphone").font(.system(size: 24)).foregroundStyle(ChatInk.info).frame(width: 28)
-                VStack(alignment: .leading, spacing: 2) {
-                    Text(L("chat_notice_label")).runText(13, .bold, height: 1.2).foregroundStyle(ChatInk.info)
-                    Text(title).runText(16, .bold, height: 1.3).foregroundStyle(RunTone.text).lineLimit(1)
+        HStack(spacing: 0) {
+            Button(action: onOpen) {
+                HStack(spacing: 12) {
+                    Image(systemName: "megaphone").font(.system(size: 24)).foregroundStyle(ChatInk.info).frame(width: 28)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(L("chat_notice_label")).chatText(13, .bold, height: 1.2).foregroundStyle(ChatInk.info)
+                        Text(title).chatText(16, .bold, height: 1.3).foregroundStyle(RunTone.text).lineLimit(1)
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if !owner { Image(systemName: "chevron.right").font(.system(size: 17, weight: .semibold)).foregroundStyle(ChatInk.info) }
                 }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 17, weight: .semibold)).foregroundStyle(ChatInk.info)
+                .padding(.leading, 16).padding(.trailing, owner ? 4 : 12).padding(.vertical, 10)
+                .frame(minHeight: 64)
+                .contentShape(Rectangle())
             }
-            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 10)
-            .frame(minHeight: 64)
-            .background(shape.fill(ChatInk.pinned))
-            .overlay(shape.stroke(RunTone.cobalt, lineWidth: 1.5))
-            .contentShape(shape)
+            .buttonStyle(.plain)
+            .accessibilityIdentifier("chat-pinned-open")
+            if owner {
+                Button(action: onManage) {
+                    HStack(spacing: 6) {
+                        Text(L("chat_notice_manage")).chatText(15, .bold).foregroundStyle(ChatInk.info)
+                        Image(systemName: "chevron.right").font(.system(size: 17, weight: .semibold)).foregroundStyle(ChatInk.info)
+                    }
+                    .padding(.leading, 8).padding(.trailing, 12)
+                    .frame(minHeight: 64)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+            }
+        }
+        .background(shape.fill(ChatInk.pinned))
+        .overlay(shape.stroke(RunTone.cobalt, lineWidth: 1.5))
+        .accessibilityIdentifier("chat-pinned")
+    }
+}
+
+/// 30 머리 — 크루 이름 · 크루원 수 · 오른쪽 "정보"
+private struct ChatSoloHeader: View {
+    let name: String
+    let memberCount: Int?
+    let onBack: () -> Void
+    let onInfo: () -> Void
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onBack) {
+                Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(RunTone.text).frame(width: 48, height: 48)
+            }
+            .accessibilityLabel(L("cd_back"))
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).chatText(20, .extraBold, height: 1.25).foregroundStyle(RunTone.text).lineLimit(1)
+                if let memberCount {
+                    Text(L("chat_members_count", memberCount)).chatText(14, .medium).foregroundStyle(RunTone.label)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            Button(action: onInfo) {
+                Text(L("chat_solo_info")).chatText(16, .bold).foregroundStyle(ChatInk.info).frame(width: 60, height: 48)
+            }
+            .buttonStyle(.plain)
+        }
+        .padding(.horizontal, 4)
+        .frame(minHeight: 56)
+    }
+}
+
+/// 이 폰에서 보내는 중 · 못 보낸 내 메시지 — 옅은 파랑, 실패면 "전송 실패" · 재전송 · 지우기
+private struct ChatOutgoingRow: View {
+    let item: ChatOutgoing
+    let maxBubble: CGFloat
+    let onResend: () -> Void
+    let onDiscard: () -> Void
+
+    var body: some View {
+        VStack(alignment: .trailing, spacing: 0) {
+            Text(item.body).chatText(16, .medium, height: 1.5).foregroundStyle(.white)
+                .padding(.horizontal, 16).padding(.vertical, 12)
+                .background(RoundedRectangle(cornerRadius: 18).fill(StepUpColors.pair(light: 0xFF5B8CFF, dark: 0xFF6E9BFF)))
+                .frame(maxWidth: maxBubble, alignment: .trailing)
+            if item.failed {
+                HStack(spacing: 8) {
+                    Text(L("chat_send_failed")).chatText(13, .bold).foregroundStyle(RunTone.dangerText)
+                    action(L("chat_retry"), "arrow.clockwise", onResend)
+                    action(L("chat_discard"), "xmark", onDiscard)
+                }
+                .padding(.top, 6)
+            } else {
+                ProgressView().controlSize(.mini).padding(.top, 6)
+            }
+        }
+        .frame(maxWidth: .infinity, alignment: .trailing)
+        .padding(.horizontal, 16)
+        .padding(.top, 4)
+        .padding(.bottom, 8)
+    }
+
+    private func action(_ title: String, _ icon: String, _ run: @escaping () -> Void) -> some View {
+        Button(action: run) {
+            HStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 12, weight: .bold))
+                Text(title).chatText(13, .bold)
+            }
+            .foregroundStyle(ChatInk.info)
+            .padding(.horizontal, 10)
+            .frame(minHeight: 32)
+            .background(Capsule().fill(StepUpColors.pair(light: 0xFFFFFFFF, dark: 0xFF0E1424)))
+            .overlay(Capsule().stroke(ChatInk.info, lineWidth: 1))
+            .frame(minHeight: 44)
         }
         .buttonStyle(.plain)
-        .accessibilityIdentifier("chat-pinned")
     }
 }
 
@@ -561,8 +799,8 @@ private struct ChatReconnectBanner: View {
         HStack(spacing: 14) {
             ProgressView()
             VStack(alignment: .leading, spacing: 0) {
-                Text(L("chat_blue_reconnecting_title")).runText(15, .bold, height: 1.3).foregroundStyle(RunTone.text)
-                Text(L("chat_blue_reconnecting_body")).runText(14, .medium, height: 1.3).foregroundStyle(ChatInk.info)
+                Text(L("chat_blue_reconnecting_title")).chatText(15, .bold, height: 1.3).foregroundStyle(RunTone.text)
+                Text(L("chat_blue_reconnecting_body")).chatText(14, .medium, height: 1.3).foregroundStyle(ChatInk.info)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -587,6 +825,8 @@ private struct ChatBubbleRow: View {
     let onLongPress: () -> Void
     let onReply: (Int64) -> Void
     let onNeedImage: () -> Void
+    var onFace: () -> Void = {}
+    var onPhoto: () -> Void = {}
 
     var body: some View {
         Group {
@@ -602,23 +842,27 @@ private struct ChatBubbleRow: View {
         HStack(alignment: .top, spacing: 0) {
             ZStack {
                 if header {
-                    Circle().fill(ChatInk.face).frame(width: 40, height: 40)
-                        .overlay(Text(message.authorDeleted == true ? "?" : ChatRoomRules.initial(message.authorName))
-                            .font(.system(size: 15, weight: .bold)).foregroundStyle(owner ? ChatInk.ownerFaceText : ChatInk.memberFaceText))
+                    Button(action: onFace) {
+                        ChatFaceCircle(name: message.authorDeleted == true ? nil : message.authorName, owner: owner, size: 40)
+                            .frame(width: 48, height: 48)
+                    }
+                    .buttonStyle(.plain)
+                    .offset(x: -4)
+                    .accessibilityLabel(ChatRoomText.author(message.authorName, deleted: message.authorDeleted))
                 }
             }
             .frame(width: 52, alignment: .leading)
             VStack(alignment: .leading, spacing: 0) {
                 if header {
                     HStack(spacing: 8) {
-                        Text(ChatRoomText.author(message.authorName, deleted: message.authorDeleted)).runText(15, .bold, height: 1.25)
+                        Text(ChatRoomText.author(message.authorName, deleted: message.authorDeleted)).chatText(15, .bold, height: 1.25)
                             .foregroundStyle(RunTone.text).lineLimit(1)
                         if owner { ChatOwnerBadge() }
                     }
                     .padding(.bottom, 6)
                 }
                 bubble
-                if time { Text(ChatRoomText.time(message.createdMs)).runText(13, .medium).foregroundStyle(RunTone.label).padding(.top, 4) }
+                if time { Text(ChatRoomText.time(message.createdMs)).chatText(13, .medium).foregroundStyle(RunTone.label).padding(.top, 4) }
             }
             .frame(maxWidth: .infinity, alignment: .leading)
         }
@@ -628,7 +872,7 @@ private struct ChatBubbleRow: View {
         VStack(alignment: .trailing, spacing: 0) {
             if header {
                 HStack(spacing: 8) {
-                    Text(L("chat_me")).runText(13, .medium).foregroundStyle(RunTone.label)
+                    Text(L("chat_me")).chatText(13, .medium).foregroundStyle(RunTone.label)
                     if owner { ChatOwnerBadge() }
                 }
                 .padding(.bottom, 6)
@@ -636,8 +880,8 @@ private struct ChatBubbleRow: View {
             bubble
             if time {
                 HStack(spacing: 14) {
-                    if let unread { Text("\(unread)").runText(13, .bold).foregroundStyle(ChatInk.info) }
-                    Text(ChatRoomText.time(message.createdMs)).runText(13, .medium).foregroundStyle(RunTone.label)
+                    if let unread { Text("\(unread)").chatText(13, .bold).foregroundStyle(ChatInk.info) }
+                    Text(ChatRoomText.time(message.createdMs)).chatText(13, .medium).foregroundStyle(RunTone.label)
                 }
                 .padding(.top, 4)
             }
@@ -665,7 +909,9 @@ private struct ChatBubbleRow: View {
                 }
                 .frame(width: min(maxBubble, 220))
                 .clipShape(RoundedRectangle(cornerRadius: 16))
+                .onTapGesture(perform: onPhoto)
                 .accessibilityLabel(L("chat_photo"))
+                .accessibilityAddTraits(.isButton)
             }
             if !(message.isImage && !gone && text == nil) {
                 VStack(alignment: .leading, spacing: 0) {
@@ -675,8 +921,8 @@ private struct ChatBubbleRow: View {
                                 RoundedRectangle(cornerRadius: 1).fill(mine ? Color.white.opacity(0.5) : ChatInk.info).frame(width: 2, height: 28)
                                 VStack(alignment: .leading, spacing: 0) {
                                     Text(L("chat_reply_to", ChatRoomText.author(reply.authorName, deleted: reply.authorDeleted)))
-                                        .runText(12.5, .bold, height: 1.3).foregroundStyle(mine ? Color.white : ChatInk.info).lineLimit(1)
-                                    Text(ChatRoomText.reply(reply)).runText(13, .medium, height: 1.3).foregroundStyle(ink.opacity(0.75)).lineLimit(1)
+                                        .chatText(12.5, .bold, height: 1.3).foregroundStyle(mine ? Color.white : ChatInk.info).lineLimit(1)
+                                    Text(ChatRoomText.reply(reply)).chatText(13, .medium, height: 1.3).foregroundStyle(ink.opacity(0.75)).lineLimit(1)
                                 }
                             }
                             .padding(.vertical, 2)
@@ -684,7 +930,7 @@ private struct ChatBubbleRow: View {
                         .buttonStyle(.plain)
                         .padding(.bottom, 7)
                     }
-                    Text(text ?? "").runText(16, .medium, height: 1.5).foregroundStyle(ink)
+                    Text(text ?? "").chatText(16, .medium, height: 1.5).foregroundStyle(ink)
                 }
                 .padding(.horizontal, 16).padding(.vertical, 12)
                 .background(RoundedRectangle(cornerRadius: 18).fill(face))
@@ -700,7 +946,7 @@ private struct ChatBubbleRow: View {
 /// 크루장 라벨
 private struct ChatOwnerBadge: View {
     var body: some View {
-        Text(L("chat_owner_badge")).runText(12, .bold, height: 1.2).foregroundStyle(ChatInk.badgeText).lineLimit(1)
+        Text(L("chat_owner_badge")).chatText(12, .bold, height: 1.2).foregroundStyle(ChatInk.badgeText).lineLimit(1)
             .padding(.horizontal, 7).padding(.vertical, 2)
             .frame(minWidth: 44, minHeight: 22)
             .background(RoundedRectangle(cornerRadius: 6).fill(ChatInk.badge))
@@ -732,12 +978,12 @@ private struct ChatComposer: View {
                 Spacer().frame(width: 6)
                 ZStack(alignment: .leading) {
                     if text.isEmpty {
-                        Text(L(offline ? "chat_input_offline_hint" : "chat_input_hint")).runText(16, .medium, height: 1.4)
+                        Text(L(offline ? "chat_input_offline_hint" : "chat_input_hint")).chatText(16, .medium, height: 1.4)
                             .foregroundStyle(RunTone.label).lineLimit(1)
                     }
                     TextField("", text: $text, axis: .vertical)
                         .lineLimit(1...5)
-                        .runText(16, .medium, height: 1.4)
+                        .chatText(16, .medium, height: 1.4)
                         .foregroundStyle(RunTone.text)
                         .tint(ChatInk.info)
                 }
@@ -764,8 +1010,8 @@ private struct ChatComposer: View {
             RoundedRectangle(cornerRadius: 2).fill(ChatInk.info).frame(width: 3, height: 32)
             VStack(alignment: .leading, spacing: 0) {
                 Text(L("chat_reply_to", ChatRoomText.author(message.authorName, deleted: message.authorDeleted)))
-                    .runText(14, .bold, height: 1.3).foregroundStyle(ChatInk.info).lineLimit(1)
-                Text(body).runText(13.5, .medium, height: 1.3).foregroundStyle(RunTone.text.opacity(0.9)).lineLimit(1)
+                    .chatText(14, .bold, height: 1.3).foregroundStyle(ChatInk.info).lineLimit(1)
+                Text(body).chatText(13.5, .medium, height: 1.3).foregroundStyle(RunTone.text.opacity(0.9)).lineLimit(1)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             Button(action: onCancelReply) {
@@ -793,9 +1039,9 @@ struct ChatSheetRow: View {
         Button(action: action) {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
-                    Text(title).runText(17, .bold).foregroundStyle(warn ? RunTone.dangerText : RunTone.text)
+                    Text(title).chatText(17, .bold).foregroundStyle(warn ? RunTone.dangerText : RunTone.text)
                         .frame(maxWidth: .infinity, alignment: .leading)
-                    if selected { Text(L("chat_selected")).runText(14, .bold).foregroundStyle(ChatInk.info) }
+                    if selected { Text(L("chat_selected")).chatText(14, .bold).foregroundStyle(ChatInk.info) }
                     Image(systemName: selected ? "checkmark" : "chevron.right").font(.system(size: 15, weight: .semibold))
                         .foregroundStyle(selected ? ChatInk.info : RunTone.label)
                 }
@@ -820,8 +1066,8 @@ struct ChatConfirmSheet: View {
 
     var body: some View {
         StorySheet(title: title, dismissible: !busy, onDismiss: onDismiss) {
-            Text(message).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label).padding(.top, 8)
-            if let error { Text(error).runText(14, .semibold, height: 1.5).foregroundStyle(RunTone.dangerText).padding(.top, 8) }
+            Text(message).chatText(16, .medium, height: 1.5).foregroundStyle(RunTone.label).padding(.top, 8)
+            if let error { Text(error).chatText(14, .semibold, height: 1.5).foregroundStyle(RunTone.dangerText).padding(.top, 8) }
             HStack(spacing: 10) {
                 StoryButton(title: L("chat_cancel"), style: .secondary, enabled: !busy, action: onDismiss)
                 StoryButton(title: confirm, style: .danger, busy: busy, action: onConfirm)

@@ -450,10 +450,13 @@ private struct StoryCommentRow: View {
         HStack(alignment: .top, spacing: 14) {
             StoryAvatar(name: name, size: 40)
             VStack(alignment: .leading, spacing: 4) {
-                HStack(spacing: 6) {
+                // 안드로이드 Row(이름 weight(1, fill = false) · 내 댓글 · Spacer(weight 1) · 시각) — 남는 폭을 이름 칸과 빈칸이 반씩 나눈다
+                StoryHalfSplitRow {
                     Text(name).runText(16, .bold).foregroundStyle(RunTone.text).lineLimit(1)
-                    if mine { Text(L("story_my_comment")).runText(13, .semibold).foregroundStyle(RunTone.cobaltText) }
-                    Spacer(minLength: 0)
+                    Group {
+                        if mine { Text(L("story_my_comment")).runText(13, .semibold).foregroundStyle(RunTone.cobaltText).padding(.leading, 6) }
+                        else { Color.clear.frame(width: 0, height: 0) }
+                    }
                     Text(relativeTime(ServerTime.ms(comment.createdAt) ?? 0)).runText(13, .medium).foregroundStyle(RunTone.label)
                 }
                 Text(comment.body).runText(16, .medium, height: 1.45).foregroundStyle(RunTone.text)
@@ -547,5 +550,29 @@ private struct StoryReportSheet: View {
             }
             .padding(.top, 14)
         }
+    }
+}
+
+/// 세 칸 줄 — [이름 · 붙임 · 시각], 남는 폭(전체 − 붙임 − 시각)의 반까지 이름, 나머지 반은 빈칸(안드로이드 weight 두 개)
+struct StoryHalfSplitRow: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        let width = proposal.width ?? 300
+        let height = subviews.map { $0.sizeThatFits(.unspecified).height }.max() ?? 0
+        return CGSize(width: width, height: height)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count == 3 else { return }
+        let tag = subviews[1].sizeThatFits(.unspecified)
+        let time = subviews[2].sizeThatFits(.unspecified)
+        let rest = max(0, bounds.width - tag.width - time.width)
+        let nameIdeal = subviews[0].sizeThatFits(.unspecified)
+        let nameWidth = min(nameIdeal.width, rest / 2)
+        var x = bounds.minX
+        subviews[0].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(width: nameWidth, height: nameIdeal.height))
+        x += nameWidth
+        subviews[1].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(tag))
+        x += tag.width + rest / 2
+        subviews[2].place(at: CGPoint(x: x, y: bounds.midY), anchor: .leading, proposal: ProposedViewSize(time))
     }
 }

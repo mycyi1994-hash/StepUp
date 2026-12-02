@@ -59,3 +59,50 @@ extension TogetherServer {
         }
     }
 }
+
+/// 크루장 공지 · 크루원 명함 · 크루 사진(안드로이드 `CrewChatApi.noticeSave` · `noticeDelete` · `CrewHomeApi.meetingsUpcoming` · `CrewApi` 사진)
+extension TogetherServer {
+    /// 공지 등록 · 수정 — 같은 요청 번호면 한 번만. 모임은 [meetingChange] 일 때만 바꾼다
+    func chatNoticeSave(_ crewId: String, noticeId: Int64?, title: String, body: String, pinned: Bool, clientKey: String?,
+                        meetingId: Int64?, meetingChange: Bool) async throws -> ChatNoticeRow {
+        var params: [String: AnyJSON] = [
+            "p_crew": .string(crewId),
+            "p_notice": noticeId.map { AnyJSON.integer(Int($0)) } ?? .null,
+            "p_title": .string(title),
+            "p_body": .string(body),
+            "p_pinned": .bool(pinned),
+            "p_client_key": clientKey.map { AnyJSON.string($0) } ?? .null,
+        ]
+        if meetingChange || meetingId != nil {
+            params["p_meeting"] = meetingId.map { AnyJSON.integer(Int($0)) } ?? .null
+            params["p_meeting_change"] = .bool(meetingChange)
+        }
+        let sent = params
+        return try await call { client in try await client.rpc("crew_chat_notice_save", params: sent).execute().value }
+    }
+
+    func chatNoticeDelete(_ noticeId: Int64) async throws {
+        try await callVoid("crew_chat_notice_delete", ["p_notice": .integer(Int(noticeId))])
+    }
+
+    /// 공지에 이을 앞으로의 모임
+    func crewMeetingsUpcoming(_ crewId: String) async throws -> [ChatNoticeMeetingRow] {
+        try await call { client in
+            try await client.rpc("crew_meetings_upcoming", params: ["p_crew": AnyJSON.string(crewId)]).execute().value
+        }
+    }
+
+    /// 크루원(가입한 날 포함)
+    func chatPeople(_ crewId: String) async throws -> [ChatPersonRow] {
+        try await call { client in try await client.rpc("crew_roster", params: ["p_crew": AnyJSON.string(crewId)]).execute().value }
+    }
+
+    /// 크루 대표 사진(base64) — 없으면 nil
+    func crewPhoto(_ crewId: String) async throws -> String? {
+        struct Row: Decodable { let data: String? }
+        let rows: [Row] = try await call { client in
+            try await client.from("crew_images").select("data").eq("crew_id", value: crewId).limit(1).execute().value
+        }
+        return rows.first?.data ?? nil
+    }
+}
