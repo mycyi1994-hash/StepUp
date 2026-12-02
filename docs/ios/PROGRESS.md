@@ -176,6 +176,21 @@
 - 남은 것: 개인 순위(안드로이드 `LeaderboardScreen` — 남색 움직이는 바탕 · 크루 / 개인 판 · 규칙 시트 · 순위 공유)와 크루 순위 머리의 "개인 순위" 줄 · 통계의 "걸음 통계" 줄(예전 걸음 통계 화면) ·
   러닝 정보의 "코스 고르기"(코스 화면 없음).
 
+(러닝 탭) C2 — 코스 · 걸음 통계(2026-12-02):
+- 코스 규칙 `Core/Run/RunCourse.swift`(안드로이드 `RunCourse` · `CourseRewards` · `DemoCourses` 판 3 · 이탈 60m / 15초 · 완주 98%) · 검사 `RunCourseTests`.
+- 서버 `Data/Run/CourseAPI.swift`(`course_feed` · `course_share` · `course_unshare` · `course_toggle_like` · `course_run_submit` · `course_leaderboard` — 안드로이드 `CourseApi` 같은 인자) ·
+  폰의 코스 `Data/Run/CourseStore.swift`(파일 하나 — 기본 공원 코스 다섯을 심음, 고른 코스 · 녹화 표시는 UserDefaults, 게시판 서버 코스는 고를 때 한 벌 받아 둠).
+  `record_session` 은 코스 인자를 받지 않는다(핸드오프의 p_course_* 는 크루 방 인자) — 코스 완주는 러닝이 기록된 뒤 `course_run_submit`(`SavedRun.courseTrack`, 끊기면 다음 올리기 때).
+- 허브 `Features/Run/RunCourseHubView.swift`(코스 선택 K09 · 만들기 K10 · 게시판 K11 · 순위 K12 · 고르기 / 풀기 K13 · K14 · 올리기 K16 · 빈 K17 · 실패 K18). 입구는 러닝 정보 시트의 "코스 고르기 / 코스 보기".
+- 코스 러닝 · 코스 녹화 러닝은 안드로이드처럼 예전 러닝 화면 `Features/Run/RunClassicRun.swift`(`RunLiveContent` — 코스 러닝 제목 · 진행 막대 · 점선 코스 · 이탈 K05 · 자유 러닝으로 K08 · 마칠까요 R04 · 기록 없이 R07)와
+  예전 결과(`RunResultContent` — 코스 이름 · "코스를 완주했어요")를, 녹화 러닝은 결과 위에 코스 저장 K15. 러닝 중 코스를 고르면 그 자리에서 코스 러닝으로 바뀐다(안드로이드와 같다).
+- 걸음 통계: 하루 걸음을 폰에 쌓는다 `Data/Run/DailyStepStore.swift`(계정마다 · 처음엔 CMPedometer 7일 · 그 뒤 하루 걸음 올리기가 어제 · 오늘을 큰 값으로) →
+  `Features/Run/RunAnalyticsView.swift`(주간 / 3개월 — 막대 · 점선 목표선 · 그날 / 그 주 창 · 합계 · 하루 평균 · 최고 · 달성률 · 이달 거리 · 최근 러닝 · 달별 · 러닝 통계) · 기록 지도(`RunHistoryMapView`).
+  통계 화면 아래 "걸음 통계와 기록 지도" 줄. 검사 `StepStatsTests`. 캡처 `RunCourseShotsTests`(안드로이드 캡처가 없어 이름은 iOS 가 정함).
+- 안드로이드와 다른 곳: 코스 줄 · 게시판 줄의 장소 사진(안드로이드 `rememberPlacePhoto` — 장소 사진 묶음이 iOS 에 없다)은 빈 칸 · 코스 만들기의 "마지막 러닝 길"은 이 폰의 마지막 러닝(앱을 다시 켜면 비어 있다 — 안드로이드도 프로세스 안에서만) ·
+  CMPedometer 는 7일만 알아 처음 켜기 전 기록은 없다 · 기록 지도의 겹칠수록 밝게(Plus 섞기)는 옅은 선 겹침으로.
+- 서버에 필요한 것: 없음.
+
 ## 신발 · 뽑기 · 아이템 (일꾼 A)
 
 | 묶음 | 파일 | 무엇 |

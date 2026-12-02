@@ -9,6 +9,8 @@ struct RunStatsView: View {
     let onBack: () -> Void
     let onOpenRun: (Int64) -> Void
     let onStart: () -> Void
+    /// 걸음 통계(예전 통계 — 걸음 · 기록 지도)
+    var onOpenStepStats: () -> Void = {}
 
     @State private var window: StatWindow?
 
@@ -24,7 +26,8 @@ struct RunStatsView: View {
             onPrevious: { window = w.previous },
             onNext: { window = w.next(today: today) },
             onStart: onStart,
-            onOpenRun: onOpenRun
+            onOpenRun: onOpenRun,
+            onOpenStepStats: onOpenStepStats
         )
         .toolbar(.hidden, for: .navigationBar)
     }
@@ -161,6 +164,7 @@ struct RunStatsContent: View {
     var onNext: () -> Void = {}
     var onStart: () -> Void = {}
     var onOpenRun: (Int64) -> Void = { _ in }
+    var onOpenStepStats: () -> Void = {}
     var initialSelection: Int? = nil
 
     @State private var selected: Int?
@@ -223,6 +227,10 @@ struct RunStatsContent: View {
                         timeAndPace(totals)
                         Text(L("rec_stats_note")).runText(13, .medium).foregroundStyle(RunTone.muted).padding(.top, 14)
                     }
+                    // 예전 통계(걸음 · 기록 지도)는 지우지 않고 안쪽에 둔다
+                    RunLinkRow(label: L("rec_steps_stats"), action: onOpenStepStats)
+                        .padding(.top, 14)
+                        .accessibilityIdentifier("stats-steps")
                 }
                 .padding(.horizontal, RunTone.gutter)
                 .padding(.top, 2)
