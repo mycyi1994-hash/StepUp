@@ -112,11 +112,13 @@ struct RunHomeContent: View {
     let running: Bool
     let balance: Double?
     var actions = RunHomeActions()
+    /// 캡처 — 알림 종의 안 읽은 수(nil 이면 알림함 값)
+    var bellUnread: Int? = nil
     @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         VStack(spacing: 0) {
-            RunMainHeader(balance: balance)
+            RunMainHeader(balance: balance, bellUnread: bellUnread)
             GeometryReader { proxy in
                 let roomy = !typeSize.isAccessibilitySize && typeSize <= .xLarge && proxy.size.height >= 600
                 VStack(spacing: 0) {
@@ -151,6 +153,7 @@ struct RunHomeContent: View {
 /// 앱 셸 머리(안드로이드 `MainHeader`) — 높이 52, 왼쪽 워드마크 115 × 20, 오른쪽 SUP 알약. 알림 종은 iOS 에 알림함이 없어 두지 않는다
 struct RunMainHeader: View {
     let balance: Double?
+    var bellUnread: Int? = nil
 
     var body: some View {
         HStack(spacing: 0) {
@@ -158,6 +161,8 @@ struct RunMainHeader: View {
                 .accessibilityLabel("StepUp")
             Spacer()
             SupPill(balance: balance)
+            // 알림함 — 안드로이드 `MainHeader` 의 종(러닝 탭은 파란 점)
+            HeaderBell(unread: bellUnread)
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
