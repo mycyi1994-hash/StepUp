@@ -30,9 +30,10 @@ struct ChatNoticeRow: Decodable, Hashable, Identifiable, Sendable {
     let authorDeleted: Bool?
     let createdAt: String?
     let updatedAt: String?
+    var meeting: ChatNoticeMeetingRow? = nil
 
     enum CodingKeys: String, CodingKey {
-        case id, title, body, pinned
+        case id, title, body, pinned, meeting
         case authorId = "author_id"
         case authorName = "author_name"
         case authorDeleted = "author_deleted"
@@ -41,6 +42,39 @@ struct ChatNoticeRow: Decodable, Hashable, Identifiable, Sendable {
     }
 
     var createdMs: Int64 { createdAt.flatMap(ServerTime.ms) ?? 0 }
+}
+
+/// 공지에 이은 모임(0049)
+struct ChatNoticeMeetingRow: Decodable, Hashable, Sendable {
+    let id: Int64
+    let title: String?
+    let place: String?
+    let meetAt: String?
+
+    enum CodingKeys: String, CodingKey {
+        case id, title, place
+        case meetAt = "meet_at"
+    }
+
+    var meetMs: Int64? { meetAt.flatMap(ServerTime.ms) }
+}
+
+/// 크루원 한 명(공지 · 명함) — `crew_roster`
+struct ChatPersonRow: Decodable, Equatable, Identifiable, Sendable {
+    let userId: String
+    let name: String?
+    let role: String?
+    let joinedAt: String?
+    let weekKm: Double?
+
+    enum CodingKeys: String, CodingKey {
+        case name, role
+        case userId = "user_id"
+        case joinedAt = "joined_at"
+        case weekKm = "week_km"
+    }
+
+    var id: String { userId }
 }
 
 struct ChatReadRow: Decodable, Equatable, Sendable {
@@ -60,6 +94,8 @@ struct ChatMetaRow: Decodable, Equatable, Sendable {
     let crewId: String
     let name: String?
     let imageBg: Int?
+    var hasImage: Bool? = nil
+    var imageVer: Int? = nil
     let ownerId: String?
     let role: String?
     let memberCount: Int?
@@ -72,6 +108,8 @@ struct ChatMetaRow: Decodable, Equatable, Sendable {
         case name, role, notify, pinned, reads
         case crewId = "crew_id"
         case imageBg = "image_bg"
+        case hasImage = "has_image"
+        case imageVer = "image_ver"
         case ownerId = "owner_id"
         case memberCount = "member_count"
         case noticeCount = "notice_count"

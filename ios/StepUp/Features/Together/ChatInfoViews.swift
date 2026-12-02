@@ -13,11 +13,11 @@ private struct ChatInfoRow: View {
             VStack(spacing: 0) {
                 HStack(spacing: 8) {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(title).runText(17, .bold).foregroundStyle(warn ? RunTone.dangerText : RunTone.text)
-                        if let sub { Text(sub).runText(14, .medium).foregroundStyle(RunTone.label) }
+                        Text(title).chatText(17, .bold).foregroundStyle(warn ? RunTone.dangerText : RunTone.text)
+                        if let sub { Text(sub).chatText(14, .medium).foregroundStyle(RunTone.label) }
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    if let value { Text(value).runText(15, .semibold).foregroundStyle(RunTone.label) }
+                    if let value { Text(value).chatText(15, .semibold).foregroundStyle(RunTone.label) }
                     Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(RunTone.label)
                 }
                 .frame(minHeight: 60)
@@ -47,6 +47,7 @@ struct ChatInfoView: View {
     @State private var leaving = false
     @State private var showNotices = false
     @State private var showSearch = false
+    @State private var writing = false
 
     var body: some View {
         let owner = meta?.isOwner ?? false
@@ -60,8 +61,8 @@ struct ChatInfoView: View {
                     HStack(spacing: 18) {
                         CrewEmblem(monogram: name, color: CrewV3.emblem(CrewMakeRules.bg(meta?.imageBg, id: crewId)), size: 84)
                         VStack(alignment: .leading, spacing: 6) {
-                            Text(name).runText(26, .extraBold, height: 1.25).foregroundStyle(RunTone.text).lineLimit(2)
-                            Text(L("chat_info_sub", count, L(owner ? "chat_role_owner" : "chat_role_member"))).runText(15, .bold)
+                            Text(name).chatText(26, .extraBold, height: 1.25).foregroundStyle(RunTone.text).lineLimit(2)
+                            Text(L("chat_info_sub", count, L(owner ? "chat_role_owner" : "chat_role_member"))).chatText(15, .bold)
                                 .foregroundStyle(RunTone.label)
                         }
                     }
@@ -85,7 +86,8 @@ struct ChatInfoView: View {
                     NavigationLink(value: TogetherRoute.crewInfo(crewId)) { rowLabel(L("chat_info_crew"), value: nil) }
                         .buttonStyle(.plain)
                     if owner {
-                        Text(L("chat_info_owner_section")).runText(14, .bold).foregroundStyle(ChatInk.info).padding(.top, 40).padding(.bottom, 4)
+                        Text(L("chat_info_owner_section")).chatText(14, .bold).foregroundStyle(ChatInk.info).padding(.top, 40).padding(.bottom, 4)
+                        ChatInfoRow(title: L("chat_info_write_notice")) { writing = true }
                         NavigationLink(value: TogetherRoute.manage(crewId)) { rowLabel(L("chat_info_manage_members"), value: nil) }
                             .buttonStyle(.plain)
                     } else {
@@ -99,6 +101,9 @@ struct ChatInfoView: View {
         }
         .background(RunTone.screen.ignoresSafeArea())
         .toolbar(.hidden, for: .navigationBar)
+        .navigationDestination(isPresented: $writing) {
+            ChatNoticeEditView(crewId: crewId, notice: nil) { writing = false }
+        }
         .navigationDestination(isPresented: $showNotices) { ChatNoticesView(crewId: crewId, crewName: name) }
         .navigationDestination(isPresented: $showSearch) {
             ChatSearchView(crewId: crewId, meta: meta) { id in onSearchPick(id) }
@@ -110,9 +115,9 @@ struct ChatInfoView: View {
                     ChatSheetRow(title: L("chat_notify_off_row"), selected: !notifyChoice) { notifyChoice = false }
                 }
                 .padding(.top, 16)
-                Text(L("chat_notify_note")).runText(15, .medium, height: 1.5).foregroundStyle(RunTone.label).padding(.top, 14)
+                Text(L("chat_notify_note")).chatText(15, .medium, height: 1.5).foregroundStyle(RunTone.label).padding(.top, 14)
                 if notifyError {
-                    Text(L("chat_notify_error")).runText(14, .semibold).foregroundStyle(RunTone.dangerText).padding(.top, 8)
+                    Text(L("chat_notify_error")).chatText(14, .semibold).foregroundStyle(RunTone.dangerText).padding(.top, 8)
                 }
                 StoryButton(title: L("chat_notify_apply"), busy: notifyBusy) { applyNotify() }.padding(.top, 22)
             }
@@ -131,8 +136,8 @@ struct ChatInfoView: View {
     private func rowLabel(_ title: String, value: String?) -> some View {
         VStack(spacing: 0) {
             HStack(spacing: 8) {
-                Text(title).runText(17, .bold).foregroundStyle(RunTone.text).frame(maxWidth: .infinity, alignment: .leading)
-                if let value { Text(value).runText(15, .semibold).foregroundStyle(RunTone.label) }
+                Text(title).chatText(17, .bold).foregroundStyle(RunTone.text).frame(maxWidth: .infinity, alignment: .leading)
+                if let value { Text(value).chatText(15, .semibold).foregroundStyle(RunTone.label) }
                 Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(RunTone.label)
             }
             .frame(minHeight: 60)
@@ -177,19 +182,19 @@ struct ChatNoticesView: View {
             if let notices {
                 ScrollView {
                     VStack(alignment: .leading, spacing: 0) {
-                        Text(L("chat_notices_heading", crewName)).runText(30, .extraBold, height: 1.25).foregroundStyle(RunTone.text)
+                        Text(L("chat_notices_heading", crewName)).chatText(30, .extraBold, height: 1.25).foregroundStyle(RunTone.text)
                             .padding(.top, 8).padding(.bottom, 16)
                         if notices.isEmpty {
-                            Text(L("chat_notices_empty")).runText(16, .medium).foregroundStyle(RunTone.label)
+                            Text(L("chat_notices_empty")).chatText(16, .medium).foregroundStyle(RunTone.label)
                         }
                         ForEach(notices) { notice in
                             Button { open = notice } label: {
                                 VStack(alignment: .leading, spacing: 4) {
                                     if notice.pinned ?? false {
-                                        Text(L("chat_notices_pinned")).runText(13, .bold).foregroundStyle(ChatInk.info)
+                                        Text(L("chat_notices_pinned")).chatText(13, .bold).foregroundStyle(ChatInk.info)
                                     }
-                                    Text(notice.title ?? "").runText(18, .bold).foregroundStyle(RunTone.text).lineLimit(2)
-                                    Text(ChatNoticeText.meta(notice)).runText(14, .medium).foregroundStyle(RunTone.label)
+                                    Text(notice.title ?? "").chatText(18, .bold).foregroundStyle(RunTone.text).lineLimit(2)
+                                    Text(ChatNoticeText.meta(notice)).chatText(14, .medium).foregroundStyle(RunTone.label)
                                 }
                                 .padding(.vertical, 14)
                                 .frame(maxWidth: .infinity, alignment: .leading)
@@ -203,8 +208,8 @@ struct ChatNoticesView: View {
                 }
             } else if failed {
                 VStack(spacing: 10) {
-                    Text(L("chat_notices_error")).runText(19, .extraBold).foregroundStyle(RunTone.text)
-                    Text(L("chat_error_body")).runText(15, .medium).foregroundStyle(RunTone.label)
+                    Text(L("chat_notices_error")).chatText(19, .extraBold).foregroundStyle(RunTone.text)
+                    Text(L("chat_error_body")).chatText(15, .medium).foregroundStyle(RunTone.label)
                     StoryButton(title: L("chat_error_retry"), style: .secondary) { Task { await load() } }.frame(maxWidth: 240)
                 }
                 .frame(maxHeight: .infinity)
@@ -242,34 +247,6 @@ enum ChatNoticeText {
     }
 }
 
-/// 공지 한 편(안드로이드 `ChatNoticeScreen`) — 제목 · 글쓴이 · 날짜 · 내용, 아래 "크루 채팅"으로 돌아가기
-struct ChatNoticeDetailView: View {
-    @Environment(\.dismiss) private var dismiss
-    let notice: ChatNoticeRow
-    let crewName: String
-
-    var body: some View {
-        VStack(spacing: 0) {
-            StoryHeader(title: L("chat_notice_bar"), onBack: { dismiss() })
-            ScrollView {
-                VStack(alignment: .leading, spacing: 0) {
-                    Text(notice.title ?? "").runText(28, .extraBold, height: 1.3).foregroundStyle(RunTone.text)
-                    Text(ChatNoticeText.meta(notice)).runText(14, .medium).foregroundStyle(RunTone.label).padding(.top, 8)
-                    Rectangle().fill(RunTone.divider).frame(height: 0.5).padding(.vertical, 18)
-                    Text(notice.body ?? "").runText(17, .medium, height: 1.6).foregroundStyle(RunTone.text).textSelection(.enabled)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-                .padding(.horizontal, 20)
-                .padding(.top, 8)
-            }
-            StoryButton(title: L("chat_notice_to_chat")) { dismiss() }
-                .padding(.horizontal, 20).padding(.bottom, 12)
-        }
-        .background(RunTone.screen.ignoresSafeArea())
-        .toolbar(.hidden, for: .navigationBar)
-    }
-}
-
 /// 대화 검색(안드로이드 `ChatSearchScreen`) — 결과를 누르면 대화의 그 자리로
 struct ChatSearchView: View {
     @Environment(AppModel.self) private var model
@@ -294,18 +271,18 @@ struct ChatSearchView: View {
                     if searching {
                         ProgressView().frame(maxWidth: .infinity).padding(.top, 30)
                     } else if failed {
-                        Text(L("chat_search_error")).runText(16, .semibold).foregroundStyle(RunTone.dangerText).padding(.top, 20)
+                        Text(L("chat_search_error")).chatText(16, .semibold).foregroundStyle(RunTone.dangerText).padding(.top, 20)
                         StoryButton(title: L("chat_error_retry")) { search() }.padding(.top, 12)
                     } else if let results {
                         if results.isEmpty {
                             VStack(alignment: .leading, spacing: 8) {
-                                Text(L("chat_search_empty_title")).runText(27, .extraBold, height: 1.3).foregroundStyle(RunTone.text)
-                                Text(L("chat_search_empty_body")).runText(16, .medium).foregroundStyle(RunTone.label)
+                                Text(L("chat_search_empty_title")).chatText(27, .extraBold, height: 1.3).foregroundStyle(RunTone.text)
+                                Text(L("chat_search_empty_body")).chatText(16, .medium).foregroundStyle(RunTone.label)
                                 StoryButton(title: L("chat_search_change"), style: .secondary) { query = "" }.padding(.top, 12)
                             }
                             .padding(.top, 30)
                         } else {
-                            Text(L("chat_search_count", results.count)).runText(15, .medium).foregroundStyle(RunTone.label).padding(.vertical, 12)
+                            Text(L("chat_search_count", results.count)).chatText(15, .medium).foregroundStyle(RunTone.label).padding(.vertical, 12)
                             ForEach(results) { message in row(message) }
                         }
                     }
@@ -324,12 +301,12 @@ struct ChatSearchView: View {
         } label: {
             VStack(alignment: .leading, spacing: 4) {
                 HStack {
-                    Text(ChatRoomText.author(message.authorName, deleted: message.authorDeleted)).runText(15, .bold).foregroundStyle(RunTone.text)
+                    Text(ChatRoomText.author(message.authorName, deleted: message.authorDeleted)).chatText(15, .bold).foregroundStyle(RunTone.text)
                     Spacer()
                     Text(L("chat_notice_meta", ChatSearchView.date(message.createdMs), ChatRoomText.time(message.createdMs)))
-                        .runText(13, .medium).foregroundStyle(RunTone.label)
+                        .chatText(13, .medium).foregroundStyle(RunTone.label)
                 }
-                Text(body).runText(16, .medium, height: 1.45).foregroundStyle(RunTone.text).lineLimit(2)
+                Text(body).chatText(16, .medium, height: 1.45).foregroundStyle(RunTone.text).lineLimit(2)
             }
             .padding(.vertical, 12)
             .overlay(alignment: .bottom) { Rectangle().fill(RunTone.divider).frame(height: 0.5) }

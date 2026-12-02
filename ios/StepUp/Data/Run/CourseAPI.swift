@@ -148,8 +148,14 @@ final class CourseAPI {
     /// 방금 올린 러닝을 코스 기록으로 낸다 — 코스는 길로 찾는다. 서버에 없는 코스면 nil
     func submitRun(courseTrack: String, startedAt: Int64, owner: String) async -> ServerAnswer<CourseRunResultDTO?> {
         let body = Self.submitBody(courseTrack: courseTrack, startedAt: startedAt)
-        return Self.map(await service.rpcRaw("course_run_submit", body: SupabaseRunServer.json(body), expectedUser: owner)) { data in
-            (try? JSONDecoder().decode([CourseRunResultDTO].self, from: data)).map { Optional($0.first) }
+        let answer = await service.rpcRaw("course_run_submit", body: SupabaseRunServer.json(body), expectedUser: owner)
+        switch answer {
+        case .ok(let data):
+            guard let rows = try? JSONDecoder().decode([CourseRunResultDTO].self, from: data) else { return .rejected("bad_answer") }
+            return .ok(rows.first)
+        case .retry(let reason): return .retry(reason)
+        case .rejected(let reason): return .rejected(reason)
+        case .signInRequired: return .signInRequired
         }
     }
 

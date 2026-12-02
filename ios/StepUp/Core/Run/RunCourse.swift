@@ -126,7 +126,7 @@ enum RunCourseGeo {
         return points.map { p in
             let x = ((p.lng - minLng) * scaleLng + padX) / span
             let y = 1.0 - ((p.lat - minLat) + padY) / span
-            (min(max(x, 0), 1), min(max(y, 0), 1))
+            return (min(max(x, 0), 1), min(max(y, 0), 1))
         }
     }
 
