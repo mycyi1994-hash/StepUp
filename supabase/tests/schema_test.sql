@@ -15815,6 +15815,47 @@ reset role;
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
+-- Apple 로 로그인(0138) — 구글 · Apple 은 문 · 가입 훅을 지나가고, 이메일은 예전처럼 막힌다. 끄면 Apple 도 막힌다
+reset role;
+insert into auth.users (id, email, raw_user_meta_data, raw_app_meta_data) values
+  ('d1380000-0000-0000-0000-000000000001', 'apple138@privaterelay.appleid.com', '{"full_name": "애플 러너"}', '{"provider": "apple", "providers": ["apple"]}'),
+  ('d1380000-0000-0000-0000-000000000002', 'noname138@privaterelay.appleid.com', '{}', '{"provider": "apple"}')
+on conflict do nothing;
+do $$ begin
+  perform pg_temp.ok((select display_name from public.profiles where id = 'd1380000-0000-0000-0000-000000000001') = '애플 러너'
+                     and (select display_name from public.profiles where id = 'd1380000-0000-0000-0000-000000000002') = '러너',
+    'Apple 새 계정 이름은 Apple 이 준 이름, 없으면 러너 (0138)');
+  perform pg_temp.ok(public.hook_before_user_created('{"user": {"email": "a@icloud.com", "app_metadata": {"provider": "apple"}}}') = '{}'::jsonb
+                     and public.hook_before_user_created('{"user": {"email": "a@b.com", "app_metadata": {"provider": "google"}}}') = '{}'::jsonb
+                     and public.hook_before_user_created('{"user": {"email": "x@b.com", "app_metadata": {"provider": "email"}}}') ? 'error',
+    '가입 훅: 구글 · Apple 은 가입, 이메일은 막힘 (0138)');
+end $$;
+select set_config('request.path', '/rest/v1/rpc/my_economy', false);
+select set_config('request.jwt.claim.sub', 'd1380000-0000-0000-0000-000000000001', false);
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple", "providers": ["apple"]}}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(true, 'Apple 로그인은 이메일 계정 줄에 걸리지 않는다 (0138)');
+end $$;
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple"}}', false);
+do $$ begin
+  if economy.access_mode() = 'OPEN' then perform public.access_gate(); end if;
+  perform pg_temp.ok(true, 'Apple 로그인(provider 한 값)도 지나간다 (0138)');
+end $$;
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "email"}}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, '이메일 계정은 그대로 막힌다 (0138)');
+update public.economy_settings set value = '"OFF"' where key = 'apple_login';
+select set_config('request.jwt.claims', '{"role": "authenticated", "app_metadata": {"provider": "apple", "providers": ["apple"]}}', false);
+call pg_temp.must_fail($q$ select public.access_gate() $q$, 'Apple 끄기(apple_login OFF)면 Apple 계정도 막힌다 (0138)');
+do $$ begin
+  perform pg_temp.ok(public.hook_before_user_created('{"user": {"email": "a@icloud.com", "app_metadata": {"provider": "apple"}}}') ? 'error',
+    'Apple 끄기면 가입 훅도 Apple 을 막는다 (0138)');
+end $$;
+update public.economy_settings set value = '"ON"' where key = 'apple_login';
+select set_config('request.path', '', false);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.jwt.claim.sub', '', false);
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
