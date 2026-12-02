@@ -10,6 +10,8 @@ final class AppModel {
     let access: AccessGateStore
     /// 혼자 러닝 — 달리는 동안은 업데이트 화면이 러닝을 가리지 않는다
     let run: RunController
+    /// 함께 뛰기 — 지금 들어가 있는 대기실 · 모임 러닝(탭을 오가도 남는다)
+    let together: PartyStore
 
     private(set) var signedIn = false
     private(set) var sessionChecked = false
@@ -26,6 +28,7 @@ final class AppModel {
         self.service = service
         self.access = access ?? AccessGateStore()
         run = RunController(service: service)
+        together = PartyStore(server: TogetherServer(service: service), run: run)
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)

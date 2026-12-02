@@ -36,6 +36,8 @@ final class RunController: NSObject {
     private(set) var needsSignIn = false
 
     var isRecording: Bool { engine != nil }
+    /// 달리는 모임 러닝(크루 · 번개) — 혼자 러닝이면 nil
+    private(set) var group: RunGroupTag? = nil
 
     @ObservationIgnored let store: RunStore
     @ObservationIgnored private let server: SupabaseRunServer
@@ -77,19 +79,20 @@ final class RunController: NSObject {
 
     // MARK: - 시작
 
-    /// "러닝 시작" — 권한을 확인하고 바로 기록한다
-    func start() async {
-        guard engine == nil else { return }
+    /// "러닝 시작" — 권한을 확인하고 바로 기록한다. [group] 은 크루 · 번개 출발(함께 뛰기 탭이 부른다). 켜졌으면 true
+    @discardableResult
+    func start(group: RunGroupTag? = nil) async -> Bool {
+        guard engine == nil else { return false }
         problem = nil
         let current = Self.nowMs()
         let ban = store.banUntil()
         if RunOverspeed.banLeftMs(banUntil: ban, now: current) > 0 {
             problem = .banned(minutes: RunOverspeed.banLeftMinutes(banUntil: ban, now: current))
-            return
+            return false
         }
         guard let owner = server.currentOwner else {
             problem = .notSignedIn
-            return
+            return false
         }
         if manager.authorizationStatus == .notDetermined {
             await withCheckedContinuation { continuation in
@@ -101,21 +104,22 @@ final class RunController: NSObject {
         case .authorizedWhenInUse, .authorizedAlways: break
         default:
             problem = .locationDenied
-            return
+            return false
         }
         if manager.accuracyAuthorization == .reducedAccuracy {
             problem = .approximateLocation
-            return
+            return false
         }
         switch CMPedometer.authorizationStatus() {
         case .denied, .restricted:
             problem = .motionDenied
-            return
+            return false
         default: break
         }
         // 다른 러닝을 묻는 중이었다면 그 러닝을 먼저 끝낸다(두 러닝이 겹치지 않게)
         if recovery != nil { finishRecovered() }
         self.owner = owner
+        self.group = group
         let startedAt = Self.nowMs()
         engine = RunEngine(startedAt: startedAt)
         result = nil
@@ -130,6 +134,7 @@ final class RunController: NSObject {
             self.engine = engine
             writeCheckpoint(force: true)
         }
+        return true
     }
 
     func pause() {
@@ -158,6 +163,7 @@ final class RunController: NSObject {
         guard engine == nil, let checkpoint = recovery else { return }
         recovery = nil
         owner = checkpoint.owner
+        group = checkpoint.group
         var restored = checkpoint.engine
         restored.freeze(at: checkpoint.savedAt)
         restored.resetPedometer()
@@ -175,7 +181,9 @@ final class RunController: NSObject {
         restored.freeze(at: checkpoint.savedAt)
         // 이미 저장된 러닝이면(저장 뒤 체크포인트를 지우기 전에 죽었다) 다시 적지 않는다
         if store.run(startedAt: restored.startedAt) == nil {
-            store.upsert(restored.finish(now: checkpoint.savedAt, owner: checkpoint.owner))
+            var saved = restored.finish(now: checkpoint.savedAt, owner: checkpoint.owner)
+            saved.group = checkpoint.group
+            store.upsert(saved)
         }
         store.clearCheckpoint()
         Task { await uploadPending() }
@@ -274,7 +282,9 @@ final class RunController: NSObject {
 
     private func finish(_ engine: RunEngine, at time: Int64) {
         endSensors()
-        let run = engine.finish(now: time, owner: owner)
+        var run = engine.finish(now: time, owner: owner)
+        run.group = group
+        group = nil
         // 러닝을 먼저 저장하고 체크포인트를 지운다 — 사이에 죽어도 되살리기가 같은 러닝을 다시 적지 않는다
         store.upsert(run)
         store.clearCheckpoint()
@@ -288,7 +298,7 @@ final class RunController: NSObject {
         let current = Self.nowMs()
         guard force || current - lastCheckpointAt >= Self.checkpointEveryMs else { return }
         lastCheckpointAt = current
-        store.saveCheckpoint(RunCheckpoint(owner: owner, savedAt: current, engine: engine))
+        store.saveCheckpoint(RunCheckpoint(owner: owner, savedAt: current, engine: engine, group: group))
     }
 }
 

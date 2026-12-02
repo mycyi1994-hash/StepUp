@@ -30,6 +30,7 @@ struct MainTabView: View {
         }
     }
 
+    @Environment(AppModel.self) private var model
     @State private var selection: Tab = .run
 
     var body: some View {
@@ -41,11 +42,14 @@ struct MainTabView: View {
             }
         }
         .tint(StepUpColors.primary)
+        // 크루 · 번개가 출발하면 러닝 화면은 러닝 탭이 덮는다
+        .onChange(of: model.together.runTabRequest) { _, _ in selection = .run }
     }
 
     @ViewBuilder private func screen(for tab: Tab) -> some View {
         switch tab {
         case .run: RunTabView()
+        case .together: TogetherTabView()
         default: PlaceholderScreen(title: L(tab.titleKey))
         }
     }
