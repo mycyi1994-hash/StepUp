@@ -67,13 +67,12 @@ struct RunResultView: View {
 
     private func askReview(_ upload: SavedRun.Upload) {
         guard !reviewAsked, upload == .signed else { return }
-        let confirmed = model.run.myRuns.filter { $0.upload == .signed }.count
-        guard ReviewRequest.shouldAskAfterRun(runs: confirmed, confirmed: true) else { return }
         reviewAsked = true
-        ReviewRequest.markShown()
         Task {
-            // 금액이 먼저 보이게 잠깐 뒤에
-            try? await Task.sleep(for: .seconds(1.5))
+            // 안드로이드 `ReviewAfterRun` — 축하 연출 뒤 2.5초, 이 계정의 러닝 수(서버가 확인한 이 러닝 포함)
+            try? await Task.sleep(for: .seconds(2.5))
+            guard ReviewRequest.shouldAskAfterRun(runs: model.run.myRuns.count, confirmed: true) else { return }
+            ReviewRequest.markShown()
             requestReview()
         }
     }
