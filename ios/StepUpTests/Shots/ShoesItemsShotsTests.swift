@@ -270,8 +270,9 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 ScrollView {
                     BoxSourcesContent(boxes: boxes, loading: false, failed: false, streak: streak,
                                       stepBox: RunStepBox(on: true, need: 6_000, got: false, isNew: false, steps: 4_120), runnerOn: false, onShop: {})
-                        .padding(.top, 16).padding(.horizontal, -6)
+                        .padding(.top, 16).padding(.horizontal, 16)
                 }
+                .padding(.horizontal, -22)
                 .frame(maxHeight: 740)
             }
         }
