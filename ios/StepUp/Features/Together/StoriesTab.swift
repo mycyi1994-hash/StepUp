@@ -551,9 +551,15 @@ private struct StoryMapThumb: View {
     var body: some View {
         StepUpTileMap(
             focus: route.count >= 2 ? route : (place.map { [$0.point] } ?? []),
-            content: TileMapContent(route: route.count >= 2 ? route : [], pins: route.count >= 2 ? [] : (place.map { [$0.point] } ?? [])),
+            content: TileMapContent(route: route.count >= 2 ? route : []),
             interactive: false
         )
+        .overlay {
+            // 장소 핀 — 지도 가운데(안드로이드 LocationOn 40, 파랑)
+            if route.count < 2, place != nil {
+                Image(systemName: "mappin.circle.fill").font(.system(size: 36)).foregroundStyle(StepUpColors.primary)
+            }
+        }
         .allowsHitTesting(false)
     }
 }

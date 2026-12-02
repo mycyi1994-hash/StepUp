@@ -54,6 +54,7 @@ struct StoryMapContent: View {
     var onSelect: (StoryPlace?) -> Void = { _ in }
     var onOpenPost: (Int64) -> Void = { _ in }
     var onLike: (PostRow) -> Void = { _ in }
+    @State private var zoom = 0
 
     var body: some View {
         let items = selected != nil ? placeItems : area.nearby
@@ -67,7 +68,14 @@ struct StoryMapContent: View {
                 StoryPinsMap(pins: pins, origin: origin?.point,
                              originLabel: L(origin?.manual == true ? "story_origin_region" : "story_origin_me"),
                              selectedKey: selected?.key, interactive: true, rangeMeters: range.meters,
-                             onPin: { onSelect($0.place) })
+                             onPin: { onSelect($0.place) }, zoom: zoom)
+                    .overlay(alignment: .topTrailing) {
+                        VStack(spacing: 8) {
+                            StoryZoomButton(systemImage: "plus", label: L("rec_zoom_in")) { zoom += 1 }
+                            StoryZoomButton(systemImage: "minus", label: L("rec_zoom_out")) { zoom -= 1 }
+                        }
+                        .padding(10)
+                    }
                     .frame(height: min(196, proxy.size.height * 0.26))
                     .background(RunTone.inset)
                     .overlay(alignment: .bottom) { StoryDivider() }
@@ -196,7 +204,7 @@ private struct StoryPlaceThumbLabeled: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
-        StoryPlaceThumb(place: place)
+        StoryPlaceThumb(place: place, showPin: false)
             .overlay { RunTone.screen.opacity(scheme == .dark ? 0.30 : 0.12).clipShape(RoundedRectangle(cornerRadius: 12)) }
             .overlay {
                 VStack(spacing: 2) {
@@ -217,5 +225,23 @@ enum StoryMapSeed {
     static func take() -> StoryPlace? {
         defer { place = nil }
         return place
+    }
+}
+
+/// 지도 확대 · 축소 원 버튼(안드로이드 `StepUpMap` 의 확대 · 축소)
+private struct StoryZoomButton: View {
+    let systemImage: String
+    let label: String
+    let action: () -> Void
+
+    var body: some View {
+        Button(action: action) {
+            Image(systemName: systemImage).font(.system(size: 20, weight: .semibold)).foregroundStyle(RunTone.cobalt)
+                .frame(width: 48, height: 48)
+                .background(Circle().fill(Color.white.opacity(0.94)))
+                .overlay(Circle().stroke(RunTone.cobalt.opacity(0.35), lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(label)
     }
 }
