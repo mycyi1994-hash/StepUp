@@ -527,7 +527,7 @@ struct RunShoeCardV3: View {
             ShoeImage(shoe).frame(width: 64, height: 44)
             VStack(alignment: .leading, spacing: 8) {
                 HStack(spacing: 8) {
-                    Text(name).font(StepUpFont.sans(16, .extraBold)).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    Text(name).font(StepUpFont.sans(16, .extraBold)).tracking(-0.03 * 16).foregroundStyle(StepUpColors.label).lineLimit(1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Text(shoe.durabilityMax > 0 ? L("v4s_minutes", "\(full * pct / 100)/\(full)") : "\(pct)%")
                         .font(StepUpFont.sans(15, .extraBold))

@@ -198,7 +198,7 @@ final class RunShotsTests: ShotTestCase {
             mine: e("afterwork", "퇴근런 크루", 3, 142.3, 0, me: true),
             nearby: []
         )
-        shotBoth("H_ranking-01") { WithTabs { CrewRankContent(state: .ready(board)) } }
+        shotBoth("H_ranking-01") { WithTabs { CrewRankContent(state: .ready(board), onPersonal: {}) } }
     }
 
     // ── 러닝 시작 ──

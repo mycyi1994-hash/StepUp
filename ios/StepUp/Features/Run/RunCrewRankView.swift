@@ -6,6 +6,7 @@ import SwiftUI
 struct RunCrewRankView: View {
     @Environment(AppModel.self) private var model
     let onBack: () -> Void
+    var onPersonal: (() -> Void)? = nil
 
     @State private var state: CrewRankLoad = .loading
     @State private var top = CrewRankAPI.page
@@ -13,7 +14,7 @@ struct RunCrewRankView: View {
 
     var body: some View {
         CrewRankContent(
-            state: state, loadingMore: loadingMore, onBack: onBack,
+            state: state, loadingMore: loadingMore, onBack: onBack, onPersonal: onPersonal,
             onRetry: { Task { await load() } },
             onMore: { Task { await more() } }
         )
@@ -45,9 +46,13 @@ struct CrewRankEntry: Equatable, Identifiable {
     var km: Double
     var isMe: Bool
     var tint: Int
+    var previousRank: Int? = nil
+    var participants: Int? = nil
 }
 
 struct CrewRankBoard: Equatable {
+    var weekStart: Date? = nil
+    var weekEnd: Date? = nil
     var total: Int
     var top: [CrewRankEntry]
     var mine: CrewRankEntry?
@@ -81,10 +86,13 @@ struct CrewRankBoard: Equatable {
             return CrewRankEntry(
                 id: id, name: name, mark: mono ?? String(name.trimmingCharacters(in: .whitespaces).prefix(1)),
                 rank: (r["rank"] as? NSNumber)?.intValue, km: ((r["meters"] as? NSNumber)?.doubleValue ?? 0) / 1000,
-                isMe: (r["is_mine"] as? Bool) ?? false, tint: (r["image_bg"] as? NSNumber)?.intValue ?? 0
+                isMe: (r["is_mine"] as? Bool) ?? false, tint: (r["image_bg"] as? NSNumber)?.intValue ?? 0,
+                previousRank: (r["previous_rank"] as? NSNumber)?.intValue, participants: (r["runners"] as? NSNumber)?.intValue
             )
         }
         return CrewRankBoard(
+            weekStart: (o["week_start"] as? String).flatMap(LbText.parseDay),
+            weekEnd: (o["week_end"] as? String).flatMap(LbText.parseDay),
             total: (o["total"] as? NSNumber)?.intValue ?? 0,
             top: (o["top"] as? [Any] ?? []).compactMap(entry),
             mine: entry(o["my_crew"]),
@@ -135,6 +143,8 @@ struct CrewRankContent: View {
     let state: CrewRankLoad
     var loadingMore = false
     var onBack: () -> Void = {}
+    /// 머리 오른쪽 "개인 순위"(예전 리더보드 화면, 개인 판부터)
+    var onPersonal: (() -> Void)? = nil
     var onRetry: () -> Void = {}
     var onMore: () -> Void = {}
 
@@ -144,7 +154,16 @@ struct CrewRankContent: View {
         let ink = CrewV3Ink.of(scheme)
         let board: CrewRankBoard? = { if case .ready(let b) = state { return b } else { return nil } }()
         VStack(spacing: 0) {
-            RunCrumbBar(title: L("hv3_rank_title"), onBack: onBack)
+            RunCrumbBar(title: L("hv3_rank_title"), onBack: onBack) {
+                if let onPersonal {
+                    Button(action: onPersonal) {
+                        Text(L("hv3_rank_personal")).v3Text(15, ink.sub, .bold)
+                            .padding(.horizontal, 10).padding(.vertical, 12)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("crew-rank-personal")
+                }
+            }
             ScrollView {
                 LazyVStack(spacing: 12) {
                     RankTrackCard(board: board)
