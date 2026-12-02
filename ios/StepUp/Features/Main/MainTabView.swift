@@ -56,6 +56,8 @@ struct MainTabView: View {
     @ViewBuilder private func screen(for tab: Tab) -> some View {
         switch tab {
         case .run: RunTabView()
+        case .shoes: ShoesTabView()
+        case .items: ItemsTabView()
         case .me: ProfileView()
         case .together: TogetherTabView()
         default: PlaceholderScreen(title: L(tab.titleKey))

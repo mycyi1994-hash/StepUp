@@ -10,6 +10,10 @@ final class AppModel {
     let access: AccessGateStore
     /// 혼자 러닝 — 달리는 동안은 업데이트 화면이 러닝을 가리지 않는다
     let run: RunController
+    /// 신발 · 뽑기 · 아이템(Features/Shoes · Items) — 서버 값의 사본
+    let shoes: ShoesStore
+    let draws: DrawStore
+    let items: ItemsStore
     /// 함께 뛰기 — 지금 들어가 있는 대기실 · 모임 러닝(탭을 오가도 남는다)
     let together: PartyStore
 
@@ -29,6 +33,13 @@ final class AppModel {
         self.access = access ?? AccessGateStore()
         run = RunController(service: service)
         together = PartyStore(server: TogetherServer(service: service), run: run)
+        let economyAPI = EconomyAPI(service: service)
+        let shoesStore = ShoesStore(api: economyAPI)
+        shoes = shoesStore
+        draws = DrawStore(api: economyAPI, shoes: shoesStore)
+        items = ItemsStore(server: economyAPI, file: RunItemBindingFile.standard())
+        // 바로 쓰는 아이템이 신발 내구도 · 에너지를 바꿨다
+        items.onChanged = { [weak shoesStore] in await shoesStore?.refresh() }
         service.onAccessRequired = { [weak self] in
             guard let self else { return }
             self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
@@ -62,7 +73,10 @@ final class AppModel {
             signedIn = session != nil && event != .signedOut
             if event == .initialSession || event == .signedIn || event == .signedOut || was != signedIn {
                 sessionChecked = true
-                if was && !signedIn { access.forget() }
+                if was && !signedIn {
+                    access.forget()
+                    forgetEconomyOnPhone()
+                }
                 // 다음 로그인 소식을 막지 않게 따로 묻는다
                 Task { await self.refreshAccess() }
             }
@@ -78,6 +92,7 @@ final class AppModel {
     func signOut() async {
         await service.signOut()
         access.forget()
+        forgetEconomyOnPhone()
     }
 
     /// 첫 답을 8초 넘게 못 받으면 더 기다리지 않는다 — 불러오는 중에 갇히지 않게
