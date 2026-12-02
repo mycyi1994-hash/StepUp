@@ -10879,7 +10879,8 @@ begin
     '이미 적립 배수 아이템을 고른 러닝에 같은 종류를 더하지 못한다(0106)');
 
   select * into s from public.record_session(v_b, v_b + interval '601 seconds', 900, 601, pg_temp.track(v_b, 600, 0.00002), 0, 1, '', false, v_shoe);
-  perform pg_temp.ok(s.verdict <> 'VOID' and s.points_awarded = round(pg_temp.fx('base106')::numeric * 1.5, 4),
+  -- 기준 적립은 이미 4자리로 반올림된 값이라 × 1.5 와 0.0001 까지 어긋날 수 있다(신발 능력치를 뽑은 값에 따라 — 가끔 실패하던 것)
+  perform pg_temp.ok(s.verdict <> 'VOID' and abs(s.points_awarded - pg_temp.fx('base106')::numeric * 1.5) <= 0.0002,
     '러닝 부스터를 고른 러닝은 적립 1.5배(0106)');
   call pg_temp.must_fail(format($q$select public.run_items_use(%L, array['REWARD_DOUBLE'])$q$, v_a),
     '이미 기록한 러닝에는 아이템을 못 붙인다(0106)');
