@@ -56,6 +56,10 @@ final class RunController: NSObject {
 
     /// 러닝 홈의 서버 값(러너 레벨 · 오늘의 보상 · 신은 신발 · 에너지)
     let home: RunHomeModel
+    /// 러닝 코스(고른 코스 · 녹화 · 게시판) — 코스 허브 · 코스 러닝이 함께 본다
+    let courses: CourseStore
+    /// 마지막으로 끝낸 러닝의 길(솎아낸 것) — 코스 만들기의 재료(안드로이드 `WalkSessionService.lastTrack`)
+    private(set) var lastTrack: [GeoPoint] = []
     /// 출발 전에 고른 러닝 아이템(신발 · 아이템 묶음의 `ItemsStore`) — 붙이면 올리기 차례 ②가 켜진다
     @ObservationIgnored weak var items: ItemsStore? {
         didSet {
@@ -69,6 +73,7 @@ final class RunController: NSObject {
     @ObservationIgnored let store: RunStore
     @ObservationIgnored private let server: SupabaseRunServer
     @ObservationIgnored private let uploader: RunUploader
+    @ObservationIgnored private let courseAPI: CourseAPI
     @ObservationIgnored private let manager = CLLocationManager()
     @ObservationIgnored private let pedometer = CMPedometer()
     @ObservationIgnored private var backgroundSession: CLBackgroundActivitySession?
@@ -99,6 +104,9 @@ final class RunController: NSObject {
         uploader = RunUploader(store: store, server: server)
         let api = RunHomeAPI(service: service)
         home = RunHomeModel(api: api)
+        let courseAPI = CourseAPI(service: service)
+        self.courseAPI = courseAPI
+        courses = CourseStore(api: courseAPI)
         dailySteps = DailyStepsSync(api: api)
         liveActivity = RunLiveActivity()
         super.init()
@@ -299,6 +307,7 @@ final class RunController: NSObject {
         uploading = true
         let pass = await uploader.uploadPending()
         await tagCrews()
+        await submitCourses()
         uploading = false
         needsSignIn = pass.signInRequired
         if let shown = result { result = store.run(startedAt: shown.startedAt) ?? shown }
@@ -314,6 +323,23 @@ final class RunController: NSObject {
             case .ok, .rejected:
                 guard var saved = store.run(startedAt: run.startedAt) else { continue }
                 saved.crewTagged = true
+                store.upsert(saved)
+            case .retry, .signInRequired:
+                return
+            }
+        }
+    }
+
+    /// 코스를 완주한 러닝을 코스 기록으로 낸다(안드로이드 `ServerSessionRecorder.followUp`) — 서버가 경로로 코스를 따라갔는지 다시 본다.
+    /// 받았거나 거절이면 다시 내지 않고, 끊기면 다음 차례에
+    private func submitCourses() async {
+        let owner = server.currentOwner
+        for run in store.runs() where run.needsCourseSubmit && run.owner == owner {
+            guard let track = run.courseTrack else { continue }
+            switch await courseAPI.submitRun(courseTrack: track, startedAt: run.startedAt, owner: run.owner) {
+            case .ok, .rejected:
+                guard var saved = store.run(startedAt: run.startedAt) else { continue }
+                saved.courseSubmitted = true
                 store.upsert(saved)
             case .retry, .signInRequired:
                 return
@@ -488,6 +514,22 @@ final class RunController: NSObject {
             run.boostBps = shoe.boostBps
             run.faction = shoe.serverFaction
         }
+        // 고른 코스를 완주했으면(거리 = 결과 화면과 같은 기준 · 98%) 그 코스의 길을 적어 둔다 — 서버가 기록한 뒤 코스 기록으로 낸다.
+        // 녹화 중이거나 모임 러닝이면 코스 러닝이 아니다
+        if run.group == nil {
+            let courseRun = !courses.recording && (courses.selected?.hasTrack ?? false)
+            if courses.recording || courseRun { run.classicRun = true }
+            if courseRun, let course = courses.finishedCourse(sessionKm: engine.liveKm) {
+                run.courseName = course.name
+                // 코스 기록 · 완주 수는 보상 받을 수 있는 러닝만(안드로이드 `verdict.isRewardable`)
+                if run.localVerdict.isRewardable {
+                    run.courseTrack = course.encode()
+                    courses.countCompletion(course.id)
+                }
+            }
+        }
+        let geo = engine.track.map(\.geo)
+        if geo.count >= 2 { lastTrack = RunCourseGeo.simplify(geo) }
         // 러닝을 먼저 저장하고 체크포인트를 지운다 — 사이에 죽어도 되살리기가 같은 러닝을 다시 적지 않는다
         store.upsert(run)
         store.clearCheckpoint()

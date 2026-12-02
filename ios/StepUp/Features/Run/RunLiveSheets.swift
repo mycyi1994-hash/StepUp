@@ -10,6 +10,10 @@ struct RunDetailsUi: Equatable {
     var speed: String
     var durability: String
     var reasons: [String] = []
+    /// 고른 코스 이름 — 없으면 "코스 없음"
+    var courseName: String? = nil
+    /// 목표를 고칠 수 있는가(코스 러닝은 코스 거리가 목표)
+    var goalEditable = true
 }
 
 struct RunDetailsSheet: View {
@@ -18,6 +22,8 @@ struct RunDetailsSheet: View {
     let onEditGoal: () -> Void
     let onDiscard: () -> Void
     let onClose: () -> Void
+    /// "코스 고르기 / 코스 보기"(안드로이드 `onCourse`)
+    var onCourse: (() -> Void)? = nil
 
     var body: some View {
         RunSheetPanel(onClose: onClose) {
@@ -69,12 +75,14 @@ struct RunDetailsSheet: View {
                 VStack(alignment: .trailing, spacing: 0) {
                     HStack(spacing: 8) {
                         Text(L("run_goal_rate")).runText(13, .medium).foregroundStyle(RunTone.label)
-                        Button(action: onEditGoal) {
-                            Text(L("run_goal_edit")).runText(13, .semibold).foregroundStyle(RunTone.text)
-                                .padding(.horizontal, 12).padding(.vertical, 4)
+                        if ui.goalEditable {
+                            Button(action: onEditGoal) {
+                                Text(L("run_goal_edit")).runText(13, .semibold).foregroundStyle(RunTone.text)
+                                    .padding(.horizontal, 12).padding(.vertical, 4)
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("run-details-goal-edit")
                         }
-                        .buttonStyle(.plain)
-                        .accessibilityIdentifier("run-details-goal-edit")
                     }
                     RunBigNumber(value: "\(Int(ui.goalFraction * 100))", unit: "%", size: 34, color: RunTone.cobaltText, unitColor: RunTone.cobaltText)
                 }
@@ -86,11 +94,23 @@ struct RunDetailsSheet: View {
         .accessibilityIdentifier("run-details-goal")
     }
 
-    /// 선택한 코스 — 혼자 러닝은 늘 "코스 없음"(코스 화면은 iOS 에 아직 없어 고르기 버튼을 두지 않는다)
+    /// 선택한 코스 — 이름(없으면 "코스 없음") · 코스 고르기 / 코스 보기
     private var courseCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            Text(L("run_selected_course")).runText(13, .medium).foregroundStyle(RunTone.label)
-            Text(L("course_none_title")).runText(18, .bold).foregroundStyle(RunTone.text).lineLimit(2)
+        HStack(spacing: 8) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("run_selected_course")).runText(13, .medium).foregroundStyle(RunTone.label)
+                Text(ui.courseName ?? L("course_none_title")).runText(18, .bold).foregroundStyle(RunTone.text).lineLimit(2)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            if let onCourse {
+                Button(action: onCourse) {
+                    Text(L(ui.courseName != nil ? "run_view_course" : "run_pick_course")).runText(14, .semibold).foregroundStyle(RunTone.text)
+                        .padding(.horizontal, 14).padding(.vertical, 8)
+                        .overlay(RoundedRectangle(cornerRadius: 12).stroke(RunTone.panelEdge, lineWidth: 1))
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("run-details-course-open")
+            }
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .padding(16)
