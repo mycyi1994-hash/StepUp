@@ -49,6 +49,8 @@ class ShotTestCase: XCTestCase {
     func shot<V: View>(_ name: String, dark: Bool, @ViewBuilder _ content: @escaping () -> V) {
         let root = ShotFrame(dark: dark, content: content)
         let host = UIHostingController(rootView: root)
+        // 안드로이드 캡처처럼 상태 표시줄 · 홈 막대 자리 없이 화면 전체(안전 영역 0)
+        host.safeAreaRegions = []
         let frame = CGRect(origin: .zero, size: Shots.size)
         let window: UIWindow
         if let scene = UIApplication.shared.connectedScenes.compactMap({ $0 as? UIWindowScene }).first {

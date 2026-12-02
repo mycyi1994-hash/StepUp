@@ -300,10 +300,11 @@ private struct WalletTile: View {
 }
 
 extension ProfileHomeContent {
-    /// 잔고는 아래로 자른다(안드로이드 `formatSupDown` — 소수 둘째 자리)
+    /// 잔고는 아래로 자른다(안드로이드 `formatSupDown` — 소수 넷째 자리 반올림 뒤 정수로 내림, 천 단위 쉼표)
     static func sup(_ value: Double) -> String {
-        let down = (value * 100).rounded(.down) / 100
-        return down.formatted(.number.precision(.fractionLength(0...2)).locale(Locale(identifier: "en_US")))
+        guard value.isFinite else { return "—" }
+        let down = ((value * 10_000).rounded() / 10_000).rounded(.down)
+        return down.formatted(.number.precision(.fractionLength(0)).locale(Locale(identifier: "en_US")))
     }
 }
 
