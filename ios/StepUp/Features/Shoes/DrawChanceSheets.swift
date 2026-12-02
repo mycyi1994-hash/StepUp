@@ -1,9 +1,5 @@
 import SwiftUI
 
-extension DrawKind: Identifiable {
-    var id: String { rawValue }
-}
-
 /// 무료 · 상급 뽑기 기회(안드로이드 `FreeChancesSheet` · `PremiumChancesSheet` 스토어 판 — 기회 내역의 남은 기회 칸).
 /// 무료: 받아 둔 상자(가입 선물이 있던 계정만) · 오늘 무료 → 지금 사용할 수 있는 기회. 상급: 가진 상급 상자 → 남은 상급 뽑기.
 /// 숫자는 서버가 준 남은 수만. 아래 "무료로 1회 뽑기"(상급) · 닫기, "기회 받는 방법 ›"
