@@ -55,6 +55,19 @@ final class RunShotsTests: ShotTestCase {
         }
     }
 
+    // ── 달리는 중(안드로이드 RunLiveShotsTest R3 — 12:34 · 2.05km · 6'07\" · 신발 25/60분) ──
+
+    @MainActor func testRunLive() {
+        let s = shoe
+        let name = ShoesStore.modelName(s)
+        shotBoth("R3_혼자러닝_달리는중") {
+            RunLiveSoloContent(time: "12:34", distance: "2.05", pace: "6'07\"", km: 2.05, paused: false, band: nil,
+                               shoe: s, shoeName: name, shoePercent: 42) {
+                LinearGradient(colors: [Color(white: 0.86), Color(white: 0.93)], startPoint: .top, endPoint: .bottom)
+            }
+        }
+    }
+
     // ── 러닝 시작 ──
 
     private func crew(_ id: String, _ name: String, _ bg: Int, _ members: Int, joined: Bool = false) -> CrewRow {
