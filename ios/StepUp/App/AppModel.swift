@@ -1,0 +1,86 @@
+import Foundation
+import Observation
+import Supabase
+
+/// 앱 전체 상태 — 로그인 · 접속 코드 문 · 강제 업데이트를 모아 첫 화면 갈래([RootStage])를 정한다.
+@MainActor
+@Observable
+final class AppModel {
+    let service: SupabaseService
+    let access: AccessGateStore
+
+    private(set) var signedIn = false
+    private(set) var sessionChecked = false
+    private(set) var accessWaitOver = false
+    /// 러닝 중 · 저장 중 — 러닝을 만들면 채운다(그동안은 업데이트 화면이 러닝을 가리지 않는다)
+    var runBusy = false
+
+    @ObservationIgnored private var started = false
+    @ObservationIgnored private var waitTask: Task<Void, Never>?
+
+    init(service: SupabaseService = SupabaseService(), access: AccessGateStore = AccessGateStore()) {
+        self.service = service
+        self.access = access
+        service.onAccessRequired = { [weak self] in
+            guard let self else { return }
+            self.access.serverBlocked(service: self.service, signedIn: self.signedIn)
+        }
+    }
+
+    var stage: RootStage {
+        RootStage.resolve(.init(
+            sessionChecked: sessionChecked,
+            updateRequired: service.updateRequired,
+            runBusy: runBusy,
+            signedIn: signedIn,
+            access: access.state,
+            accessChecked: access.checked,
+            accessFailed: access.failed,
+            accessWaitOver: accessWaitOver
+        ))
+    }
+
+    /// 앱이 뜰 때 한 번 — 저장된 로그인을 읽고, 로그인이 바뀔 때마다 접속 상태를 다시 묻는다
+    func start() async {
+        guard !started else { return }
+        started = true
+        guard let client = service.client else {
+            sessionChecked = true
+            await refreshAccess()
+            return
+        }
+        for await (event, session) in client.auth.authStateChanges {
+            let was = signedIn
+            signedIn = session != nil && event != .signedOut
+            if event == .initialSession || event == .signedIn || event == .signedOut || was != signedIn {
+                sessionChecked = true
+                if was && !signedIn { access.forget() }
+                // 다음 로그인 소식을 막지 않게 따로 묻는다
+                Task { await self.refreshAccess() }
+            }
+        }
+    }
+
+    /// 앱으로 돌아올 때 · 코드를 넣은 뒤 · "다시 확인"
+    func refreshAccess() async {
+        startAccessWait()
+        await access.refresh(service: service, signedIn: signedIn)
+    }
+
+    func signOut() async {
+        await service.signOut()
+        access.forget()
+    }
+
+    /// 첫 답을 8초 넘게 못 받으면 더 기다리지 않는다 — 불러오는 중에 갇히지 않게
+    private func startAccessWait() {
+        guard !access.checked else { return }
+        waitTask?.cancel()
+        accessWaitOver = false
+        waitTask = Task { [weak self] in
+            try? await Task.sleep(for: .seconds(8))
+            guard !Task.isCancelled else { return }
+            self?.accessWaitOver = true
+        }
+    }
+}

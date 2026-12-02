@@ -1,0 +1,59 @@
+import SwiftUI
+
+/// 아래 탭 다섯 — 러닝 · 함께 뛰기 · 신발 · 아이템 · 내 정보(안드로이드 `Screen` 의 Run · Community · Customize · Bag · Profile 차례).
+/// 스토어 판이라 지갑 · 출금 · 체인 화면은 없다(안드로이드 `BuildConfig.WEB3 = false` 와 같다).
+struct MainTabView: View {
+    enum Tab: String, CaseIterable, Identifiable {
+        case run, together, shoes, items, me
+
+        var id: String { rawValue }
+
+        /// 안드로이드 문자열 키
+        var titleKey: String {
+            switch self {
+            case .run: return "tab_run"
+            case .together: return "tab_community"
+            case .shoes: return "tab_customize"
+            case .items: return "tab_items"
+            case .me: return "tab_me"
+            }
+        }
+
+        var systemImage: String {
+            switch self {
+            case .run: return "figure.run"
+            case .together: return "person.3.fill"
+            case .shoes: return "shoe.fill"
+            case .items: return "shippingbox"
+            case .me: return "person.fill"
+            }
+        }
+    }
+
+    @State private var selection: Tab = .run
+
+    var body: some View {
+        TabView(selection: $selection) {
+            ForEach(Tab.allCases) { tab in
+                PlaceholderScreen(title: L(tab.titleKey))
+                    .tabItem { Label(L(tab.titleKey), systemImage: tab.systemImage) }
+                    .tag(tab)
+            }
+        }
+        .tint(StepUpColors.primary)
+    }
+}
+
+/// 화면을 만들기 전 자리 — 제목만(예시 숫자 · 가짜 잔액을 그리지 않는다)
+struct PlaceholderScreen: View {
+    let title: String
+
+    var body: some View {
+        NavigationStack {
+            Color.clear
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .background(StepUpColors.background.ignoresSafeArea())
+                .navigationTitle(title)
+        }
+    }
+}

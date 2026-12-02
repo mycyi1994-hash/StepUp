@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<!-- Apple 로 로그인(구글 로그인을 두는 앱은 App Store 심사 지침 4.8 로 함께 둔다) -->
+	<key>com.apple.developer.applesignin</key>
+	<array>
+		<string>Default</string>
+	</array>
+	<!-- 공유 링크(stepupcrew.com/f/<id> 등) — 웹에 apple-app-site-association 을 올려야 열린다 -->
+	<key>com.apple.developer.associated-domains</key>
+	<array>
+		<string>applinks:stepupcrew.com</string>
+	</array>
+</dict>
+</plist>

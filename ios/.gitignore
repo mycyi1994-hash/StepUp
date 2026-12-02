@@ -1,0 +1,13 @@
+# XcodeGen 이 만든다 — project.yml 만 커밋한다
+*.xcodeproj
+*.xcworkspace
+
+# 로컬 값(팀 ID · 구글 iOS 클라이언트 ID)
+Config/Secrets.xcconfig
+
+build/
+DerivedData/
+.build/
+.swiftpm/
+xcuserdata/
+*.xcresult
