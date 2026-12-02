@@ -3,7 +3,7 @@ import SwiftUI
 import WidgetKit
 
 /// 잠금화면 · 다이내믹 아일랜드의 러닝 현황 — 시간 · 거리 · 페이스, 일시정지면 그 글.
-/// 버튼은 두지 않는다(일시정지 · 다시 달리기는 앱에서 — 안드로이드 알림의 버튼은 남은 것).
+/// 버튼은 일시정지 / 다시 달리기 하나(안드로이드 러닝 알림과 같다 — 끝내기는 앱에서).
 @main
 struct StepUpLiveActivityBundle: WidgetBundle {
     var body: some Widget {
@@ -34,6 +34,8 @@ struct RunLiveActivityWidget: Widget {
                                 .font(.system(size: 14, weight: .semibold))
                                 .foregroundStyle(.orange)
                         }
+                        Spacer(minLength: 0)
+                        RunPauseButton(attributes: context.attributes, paused: context.state.paused)
                     }
                 }
             } compactLeading: {
@@ -66,6 +68,7 @@ private struct RunLockScreenView: View {
                 }
             }
             HStack(alignment: .bottom, spacing: 16) {
+                RunPauseButton(attributes: attributes, paused: state.paused)
                 VStack(alignment: .leading, spacing: 2) {
                     Text(attributes.timeLabel)
                         .font(.system(size: 12, weight: .semibold))
@@ -116,5 +119,31 @@ private struct RunClock: View {
         }
         .monospacedDigit()
         .lineLimit(1)
+    }
+}
+
+/// 일시정지 / 다시 달리기 — 앱 안에서 돈다(RunPauseIntent · RunResumeIntent)
+private struct RunPauseButton: View {
+    let attributes: RunActivityAttributes
+    let paused: Bool
+
+    var body: some View {
+        Group {
+            if paused {
+                Button(intent: RunResumeIntent()) { label("play.fill", attributes.resumeLabel) }
+            } else {
+                Button(intent: RunPauseIntent()) { label("pause.fill", attributes.pauseLabel) }
+            }
+        }
+        .buttonStyle(.plain)
+    }
+
+    private func label(_ systemImage: String, _ text: String) -> some View {
+        Image(systemName: systemImage)
+            .font(.system(size: 18, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 44, height: 44)
+            .background(Circle().fill(Color(red: 0.24, green: 0.45, blue: 0.98)))
+            .accessibilityLabel(text)
     }
 }

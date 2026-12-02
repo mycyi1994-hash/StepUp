@@ -85,16 +85,10 @@
 안드로이드와 다른 곳:
 - 효과음: 안드로이드 `res/raw/*.ogg` 는 iOS 가 바로 틀지 못한다(이 컨테이너에 `afconvert` 가 없다) — 1km · 경고는 iOS 시스템 소리(1057 · 1005)와 진동으로 낸다. 버튼 누름 소리는 없다(안드로이드 기본 끔).
   **남은 것**: ogg 를 caf/m4a 로 바꿔 `Resources/Sounds` 에 넣고 `RunFeedback` 이 배치표 이름(`sfx_*`)으로 틀기.
-- 신발 수명 · 적립 분은 효율 포인트의 닳음 · 에너지 배수(0119 `wear_mult` · `energy_mult`)를 셈하지 않는다(1분마다 5, 착화감만). 포인트를 많이 넣은 신발은 실제보다 조금 길게 보일 수 있다 — 끝난 뒤 값은 서버 값.
 - 신발 이름은 도감 키(`shoe_<모델>`)가 있으면 그것, 없으면 등급 이름(신발 별명 `ShoeNickname` · 신발 그림은 신발 탭 일꾼 몫).
-- 출발 전 확인에 신발 바꾸기 · 배터리 안내는 없다(신발 바꾸기는 신발 탭). 수리 · 신발 고르기는 신발 탭을 연다(`Notification.Name.stepUpOpenTab`).
-- Live Activity 에는 일시정지 버튼이 없다(App Intents 를 더할 때). 잠금화면 위 러닝 화면(안드로이드 `LockRunHost`)은 iOS 에 없다 — Live Activity 가 대신한다.
-- 걸음 상자를 받았을 때 푸시 대신 러닝 홈 한 줄(로컬 알림 권한을 아직 묻지 않는다).
 - 메뉴의 크루 · 번개 칸 · 이번 주 순위는 두지 않았다(크루 · 번개는 함께 뛰기 탭).
 
 남은 것:
-- 오늘의 활동 시트(목표 바꾸기 · 이번 주 · 연속 상세) · 러너 레벨 설명 시트 · 레벨업 알림.
-- 효과음 파일(위) · 위치 꺼짐 · 대략 위치 띠(러닝 중 권한이 바뀐 경우).
 
 서버에 필요한 것: 없음(모두 지금 있는 함수 — `runner_me` · `box_status` · `my_economy` · `my_sneakers` · `shoe_rules_v4` · `steps_sync` · `step_box_claim`).
 
@@ -136,3 +130,18 @@
 ### 서버에 필요한 것
 
 - 없음 — 모두 지금 서버 함수(0116 · 0118 · 0119 · 0130 · 0131 · 0137)를 안드로이드와 같은 인자로 부른다.
+
+2차(같은 날):
+- 오늘의 활동 시트(러닝 홈 "오늘 걸음" 칸을 누르면): 오늘 러닝 걸음 · 목표 · 남은 걸음, 러닝 시간 · 오늘의 SUP(서버가 확인한 러닝만), 이번 주(주간 상급 상자 · 스텝 서지) · 연속,
+  목표 바꾸기(`profile_set_daily_goal` — 범위 · 단위는 `shoe_rules_v4` 의 goal, 4,000 ~ 20,000 · 500, 오늘 보상 걸음이 있으면 내일부터 — 서버가 정하고 앱은 `goal_next` 로 알린다) — `Features/Run/RunSheets.swift`.
+- 러너 레벨 ⓘ → 내 정보 묶음의 `RunnerLevelSheet` 재사용 · 레벨업 / 처음 본 요약 시트(`Core/Run/RunnerLevelNotice.swift` — 안드로이드 `RunnerLevelNotices`, 계정마다 본 값 · 닫아야 본 것,
+  러닝 탭 첫 화면에서만 · 러닝 중 · 결과 · 점검 중 아님).
+- 달리는 중 위치 꺼짐 · 대략 위치 띠(권한 · 정확도가 바뀌면, 위치가 다시 오면 거둠).
+- 출발 전 확인의 "신발 교체" → 내 신발 목록, 1초 꾹 눌러 신음(신발 묶음 `ShoesStore.equip` = `sneaker_equip`), 확인된 뒤 점검으로.
+- 신발 수명 · 적립 분 · 달리는 중 닳음은 서버 규칙 그대로: `shoe_rules_v4` 의 등급 `point_rate_bps` · `stats`(wear_per_minute · eff_wear_exp · eff_energy_exp · steps_per_energy)로
+  효율 포인트 배수(`RunShoeRules.apply` — 안드로이드 `lifeSecOf` · `energyMultOf`, 5판 신발 · IMPORT · MINT 는 1). `stats` 가 없는 예전 서버는 부작용 없음(LEGACY).
+- Live Activity 일시정지 / 다시 달리기 버튼(`LiveActivityIntent` — `RunPauseIntent` · `RunResumeIntent`, 앱 안에서 `RunController.pause/resume`).
+- 리뷰 요청: 결과 화면(서버가 확인한 러닝 · 확인된 러닝 3번 이상) · 러닝 홈(내 정보 묶음 `ReviewRequest.shouldAskOnHome`) → `requestReview`(StoreKit) → `markShown`.
+- 걸음 상자 도착 로컬 알림(알림을 허용한 사람에게만 · 하루 하나).
+
+남은 것(2차 뒤): 효과음 파일 재생(신발 묶음이 소리 재생기를 만드는 중 — `RunFeedback` 을 그것에 잇기) · 출발 전 배터리 안내(iOS 는 해당 없음) · 손상된 5판 신발 줄.

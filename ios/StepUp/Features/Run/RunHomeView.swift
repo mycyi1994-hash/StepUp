@@ -21,6 +21,9 @@ struct RunHomeView: View {
     private var run: RunController { model.run }
     private var home: RunHomeModel { model.run.home }
 
+    @State private var todayShown = false
+    @State private var levelInfoShown = false
+
     var body: some View {
         VStack(spacing: 0) {
             ScrollView {
@@ -29,7 +32,9 @@ struct RunHomeView: View {
                         RunProblemCard(problem: problem)
                     }
                     RunLevelCard(level: home.level, earnMinutes: home.earnMinutes, energyFraction: home.energyFraction,
-                                 bar: home.bar(pendingSteps: run.pendingStepsToday))
+                                 bar: home.bar(pendingSteps: run.pendingStepsToday),
+                                 onLevelInfo: home.runnerLevel == nil ? nil : { levelInfoShown = true },
+                                 onToday: { todayShown = true })
                     if let need = run.stepBoxNews {
                         RunNoticeLine(title: L("step_box_notice_title"), detail: L("step_box_notice_body", need)) {
                             run.stepBoxNews = nil
@@ -52,6 +57,12 @@ struct RunHomeView: View {
         }
         .background(StepUpColors.background.ignoresSafeArea())
         .refreshable { await run.refreshHome() }
+        .sheet(isPresented: $todayShown) {
+            RunTodaySheet().environment(model)
+        }
+        .sheet(isPresented: $levelInfoShown) {
+            if let level = home.runnerLevel { RunnerLevelSheet(level: level) }
+        }
     }
 }
 
@@ -101,6 +112,8 @@ private struct RunLevelCard: View {
     let earnMinutes: Int?
     let energyFraction: Double
     let bar: RunDailyBar?
+    let onLevelInfo: (() -> Void)?
+    let onToday: () -> Void
 
     var body: some View {
         VStack(alignment: .leading, spacing: 16) {
@@ -114,6 +127,16 @@ private struct RunLevelCard: View {
                             .stepUpText(StepUpType.numberRow)
                             .foregroundStyle(StepUpColors.label)
                             .accessibilityIdentifier("home-runner-level-value")
+                        Spacer(minLength: 0)
+                        if let onLevelInfo {
+                            Button(action: onLevelInfo) {
+                                Image(systemName: "info.circle")
+                                    .foregroundStyle(StepUpColors.secondaryLabel)
+                                    .frame(width: 44, height: 32)
+                            }
+                            .accessibilityLabel(L("rl_info_title"))
+                            .accessibilityIdentifier("home-runner-level-info")
+                        }
                     }
                     RunBar(fraction: level.progress, color: Color(red: 0.48, green: 0.36, blue: 1))
                     Text(level.stepsToNext.map { L("rl_card_to_next", RunGrouped.text($0)) } ?? L("rl_card_max"))
@@ -121,7 +144,7 @@ private struct RunLevelCard: View {
                         .foregroundStyle(StepUpColors.secondaryLabel)
                         .lineLimit(1)
                 }
-                .accessibilityElement(children: .combine)
+                .accessibilityElement(children: .contain)
             }
             HStack(alignment: .top, spacing: 10) {
                 tile(title: L("hc1_earn_left"), systemImage: "timer",
@@ -132,6 +155,10 @@ private struct RunLevelCard: View {
                 tile(title: L("home_total_steps"), systemImage: "figure.walk",
                      value: stepsValue, unit: nil, fraction: stepsFraction, color: StepUpColors.success,
                      foot: goalFoot)
+                    .contentShape(Rectangle())
+                    .onTapGesture(perform: onToday)
+                    .accessibilityAddTraits(.isButton)
+                    .accessibilityAction(onToday)
                     .accessibilityIdentifier("home-steps")
             }
         }

@@ -1,3 +1,4 @@
+import StoreKit
 import SwiftUI
 import UIKit
 
@@ -12,6 +13,7 @@ struct RunTabView: View {
 
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.requestReview) private var requestReview
     @State private var path: [Route] = []
     @State private var checking = false
     @State private var startAfterCheck = false
@@ -25,6 +27,14 @@ struct RunTabView: View {
                 path.append(.menu)
             })
             .navigationTitle(L("tab_run"))
+            .sheet(isPresented: Binding(
+                get: { noticeShown },
+                set: { shown in if !shown { run.home.consumeNotice() } }
+            )) {
+                if let notice = run.home.levelNotice {
+                    RunnerLevelNoticeSheet(notice: notice) { run.home.consumeNotice() }
+                }
+            }
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .menu:
@@ -70,7 +80,10 @@ struct RunTabView: View {
         } message: {
             Text(L("lite_run_recovery_body"))
         }
-        .task { await run.refreshHome() }
+        .task {
+            await run.refreshHome()
+            askReviewOnHome()
+        }
         // 링크(내 정보의 최근 러닝 · 푸시 run) — 내 기록은 기록 목록으로
         .onAppear { openLink(LinkRouter.shared.pending) }
         .onChange(of: LinkRouter.shared.pending) { _, link in openLink(link) }
@@ -85,6 +98,19 @@ struct RunTabView: View {
 }
 
 extension RunTabView {
+    /// 레벨업 · 처음 본 요약은 탭 첫 화면에서만 · 러닝 중 · 결과 · 출발 점검 중이 아닐 때
+    private var noticeShown: Bool {
+        run.home.levelNotice != nil && path.isEmpty && !run.isRecording && run.result == nil && !checking && run.recovery == nil
+    }
+
+    /// 러닝 홈 리뷰 요청(내 정보 묶음의 `ReviewRequest` — 7일 · 서로 다른 3일 · 30일에 한 번, 러닝 중 · 레벨 알림이 뜰 판이면 건너뜀)
+    private func askReviewOnHome() {
+        guard path.isEmpty, run.home.levelNotice == nil, run.result == nil,
+              ReviewRequest.shouldAskOnHome(running: run.isRecording) else { return }
+        ReviewRequest.markShown()
+        requestReview()
+    }
+
     private func openLink(_ link: AppLink?) {
         switch link {
         case .records:

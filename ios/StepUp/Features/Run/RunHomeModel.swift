@@ -8,17 +8,29 @@ import Observation
 @Observable
 final class RunHomeModel {
     private(set) var level: RunRunnerLevel?
+    /// 같은 응답의 내 정보 묶음 모델(상자 · 다음 보상 · 레벨업 알림)
+    private(set) var runnerLevel: RunnerLevel?
+    /// 레벨업 · 처음 본 요약 — 닫아야 본 것으로 적는다(안드로이드 `RunnerLevelRepository.notice`)
+    private(set) var levelNotice: RunnerLevelNotice?
     private(set) var rewards: RunDailyRewards?
     /// 서버에 0118 이 없거나 되돌렸다 — 막대를 두지 않는다
     private(set) var rewardsMissing = false
     private(set) var shoe: RunShoe?
     private(set) var shoesLoaded = false
     private(set) var energyLeft: Double?
-    private(set) var wornRate: Double?
+    /// 서버 신발 규칙 — 못 읽었으면 nil(그동안 기본값으로 셈한다)
+    private(set) var rules: RunShoeRules?
     private(set) var loading = false
+    /// 목표를 보내는 중
+    private(set) var savingGoal = false
 
     @ObservationIgnored let api: RunHomeAPI
     @ObservationIgnored private var levelMissing = false
+    @ObservationIgnored private var rawShoe: RunShoe?
+    /// 이 신발이 능력치 5판인가(신발 묶음의 `stat_v5` — 효율에 부작용이 없다)
+    @ObservationIgnored var isV5: (Int64) -> Bool = { _ in false }
+    /// 알림을 계정마다 적는 열쇠(서버 사용자 id)
+    @ObservationIgnored var owner: () -> String? = { nil }
 
     init(api: RunHomeAPI) {
         self.api = api
@@ -29,19 +41,23 @@ final class RunHomeModel {
         guard !loading else { return }
         loading = true
         defer { loading = false }
-        // 차례로 묻는다(다섯 번 — 화면은 받은 칸부터 채운다)
-        var levelAnswer = RunHomeAPI.Answer<RunRunnerLevel>.missing
+        // 차례로 묻는다(화면은 받은 칸부터 채운다)
+        var levelAnswer = RunHomeAPI.Answer<(RunRunnerLevel, RunnerLevel?)>.missing
         if !levelMissing { levelAnswer = await api.runnerMe() }
         let boxAnswer = await api.boxStatus()
         let shoes = await api.shoes()
         let energy = await api.energy()
-        let worn = await api.wornRate()
+        let fetchedRules = await api.rules()
 
         switch levelAnswer {
-        case .ok(let value): level = value.enabled ? value : nil
+        case .ok(let (home, full)):
+            level = home.enabled ? home : nil
+            runnerLevel = full.flatMap { $0.enabled ? $0 : nil }
+            if let full = runnerLevel { updateNotice(full) }
         case .missing:
             levelMissing = true
             level = nil
+            runnerLevel = nil
         case .failed: break
         }
         switch boxAnswer {
@@ -53,30 +69,81 @@ final class RunHomeModel {
             rewardsMissing = true
         case .failed: break
         }
+        if let fetchedRules { rules = fetchedRules }
         if let list = shoes {
-            shoe = list.first(where: \.equipped)
+            rawShoe = list.first(where: \.equipped)
             shoesLoaded = true
         }
+        applyRules()
         if let energy { energyLeft = energy.left }
-        if let worn { wornRate = worn }
+    }
+
+    /// 신발 묶음이 5판 표시를 새로 읽었을 때 등 — 배수를 다시 채운다
+    func applyRules() {
+        shoe = rawShoe.map { (rules ?? .fallback).apply($0, v5: isV5($0.id)) }
     }
 
     /// 로그아웃 · 계정 바뀜 — 앞 계정 값을 남기지 않는다
     func forget() {
         level = nil
+        runnerLevel = nil
+        levelNotice = nil
         rewards = nil
         rewardsMissing = false
+        rawShoe = nil
         shoe = nil
         shoesLoaded = false
         energyLeft = nil
     }
+
+    // MARK: - 러너 레벨 알림
+
+    private func seenKey(_ owner: String) -> String { "run_runner_seen_" + owner }
+
+    private func updateNotice(_ now: RunnerLevel) {
+        guard let who = owner() else { return }
+        let seen = RunnerSeen.decode(UserDefaults.standard.string(forKey: seenKey(who)))
+        if let notice = RunnerLevelNotices.of(seen: seen, now: now) {
+            levelNotice = notice
+            return
+        }
+        levelNotice = nil
+        let snapshot = RunnerSeen.of(now)
+        if seen != snapshot { UserDefaults.standard.set(snapshot.encode(), forKey: seenKey(who)) }
+    }
+
+    /// 알림을 닫았다 — 보인 값을 이 계정이 본 것으로 적는다
+    func consumeNotice() {
+        guard let shown = levelNotice else { return }
+        levelNotice = nil
+        guard let who = owner() else { return }
+        UserDefaults.standard.set(shown.snapshot.encode(), forKey: seenKey(who))
+    }
+
+    // MARK: - 목표
+
+    var goalRule: RunShoeRules.Goal { (rules ?? .fallback).goal }
+
+    /// 하루 목표 바꾸기 — 서버가 적은 값(못 보내면 nil). 바뀐 목표는 오늘 보상 걸음이 있으면 다음 날부터(서버가 정한다)
+    func setGoal(_ goal: Int) async -> Int? {
+        savingGoal = true
+        defer { savingGoal = false }
+        let saved = await api.setDailyGoal(goalRule.fit(goal))
+        if saved != nil, case .ok(let value) = await api.boxStatus() { rewards = value }
+        return saved
+    }
+
+    // MARK: - 화면 값
 
     /// 오늘 적립 남은 분 — 에너지를 모르면 nil
     var earnMinutes: Int? { RunEnergy.minutesLeft(energy: energyLeft, shoe: shoe) }
 
     /// 오늘 남은 에너지로 신은 신발이 적립할 걸음(출발 전 점검) — 모르면 nil
     var energySteps: Int? {
-        energyLeft.map { RunEnergy.earnableSteps(energy: $0, efficiency: shoe?.energyEfficiency ?? 1) }
+        energyLeft.map {
+            RunEnergy.earnableSteps(energy: $0, efficiency: shoe?.energyEfficiency ?? 1, multiplier: shoe?.energyMult ?? 1,
+                                    stepsPerEnergy: (rules ?? .fallback).stepsPerEnergy)
+        }
     }
 
     /// 막대 몫(남은 에너지 ÷ 하루 에너지)
@@ -85,8 +152,11 @@ final class RunHomeModel {
         return min(1, Swift.max(0, left / max))
     }
 
-    /// 닳은 뒤 적립 %(서버 worn_rate) — 모르면 nil
-    var wornPercent: Int? { wornRate.map { Int(($0 * 100).rounded()) } }
+    /// 닳은 뒤 적립 %(서버 worn_rate) — 서버 규칙을 모르거나 0 이면 nil(예전 글)
+    var wornPercent: Int? {
+        guard let rate = rules?.wornRate, rate > 0 else { return nil }
+        return Int((rate * 100).rounded())
+    }
 
     func bar(pendingSteps: Int) -> RunDailyBar? {
         guard !rewardsMissing else { return nil }
