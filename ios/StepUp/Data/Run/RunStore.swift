@@ -131,6 +131,23 @@ struct RunStore: Sendable {
         write(all, to: runsURL)
     }
 
+    enum Deletion: Equatable, Sendable {
+        case deleted
+        case missing
+        /// 서버로 올려 보상을 확인받는 중 — 지우면 확인이 끝나지 않는다(안드로이드 `RecordDeletion.Uploading`)
+        case uploading
+    }
+
+    /// 이 폰의 기록 한 줄 지우기(안드로이드 `RunRecordsRepository.delete`)
+    func delete(startedAt: Int64) -> Deletion {
+        var all = runs()
+        guard let index = all.firstIndex(where: { $0.startedAt == startedAt }) else { return .missing }
+        if all[index].needsUpload { return .uploading }
+        all.remove(at: index)
+        write(all, to: runsURL)
+        return .deleted
+    }
+
     // MARK: - 체크포인트
 
     func checkpoint() -> RunCheckpoint? {
