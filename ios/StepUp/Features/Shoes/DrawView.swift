@@ -431,7 +431,7 @@ private struct DrawOpeningView: View {
     let kind: DrawKind
     let shoe: ServerSneaker
     let finish: () -> Void
-    @State private var t: Double = 0
+    @State private var start = Date()
 
     var body: some View {
         VStack(spacing: 0) {
@@ -443,27 +443,9 @@ private struct DrawOpeningView: View {
             ScrollView {
                 VStack(spacing: 0) {
                     DrawFlowHeadline(title: L("draw_blue_opening_head"), sub: nil).padding(.top, 16)
-                    GeometryReader { proxy in
-                        let w = proxy.size.width
-                        ZStack {
-                            if let boxBody = BundleImage.named("draw_box_body") {
-                                Image(uiImage: boxBody).resizable().scaledToFit().frame(width: w * 0.8).offset(y: w * 0.18)
-                            }
-                            ShoeImage(shoe, trim: false).frame(width: w * 0.62)
-                                .offset(y: w * (0.18 - 0.38 * min(1, max(0, (t - 0.45) / 0.4))))
-                                .opacity(t > 0.4 ? 1 : 0)
-                            if let lid = BundleImage.named(kind == .premium ? "draw_box_lid_premium" : "draw_box_lid") {
-                                Image(uiImage: lid).resizable().scaledToFit().frame(width: w * 0.86)
-                                    .rotationEffect(.degrees(-24 * min(1, t / 0.35)), anchor: .bottomLeading)
-                                    .offset(x: -w * 0.18 * min(1, t / 0.35), y: -w * 0.02 - w * 0.22 * min(1, t / 0.35))
-                                    .opacity(1 - max(0, (t - 0.35) / 0.3))
-                            }
-                        }
-                        .frame(width: w, height: proxy.size.height)
-                    }
-                    .aspectRatio(1.05, contentMode: .fit)
-                    .frame(maxWidth: 420)
-                    .padding(.top, 8)
+                    UnboxingStage(shoe: shoe, kind: kind, start: start, reduced: reduceMotion || AccountPrefs.reducedMotion)
+                        .frame(maxWidth: 420)
+                        .padding(.top, 8)
                     Text(L("draw_blue_opening_note")).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
                         .multilineTextAlignment(.center).padding(.top, 8).padding(.bottom, 24)
                 }
@@ -473,7 +455,7 @@ private struct DrawOpeningView: View {
         .task {
             FeedbackCue.drawFlip.play()
             let reduced = reduceMotion || AccountPrefs.reducedMotion
-            withAnimation(.linear(duration: reduced ? 0.2 : 2.0)) { t = 1 }
+            start = Date()
             try? await Task.sleep(for: .milliseconds(reduced ? 200 : 2_000))
             finish()
         }

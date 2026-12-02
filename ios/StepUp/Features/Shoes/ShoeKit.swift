@@ -823,47 +823,163 @@ struct DrawFanfare: View {
     var centerY: CGFloat = 0.45
     var animate = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 꽃가루가 처음 터진 때 — 새 결과(뷰가 새로 나타나면)마다 다시
+    @State private var born = Date()
 
-    private var spec: (rays: Int, rayAlpha: Double, glow: Color, spin: Double) {
+    /// 등급마다의 세기(안드로이드 `fanfareOf`) — 줄기 수 · 밝기 · 꽃가루 수 · 터지는 시간 · 빛 · 색 · 별 · 한 바퀴(초)
+    struct Spec {
+        let rays: Int
+        let rayAlpha: Double
+        let confetti: Int
+        let burstMs: Double
+        let glow: Color
+        let colors: [Color]
+        let stars: Int
+        let spin: Double
+    }
+
+    static func spec(_ rarity: ShoeRarity) -> Spec {
+        let c: (UInt32) -> Color = { ShoePalette.rgb($0) }
         switch rarity {
-        case .common: return (14, 0.07, ShoePalette.rgb(0x6F86E8), 60)
-        case .rare: return (18, 0.10, ShoePalette.rgb(0x4F7BFF), 50)
-        case .epic: return (22, 0.13, ShoePalette.rgb(0x9B7BFF), 40)
-        case .legendary: return (26, 0.16, ShoePalette.rgb(0xFFB238), 32)
-        case .redline: return (28, 0.17, ShoePalette.rgb(0xFF5A5F), 28)
-        case .finish: return (32, 0.18, ShoePalette.rgb(0x6FFFE0), 24)
+        case .common: return Spec(rays: 14, rayAlpha: 0.07, confetti: 30, burstMs: 1_500, glow: c(0x6F86E8),
+                                  colors: [c(0xFFFFFF), c(0x9CC4FF), c(0xFFE27A)], stars: 0, spin: 60)
+        case .rare: return Spec(rays: 18, rayAlpha: 0.10, confetti: 54, burstMs: 1_900, glow: c(0x4F7BFF),
+                                colors: [c(0xFFFFFF), c(0x5FA8FF), c(0x7BE3FF), c(0xFFD45A)], stars: 0, spin: 50)
+        case .epic: return Spec(rays: 22, rayAlpha: 0.13, confetti: 80, burstMs: 2_500, glow: c(0x9B7BFF),
+                                colors: [c(0xFFFFFF), c(0xB79BFF), c(0xFF7AC8), c(0x7BE3FF), c(0xFFD45A)], stars: 6, spin: 40)
+        case .legendary: return Spec(rays: 26, rayAlpha: 0.16, confetti: 110, burstMs: 3_100, glow: c(0xFFB238),
+                                     colors: [c(0xFFFFFF), c(0xFFD45A), c(0xFF9F2E), c(0xFF7AC8), c(0x7BE3FF)], stars: 12, spin: 32)
+        case .redline: return Spec(rays: 28, rayAlpha: 0.17, confetti: 120, burstMs: 3_300, glow: c(0xFF5A5F),
+                                   colors: [c(0xFFFFFF), c(0xFF5A5F), c(0xFFD45A), c(0xFF9F2E), c(0xB79BFF)], stars: 14, spin: 28)
+        case .finish: return Spec(rays: 32, rayAlpha: 0.18, confetti: 140, burstMs: 3_700, glow: c(0x6FFFE0),
+                                  colors: [c(0xFFFFFF), c(0xFF5A5F), c(0xFFD45A), c(0x6FFFA0), c(0x5FA8FF), c(0xB79BFF)], stars: 18, spin: 24)
         }
+    }
+
+    /// 꽃가루가 멈춰 보이는 자리(동작 줄이기 · 캡처) — 막 퍼진 뒤
+    static let frozenAt = 0.38
+
+    private struct Piece {
+        let dx: Double, dy: Double, speed: Double, w: Double, h: Double, spin0: Double, spinRate: Double, color: Color, round: Bool, delay: Double
+    }
+
+    private struct Star { let x: Double, y: Double, r: Double, phase: Double }
+
+    /// 늘 같은 차례의 수(씨앗마다) — 꽃가루 · 별 자리가 화면마다 바뀌지 않게
+    private struct Seeded {
+        var state: UInt64
+        mutating func next() -> Double {
+            state = state &* 6_364_136_223_846_793_005 &+ 1_442_695_040_888_963_407
+            return Double(state >> 11) / Double(1 << 53)
+        }
+    }
+
+    private static func pieces(_ rarity: ShoeRarity, _ f: Spec) -> [Piece] {
+        var r = Seeded(state: UInt64(7_919 + rarity.order * 101))
+        return (0..<f.confetti).map { i in
+            let angle = r.next() < 0.7 ? Double.pi + r.next() * .pi : r.next() * .pi
+            let speed = 0.35 + r.next() * 0.55
+            let w = 5 + r.next() * 6, h = 2.5 + r.next() * 3
+            let spin0 = r.next() * 360, spinRate = (r.next() - 0.5) * 1_440
+            let round = r.next() < 0.25
+            let delay = i % 3 == 0 ? r.next() * 0.18 : 0
+            return Piece(dx: cos(angle), dy: sin(angle), speed: speed, w: w, h: h, spin0: spin0, spinRate: spinRate,
+                         color: f.colors[i % f.colors.count], round: round, delay: delay)
+        }
+    }
+
+    private static func stars(_ rarity: ShoeRarity, _ n: Int) -> [Star] {
+        var r = Seeded(state: UInt64(4_243 + rarity.order * 17))
+        return (0..<n).map { _ in Star(x: r.next(), y: 0.08 + r.next() * 0.7, r: 3 + r.next() * 4, phase: r.next()) }
     }
 
     var body: some View {
         let moving = animate && !reduceMotion && !AccountPrefs.reducedMotion
+        let f = Self.spec(rarity)
+        let pieces = Self.pieces(rarity, f)
+        let stars = Self.stars(rarity, f.stars)
         TimelineView(.animation(paused: !moving)) { timeline in
             let t = moving ? timeline.date.timeIntervalSinceReferenceDate : 0
+            let burst = moving ? min(1, timeline.date.timeIntervalSince(born) * 1000 / f.burstMs) : Self.frozenAt
+            let twinkle = moving ? (t.truncatingRemainder(dividingBy: 2.2)) / 2.2 : 0.3
             Canvas { ctx, size in
-                let s = spec
                 let center = CGPoint(x: size.width / 2, y: size.height * centerY)
                 let maxDim = max(size.width, size.height)
                 let minDim = min(size.width, size.height)
                 ctx.fill(Path(CGRect(origin: .zero, size: size)), with: .radialGradient(
-                    Gradient(colors: [mix(ShoePalette.rgb(0x3A4FC8), s.glow, 0.45), ShoePalette.resultNavy, ShoePalette.resultNavyDeep]),
+                    Gradient(colors: [mix(ShoePalette.rgb(0x3A4FC8), f.glow, 0.45), ShoePalette.resultNavy, ShoePalette.resultNavyDeep]),
                     center: center, startRadius: 0, endRadius: maxDim * 0.78))
-                let spin = (t.truncatingRemainder(dividingBy: s.spin) / s.spin) * 2 * .pi
+                let spin = (t.truncatingRemainder(dividingBy: f.spin) / f.spin) * 2 * .pi
                 let reach = maxDim * 1.2
                 var rays = Path()
-                for i in 0..<s.rays {
-                    let a0 = Double(i) * 2 * .pi / Double(s.rays) + spin
-                    let a1 = a0 + .pi / Double(s.rays)
+                for i in 0..<f.rays {
+                    let a0 = Double(i) * 2 * .pi / Double(f.rays) + spin
+                    let a1 = a0 + .pi / Double(f.rays)
                     rays.move(to: center)
                     rays.addLine(to: CGPoint(x: center.x + reach * cos(a0), y: center.y + reach * sin(a0)))
                     rays.addLine(to: CGPoint(x: center.x + reach * cos(a1), y: center.y + reach * sin(a1)))
                     rays.closeSubpath()
                 }
-                ctx.fill(rays, with: .color(.white.opacity(s.rayAlpha)))
+                // 가운데서 밝고 가장자리로 갈수록 사라진다
+                ctx.fill(rays, with: .radialGradient(
+                    Gradient(colors: [.white.opacity(f.rayAlpha * 1.6), .white.opacity(f.rayAlpha * 0.55), .clear]),
+                    center: center, startRadius: 0, endRadius: maxDim * 0.5))
                 let pulse = moving ? 0.93 + 0.07 * sin(t * .pi / 1.4) : 1
                 let r = minDim * 0.62
                 ctx.fill(Path(ellipseIn: CGRect(x: center.x - r, y: center.y - r, width: r * 2, height: r * 2)), with: .radialGradient(
-                    Gradient(colors: [s.glow.opacity(0.55 * pulse), s.glow.opacity(0.18 * pulse), .clear]),
+                    Gradient(colors: [f.glow.opacity(0.55 * pulse), f.glow.opacity(0.18 * pulse), .clear]),
                     center: center, startRadius: 0, endRadius: r))
+                // 처음 번쩍임
+                let flash = min(1, max(0, 1 - burst / 0.18))
+                if flash > 0 {
+                    let fr = maxDim * 0.7
+                    ctx.fill(Path(ellipseIn: CGRect(x: center.x - fr, y: center.y - fr, width: fr * 2, height: fr * 2)), with: .radialGradient(
+                        Gradient(colors: [.white.opacity(0.75 * flash), .clear]), center: center, startRadius: 0, endRadius: fr))
+                }
+                // 반짝이는 별(에픽부터)
+                for s in stars {
+                    let v = (twinkle + s.phase).truncatingRemainder(dividingBy: 1)
+                    let a = min(1, max(0, 1 - abs(v * 2 - 1)))
+                    guard a > 0.05 else { continue }
+                    let c = CGPoint(x: s.x * size.width, y: s.y * size.height)
+                    let rr = s.r * (0.6 + 0.4 * a)
+                    var p = Path()
+                    p.move(to: CGPoint(x: c.x, y: c.y - rr * 2.2))
+                    p.addLine(to: CGPoint(x: c.x + rr * 0.35, y: c.y - rr * 0.35))
+                    p.addLine(to: CGPoint(x: c.x + rr * 2.2, y: c.y))
+                    p.addLine(to: CGPoint(x: c.x + rr * 0.35, y: c.y + rr * 0.35))
+                    p.addLine(to: CGPoint(x: c.x, y: c.y + rr * 2.2))
+                    p.addLine(to: CGPoint(x: c.x - rr * 0.35, y: c.y + rr * 0.35))
+                    p.addLine(to: CGPoint(x: c.x - rr * 2.2, y: c.y))
+                    p.addLine(to: CGPoint(x: c.x - rr * 0.35, y: c.y - rr * 0.35))
+                    p.closeSubpath()
+                    ctx.fill(p, with: .color(.white.opacity(0.9 * a)))
+                }
+                // 가운데에서 터지는 꽃가루
+                if burst < 1 {
+                    let pReach = minDim * 0.95
+                    let gravity = size.height * 0.55
+                    for p in pieces {
+                        let tt = min(1, max(0, (burst - p.delay) / (1 - p.delay)))
+                        guard tt > 0 else { continue }
+                        let travel = 1 - pow(1 - tt, 3)
+                        let x = center.x + p.dx * p.speed * pReach * travel
+                        let y = center.y + p.dy * p.speed * pReach * travel + gravity * tt * tt
+                        let alpha = tt > 0.7 ? 1 - (tt - 0.7) / 0.3 : 1
+                        let color = p.color.opacity(min(1, max(0, alpha)))
+                        if p.round {
+                            let rr = p.h * 0.9
+                            ctx.fill(Path(ellipseIn: CGRect(x: x - rr, y: y - rr, width: rr * 2, height: rr * 2)), with: .color(color))
+                        } else {
+                            let deg = p.spin0 + p.spinRate * tt
+                            let flip = max(0.25, abs(cos(deg * .pi / 90)))
+                            var layer = ctx
+                            layer.translateBy(x: x, y: y)
+                            layer.rotate(by: .degrees(deg))
+                            layer.fill(Path(CGRect(x: -p.w / 2, y: -p.h * flip / 2, width: p.w, height: p.h * flip)), with: .color(color))
+                        }
+                    }
+                }
             }
         }
         .ignoresSafeArea()
