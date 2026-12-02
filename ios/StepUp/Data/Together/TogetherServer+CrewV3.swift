@@ -159,3 +159,62 @@ extension TogetherServer {
         try await callVoid("crew_application_cancel", ["p_application": .integer(Int(applicationId))])
     }
 }
+
+extension TogetherServer {
+    /// 진행자 — 출발 전 한 사람을 내보낸다(안드로이드 `PartyApi.kick`)
+    func partyKick(_ partyId: Int64, userId: String) async throws {
+        try await callVoid("party_kick", ["p_party": .integer(Int(partyId)), "p_user": .string(userId)])
+    }
+}
+
+/// 함께 달린 보너스 규칙(0120 `shoe_rules_v4` 의 together — 안드로이드 `TogetherRule`)
+struct TogetherRuleV3: Decodable, Equatable, Sendable {
+    var rule: String? = nil
+    var topupHours: Int? = nil
+
+    enum CodingKeys: String, CodingKey {
+        case rule
+        case topupHours = "topup_hours"
+    }
+
+    var active: Bool { (rule ?? "").trimmingCharacters(in: .whitespaces).uppercased() == "ACTIVE" }
+
+    /// 출발 뒤 더하는 시간 안인가(안드로이드 `topupOpen`)
+    func topupOpen(startedAt: Int64, now: Int64) -> Bool {
+        active && startedAt > 0 && now - startedAt < Int64(max(0, topupHours ?? 24)) * 3_600_000
+    }
+}
+
+private struct ShoeRulesTogetherRow: Decodable {
+    var together: TogetherRuleV3?
+}
+
+extension TogetherServer {
+    /// 서버에 together 묶음이 없으면(0120 전) nil
+    func togetherRule() async -> TogetherRuleV3? {
+        let row: ShoeRulesTogetherRow? = try? await call { client in try await client.rpc("shoe_rules_v4").execute().value }
+        return row?.together
+    }
+}
+
+extension TogetherServer {
+    /// 만나서 방 열기(0074 `party_create_v2`) — 만나는 곳 좌표 · 코스까지(안드로이드 `PartyApi.createV2`). 연 사람이 진행자로 들어가 있다
+    func partyCreateMeet(crewId: String, name: String, course: RoomCourse?, meetPlace: String, meetPoint: GeoPoint?, planAt: Int64,
+                         capacity: Int, request: String) async throws -> Int64 {
+        let params: [String: AnyJSON] = [
+            "p_crew": .string(crewId),
+            "p_name": .string(name),
+            "p_course_name": course.map { .string($0.name) } ?? .null,
+            "p_course_km": course.map { .double($0.km) } ?? .null,
+            "p_course_track": course.map { .string($0.encodedTrack) } ?? .null,
+            "p_request": .string(request),
+            "p_mode": .string("TOGETHER"),
+            "p_meet_place": .string(meetPlace),
+            "p_meet_lat": meetPoint.map { .double($0.lat) } ?? .null,
+            "p_meet_lng": meetPoint.map { .double($0.lng) } ?? .null,
+            "p_plan_at": .string(SupabaseRunServer.iso(planAt)),
+            "p_capacity": .integer(capacity),
+        ]
+        return try await call { client in try await client.rpc("party_create_v2", params: params).execute().value }
+    }
+}

@@ -3,7 +3,7 @@ import XCTest
 @testable import StepUp
 
 /// 내 정보 · 설정 3판 — 안드로이드 `ProfileV3ShotsTest.kt` 와 같은 장면 이름 · 같은 값(PROFILE_01 ~ 17).
-/// iOS 에 아직 없는 화면(04 지갑 · 05 업적 · 16 알림함)은 장면이 없다 — docs/ios/SHOTS.md 의 표.
+/// 04b 지갑 고르기 · 14b 앱 사용 안내는 안드로이드에 장면이 없다(iOS 만 — docs/ios/SHOTS.md 의 표).
 final class ProfileV3ShotsTests: ShotTestCase {
     /// 안드로이드 장면과 같은 시각(ProfileV3ShotsTest `now`)
     private let now: Int64 = 1_796_000_000_000
@@ -67,6 +67,29 @@ final class ProfileV3ShotsTests: ShotTestCase {
         }
     }
 
+    @MainActor func testP04() {
+        let day: Int64 = 86_400_000
+        // 안드로이드 장면 값(잔액 48.2 · 모은 312.4 · 쓴 264.2) — iOS 는 합을 줄에서 세므로 오래된 두 줄을 더해 같은 합을 만든다(화면 아래)
+        let rows: [WalletEntry] = [
+            .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2, description: ""),
+            .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1, description: ""),
+            .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1, description: ""),
+            .init(id: 4, timestamp: now - 3 * day, type: "BONUS_GOAL", amount: 2.4, description: ""),
+            .init(id: 5, timestamp: now - 4 * day, type: "EARN_WALK", amount: 18.6, description: ""),
+            .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1, description: ""),
+            .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1, description: ""),
+        ]
+        shotBoth("PROFILE_04_wallet") {
+            NavigationStack {
+                WalletContent(load: .ready(rows), web3: .linked, zone: TimeZone(identifier: "Asia/Seoul") ?? .current)
+            }
+        }
+    }
+
+    @MainActor func testP04b() {
+        shotBoth("PROFILE_04b_wallet_connect") { self.sheet(WalletConnectContent(phase: .pick)) }
+    }
+
     @MainActor func testP05() {
         // 안드로이드 장면 값(steps 60,000 · 42.3km · 18번 · 연속 4 · 312 SUP · 뽑기 10 · 크루 1 · 글 1 · 신발 Lv2)
         let list = AchievementBook.build(AchievementMetrics(steps: 60_000, km: 42.3, sessions: 18, streak: 4, supEarned: 312, mints: 10,
@@ -110,7 +133,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
         shotBoth("PROFILE_10_sound") {
             NavigationStack {
                 ExperienceContent(sounds: .constant(true), ambience: .constant(false), tapSounds: .constant(false),
-                                  haptics: .constant(true), reducedMotion: .constant(false))
+                                  haptics: .constant(true), reducedMotion: .constant(false), weather: .constant(true))
             }
         }
     }
@@ -120,11 +143,12 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP13() {
         shotBoth("PROFILE_13_accounts") {
-            NavigationStack { ConnectedAccountsContent(signedIn: true, account: "runner@example.org") }
+            NavigationStack { ConnectedAccountsContent(signedIn: true, account: "runner@example.org", wallet: .linked) }
         }
     }
 
     @MainActor func testP14() { shotBoth("PROFILE_14_support") { NavigationStack { SupportContent() } } }
+    @MainActor func testP14b() { shotBoth("PROFILE_14b_guide") { NavigationStack { GuideReplayContent() } } }
     @MainActor func testP15() { shotBoth("PROFILE_15_patch_notes") { NavigationStack { PatchNotesContent(current: "1.23.0") } } }
 
     @MainActor func testP16() {

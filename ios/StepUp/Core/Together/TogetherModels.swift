@@ -200,10 +200,15 @@ struct PartyStateRow: Decodable, Equatable, Sendable {
     let gone: String?
     /// 방을 연 때(번개 3분 · 남은 시간 막대)
     var createdAt: String? = nil
+    /// 만나는 곳 좌표(만나서 방)
+    var meetLat: Double? = nil
+    var meetLng: Double? = nil
 
     enum CodingKeys: String, CodingKey {
         case id, status, members, name, capacity, gone
         case createdAt = "created_at"
+        case meetLat = "meet_lat"
+        case meetLng = "meet_lng"
         case hostId = "host_id"
         case crewId = "crew_id"
         case flashPostId = "flash_post_id"

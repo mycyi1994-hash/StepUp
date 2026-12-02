@@ -17,6 +17,9 @@ struct LobbyView: View {
         } else if party.state?.isRemote == true {
             // 크루 랜선 대기실은 안드로이드 CrewRemoteLobby 모양(LobbyCrewV3.swift)
             CrewRemoteLobbyV3Screen()
+        } else if party.state != nil {
+            // 크루 만나서 방 · 현장 대기실(LobbyMeetV3.swift)
+            CrewMeetLobbyV3Screen()
         } else {
             crewBody
         }

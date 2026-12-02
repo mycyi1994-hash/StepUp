@@ -45,6 +45,22 @@
   권한 글 네 언어(`Resources/*.lproj/InfoPlist.strings` — 손으로 쓴 파일, import_strings 가 건드리지 않는다) · 개인정보 매니페스트에 사용자 콘텐츠 · 제품 상호작용 · 기기 ID(푸시 주소) ·
   실행 화면 로고(`Assets` 의 `Wordmark` = 안드로이드 `logo_wordmark` · `_on_dark`) · 내 정보 최근 러닝 줄은 러닝 탭의 그 러닝 상세(`AppLink.record`).
 - 업적 · 알림함은 만들지 않는다(안드로이드에서 뺐다).
+- 마무리(일꾼 D2, 2026-12-02):
+  - 지갑(`Features/Profile/WalletView.swift` · `WalletLedger.swift` — 안드로이드 `WalletContent` 3판): 내 정보 지갑 칸 → 파란 빗금 잔액 카드(가진 · 모은 · 쓴 SUP, "SUP 안내 ›" 시트) ·
+    지갑 주소 연결 줄(스토어 판 — 연결 · 연결됨만, 로고 셋) · 이용 내역(전체 · 적립 · 사용, 최근순, 30줄씩, 줄 → 내역 상세 시트). 숫자는 서버 원장 `sup_ledger` 그대로
+    (모은 · 쓴 것은 안드로이드 `RewardDao.observeTotals` 의 종류만, 10쪽 넘게 길면 맨 앞에 "이전 기록 합계" 한 줄 — `EconomySync.ledgerRows`). 읽기 전엔 자리만, 못 읽으면 다시 불러오기.
+  - 지갑 주소 연결(`WalletConnect.swift` — 안드로이드 `WalletConnectSheet` 스토어 판): MetaMask · OKX · Rabby 2 × 2 → `wallet_link_challenge` → 연결 페이지
+    (`https://stepupcrew.com/wallet.html?l=계정.번호`)를 그 지갑 앱 안 브라우저로 → 앱으로 돌아오면 `draw_status_v2` 의 wallet_linked 를 다시 묻고 붙었을 때만 "연결했어요" + `my_wallet` 주소(줄임).
+    입구는 지갑 화면의 줄 · 설정 › 연결된 계정의 WEB3 지갑 카드(연결 전 · 못 읽음일 때만 누름). 출금 · 체인 · 뽑기 혜택 없음.
+  - 앱 사용 안내(`Features/Settings/GuideReplayView.swift` — `GuideReplayScreen`): 도움말과 문의의 둘째 줄 → 세 탭 안내 · "러닝 홈으로"(러닝 탭).
+  - 소리, 진동, 동작: 날씨 풍경 스위치(`AccountPrefs.Key.weatherBackground` "weather_background", 기본 끔) · "효과 미리 듣기"(업적 소리 — 효과음이나 진동이 켜져 있을 때만).
+    날씨(`Core/Weather/WeatherBackground.swift`): 안드로이드 스토어 판에서 이 설정이 보이는 곳은 번개러닝 상세 사진 포스터의 비 · 눈 효과(`FlashPoster` 의 `WeatherLayer`)뿐이다 —
+    같은 식 · 같은 수의 `WeatherLayer` · Open-Meteo 요청(좌표 소수 한 자리 · 30분에 한 번 · 마지막 위치만)을 옮겼고, 번개 상세 화면이 생기면 사진 위에 `CurrentWeatherLayer()` 를 얹는다
+    (iOS 에는 아직 번개 상세 포스터가 없다 — 함께 뛰기 묶음).
+  - 러너 레벨 시트 "다음 레벨까지 5,800걸음"은 한 줄(390pt 폭에서 넘치면 15pt 로, 그래도 넘치면 두 줄).
+  - 안드로이드와 다른 곳: 지갑 앱이 없으면 App Store 검색(안드로이드는 Play 의 그 앱) · OKX 는 `okx://` 를 여는 앱에(안드로이드는 패키지를 정해 보낸다 — iOS 는 앱을 지정할 수 없다,
+    MetaMask 는 유니버설 링크라 그 앱이 있을 때만 연다) · Rabby 는 링크를 이 폰에만 · 10분 동안 복사하고 `rabby://` 로 앱을 연다(안 열리면 App Store) ·
+    날씨는 효과가 처음 보일 때 묻는다(안드로이드는 러닝 탭에 올 때 — 보일 곳이 없으면 위치를 보내지 않게) · 시트는 iOS 시트.
 
 서버 · 운영에 필요한 것
 - `push_register` 3-인자 판(0139) · `push-send` 의 `apns` 묶음(sound · thread-id) · Firebase 프로젝트에 APNs 키(.p8) · 앱 번들의 `GoogleService-Info.plist`(빌드 때 넣는다).
