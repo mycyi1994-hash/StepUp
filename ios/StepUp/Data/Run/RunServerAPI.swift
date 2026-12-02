@@ -14,10 +14,19 @@ final class SupabaseRunServer: RunServer {
     func recordSession(_ run: SavedRun) async -> ServerAnswer<SessionRecorded> {
         let first = await sendRecord(run, withSneaker: run.sneakerId > 0)
         // 서버에 p_sneaker 를 받는 함수가 아직 없으면(PGRST202) 신발 번호 없이 한 번 더 — 거절로 두면 이 러닝은 다시 올라가지 않는다
+        var answer = first
         if run.sneakerId > 0, case .rejected(let reason) = first, Self.missingFunction(reason) {
-            return await sendRecord(run, withSneaker: false)
+            answer = await sendRecord(run, withSneaker: false)
         }
-        return first
+        // 크루 러닝이었으면 어느 크루였는지 적는다(안드로이드 followUp — 비어 있을 때만 적으므로 다시 보내도 한 번). 러닝 확인을 막지 않는다
+        if case .ok = answer, let crew = run.group?.crewId, !crew.isEmpty {
+            _ = await service.rpcRaw("session_tag_crew", body: Self.json(Self.tagCrewBody(run, crewId: crew)), expectedUser: run.owner)
+        }
+        return answer
+    }
+
+    nonisolated static func tagCrewBody(_ run: SavedRun, crewId: String) -> [String: Any] {
+        ["p_started_at": iso(run.startedAt), "p_crew": crewId]
     }
 
     func reportOverspeedStop(_ stop: OverspeedStop) async -> ServerAnswer<Void> {
@@ -69,7 +78,7 @@ final class SupabaseRunServer: RunServer {
     // MARK: - 모양(검사가 본다)
 
     /// record_session 인자 — 안드로이드와 같은 이름 · 같은 값.
-    /// p_boost_bps 는 신발 화면이 생기기 전까지 0, p_party_size 1(혼자), p_faction ""(3판 신발은 속성이 없다)
+    /// p_boost_bps · p_faction 은 올릴 때 신은 신발(안드로이드 `equippedBoostBps` · `Faction.of` — 모르면 0 · ""), p_party_size 는 모임 인원(혼자 1)
     nonisolated static func recordBody(_ run: SavedRun, withSneaker: Bool) -> [String: Any] {
         var body: [String: Any] = [
             "p_started_at": iso(run.startedAt),
@@ -77,9 +86,9 @@ final class SupabaseRunServer: RunServer {
             "p_steps": run.steps,
             "p_duration_sec": run.durationSec,
             "p_track": run.track,
-            "p_boost_bps": 0,
-            "p_party_size": 1,
-            "p_faction": "",
+            "p_boost_bps": max(0, run.boostBps ?? 0),
+            "p_party_size": max(1, run.group?.partySize ?? 1),
+            "p_faction": run.faction ?? "",
             "p_mock_location": run.mockLocation,
         ]
         if withSneaker { body["p_sneaker"] = run.sneakerId }

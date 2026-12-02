@@ -14,6 +14,8 @@ final class AppModel {
     let shoes: ShoesStore
     let draws: DrawStore
     let items: ItemsStore
+    /// 함께 뛰기 — 지금 들어가 있는 대기실 · 모임 러닝(탭을 오가도 남는다)
+    let together: PartyStore
 
     private(set) var signedIn = false
     private(set) var sessionChecked = false
@@ -30,6 +32,7 @@ final class AppModel {
         self.service = service
         self.access = access ?? AccessGateStore()
         run = RunController(service: service)
+        together = PartyStore(server: TogetherServer(service: service), run: run)
         let economyAPI = EconomyAPI(service: service)
         let shoesStore = ShoesStore(api: economyAPI)
         shoes = shoesStore

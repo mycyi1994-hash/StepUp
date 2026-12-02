@@ -30,6 +30,13 @@ struct SavedRun: Codable, Equatable, Identifiable, Sendable {
     var sneakerId: Int64
     var localVerdict: RunVerdict
     var overspeedStopped: Bool
+    /// 1km 마다 지난 달린 시각(ms) — 예전 줄은 nil
+    var laps: [Int64]? = nil
+    /// 출발 신발의 내구도를 다 쓴 뒤에도 달렸다 — 예전 줄은 nil
+    var shoeWornOut: Bool? = nil
+    /// record_session 의 p_boost_bps · p_faction — 올릴 때 신은 신발(모르면 nil → 0 · "")
+    var boostBps: Int? = nil
+    var faction: String? = nil
 
     var upload: Upload = .pending
     var uploadAttempts = 0
@@ -42,6 +49,8 @@ struct SavedRun: Codable, Equatable, Identifiable, Sendable {
     var balance: Double?
     var verdictReason: String?
     var rewardLuck: Double?
+    /// 크루 · 번개 러닝이면 그 모임(인원 · 크루) — 혼자 러닝이면 nil
+    var group: RunGroupTag? = nil
 
     var id: Int64 { startedAt }
 
@@ -67,6 +76,8 @@ struct RunCheckpoint: Codable, Equatable, Sendable {
     var owner: String
     var savedAt: Int64
     var engine: RunEngine
+    /// 달리던 모임(크루 · 번개) — 혼자 러닝 · 예전 저장본이면 nil
+    var group: RunGroupTag? = nil
 }
 
 /// 폰에 남기는 러닝 파일들 — 파일마다 통째로 원자적 쓰기(쓰다 죽어도 앞 판이 남는다).

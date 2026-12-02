@@ -19,6 +19,11 @@ struct RunResultView: View {
                         .stepUpText(StepUpType.rowSubtitle)
                         .foregroundStyle(StepUpColors.live)
                 }
+                if run.shoeWornOut == true {
+                    Text(model.run.home.wornPercent.map { L("roots_run_worn_result", $0) } ?? L("run_shoe_worn_result"))
+                        .stepUpText(StepUpType.rowSubtitle)
+                        .foregroundStyle(StepUpColors.secondaryLabel)
+                }
 
                 VStack(spacing: 4) {
                     Text(String(format: "%.2f", run.distanceMeters / 1000))
@@ -38,7 +43,7 @@ struct RunResultView: View {
                 .padding(.vertical, 16)
                 .background(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius).fill(StepUpColors.card))
 
-                reward
+                RunRewardCard(run: run)
                     .padding(16)
                     .frame(maxWidth: .infinity, alignment: .leading)
                     .background(RoundedRectangle(cornerRadius: StepUpMetrics.groupedRadius).fill(StepUpColors.card))
@@ -52,6 +57,31 @@ struct RunResultView: View {
                 .padding(.horizontal, StepUpMetrics.gutter)
                 .padding(.bottom, 12)
         }
+    }
+
+    private func stat(_ label: String, _ value: String) -> some View {
+        VStack(spacing: 4) {
+            Text(value)
+                .stepUpText(StepUpType.numberStat)
+                .foregroundStyle(StepUpColors.label)
+                .lineLimit(1)
+                .minimumScaleFactor(0.6)
+            Text(label)
+                .stepUpText(StepUpType.unit)
+                .foregroundStyle(StepUpColors.secondaryLabel)
+        }
+        .frame(maxWidth: .infinity)
+        .accessibilityElement(children: .combine)
+    }
+}
+
+/// 보상 칸 — 서버 답(signed · rejected)이 있을 때만 금액 · "적립 완료". 결과 화면 · 기록 상세가 함께 쓴다
+struct RunRewardCard: View {
+    @Environment(AppModel.self) private var model
+    let run: SavedRun
+
+    var body: some View {
+        reward
     }
 
     private var status: RunRewardStatus {
@@ -117,20 +147,6 @@ struct RunResultView: View {
         }
     }
 
-    private func stat(_ label: String, _ value: String) -> some View {
-        VStack(spacing: 4) {
-            Text(value)
-                .stepUpText(StepUpType.numberStat)
-                .foregroundStyle(StepUpColors.label)
-                .lineLimit(1)
-                .minimumScaleFactor(0.6)
-            Text(label)
-                .stepUpText(StepUpType.unit)
-                .foregroundStyle(StepUpColors.secondaryLabel)
-        }
-        .frame(maxWidth: .infinity)
-        .accessibilityElement(children: .combine)
-    }
 }
 
 /// 결과 화면의 보상 칸 — 서버 답(signed · rejected)이 있을 때만 금액 · "적립 완료"

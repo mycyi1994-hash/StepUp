@@ -54,6 +54,15 @@ struct RunEngine: Codable, Equatable, Sendable {
     /// 마지막으로 움직인 때(걸음이 늘거나 경로 점이 생긴 때 · 시작 · 다시 시작)
     private(set) var lastMoveAt: Int64
 
+    // 아래는 나중에 더한 칸 — 모두 선택 값이라 예전 체크포인트도 그대로 읽힌다(없으면 nil)
+    /// 출발 때 신발의 내구도(달리는 중 남은 % 미리보기) — 모르면 nil
+    var shoeWear: RunShoeWear?
+    /// 1km 마다 그 km 를 지난 달린 시각(ms)
+    private(set) var laps: [Int64]?
+    /// 마지막으로 위치를 받은 때 · 그때 걸음(위치 신호 약함)
+    private(set) var lastFixAt: Int64?
+    private(set) var stepsAtFix: Int?
+
     init(startedAt: Int64) {
         self.startedAt = startedAt
         segmentStart = startedAt
@@ -121,6 +130,8 @@ struct RunEngine: Codable, Equatable, Sendable {
         }
         let p = GeoPoint(lat: fix.lat, lng: fix.lng)
         let now = fix.at
+        lastFixAt = max(lastFixAt ?? 0, now)
+        stepsAtFix = steps
         // 기준점보다 먼저 잰 위치는 거꾸로 간 구간이 되니 버린다
         if anchorAt != 0 && now < anchorAt { return false }
         let accuracy = fix.accuracyM
@@ -209,6 +220,43 @@ struct RunEngine: Codable, Equatable, Sendable {
         overspeedStopped = true
     }
 
+    // MARK: - 1km 구간
+
+    /// 새로 지난 km 를 적는다 — 이번에 새로 지난 km 수
+    @discardableResult
+    mutating func recordLaps(now: Int64) -> Int {
+        let done = laps ?? []
+        let fresh = RunLaps.crossed(count: done.count, km: liveKm)
+        guard fresh > 0 else { return 0 }
+        let at = activeMs(now: now)
+        laps = done + Array(repeating: at, count: fresh)
+        return fresh
+    }
+
+    var lapCount: Int { laps?.count ?? 0 }
+
+    /// 마지막으로 지난 km 구간의 초 — 아직 없으면 nil
+    var lastSplitSec: Int64? { RunLaps.splits(laps ?? []).last }
+
+    // MARK: - 신발 · 위치 신호
+
+    /// 달리는 중 신발 남은 % — 출발 신발을 모르면 nil
+    func shoePercent(now: Int64) -> Int? {
+        guard let shoeWear else { return nil }
+        return shoeWornOut(now: now) ? 0 : shoeWear.percentAt(elapsedSec(now: now))
+    }
+
+    /// 출발 때 남은 내구도를 다 썼다(1 = 12초)
+    func shoeWornOut(now: Int64) -> Bool {
+        shoeWear.map { $0.wornOut(activeSec: elapsedSec(now: now)) } ?? false
+    }
+
+    /// 위치 신호 약함 — 위치를 한 번은 잡았고, 30초 넘게 새 위치가 없는데 걸음은 40 넘게 늘었다
+    func gpsLost(now: Int64) -> Bool {
+        guard !paused, gpsFix, let at = lastFixAt, at > 0 else { return false }
+        return RunGpsSignal.isLost(sinceFixMs: now - at, stepsSinceFix: steps - (stepsAtFix ?? steps))
+    }
+
     // MARK: - 화면 값
 
     var liveKm: Double { RunDistance.liveKm(gpsKm: gpsKm, steps: steps) }
@@ -252,7 +300,9 @@ struct RunEngine: Codable, Equatable, Sendable {
             mockLocation: mockLocation,
             sneakerId: startSneakerId,
             localVerdict: verdict,
-            overspeedStopped: overspeedStopped
+            overspeedStopped: overspeedStopped,
+            laps: laps,
+            shoeWornOut: shoeWornOut(now: now) ? true : nil
         )
     }
 }

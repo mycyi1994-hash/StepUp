@@ -36,6 +36,16 @@ final class RunController: NSObject {
     private(set) var needsSignIn = false
 
     var isRecording: Bool { engine != nil }
+    /// 달리는 모임 러닝(크루 · 번개) — 혼자 러닝이면 nil
+    private(set) var group: RunGroupTag? = nil
+
+    /// 3 · 2 · 1 연출을 보일 러닝(시작 시각) — 기록은 이미 돌고 있다(FreeRunStartMotion.RECORD_AT = 0). 되살린 러닝은 없다
+    var countdownFor: Int64? = nil
+    /// 하루 걸음 상자를 방금 받았다(기준 걸음) — 러닝 홈이 한 줄 알린다
+    var stepBoxNews: Int? = nil
+
+    /// 러닝 홈의 서버 값(러너 레벨 · 오늘의 보상 · 신은 신발 · 에너지)
+    let home: RunHomeModel
 
     @ObservationIgnored let store: RunStore
     @ObservationIgnored private let server: SupabaseRunServer
@@ -48,6 +58,17 @@ final class RunController: NSObject {
     @ObservationIgnored private var authorizationWaiter: CheckedContinuation<Void, Never>?
     @ObservationIgnored private let pathMonitor = NWPathMonitor()
     @ObservationIgnored private var lastCheckpointAt: Int64 = 0
+    @ObservationIgnored let dailySteps: DailyStepsSync
+    @ObservationIgnored private let liveActivity = RunLiveActivity()
+    /// 소리 · 진동을 한 번씩만 — 이번 러닝에서 이미 알린 것
+    @ObservationIgnored private var cueState = CueState()
+
+    private struct CueState {
+        var overspeed = false
+        var still = false
+        var worn = false
+        var shoeFloor = RunShoeLowAlert.none
+    }
 
     static let checkpointEveryMs: Int64 = 5_000
 
@@ -57,7 +78,11 @@ final class RunController: NSObject {
         let server = SupabaseRunServer(service: service)
         self.server = server
         uploader = RunUploader(store: store, server: server)
+        let api = RunHomeAPI(service: service)
+        home = RunHomeModel(api: api)
+        dailySteps = DailyStepsSync(api: api)
         super.init()
+        dailySteps.onNewBox = { [weak self] need in self?.stepBoxNews = need }
         manager.delegate = self
         manager.desiredAccuracy = kCLLocationAccuracyBest
         manager.distanceFilter = kCLDistanceFilterNone
@@ -69,6 +94,9 @@ final class RunController: NSObject {
             Task { @MainActor [weak self] in self?.networkChanged(satisfied) }
         }
         pathMonitor.start(queue: DispatchQueue(label: "stepup.run.path"))
+        // 앞 실행에서 남은 잠금화면 현황은 내린다(되살린 러닝은 다시 띄운다)
+        RunLiveActivity.endStale()
+        RunBackgroundTasks.register(self)
     }
 
     nonisolated static func nowMs() -> Int64 {
@@ -77,19 +105,20 @@ final class RunController: NSObject {
 
     // MARK: - 시작
 
-    /// "러닝 시작" — 권한을 확인하고 바로 기록한다
-    func start() async {
-        guard engine == nil else { return }
+    /// "러닝 시작" — 권한을 확인하고 바로 기록한다. [group] 은 크루 · 번개 출발(함께 뛰기 탭이 부른다). 켜졌으면 true
+    @discardableResult
+    func start(group: RunGroupTag? = nil) async -> Bool {
+        guard engine == nil else { return false }
         problem = nil
         let current = Self.nowMs()
         let ban = store.banUntil()
         if RunOverspeed.banLeftMs(banUntil: ban, now: current) > 0 {
             problem = .banned(minutes: RunOverspeed.banLeftMinutes(banUntil: ban, now: current))
-            return
+            return false
         }
         guard let owner = server.currentOwner else {
             problem = .notSignedIn
-            return
+            return false
         }
         if manager.authorizationStatus == .notDetermined {
             await withCheckedContinuation { continuation in
@@ -101,27 +130,41 @@ final class RunController: NSObject {
         case .authorizedWhenInUse, .authorizedAlways: break
         default:
             problem = .locationDenied
-            return
+            return false
         }
         if manager.accuracyAuthorization == .reducedAccuracy {
             problem = .approximateLocation
-            return
+            return false
         }
         switch CMPedometer.authorizationStatus() {
         case .denied, .restricted:
             problem = .motionDenied
-            return
+            return false
         default: break
         }
         // 다른 러닝을 묻는 중이었다면 그 러닝을 먼저 끝낸다(두 러닝이 겹치지 않게)
         if recovery != nil { finishRecovered() }
         self.owner = owner
+        self.group = group
         let startedAt = Self.nowMs()
-        engine = RunEngine(startedAt: startedAt)
+        var fresh = RunEngine(startedAt: startedAt)
+        // 출발 때 신은 신발 — 홈이 읽어 둔 것이 있으면 바로(내구도 미리보기도), 없으면 뒤에서 묻는다(안드로이드 startSneakerId)
+        if let shoe = home.shoe {
+            fresh.startSneakerId = shoe.id
+            if shoe.hasDurabilityMax {
+                fresh.shoeWear = RunShoeWear(durabilityNow: shoe.durabilityNow, durabilityMax: shoe.durabilityMax)
+            }
+        }
+        engine = fresh
         result = nil
+        // 3 · 2 · 1 연출은 혼자 러닝만(모임 러닝은 함께 뛰기의 출발 연출)
+        countdownFor = group == nil ? startedAt : nil
+        cueState = CueState()
+        if let start = fresh.shoeWear?.percentAt(0) { cueState.shoeFloor = RunShoeLowAlert.startFloor(startPercent: start) }
         beginSensors(stepsFrom: Date(timeIntervalSince1970: TimeInterval(startedAt) / 1000))
         writeCheckpoint(force: true)
-        // 출발 때 신은 신발 — 기다리지 않고 뒤에서 묻는다(안드로이드 startSneakerId)
+        liveActivity.start(engine: fresh, now: startedAt)
+        guard fresh.startSneakerId == 0 else { return true }
         Task { [weak self] in
             guard let self else { return }
             let id = await server.equippedSneakerId()
@@ -130,6 +173,7 @@ final class RunController: NSObject {
             self.engine = engine
             writeCheckpoint(force: true)
         }
+        return true
     }
 
     func pause() {
@@ -137,6 +181,7 @@ final class RunController: NSObject {
         engine.pause(now: Self.nowMs())
         self.engine = engine
         writeCheckpoint(force: true)
+        liveActivity.update(engine: engine, now: Self.nowMs(), force: true)
     }
 
     func resume() {
@@ -144,6 +189,7 @@ final class RunController: NSObject {
         engine.resume(now: Self.nowMs())
         self.engine = engine
         writeCheckpoint(force: true)
+        liveActivity.update(engine: engine, now: Self.nowMs(), force: true)
     }
 
     /// 정지(1초 길게) — 저장하고 결과로
@@ -158,14 +204,22 @@ final class RunController: NSObject {
         guard engine == nil, let checkpoint = recovery else { return }
         recovery = nil
         owner = checkpoint.owner
+        group = checkpoint.group
         var restored = checkpoint.engine
         restored.freeze(at: checkpoint.savedAt)
         restored.resetPedometer()
         restored.resume(now: Self.nowMs())
         engine = restored
         result = nil
+        countdownFor = nil
+        cueState = CueState()
+        if let wear = restored.shoeWear {
+            cueState.shoeFloor = RunShoeLowAlert.startFloor(startPercent: wear.percentAt(restored.elapsedSec(now: Self.nowMs())))
+            cueState.worn = restored.shoeWornOut(now: Self.nowMs())
+        }
         beginSensors(stepsFrom: Date())
         writeCheckpoint(force: true)
+        liveActivity.start(engine: restored, now: Self.nowMs())
     }
 
     func finishRecovered() {
@@ -175,7 +229,9 @@ final class RunController: NSObject {
         restored.freeze(at: checkpoint.savedAt)
         // 이미 저장된 러닝이면(저장 뒤 체크포인트를 지우기 전에 죽었다) 다시 적지 않는다
         if store.run(startedAt: restored.startedAt) == nil {
-            store.upsert(restored.finish(now: checkpoint.savedAt, owner: checkpoint.owner))
+            var saved = restored.finish(now: checkpoint.savedAt, owner: checkpoint.owner)
+            saved.group = checkpoint.group
+            store.upsert(saved)
         }
         store.clearCheckpoint()
         Task { await uploadPending() }
@@ -194,6 +250,39 @@ final class RunController: NSObject {
         uploading = false
         needsSignIn = pass.signInRequired
         if let shown = result { result = store.run(startedAt: shown.startedAt) ?? shown }
+        // 서버가 러닝을 기록했다 — 보상 걸음 · 레벨 · 신발 내구도가 바뀌었다
+        if pass.signed > 0 { await home.refresh() }
+    }
+
+    /// 러닝 홈을 열 때 · 앱으로 돌아올 때 — 서버 값 · 하루 걸음 · 쌓인 러닝
+    func refreshHome() async {
+        await uploadPending()
+        await home.refresh()
+        await dailySteps.sync(owner: server.currentOwner, goal: home.rewards?.goal)
+    }
+
+    /// 업로드 보조(BGProcessingTask) 한 차례
+    func backgroundPass() async {
+        guard engine == nil else { return }
+        await uploadPending()
+        await dailySteps.sync(owner: server.currentOwner, goal: home.rewards?.goal)
+    }
+
+    /// 확인 전 걸음(오늘 시작한 아직 답 없는 러닝 + 지금 달리는 러닝) — 홈 막대의 옅은 구간
+    var pendingStepsToday: Int {
+        let today = RunGameDay.of(Self.nowMs())
+        let owner = server.currentOwner
+        let waiting = store.runs()
+            .filter { $0.owner == owner && $0.needsUpload && RunGameDay.of($0.startedAt) == today }
+            .reduce(0) { $0 + max(0, $1.steps) }
+        let live = engine.map { RunGameDay.of($0.startedAt) == today ? $0.steps : 0 } ?? 0
+        return waiting + live
+    }
+
+    /// 이 계정의 러닝(최근 것 먼저) — 내 기록
+    var myRuns: [SavedRun] {
+        guard let owner = server.currentOwner else { return [] }
+        return store.runs().filter { $0.owner == owner }.sorted { $0.startedAt > $1.startedAt }
     }
 
     var pendingUploadCount: Int {
@@ -241,7 +330,33 @@ final class RunController: NSObject {
 
     private func tick() {
         now = Self.nowMs()
+        guard var engine else { return }
+        // 1km 구간 — 지날 때마다 소리 · 진동(안드로이드 RunSounds 의 1km)
+        if engine.recordLaps(now: now) > 0 {
+            self.engine = engine
+            RunFeedback.play(.lap)
+        }
+        cue(engine)
+        liveActivity.update(engine: engine, now: now)
         writeCheckpoint(force: false)
+    }
+
+    /// 경고 소리 · 진동 — 새로 시작된 때 한 번(화면을 보지 않고 달리는 사람도 알게)
+    private func cue(_ engine: RunEngine) {
+        let overspeed = engine.liveOverspeed(now: now) != nil
+        if overspeed && !cueState.overspeed { RunFeedback.play(.warning) }
+        cueState.overspeed = overspeed
+        let still = engine.isStill(now: now)
+        if still && !cueState.still { RunFeedback.play(.still) }
+        cueState.still = still
+        if engine.shoeWornOut(now: now) {
+            if !cueState.worn { RunFeedback.play(.shoeWorn) }
+            cueState.worn = true
+        } else if let percent = engine.shoePercent(now: now),
+                  let low = RunShoeLowAlert.crossed(floor: cueState.shoeFloor, nowPercent: percent) {
+            cueState.shoeFloor = low
+            RunFeedback.play(.shoeLow)
+        }
     }
 
     private func onSteps(_ total: Int) {
@@ -274,7 +389,16 @@ final class RunController: NSObject {
 
     private func finish(_ engine: RunEngine, at time: Int64) {
         endSensors()
-        let run = engine.finish(now: time, owner: owner)
+        liveActivity.end()
+        countdownFor = nil
+        var run = engine.finish(now: time, owner: owner)
+        run.group = group
+        group = nil
+        // 올릴 때 신은 신발의 배수 · 속성(안드로이드는 정산 때 신은 신발을 읽는다) — 홈이 읽어 둔 것이 없으면 0 · ""
+        if let shoe = home.shoe {
+            run.boostBps = shoe.boostBps
+            run.faction = shoe.serverFaction
+        }
         // 러닝을 먼저 저장하고 체크포인트를 지운다 — 사이에 죽어도 되살리기가 같은 러닝을 다시 적지 않는다
         store.upsert(run)
         store.clearCheckpoint()
@@ -288,7 +412,7 @@ final class RunController: NSObject {
         let current = Self.nowMs()
         guard force || current - lastCheckpointAt >= Self.checkpointEveryMs else { return }
         lastCheckpointAt = current
-        store.saveCheckpoint(RunCheckpoint(owner: owner, savedAt: current, engine: engine))
+        store.saveCheckpoint(RunCheckpoint(owner: owner, savedAt: current, engine: engine, group: group))
     }
 }
 
