@@ -900,8 +900,8 @@ struct DrawFanfare: View {
         let stars = Self.stars(rarity, f.stars)
         TimelineView(.animation(paused: !moving)) { timeline in
             let t = moving ? timeline.date.timeIntervalSinceReferenceDate : 0
-            let burst = moving ? min(1, timeline.date.timeIntervalSince(born) * 1000 / f.burstMs) : Self.frozenAt
-            let twinkle = moving ? (t.truncatingRemainder(dividingBy: 2.2)) / 2.2 : 0.3
+            let burst: Double = moving ? min(1, timeline.date.timeIntervalSince(born) * 1000 / f.burstMs) : Self.frozenAt
+            let twinkle: Double = moving ? (t.truncatingRemainder(dividingBy: 2.2)) / 2.2 : 0.3
             Canvas { ctx, size in
                 let center = CGPoint(x: size.width / 2, y: size.height * centerY)
                 let maxDim = max(size.width, size.height)
@@ -937,53 +937,62 @@ struct DrawFanfare: View {
                         Gradient(colors: [.white.opacity(0.75 * flash), .clear]), center: center, startRadius: 0, endRadius: fr))
                 }
                 // 반짝이는 별(에픽부터)
-                for s in stars {
-                    let v = (twinkle + s.phase).truncatingRemainder(dividingBy: 1)
-                    let a = min(1, max(0, 1 - abs(v * 2 - 1)))
-                    guard a > 0.05 else { continue }
-                    let c = CGPoint(x: s.x * size.width, y: s.y * size.height)
-                    let rr = s.r * (0.6 + 0.4 * a)
-                    var p = Path()
-                    p.move(to: CGPoint(x: c.x, y: c.y - rr * 2.2))
-                    p.addLine(to: CGPoint(x: c.x + rr * 0.35, y: c.y - rr * 0.35))
-                    p.addLine(to: CGPoint(x: c.x + rr * 2.2, y: c.y))
-                    p.addLine(to: CGPoint(x: c.x + rr * 0.35, y: c.y + rr * 0.35))
-                    p.addLine(to: CGPoint(x: c.x, y: c.y + rr * 2.2))
-                    p.addLine(to: CGPoint(x: c.x - rr * 0.35, y: c.y + rr * 0.35))
-                    p.addLine(to: CGPoint(x: c.x - rr * 2.2, y: c.y))
-                    p.addLine(to: CGPoint(x: c.x - rr * 0.35, y: c.y - rr * 0.35))
-                    p.closeSubpath()
-                    ctx.fill(p, with: .color(.white.opacity(0.9 * a)))
-                }
+                for star in stars { Self.drawStar(&ctx, star, size: size, twinkle: twinkle) }
                 // 가운데에서 터지는 꽃가루
                 if burst < 1 {
-                    let pReach = minDim * 0.95
-                    let gravity = size.height * 0.55
-                    for p in pieces {
-                        let tt = min(1, max(0, (burst - p.delay) / (1 - p.delay)))
-                        guard tt > 0 else { continue }
-                        let travel = 1 - pow(1 - tt, 3)
-                        let x = center.x + p.dx * p.speed * pReach * travel
-                        let y = center.y + p.dy * p.speed * pReach * travel + gravity * tt * tt
-                        let alpha = tt > 0.7 ? 1 - (tt - 0.7) / 0.3 : 1
-                        let color = p.color.opacity(min(1, max(0, alpha)))
-                        if p.round {
-                            let rr = p.h * 0.9
-                            ctx.fill(Path(ellipseIn: CGRect(x: x - rr, y: y - rr, width: rr * 2, height: rr * 2)), with: .color(color))
-                        } else {
-                            let deg = p.spin0 + p.spinRate * tt
-                            let flip = max(0.25, abs(cos(deg * .pi / 90)))
-                            var layer = ctx
-                            layer.translateBy(x: x, y: y)
-                            layer.rotate(by: .degrees(deg))
-                            layer.fill(Path(CGRect(x: -p.w / 2, y: -p.h * flip / 2, width: p.w, height: p.h * flip)), with: .color(color))
-                        }
-                    }
+                    for p in pieces { Self.drawPiece(&ctx, p, center: center, size: size, burst: burst) }
                 }
             }
         }
         .ignoresSafeArea()
         .accessibilityHidden(true)
+    }
+
+    private static func drawStar(_ ctx: inout GraphicsContext, _ s: Star, size: CGSize, twinkle: Double) {
+        let v: Double = (twinkle + s.phase).truncatingRemainder(dividingBy: 1)
+        let a: Double = min(1, max(0, 1 - abs(v * 2 - 1)))
+        guard a > 0.05 else { return }
+        let cx: CGFloat = CGFloat(s.x) * size.width
+        let cy: CGFloat = CGFloat(s.y) * size.height
+        let r: CGFloat = CGFloat(s.r * (0.6 + 0.4 * a))
+        let long: CGFloat = r * 2.2
+        let short: CGFloat = r * 0.35
+        var p = Path()
+        p.move(to: CGPoint(x: cx, y: cy - long))
+        p.addLine(to: CGPoint(x: cx + short, y: cy - short))
+        p.addLine(to: CGPoint(x: cx + long, y: cy))
+        p.addLine(to: CGPoint(x: cx + short, y: cy + short))
+        p.addLine(to: CGPoint(x: cx, y: cy + long))
+        p.addLine(to: CGPoint(x: cx - short, y: cy + short))
+        p.addLine(to: CGPoint(x: cx - long, y: cy))
+        p.addLine(to: CGPoint(x: cx - short, y: cy - short))
+        p.closeSubpath()
+        ctx.fill(p, with: .color(.white.opacity(0.9 * a)))
+    }
+
+    private static func drawPiece(_ ctx: inout GraphicsContext, _ p: Piece, center: CGPoint, size: CGSize, burst: Double) {
+        let tt: Double = min(1, max(0, (burst - p.delay) / (1 - p.delay)))
+        guard tt > 0 else { return }
+        let reach: Double = Double(min(size.width, size.height)) * 0.95
+        let gravity: Double = Double(size.height) * 0.55
+        let travel: Double = 1 - pow(1 - tt, 3)
+        let x: CGFloat = center.x + CGFloat(p.dx * p.speed * reach * travel)
+        let y: CGFloat = center.y + CGFloat(p.dy * p.speed * reach * travel + gravity * tt * tt)
+        let alpha: Double = tt > 0.7 ? 1 - (tt - 0.7) / 0.3 : 1
+        let color: Color = p.color.opacity(min(1, max(0, alpha)))
+        if p.round {
+            let r: CGFloat = CGFloat(p.h * 0.9)
+            ctx.fill(Path(ellipseIn: CGRect(x: x - r, y: y - r, width: r * 2, height: r * 2)), with: .color(color))
+            return
+        }
+        let deg: Double = p.spin0 + p.spinRate * tt
+        let flip: Double = max(0.25, abs(cos(deg * Double.pi / 90)))
+        let w: CGFloat = CGFloat(p.w)
+        let h: CGFloat = CGFloat(p.h * flip)
+        var layer = ctx
+        layer.translateBy(x: x, y: y)
+        layer.rotate(by: .degrees(deg))
+        layer.fill(Path(CGRect(x: -w / 2, y: -h / 2, width: w, height: h)), with: .color(color))
     }
 
     private func mix(_ a: Color, _ b: Color, _ f: CGFloat) -> Color {

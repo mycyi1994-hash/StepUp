@@ -69,7 +69,7 @@ struct UnboxingStage: View {
             let t = frozenAt ?? min(end, timeline.date.timeIntervalSince(start) * 1000)
             let fade = reduced && frozenAt == nil ? min(1, max(0, t / Self.reducedMs)) : 0
             GeometryReader { proxy in
-                let unit = proxy.size.width / Self.artW
+                let unit: Double = Double(proxy.size.width) / Self.artW
                 ZStack(alignment: .topLeading) {
                     glow(unit: unit, t: t, fade: fade)
                     layer(image: "draw_box_body", unit: unit, base: Self.boxScale, anchorY: 957.4, pose: boxPose(t, fade))
