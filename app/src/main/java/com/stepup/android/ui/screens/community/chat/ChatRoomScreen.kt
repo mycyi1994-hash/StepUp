@@ -107,6 +107,8 @@ private const val PROBLEM_BROKEN = "broken"
  */
 @Composable
 fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
+    // 키보드가 열리면 입력칸은 키보드 바로 위, 대화는 그 위에 — 창을 밀어 올리지 않고 아래 imePadding 하나로만 비운다
+    com.stepup.android.ui.components.ResizeForKeyboard()
     val ink = blueInk()
     val context = LocalContext.current
     val scope = rememberCoroutineScope()

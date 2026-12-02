@@ -375,9 +375,19 @@ fun BagScreen(
         }
         // 서버가 결과를 확인했다 — 뽑기 화면의 상자 열기 연출 대신 받은 카드로 바로
         LaunchedEffect(drawFlow) { if (drawFlow is DrawFlow.Opening) draw.finishOpening() }
+        // 배치표(2026-11-26) 뽑기 순서 그대로 — 결과를 기다리는 동안 섞기(반복) → 결과가 오면 멈추고 뒤집기 → 등급 소리 하나
         val feedback = com.stepup.android.ui.experience.LocalFeedback.current
-        LaunchedEffect(phase is BoxPhase.Result) {
-            if (phase is BoxPhase.Result) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawFlip)
+        val waiting = phase is BoxPhase.Opening || (phase as? BoxPhase.Checking)?.busy == true
+        androidx.compose.runtime.DisposableEffect(waiting) {
+            if (waiting) feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawShuffle)
+            onDispose { feedback?.stop(com.stepup.android.ui.experience.FeedbackCue.DrawShuffle) }
+        }
+        val revealed = (phase as? BoxPhase.Result)?.shoe
+        LaunchedEffect(revealed?.id) {
+            if (revealed == null) return@LaunchedEffect
+            feedback?.play(com.stepup.android.ui.experience.FeedbackCue.DrawFlip)
+            kotlinx.coroutines.delay(280)
+            feedback?.play(com.stepup.android.ui.screens.gacha.revealCueOf(revealed.rarity))
         }
         val closeScene = {
             when (drawFlow) {

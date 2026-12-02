@@ -205,15 +205,27 @@ class HomeV3ShotsTest {
 
     // ── 메인 ──
 
+    private val runnerLevel = com.stepup.android.domain.RunnerLevel(
+        enabled = true, level = 3, maxLevel = 30, steps = 24_200, levelSteps = 10_000, levelFrom = 20_000, nextAt = 30_000,
+        toNext = 5_800, energyMax = 6.6, energyMinutes = 24, levelEnergyMinutes = 24, nextEnergyMinutes = 26, energyCapLevel = 10,
+        legacyFloor = false, badge = 0, freeBoxes = 2, giftBoxes = 0,
+        rewards = com.stepup.android.domain.RunnerLevelRewards(energyMinutesPerLevel = 2, freeEveryLevel = 1, giftEvery = 5, badgeLevels = listOf(10, 20, 30)),
+    )
+
     @Composable
-    private fun Home() = WithTabs {
+    private fun Home(
+        level: com.stepup.android.domain.RunnerLevel? = runnerLevel,
+        earn: com.stepup.android.ui.screens.home.HomeEarnTime = com.stepup.android.ui.screens.home.HomeEarnTime(14, .58f, 24),
+        steps: Int = 3_240,
+        permission: Boolean = true,
+    ) = WithTabs {
         Column(Modifier.fillMaxSize()) {
             com.stepup.android.ui.components.MainHeader(48.2, {}, Modifier.padding(horizontal = 20.dp), onOpenNotifications = {})
             Box(Modifier.weight(1f)) {
                 com.stepup.android.ui.screens.home.HomeContent(
-                    loaded = true, todaySteps = 7_412, goal = 8_000, hasPermission = true, firstHome = false, running = false,
+                    loaded = true, todaySteps = steps, goal = 6_000, hasPermission = permission, firstHome = false, running = false,
                     largeText = false, earned = 54.5, km = 5.1, weekRuns = 3, onStartRun = {}, onRequestPermission = {},
-                    onOpenDetails = {}, shoe = shoe,
+                    onOpenDetails = {}, shoe = shoe, runnerLevel = level, earnTime = earn,
                 )
             }
         }
@@ -222,6 +234,14 @@ class HomeV3ShotsTest {
     @Test fun h01_home() = shot("H_home-01_main") { Home() }
     @Test fun h01_homeDark() = shot("H_home-01_main", dark = true) { Home() }
     @Test fun h01_homeBig() = shot("H_home-01_main", font = 1.3f) { Home() }
+    /** 오늘 에너지를 다 씀 — 0분 · 내일 0시에 다시 */
+    @Test fun h02_empty() = shot("H_home-02_energy-empty", dark = true) {
+        Home(earn = com.stepup.android.ui.screens.home.HomeEarnTime(0, 0f, 24), steps = 9_120)
+    }
+    /** 러너 레벨 · 에너지를 아직 모름 — 레벨 줄 없음 · "—" */
+    @Test fun h03_unknown() = shot("H_home-03_unknown") {
+        Home(level = null, earn = com.stepup.android.ui.screens.home.HomeEarnTime(null, 0f, null), permission = false)
+    }
 
     // ── 러닝 시작 ──
 

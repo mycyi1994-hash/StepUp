@@ -153,10 +153,15 @@ class ShoesDrawShotsTest {
     @Test fun result_dark() = compose.shot("SHOEB_14_result", true, size) { Result() }
 
     @Composable
-    private fun Result() = DrawResultContent(
-        DrawnShoe(DrawKind.FREE, shoe(1, Rarity.RARE, 1109), left = 5), canDrawAgain = true, onOpenShoes = {}, onDrawAgain = {},
+    private fun Result(rarity: Rarity = Rarity.RARE, model: Int? = 1109) = DrawResultContent(
+        DrawnShoe(DrawKind.FREE, shoe(1, rarity, model), left = 5), canDrawAgain = true, onOpenShoes = {}, onDrawAgain = {},
         onClose = {}, onShare = {}, rules = ShoeRules.FALLBACK, animate = false,
     )
+
+    // 빵빠레 세기 — 등급마다(2026-12-02)
+    @Test fun result_common() = compose.shot("SHOEB_14c_result_common", false, size) { Result(Rarity.COMMON, null) }
+    @Test fun result_epic() = compose.shot("SHOEB_14e_result_epic", false, size) { Result(Rarity.EPIC, 1203) }
+    @Test fun result_legendary() = compose.shot("SHOEB_14l_result_legendary", false, size) { Result(Rarity.LEGENDARY, 1306) }
 
     @Test fun ten_light() = compose.shot("SHOEB_15_ten", false, size) { Ten() }
     @Test fun ten_dark() = compose.shot("SHOEB_15_ten", true, size) { Ten() }
@@ -170,7 +175,7 @@ class ShoesDrawShotsTest {
         ).map { DrawnShoe(DrawKind.FREE, it) }
         DrawBatchResultContent(
             DrawFlow.BatchResult(DrawKind.FREE, asked = 10, got = got, left = 0), againCount = 0, onAgain = {}, onOpenShoe = {},
-            onClose = {}, onShare = {},
+            onClose = {}, onShare = {}, animate = false,
         )
     }
 

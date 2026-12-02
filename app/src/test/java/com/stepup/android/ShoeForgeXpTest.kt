@@ -163,6 +163,21 @@ class ShoeForgeXpTest {
     }
 
     @Test
+    fun `도감에 하나뿐 — 대상보다 낮은 등급 재료에는 묻지 않는다`() {
+        val last = listOf(ForgePrecious.LAST_MODEL)
+        assertTrue(ForgePrecious.relevant(last, material = Rarity.RARE, target = Rarity.EPIC).isEmpty())
+        assertEquals(last, ForgePrecious.relevant(last, material = Rarity.EPIC, target = Rarity.EPIC))
+        assertEquals(
+            listOf(ForgePrecious.STARS3),
+            ForgePrecious.relevant(listOf(ForgePrecious.STARS3, ForgePrecious.LAST_MODEL), material = Rarity.RARE, target = Rarity.LEGENDARY),
+        )
+        assertEquals(
+            listOf(ForgePrecious.HIGHER_GRADE, ForgePrecious.LAST_MODEL),
+            ForgePrecious.relevant(listOf(ForgePrecious.HIGHER_GRADE, ForgePrecious.LAST_MODEL), material = Rarity.LEGENDARY, target = Rarity.EPIC),
+        )
+    }
+
+    @Test
     fun `앱이 아는 까닭을 붙이면 쓸 수 없는 줄로 내려간다 — 서버 까닭이 먼저`() {
         val c = catalog(xp = 0, need = 2880, item(11, value = 500), item(12, value = 700), item(13, value = 900, block = ForgeMaterialBlock.LISTED))
         val marked = c.withAppBlocks(mapOf(11L to ForgeMaterialBlock.PENDING_RUN, 13L to ForgeMaterialBlock.UNREVEALED))

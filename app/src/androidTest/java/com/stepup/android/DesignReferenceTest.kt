@@ -433,7 +433,7 @@ class DesignReferenceTest {
         compose.waitUntil(10_000) { compose.onAllNodesWithTag(readyTag, useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         if (s == Scene.HOME) {
             // 메인(2026-12-01) — 오늘 걸음 수는 스댕이 장면을 누르면 여는 시트에, 홈에는 장면 · 신은 신발 · 러닝 시작
-            compose.waitUntil(5_000) { compose.onAllNodesWithTag("home-pup-scene", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
+            compose.waitUntil(5_000) { compose.onAllNodesWithTag("home-level-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() }
         }
         when (s) {
             Scene.RUN_ACTIVE, Scene.RUN_PAUSED, Scene.RUN_NO_GPS, Scene.RUN_FINISH, Scene.LOGIN, Scene.POST_COMPOSE, Scene.CREW_CREATE,

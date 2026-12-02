@@ -138,6 +138,7 @@ internal fun FlashLobbyV3(
                 }
                 FlashLobbyMap(party.members, here, Modifier.fillMaxWidth().weight(1f).heightIn(min = 180.dp))
                 FlashCountdownCard(party, planFallback, now)
+                FlashEarlyLine(party, now, lobby)
                 FlashTrackScene(
                     goal = me?.goalKm,
                     enabled = canAct,
@@ -175,6 +176,25 @@ internal fun FlashLobbyV3(
         }
         if (kicked) FlashKickedOverlay(onOtherFlashes)
     }
+}
+
+/** 번개 방을 연 뒤 이만큼 지나면 모두 준비했을 때 바로 출발한다(서버 0136 flash_early_start_sec) */
+internal const val FLASH_EARLY_START_MS = 180_000L
+
+/**
+ * 연 지 3분이 안 된 저절로 출발하는 번개 방 — 혼자면 "3분이 지나면 혼자서도 출발할 수 있어요", 여럿이면 "모두 준비하면 3분이 지나자마자 출발해요".
+ * 3분이 지나면 숨긴다(그때부터 모두 준비하면 서버가 바로 출발시킨다)
+ */
+@Composable
+private fun FlashEarlyLine(party: PartyState, now: Long, lobby: Boolean) {
+    val opened = party.roomCreatedAt
+    if (!lobby || !party.autoStart || party.crewId != null || opened <= 0L) return
+    if (party.serverNow(now) - opened >= FLASH_EARLY_START_MS) return
+    Text(
+        stringResource(if (party.partySize <= 1) R.string.tb2_flash_solo_soon else R.string.tb2_flash_early_soon),
+        style = StepUpUi.type.caption, color = StepUpUi.colors.secondaryLabel,
+        modifier = Modifier.fillMaxWidth().testTag("flash-lobby-early"),
+    )
 }
 
 /** 머리 — 뒤로 · "⚡ 번개러닝 / ○○님의 방" · 공유 */

@@ -174,7 +174,7 @@
     <string name="crew_state_waiting">待機中</string>
     <string name="crew_go">スタート！</string>
     <string name="crew_boost">一緒に走ると最大 +%1$d%%</string>
-    <string name="crew_boost_hint" formatted="false">クルーメイト1人につき獲得量が+10%、最大+50%までアップします。</string>
+    <string name="crew_boost_hint" formatted="false">一緒に走るクルーのメンバーが多いほど獲得量が増えます。</string>
     <string name="crew_running_together">%1$d人のランナーと一緒に走行中</string>
     <string name="crew_result_title">パーティーラン完了</string>
     <string name="crew_leave_lobby">待機室を出る</string>
@@ -775,7 +775,7 @@ StepUp と走り出そう。</string>
     <string name="guide4_body">近い順のフラッシュランに参加して、お役立ち情報や雑談を投稿。ランキングカードで今週の順位もチェック。</string>
     <string name="guide4_tip">ヒント: ＋ボタンで新規投稿。</string>
     <string name="guide5_title">クルーとパーティラン</string>
-    <string name="guide5_body" formatted="false">クルーに参加または作成して待機室へ。全員準備完了でホストがスタート、一緒に走った1人につき+10%。</string>
+    <string name="guide5_body" formatted="false">クルーに参加または作成して待機室へ。全員の準備ができたらスタートし、一緒に走る人が多いほど獲得量が増えます。</string>
     <string name="guide5_tip">ヒント: 一緒に出発して互いに200m以内で走ると、一緒に走った人数に数えられます!</string>
     <string name="guide6_title">イベントと報酬</string>
     <string name="guide6_body">週間キャンペーンや招待報酬で SUP をゲット。通知からそのまま受け取りもできます。</string>

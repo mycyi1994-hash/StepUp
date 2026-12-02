@@ -16,6 +16,9 @@
 `RunnerLevel` 의 만렙 · 한 레벨 걸음 · 배지 레벨)도 맞대어 본다. 서버 함수는 마이그레이션 가운데 마지막 정의를, 설정은 0121 부터
 차례대로(처음 넣은 값 → 뒤의 update 가 덮는다 — 0122 가 runner_energy_cap 16.5 → 10) 읽는다. 러너 레벨의 하루 에너지(runner_energy_base ·
 runner_energy_per_level · runner_energy_cap)는 앱이 숫자로 갖고 있지 않고 서버 값(runner_me · my_economy)을 읽는다 — 여기서는 읽은 값만 보인다.
+
+0136(함께 달리기 보너스 2판, 2026-12-02): 번개 인원 배수(`RewardEconomy.PARTY_BONUS_*` ↔ economy.flash_headcount_bonus) ·
+크루 인원 표 둘(`CrewRunMath.headcountBonus` ↔ economy.crew_headcount_bonus_v2 의 갈래) · 랜선 레벨 몫(crew_level_remote_share).
 """
 import re
 import sys
@@ -304,10 +307,43 @@ twin('RewardEconomy.BASE_MAX_ENERGY ↔ economy.base_max_energy()', kt_const(RE_
 cap_bps = sql_number(last_fn('economy', 'comfort_cap_bps'), r'select\s+([0-9]+)', 'comfort_cap_bps')
 twin('RewardEconomy.MIN_ENERGY_FACTOR ↔ 1 − economy.comfort_cap_bps() ÷ 10000', kt_const(RE_KT, 'MIN_ENERGY_FACTOR'),
      cap_bps and round(1 - cap_bps[0] / 10000, 9))
-party = sql_number(last_fn('economy', 'party_multiplier'),
-                   r'select\s+1\s*\+\s*([0-9.]+)\s*\*\s*least\(.*?,\s*([0-9]+)\s*\)\s*$', 'party_multiplier')
-twin('RewardEconomy.PARTY_BONUS_RATE ↔ economy.party_multiplier()', kt_const(RE_KT, 'PARTY_BONUS_RATE'), party and party[0])
-twin('RewardEconomy.PARTY_BONUS_CAP ↔ economy.party_multiplier()', kt_const(RE_KT, 'PARTY_BONUS_CAP'), party and party[1])
+# 번개 인원 배수(0136): party_multiplier 는 2판이면 1 + flash_headcount_bonus(인원) — "6명 이상 0.08 · 2명부터 0.01 × 인원"
+if 'flash_headcount_bonus' not in last_fn('economy', 'party_multiplier'):
+    bad.append('party_multiplier: 2판(0136)의 flash_headcount_bonus 를 부르지 않는다')
+party = sql_number(last_fn('economy', 'flash_headcount_bonus'),
+                   r'>=\s*([0-9]+)\s+then\s+([0-9.]+)\s+when\s+p_n\s*>=\s*2\s+then\s+([0-9.]+)\s*\*\s*p_n', 'flash_headcount_bonus')
+twin('RewardEconomy.PARTY_BONUS_TOP_FROM ↔ economy.flash_headcount_bonus()', kt_const(RE_KT, 'PARTY_BONUS_TOP_FROM'), party and party[0])
+twin('RewardEconomy.PARTY_BONUS_TOP ↔ economy.flash_headcount_bonus()', kt_const(RE_KT, 'PARTY_BONUS_TOP'), party and party[1])
+twin('RewardEconomy.PARTY_BONUS_RATE ↔ economy.flash_headcount_bonus()', kt_const(RE_KT, 'PARTY_BONUS_RATE'), party and party[2])
+# 크루 인원 · 레벨 표(0136) — 앱 CrewRunMath 의 표를 서버 함수 본문에서 읽은 갈래로 맞대어 본다
+CR_KT = (ROOT / 'app/src/main/java/com/stepup/android/domain/CrewRunPool.kt').read_text()
+_s0136 = effective_settings(MIGRATIONS)
+twin('CrewRunMath.LEVEL_REMOTE_SHARE ↔ crew_level_remote_share', kt_const(CR_KT, 'LEVEL_REMOTE_SHARE'),
+     float(_s0136['crew_level_remote_share']) if 'crew_level_remote_share' in _s0136 else None)
+_hc = last_fn('economy', 'crew_headcount_bonus_v2')
+_kt_hc = re.search(r'fun headcountBonus\(n: Int, inPerson: Boolean = false\): Double = if \(inPerson\) \{(.*?)\} else \{(.*?)\}\s*\n', CR_KT, re.S)
+
+
+def _arms(src, var):
+    """'n >= 20 -> 0.80' · 'when p_n >= 20 then 0.80' 줄을 (문턱, 값 식) 목록으로 — 공백 · 변수 이름만 맞춘다"""
+    out = []
+    for cond, val in re.findall(r'\b(' + var + r'\s*(?:>=|==|=)\s*[0-9]+)\s*(?:->|then)\s*([^\n]+?)\s*$', src, re.M):
+        out.append((re.sub(r'\s+|==', lambda m: '' if m.group(0).isspace() else '=', cond.replace(var, 'n')),
+                    re.sub(r'\s+', '', val.replace(var, 'n'))))
+    return out
+
+
+if not _hc or not _kt_hc:
+    bad.append('crew_headcount_bonus_v2: 서버 함수나 앱 CrewRunMath.headcountBonus 를 찾지 못했다')
+else:
+    _srv = _hc.split('else\n    case')
+    _srv = [re.sub(r'coalesce\(p_n,\s*1\)', 'p_n', x) for x in _srv]
+    for label, srv_src, app_src in (('만나서', _srv[0], _kt_hc.group(1)), ('랜선', _srv[1] if len(_srv) > 1 else '', _kt_hc.group(2))):
+        srv_arms = _arms(srv_src, 'p_n')
+        app_arms = _arms(app_src, 'n')
+        if not srv_arms or srv_arms != app_arms:
+            bad.append(f'크루 인원 보너스 {label} 표: 앱 {app_arms} · 서버 {srv_arms}')
+    const_twins.append('CrewRunMath.headcountBonus ↔ economy.crew_headcount_bonus_v2() (랜선 · 만나서)')
 sec = sql_number(last_fn('economy', 'durability_sec_per_point'), r'select\s+([0-9]+)', 'durability_sec_per_point')
 twin('RewardEconomy.DURABILITY_SEC_PER_POINT ↔ economy.durability_sec_per_point()', kt_const(RE_KT, 'DURABILITY_SEC_PER_POINT'), sec and sec[0])
 twin('RewardEconomy.POINTS_PER_STEP ↔ points_per_step', kt_const(RE_KT, 'POINTS_PER_STEP'), float(settings['points_per_step']))

@@ -109,6 +109,8 @@ fun MysteryBoxScreen(
     }
     // 기회 내역(17) · 상자 사기(16) — 메인 위 꽉 찬 화면 창
     var page by rememberSaveable { mutableStateOf<DrawPage?>(initialPage) }
+    // 뽑기 메인 "SUP로 상자 사기" 카드에서 누른 상자 — 상자 사기 판이 열리면 그 상자의 확인 창을 바로 띄우고 비운다
+    var askBox by rememberSaveable { mutableStateOf<BoxKind?>(null) }
 
     BackHandler(enabled = flow !is DrawFlow.Home) {
         when (flow) {
@@ -155,6 +157,10 @@ fun MysteryBoxScreen(
                     onHistory = { page = DrawPage.History },
                     web3 = web3,
                     boxes = boxes,
+                    onBuyBox = { kind ->
+                        askBox = kind
+                        page = DrawPage.BoxShop
+                    },
                 )
                 is DrawFlow.Requesting -> DrawRequestScreen(current.kind, onBack = actions.onLeaveFlow)
                 is DrawFlow.Opening -> DrawOpeningScreen(current.result, onFinish = actions.onFinishOpening, frozenAt = openingAt)
@@ -260,6 +266,13 @@ fun MysteryBoxScreen(
             val shop: BoxShopViewModel = androidx.lifecycle.viewmodel.compose.viewModel(factory = BoxShopViewModel.Factory)
             LaunchedEffect(shop) { shop.open() }
             val shopBoxes by shop.boxes.collectAsStateWithLifecycle()
+            // 메인 카드의 "사기"로 왔으면 현황이 오는 대로 그 상자의 확인 창(살 수 없으면 판만 — 까닭은 카드에 보인다)
+            LaunchedEffect(askBox, shopBoxes != null) {
+                val kind = askBox ?: return@LaunchedEffect
+                if (shopBoxes == null) return@LaunchedEffect
+                shop.ask(kind)
+                askBox = null
+            }
             val shopStep by shop.step.collectAsStateWithLifecycle()
             val shopLoading by shop.loading.collectAsStateWithLifecycle()
             val shopFailed by shop.failed.collectAsStateWithLifecycle()
@@ -269,6 +282,7 @@ fun MysteryBoxScreen(
                 onReload = shop::reload,
                 onClose = {
                     shop.cancel()
+                    askBox = null
                     page = null
                 },
             )

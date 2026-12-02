@@ -215,10 +215,14 @@ internal fun DrawBatchResultContent(
     onClose: () -> Unit,
     onShare: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 빵빠레가 움직인다 — 화면 확인(캡처)은 끈다 */
+    animate: Boolean = true,
 ) {
     val white = Color.White
     Box(Modifier.fillMaxSize().testTag("draw-batch-result")) {
-        ResultRays(Modifier.fillMaxSize())
+        // 빵빠레 — 가장 높은 등급의 세기로(동작 줄이기면 멈춘 그림)
+        val top = result.got.best()?.shoe?.tier ?: ShoeTier.COMMON
+        DrawFanfare(top, Modifier.fillMaxSize(), animate = animate, key = result.got.size, centerY = .3f)
         Column(modifier.fillMaxSize().padding(horizontal = 16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
             Row(Modifier.fillMaxWidth().heightIn(min = 56.dp), verticalAlignment = Alignment.CenterVertically) {
                 Spacer(Modifier.weight(1f))

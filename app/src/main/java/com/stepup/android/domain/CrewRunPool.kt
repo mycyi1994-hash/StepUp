@@ -36,11 +36,25 @@ data class CrewRunRules(
     val nearM: Int = CrewRunMath.NEAR_M,
     val confirmSec: Int = CrewRunMath.CONFIRM_SEC,
     val drainPerMin: Double = CrewRunMath.DRAIN_PER_MIN,
+    /** 랜선 표(서버 `headcount` — 예전 서버면 하나뿐인 표) */
     val headcount: List<CrewHeadcountStep> = CrewRunMath.headcountTable(),
     val levels: List<CrewLevelStep> = CrewRunMath.levelTable(),
+    /** 만나서 표(0136 — 곁에 있던 함께 달린 크루원 수). 예전 서버면 [headcount] 와 같다 */
+    val headcountInPerson: List<CrewHeadcountStep> = CrewRunMath.headcountTable(inPerson = true),
+    /** 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫(0136 — 0.3). 예전 서버면 1 */
+    val levelRemoteShare: Double = CrewRunMath.LEVEL_REMOTE_SHARE,
 ) {
     fun headcountBonus(n: Int): Double =
         headcount.firstOrNull { it.n == n }?.bonus ?: CrewRunMath.headcountBonus(n)
+
+    /** 그 방에서 보일 인원 보너스 표 — 만나서 방은 만나서 표(곁에 없으면 랜선 표로 받는다) */
+    fun headcountFor(inPerson: Boolean): List<CrewHeadcountStep> = if (inPerson) headcountInPerson else headcount
+
+    /** 그 방에서 받는 레벨 SUP 보너스 — 랜선이면 [levelRemoteShare] 만큼 */
+    fun levelRewardFor(level: Int?, inPerson: Boolean): Double {
+        val full = levels.firstOrNull { it.level == (level ?: 1) }?.reward ?: CrewRunMath.levelReward(level)
+        return if (inPerson) full else full * levelRemoteShare
+    }
 }
 
 /** 오늘 공용 체력 — 서버가 정산한 값. 남은 양 · 총량(분모 — 기여 합) · 기여한 사람 · 지금 쓰는 사람(크루 전체) */
@@ -345,22 +359,49 @@ object CrewRunMath {
     /** 그 레벨이 되는 크루 러닝 누적 거리(km) — 레벨 1 은 0 */
     val LEVEL_KM = listOf(0, 20, 50, 100, 180, 300, 450, 650, 900, 1200, 1600, 2100, 2700, 3400, 4200, 5100, 6100, 7200, 8500, 10000)
 
-    /** 인원 보너스(비율) — 구간 하나: 2 ~ 5명 5%씩 · 6명 50% · 7 ~ 19명 명당 +2% · 20명 150% (economy.crew_headcount_bonus) */
-    fun headcountBonus(n: Int): Double = when {
-        n >= 20 -> 1.50
-        n >= 7 -> 0.50 + 0.02 * (n - 6)
-        n == 6 -> 0.50
-        n >= 2 -> 0.05 * (n - 1)
-        else -> 0.0
+    /** 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫(서버 crew_level_remote_share, 0136) */
+    const val LEVEL_REMOTE_SHARE = 0.3
+
+    /**
+     * 인원 보너스(비율, 서버 0136 economy.crew_headcount_bonus_v2) — 랜선: 2 ~ 6명 2%씩 · 7 ~ 9명 +1.25% · 10명 15% · 11 ~ 14명 +1% ·
+     * 15명 20% · 16 ~ 19명 +2% · 20명 30%. 만나서([inPerson]): 2 ~ 6명 6%씩 · 7 ~ 9명 +3.75% · 10명 45% · 11 ~ 14명 +3% · 15명 60% ·
+     * 16 ~ 19명 +4% · 20명 80%
+     */
+    fun headcountBonus(n: Int, inPerson: Boolean = false): Double = if (inPerson) {
+        when {
+            n >= 20 -> 0.80
+            n >= 16 -> 0.60 + 0.04 * (n - 15)
+            n == 15 -> 0.60
+            n >= 11 -> 0.45 + 0.03 * (n - 10)
+            n == 10 -> 0.45
+            n >= 7 -> 0.30 + 0.0375 * (n - 6)
+            n >= 2 -> 0.06 * (n - 1)
+            else -> 0.0
+        }
+    } else {
+        when {
+            n >= 20 -> 0.30
+            n >= 16 -> 0.20 + 0.02 * (n - 15)
+            n == 15 -> 0.20
+            n >= 11 -> 0.15 + 0.01 * (n - 10)
+            n == 10 -> 0.15
+            n >= 7 -> 0.10 + 0.0125 * (n - 6)
+            n >= 2 -> 0.02 * (n - 1)
+            else -> 0.0
+        }
     }
 
-    /** 공용 체력 보너스 — 레벨마다 +6%(Lv20 +114%) */
-    fun levelStamina(level: Int?): Double = 0.06 * ((level ?: 1).coerceIn(1, LEVEL_MAX) - 1)
+    /** 공용 체력 보너스 — 레벨 × 1%(Lv1 1% · Lv20 20%, 서버 0136) */
+    fun levelStamina(level: Int?): Double = 0.01 * (level ?: 1).coerceIn(1, LEVEL_MAX)
 
-    /** 보상 보너스 — 레벨마다 +1%(Lv20 +19%) */
-    fun levelReward(level: Int?): Double = 0.01 * ((level ?: 1).coerceIn(1, LEVEL_MAX) - 1)
+    /** 레벨 SUP 보너스(만나서 — 전부) — Lv1 0 · Lv2 ~ 14 레벨마다 +1% · Lv15 15% 부터 +2%씩 · Lv20 25%(서버 0136). 랜선은 [LEVEL_REMOTE_SHARE] 만큼 */
+    fun levelReward(level: Int?): Double {
+        val l = (level ?: 1).coerceIn(1, LEVEL_MAX)
+        return if (l >= 15) 0.15 + 0.02 * (l - 15) else 0.01 * (l - 1)
+    }
 
-    fun headcountTable(): List<CrewHeadcountStep> = (1..ROOM_MAX).map { CrewHeadcountStep(it, headcountBonus(it)) }
+    fun headcountTable(inPerson: Boolean = false): List<CrewHeadcountStep> =
+        (1..ROOM_MAX).map { CrewHeadcountStep(it, headcountBonus(it, inPerson)) }
 
     fun levelTable(): List<CrewLevelStep> = LEVEL_KM.mapIndexed { i, km -> CrewLevelStep(i + 1, km.toDouble()) }
 
@@ -395,8 +436,17 @@ object CrewRunMath {
         return if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
     }
 
-    /** 비율 → "15" · "2" · "114" (퍼센트 숫자, 소수는 반올림) */
-    fun percent(ratio: Double): String = Math.round(ratio * 100).toString()
+    /** 비율 → "15" · "2" · "11.25" · "7.5" (퍼센트 숫자 — 소수 둘째 자리까지, 끝의 0 은 뗀다) */
+    fun percent(ratio: Double): String {
+        val hundredths = Math.round(ratio * 10_000)
+        val whole = hundredths / 100
+        val frac = Math.abs(hundredths % 100)
+        return when {
+            frac == 0L -> whole.toString()
+            frac % 10 == 0L -> "$whole.${frac / 10}"
+            else -> "$whole.${frac.toString().padStart(2, '0')}"
+        }
+    }
 
     /** SUP — 소수 둘째 자리 */
     fun sup(value: Double): String = String.format(java.util.Locale.US, "%.2f", value)

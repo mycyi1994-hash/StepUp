@@ -173,7 +173,7 @@
     <string name="crew_state_waiting">等待中</string>
     <string name="crew_go">出发！</string>
     <string name="crew_boost">一起跑最多 +%1$d%%</string>
-    <string name="crew_boost_hint" formatted="false">每多一位队友，收益 +10%，最高叠到 +50%。</string>
+    <string name="crew_boost_hint" formatted="false">一起跑的队友越多，收益越多。</string>
     <string name="crew_running_together">正和 %1$d 位跑者一起跑</string>
     <string name="crew_result_title">组队跑完成</string>
     <string name="crew_leave_lobby">离开等候室</string>
@@ -774,7 +774,7 @@
     <string name="guide4_body">参加按距离排序的闪电跑，分享干货和日常。排行卡片显示你本周的名次。</string>
     <string name="guide4_tip">提示：点 + 按钮发新帖。</string>
     <string name="guide5_title">跑团与组队跑</string>
-    <string name="guide5_body" formatted="false">加入或创建跑团，然后打开等候室。全员准备好后队长开跑，每位一起跑的跑者 +10%。</string>
+    <string name="guide5_body" formatted="false">加入或创建跑团，然后打开等候室。全员准备好后出发，一起跑的人越多，收益越多。</string>
     <string name="guide5_tip">提示：一起出发并彼此保持在 200 米以内，才会计入一起跑的人数！</string>
     <string name="guide6_title">活动与奖励</string>
     <string name="guide6_body">每周步数活动和邀请奖励都发真 SUP。在通知里就能直接领取奖励。</string>

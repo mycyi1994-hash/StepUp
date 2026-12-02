@@ -97,6 +97,10 @@ update public.economy_settings set value = v.value
 update public.economy_settings set value = v.value
   from (values ('crew_bonus_rule', '"ALL"'::jsonb), ('party_bonus_rule', '"ALL"'::jsonb), ('daily_max_rule', '"CAP"'::jsonb)) v(key, value)
  where public.economy_settings.key = v.key;
+-- 0136(함께 달리기 보너스 2판 · 번개 3분 출발)도 예전 값으로 — 위의 예전 검사들은 0003 · 0070 의 인원 · 레벨 표로 셈하고
+-- 번개 방은 출발 시각에만 저절로 출발한다. 맨 끝 "함께 달리기 보너스 2판(0136)"이 다시 켠다
+update public.economy_settings set value = '"OLD"' where key = 'together_bonus_rule';
+update public.economy_settings set value = '0' where key = 'flash_early_start_sec';
 -- 0121(러너 레벨)도 예전 값으로 — 위의 예전 검사들은 하루 에너지를 가진 신발 레벨로 셈한다(새 계정이 20분이면 숫자가 흔들린다).
 -- 맨 끝 "러너 레벨(0121)"이 다시 켠다
 update public.economy_settings set value = '"OFF"' where key = 'runner_level_rule';
@@ -10879,7 +10883,8 @@ begin
     '이미 적립 배수 아이템을 고른 러닝에 같은 종류를 더하지 못한다(0106)');
 
   select * into s from public.record_session(v_b, v_b + interval '601 seconds', 900, 601, pg_temp.track(v_b, 600, 0.00002), 0, 1, '', false, v_shoe);
-  perform pg_temp.ok(s.verdict <> 'VOID' and s.points_awarded = round(pg_temp.fx('base106')::numeric * 1.5, 4),
+  -- 기준 적립은 이미 4자리로 반올림된 값이라 × 1.5 와 0.0001 까지 어긋날 수 있다(신발 능력치를 뽑은 값에 따라 — 가끔 실패하던 것)
+  perform pg_temp.ok(s.verdict <> 'VOID' and abs(s.points_awarded - pg_temp.fx('base106')::numeric * 1.5) <= 0.0002,
     '러닝 부스터를 고른 러닝은 적립 1.5배(0106)');
   call pg_temp.must_fail(format($q$select public.run_items_use(%L, array['REWARD_DOUBLE'])$q$, v_a),
     '이미 기록한 러닝에는 아이템을 못 붙인다(0106)');
@@ -15350,6 +15355,322 @@ do $$ begin
       and not exists (select 1 from economy.lite_points where user_id = 'e1350000-0000-0000-0000-000000000001'),
     '계정을 지우면 라이트 계정 · 신발 · 러닝 · 원장도 지워진다 (0135)');
 end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  함께 달리기 보너스 2판(0136) — 번개 인원 · 크루 랜선 / 만나서 표 · 곁 판정 · 랜선 레벨 30% · 번개 3분 뒤 출발 · 되돌리기
+-- ════════════════════════════════════════════════════════════════════
+\echo '── 함께 달리기 보너스 2판(0136) ─────────────────────'
+reset role;
+select set_config('request.jwt.claim.sub', '', false);
+select set_config('request.jwt.claims', '', false);
+select set_config('request.headers', '', false);
+update public.economy_settings set value = v.value
+  from (values ('together_bonus_rule', '"V2"'::jsonb), ('flash_early_start_sec', '180'::jsonb),
+               ('crew_bonus_rule', '"ACTIVE"'::jsonb), ('party_bonus_rule', '"ACTIVE"'::jsonb), ('daily_max_rule', '"CAP"'::jsonb),
+               ('runner_level_rule', '"OFF"'::jsonb), ('together_min_account_hours', '0'::jsonb), ('signup_run_guard', 'false'::jsonb),
+               ('reward_luck', '[1,1,1]'::jsonb), ('wear_luck', '[1,1,1]'::jsonb)) v(key, value)
+ where public.economy_settings.key = v.key;
+delete from economy.reward_events;
+
+-- 도우미 — tools/together_sim/helpers.sql 의 t.* 와 같다(가짜 사용자 · 크루 · 시계 옮기기 · 박동 · 러닝 올리기)
+create or replace function pg_temp.u136(n int) returns uuid language sql immutable as $$
+  select ('a1360000-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
+create or replace function pg_temp.c136(n int) returns uuid language sql immutable as $$
+  select ('a136cccc-0000-0000-0000-' || lpad(n::text, 12, '0'))::uuid $$;
+create or replace function pg_temp.mk136(n int) returns uuid language plpgsql as $$
+declare v uuid := pg_temp.u136(n);
+begin
+  insert into auth.users (id, email) values (v, 'u136_' || n || '@test.invalid') on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', v::text, false);
+  perform public.economy_bootstrap();
+  update public.profiles set display_name = '러너' || n, created_at = now() - interval '40 days' where id = v;
+  update public.market_sneakers
+     set level = 1, efficiency_bps = 4000, comfort_bps = 0, pts_eff = 0, pts_comfort = 0, pts_dur = 0, dur_base = 150, dur_now = 150
+   where owner_id = v and equipped;
+  return v;
+end $$;
+create or replace function pg_temp.crew136(k int, owner int, members int[], p_level int) returns uuid language plpgsql as $$
+declare v uuid := pg_temp.c136(k); m int;
+begin
+  insert into public.crews (id, owner_id, name) values (v, pg_temp.u136(owner), '검사 크루 136-' || k);
+  insert into public.crew_members (crew_id, user_id, role) values (v, pg_temp.u136(owner), 'OWNER') on conflict do nothing;
+  foreach m in array members loop
+    insert into public.crew_members (crew_id, user_id, role) values (v, pg_temp.u136(m), 'MEMBER') on conflict do nothing;
+  end loop;
+  update public.crews set level = p_level where id = v;
+  return v;
+end $$;
+create or replace function pg_temp.age136(p interval) returns void language plpgsql as $$
+begin
+  update public.parties set starts_at = starts_at - p, created_at = created_at - p, plan_at = plan_at - p;
+  update public.party_members set joined_at = joined_at - p, last_seen = last_seen - p, pinged_at = pinged_at - p;
+  update public.party_runs set starts_at = starts_at - p, last_ping = last_ping - p;
+  update public.party_near set first_at = first_at - p, last_at = last_at - p;
+  update economy.crew_runs set started_at = started_at - p, last_beat_at = last_beat_at - p, ended_at = ended_at - p, created_at = created_at - p;
+  update economy.crew_day_pools set settled_at = settled_at - p, exhausted_at = exhausted_at - p, low_at = low_at - p, created_at = created_at - p;
+  update economy.crew_pool_empty set from_at = from_at - p, to_at = to_at - p;
+  update public.walk_sessions set started_at = started_at - p, ended_at = ended_at - p;
+end $$;
+create or replace function pg_temp.beat136(p_party bigint, p_users int[], p_secs int) returns void language plpgsql as $$
+declare i int; m int; v jsonb;
+begin
+  for i in 1 .. p_secs / 25 loop
+    perform pg_temp.age136(interval '25 seconds');
+    foreach m in array p_users loop
+      perform set_config('request.jwt.claim.sub', pg_temp.u136(m)::text, false);
+      v := public.crew_run_beat(p_party, 'RUNNING');
+    end loop;
+  end loop;
+end $$;
+create or replace function pg_temp.rec136(n int, p_start timestamptz, p_secs int, p_steps int) returns public.walk_sessions language plpgsql as $$
+declare r record; s public.walk_sessions;
+begin
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+  select * into r from public.record_session(p_start, p_start + make_interval(secs => p_secs), p_steps, p_secs,
+    pg_temp.track(p_start, p_secs, 0.000023706), 0, 1, '', false, null);
+  select * into s from public.walk_sessions where id = r.session_id;
+  return s;
+end $$;
+
+-- 1. 표 — 번개 · 크루 랜선 · 만나서 · 레벨(사용자 결정 2026-12-02 그대로)
+do $$
+declare n int; l int;
+  v_remote numeric[] := array[0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.1125, 0.125, 0.1375, 0.15, 0.16, 0.17, 0.18, 0.19, 0.20, 0.22, 0.24, 0.26, 0.28, 0.30, 0.30];
+  v_meet numeric[] := array[0, 0.06, 0.12, 0.18, 0.24, 0.30, 0.3375, 0.375, 0.4125, 0.45, 0.48, 0.51, 0.54, 0.57, 0.60, 0.64, 0.68, 0.72, 0.76, 0.80, 0.80];
+  v_flash numeric[] := array[0, 0.02, 0.03, 0.04, 0.05, 0.08, 0.08, 0.08, 0.08, 0.08];
+  v_lvl numeric[] := array[0, 0.01, 0.02, 0.03, 0.04, 0.05, 0.06, 0.07, 0.08, 0.09, 0.10, 0.11, 0.12, 0.13, 0.15, 0.17, 0.19, 0.21, 0.23, 0.25];
+  v_bad text := '';
+  j jsonb;
+begin
+  for n in 1 .. 21 loop
+    if economy.crew_headcount_bonus_v2(n, false) <> v_remote[n] then v_bad := v_bad || format(' 랜선%s=%s', n, economy.crew_headcount_bonus_v2(n, false)); end if;
+    if economy.crew_headcount_bonus_v2(n, true) <> v_meet[n] then v_bad := v_bad || format(' 만나서%s=%s', n, economy.crew_headcount_bonus_v2(n, true)); end if;
+    if economy.crew_headcount_bonus(n) <> v_remote[n] then v_bad := v_bad || format(' crew_headcount_bonus%s=%s', n, economy.crew_headcount_bonus(n)); end if;
+  end loop;
+  for n in 1 .. 10 loop
+    if economy.party_multiplier(n) <> 1 + v_flash[n] then v_bad := v_bad || format(' 번개%s=%s', n, economy.party_multiplier(n)); end if;
+  end loop;
+  for l in 1 .. 20 loop
+    if economy.crew_level_reward(l) <> v_lvl[l] then v_bad := v_bad || format(' 레벨%s=%s', l, economy.crew_level_reward(l)); end if;
+    if economy.crew_level_stamina(l) <> 0.01 * l then v_bad := v_bad || format(' 체력%s=%s', l, economy.crew_level_stamina(l)); end if;
+  end loop;
+  perform pg_temp.ok(v_bad = '' and economy.party_multiplier(20) = 1.08 and economy.party_multiplier(1) = 1,
+    format('표 — 번개 2 · 3 · 4 · 5 · 6명 이상 8%% · 크루 랜선 2 ~ 30%% · 만나서 6 ~ 80%% · 레벨 SUP Lv20 25%% · 체력 레벨 × 1%% [%s] (0136)', v_bad));
+  j := economy.crew_run_rules();
+  perform pg_temp.ok(j ->> 'bonus_rule' = 'V2' and (j -> 'headcount' -> 1 ->> 'bonus')::numeric = 0.02
+      and (j -> 'headcount_in_person' -> 1 ->> 'bonus')::numeric = 0.06 and (j ->> 'level_remote_share')::numeric = 0.3
+      and (j -> 'flash_headcount' -> 5 ->> 'bonus')::numeric = 0.08 and (j ->> 'flash_early_start_sec')::int = 180
+      and (j -> 'levels' -> 19 ->> 'reward')::numeric = 0.25,
+    format('앱이 읽는 규칙 표 — 랜선 · 만나서 · 랜선 레벨 몫 · 번개 표 · 3분 (%s) (0136)', j - 'levels' - 'headcount' - 'headcount_in_person'));
+end $$;
+
+-- 2. 되돌리기 — 'OLD' 면 0003 · 0070 의 값 그대로
+update public.economy_settings set value = '"OLD"' where key = 'together_bonus_rule';
+do $$ begin
+  perform pg_temp.ok(economy.party_multiplier(2) = 1.1 and economy.party_multiplier(9) = 1.5 and economy.crew_headcount_bonus(2) = 0.05
+      and economy.crew_headcount_bonus(6) = 0.50 and economy.crew_headcount_bonus(20) = 1.50 and economy.crew_level_stamina(20) = 1.14
+      and economy.crew_level_stamina(1) = 0 and economy.crew_level_reward(20) = 0.19 and economy.crew_run_rules() ->> 'bonus_rule' = 'OLD'
+      and economy.crew_run_rules() -> 'headcount_in_person' = 'null'::jsonb,
+    '되돌리기(together_bonus_rule OLD) — 번개 +10%/명 · 크루 5% ~ 150% · 체력 6%/Lv · 레벨 1%/Lv 그대로 (0136)');
+end $$;
+update public.economy_settings set value = '"V2"' where key = 'together_bonus_rule';
+
+-- 3. 크루 랜선 Lv20 · 셋이 15분 — 인원 4% · 레벨 25% 의 30% = 7.5%, 공용 체력은 (1 + 20%)
+do $$
+declare p bigint; v jsonb; v_start timestamptz; n int; c economy.crew_runs; w public.walk_sessions;
+begin
+  for n in 1 .. 3 loop perform pg_temp.mk136(n); end loop;
+  perform pg_temp.crew136(1, 1, array[2, 3], 20);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(1)::text, false);
+  p := public.party_create_v2(pg_temp.c136(1), '랜선', null, null, null, gen_random_uuid(), 'REMOTE', null, null, null, null, null);
+  perform public.party_ready(p, true);
+  for n in 2 .. 3 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    perform public.party_join(p); perform public.party_ready(p, true);
+  end loop;
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(1)::text, false);
+  perform public.party_start_rev(p, 0);
+  select * into c from economy.crew_runs where user_id = pg_temp.u136(1) and party_id = p;
+  perform pg_temp.ok(c.level_full = 0.25 and c.level_paid = 0.075 and c.level_pct = 0.075 and c.contribution = round(c.shoe_dur_max * 1.2, 4),
+    format('랜선 방 출발 — 레벨 전부 %s · 올릴 때 %s · 체력 기여 %s × 1.2 = %s (0136)', c.level_full, c.level_paid, c.shoe_dur_max, c.contribution));
+  perform pg_temp.age136(interval '6 seconds');
+  perform pg_temp.beat136(p, array[1, 2, 3], 900);
+  select started_at into v_start from economy.crew_runs where user_id = pg_temp.u136(1) and party_id = p;
+  for n in 1 .. 3 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    v := public.crew_run_beat(p, 'ENDED');
+    w := pg_temp.rec136(n, v_start, 900, 2475);
+  end loop;
+  select * into c from economy.crew_runs where user_id = pg_temp.u136(1) and party_id = p;
+  select * into w from public.walk_sessions where id = c.session_id;
+  perform pg_temp.ok(c.bonus_count = 3 and c.bonus_pct = 0.04 and c.level_pct = 0.075 and c.in_person is null
+      and abs(c.headcount_sup - round(c.base_sup * 0.04, 4)) < 0.001 and abs(c.level_sup - round(c.base_sup * 0.075, 4)) < 0.001
+      and abs(c.total_sup - w.points_awarded) < 0.0001,
+    format('랜선 셋 — 인원 %s명 +%s · 레벨 +%s · 기본 %s · 인원 %s · 레벨 %s (0136)', c.bonus_count, c.bonus_pct, c.level_pct, c.base_sup, c.headcount_sup, c.level_sup));
+  perform pg_temp.ok((select sum(amount) from public.sup_ledger l where l.user_id = pg_temp.u136(1) and (l.session_id = c.session_id or l.ref like 'together:' || c.session_id || ':%'))
+                     = w.points_awarded, '원장 = 러닝 적립 (0136)');
+end $$;
+
+-- 4. 크루 만나서 Lv20 · 셋이 15분 — 둘(4 · 5)은 출발 무렵과 2분 뒤 곁에, 하나(6)는 11km 밖.
+--    곁에 있던 둘은 만나서 표(2명 6%)가 랜선 표(3명 4%)보다 커서 6% · 레벨 25% 전부, 곁에 없던 하나는 랜선 표 4% · 레벨 7.5%
+do $$
+declare p bigint; v jsonb; v_start timestamptz; n int; c economy.crew_runs; c6 economy.crew_runs; w public.walk_sessions;
+begin
+  for n in 4 .. 6 loop perform pg_temp.mk136(n); end loop;
+  perform pg_temp.crew136(2, 4, array[5, 6], 20);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(4)::text, false);
+  p := public.party_create_v2(pg_temp.c136(2), '만나서', null, null, null, gen_random_uuid(), 'TOGETHER', null, null, null, null, null);
+  perform public.party_ready(p, true);
+  for n in 5 .. 6 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    perform public.party_join(p); perform public.party_ready(p, true);
+  end loop;
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(4)::text, false);
+  perform public.party_start_rev(p, 0);
+  select * into c from economy.crew_runs where user_id = pg_temp.u136(4) and party_id = p;
+  perform pg_temp.ok(c.level_full = 0.25 and c.level_paid = 0.075,
+    format('만나서 방도 올릴 때는 레벨 30%% 먼저 — 곁 판정은 올린 뒤 (%s · %s) (0136)', c.level_full, c.level_paid));
+  perform pg_temp.age136(interval '6 seconds');
+  -- 출발 무렵 위치(4 · 5 같은 곳, 6 은 11km 북쪽)
+  for n in 4 .. 6 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    perform public.party_ping(p, case when n = 6 then 37.6 else 37.5 end, 127.0);
+  end loop;
+  perform pg_temp.beat136(p, array[4, 5, 6], 125);
+  -- 2분 뒤에도 곁
+  for n in 4 .. 6 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    perform public.party_ping(p, case when n = 6 then 37.6 else 37.5 end, 127.0);
+  end loop;
+  perform pg_temp.beat136(p, array[4, 5, 6], 775);
+  select started_at into v_start from economy.crew_runs where user_id = pg_temp.u136(4) and party_id = p;
+  for n in 4 .. 6 loop
+    perform set_config('request.jwt.claim.sub', pg_temp.u136(n)::text, false);
+    v := public.crew_run_beat(p, 'ENDED');
+    w := pg_temp.rec136(n, v_start, 900, 2475);
+  end loop;
+  select * into c from economy.crew_runs where user_id = pg_temp.u136(4) and party_id = p;
+  select * into c6 from economy.crew_runs where user_id = pg_temp.u136(6) and party_id = p;
+  perform pg_temp.ok(c.in_person and c.in_person_n = 2 and c.bonus_count = 3 and c.bonus_pct = 0.06 and c.level_pct = 0.25
+      and abs(c.headcount_sup - round(c.base_sup * 0.06, 4)) < 0.001 and abs(c.level_sup - round(c.base_sup * 0.25, 4)) < 0.001
+      and c.level_top > 0,
+    format('곁에 있던 둘 — 만나서 2명 +%s · 레벨 +%s 전부(나중에 더한 레벨 %s) · 인원 %s · 레벨 %s / 기본 %s (0136)',
+           c.bonus_pct, c.level_pct, c.level_top, c.headcount_sup, c.level_sup, c.base_sup));
+  perform pg_temp.ok(not c6.in_person and c6.bonus_pct = 0.04 and c6.level_pct = 0.075
+      and abs(c6.level_sup - round(c6.base_sup * 0.075, 4)) < 0.001 and c6.level_top = 0,
+    format('곁에 없던 하나 — 랜선 표 3명 +%s · 레벨 +%s (0136)', c6.bonus_pct, c6.level_pct));
+  select * into w from public.walk_sessions where id = c.session_id;
+  perform pg_temp.ok(abs(c.total_sup - w.points_awarded) < 0.0001
+      and (select sum(amount) from public.sup_ledger l where l.user_id = pg_temp.u136(4) and (l.session_id = c.session_id or l.ref like 'together:' || c.session_id || ':%'))
+          = w.points_awarded,
+    format('만나서 — 원장 = 러닝 적립 = 크루 줄 합계 (%s) (0136)', w.points_awarded));
+  -- 다시 정산해도 더 주지 않는다(차이만)
+  perform economy.together_settle(p);
+  perform pg_temp.ok((select points_awarded from public.walk_sessions where id = c.session_id) = w.points_awarded,
+    '다시 정산해도 같은 값 — 차이만 더한다 (0136)');
+end $$;
+
+-- 5. 번개 둘이 20분 — 먼저 올린 사람에게 2% 가 더해진다. 혼자 달린 번개는 인원 보너스 없음
+do $$
+declare post bigint; p bigint; v_start timestamptz; i int; w public.walk_sessions; v_first numeric;
+begin
+  for i in 11 .. 13 loop perform pg_temp.mk136(i); end loop;
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(11)::text, false);
+  post := public.post_create('FLASH', null, '번개 136', '', '', 0, now() + interval '30 minutes', 5, null, null, gen_random_uuid(), 'REMOTE');
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(12)::text, false);
+  perform public.join_flash(post);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(11)::text, false);
+  p := public.party_open(null, post); perform public.party_ready(p, true);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(12)::text, false);
+  perform public.party_open(null, post); perform public.party_ready(p, true);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(11)::text, false);
+  perform public.party_start(p);
+  perform pg_temp.age136(interval '4 seconds');
+  perform pg_temp.age136(interval '21 minutes');
+  select starts_at into v_start from public.party_runs where party_id = p and user_id = pg_temp.u136(11);
+  w := pg_temp.rec136(11, v_start, 1190, 3200);
+  v_first := w.points_awarded;
+  perform pg_temp.ok(w.together_n = 1 and w.together_paid = 0 and w.points_awarded = w.together_base,
+    format('번개 — 혼자 먼저 올리면 인원 1 · 보너스 없음 (%s SUP) (0136)', w.points_awarded));
+  w := pg_temp.rec136(12, v_start, 1190, 3200);
+  select * into w from public.walk_sessions where user_id = pg_temp.u136(11) and party_id = p;
+  perform pg_temp.ok(w.together_n = 2 and abs(w.together_paid - round(w.together_base * 0.02, 4)) < 0.0002 and abs(w.points_awarded - v_first * 1.02) < 0.001,
+    format('번개 — 둘째가 올리면 첫째에게 +2%% (%s → %s SUP · 더한 것 %s) (0136)', v_first, w.points_awarded, w.together_paid));
+
+  -- 혼자 연 번개 — 혼자 달리면 혼자 러닝과 같다(인원 보너스 없음)
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(13)::text, false);
+  post := public.post_create('FLASH', null, '혼자 번개', '', '', 0, now() + interval '30 minutes', 5, null, null, gen_random_uuid(), 'REMOTE');
+  p := public.party_open(null, post); perform public.party_ready(p, true);
+  perform public.party_start(p);
+  perform pg_temp.age136(interval '4 seconds');
+  perform pg_temp.age136(interval '21 minutes');
+  select starts_at into v_start from public.party_runs where party_id = p and user_id = pg_temp.u136(13);
+  w := pg_temp.rec136(13, v_start, 1190, 3200);
+  perform pg_temp.ok(w.party_id = p and w.together_n = 1 and w.together_paid = 0 and w.points_awarded = w.together_base
+      and not exists (select 1 from public.sup_ledger l where l.user_id = pg_temp.u136(13) and l.ref like 'together:%'),
+    format('혼자 달린 번개 — 인원 보너스 없음 (%s SUP) (0136)', w.points_awarded));
+end $$;
+
+-- 6. 번개 대기실 3분 — 혼자서도 · 모두 준비면 바로 출발. 크루 방은 그대로
+select set_config('request.headers', '{"x-stepup-version": "32"}', false);
+do $$
+declare j json; p bigint; p2 bigint; p3 bigint; post bigint; v_st json; i int;
+begin
+  for i in 21 .. 26 loop perform pg_temp.mk136(i); end loop;
+  -- 혼자: 3분 전에는 준비해도 기다리고, 3분이 지나면 바로 출발
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(21)::text, false);
+  j := public.flash_open_quick(gen_random_uuid());
+  p := (j ->> 'party_id')::bigint;
+  perform public.party_ready(p, true);
+  v_st := public.party_state(p);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY', format('번개 — 연 지 3분 전에는 혼자 준비해도 대기 (%s) (0136)', v_st ->> 'status'));
+  update public.parties set created_at = now() - interval '181 seconds' where id = p;
+  v_st := public.party_state(p);
+  perform pg_temp.ok(v_st ->> 'status' = 'COUNTDOWN' and (select plan_at > now() from public.parties where id = p),
+    format('번개 — 3분이 지나면 혼자서도 출발 시각 전에 출발 (%s) (0136)', v_st ->> 'status'));
+
+  -- 둘: 한 사람이 준비하지 않았으면 3분이 지나도 기다리고, 모두 준비하면 바로
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(22)::text, false);
+  j := public.flash_open_quick(gen_random_uuid());
+  p2 := (j ->> 'party_id')::bigint; post := (j ->> 'post_id')::bigint;
+  perform public.party_ready(p2, true);
+  insert into public.flash_participants (post_id, user_id) values (post, pg_temp.u136(23)) on conflict do nothing;
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(23)::text, false);
+  perform public.party_open(null, post);
+  update public.parties set created_at = now() - interval '4 minutes' where id = p2;
+  v_st := public.party_state(p2);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY' and json_array_length(v_st -> 'members') = 2,
+    format('번개 — 3분이 지나도 준비하지 않은 사람이 있으면 대기 (%s) (0136)', v_st ->> 'status'));
+  perform public.party_ready(p2, true);
+  v_st := public.party_state(p2);
+  perform pg_temp.ok(v_st ->> 'status' = 'COUNTDOWN' and (select count(*) from public.party_runs where party_id = p2) = 2,
+    format('번개 — 모두 준비하면 3분이 지난 뒤 바로 둘이 출발 (%s) (0136)', v_st ->> 'status'));
+
+  -- 크루 랜선 방(저절로 출발)은 3분이 지나도 출발 시각을 기다린다 — 준비 2명 이상 규칙도 그대로
+  perform pg_temp.crew136(3, 24, array[25], 1);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(24)::text, false);
+  p3 := public.party_create_v2(pg_temp.c136(3), '크루 랜선', null, null, null, gen_random_uuid(), 'REMOTE', null, null, null,
+                               now() + interval '10 minutes', null, true);
+  perform public.party_ready(p3, true);
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(25)::text, false);
+  perform public.party_join(p3); perform public.party_ready(p3, true);
+  update public.parties set created_at = now() - interval '5 minutes' where id = p3;
+  v_st := public.party_state(p3);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY', format('크루 방은 3분이 지나도 출발 시각까지 대기 (%s) (0136)', v_st ->> 'status'));
+
+  -- 끄기(0)면 예전처럼 출발 시각까지
+  update public.economy_settings set value = '0' where key = 'flash_early_start_sec';
+  perform set_config('request.jwt.claim.sub', pg_temp.u136(26)::text, false);
+  j := public.flash_open_quick(gen_random_uuid());
+  p := (j ->> 'party_id')::bigint;
+  perform public.party_ready(p, true);
+  update public.parties set created_at = now() - interval '5 minutes' where id = p;
+  v_st := public.party_state(p);
+  perform pg_temp.ok(v_st ->> 'status' = 'LOBBY', format('flash_early_start_sec 0 — 예전처럼 출발 시각까지 (%s) (0136)', v_st ->> 'status'));
+  update public.economy_settings set value = '180' where key = 'flash_early_start_sec';
+end $$;
+select set_config('request.headers', '', false);
+select set_config('request.jwt.claim.sub', '', false);
 
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'

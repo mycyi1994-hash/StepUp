@@ -62,9 +62,13 @@ object RewardEconomy {
     /** 걸음당 소모 칼로리(kcal) 추정치 */
     const val KCAL_PER_STEP = 0.04
 
-    /** 파티런 1명 추가당 보너스 비율 (본인 제외, 최대 5명까지 가산) */
-    const val PARTY_BONUS_RATE = 0.10
-    const val PARTY_BONUS_CAP = 5
+    /**
+     * 번개 인원 보너스(서버 0136 economy.flash_headcount_bonus) — 함께 달린 사람 수(나 포함) × [PARTY_BONUS_RATE],
+     * [PARTY_BONUS_TOP_FROM] 명부터는 [PARTY_BONUS_TOP] 로 끝(2명 2% · 5명 5% · 6명 이상 8%)
+     */
+    const val PARTY_BONUS_RATE = 0.01
+    const val PARTY_BONUS_TOP_FROM = 6
+    const val PARTY_BONUS_TOP = 0.08
 
     /** XP 부스터 배율 */
     const val XP_BOOST_MULTIPLIER = 2.0
@@ -117,8 +121,11 @@ object RewardEconomy {
     // ── 파티런 ───────────────────────────────────────────────
 
     /** partySize = 본인 포함 인원 */
-    fun partyMultiplier(partySize: Int): Double =
-        1.0 + PARTY_BONUS_RATE * (partySize - 1).coerceIn(0, PARTY_BONUS_CAP)
+    fun partyMultiplier(partySize: Int): Double = 1.0 + when {
+        partySize >= PARTY_BONUS_TOP_FROM -> PARTY_BONUS_TOP
+        partySize >= 2 -> PARTY_BONUS_RATE * partySize
+        else -> 0.0
+    }
 
     fun partyBonusPercent(partySize: Int): Int =
         ((partyMultiplier(partySize) - 1.0) * 100).roundToInt()

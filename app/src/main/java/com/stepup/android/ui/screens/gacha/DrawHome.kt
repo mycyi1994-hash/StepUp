@@ -83,6 +83,8 @@ internal fun DrawHome(
     web3: Boolean = com.stepup.android.BuildConfig.WEB3,
     /** 상자 현황(0116) — 있으면 "상자 받는 곳" 줄 */
     boxes: com.stepup.android.domain.BoxStatus? = null,
+    /** "SUP로 상자 사기" 카드의 "사기"(그 상자의 확인 창까지) · 카드 제목(상자 사기 판) — null 이면 판만 */
+    onBuyBox: (BoxKind?) -> Unit = {},
 ) {
     val premiumShown = premiumPanelShown(web3, status, pending?.kind)
     val kind = if (premiumShown) tab else DrawKind.FREE
@@ -93,11 +95,14 @@ internal fun DrawHome(
         if (status != null) add(DrawMenu.Rules)
         if (status != null && pending == null) add(DrawMenu.History)
     }
+    // SUP로 상자 사기(2026-12-02) — 무대 바로 아래. 상자 현황이 있고 로그인했을 때만, 팔지 않는 상자는 빼고
+    val buyViews = if (status != null && boxes != null && !signedOut) boxes.shownBuyViews() else emptyList()
     BoxWithConstraints(Modifier.fillMaxSize().padding(bottom = bottomInset).testTag("draw-home")) {
         val fontScale = LocalDensity.current.fontScale
         // 무대는 남은 높이를 채운다 — 아래 흰 카드(줄마다 64) · 틈을 뺀 만큼. 작은 화면 · 큰 글씨면 최소 높이로 두고 넘긴다
         val menuHeight = if (menu.isEmpty()) 0.dp else (menu.size * 64).dp * fontScale.coerceAtLeast(1f) + 14.dp
-        val stageHeight = drawStageHeight(maxHeight - menuHeight - 30.dp, fontScale)
+        val buyHeight = if (buyViews.isEmpty()) 0.dp else boxBuyCardHeight(buyViews.size, fontScale) + 14.dp
+        val stageHeight = drawStageHeight(maxHeight - menuHeight - buyHeight - 30.dp, fontScale)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).testTag("draw-scroll").padding(horizontal = 16.dp),
         ) {
@@ -107,6 +112,12 @@ internal fun DrawHome(
                 tabs = premiumShown, onTab = onTab,
                 modifier = Modifier.fillMaxWidth().height(stageHeight),
             )
+            if (buyViews.isNotEmpty()) {
+                Spacer(Modifier.height(14.dp))
+                DrawBoxBuyCard(
+                    buyViews, onBuy = { onBuyBox(it) }, onShop = { onBuyBox(null) }, onOdds = { onSheet(DrawSheet.Rules) },
+                )
+            }
             if (menu.isNotEmpty()) {
                 Spacer(Modifier.height(14.dp))
                 WhiteCard {

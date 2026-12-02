@@ -15,7 +15,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
@@ -32,10 +32,17 @@ import androidx.compose.material.icons.rounded.Place
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -173,9 +180,12 @@ internal fun CrewDetailV3Content(
     onShare: (() -> Unit)? = null,
 ) {
     val ink = crewV3Ink()
+    // 아래 큰 버튼 칸의 높이 — 본문 끝을 그만큼 비워 마지막 카드가 버튼 뒤에 숨지 않게
+    var footerHeight by remember { mutableIntStateOf(0) }
+    val density = LocalDensity.current
     Box(Modifier.fillMaxSize().background(ink.screen).testTag("crew-detail")) {
         Column(Modifier.fillMaxSize()) {
-            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(bottom = with(density) { footerHeight.toDp() })) {
                 CrewCoverV3(card, onBack, onMore, onShare = onShare)
                 Spacer(Modifier.height(10.dp))
                 CrewTitleV3(card)
@@ -233,8 +243,18 @@ internal fun CrewDetailV3Content(
                     Spacer(Modifier.height(16.dp))
                 }
             }
-            Box(Modifier.fillMaxWidth().safeDrawingPadding().padding(horizontal = 16.dp).padding(top = 8.dp, bottom = 12.dp)) { footer() }
         }
+        // 아래 큰 버튼 — 화면 바닥에 겹쳐 두고 바탕을 깐다(위 24dp 는 흐려지며). 예전에는 버튼 칸이 바탕 없이 본문 밑에 붙어 있어
+        // 본문이 버튼 바로 위에서 칼같이 잘렸다 — 카드 윗변이 버튼(회색 알약 · 테두리)과 겹쳐 카드 두 장이 포개진 것처럼 보였다(2026-12-02 테스터).
+        // 바닥 칸은 내비 바 · 키보드만 비운다(safeDrawing 은 상태 막대 높이까지 위에 비웠다)
+        Box(
+            Modifier.align(Alignment.BottomCenter).fillMaxWidth()
+                .onSizeChanged { footerHeight = it.height }
+                .background(Brush.verticalGradient(0f to ink.screen.copy(alpha = 0f), 0.22f to ink.screen, 1f to ink.screen))
+                .navigationBarsPadding().imePadding()
+                .padding(horizontal = 16.dp).padding(top = 24.dp, bottom = 12.dp)
+                .testTag("crew-detail-footer"),
+        ) { footer() }
     }
 }
 

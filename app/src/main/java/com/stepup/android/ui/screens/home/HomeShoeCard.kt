@@ -58,7 +58,7 @@ import com.stepup.android.ui.screens.items.repairable
 
 /*
  * 러닝 홈의 "지금 신은 신발"(v12 디자인 시제품 2026-11-26 — 사진 카드 · 숫자 줄 자리).
- * 카드: 이름 ›(신발 상세) · 등급 · Lv · 카드 안 오른쪽 신발 그림 · 효율 · 착화감 · 내구도 줄(+ 수리) · 러닝 아이템 ›(아이템 탭).
+ * 카드: 이름 ›(신발 상세) · 등급 · Lv · 카드 안 오른쪽 신발 그림 · 효율 · 착화감 · 신발 수명 %(+ 수리) · 러닝 아이템 ›(아이템 탭).
  * 값은 모두 신발 탭과 같은 셈(durabilityText · repairUrgent) — 새로 셈하지 않는다. 신은 신발이 없으면 신발 탭으로 가는 한 줄.
  */
 
@@ -156,6 +156,8 @@ private fun ShoeCard(shoe: Sneaker, runItem: HomeRunItem?, onOpenShoe: () -> Uni
         com.stepup.android.ui.screens.items.ShoeStatRows(
             shoe, rules, Modifier.testTag("home-shoe-durability"),
             durabilityTrailing = if (repairable(shoe)) ({ RepairChip(urgent, onRepair) }) else null,
+            // 내구도는 "신발 수명 N%"(2026-12-02 시안 C1 — 분은 출발 전 점검에서 본다)
+            durabilityAsLife = true,
         )
         if (runItem != null) {
             Spacer(Modifier.height(16.dp))

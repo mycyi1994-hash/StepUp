@@ -117,7 +117,7 @@ class ProfileV3ShotsTest {
     )
 
     @Composable
-    private fun Profile() {
+    private fun Profile(avatar: Int? = null) {
         Column(Modifier.fillMaxSize()) {
             MainHeader(
                 balance = null, onOpenWallet = null, unread = 2, onOpenNotifications = {}, showBalance = false,
@@ -127,7 +127,10 @@ class ProfileV3ShotsTest {
             LazyColumn {
                 item {
                     ProfileHome(
-                        state = ProfileViewModel.UiState(nickname = "CHRIS KRCYI", equipped = shoe, balance = 48.2, loaded = true),
+                        state = ProfileViewModel.UiState(
+                            nickname = "CHRIS KRCYI", equipped = shoe, balance = 48.2, loaded = true,
+                            avatarId = avatar ?: 0, avatarPicked = avatar != null,
+                        ),
                         records = RunRecordState.Ready(42_300.0, 18), onRetryRecords = {}, onEditProfile = {}, onOpenRecords = {},
                         onOpenWallet = {}, weekMeters = 8_240.0, recent = runs,
                         crewOf = { RecordCrew("퇴근런 크루", 2) }, achievements = 12 to 100, runnerLevel = level,
@@ -156,6 +159,8 @@ class ProfileV3ShotsTest {
 
     @Test fun p01_light() = compose.shot("PROFILE_01_home", false, size) { Profile() }
     @Test fun p01_dark() = compose.shot("PROFILE_01_home", true, size) { Profile() }
+    // 프로필 수정에서 고른 기본 이미지(🚀)가 머리에 — 신은 신발이 있어도(2026-12-02)
+    @Test fun p01_picked_dark() = compose.shot("PROFILE_01b_home_picked", true, size) { Profile(avatar = 12) }
 
     @Test fun p02_light() = compose.shot("PROFILE_02_level", false, size) { Sheet("러너 레벨") { RunnerLevelSheetBody(level) } }
     @Test fun p02_dark() = compose.shot("PROFILE_02_level", true, size) { Sheet("러너 레벨") { RunnerLevelSheetBody(level) } }

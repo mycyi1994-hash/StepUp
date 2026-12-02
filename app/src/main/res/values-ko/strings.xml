@@ -173,7 +173,7 @@
     <string name="crew_state_waiting">대기 중</string>
     <string name="crew_go">출발!</string>
     <string name="crew_boost">함께 달리면 최대 +%1$d%%</string>
-    <string name="crew_boost_hint" formatted="false">크루원 1명당 적립 +10%, 최대 +50%까지 붙어요.</string>
+    <string name="crew_boost_hint" formatted="false">크루원과 함께 달린 사람이 많을수록 적립이 더 붙어요.</string>
     <string name="crew_running_together">%1$d명이 함께 달리는 중</string>
     <string name="crew_result_title">파티런 완료</string>
     <string name="crew_leave_lobby">대기실 나가기</string>
@@ -774,7 +774,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="guide4_body">가까운 순으로 정렬된 번개러닝에 참가하고, 꿀팁과 자유 글을 나눠보세요. 랭킹 카드에서 이번 주 내 순위도 확인할 수 있어요.</string>
     <string name="guide4_tip">팁: + 글쓰기 버튼으로 새 글을 올려요.</string>
     <string name="guide5_title">크루와 파티런</string>
-    <string name="guide5_body" formatted="false">크루에 가입하거나 직접 만들고 대기실을 열어보세요. 전원 준비되면 진행자가 출발하고, 함께 달린 1명마다 적립 +10%가 붙어요.</string>
+    <string name="guide5_body" formatted="false">크루에 가입하거나 직접 만들고 대기실을 열어보세요. 전원 준비되면 출발하고, 함께 달린 사람이 많을수록 적립이 더 붙어요.</string>
     <string name="guide5_tip">팁: 함께 출발해 서로 200m 안에서 달려야 같이 달린 인원으로 세요!</string>
     <string name="guide6_title">이벤트와 보상</string>
     <string name="guide6_body">주간 걸음 캠페인과 친구 초대 보상으로 실제 SUP를 받아요. 알림함에서 바로 보상을 수령할 수도 있어요.</string>

@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝 홈 맨 위 카드(2026-12-02 시안 C1 — 러너 레벨 · 오늘 적립 남은 시간 · 오늘 걸음) · 신발 카드의 신발 수명. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="hc1_level_open">ランナーレベルを詳しく見る</string>
+    <string name="hc1_earn_left">今日の残り獲得時間</string>
+    <string name="hc1_min_unit">分</string>
+    <string name="hc1_daily_minutes">1日%1$d分</string>
+    <string name="hc1_refill">明日0時にまた満タンに</string>
+    <string name="hc1_shoe_life">シューズ寿命</string>
+</resources>

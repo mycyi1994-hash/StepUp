@@ -44,6 +44,9 @@ abstract class ForgeResultShotsBase(private val lang: String) {
         ShotSize(360, 780, 2f, "360f200"),
     )
 
+    /** 재료 칸까지 한 장에 — 긴 화면 */
+    private val tall = ShotSize(393, 1500, 1f, "393tall")
+
     private fun shoe(id: Long, rarity: Rarity, model: Int?, level: Int, number: Int, maxLevel: Int = 26) = Sneaker(
         id = id, faction = Faction.FIRE, rarity = rarity, variant = 0, level = level, mintNumber = number,
         luck = 1.0, comfort = 1.0, durability = 100, equipped = false, acquiredAt = 1_790_000_000_000L,
@@ -65,9 +68,14 @@ abstract class ForgeResultShotsBase(private val lang: String) {
         tenths = ForgeXp.tenths(value, 9_000) ?: 0, block = null, precious = emptyList(),
     )
 
+    private val m3 = shoe(9_613, Rarity.COMMON, null, level = 1, number = 213, maxLevel = 20)
+    private val m4 = shoe(9_614, Rarity.RARE, 1105, level = 1, number = 214, maxLevel = 20)
+    private val m5 = shoe(9_615, Rarity.COMMON, null, level = 1, number = 215, maxLevel = 20)
+
     private val before = ForgeBar(12, 7_800, 9_000, 867)
     private val catalog = XpCatalog(
-        XpTarget(target.id, Rarity.EPIC, 26, before), listOf(item(m1, 1_007), item(m2, 4_400)), XpCrit(.1, 2.0), 10, ForgeXp.RULE_VERSION,
+        XpTarget(target.id, Rarity.EPIC, 26, before),
+        listOf(item(m1, 1_007), item(m2, 4_400), item(m3, 1_007), item(m4, 3_100), item(m5, 1_007)), XpCrit(.1, 2.0), 10, ForgeXp.RULE_VERSION,
     )
     private val stats = ForgeStats(level = 12, maxLevel = 26, efficiencyBps = 3800, comfortBps = 2600)
 
@@ -83,6 +91,18 @@ abstract class ForgeResultShotsBase(private val lang: String) {
         materials = listOf(XpResultMaterial(m1.id, 1_007, 0, crit = false, value = 1_007)), crits = 0, levelBoxes = emptyList(),
     )
 
+    // 다섯 켤레 — 한 줄에 셋 · 다음 줄 둘은 가운데, 대성공 둘은 금빛 칸(2026-12-02)
+    private val manyResult = XpResult(
+        targetId = target.id, levelBefore = 12, levelAfter = 14, levels = 2, gain = 13_635,
+        after = ForgeBar(14, 2_800, 10_700, 261), overflow = 0,
+        materials = listOf(
+            XpResultMaterial(m1.id, 1_007, 0, crit = true, value = 2_014), XpResultMaterial(m2.id, 4_400, 0, false, 4_400),
+            XpResultMaterial(m3.id, 1_007, 0, false, 1_007), XpResultMaterial(m4.id, 3_100, 0, crit = true, value = 6_200),
+            XpResultMaterial(m5.id, 1_007, 0, false, 1_007),
+        ),
+        crits = 2, levelBoxes = emptyList(),
+    )
+
     @Composable
     private fun Done(result: XpResult) {
         ShoeUpgradeContent(
@@ -95,6 +115,8 @@ abstract class ForgeResultShotsBase(private val lang: String) {
     @Test fun level_large() = compose.shot("FORGE_DONE_${lang}_level", false, sizes[1]) { Done(levelResult) }
     @Test fun level_huge() = compose.shot("FORGE_DONE_${lang}_level", false, sizes[2]) { Done(levelResult) }
     @Test fun level_dark() = compose.shot("FORGE_DONE_${lang}_level", true, sizes[0]) { Done(levelResult) }
+    @Test fun many_normal() = compose.shot("FORGE_DONE_${lang}_many", false, tall) { Done(manyResult) }
+    @Test fun many_dark() = compose.shot("FORGE_DONE_${lang}_many", true, tall) { Done(manyResult) }
     @Test fun xp_normal() = compose.shot("FORGE_DONE_${lang}_xp", false, sizes[0]) { Done(xpResult) }
     @Test fun xp_large() = compose.shot("FORGE_DONE_${lang}_xp", false, sizes[1]) { Done(xpResult) }
     @Test fun xp_huge() = compose.shot("FORGE_DONE_${lang}_xp", false, sizes[2]) { Done(xpResult) }

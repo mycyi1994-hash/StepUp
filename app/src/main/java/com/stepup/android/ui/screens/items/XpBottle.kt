@@ -126,6 +126,11 @@ private fun XpBottleScreen(onClose: () -> Unit) {
                         // 신발 레벨 · 경험치도 다시 — 답을 잃었어도 서버에서는 부어졌을 수 있다(병은 pourBottle 이 다시 읽는다)
                         runCatching { ServiceLocator.economySync.refresh() }
                         message = if (r?.ok == true) doneFmt.format(formatXp(r.poured)) else failed
+                        // 부었다 — 완료 소리(배치표 sfx_ui_success), 못 부었으면 오류 소리
+                        com.stepup.android.ui.experience.ExperienceEvents.emit(
+                            if (r?.ok == true) com.stepup.android.ui.experience.FeedbackCue.Success
+                            else com.stepup.android.ui.experience.FeedbackCue.Error,
+                        )
                         busy = false
                     }
                 },

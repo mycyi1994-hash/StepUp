@@ -376,7 +376,10 @@ internal fun CrewLobbyContent(
             onClose = { sheet = LobbySheet.None },
         )
         LobbySheet.Rules -> RulesSheet(rules, together, onBonus = { sheet = LobbySheet.Bonus }, onClose = { sheet = LobbySheet.None })
-        LobbySheet.Bonus -> BonusSheet(rules, together, onClose = { sheet = LobbySheet.None })
+        LobbySheet.Bonus -> BonusSheet(
+            rules, together, inPerson = party.roomMode == com.stepup.android.domain.RoomMode.TOGETHER,
+            onClose = { sheet = LobbySheet.None },
+        )
         LobbySheet.Stamina -> StaminaSheet(room, crewToday, rules, onClose = { sheet = LobbySheet.None })
         LobbySheet.Goal -> GoalSheet(crewToday, onLevels = { sheet = LobbySheet.Levels }, onClose = { sheet = LobbySheet.None })
         LobbySheet.Levels -> LevelsSheet(crewToday, rules, onClose = { sheet = LobbySheet.None })
@@ -418,7 +421,7 @@ internal fun CrewLobbyContent(
         }
         LobbySheet.Start -> if (party.isHost && lobby && party.readyCount >= 2) {
             StartSheet(
-                party, room, shoes, together = together,
+                party, room, shoes, together = together, rules = rules,
                 onGo = {
                     sheet = LobbySheet.None
                     onStart()
@@ -1290,11 +1293,20 @@ private fun RulesSheet(rules: CrewRunRules, together: com.stepup.android.domain.
 
 /** 인원 보너스 표(29) — 2 ~ 20명 모두(구간 하나만). 0 ~ 1명은 없음, 레벨은 따로 더한다 */
 @Composable
-private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.TogetherRule?, onClose: () -> Unit) {
+private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.TogetherRule?, inPerson: Boolean, onClose: () -> Unit) {
+    // 0136 — 만나서 방은 만나서 표(곁에 없던 사람은 랜선 표), 랜선 방은 랜선 표 · 레벨 보너스 일부. 예전 서버면 두 표가 같다
+    val split = rules.headcountInPerson != rules.headcount
     LobbySheetFrame(stringResource(R.string.crew5_bonus_title), onClose, Modifier.testTag("party-bonus-sheet")) {
         // 함께 달린 사람만 세는 규칙(0120)이면 "함께 출발한 모두"가 아니다
         val note = if (together != null && together.fromServer && together.active) R.string.tb_bonus_note else R.string.crew5_bonus_note
         Text(stringResource(note), style = navyText(13.sp, LobbyInk.NoteInk, FontWeight.Medium, 1.6f))
+        if (split) {
+            Text(
+                if (inPerson) stringResource(R.string.tb2_meet_note)
+                else stringResource(R.string.tb2_remote_note, CrewRunMath.percent(rules.levelRemoteShare)),
+                style = navyText(13.sp, LobbyInk.NoteInk, FontWeight.Medium, 1.6f), modifier = Modifier.testTag("party-bonus-mode"),
+            )
+        }
         if (together != null && together.blends) {
             Text(
                 stringResource(
@@ -1310,7 +1322,7 @@ private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.
             Text(stringResource(R.string.crew5_bonus_people), style = navyText(12.sp, Color(0xFFB2D1E8), FontWeight.Medium), modifier = Modifier.weight(1f))
             Text(stringResource(R.string.crew5_bonus_value), style = navyText(12.sp, Color(0xFFB2D1E8), FontWeight.Medium))
         }
-        rules.headcount.filter { it.n >= 2 }.sortedBy { it.n }.forEach { step ->
+        rules.headcountFor(inPerson).filter { it.n >= 2 }.sortedBy { it.n }.forEach { step ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(LobbyInk.RowLine))
             Row(Modifier.fillMaxWidth().height(38.dp).testTag("party-bonus-${step.n}"), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.crew5_bonus_n, step.n), style = navyText(13.sp, LobbyInk.Text), modifier = Modifier.weight(1f))
@@ -1507,8 +1519,15 @@ private fun StartSheet(
     onGo: () -> Unit,
     onWait: () -> Unit,
     together: com.stepup.android.domain.TogetherRule? = null,
+    rules: CrewRunRules = CrewRunRules(),
 ) {
     val notReady = party.partySize - party.readyCount
+    // 0136 — 만나서 방은 만나서 표 · 레벨 전부(곁에 있으면 — 가장 많이 받을 때), 랜선 방은 랜선 표 · 레벨의 일부
+    val meet = party.roomMode == com.stepup.android.domain.RoomMode.TOGETHER
+    val headPct = room?.let { r ->
+        if (meet) rules.headcountInPerson.firstOrNull { it.n == r.bonusCount }?.bonus ?: r.bonusPct else r.bonusPct
+    } ?: 0.0
+    val levelPct = room?.let { r -> if (meet) r.rewardBonus else r.rewardBonus * rules.levelRemoteShare } ?: 0.0
     val partial = notReady > 0
     // 규칙을 아직 못 받았으면(기본값) 함께 달린 사람만 세는 쪽으로 본다 — 서버가 치르지 않을 수 있는 인원 보너스를 약속하지 않게
     val counted = together != null && together.active
@@ -1528,8 +1547,8 @@ private fun StartSheet(
             SheetRow(
                 stringResource(if (counted) R.string.tb_start_bonus_max else R.string.crew5_start_bonus),
                 stringResource(
-                    R.string.crew5_start_bonus_value, CrewRunMath.percent(room.bonusPct), room.crewLevel,
-                    CrewRunMath.percent(room.rewardBonus), CrewRunMath.percent(room.bonusPct + room.rewardBonus),
+                    R.string.crew5_start_bonus_value, CrewRunMath.percent(headPct), room.crewLevel,
+                    CrewRunMath.percent(levelPct), CrewRunMath.percent(headPct + levelPct),
                 ),
                 sub = if (counted) {
                     togetherLobbyText(togetherLobbyLine(together, party.course?.km ?: 0.0, course = true))

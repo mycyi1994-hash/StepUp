@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 함께 달리기 보너스 2판(서버 0136, 2026-12-02). 네 언어를 함께 고친다 -->
+<resources>
+    <string name="tb2_meet_note">출발할 때 실제로 곁에 있던 크루원은 만나서 표와 레벨 보너스 전부를 받아요. 곁에 없던 사람은 랜선 표로 받아요.</string>
+    <string name="tb2_remote_note">랜선 크루 러닝은 랜선 표와 레벨 보너스의 %1$s%%를 받아요.</string>
+    <string name="tb2_flash_solo_soon">3분이 지나면 혼자서도 출발할 수 있어요</string>
+    <string name="tb2_flash_early_soon">모두 준비하면 3분이 지나자마자 출발해요</string>
+</resources>

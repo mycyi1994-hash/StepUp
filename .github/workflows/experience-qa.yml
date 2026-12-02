@@ -1,9 +1,8 @@
 name: Experience QA
 
 on:
-  # PR(main 으로 가는 것 포함)과 수동 실행으로 돈다. 9월에 멈춘 작업 브랜치(codex/release-readiness ·
-  # claude/quirky-rubin-dwm6yv)의 푸시 트리거는 뺐다 — 그 푸시가 qa-captures 를 옛 화면으로 덮어쓸 수 있었다.
-  pull_request:
+  # 수동 실행으로만 돈다(2026-12-02 사용자 "qa 없애라" — 에뮬레이터가 늘 중간에 죽어 PR 마다 빨간불이었다).
+  # PR 트리거를 다시 넣으려면 12-01 대격변 이전 화면을 기대하는 장면 검사 24개(PR #231 실행)를 먼저 고친다.
   workflow_dispatch:
 
 permissions:

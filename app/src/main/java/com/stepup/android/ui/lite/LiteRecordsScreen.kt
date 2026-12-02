@@ -179,6 +179,11 @@ class LiteRecordsViewModel(
                 else -> _state.value = ready.copy(more = false)
             }
             loading = false
+            // 다음 장을 읽는 동안 새로 올린 러닝이 있었다 — 그 줄 · 달력 합도 이어서 맞춘다
+            if (again) {
+                again = false
+                load(quiet = true)
+            }
         }
     }
 
