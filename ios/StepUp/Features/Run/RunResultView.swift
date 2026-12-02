@@ -810,8 +810,7 @@ struct RunShareSheet: View {
         let started = Date(timeIntervalSince1970: TimeInterval(run.startedAt) / 1000)
         let date = RecordText.format(started, key: "share_run_date_pattern")
         let hour = RecordPeriod.calendar.component(.hour, from: started)
-        let part = L(hour >= 5 && hour <= 10 ? "share_daypart_morning" : hour >= 11 && hour <= 16 ? "share_daypart_day"
-                     : hour >= 17 && hour <= 21 ? "share_daypart_evening" : "share_daypart_night")
+        let part: String = L(RunShareSheet.daypart(hour))
         let title = L("share_run_title", date, part)
         let track = RunTrack.decode(run.track).map(\.geo)
         let face: ShareCards.ShoeFace? = shoe.map { s in
@@ -839,6 +838,15 @@ struct RunShareSheet: View {
             })
         }
         return StepUpShareSheet(options: options, text: L("share_run_text", distance, time), onDismiss: onDismiss)
+    }
+
+    static func daypart(_ hour: Int) -> String {
+        switch hour {
+        case 5...10: return "share_daypart_morning"
+        case 11...16: return "share_daypart_day"
+        case 17...21: return "share_daypart_evening"
+        default: return "share_daypart_night"
+        }
     }
 
     /// 한국어 조사(안드로이드 `withParticle`) — 받침이 있으면 [withFinal]
