@@ -27,6 +27,11 @@ struct PostRow: Decodable, Equatable, Identifiable, Sendable {
     let mine: Bool?
     /// TOGETHER 같이 뛰기 · REMOTE 원격(0076)
     let runMode: String?
+    /// 동네 이야기 — 장소 주소 · 붙인 러닝(0046)
+    let placeAddress: String?
+    let runDistanceM: Int?
+    let runDurationS: Int?
+    let runRoute: String?
 
     enum CodingKeys: String, CodingKey {
         case id, category, title, body, place, lat, lng, capacity, likes, liked, joined, mine
@@ -39,6 +44,10 @@ struct PostRow: Decodable, Equatable, Identifiable, Sendable {
         case commentCount = "comment_count"
         case joinedCount = "joined_count"
         case runMode = "run_mode"
+        case placeAddress = "place_address"
+        case runDistanceM = "run_distance_m"
+        case runDurationS = "run_duration_s"
+        case runRoute = "run_route"
     }
 
     var isFlash: Bool { category == "FLASH" }
