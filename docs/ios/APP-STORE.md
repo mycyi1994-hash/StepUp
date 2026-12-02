@@ -27,7 +27,7 @@ iOS 앱을 App Store 에 내는 차례. 빌드 · 서명 · 업로드는 GitHub 
 | `ASC_KEY_ID` | 1-4 의 Key ID |
 | `ASC_ISSUER_ID` | 1-4 의 Issuer ID |
 | `ASC_KEY_P8` | 1-4 의 `.p8` 파일 내용 전체(`-----BEGIN PRIVATE KEY-----` 부터 끝까지) |
-| `GOOGLE_IOS_CLIENT_ID` | 1-5 의 iOS 클라이언트 ID — 없으면 구글 버튼이 꺼진 채로 빌드된다(심사에 내기 전엔 꼭) |
+| `GOOGLE_IOS_CLIENT_ID` | 필요 없다 — 2026-12-02 에 만든 iOS 클라이언트 ID 가 `ios/Config/Shared.xcconfig` 에 들어 있다 |
 | `GOOGLE_SERVICE_INFO_PLIST_B64` | (선택) 1-6 의 파일을 base64 로 — 맥 `base64 -i GoogleService-Info.plist \| pbcopy` · 윈도우 PowerShell `[Convert]::ToBase64String([IO.File]::ReadAllBytes("GoogleService-Info.plist")) \| Set-Clipboard` |
 
 ## 3. 빌드 · 업로드 (사람이 버튼 하나)

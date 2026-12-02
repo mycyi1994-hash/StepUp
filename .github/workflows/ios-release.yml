@@ -5,7 +5,7 @@
 # 필요한 비밀(Settings › Environments › app-store › Environment secrets — docs/ios/APP-STORE.md 2장):
 #   APPLE_TEAM_ID            애플 개발자 팀 ID(10자)
 #   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8   App Store Connect › 사용자 및 액세스 › 통합 › 팀 키(역할: 앱 관리자) — .p8 내용 그대로
-#   GOOGLE_IOS_CLIENT_ID     구글 로그인 iOS 클라이언트 ID(없으면 구글 버튼이 꺼진 채로 빌드된다 — 제출 전엔 꼭 넣는다)
+#   GOOGLE_IOS_CLIENT_ID     (선택) 구글 iOS 클라이언트 ID — 기본은 ios/Config/Shared.xcconfig 의 값
 #   GOOGLE_SERVICE_INFO_PLIST_B64  (선택) Firebase iOS 설정 파일을 base64 로 — 없으면 푸시만 꺼진다
 # 저장소 변수(선택): STEPUP_APP_STORE_ID — App Store Connect › 앱 정보 › Apple ID(숫자)
 name: iOS release
@@ -56,7 +56,7 @@ jobs:
           missing=""
           for v in TEAM KID ISS P8; do [ -n "${!v}" ] || missing="$missing $v"; done
           if [ -n "$missing" ]; then echo "::error::비밀이 없습니다:$missing — docs/ios/APP-STORE.md 2장"; exit 1; fi
-          [ -n "$GID" ] || echo "::warning::GOOGLE_IOS_CLIENT_ID 가 없어 구글 로그인 버튼이 꺼진 채로 빌드됩니다"
+          true  # 구글 iOS 클라이언트 ID 는 Shared.xcconfig 에 있다(비밀이 있으면 그것으로 덮어쓴다)
 
       - name: Strings from Android
         run: python3 tools/import_strings.py
