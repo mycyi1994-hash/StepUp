@@ -299,8 +299,8 @@ struct XpBottleContent: View {
                     ForEach(targets) { shoe in
                         row(shoe).padding(.bottom, 10)
                     }
-                    if let pick, let tank = tank(pick) {
-                        BottlePreviewCard(name: name(pick), level: pick.level, tank: tank, bottleXp: bottleXp).padding(.top, 4)
+                    if let pick, let pickTank = tank(pick) {
+                        BottlePreviewCard(name: name(pick), level: pick.level, tank: pickTank, bottleXp: bottleXp).padding(.top, 4)
                     }
                     if let message {
                         Text(message).ui(15, .semibold).foregroundStyle(StepUpColors.accentText).padding(.top, 12)
