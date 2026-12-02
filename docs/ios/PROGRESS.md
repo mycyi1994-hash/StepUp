@@ -116,12 +116,23 @@
 | 크루 · 번개 결과(`RunV3Result` Crew · Flash) — 크루 줄 · 만나서 / 랜선 / ⚡번개 알약 · 함께 달린 사람 · 보상 이름과 값 줄 + 받은 SUP(서버 확인 뒤) · 한 문장 · 레벨 업 줄 · 크루는 공유 주 버튼 + 완료 | `ResultTogetherV3.swift`(러닝 탭 `RunTabView` 가 `group != nil` 이면 이것 — 한 줄) | `07_크루러닝결과` · `07b` · `13_번개러닝결과` |
 | 지도 투영 — `CrewV3MapBox` 가 앱 `StepUpTileMap` 과 같은 맞춤(가장자리 40 · 연속 배율, `CrewMapProjection`)으로 사람 · 스댕이를 좌표에 그린다. 캡처는 `CrewMapShot.provider`(같은 투영으로 타일을 받아 줄임) | `CrewTabV3.swift` · `StepUpTests/Shots/TogetherCrewShotsTests.swift` | |
 
-안드로이드와 다른 곳 · 남은 것(B2):
-- 크루 찾기의 "○○ 근처" 칩은 동네 이름을 모른다("내 주변") — 안드로이드는 고른 지역 · 지금 자리의 이름. 근처 거르기는 이 폰 위치 5km.
-- 크루 결과의 공유는 그림 공유(`RunShareSheet`, 글 "기록 공유") — 안드로이드는 크루 채팅으로 기록 보내기("크루에 기록 공유"). "더해질 수 있다" 한 문장은 출발 뒤 24시간으로 어림(안드로이드 `togetherResultLine` 은 서버 규칙의 창).
-- 크루 홈의 사람 · 크루원 · 모임 · 공지 줄은 예전 크루 화면(`CrewHomeView` — 대기실 목록 · 크루원)과 채팅 · 게시판으로 간다(안드로이드의 크루원 프로필 · 주간 기록 · 모임 · 공지 화면 U3_* 은 아직 없다).
-- 만나서 방 화면(meet-08 ~ 18) · 현장 대기실 · 크루 달리기 열기 흐름(crewopen-01 · 03 · meet-01 ~ 07 — 장소 · 코스 · 달력 · 시각) · 크루 관리 V3(U3_크루_관리 · 설정 · 신청 검토)는 아직 예전 iOS 화면(목록 모양 `LobbyView` · `CrewRoomCreateView` · `CrewManageView`).
-- 대기실 ⋯ 메뉴(크루원 명단 · 신발 · 크루에 알리기 · 방 취소)는 없다 — ⋯ 은 나가기만 묻는다. 크루 · 번개 달리는 중 화면(R1 · R2 · R4 · R10 ~ R14)은 러닝 탭 화면 그대로(크루 띠 · 체력 줄 없음).
+B2 2차(같은 날 — "Not done" 끝까지):
+
+| 무엇 | 파일 | 캡처 |
+|---|---|---|
+| 만나서 방(meet-08 · 09 · 10) · 현장 대기실(13 · 14) · 놓친 출발(16 — 덮는 화면, 혼자 달리기 · 크루 홈) · 진행자가 취소(17 — 가운데 창) · 진행자 바뀜 띠(18) · 방 ⋯ 메뉴(코스 · 명단 · 신발 · 크루에 알리기 · 방 취소 / 나가기) · 명단(진행자 내보내기 `party_kick`) · 확인 시트 · 크루에 알리기(`crew_chat_send`) | `LobbyMeetV3.swift`(`PartyStore` 확장 — `terminal` · `handover` · `kick` · `cancelRoom`) | `C_meet-08` ~ `18` |
+| 크루 달리기 열기 나머지 — 만나서 정하기(지도 위 정원 자리 · 장소 · 코스 · 오늘 / 내일 / 주말 / 다른 날 배번 · 달력 · 시각 · 정원) · 장소 고르기(찾기 · 지도를 눌러) · 코스 고르기(그리기 · 크루 코스 · 코스 없이) · 열었어요(공유 · 방으로 가기) — `party_create_v2` 에 좌표 · 코스까지 | `LobbyOpenMeetV3.swift` · `LobbyCrewV3.swift`(`CrewOpenV3Screen`) | `C_crewopen-03_meet` · `C_meet-07_opened` |
+| 크루 관리 V3(크루 카드 · 가입 신청 · 멤버 관리 · 모집 설정 `crew_set_recruiting` · 주간 목표 `crew_set_goal` · 운영 설정(해산 `crew_dissolve`)) | `CrewManageV3.swift` | `U3_크루_관리` |
+| 크루 결과 공유 = 안드로이드처럼 "크루에 기록 공유"(받는 크루 · 글 미리보기 · 경로 그림 켜기 → 크루 채팅, B1 의 `ChatPhotoEncoder` · `RunRecordCard`) · "더해질 수 있어요"는 서버 규칙(`shoe_rules_v4` together 의 topup_hours) 창 | `ResultTogetherV3.swift` | |
+| 근처 칩 = 지금 자리의 동네 이름(`PlaceSearch.areaName`) · 전국 지도는 가장자리 12 로 맞춤(안드로이드처럼 크게) | `CrewTabV3.swift` | |
+| 시트가 닫히기 전 대기실을 덮으려다 열리지 않던 것 — 크루 달리기 열기 시트가 다 닫힌 뒤(onDismiss)에만 대기실을 덮는다 · 만나서 방을 연 뒤 "방으로 가기"는 시트를 닫고 연다 | `TogetherTabView.swift` · `LobbyCrewV3.swift` | |
+| 크루 · 번개 달리는 중 — 지도 위 왼쪽 위 알약("퇴 퇴근런 크루, 만나서" · "⚡ 번개러닝")을 **러닝 탭 `RunTabView` 의 `RunningView` 위 겹 하나**(`.overlay { TogetherRunningBandV3() }`)로 — 러닝 일꾼 파일에 한 줄 | `ResultTogetherV3.swift` | |
+
+남은 것(B2):
+- 크루 · 번개 달리는 중의 보라 기록 카드 · 크루 체력 줄 · "4명 함께" 트랙(R1 · R2 · R4 · R10 ~ R14)은 러닝 화면 안쪽이라 러닝 일꾼(C2) 몫 — 지금은 알약만 덮는다.
+- 크루 관리의 크루 소개 수정 · 모임 정보 수정은 크루 보기로 간다(편집 화면 `crew_update_profile` · `crew_update_running` 없음). 가입 신청 · 멤버 관리는 예전 iOS 크루 관리 화면.
+- U3 의 크루원 프로필 · 주간 기록 · 모임 · 모임 참석자 · 레벨 화면은 아직 없다(B1 이 채팅 쪽 명함 · 공지를 만들었다).
+- 장소 고르기는 지도를 눌러 고른다(안드로이드는 지도를 움직여 가운데 핀) · 크루 결과의 크루 색은 크루 id 로 고른 색.
 
 ## 러닝 탭 보강(일꾼 C, 2026-12-02)
 
