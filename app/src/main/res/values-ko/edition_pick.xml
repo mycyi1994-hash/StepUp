@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edition_pick_title">어떤 StepUp으로\n시작할까요?</string>
+    <string name="edition_pick_sub">나중에 내 정보에서 바꿀 수 있어요</string>
+    <string name="edition_pro_body">신발을 모으고 키우고, 달린 만큼 SUP를 벌어요</string>
+    <string name="edition_lite_body">가볍게 걷고 달리며 포인트를 모아요</string>
+    <string name="edition_start_pro">PRO로 시작하기</string>
+    <string name="edition_start_lite">LITE로 시작하기</string>
+    <string name="edition_lite_soon">LITE는 곧 열려요</string>
+</resources>

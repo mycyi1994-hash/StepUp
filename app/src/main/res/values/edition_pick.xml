@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 첫 설정의 판 고르기(2026-12-02 시안 7-3) — PRO 와 LITE. LITE 는 이 판에서 잠겨 있다 -->
+<resources>
+    <string name="edition_pick_title">Which StepUp\nwill you start with?</string>
+    <string name="edition_pick_sub">You can change this later in Me</string>
+    <string name="edition_pro" translatable="false">PRO</string>
+    <string name="edition_lite" translatable="false">LITE</string>
+    <string name="edition_pro_body">Collect and grow shoes, and earn SUP for every run</string>
+    <string name="edition_lite_body">Walk and run lightly and collect points</string>
+    <string name="edition_start_pro">Start with PRO</string>
+    <string name="edition_start_lite">Start with LITE</string>
+    <string name="edition_lite_soon">LITE is opening soon</string>
+</resources>

@@ -76,3 +76,35 @@ jobs:
             -skipMacroValidation \
             CODE_SIGNING_ALLOWED=NO \
             build test
+
+      # 화면 캡처(docs/ios/SHOTS.md) — 검사가 통과한 빌드로 캡처 검사만 다시 돌린다(STEPUP_SHOTS=1 · 한국어).
+      # PNG 는 STEPUP_SHOTS_DIR(시뮬레이터는 맥 파일 시스템을 그대로 쓴다)에 쓰고, 못 썼으면 xcresult 첨부에서 꺼낸다. 통과 · 실패는 보지 않는다
+      - name: Screen shots
+        continue-on-error: true
+        run: |
+          mkdir -p "$PWD/build/shots"
+          TEST_RUNNER_STEPUP_SHOTS=1 TEST_RUNNER_STEPUP_SHOTS_DIR="$PWD/build/shots" xcodebuild \
+            -project StepUp.xcodeproj \
+            -scheme StepUp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/shots.xcresult \
+            -testLanguage ko -testRegion KR \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building -only-testing:StepUpTests | grep -E "Shots|error|failed" | tail -40 || true
+          if [ -z "$(ls -A build/shots 2>/dev/null)" ]; then
+            xcrun xcresulttool export attachments --path build/shots.xcresult --output-path build/shots || true
+          fi
+          ls build/shots | head -80
+          echo "$(ls build/shots | grep -c '\.png$') 장"
+
+      - name: Upload shots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-shots
+          path: ios/build/shots
+          if-no-files-found: warn
+          retention-days: 14

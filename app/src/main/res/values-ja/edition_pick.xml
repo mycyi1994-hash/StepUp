@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="edition_pick_title">どのStepUpで\nはじめますか？</string>
+    <string name="edition_pick_sub">あとからマイで変更できます</string>
+    <string name="edition_pro_body">シューズを集めて育て、走った分だけSUPを稼ぎます</string>
+    <string name="edition_lite_body">気軽に歩いて走り、ポイントを貯めます</string>
+    <string name="edition_start_pro">PROではじめる</string>
+    <string name="edition_start_lite">LITEではじめる</string>
+    <string name="edition_lite_soon">LITEはまもなく公開します</string>
+</resources>

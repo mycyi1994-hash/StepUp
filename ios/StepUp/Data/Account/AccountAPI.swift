@@ -138,6 +138,13 @@ struct AccountAPI {
         return user.identities?.contains { $0.provider == "apple" } ?? false
     }
 
+    /// 지금 계정이 구글로 로그인했는가(설정 › 연결된 계정 줄의 값)
+    var signedInWithGoogle: Bool {
+        guard let user = service.client?.auth.currentUser else { return false }
+        if case .string(let provider)? = user.appMetadata["provider"], provider == "google" { return true }
+        return user.identities?.contains { $0.provider == "google" } ?? false
+    }
+
     /// 이 계정의 이메일(연결된 계정 카드) — 모르면 nil
     var email: String? { service.client?.auth.currentUser?.email }
 

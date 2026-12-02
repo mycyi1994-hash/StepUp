@@ -1,80 +1,23 @@
 import SwiftUI
 
-/// 베타 초대 코드(안드로이드 `BetaCodesScreen` — 시안 17): "이번 주에 만들 수 있어요 N개"(0 이면 다시 만들 수 있는 때), 만든 코드(보내기 · 썼어요 ·
-/// 기한 지남 · 닫힘), 코드 만들기. 한도 · 기한은 모두 서버(0134 — 굴러가는 7일에 하나)
+/// 베타 초대 코드(안드로이드 `BetaCodesScreen` · `BetaCodesContent`) — 파란 빗금 카드(이번 주에 만들 수 있어요 N개 · 다시 만들 수 있는 때),
+/// 만든 코드(보내기 · 썼어요 · 기한 지남 · 닫힘), 아래 코드 만들기. 한도 · 기한은 모두 서버(0134)
 struct BetaCodesView: View {
     @Environment(AppModel.self) private var model
 
     @State private var status: BetaCodeStatus?
     @State private var codes: [BetaCodeRow]?
-    @State private var loadFailed = false
-    @State private var making = false
-    @State private var refusal: String?
+    @State private var failed = false
+    @State private var busy = false
+    @State private var message: String?
 
     private var api: AccountAPI { AccountAPI(service: model.service) }
 
     var body: some View {
-        SettingsPage(title: L("beta_codes_title")) {
-            leftCard
-            if let refusal { SettingsNote(text: refusal, isError: true) }
-            Text(L("pv3_bc_made")).stepUpText(StepUpType.section).foregroundStyle(StepUpColors.label)
-            if loadFailed {
-                SettingsNote(text: L("beta_codes_failed"), isError: true)
-            } else if let codes {
-                if codes.isEmpty {
-                    SettingsNote(text: L("beta_codes_empty"))
-                } else {
-                    SettingsGroup {
-                        ForEach(Array(codes.enumerated()), id: \.element.id) { index, row in
-                            if index > 0 { SettingsDivider(inset: 18) }
-                            CodeRow(row: row, appLink: appLink)
-                        }
-                    }
-                }
-            } else {
-                ProgressView().frame(maxWidth: .infinity)
-            }
-        }
-        .safeAreaInset(edge: .bottom) {
-            PrimaryButton(
-                title: L("beta_codes_make"),
-                state: making ? .loading : ((status?.canIssue ?? false) && (status?.codesLeft ?? 0) > 0 ? .idle : .disabled),
-                arrow: false
-            ) {
-                Task { await make() }
-            }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.bottom, 12)
-            .accessibilityIdentifier("beta-codes-make")
-        }
-        .task { await load() }
-        .refreshable { await load() }
-    }
-
-    private var leftCard: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            Text(L("pv3_bc_week")).font(StepUpFont.sans(16, .semibold)).foregroundStyle(.white.opacity(0.85))
-            NumberWithUnit(value: status.map { "\($0.canIssue ? $0.codesLeft : 0)" } ?? "—", unit: L("pv3_unit_count"), size: 48, color: .white)
-            if let status, status.codesLeft == 0, let next = status.nextAt {
-                Text(L("pv3_bc_next", Self.whenText(next))).font(StepUpFont.sans(15, .semibold)).foregroundStyle(.white.opacity(0.85))
-            }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(22)
-        .background(RoundedRectangle(cornerRadius: 28).fill(StepUpColors.primary))
-        .accessibilityElement(children: .combine)
-    }
-
-    /// 코드를 받은 사람이 앱을 받을 곳 — App Store 번호가 있으면 그 주소, 없으면 홈페이지
-    private var appLink: String {
-        model.service.config.appStoreURL?.absoluteString ?? "https://\(AppLink.host)"
-    }
-
-    static func whenText(_ date: Date) -> String {
-        let formatter = DateFormatter()
-        formatter.locale = Locale.current
-        formatter.setLocalizedDateFormatFromTemplate("MMMdHHmm")
-        return formatter.string(from: date)
+        BetaCodesContent(status: status, codes: codes, failed: failed, busy: busy, message: message,
+                         appLink: "https://\(AppLink.host)", onMake: { Task { await make() } })
+            .task { await load() }
+            .refreshable { await load() }
     }
 
     private func load() async {
@@ -82,55 +25,128 @@ struct BetaCodesView: View {
         async let c = api.myBetaCodes()
         let (statusRead, codesRead) = await (s, c)
         if let statusRead { status = statusRead }
-        codes = codesRead ?? codes
-        loadFailed = codesRead == nil && codes == nil
+        if let codesRead { codes = codesRead }
+        failed = codesRead == nil && codes == nil
     }
 
     private func make() async {
-        making = true
-        refusal = nil
-        defer { making = false }
+        busy = true
+        message = nil
+        defer { busy = false }
         switch await api.issueBetaCode() {
-        case .made:
-            break
-        case .refused(let why, let next):
-            refusal = L(why.textKey) + (next.map { " " + L("pv3_bc_next", Self.whenText($0)) } ?? "")
-        case .failed:
-            refusal = L("access_error_network")
+        case .made: break
+        case .refused(let why, _): message = L(why.textKey)
+        case .failed: message = L("access_error_network")
         }
         await load()
     }
 }
 
+/// 상태 없는 그림(화면 캡처가 바로 그린다)
+struct BetaCodesContent: View {
+    let status: BetaCodeStatus?
+    let codes: [BetaCodeRow]?
+    let failed: Bool
+    let busy: Bool
+    let message: String?
+    var appLink = "https://stepupcrew.com"
+    var onMake: () -> Void = {}
+
+    private var left: Int { status?.codesLeft ?? 0 }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            BluePageHeaderBack(title: L("beta_codes_title")).padding(.horizontal, V3.gutter)
+            ScrollView {
+                VStack(alignment: .leading, spacing: 0) {
+                    StripedBlueCard {
+                        VStack(alignment: .leading, spacing: 0) {
+                            if let s = status, s.canIssue {
+                                Text(L("pv3_bc_week")).runText(16, .semibold).foregroundStyle(V3.stripeLabel)
+                                V3Number(value: "\(left)", unit: L("pv3_unit_count"), color: .white, unitColor: .white, size: 64, unitSize: 22)
+                                if left <= 0, let next = s.nextAt {
+                                    Text(L("pv3_bc_next", Self.format(next, L("beta_codes_next_format")))).runText(15, .semibold)
+                                        .foregroundStyle(V3.stripeLabel).padding(.top, 6)
+                                }
+                            } else {
+                                Text(L("beta_codes_not_allowed")).runText(17, .bold).foregroundStyle(.white)
+                            }
+                        }
+                        .padding(.horizontal, 24)
+                        .padding(.vertical, 22)
+                    }
+                    if let message {
+                        Text(message).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.live).padding(.top, 10)
+                    }
+                    Text(L("pv3_bc_made")).font(StepUpFont.sans(21, .extraBold)).tracking(21 * -0.04).foregroundStyle(StepUpColors.label)
+                        .padding(.top, 22).padding(.bottom, 10).padding(.leading, 4)
+                    if failed {
+                        Text(L("beta_codes_failed")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
+                    } else if let codes {
+                        if codes.isEmpty {
+                            Text(L("beta_codes_empty")).stepUpText(StepUpType.body).foregroundStyle(StepUpColors.secondaryLabel)
+                        } else {
+                            V3Group {
+                                ForEach(Array(codes.enumerated()), id: \.element.id) { index, row in
+                                    if index > 0 { V3Divider() }
+                                    CodeRow(row: row, appLink: appLink)
+                                }
+                            }
+                        }
+                    }
+                }
+                .padding(.horizontal, V3.gutter)
+                .padding(.vertical, 8)
+            }
+            PrimaryButton(
+                title: L("beta_codes_make"),
+                state: busy ? .loading : (status?.canIssue != true || left <= 0 ? .disabled : .idle),
+                action: onMake
+            )
+            .padding(.horizontal, V3.gutter)
+            .padding(.vertical, 16)
+            .accessibilityIdentifier("beta-codes-make")
+        }
+        .background(RunTone.screen.ignoresSafeArea())
+        .toolbar(.hidden, for: .navigationBar)
+    }
+
+    /// 안드로이드 DateTimeFormatter 무늬(M월 d일 HH:mm)를 그대로
+    static func format(_ date: Date, _ pattern: String) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = Locale.current
+        formatter.dateFormat = pattern
+        return formatter.string(from: date)
+    }
+}
+
+/// 코드 한 줄 — 코드(24 · 자간 0.06em) · 만든 날(15), 쓸 수 있으면 "보내기" 칩, 아니면 상태 글
 private struct CodeRow: View {
     let row: BetaCodeRow
     let appLink: String
 
     var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(row.code).font(StepUpFont.number(24)).foregroundStyle(StepUpColors.label).textSelection(.enabled)
-                if row.statusKey == nil, let expires = row.expiresAt {
-                    Text(L("beta_code_open", BetaCodesView.whenText(expires)))
-                        .stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel)
+        let open = row.status == "OPEN"
+        HStack(spacing: 0) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text(row.code).numberText(24).tracking(24 * 0.06)
+                    .foregroundStyle(open ? StepUpColors.label : StepUpColors.secondaryLabel).lineLimit(1)
+                if let created = row.createdAt {
+                    Text(BetaCodesContent.format(created, L("beta_codes_date"))).runText(15, .medium).foregroundStyle(StepUpColors.tertiaryLabel)
                 }
             }
-            Spacer()
+            .frame(maxWidth: .infinity, alignment: .leading)
             if let key = row.statusKey {
-                Text(L(key)).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.tertiaryLabel)
+                Text(L(key)).runText(16, .semibold).foregroundStyle(StepUpColors.tertiaryLabel)
             } else {
                 ShareLink(item: L("beta_code_share_text", row.code, appLink)) {
-                    Text(L("pv3_bc_send"))
-                        .stepUpText(StepUpType.smallButton)
-                        .foregroundStyle(StepUpColors.onPrimary)
-                        .padding(.horizontal, 14)
-                        .frame(minHeight: 36)
-                        .background(Capsule().fill(StepUpColors.primary))
+                    Text(L("pv3_bc_send")).runText(16, .bold).foregroundStyle(V3Tint.blue.tint)
+                        .padding(.horizontal, 18).frame(minHeight: 44)
+                        .background(Capsule().fill(V3Tint.blue.face))
                 }
             }
         }
-        .padding(.horizontal, 18)
-        .padding(.vertical, 12)
-        .frame(minHeight: StepUpMetrics.rowMinHeight)
+        .padding(.leading, 20).padding(.trailing, 16).padding(.vertical, 14)
+        .frame(minHeight: 84)
     }
 }
