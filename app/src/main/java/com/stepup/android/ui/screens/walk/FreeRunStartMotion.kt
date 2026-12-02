@@ -151,6 +151,127 @@ internal object FreeRunStartMotion {
     fun maxRadius(width: Float, height: Float, extra: Float): Float =
         ceil(hypot(width / 2.0, height / 2.0)).toFloat() + extra
 
+    // ── 스댕이(2026-12-02 사용자 "123 StepUP 뜨는 거 스댕이 버전으로 귀엽게") ─────────────────
+    // 숫자마다 원 위에서 한 번 콩 뛰고(쪼그렸다 늘어났다 내려앉아 납작), 0 에서 웅크렸다가 StepUP! 와 함께 로고 위로 폴짝,
+    // 펼침이 시작되면 왼쪽으로 쌩 달려 나간다. 시간표(숫자 · 로고 · 펼침 · 기록 시작)는 그대로 — 스댕이는 그 위에 얹기만 한다.
+
+    /** 한 번 뛰는 길이 · 높이(dp) — 공중 [PUP_AIR_MS] 뒤 [PUP_LAND_MS] 동안 납작하게 내려앉는다 */
+    const val PUP_AIR_MS = 420L
+    const val PUP_LAND_MS = 140L
+    const val PUP_HOP_DP = 26f
+
+    /** StepUP! 와 함께 로고 위로 옮겨 가는 폴짝 — 길이 · 더 높이 뜨는 몫(dp) */
+    const val PUP_LEAP_MS = 420L
+    const val PUP_LEAP_DP = 40f
+
+    /** 펼침에서 달려 나가기 — 웅크림 뒤 [PUP_DASH_MS] 동안 화면 밖으로 */
+    const val PUP_DASH_CROUCH_MS = 90L
+    const val PUP_DASH_MS = 300L
+
+    /** 반짝이 — 숫자가 바뀔 때 · 로고에 내려앉을 때 터져 [SPARKLE_MS] 동안 퍼지며 사라진다 */
+    const val SPARKLE_MS = 460L
+
+    /**
+     * 스댕이의 모습 — [hop] 위로 뜬 높이(dp) · [travel] 원 위 자리(0)에서 로고 위 자리(1)로 옮겨 간 몫 · [dash] 화면 밖으로 달려 나간 몫(0..1) ·
+     * 가로 · 세로 배율(쪼그림 · 늘어남) · [tilt] 기울기(도). 그림은 이 값만 받아 그린다.
+     */
+    data class Pup(
+        val alpha: Float = 1f,
+        val hop: Float = 0f,
+        val travel: Float = 0f,
+        val dash: Float = 0f,
+        val scaleX: Float = 1f,
+        val scaleY: Float = 1f,
+        val tilt: Float = 0f,
+    ) {
+        companion object {
+            val Rest = Pup()
+        }
+    }
+
+    /**
+     * t(ms, 3 이 보인 때부터) · [sinceReveal](펼침부터, 아직이면 null)에 스댕이 모습. 모션 감소면 뛰지 않고 제자리 —
+     * 숫자 동안은 원 위, StepUP! 부터는 로고 위(같은 시작점에서 바뀐다), 펼침에서는 판과 함께 흐려진다.
+     */
+    fun pup(t: Long, sinceReveal: Long?, reduced: Boolean): Pup {
+        if (reduced) return Pup(travel = if (t >= LAUNCH_AT) 1f else 0f)
+        if (sinceReveal != null) return pupDash(sinceReveal)
+        if (t >= LAUNCH_AT) return pupLeap(t - LAUNCH_AT)
+        if (t < 0) return Pup.Rest
+        // 0 — 로고로 뛰기 전에 웅크린다(180ms)
+        if (t >= ZERO_AT) {
+            val k = ExitEnter.transform(fraction(t - ZERO_AT, LAUNCH_AT - ZERO_AT))
+            return Pup(scaleX = lerp(1f, 1.12f, k), scaleY = lerp(1f, 0.86f, k))
+        }
+        return pupHop(t - digitOnset(t))
+    }
+
+    /** 숫자 하나에 한 번 — 박차고(쪼그림 → 늘어남) 포물선으로 떴다가 내려앉아 납작해진 뒤 제 모양 */
+    private fun pupHop(s: Long): Pup {
+        if (s >= PUP_AIR_MS + PUP_LAND_MS) return Pup.Rest
+        if (s >= PUP_AIR_MS) {
+            val k = fraction(s - PUP_AIR_MS, PUP_LAND_MS)
+            val squash = kotlin.math.sin(k * Math.PI).toFloat()
+            return Pup(scaleX = 1f + 0.12f * squash, scaleY = 1f - 0.12f * squash)
+        }
+        val p = fraction(s, PUP_AIR_MS)
+        val hop = PUP_HOP_DP * 4f * p * (1f - p)
+        // 처음 15% 는 박차는 늘어남, 그다음 공중에서 천천히 제 모양으로
+        val stretch = if (p < 0.15f) p / 0.15f else 1f - (p - 0.15f) / 0.85f
+        return Pup(hop = hop, scaleX = 1f - 0.08f * stretch, scaleY = 1f + 0.10f * stretch, tilt = -6f * stretch)
+    }
+
+    /** StepUP! — 웅크린 데서 로고 위 자리로 폴짝(높이 뜨며 늘어남), 내려앉아 납작 */
+    private fun pupLeap(s: Long): Pup {
+        if (s >= PUP_LEAP_MS) {
+            val k = fraction(s - PUP_LEAP_MS, PUP_LAND_MS)
+            val squash = kotlin.math.sin(k * Math.PI).toFloat()
+            return Pup(travel = 1f, scaleX = 1f + 0.14f * squash, scaleY = 1f - 0.14f * squash)
+        }
+        val p = fraction(s, PUP_LEAP_MS)
+        val stretch = 1f - p
+        return Pup(
+            hop = PUP_LEAP_DP * 4f * p * (1f - p),
+            travel = ExitEnter.transform(p),
+            scaleX = lerp(0.9f, 1f, p),
+            scaleY = lerp(1.14f, 1f, p),
+            tilt = 8f * stretch * kotlin.math.sin(p * Math.PI).toFloat(),
+        )
+    }
+
+    /** 펼침 — 살짝 웅크렸다가 왼쪽(스댕이가 달리는 쪽)으로 쌩. 길게 늘어나며 앞으로 기운다 */
+    private fun pupDash(s: Long): Pup {
+        if (s < PUP_DASH_CROUCH_MS) {
+            val k = fraction(s, PUP_DASH_CROUCH_MS)
+            return Pup(travel = 1f, scaleX = lerp(1f, 1.1f, k), scaleY = lerp(1f, 0.9f, k))
+        }
+        val p = fraction(s - PUP_DASH_CROUCH_MS, PUP_DASH_MS)
+        val e = Reveal.transform(p)
+        return Pup(
+            alpha = 1f - fraction(s - PUP_DASH_CROUCH_MS - PUP_DASH_MS / 2, PUP_DASH_MS / 2),
+            travel = 1f, dash = e, scaleX = lerp(1.1f, 1.22f, p), scaleY = lerp(0.9f, 0.92f, p), tilt = lerp(0f, -10f, p),
+        )
+    }
+
+    /**
+     * 반짝이의 진행(0..1, 없으면 null) — 숫자가 바뀐 때(3 · 2 · 1 · 0)와 로고 위에 내려앉은 때 터진다. 모션 감소 · 펼침 뒤에는 없다.
+     * 두 번째 값은 그 반짝이의 차례(자리를 돌려 가며 놓는다).
+     */
+    fun sparkle(t: Long, sinceReveal: Long?, reduced: Boolean): Pair<Float, Int>? {
+        if (reduced || sinceReveal != null || t < 0) return null
+        val landAt = LAUNCH_AT + PUP_LEAP_MS
+        val (onset, index) = when {
+            t >= landAt -> landAt to 4
+            t >= LAUNCH_AT -> return null
+            else -> digitOnset(t) to digitIndex(t)
+        }
+        val since = t - onset
+        if (since >= SPARKLE_MS) return null
+        return fraction(since, SPARKLE_MS) to index
+    }
+
+    private fun digitIndex(t: Long): Int = (3 - digitAt(t))
+
     private fun fraction(elapsed: Long, duration: Long): Float =
         if (duration <= 0L) 1f else (elapsed.toFloat() / duration).coerceIn(0f, 1f)
 

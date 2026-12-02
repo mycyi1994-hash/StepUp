@@ -129,4 +129,56 @@ class FreeRunStartMotionTest {
         val r = m.maxRadius(1080f, 2400f, 36f)
         assertTrue(r * r >= 540f * 540f + 1200f * 1200f)
     }
+
+    @Test fun `스댕이는 숫자마다 한 번 콩 뛰고 내려앉아 제 모양으로`() {
+        for (onset in listOf(0L, 1_000L, 2_000L)) {
+            assertEquals(0f, m.pup(onset, null, reduced = false).hop, 0.001f)
+            val top = m.pup(onset + m.PUP_AIR_MS / 2, null, reduced = false)
+            assertEquals("가장 높이", m.PUP_HOP_DP, top.hop, 0.01f)
+            assertEquals(0f, top.travel, 0f)
+            // 내려앉으면 납작(가로로 넓고 세로로 낮다)
+            val land = m.pup(onset + m.PUP_AIR_MS + m.PUP_LAND_MS / 2, null, reduced = false)
+            assertTrue(land.scaleX > 1f && land.scaleY < 1f)
+            // 다음 숫자 전에는 제자리 · 제 모양
+            assertEquals(FreeRunStartMotion.Pup.Rest, m.pup(onset + 900, null, reduced = false))
+        }
+        // 0 에서는 웅크린다
+        val crouch = m.pup(m.LAUNCH_AT - 1, null, reduced = false)
+        assertTrue(crouch.scaleY < 0.9f)
+    }
+
+    @Test fun `StepUP 와 함께 로고 위로 폴짝, 펼침 전에 내려앉고 펼침에서 달려 나간다`() {
+        assertEquals(0f, m.pup(m.LAUNCH_AT, null, reduced = false).travel, 0.001f)
+        assertTrue(m.pup(m.LAUNCH_AT + m.PUP_LEAP_MS / 2, null, reduced = false).hop > m.PUP_HOP_DP)
+        // 내려앉음까지 펼침 시각 안에 끝난다 — 시간표는 그대로(펼침 3,760)
+        assertTrue(m.LAUNCH_AT + m.PUP_LEAP_MS + m.PUP_LAND_MS <= m.REVEAL_AT)
+        assertEquals(FreeRunStartMotion.Pup(travel = 1f), m.pup(m.REVEAL_AT - 1, null, reduced = false))
+        // 펼침 — 웅크렸다가 다 달려 나가고 사라진다. 러닝 화면 층(650ms)보다 먼저
+        assertEquals(0f, m.pup(m.REVEAL_AT, 0, reduced = false).dash, 0f)
+        val gone = m.pup(m.REVEAL_AT + 400, 400, reduced = false)
+        assertEquals(1f, gone.dash, 0.001f)
+        assertEquals(0f, gone.alpha, 0.001f)
+        assertTrue(m.PUP_DASH_CROUCH_MS + m.PUP_DASH_MS < m.REVEAL_MS)
+    }
+
+    @Test fun `모션 감소면 스댕이는 뛰지 않고 반짝이도 없다`() {
+        for (t in listOf(0L, 200L, 1_210L, 3_100L, 3_300L, 3_700L)) {
+            val look = m.pup(t, null, reduced = true)
+            assertEquals(0f, look.hop, 0f)
+            assertEquals(1f, look.scaleX, 0f)
+            assertEquals(1f, look.scaleY, 0f)
+            assertEquals(0f, look.tilt, 0f)
+            assertEquals(null, m.sparkle(t, null, reduced = true))
+        }
+        assertEquals(0f, m.pup(m.REVEAL_AT, 100, reduced = true).dash, 0f)
+    }
+
+    @Test fun `반짝이는 숫자가 바뀔 때와 로고에 내려앉을 때만 잠깐`() {
+        assertEquals(0, m.sparkle(0, null, reduced = false)?.second)
+        assertEquals(1, m.sparkle(1_100, null, reduced = false)?.second)
+        assertEquals(null, m.sparkle(1_000 + m.SPARKLE_MS, null, reduced = false))
+        assertEquals(null, m.sparkle(m.LAUNCH_AT + 100, null, reduced = false))
+        assertEquals(4, m.sparkle(m.LAUNCH_AT + m.PUP_LEAP_MS + 10, null, reduced = false)?.second)
+        assertEquals(null, m.sparkle(m.REVEAL_AT, 0, reduced = false))
+    }
 }

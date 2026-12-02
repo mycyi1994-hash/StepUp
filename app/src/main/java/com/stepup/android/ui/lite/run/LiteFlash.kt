@@ -62,6 +62,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.android.R
+import com.stepup.android.ui.screens.walk.CrewLaunch
 import com.stepup.android.core.ExternalIntents
 import com.stepup.android.core.ServiceLocator
 import com.stepup.android.data.remote.LiteFlashRow
@@ -486,6 +487,8 @@ internal fun LiteFlashLobbyScreen(postId: Long, onBack: () -> Unit, onRunStarted
     val recovery by WalkSessionService.recovery.collectAsStateWithLifecycle()
     var recoveryOpen by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) { runCatching { WalkSessionService.checkRecovery() } }
+    // 출발 연출의 로고 · 스댕이 그림을 미리 푼다(대기실에 있는 동안)
+    LaunchedEffect(Unit) { com.stepup.android.ui.components.prewarmRunStartWordmark(context) }
     val markReady: () -> Unit = {
         if (WalkSessionService.recovery.value != null) {
             Toast.makeText(context, unfinishedRun, Toast.LENGTH_LONG).show()
@@ -577,6 +580,7 @@ internal fun LiteFlashLobbyScreen(postId: Long, onBack: () -> Unit, onRunStarted
 
     val leave: () -> Unit = {
         val mine = row?.mine == true
+        CrewLaunch.end()
         repo.leaveLobby()
         if (!mine) scope.launch { LiteRuns.flash.leave(postId) }
         onBack()
@@ -611,9 +615,21 @@ internal fun LiteFlashLobbyScreen(postId: Long, onBack: () -> Unit, onRunStarted
         onCancelReady = { repo.setMyReady(false) },
         onReconnect = { repo.wakeParty() },
     )
-    if (inThisRoom && party.phase == PartyPhase.COUNTDOWN) {
-        // 서버 출발 시각에 맞춘 3 · 2 · 1(시안 03) — 기록은 출발 시각(RUNNING)에 켠다
-        LiteCountdownStage(party.countdown.coerceIn(1, 3))
+    // 서버 출발 시각에 맞춘 출발 연출 — 프로 크루 · 번개와 같은 3 · 2 · 1 · 0 → StepUP! → 펼침(앱 맨 위 겹 CrewLaunchOverlay 가 그린다,
+    // 2026-12-02 사용자 "라이트랑 pro 랑 똑같이"). 예전 라이트 숫자는 남은 초(번개는 4초)를 1 ~ 3 으로 눌러 "3"이 2초 동안 보였다.
+    // 기록은 출발 시각(RUNNING)에 켜고, 연출은 그 시각에 지도를 펼친다
+    LaunchedEffect(inThisRoom, party.phase, party.partyId, party.startsAtLocal) {
+        val id = party.partyId
+        if (id == null) {
+            CrewLaunch.end()
+            return@LaunchedEffect
+        }
+        if (!inThisRoom) return@LaunchedEffect
+        when (party.phase) {
+            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) CrewLaunch.begin(id, party.startsAtLocal)
+            PartyPhase.LOBBY, PartyPhase.IDLE -> CrewLaunch.end(id)
+            else -> Unit
+        }
     }
     // 끝나지 않은 러닝 — 이어 달리면 방에서 나와 그 러닝으로(라이트 러닝만), 끝내면 저장하고 이 대기실에 머문다(다시 준비할 수 있다)
     val left = recovery

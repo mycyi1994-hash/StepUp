@@ -133,7 +133,11 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
         }
         if (!crewRoom) return@LaunchedEffect
         when (party.phase) {
-            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) CrewLaunch.begin(id, party.startsAtLocal)
+            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) {
+                // 연출의 로고 · 스댕이 그림을 뒤에서 미리 푼다
+                com.stepup.android.ui.components.prewarmRunStartWordmark(context)
+                CrewLaunch.begin(id, party.startsAtLocal)
+            }
             PartyPhase.LOBBY, PartyPhase.IDLE -> CrewLaunch.end(id)
             else -> Unit
         }

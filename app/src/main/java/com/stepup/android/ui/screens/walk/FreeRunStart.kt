@@ -57,6 +57,15 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import com.stepup.android.ui.components.RasterCache
+import androidx.compose.ui.graphics.FilterQuality
+import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -857,6 +866,116 @@ internal fun FreeRunStartStage(
             // 워드마크 그림만(2026-10-18 사용자 "UP 옆 흰 일직선 줄 — 없애") — 시안의 굵은 이탤릭 "!"는 로고보다 길어 세로 줄로 보였다
             RunStartWordmark(groupWidth)
         }
+        // 스댕이(2026-12-02) — 숫자 동안은 원 위에 앉아 숫자마다 콩, StepUP! 와 함께 로고 위로 폴짝, 펼침에서 쌩 달려 나간다.
+        // 자리는 가운데 기준 dp: 원 위(원 꼭대기에 살짝 걸침) · 로고 위(워드마크 높이 약 51dp 의 위)
+        val pupSize = (if (compact) 88.dp else 96.dp) * (diameter / baseDiameter)
+        val countSpot = -(diameter / 2 + pupSize * 0.36f)
+        val markSpot = -(26.dp + pupSize / 2 + 2.dp)
+        val dashTo = maxWidth / 2 + pupSize
+        if (reduced) {
+            // 모션 감소 — 뛰지 않는다. 원 위의 스댕이는 숫자와 함께 흐려지고, 로고 위의 스댕이는 로고와 함께 나타난다(같은 시작점)
+            if (!countGone) StartPup(
+                pupSize,
+                Modifier.align(Alignment.Center).offset(y = countSpot).graphicsLayer {
+                    alpha = FreeRunStartMotion.countExit(clock() - FreeRunStartMotion.LAUNCH_AT, true).alpha
+                },
+            )
+            StartPup(
+                pupSize,
+                Modifier.align(Alignment.Center).offset(y = markSpot).graphicsLayer {
+                    val since = revealSince()
+                    alpha = if (since != null) {
+                        FreeRunStartMotion.wordmarkExit(since, true).alpha
+                    } else {
+                        FreeRunStartMotion.wordmarkEnter(clock() - FreeRunStartMotion.LAUNCH_AT, true).alpha
+                    }
+                },
+            )
+        } else {
+            fun pupY(look: FreeRunStartMotion.Pup): Dp = countSpot + (markSpot - countSpot) * look.travel - look.hop.dp
+            // 반짝이 — 스댕이 둘레에서 터져 퍼진다(쪼그림 · 늘어남에 같이 찌그러지지 않게 따로 그린다)
+            Canvas(Modifier.fillMaxSize()) {
+                val (p, index) = FreeRunStartMotion.sparkle(clock(), revealSince(), false) ?: return@Canvas
+                val look = FreeRunStartMotion.pup(clock(), revealSince(), false)
+                val c = Offset(size.width / 2f, size.height / 2f + pupY(look).toPx())
+                drawPupSparkles(c, pupSize.toPx(), p, index)
+            }
+            StartPup(
+                pupSize,
+                Modifier.align(Alignment.Center).graphicsLayer {
+                    val look = FreeRunStartMotion.pup(clock(), revealSince(), false)
+                    alpha = look.alpha
+                    translationY = pupY(look).toPx()
+                    translationX = -look.dash * dashTo.toPx()
+                    scaleX = look.scaleX
+                    scaleY = look.scaleY
+                    rotationZ = look.tilt
+                    // 발끝을 축으로 쪼그리고 늘어난다
+                    transformOrigin = TransformOrigin(0.5f, 0.92f)
+                },
+            )
+        }
+    }
+}
+
+/** 출발 연출의 스댕이 — 달리는 스댕이 그림(home_pup_track)에서 얼굴 · 몸 · 운동화를 둥글게 오려 흰 테를 두른 배지. 꾸밈이라 읽지 않는다 */
+@Composable
+private fun StartPup(size: Dp, modifier: Modifier) {
+    val resources = LocalContext.current.resources
+    val bitmap = remember(resources) { RasterCache.get(resources, R.drawable.home_pup_track) }
+    Canvas(modifier.size(size).testTag("run-start-pup")) {
+        val r = this.size.minDimension / 2f
+        val ring = 4.dp.toPx()
+        // 남색 판 위에 떠 보이게 옅은 그림자 · 흰 테
+        drawCircle(Color.Black.copy(alpha = 0.22f), r, center + Offset(0f, 3.dp.toPx()))
+        drawCircle(Color.White, r, center)
+        val inner = r - ring
+        if (bitmap != null) {
+            val clip = Path().apply { addOval(Rect(center, inner)) }
+            clipPath(clip) {
+                // LitePupCircle 과 같은 자리(낮 그림 170, 560 · 640 × 640)
+                val sx = 170.coerceAtMost(bitmap.width - 1)
+                val sy = 560.coerceAtMost(bitmap.height - 1)
+                val side = minOf(640, bitmap.width - sx, bitmap.height - sy)
+                drawImage(
+                    bitmap,
+                    srcOffset = IntOffset(sx, sy), srcSize = IntSize(side, side),
+                    dstOffset = IntOffset((center.x - inner).toInt(), (center.y - inner).toInt()),
+                    dstSize = IntSize((inner * 2).toInt(), (inner * 2).toInt()),
+                    filterQuality = FilterQuality.Medium,
+                )
+            }
+        } else {
+            drawCircle(StartPupSky, inner, center)
+        }
+    }
+}
+
+private val StartPupSky = Color(0xFF8CC4F5)
+private val SparkleColors = listOf(Color.White, Color(0xFFFFD66B), Color(0xFF9CC2FF))
+
+/** 반짝이 셋 — 차례([index])마다 자리를 돌려 놓고, 진행([p])에 따라 커졌다 작아지며 밖으로 퍼진다 */
+private fun DrawScope.drawPupSparkles(center: Offset, pupPx: Float, p: Float, index: Int) {
+    val grow = kotlin.math.sin(p * Math.PI).toFloat()
+    val reach = pupPx * (0.58f + 0.22f * p)
+    for (i in 0 until 3) {
+        val angle = Math.toRadians((-150.0 + i * 60.0) + index * 23.0)
+        val at = Offset(center.x + (kotlin.math.cos(angle) * reach).toFloat(), center.y + (kotlin.math.sin(angle) * reach).toFloat())
+        val arm = pupPx * (if (i == 1) 0.13f else 0.09f) * grow
+        if (arm <= 0f) continue
+        val waist = arm * 0.28f
+        val star = Path().apply {
+            moveTo(at.x, at.y - arm)
+            lineTo(at.x + waist, at.y - waist)
+            lineTo(at.x + arm, at.y)
+            lineTo(at.x + waist, at.y + waist)
+            lineTo(at.x, at.y + arm)
+            lineTo(at.x - waist, at.y + waist)
+            lineTo(at.x - arm, at.y)
+            lineTo(at.x - waist, at.y - waist)
+            close()
+        }
+        drawPath(star, SparkleColors[(i + index) % SparkleColors.size].copy(alpha = 0.95f * grow + 0.05f))
     }
 }
 

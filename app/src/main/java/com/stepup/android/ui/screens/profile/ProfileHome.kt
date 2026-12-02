@@ -288,7 +288,7 @@ internal fun nextMilestoneKm(km: Double): Int {
 
 /** 파란 빗금 카드 — 지금까지 달린 거리 · 러닝 수 · 이번 주 거리 · 오른쪽 달리는 스댕이 원 */
 @Composable
-private fun RecordCard(records: RunRecordState, weekMeters: Double?, onRetry: () -> Unit) {
+internal fun RecordCard(records: RunRecordState, weekMeters: Double?, onRetry: () -> Unit) {
     val ready = records as? RunRecordState.Ready
     StripedBlueCard(Modifier.testTag("profile-record-card")) {
         Row(
@@ -318,6 +318,7 @@ private fun RecordCard(records: RunRecordState, weekMeters: Double?, onRetry: ()
                     if (ready != null) "km" else null, Color.White, Color.White, 68.sp, 24.sp,
                     modifier = Modifier.padding(top = 2.dp),
                     valueModifier = Modifier.testTag("profile-distance"),
+                    fit = true,
                 )
                 if (records is RunRecordState.Loading) {
                     Text(
@@ -325,10 +326,15 @@ private fun RecordCard(records: RunRecordState, weekMeters: Double?, onRetry: ()
                         modifier = Modifier.padding(top = 10.dp).testTag("profile-record-loading"),
                     )
                 } else if (ready != null) {
-                    Row(Modifier.padding(top = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // 칸이 모자라면(큰 글씨 · 좁은 폰) 이번 주를 아랫줄로 — 예전엔 한 줄에 두어 "8.2…"처럼 잘렸다
+                    @OptIn(androidx.compose.foundation.layout.ExperimentalLayoutApi::class)
+                    androidx.compose.foundation.layout.FlowRow(
+                        Modifier.padding(top = 12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(22.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
+                    ) {
                         CardStat(stringResource(R.string.pv3_runs), ready.runs.toString(), stringResource(R.string.pv3_unit_times), "profile-runs")
                         if (weekMeters != null) {
-                            Spacer(Modifier.width(22.dp))
                             CardStat(
                                 stringResource(R.string.pv3_this_week), String.format(Locale.ROOT, "%.2f", weekMeters / 1000), "km",
                                 "profile-week",
@@ -347,7 +353,7 @@ private fun CardStat(label: String, value: String, unit: String, tag: String) {
     Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}.testTag(tag)) {
         Text(label, style = runTextStyle(16.sp, StripeLabel, FontWeight.SemiBold), modifier = Modifier.alignByBaseline())
         Spacer(Modifier.width(8.dp))
-        V3Number(value, unit, Color.White, StripeLabel, 24.sp, 14.sp, modifier = Modifier.alignByBaseline())
+        V3Number(value, unit, Color.White, StripeLabel, 24.sp, 14.sp, modifier = Modifier.weight(1f, fill = false).alignByBaseline(), fit = true)
     }
 }
 
