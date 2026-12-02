@@ -172,7 +172,7 @@ private struct FlashLobbyMapV3: View {
 
     var body: some View {
         let shape = RoundedRectangle(cornerRadius: 26)
-        CrewV3MapBox(center: nil, focus: flashKoreaFocus,
+        CrewV3MapBox(center: nil, focus: flashKoreaFocus, edge: 12,
                      projected: { projection in AnyView(pins(projection)) }) { EmptyView() }
             .background(StepUpColors.mapBackground)
             .clipShape(shape)

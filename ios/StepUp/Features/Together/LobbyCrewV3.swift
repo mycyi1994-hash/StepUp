@@ -276,7 +276,7 @@ struct CrewRemoteLobbyV3Content: View {
         let height: CGFloat = min(380, max(240, UIScreen.main.bounds.height * 0.40))
         let others = people.filter { !$0.me }
         let meLabel: String = myGoal.map { L("crew3_me_goal", $0) } ?? L("crew3_me")
-        return CrewV3MapBox(center: nil, focus: crewKoreaSpan, projected: { projection in
+        return CrewV3MapBox(center: nil, focus: crewKoreaSpan, edge: 12, projected: { projection in
             AnyView(meMarker(projection, label: meLabel, ink: ink))
         }) {
             if !others.isEmpty {
@@ -421,7 +421,7 @@ struct CrewOpenPickV3Content: View {
                 }
                 Spacer().frame(height: 14)
                 modeCard(L("crew3_mode_remote"), L("crew3_mode_remote_sub"), busy: busy, ink: ink, action: onRemote) {
-                    CrewV3MapBox(center: nil, focus: crewKoreaSpan) { EmptyView() }
+                    CrewV3MapBox(center: nil, focus: crewKoreaSpan, edge: 12) { EmptyView() }
                 }
                 Spacer().frame(height: 12)
             }
@@ -469,29 +469,132 @@ struct CrewOpenPickV3Content: View {
     }
 }
 
-/// 크루 달리기 열기 — 랜선은 바로 연다(10분 뒤 출발 · 정원 20, 안드로이드 `REMOTE_START_MS` · `REMOTE_CAPACITY`), 만나서는 다음 화면
+/// 크루 달리기 열기 — 첫 화면(만나서 / 랜선) → 랜선은 바로 연다(10분 뒤 출발 · 정원 20, 안드로이드 `REMOTE_START_MS` · `REMOTE_CAPACITY`),
+/// 만나서는 정하기 → 열었어요 → 방으로 가기(안드로이드 `CrewOpenFlow`)
 struct CrewOpenV3Screen: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     let crew: CrewRow
-    @State private var meeting = false
-    @State private var request = UUID().uuidString
+    @State private var step = 0 // 0 고르기 · 1 만나서 정하기 · 2 열었어요
+    @State private var remoteRequest = UUID().uuidString
+    @State private var meetRequest = UUID().uuidString
+    @State private var place: StoryPlace?
+    @State private var course: RoomCourse?
+    @State private var day = Date()
+    @State private var minuteOfDay = 0
+    @State private var capacity = 10
+    @State private var busy = false
+    @State private var problem: String?
+    @State private var opened: Int64 = 0
+    @State private var picker: String?
+
+    private var planAt: Int64 {
+        Int64(Calendar.current.startOfDay(for: day).timeIntervalSince1970 * 1000) + Int64(minuteOfDay) * 60_000
+    }
 
     var body: some View {
         let party = model.together
-        CrewOpenPickV3Content(
-            crewName: crew.name, crewBg: crew.bg, members: crew.members, busy: party.busy, problem: party.noticeKey,
-            meetCenter: crew.point,
-            onBack: { dismiss() }, onMeet: { meeting = true },
-            onRemote: {
-                Task {
-                    let ok = await party.createCrewRoom(crewId: crew.id, crewName: crew.name, remote: true, meetPlace: nil,
-                                                        planAt: RunController.nowMs() + 10 * 60_000, capacity: 20, request: request)
-                    if ok { dismiss() }
-                }
-            })
-        .sheet(isPresented: $meeting) {
-            CrewRoomCreateView(crewId: crew.id, crewName: crew.name).environment(model)
+        Group {
+            switch step {
+            case 1:
+                CrewMeetSetupV3Content(
+                    placeName: place?.name, courseLine: course.map { L("crew3_course_value", $0.name, crewCourseKmText($0.km)) },
+                    day: day, minuteOfDay: minuteOfDay, capacity: capacity, center: place?.point ?? crew.point, busy: busy, problem: problem,
+                    onBack: { step = 0 }, onPlace: { picker = "place" }, onCourse: { picker = "course" }, onDay: { day = $0 },
+                    onCalendar: { picker = "calendar" }, onTime: { picker = "time" }, onCapacity: { capacity = $0 }, onOpen: { openMeet() })
+            case 2:
+                CrewOpenedV3Content(
+                    crewName: crew.name, placeName: place?.name, courseLine: course.map { L("crew3_course_value", $0.name, crewCourseKmText($0.km)) },
+                    planAt: planAt, capacity: capacity,
+                    shareText: [L("crew3_share_head", crew.name), joinShownV3([crewMeetWhenText(planAt), place?.name ?? ""])].joined(separator: "\n"),
+                    onClose: { dismiss() },
+                    onRoom: { Task { await party.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: opened); dismiss() } })
+            default:
+                CrewOpenPickV3Content(
+                    crewName: crew.name, crewBg: crew.bg, members: crew.members, busy: party.busy, problem: problem ?? party.noticeKey,
+                    meetCenter: crew.point,
+                    onBack: { dismiss() }, onMeet: { problem = nil; step = 1 },
+                    onRemote: {
+                        Task {
+                            let ok = await party.createCrewRoom(crewId: crew.id, crewName: crew.name, remote: true, meetPlace: nil,
+                                                                planAt: RunController.nowMs() + 10 * 60_000, capacity: 20, request: remoteRequest)
+                            if ok { dismiss() }
+                        }
+                    })
+            }
+        }
+        .onAppear {
+            if minuteOfDay == 0 {
+                let start = crewDefaultPlanAt()
+                let date = Date(timeIntervalSince1970: TimeInterval(start) / 1000)
+                day = date
+                let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                minuteOfDay = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+            }
+        }
+        .fullScreenCover(item: Binding(get: { picker == "place" || picker == "course" ? PickerKey(id: picker ?? "") : nil },
+                                       set: { picker = $0?.id })) { key in
+            if key.id == "place" {
+                CrewPlacePickV3(near: place?.point ?? crew.point, onPick: { place = $0; picker = nil; meetRequest = UUID().uuidString },
+                                onBack: { picker = nil })
+            } else {
+                CrewCoursePickV3(onPick: { course = $0; picker = nil; meetRequest = UUID().uuidString }, onBack: { picker = nil })
+                    .environment(model)
+            }
+        }
+        .sheet(item: Binding(get: { picker == "calendar" || picker == "time" ? PickerKey(id: picker ?? "") : nil },
+                             set: { picker = $0?.id })) { key in
+            dateSheet(key.id)
+        }
+    }
+
+    private struct PickerKey: Identifiable { let id: String }
+
+    @ViewBuilder private func dateSheet(_ id: String) -> some View {
+        let today = Calendar.current.startOfDay(for: Date())
+        if id == "calendar" {
+            RunSheetPanel(onClose: { picker = nil }) {
+                DatePicker("", selection: $day, in: today...(Calendar.current.date(byAdding: .day, value: 14, to: today) ?? today),
+                           displayedComponents: .date)
+                    .datePickerStyle(.graphical).tint(CrewV3.violet)
+                PrimaryButton(title: L("common_confirm"), arrow: false) { picker = nil; meetRequest = UUID().uuidString }
+            }
+            .fitSheet()
+        } else {
+            RunSheetPanel(onClose: { picker = nil }) {
+                DatePicker("", selection: Binding(get: {
+                    Calendar.current.date(byAdding: .minute, value: minuteOfDay, to: today) ?? today
+                }, set: { date in
+                    let c = Calendar.current.dateComponents([.hour, .minute], from: date)
+                    minuteOfDay = (c.hour ?? 0) * 60 + (c.minute ?? 0)
+                }), displayedComponents: .hourAndMinute)
+                    .datePickerStyle(.wheel).labelsHidden()
+                PrimaryButton(title: L("common_confirm"), arrow: false) { picker = nil; meetRequest = UUID().uuidString }
+            }
+            .fitSheet()
+        }
+    }
+
+    /// 만나서 방 열기 — 방 이름은 코스 이름(없으면 만나는 곳), 연 사람이 진행자
+    private func openMeet() {
+        guard !busy, let place else { return }
+        if model.run.isRecording { problem = "tlf_create_running"; return }
+        busy = true
+        problem = nil
+        let name = String((course?.name ?? place.name).prefix(40))
+        Task {
+            do {
+                opened = try await model.together.server.partyCreateMeet(
+                    crewId: crew.id, name: name.isEmpty ? L("crew3_mode_meet") : name, course: course, meetPlace: String(place.name.prefix(60)),
+                    meetPoint: place.point, planAt: planAt, capacity: capacity, request: meetRequest)
+                step = 2
+            } catch let failure as TogetherServer.Failure {
+                problem = failure.message.contains("crew_run_done_today") ? "crew5_create_failed_done"
+                    : (failure.message.contains("room_options_invalid") ? "d26_create_invalid" : (failure.rejected ? "crew3_open_failed" : "crew3_open_failed_network"))
+            } catch {
+                problem = "crew3_open_failed_network"
+            }
+            busy = false
         }
     }
 }
