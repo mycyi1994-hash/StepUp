@@ -17,7 +17,7 @@ enum ShotTiles {
         let pxW = size.width * scale, pxH = size.height * scale
         let pts = track.isEmpty ? (center.map { [$0] } ?? []) : track
         guard !pts.isEmpty else { return nil }
-        // 경로가 다 들어오는 가장 큰 줌(가장자리 18%)
+        // 경로가 다 들어오는 가장 큰 줌(가장자리 7% — 안드로이드 결과 지도처럼 길이 칸의 8할 남짓)
         func world(_ p: GeoPoint, _ z: Int) -> CGPoint {
             let n = pow(2.0, Double(z)) * 256
             let x = (p.lng + 180) / 360 * n
@@ -31,7 +31,7 @@ enum ShotTiles {
                 let ws = pts.map { world($0, zoom) }
                 let w = (ws.map(\.x).max()! - ws.map(\.x).min()!) * scale / 2
                 let h = (ws.map(\.y).max()! - ws.map(\.y).min()!) * scale / 2
-                if w * 2 <= pxW * 0.64 && h * 2 <= pxH * 0.64 { break }
+                if w * 2 <= pxW * 0.86 && h * 2 <= pxH * 0.86 { break }
                 zoom -= 1
             }
         }

@@ -109,13 +109,37 @@ final class CourseAPI {
 
     /// 게시판 — 하트 많은 순(`course_feed?shared=eq.true&order=likes.desc,created_at.desc&limit=200`)
     func board(limit: Int = 200) async -> ServerAnswer<[CourseRowDTO]> {
-        guard service.currentUserID != nil else { return .signInRequired }
-        do {
-            let rows: [CourseRowDTO] = try await service.send { client in
-                try await client.from("course_feed").select().eq("shared", value: true)
-                    .order("likes", ascending: false).order("created_at", ascending: false).limit(limit).execute().value
-            }
+        switch await get("course_feed?select=*&shared=eq.true&order=likes.desc,created_at.desc&limit=\(limit)") {
+        case .ok(let data):
+            guard let rows = try? JSONDecoder().decode([CourseRowDTO].self, from: data) else { return .rejected("bad_answer") }
             return .ok(rows)
+        case .retry(let reason): return .retry(reason)
+        case .rejected(let reason): return .rejected(reason)
+        case .signInRequired: return .signInRequired
+        }
+    }
+
+    /// 뷰 읽기 하나 — `rpcRaw` 와 같은 머리글 · 같은 갈래(다시 보낼지 · 거절 · 다시 로그인)
+    private func get(_ pathAndQuery: String) async -> ServerAnswer<Data> {
+        guard let client = service.client, let base = service.config.supabaseURL,
+              let url = URL(string: base.absoluteString.trimmingCharacters(in: CharacterSet(charactersIn: "/")) + "/rest/v1/" + pathAndQuery)
+        else { return .retry("not_configured") }
+        guard let session = try? await client.auth.session else {
+            return client.auth.currentSession == nil ? .signInRequired : .retry("session_refresh")
+        }
+        var request = URLRequest(url: url)
+        request.timeoutInterval = 30
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.setValue(service.config.supabaseKey, forHTTPHeaderField: "apikey")
+        request.setValue("Bearer \(session.accessToken)", forHTTPHeaderField: "Authorization")
+        for (key, value) in AppVersion.headers(storeNumber: service.config.storeNumber) {
+            request.setValue(value, forHTTPHeaderField: key)
+        }
+        do {
+            let (data, response) = try await URLSession.shared.data(for: request)
+            let status = (response as? HTTPURLResponse)?.statusCode ?? 0
+            if (200..<300).contains(status) { return .ok(data) }
+            return SupabaseService.answer(status: status, body: data, gate: ServerGate.classify(status: status, body: data))
         } catch {
             return .retry(error.localizedDescription)
         }

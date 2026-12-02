@@ -410,7 +410,7 @@ struct CourseListRow: View {
     var body: some View {
         Button(action: onTap) {
             HStack(spacing: 14) {
-                CoursePlaceThumb()
+                CoursePlaceThumb(course: course)
                 CourseTitleSubtitle(title: course.name, subtitle: CourseHubRules.meta(course))
                 RunBigNumber(value: String(format: "%.2f", course.distanceKm), unit: "km", size: 28, unitSize: 12,
                              color: StepUpColors.label, unitColor: StepUpColors.secondaryLabel)
@@ -437,7 +437,7 @@ struct CourseBoardRow: View {
             HStack(spacing: 14) {
                 Text("\(rank)").font(StepUpFont.number(26)).foregroundStyle(rank == 1 ? StepUpColors.accentText : StepUpColors.tertiaryLabel)
                     .frame(width: 16)
-                CoursePlaceThumb()
+                CoursePlaceThumb(course: course)
                 CourseTitleSubtitle(title: course.name, subtitle: subtitle)
                 HStack(spacing: 4) {
                     Image(systemName: course.liked ? "heart.fill" : "heart").font(.system(size: 14))
@@ -478,10 +478,18 @@ struct CourseTitleSubtitle: View {
     }
 }
 
-/// 장소 칸(안드로이드 `PlaceThumb` — 사진이 없으면 채움 면만)
+/// 장소 사진 칸(안드로이드 `PlaceThumb` + `rememberPlacePhoto(동네, 출발점, "course-<id>")`) — 풀리기 전엔 채움 면
 struct CoursePlaceThumb: View {
+    let course: RunCourse
+
     var body: some View {
-        RoundedRectangle(cornerRadius: 12).fill(StepUpColors.fill).frame(width: 52, height: 52)
+        let shape = RoundedRectangle(cornerRadius: 12)
+        PlacePhoto(place: course.area, lat: course.points.first?.lat, lng: course.points.first?.lng, seed: "course-\(course.id)", widthPt: 52)
+            .frame(width: 52, height: 52)
+            .background(StepUpColors.fill)
+            .clipShape(shape)
+            .stepUpRim(shape, .surface, darkOnly: true)
+            .accessibilityHidden(true)
     }
 }
 
