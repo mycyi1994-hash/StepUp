@@ -222,6 +222,20 @@ final class RunController: NSObject {
         liveActivity.update(engine: engine, now: Self.nowMs(), force: true)
     }
 
+    /// 러닝 목표 거리(km — 안드로이드 `WalkSessionService.goalKm`, 기본 5, 러닝 정보 시트에서 0.5 단위로)
+    var goalKm = 5.0
+
+    /// 저장하지 않고 끝내기(안드로이드 `WalkSessionService.discard` — 혼자 러닝 · 멈춘 뒤 러닝 정보에서). 기록을 남기지 않는다
+    func discard() {
+        guard engine != nil, group == nil else { return }
+        endSensors()
+        liveActivity.end()
+        countdownFor = nil
+        store.clearCheckpoint()
+        engine = nil
+        result = nil
+    }
+
     /// 정지(1초 길게) — 저장하고 결과로
     func stop() {
         guard let engine else { return }

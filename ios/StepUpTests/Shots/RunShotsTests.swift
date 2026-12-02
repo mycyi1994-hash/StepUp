@@ -162,7 +162,7 @@ final class RunShotsTests: ShotTestCase {
         shotBoth("H_records-01") {
             WithTabs {
                 RecordsContent(period: .week(monday), all: rows, today: today,
-                               crewOf: { $0 == "afterwork" ? RecordCrew(name: "퇴근런 크루", bg: 0) : nil })
+                               crewOf: { $0 == "afterwork" ? RecordCrew(name: "퇴근런 크루", bg: 0) : nil }, onStats: {})
             }
         }
     }

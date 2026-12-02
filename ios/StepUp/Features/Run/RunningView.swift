@@ -9,23 +9,105 @@ struct RunningView: View {
     let engine: RunEngine
     let now: Int64
 
+    @State private var showDetails = false
+    @State private var goalEdit: Double?
+    @State private var fullMap = false
+    @State private var discardAsk = false
+
     var body: some View {
         let seconds = engine.elapsedSec(now: now)
-        RunLiveSoloContent(
-            time: RunClockText.text(seconds: seconds),
-            distance: String(format: "%.2f", engine.liveKm),
-            pace: RunPace.text(secPerKm: RunPace.secPerKm(seconds: seconds, meters: engine.liveKm * 1000)),
-            km: engine.liveKm,
-            paused: engine.paused,
-            band: band,
-            shoe: model.shoes.equipped,
-            shoeName: model.shoes.equipped.map { model.shoes.name($0) },
-            shoePercent: engine.shoePercent(now: now),
-            onPrimary: { if engine.paused { model.run.resume() } else { model.run.pause() } },
-            onStop: { model.run.stop() },
-            onBandAction: bandAction,
-            map: { RunLiveMap(track: engine.track, here: engine.here) }
+        let distance = String(format: "%.2f", engine.liveKm)
+        Group {
+            if fullMap {
+                RunFullMapView(distance: distance, time: RunV3ResultUi.duration(seconds), paused: engine.paused,
+                               onClose: { fullMap = false }) {
+                    RunLiveMap(track: engine.track, here: engine.here)
+                }
+            } else {
+                RunLiveSoloContent(
+                    time: RunClockText.text(seconds: seconds),
+                    distance: distance,
+                    pace: RunPace.text(secPerKm: RunPace.secPerKm(seconds: seconds, meters: engine.liveKm * 1000)),
+                    km: engine.liveKm,
+                    paused: engine.paused,
+                    band: band,
+                    shoe: model.shoes.equipped,
+                    shoeName: model.shoes.equipped.map { model.shoes.name($0) },
+                    shoePercent: engine.shoePercent(now: now),
+                    onPrimary: { if engine.paused { model.run.resume() } else { model.run.pause() } },
+                    onStop: { model.run.stop() },
+                    onBandAction: bandAction,
+                    onDetails: { showDetails = true },
+                    onExpandMap: { fullMap = true },
+                    map: { RunLiveMap(track: engine.track, here: engine.here) }
+                )
+            }
+        }
+        .sheet(isPresented: $showDetails) {
+            RunDetailsSheet(
+                ui: detailsUi(seconds: seconds),
+                canDiscard: engine.paused,
+                onEditGoal: {
+                    showDetails = false
+                    // 목표 수정은 멈춘 뒤에(E02) — 적용 · 취소 뒤에도 멈춘 채로 둔다
+                    if !engine.paused { model.run.pause() }
+                    goalEdit = model.run.goalKm
+                },
+                onDiscard: { showDetails = false; discardAsk = true },
+                onClose: { showDetails = false }
+            )
+        }
+        .sheet(isPresented: Binding(get: { goalEdit != nil }, set: { if !$0 { goalEdit = nil } })) {
+            if let km = goalEdit {
+                RunGoalEditSheet(
+                    km: km,
+                    onMinus: { goalEdit = max(1.0, km - 0.5) },
+                    onPlus: { goalEdit = min(42.0, km + 0.5) },
+                    onApply: { model.run.goalKm = km; goalEdit = nil },
+                    onCancel: { goalEdit = nil }
+                )
+            }
+        }
+        .sheet(isPresented: $discardAsk) {
+            RunDiscardSheet(time: RunV3ResultUi.duration(seconds), distance: engine.gpsKm > 0 ? String(format: "%.2f", engine.gpsKm) : nil,
+                            onDiscard: { discardAsk = false; model.run.discard() },
+                            onCancel: { discardAsk = false })
+        }
+    }
+
+    /// 안드로이드 러닝 정보(자유 러닝) — 거리는 GPS 만, 보상 칸 없음, 측정 까닭만
+    private func detailsUi(seconds: Int64) -> RunDetailsUi {
+        let goal = model.run.goalKm
+        let km = engine.gpsKm
+        var reasons: [String] = []
+        if engine.flaggedSegments > 0 { reasons.append(L("run_flagged_body", engine.flaggedSegments)) }
+        return RunDetailsUi(
+            time: RunV3ResultUi.duration(seconds),
+            km: km > 0 ? String(format: "%.2f", km) : "—",
+            goalKm: goal,
+            goalFraction: goal > 0 ? min(1, max(0, km / goal)) : 0,
+            speed: speedKmh().map { String(format: "%.1f", $0) } ?? "—",
+            durability: engine.shoePercent(now: now).map(String.init) ?? "—",
+            reasons: reasons
         )
+    }
+
+    /// 안드로이드 `freeSpeedKmh` · `currentSpeedKmh` — 마지막 점과 그 앞 20초 안의 점들로
+    private func speedKmh() -> Double? {
+        if model.run.locationIssue == .off { return nil }
+        if engine.paused { return 0 }
+        if engine.gpsLost(now: now) { return nil }
+        let track = engine.track
+        guard let last = track.last else { return nil }
+        if now - last.at > 20_000 && now - engine.lastMoveAt > 10_000 { return 0 }
+        if now - last.at > 60_000 || track.count < 2 { return nil }
+        var first = track.count - 2
+        while first > 0 && track[first - 1].at >= last.at - 20_000 { first -= 1 }
+        if last.at - track[first].at > 60_000 { return nil }
+        var meters = 0.0
+        for i in first..<(track.count - 1) { meters += haversineMeters(track[i].geo, track[i + 1].geo) }
+        let sec = Double(last.at - track[first].at) / 1000
+        return sec > 0 ? meters / sec * 3.6 : nil
     }
 
     /// 띠 하나 — 지금 할 수 있는 일 · 러닝이 멈추는 일부터(안드로이드 `v3Band` 차례)
@@ -102,6 +184,9 @@ struct RunLiveSoloContent<Map: View>: View {
     var onPrimary: () -> Void = {}
     var onStop: () -> Void = {}
     var onBandAction: () -> Void = {}
+    /// 러닝 정보(⋯) · 지도 크게 보기 — 안드로이드 `onDetails` · `onExpandMap`
+    var onDetails: (() -> Void)? = nil
+    var onExpandMap: (() -> Void)? = nil
     /// 화면 캡처 — 정지를 누르고 있는 모습(안드로이드 R5)
     var previewHolding = false
     @ViewBuilder let map: () -> Map
@@ -163,15 +248,28 @@ struct RunLiveSoloContent<Map: View>: View {
                 .padding(.leading, 14).padding(.trailing, 16).frame(minHeight: 40)
                 .background(Capsule().fill(surface)).stepUpRim(Capsule(), .surface)
                 .padding(12)
+                .padding(.trailing, onDetails != nil ? 104 : 52)
                 .accessibilityAddTraits(.isHeader)
                 .accessibilityIdentifier(paused ? "run-mode-chip" : "run-status")
             HStack(spacing: 8) {
                 Spacer()
+                if let onDetails {
+                    mapCircle("ellipsis", L("run_details"), "run-details-open", onDetails)
+                }
                 mapCircle("lock", L("run_lock"), "run-lock") { locked = true }
             }
             .padding(12)
             if let band {
                 VStack { Spacer(); BandCardV3(band: band, onAction: onBandAction).padding(12) }
+            } else if let onExpandMap {
+                VStack {
+                    Spacer()
+                    HStack {
+                        Spacer()
+                        mapCircle("arrow.up.left.and.arrow.down.right", L("run_map_expand"), "run-map-expand", onExpandMap)
+                    }
+                }
+                .padding(12)
             }
         }
         .frame(maxWidth: .infinity, minHeight: 150, maxHeight: .infinity)
