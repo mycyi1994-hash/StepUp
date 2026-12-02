@@ -591,49 +591,11 @@ struct ShellHeader: View {
                 .frame(width: 115, height: 20, alignment: .leading)
                 .accessibilityLabel("STEPUP")
             Spacer()
-            SupPill(balance: balance)
+            SupPill(balance: balance) // 러닝 묶음의 SupPill(같은 안드로이드 부품)
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
         .frame(minHeight: 52)
-    }
-}
-
-/// SUP 알약(안드로이드 `SupPill` — 높이 36, 회색 면, 동전 20 · "N SUP" 14 SemiBold). 모르면 "—"
-struct SupPill: View {
-    let balance: Double?
-
-    var body: some View {
-        let amount = balance.map { EconomyFormat.supDown($0) } ?? "—"
-        HStack(spacing: 5) {
-            SupCoin().frame(width: 20, height: 20)
-            Text("\(amount) SUP")
-                .font(StepUpFont.sans(14, .semibold))
-                .tracking(-0.03 * 14)
-                .foregroundStyle(StepUpColors.label)
-                .lineLimit(1)
-        }
-        .padding(.leading, 9)
-        .padding(.trailing, 13)
-        .frame(minHeight: 36)
-        .background(Capsule().fill(StepUpColors.fill))
-        .frame(minHeight: 48)
-        .frame(maxWidth: 190)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("cd_sup_balance", amount))
-    }
-}
-
-/// SUP 동전 — 흰 테두리 파란 원 안의 S(안드로이드 `SupCoin`)
-struct SupCoin: View {
-    var body: some View {
-        ZStack {
-            Circle().fill(LinearGradient(colors: [ShoePalette.rgb(0xEAF3FF), ShoePalette.rgb(0x9EC4FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
-            Circle().fill(LinearGradient(colors: [ShoePalette.rgb(0x2F7BFF), ShoePalette.rgb(0x0A49DA)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                .padding(2.5)
-            Text("S").font(StepUpFont.sans(14, .black)).italic().foregroundStyle(.white)
-        }
-        .accessibilityHidden(true)
     }
 }
 

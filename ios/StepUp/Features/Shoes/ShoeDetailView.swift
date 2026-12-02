@@ -15,7 +15,7 @@ struct ShoeDetailView: View {
     @State private var toast: String?
 
     enum Sheet: Identifiable {
-        case repair, points, rename, luck
+        case repair, points, rename, luck, manage
         var id: Int { hashValue }
     }
 
@@ -44,6 +44,7 @@ struct ShoeDetailView: View {
                 case .points: ShoePointsSheet(shoe: shoe)
                 case .rename: ShoeRenameSheet(shoe: shoe)
                 case .luck: LuckOddsSheet(shoe: shoe)
+                case .manage: manageSheet(shoe)
                 }
             }
         }
@@ -94,7 +95,14 @@ struct ShoeDetailView: View {
                 Text(L("run_shoe_pick_wearing")).ui(13, .bold).foregroundStyle(ShoePalette.stageMid).lineLimit(1)
                     .padding(.horizontal, 12).padding(.vertical, 5)
                     .background(Capsule().fill(Color.white))
-                    .padding(.trailing, 8)
+            }
+            if shoe != nil {
+                Button { sheet = .manage } label: {
+                    Image(systemName: "ellipsis").font(.system(size: 22, weight: .bold)).foregroundStyle(.white)
+                        .frame(width: 48, height: 48)
+                }
+                .accessibilityLabel(L("sdv_more"))
+                .accessibilityIdentifier("shoe-more")
             }
         }
         .padding(.horizontal, 8)
@@ -198,7 +206,7 @@ struct ShoeDetailView: View {
             VStack(spacing: 0) {
                 if let toast {
                     ToastText(text: toast).padding(.bottom, 10)
-                } else if !shoe.equipped && !wearing {
+                } else if !shoe.equipped && !wearing && store.equipped == nil {
                     Text(L("care_first_hint")).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel)
                         .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.bottom, 10)
                 }
@@ -217,6 +225,46 @@ struct ShoeDetailView: View {
             .padding(.bottom, 12)
             .background(StepUpColors.background)
         }
+    }
+
+    /// ⋯ 신발 관리(안드로이드 `ManageSheet`) — 제목 25 · 이름 · 번호, 줄(수리 · 판매하기(거래 멈춤 — 늘 막힘) · 스탯 포인트)
+    private func manageSheet(_ shoe: ServerSneaker) -> some View {
+        let pointsOn = shoe.inApp && (shoe.pointsFree > 0 || shoe.pointsRespec)
+        return VStack(alignment: .leading, spacing: 10) {
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("care_manage_title")).font(StepUpFont.sans(25, .extraBold)).tracking(-0.02 * 25).foregroundStyle(StepUpColors.label)
+                Text(store.name(shoe) + " " + String(format: "No. %04lld", shoe.mintNumber)).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+            }
+            .padding(.trailing, 40)
+            Spacer().frame(height: 2)
+            manageRow(L("care_repair"), L("care_durability_now", "\(shoe.durabilityPercent)%"), enabled: shoe.repairable) { sheet = .repair }
+            manageRow(L("care_sell"), L("market_trading_paused_short"), enabled: false) {}
+            if shoe.hasPoints {
+                let note: String = shoe.pointsFree > 0 ? L("points_manage_free", shoe.pointsFree)
+                    : shoe.pointsRespec ? L("points_manage_respec") : L("v4s_points_manage_done", ["COMMON": 2, "RARE": 3, "EPIC": 4, "LEGENDARY": 5, "REDLINE": 6, "FINISH": 8][shoe.rarity.rawValue] ?? 2)
+                manageRow(L("points_title"), note, enabled: pointsOn) { sheet = .points }
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(20)
+        .presentationDetents([.medium])
+        .presentationDragIndicator(.visible)
+    }
+
+    private func manageRow(_ title: String, _ desc: String?, enabled: Bool, action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).ui(17, .bold, line: 1.3).foregroundStyle(StepUpColors.label)
+                if let desc { Text(desc).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel) }
+            }
+            .frame(maxWidth: .infinity, minHeight: 60, alignment: .leading)
+            .padding(.horizontal, 16).padding(.vertical, 10)
+            .background(RoundedRectangle(cornerRadius: 14).fill(StepUpColors.fillSecondary))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(StepUpColors.separator, lineWidth: 1))
+            .opacity(enabled ? 1 : 0.55)
+        }
+        .buttonStyle(.plain)
+        .disabled(!enabled)
     }
 
     private func wear(_ shoe: ServerSneaker) async {
@@ -262,7 +310,8 @@ private struct LevelRing: View {
             VStack(spacing: 0) {
                 Text("Lv.\(level)").uiNum(22).foregroundStyle(StepUpColors.label)
                 if let pct, !maxed {
-                    Text(ShoeText.withUnit(EconomyFormat.percent(pct / 100), "%", 15, unitScale: 0.85))
+                    let tenths = Int((pct * 10).rounded())
+                    Text(ShoeText.withUnit("\(tenths / 10).\(tenths % 10)", "%", 15, unitScale: 0.85))
                         .foregroundStyle(StepUpColors.secondaryLabel)
                 }
             }
