@@ -146,7 +146,7 @@ class ExperienceUiTest {
                         compose.waitForIdle()
                         // 메인(2026-12-01) — 걸음 수는 시트에, 홈에는 스댕이 장면
                         if (index == 0) compose.waitUntil(5_000) {
-                            compose.onAllNodesWithTag("home-pup-scene", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithTag("home-level-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                         }
                         val name = "$locale-${if (night) "dark" else "light"}-${if (enlarged) "large" else "normal"}-${index.toString().padStart(2, '0')}"
                         capture(name)

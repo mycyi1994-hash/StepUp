@@ -188,6 +188,9 @@ fun HomeScreen(
     val gps = rememberGpsReadiness()
     val pending by viewModel.pendingUploads.collectAsStateWithLifecycle()
     val runSec by viewModel.todayRunSec.collectAsStateWithLifecycle()
+    val runnerLevel = com.stepup.android.ui.screens.profile.rememberRunnerLevel()
+    val shoeRules = com.stepup.android.ui.screens.items.rememberShoeRules()
+    val earnTime = homeEarnTime(state, shoeRules, runnerLevel)
     HomeContent(
         loaded = state.loaded, todaySteps = state.todaySteps, goal = state.goal,
         hasPermission = hasPermission, firstHome = firstHome, running = session.isActive, largeText = largeText,
@@ -208,6 +211,8 @@ fun HomeScreen(
         onOpenItems = onOpenItems,
         onOpenShoes = onOpenCustomize,
         onOpenPup = onOpenPup,
+        runnerLevel = runnerLevel,
+        earnTime = earnTime,
     )
 
     // 수리 — 신발 탭 · 러닝 점검과 같은 시트(ShoeCareStore). 여는 것만으로 수리하지 않는다
@@ -356,24 +361,33 @@ internal fun HomeContent(
     onOpenShoes: () -> Unit = {},
     /** 스댕이 키우기 화면 — null 이면 배너를 누를 때 "준비 중" 팝업(2026-11-29 — 열기 전까지) */
     onOpenPup: (() -> Unit)? = null,
+    /** 러너 레벨(서버 runner_me) — null 이면 맨 위 카드의 레벨 줄을 두지 않는다 */
+    runnerLevel: com.stepup.android.domain.RunnerLevel? = null,
+    /** 오늘 적립 남은 시간 — 모르면 "—" */
+    earnTime: HomeEarnTime = HomeEarnTime(null, 0f, null),
 ) {
-    // 2026-12-01 메인(시안 home-01): 머리(로고 · SUP · 알림, 공통 틀) 바로 아래 달리는 스댕이 장면(크게) → 신발 카드 → 스댕이 키우기 배너 → 러닝 시작.
-    // 오늘 걸음 · "어젯밤 시작한 러닝" 줄 · "러닝" 제목과 GPS 줄은 뺐다. 오늘 걸음 · 보상 막대 · 하루 전체 걸음은 스댕이 장면을 누르면 여는
-    // 오늘의 활동 시트에 그대로 있다. 화면이 넉넉하면 스댕이 장면이 남는 높이를 다 차지하고(빈 곳 없이), 낮거나 글자가 크면 본문이 넘어간다.
-    // 이 화면의 주 행동(러닝 시작)은 늘 아래에 보인다
+    // 2026-12-02 메인(시안 C1): 머리(로고 · SUP · 알림, 공통 틀) 바로 아래 러너 레벨 · 오늘 적립 남은 시간 · 오늘 걸음 카드 → 신발 카드 →
+    // 스댕이 키우기 배너 → 러닝 시작(달리는 스댕이 장면을 대신한다). 오늘의 활동 시트(보상 막대 · 하루 전체 걸음)는 두 칸을 누르면 연다.
+    // 본문은 넘치면 넘어가고, 이 화면의 주 행동(러닝 시작)은 늘 아래에 보인다
     var pupSoon by rememberSaveable { mutableStateOf(false) }
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val roomy = !largeText && maxHeight >= 600.dp
         Column(Modifier.fillMaxSize()) {
             Column(
-                Modifier.fillMaxWidth().weight(1f)
-                    .then(if (roomy) Modifier else Modifier.verticalScroll(rememberScrollState()))
+                Modifier.fillMaxWidth().weight(1f).verticalScroll(rememberScrollState())
                     .padding(horizontal = StepUpUi.Gutter).testTag("home-content"),
             ) {
                 Spacer(Modifier.height(6.dp))
-                PupScene(
-                    onOpenDetails,
-                    Modifier.fillMaxWidth().then(if (roomy) Modifier.weight(1f) else Modifier.height(250.dp)),
+                // 오늘 걸음 — 오늘의 보상(0118)이 있으면 서버가 센 러닝 걸음 · 그 날의 목표, 없으면 폰의 하루 걸음 · 목표(예전 걸음 칸과 같은 값)
+                val todayShown = when {
+                    bar != null -> HomeTodaySteps(bar.rewardSteps.takeIf { bar.known }, bar.goal.takeIf { bar.known })
+                    loaded && hasPermission -> HomeTodaySteps(todaySteps, goal)
+                    else -> HomeTodaySteps(null, goal.takeIf { loaded })
+                }
+                HomeLevelCard(
+                    level = runnerLevel, earn = earnTime, today = todayShown,
+                    needsPermission = bar == null && !hasPermission,
+                    onRequestPermission = onRequestPermission, onOpenDetails = onOpenDetails,
                 )
                 Spacer(Modifier.height(14.dp))
                 if (newsText != null) {
@@ -416,34 +430,28 @@ internal fun HomeContent(
     if (pupSoon) com.stepup.android.ui.screens.pup.PupSoonDialog(onDismiss = { pupSoon = false })
 }
 
+/**
+ * 오늘 적립 남은 시간 — 오늘 남은 에너지로 신은 신발이 적립할 걸음([todayEarnableSteps] — 출발 전 점검과 같은 셈) ÷ 분당 165보.
+ * 에너지를 아직 모르면(첫 동기화 전) 분을 짓지 않는다. 막대는 남은 에너지 ÷ 하루 에너지(러너 레벨이 있으면 그 값), 하루 N분은 러너 레벨의 분
+ */
+internal fun homeEarnTime(
+    state: HomeViewModel.UiState,
+    rules: com.stepup.android.domain.ShoeRules,
+    level: com.stepup.android.domain.RunnerLevel?,
+): HomeEarnTime {
+    val steps = if (state.loaded && state.energyKnown) {
+        com.stepup.android.ui.screens.walk.todayEarnableSteps(state.energy, state.equipped, rules)
+    } else null
+    val minutes = steps?.let { s ->
+        if (s <= 0) 0 else (s / com.stepup.android.domain.RewardEconomy.RUN_STEPS_PER_MINUTE).coerceAtLeast(1)
+    }
+    val max = level?.energyMax?.takeIf { it > 0 } ?: state.maxEnergy
+    val fraction = if (minutes != null && max > 0) (state.energy / max).toFloat().coerceIn(0f, 1f) else 0f
+    return HomeEarnTime(minutes, fraction, level?.energyMinutes)
+}
+
 /** 오늘 걸음으로 잰 거리(km) — 예전 홈과 같은 걸음 기준 */
 private fun RewardEconomyKm(steps: Int): Double = com.stepup.android.domain.RewardEconomy.distanceMeters(steps) / 1000.0
-
-/**
- * 달리는 스댕이 장면(2026-12-01 시안 home-01 — 사용자 자료 `home_pup_track` · 어두운 테마는 `home_pup_night`).
- * 둥근 카드 하나에 그림을 꽉 채운다(스댕이가 가운데 오게 잘라서). 누르면 오늘의 활동 시트 — 오늘 걸음 · 보상 막대 · 하루 전체 걸음이
- * 거기 있다(예전 걸음 칸이 하던 일, 검사 표지 home-steps 그대로).
- */
-@Composable
-private fun PupScene(onOpenDetails: () -> Unit, modifier: Modifier = Modifier) {
-    val dark = com.stepup.android.ui.theme.StepUpColors.dark
-    val shape = RoundedCornerShape(26.dp)
-    val detailsLabel = stringResource(R.string.home_open_details)
-    Box(
-        modifier.clip(shape)
-            .stepUpRim(shape, com.stepup.android.ui.components.RimKind.Photo)
-            .feedbackClickable(role = Role.Button, onClick = onOpenDetails)
-            .semantics { contentDescription = detailsLabel }
-            .testTag("home-steps"),
-    ) {
-        androidx.compose.foundation.Image(
-            androidx.compose.ui.res.painterResource(if (dark) R.drawable.home_pup_night else R.drawable.home_pup_track), null,
-            Modifier.fillMaxSize().testTag("home-pup-scene"),
-            contentScale = androidx.compose.ui.layout.ContentScale.Crop,
-            alignment = androidx.compose.ui.BiasAlignment(0f, if (dark) .22f else .1f),
-        )
-    }
-}
 
 /**
  * 오늘의 활동 시트 — 큰 걸음 수 · 목표 · 막대와 달성 % · 남은 걸음, 거리 | 러닝 시간, 오늘의 SUP.

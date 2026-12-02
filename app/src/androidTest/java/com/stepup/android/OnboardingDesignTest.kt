@@ -133,7 +133,7 @@ class OnboardingDesignTest {
 
         // 11 · 02 — 첫 러닝 홈과 그 위의 첫 안내 한 장. 안내 줄은 설명이라 누를 곳이 없다
         // 2026-12-01 메인(home-01) — 첫 러닝 홈도 같은 모양: 달리는 스댕이 장면 · 신발 카드 · 러닝 시작(첫 안내 글 두 줄은 뺐다)
-        show("s11-first-home", "home-pup-scene", firstHome)
+        show("s11-first-home", "home-level-card", firstHome)
         shot("s11-first-home")
         compose.onNodeWithTag("home-start-run").assertHasClickAction()
         compose.onNodeWithTag("home-steps").assertHasClickAction()
