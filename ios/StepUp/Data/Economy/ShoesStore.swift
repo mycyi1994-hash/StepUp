@@ -10,6 +10,8 @@ final class ShoesStore {
     private(set) var sneakers: [ServerSneaker] = []
     /// 신발 → 다음 레벨까지 %(서버 0118)
     private(set) var xpPct: [Int64: Double] = [:]
+    /// 신발마다 통(경험치 병 미리보기 — 서버 값)
+    private(set) var xpTank: [Int64: ShoeXpTank] = [:]
     private(set) var v5: StatV5Snapshot?
     private(set) var repairRule: RepairRule?
     /// 한 번이라도 신발 목록을 받았다
@@ -56,7 +58,10 @@ final class ShoesStore {
             loadFailed = true
         }
         if case .ok(let state) = await api.economy() { economy = state }
-        if case .ok(let map) = await api.shoeXp() { xpPct = map }
+        if case .ok(let rows) = await api.shoeXpRows() {
+            xpPct = rows.pct
+            xpTank = rows.tank
+        }
         if case .ok(let snapshot) = await api.statV5() { v5 = snapshot }
         if case .ok(let rule) = await api.repairRule() { repairRule = rule }
     }
@@ -71,6 +76,7 @@ final class ShoesStore {
         economy = nil
         sneakers = []
         xpPct = [:]
+        xpTank = [:]
         v5 = nil
         repairRule = nil
         loaded = false

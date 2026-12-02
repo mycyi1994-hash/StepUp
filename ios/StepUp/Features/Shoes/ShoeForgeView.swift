@@ -72,7 +72,8 @@ struct ShoeForgeView: View {
                     onMore: {
                         stage = .loading
                         Task { await load() }
-                    }
+                    },
+                    tops: store.repairRule?.tops ?? ShoeGradeTops.fallback
                 )
             default:
                 picker
@@ -471,6 +472,8 @@ struct ForgeDoneContent: View {
     let itemName: (ForgeXp.Item) -> String
     let onDetail: () -> Void
     let onMore: () -> Void
+    /// 효율 · 착화감 막대 끝 — 등급의 최고값(서버 shoe_rules_v4, 못 읽었으면 앱의 기본 표)
+    var tops: [String: (efficiencyHi: Int, comfortHi: Int)] = ShoeGradeTops.fallback
 
     private var dark: Bool { scheme == .dark }
     private var critColor: Color { dark ? ShoePalette.rgb(0xFFC53D) : ShoePalette.rgb(0xA35A00) }
@@ -576,7 +579,7 @@ struct ForgeDoneContent: View {
 
     /// 레벨 · 효율 · 착화감 — 남색 줄(안드로이드 `UpgradeStatRows`)
     private func statRows(_ before: ServerSneaker, _ after: ServerSneaker) -> some View {
-        let stats = ShoeStats.v3(after, tops: ShoeGradeTops.fallback, v5: nil)
+        let stats = ShoeStats.v3(after, tops: tops, v5: nil)
         let eff = stats.first { $0.kind == .efficiency }
         let comfort = stats.first { $0.kind == .comfort }
         return VStack(spacing: 14) {

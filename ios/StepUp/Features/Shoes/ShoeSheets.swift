@@ -65,14 +65,77 @@ struct ShoeRepairSheet: View {
     private var unsentRuns: Bool { model.run.pendingUploadCount > 0 }
 
     var body: some View {
-        CareSheet(onClose: { dismiss() }) {
+        ShoeRepairContent(
+            current: current, name: store.name(current), free: free, cost: cost, balance: balance, partial: partial,
+            unsentRuns: unsentRuns, freeNextMs: store.repairRule?.freeNextMs, stage: stage, wasPartial: wasPartial,
+            onSend: { units, expected in Task { await send(units: units, expected: expected) } }, onClose: { dismiss() }
+        )
+        .presentationDetents([.large])
+        .task { await store.refresh() }
+    }
+
+    private func send(units: Int? = nil, expected partialCost: Double? = nil) async {
+        let target = current
+        let expected = partialCost ?? cost
+        stage = .sending
+        let answer = await store.api.repair(target.id, points: units ?? target.missingDurability, request: request, expected: expected)
+        switch answer {
+        case .ok(let result):
+            if result.ok {
+                FeedbackCue.repairDone.play()
+                wasPartial = units != nil
+                stage = .done(free: result.free)
+                await store.refresh()
+            } else {
+                // 값이 바뀌었다 — 새 값으로 다시 보이고 새 요청 번호
+                request = EconomyAPI.requestId()
+                await store.refresh()
+                stage = .changed
+            }
+        case .retry:
+            // 같은 번호로 다시 보내면 서버가 두 번 고치지 않는다
+            stage = .unknown
+        case .rejected:
+            FeedbackCue.error.play()
+            request = EconomyAPI.requestId()
+            await store.refresh()
+            stage = .refused
+        case .signInRequired:
+            stage = .signIn
+        }
+    }
+}
+
+/// 수리 시트의 몸(상태 없는 그림 — 화면 캡처도 이것을 그린다). 값은 겉 시트가 서버 사본에서 붙인다
+struct ShoeRepairContent: View {
+    @Environment(\.colorScheme) private var scheme
+    let current: ServerSneaker
+    let name: String
+    let free: Bool
+    let cost: Double
+    let balance: Double?
+    let partial: (units: Int, cost: Double)?
+    let unsentRuns: Bool
+    let freeNextMs: Int64?
+    let stage: ShoeRepairSheet.Stage
+    let wasPartial: Bool
+    let onSend: (Int?, Double?) -> Void
+    let onClose: () -> Void
+
+    private var short: Double? {
+        guard let balance, !free, cost > balance else { return nil }
+        return cost - balance
+    }
+
+    var body: some View {
+        CareSheet(onClose: onClose) {
             switch stage {
             case .done(let wasFree):
                 CareSheetTitle(title: L("care_repair_done_title"), subtitle: subtitle)
                 hero(to: nil)
                 Text(wasPartial ? L("v4s_repair_partial_done") : wasFree ? L("v4s_repair_free_done") : L("care_repair_done_body"))
                     .ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
-                PrimaryButton(title: L("care_done"), arrow: false) { dismiss() }
+                PrimaryButton(title: L("care_done"), arrow: false) { onClose() }
                     .accessibilityIdentifier("repair-done")
             case .signIn:
                 CareSheetTitle(title: L("care_sign_in_title"), subtitle: nil)
@@ -81,12 +144,10 @@ struct ShoeRepairSheet: View {
                 quote
             }
         }
-        .presentationDetents([.large])
-        .task { await store.refresh() }
     }
 
-    private var subtitle: String { store.name(current) + " " + String(format: "No. %04lld", current.mintNumber) }
-    private var dark: Bool { UITraitCollection.current.userInterfaceStyle == .dark }
+    private var subtitle: String { name + " " + String(format: "No. %04lld", current.mintNumber) }
+    private var dark: Bool { scheme == .dark }
 
     /// 안드로이드 `RepairHero` — 고리 196(선 13) · 가운데 옅은 원 150 · 신발 128 × 96, 아래 "15.6분 → 60분"(34 · 단위 0.5)
     private func hero(to: Int?) -> some View {
@@ -138,7 +199,7 @@ struct ShoeRepairSheet: View {
             hero(to: nil)
             Text(L("care_repair_not_needed_title")).ui(17, .bold).foregroundStyle(StepUpColors.label)
             Text(L("care_repair_not_needed_body")).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
-            PrimaryButton(title: L("common_close"), arrow: false) { dismiss() }
+            PrimaryButton(title: L("common_close"), arrow: false) { onClose() }
         } else {
             if stage == .changed {
                 Text(L("care_repair_changed")).ui(14, .semibold).foregroundStyle(StepUpColors.accentText)
@@ -167,7 +228,7 @@ struct ShoeRepairSheet: View {
             }
             .padding(.horizontal, 18).padding(.vertical, 8)
             .background(RoundedRectangle(cornerRadius: 20).fill(StepUpColors.fillSecondary))
-            if !free, let next = store.repairRule?.freeNextMs, next > EconomyTime.nowMillis() {
+            if !free, let next = freeNextMs, next > EconomyTime.nowMillis() {
                 Text(L("v4s_repair_free_next", Int(((next - EconomyTime.nowMillis()) + 3_599_999) / 3_600_000)))
                     .ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel)
             }
@@ -187,7 +248,7 @@ struct ShoeRepairSheet: View {
                     .accessibilityIdentifier("repair-partial-note")
                 PrimaryButton(title: stage == .sending ? L("care_repairing") : L("v4s_repair_partial_action", CareFormat.supExact(partial.cost)),
                               state: stage == .sending ? .loading : .idle) {
-                    Task { await send(units: partial.units, expected: partial.cost) }
+                    onSend(partial.units, partial.cost)
                 }
                 .accessibilityIdentifier("repair-partial")
             } else {
@@ -196,12 +257,12 @@ struct ShoeRepairSheet: View {
                         : free ? L("v4s_repair_free_action") : L("care_repair_action", CareFormat.supExact(cost)),
                     state: stage == .sending ? .loading : (short != nil ? .disabled : .idle)
                 ) {
-                    Task { await send() }
+                    onSend(nil, nil)
                 }
                 .accessibilityIdentifier("repair-confirm")
             }
             if stage == .changed {
-                SecondaryButton(title: L("common_cancel")) { dismiss() }
+                SecondaryButton(title: L("common_cancel")) { onClose() }
             }
         }
     }
@@ -215,36 +276,6 @@ struct ShoeRepairSheet: View {
         }
     }
 
-    private func send(units: Int? = nil, expected partialCost: Double? = nil) async {
-        let target = current
-        let expected = partialCost ?? cost
-        stage = .sending
-        let answer = await store.api.repair(target.id, points: units ?? target.missingDurability, request: request, expected: expected)
-        switch answer {
-        case .ok(let result):
-            if result.ok {
-                FeedbackCue.repairDone.play()
-                wasPartial = units != nil
-                stage = .done(free: result.free)
-                await store.refresh()
-            } else {
-                // 값이 바뀌었다 — 새 값으로 다시 보이고 새 요청 번호
-                request = EconomyAPI.requestId()
-                await store.refresh()
-                stage = .changed
-            }
-        case .retry:
-            // 같은 번호로 다시 보내면 서버가 두 번 고치지 않는다
-            stage = .unknown
-        case .rejected:
-            FeedbackCue.error.play()
-            request = EconomyAPI.requestId()
-            await store.refresh()
-            stage = .refused
-        case .signInRequired:
-            stage = .signIn
-        }
-    }
 }
 
 // MARK: - 포인트 나누기

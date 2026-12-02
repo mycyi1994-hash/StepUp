@@ -29,15 +29,14 @@ final class EconomyAPI: ItemsServer {
 
     /// 신발마다 다음 레벨까지 %(0118 `my_shoe_xp`) — 서버에 없으면 빈 표
     func shoeXp() async -> ServerAnswer<[Int64: Double]> {
+        Self.map(await shoeXpRows()) { rows in rows.pct }
+    }
+
+    /// `my_shoe_xp` 한 번 — 신발마다 % 와 통(지금 경험치 · 다음 레벨까지 필요한 양, 안드로이드 `ShoeXp`). 서버에 없으면 빈 표
+    func shoeXpRows() async -> ServerAnswer<ShoeXpRows> {
         let answer = await call("my_shoe_xp")
-        if case .rejected(let reason) = answer, isMissingServerFunction(reason) { return .ok([:]) }
-        return Self.map(answer) { data in
-            JSONObject.rows(data).map { rows in
-                var map: [Int64: Double] = [:]
-                for row in rows { if let id = row.int64("id"), let pct = row.double("pct") { map[id] = pct } }
-                return map
-            }
-        }
+        if case .rejected(let reason) = answer, isMissingServerFunction(reason) { return .ok(ShoeXpRows()) }
+        return Self.map(answer) { data in JSONObject.rows(data).map { ShoeXpRows($0) } }
     }
 
     /// 5판(0130) — 서버에 없으면 nil
@@ -204,4 +203,27 @@ extension ServerAnswer {
         if case .ok = self { return true }
         return false
     }
+}
+
+/// `my_shoe_xp` 의 줄들 — 다음 레벨까지 % · 통(xp / need, 내림 — 안드로이드 `ShoeXpApi`)
+struct ShoeXpRows: Equatable, Sendable {
+    var pct: [Int64: Double] = [:]
+    var tank: [Int64: ShoeXpTank] = [:]
+
+    init() {}
+
+    init(_ rows: [JSONObject]) {
+        for row in rows {
+            guard let id = row.int64("id") else { continue }
+            if let value = row.double("pct") { pct[id] = value }
+            if let xp = row.double("xp"), let need = row.double("need"), need >= 1 {
+                tank[id] = ShoeXpTank(xp: max(0, Int64(xp.rounded(.down))), need: Int64(need.rounded(.down)))
+            }
+        }
+    }
+}
+
+struct ShoeXpTank: Equatable, Sendable {
+    let xp: Int64
+    let need: Int64
 }
