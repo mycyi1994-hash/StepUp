@@ -1020,7 +1020,6 @@ enum CarePalette {
     static func repairAfter(dark: Bool) -> Color { ShoePalette.rgb(dark ? 0x4ADE80 : 0x22C55E) }
     static let xpViolet = ShoePalette.rgb(0x7B5CFF)
     static let xpBlue = ShoePalette.rgb(0x3D74FA)
-    static let xpBlue = ShoePalette.rgb(0x3D74FA)
 }
 
 extension ShoeText {
