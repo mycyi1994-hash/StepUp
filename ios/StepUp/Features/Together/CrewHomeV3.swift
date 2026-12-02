@@ -233,7 +233,7 @@ struct CrewHomeV3Screen: View {
         CrewHomeV3Actions(
             onBack: { dismiss() }, onMore: { menu = true }, onWeek: {}, onPerson: { _ in onRoute(.crewRooms(crewId)) },
             onChat: { onRoute(.chat(crewId)) }, onMeeting: { _ in onRoute(.board(crewId)) }, onLobby: { onRoute(.crewRooms(crewId)) },
-            onNotice: { _ in onRoute(.chat(crewId)) }, onMembers: { onRoute(.crewRooms(crewId)) }, onManage: { onRoute(.manage(crewId)) },
+            onNotice: { _ in onRoute(.chat(crewId)) }, onMembers: { onRoute(.crewRooms(crewId)) }, onManage: { onRoute(.manageV3(crewId)) },
             onOpenRun: { if let crew = feed.crew(crewId) { onOpenRun(crew) } }, onRetry: { Task { await load() } })
     }
 
@@ -258,7 +258,7 @@ struct CrewHomeV3Screen: View {
         ]
         if home?.isOwner == true {
             rows.append(CrewV3RowItem(id: "home-menu-manage", label: L("crewhome_menu_manage"), value: "",
-                                      onClick: { menu = false; onRoute(.manage(crewId)) }))
+                                      onClick: { menu = false; onRoute(.manageV3(crewId)) }))
         } else {
             rows.append(CrewV3RowItem(id: "home-menu-leave", label: L("crew_menu_leave"), value: "",
                                       onClick: { menu = false; confirmLeave = true }))

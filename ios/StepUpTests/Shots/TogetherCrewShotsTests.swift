@@ -227,4 +227,91 @@ final class TogetherCrewShotsTests: ShotTestCase {
             CrewOpenPickV3Content(crewName: "퇴근런 크루", crewBg: 0, members: 25, busy: false, problem: nil, meetCenter: self.gongdeok)
         }
     }
+
+    // MARK: 만나서(안드로이드 CrewV3ShotsTest crewopen-03 · meet-07 ~ 18)
+
+    func meetPeople(host: Bool = false, readyAll: Bool = false, ready: Bool = true) -> [MeetPersonV3] {
+        [
+            MeetPersonV3(id: "u-junho", name: "준호", ready: ready, me: false, host: !host),
+            MeetPersonV3(id: "u-sora", name: "소라", ready: ready, me: false, host: false),
+            MeetPersonV3(id: "u-hyun", name: "현우", ready: ready, me: false, host: false),
+            MeetPersonV3(id: "u-ji", name: "지연", ready: ready, me: false, host: false),
+            MeetPersonV3(id: "u-minsu", name: "민수", ready: readyAll, me: false, host: false),
+            MeetPersonV3(id: "u-me", name: "도윤", ready: host, me: true, host: host),
+        ]
+    }
+
+    @MainActor func meetRoom(host: Bool) -> some View {
+        let people = meetPeople(host: host, ready: false)
+        let others = people.filter { !$0.me }
+        return CrewMeetRoomFrameV3(
+            title: "퇴근런 크루", capacity: 10, memberKeys: others.map(\.id) + ["u-me"], memberNames: others.sorted { $0.host && !$1.host }.map(\.name),
+            memberCount: people.count, hostName: host ? "도윤" : "준호", hostIsMe: host, meIn: true, center: gongdeok, meetPlace: "공덕역 2번 출구",
+            courseLine: L("crew3_course_value", "공덕 한 바퀴", "3.2"), planAt: now + 100 * 60_000, now: now,
+            action: { CrewV3IconButtonV3(systemImage: host ? "ellipsis" : "square.and.arrow.up", label: "", filled: false) {} },
+            primary: {
+                PrimaryButton(title: L("crew3_directions")) {}
+                CrewV3TextButtonV3(text: L("crew3_leave"), muted: true) {}
+            })
+    }
+
+    @MainActor func site(host: Bool) -> some View {
+        CrewSiteLobbyV3Content(title: "퇴근런 크루", people: meetPeople(host: host), center: gongdeok, meetPlace: "공덕역 2번 출구", leftMs: 462_000,
+                               isHost: host, myReady: host, canAct: true)
+    }
+
+    @MainActor func testMeet() {
+        useMap()
+        let today = Calendar.current.startOfDay(for: Date())
+        shotBoth("C_crewopen-03_meet") {
+            CrewMeetSetupV3Content(placeName: "공덕역 2번 출구", courseLine: L("crew3_course_value", "공덕 한 바퀴", "3.2"), day: today,
+                                   minuteOfDay: 20 * 60 + 30, capacity: 10, center: self.gongdeok, busy: false, problem: nil, today: today)
+        }
+        shot("C_meet-07_opened", dark: false) {
+            CrewOpenedV3Content(crewName: "퇴근런 크루", placeName: "공덕역 2번 출구", courseLine: L("crew3_course_value", "공덕 한 바퀴", "3.2"),
+                                planAt: self.now + 3_600_000, capacity: 10, shareText: "")
+        }
+        let room = rooms[0]
+        shotBoth("C_meet-08_room_before_join") {
+            CrewRoomPreviewV3Content(room: room, crewName: "퇴근런 크루", crewPoint: self.gongdeok, now: self.now, doneToday: false)
+        }
+        shot("C_meet-09_room_joined", dark: false) { self.meetRoom(host: false) }
+        let full = CrewRoomCardV3(id: room.id, name: room.name, status: "LOBBY", members: 10, capacity: 10, mine: false, kicked: false, remote: false,
+                                  meetPlace: room.meetPlace, meetPoint: room.meetPoint, course: room.course, planAtMs: room.planAtMs,
+                                  memberNames: room.memberNames)
+        shot("C_meet-10_room_full", dark: false) {
+            CrewRoomPreviewV3Content(room: full, crewName: "퇴근런 크루", crewPoint: self.gongdeok, now: self.now, doneToday: false)
+        }
+        shot("C_meet-11_host_menu", dark: false) {
+            ZStack(alignment: .bottom) {
+                self.meetRoom(host: true)
+                Color.black.opacity(0.32)
+                CrewRoomMenuSheetV3(host: true, hasCourse: true, canNotify: true, canShoe: true) { _ in }
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: RunTone.sheetRadius, topTrailingRadius: RunTone.sheetRadius))
+            }
+        }
+        shotBoth("C_meet-13_site_lobby") { self.site(host: false) }
+        shot("C_meet-14_site_lobby_host", dark: false) { self.site(host: true) }
+        shot("C_meet-16_missed", dark: false) {
+            CrewMissedV3Content(title: "퇴근런 크루", center: self.gongdeok, minutesAgo: 7, hostName: "준호",
+                                others: self.meetPeople().filter { !$0.me }, onSolo: {})
+        }
+        shot("C_meet-17_cancelled", dark: false) {
+            ZStack {
+                self.meetRoom(host: false)
+                CrewCancelledDialogV3(hostName: "준호", detail: joinShownV3([crewMeetWhenText(self.now + 100 * 60_000), "공덕역 2번 출구"])) {}
+            }
+        }
+        shot("C_meet-18_host_left", dark: false) {
+            ZStack(alignment: .top) {
+                self.meetRoom(host: false)
+                HostHandoverBannerV3(oldName: "준호", newName: "지연")
+            }
+        }
+    }
+
+    @MainActor func testManage() {
+        let crew = card(["name": "퇴근런", "area": "공덕", "leader_name": "도윤", "image_bg": 1, "owned": true])
+        shot("U3_크루_관리", dark: false) { CrewManageV3Content(card: crew, requests: 2) }
+    }
 }

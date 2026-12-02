@@ -218,3 +218,20 @@ extension TogetherServer {
         return try await call { client in try await client.rpc("party_create_v2", params: params).execute().value }
     }
 }
+
+extension TogetherServer {
+    /// 크루장 — 모집 켜기 · 쉬기(안드로이드 `crew_set_recruiting`)
+    func crewSetRecruiting(_ crewId: String, open: Bool) async throws {
+        try await callVoid("crew_set_recruiting", ["p_crew": .string(crewId), "p_open": .bool(open)])
+    }
+
+    /// 크루장 — 주간 목표(km)
+    func crewSetGoal(_ crewId: String, km: Int) async throws {
+        try await callVoid("crew_set_goal", ["p_crew": .string(crewId), "p_goal_km": .integer(km)])
+    }
+
+    /// 크루장 — 해산
+    func crewDissolve(_ crewId: String) async throws {
+        try await callVoid("crew_dissolve", ["p_crew": .string(crewId)])
+    }
+}

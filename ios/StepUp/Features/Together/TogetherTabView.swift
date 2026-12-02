@@ -21,6 +21,8 @@ enum TogetherRoute: Hashable {
     case crewRooms(String)
     /// 들어가기 전 만나서 방(meet-08)
     case roomPreview(String, Int64)
+    /// 크루 관리 V3(U3_크루_관리)
+    case manageV3(String)
 }
 
 /// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
@@ -64,8 +66,9 @@ struct TogetherTabView: View {
                             CrewHomeV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) }, onOpenRun: { sheetGone = false; crewOpening = $0 })
                         case .crewInfo(let id):
                             CrewDetailV3Screen(feed: feed, crewId: id,
-                                               onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manage($0)) })
+                                               onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manageV3($0)) })
                         case .crewRooms(let id): CrewHomeView(feed: feed, crewId: id)
+                        case .manageV3(let id): CrewManageV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) })
                         case .roomPreview(let id, let pid):
                             if let crew = feed.crew(id) { CrewRoomPreviewV3Screen(crew: crew, partyId: pid) }
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)
