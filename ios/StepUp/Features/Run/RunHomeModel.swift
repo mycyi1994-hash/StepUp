@@ -178,6 +178,8 @@ final class DailyStepsSync {
 
     /// 상자를 처음 받았을 때(서버가 new) — 화면이 한 줄 알린다
     var onNewBox: ((Int) -> Void)?
+    /// 이 폰에 쌓는 하루 걸음(걸음 통계) — 계정마다
+    @ObservationIgnored let history = DailyStepStore()
 
     init(api: RunHomeAPI) {
         self.api = api
@@ -211,6 +213,19 @@ final class DailyStepsSync {
                 readings.append(RunDaySteps(epochDay: RunDailyStepsPlan.epochDay(start, calendar: calendar), steps: steps, goal: target))
             }
         }
+        // 걸음 통계 — 처음이면 지난 7일(CMPedometer 가 아는 만큼), 그 뒤엔 어제 · 오늘을 큰 값으로
+        let todayEpoch0 = RunDailyStepsPlan.epochDay(today, calendar: calendar)
+        if !history.backfilled(owner: owner) {
+            var back: [DailyStepRow] = []
+            for offset in 2..<7 {
+                guard let start = calendar.date(byAdding: .day, value: -offset, to: today),
+                      let end = calendar.date(byAdding: .day, value: 1, to: start),
+                      let steps = await steps(from: start, to: end) else { continue }
+                back.append(DailyStepRow(epochDay: RunDailyStepsPlan.epochDay(start, calendar: calendar), steps: steps, goal: 0))
+            }
+            history.merge(owner: owner, back, backfill: true, today: todayEpoch0)
+        }
+        history.merge(owner: owner, readings.map { DailyStepRow(epochDay: $0.epochDay, steps: $0.steps, goal: $0.goal) }, today: todayEpoch0)
         let days = RunDailyStepsPlan.toSend(readings, sent: sent)
         if !days.isEmpty, await api.stepsSync(days) {
             for day in days { sent[day.epochDay] = day }

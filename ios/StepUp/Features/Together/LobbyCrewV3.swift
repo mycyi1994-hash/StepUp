@@ -206,7 +206,7 @@ private struct MemberGoalPillV3: View {
         let ink = CrewV3Ink.of(scheme)
         let label: String = person.goalKm.map { L("crew3_name_goal", person.name, $0) } ?? person.name
         HStack(spacing: 6) {
-            PersonDot(key: person.id, size: 28, border: person.ready ? crewReadyGreen : .white)
+            CrewPersonDot(key: person.id, size: 28, border: person.ready ? crewReadyGreen : .white)
             Text(label).v3Text(13, person.ready ? crewReadyGreenText : ink.label, .bold).lineLimit(1)
         }
         .padding(.leading, 4).padding(.trailing, 12).padding(.vertical, 4)
@@ -312,7 +312,7 @@ struct CrewRemoteLobbyV3Content: View {
         return CrewCountdownCardV3(clock: crewClockText(leftMs), caption: L(leftMs > 0 ? "crew3_until_start" : "crew3_starting"),
                                    fraction: fraction) {
             VStack(alignment: .trailing, spacing: 6) {
-                if !ready.isEmpty { FaceStack(keys: ready.map(\.id), size: 30, max: 3, ring: .white) }
+                if !ready.isEmpty { CrewFaceStack(keys: ready.map(\.id), size: 30, max: 3) }
                 Text(L("crew3_ready_of", ready.count, people.count)).v3Text(15, .white, .bold)
                     .padding(.horizontal, 14).padding(.vertical, 6)
                     .background(Capsule().fill(Color.white.opacity(0.18)))

@@ -12,6 +12,8 @@ struct RunTabView: View {
         case leaderboard
         case stats(Date)
         case detail(Int64)
+        case analytics
+        case historyMap
     }
 
     @Environment(AppModel.self) private var model
@@ -51,7 +53,12 @@ struct RunTabView: View {
                                    onStats: { path.append(.stats($0)) })
                 case .stats(let month):
                     RunStatsView(start: month, onBack: { if !path.isEmpty { path.removeLast() } },
-                                 onOpenRun: { path.append(.detail($0)) }, onStart: { path = []; checking = true })
+                                 onOpenRun: { path.append(.detail($0)) }, onStart: { path = []; checking = true },
+                                 onOpenStepStats: { path.append(.analytics) })
+                case .analytics:
+                    RunAnalyticsView(onBack: { if !path.isEmpty { path.removeLast() } }, onOpenHistoryMap: { path.append(.historyMap) })
+                case .historyMap:
+                    RunHistoryMapView(onBack: { if !path.isEmpty { path.removeLast() } })
                 case .ranking:
                     RunCrewRankView(onBack: { if !path.isEmpty { path.removeLast() } }, onPersonal: { path.append(.leaderboard) })
                 case .leaderboard:

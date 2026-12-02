@@ -220,7 +220,7 @@ struct CrewDetailV3Content<Footer: View>: View {
             CrewV3Card {
                 HStack(spacing: 14) {
                     let faces = (0..<min(5, max(1, card.members))).map { "\(card.id)-\($0)" }
-                    FaceStack(keys: faces, size: 44, max: 5, ring: .white)
+                    CrewFaceStack(keys: faces, size: 44, max: 5)
                     VStack(alignment: .leading, spacing: 0) {
                         Text(L("crew3_members_n", card.members)).v3Text(18, ink.label, .extraBold)
                         if let leader = card.leaderName, !leader.isEmpty {
