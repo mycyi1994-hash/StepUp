@@ -428,4 +428,42 @@ final class ShoesItemsShotsTests: ShotTestCase {
                                 shoes: got, name: { ShoesStore.modelName($0) }, again: 0, onAgain: { _ in }, openShoe: { _ in }, close: {})
         }
     }
+
+    // MARK: - 포인트 나누기(안드로이드 ShoeCareV3ShotsTest.PointsV4 견본)
+
+    @MainActor func testPoints() throws {
+        // 레어 1112 Lv.4 · 포인트 6 남음 · 효율 4 · 내구도 2 를 고른 채, 하루 미리보기 1포인트 0.2 · 0.1 · 0.2, 추천 3 · 1 · 2
+        let target = try XCTUnwrap(ServerSneaker(JSONObject([
+            "id": NSNumber(value: 9_501), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 4),
+            "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
+            "status": "OWNED", "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1_112),
+            "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "durability_base": NSNumber(value: 280),
+            "points_total": NSNumber(value: 6), "points_free": NSNumber(value: 6), "repair_cost_per_unit": NSNumber(value: 0.12),
+        ])))
+        let preview = try XCTUnwrap(PointsPreview(JSONObject([
+            "ok": NSNumber(value: true), "basis": ["source": "MINE", "runs": NSNumber(value: 9), "avg_min": NSNumber(value: 28)],
+            "total": NSNumber(value: 6), "per_point": ["efficiency": NSNumber(value: 0.2), "comfort": NSNumber(value: 0.1), "durability": NSNumber(value: 0.2)],
+            "recommend": ["efficiency": NSNumber(value: 3), "comfort": NSNumber(value: 1), "durability": NSNumber(value: 2)],
+            "now": ["efficiency": NSNumber(value: 0), "comfort": NSNumber(value: 0), "durability": NSNumber(value: 0)],
+        ])))
+        shotBoth("SHOE_C_06_points") {
+            ZStack(alignment: .bottom) {
+                StepUpColors.background
+                VStack {
+                    RoundedRectangle(cornerRadius: 28).fill(ShoePalette.rgb(0x2453E6)).frame(height: 320)
+                        .padding(.horizontal, 16).padding(.top, 60)
+                    Spacer()
+                }
+                StepUpColors.sheetScrim
+                ShoePointsContent(shoe: target, name: ShoesStore.modelName(target), luckNow: 0, v5On: false, preview: preview,
+                                  sending: false, message: nil,
+                                  draft: .constant(PointsDraft(efficiency: 4, comfort: 0, durability: 2, luck: 0)),
+                                  step: .constant(.edit), onSend: {}, onClose: {})
+                    .frame(height: 720)
+                    .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.card))
+            }
+            .ignoresSafeArea()
+        }
+    }
 }

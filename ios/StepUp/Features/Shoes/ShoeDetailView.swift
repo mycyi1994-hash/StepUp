@@ -17,7 +17,7 @@ struct ShoeDetailView: View {
     @State private var toast: String?
 
     enum Sheet: Identifiable {
-        case repair, points, rename, luck, manage
+        case repair, points, rename, luck, manage, record
         var id: Int { hashValue }
     }
 
@@ -54,6 +54,7 @@ struct ShoeDetailView: View {
                 case .rename: ShoeRenameSheet(shoe: shoe)
                 case .luck: LuckOddsSheet(shoe: shoe)
                 case .manage: manageSheet(shoe)
+                case .record: ShoeRecordSheet(shoe: shoe)
                 }
             }
         }
@@ -86,6 +87,7 @@ struct ShoeDetailView: View {
                     : shoe.pointsRespec ? L("points_manage_respec") : L("v4s_points_manage_done", ["COMMON": 2, "RARE": 3, "EPIC": 4, "LEGENDARY": 5, "REDLINE": 6, "FINISH": 8][shoe.rarity.rawValue] ?? 2)
                 manageRow(L("points_title"), note, enabled: pointsOn) { sheet = .points }
             }
+            manageRow(L("care_record"), nil, enabled: true) { sheet = .record }
             // 시세판 입구 — 거래는 쉬는 중이어도 시세 · 거두기는 된다
             if let openMarket {
                 manageRow(L("sv3c_market_title"), nil, enabled: true) {
@@ -96,7 +98,7 @@ struct ShoeDetailView: View {
             Spacer(minLength: 0)
         }
         .padding(20)
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .presentationDragIndicator(.visible)
     }
 
