@@ -10,6 +10,8 @@ final class ShoesStore {
     private(set) var sneakers: [ServerSneaker] = []
     /// 신발 → 다음 레벨까지 %(서버 0118)
     private(set) var xpPct: [Int64: Double] = [:]
+    /// 신발마다 획득일(ms — 서버 0110, 신발 기록)
+    private(set) var acquiredAt: [Int64: Int64] = [:]
     /// 신발마다 통(경험치 병 미리보기 — 서버 값)
     private(set) var xpTank: [Int64: ShoeXpTank] = [:]
     private(set) var v5: StatV5Snapshot?
@@ -63,6 +65,7 @@ final class ShoesStore {
             xpTank = rows.tank
         }
         if case .ok(let snapshot) = await api.statV5() { v5 = snapshot }
+        if case .ok(let dates) = await api.sneakerDates() { acquiredAt = dates }
         if case .ok(let rule) = await api.repairRule() { repairRule = rule }
     }
 
@@ -77,6 +80,7 @@ final class ShoesStore {
         sneakers = []
         xpPct = [:]
         xpTank = [:]
+        acquiredAt = [:]
         v5 = nil
         repairRule = nil
         loaded = false

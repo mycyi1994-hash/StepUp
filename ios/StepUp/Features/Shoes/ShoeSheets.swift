@@ -310,7 +310,6 @@ enum PointsMath {
 struct ShoePointsSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @Environment(\.colorScheme) private var scheme
     let shoe: ServerSneaker
 
     enum Step { case edit, confirm, done }
@@ -330,13 +329,68 @@ struct ShoePointsSheet: View {
     private var store: ShoesStore { model.shoes }
     private var luckNow: Int { store.v5?.shoe(shoe.id)?.pointsLuck ?? 0 }
     private var saved: PointsDraft { PointsDraft(shoe: shoe, luck: luckNow) }
+
+    var body: some View {
+        ShoePointsContent(
+            shoe: shoe, name: store.name(shoe), luckNow: luckNow, v5On: store.v5?.on == true, preview: preview, sending: sending,
+            message: message, draft: $draft, step: $step, onSend: { Task { await send() } }, onClose: { dismiss() }
+        )
+        .presentationDetents([.large])
+        .onChange(of: step) { _, now in if now == .confirm { message = nil } }
+        .task {
+            draft = saved
+            if case .ok(let maybe) = await store.api.pointsPreview(shoe.id), let value = maybe, value.matches(shoe) { preview = value }
+        }
+    }
+
+    private func send() async {
+        sending = true
+        message = nil
+        let answer = await store.api.setPoints(shoe.id, draft, request: request)
+        sending = false
+        switch answer {
+        case .ok:
+            FeedbackCue.shoeLevelUp.play()
+            step = .done
+            await store.refresh()
+        case .retry:
+            message = L("points_error_offline")
+        case .rejected:
+            request = EconomyAPI.requestId()
+            await store.refresh()
+            if let fresh = store.sneaker(shoe.id) { draft = PointsDraft(shoe: fresh, luck: store.v5?.shoe(fresh.id)?.pointsLuck ?? 0) }
+            message = L("points_error_rejected")
+            step = .edit
+        case .signInRequired:
+            message = L("points_error_sign_in")
+        }
+    }
+}
+
+/// 포인트 나누기의 몸(상태 없는 그림 — 화면 캡처도 이것을 그린다). 고르는 값(draft) · 단계는 겉 시트가 쥔다
+struct ShoePointsContent: View {
+    @Environment(\.colorScheme) private var scheme
+    let shoe: ServerSneaker
+    let name: String
+    /// 행운에 나눠 둔 포인트(5판 — 서버 값)
+    let luckNow: Int
+    let v5On: Bool
+    let preview: PointsPreview?
+    let sending: Bool
+    let message: String?
+    @Binding var draft: PointsDraft
+    @Binding var step: ShoePointsSheet.Step
+    let onSend: () -> Void
+    let onClose: () -> Void
+
+    private var saved: PointsDraft { PointsDraft(shoe: shoe, luck: luckNow) }
     private var capacity: Int { PointsDraft.capacity(shoe, luck: luckNow) }
     private var floor: PointsDraft { PointsDraft.floor(shoe, luck: luckNow) }
     private var free: Int { capacity - draft.sum }
     private var dark: Bool { scheme == .dark }
 
     var body: some View {
-        CareSheet(onClose: { dismiss() }) {
+        CareSheet(onClose: onClose) {
             switch step {
             case .edit:
                 CareSheetTitle(title: L("sv3c_points_title"))
@@ -357,23 +411,18 @@ struct ShoePointsSheet: View {
                 } else {
                     HStack(spacing: 12) {
                         SecondaryButton(title: L("common_cancel")) { step = .edit }
-                        PrimaryButton(title: L("points_send")) { Task { await send() } }
+                        PrimaryButton(title: L("points_send")) { onSend() }
                     }
                 }
             case .done:
                 CareSheetTitle(title: L("points_done_title"), subtitle: nameNo)
                 rows(editable: false)
-                PrimaryButton(title: L("care_done")) { dismiss() }
+                PrimaryButton(title: L("care_done")) { onClose() }
             }
-        }
-        .presentationDetents([.large])
-        .task {
-            draft = saved
-            if case .ok(let maybe) = await store.api.pointsPreview(shoe.id), let value = maybe, value.matches(shoe) { preview = value }
         }
     }
 
-    private var nameNo: String { store.name(shoe) + " " + String(format: "No. %04lld", shoe.mintNumber) }
+    private var nameNo: String { name + " " + String(format: "No. %04lld", shoe.mintNumber) }
     private var lowers: Bool {
         draft.efficiency < saved.efficiency || draft.comfort < saved.comfort || draft.durability < saved.durability || draft.luck < saved.luck
     }
@@ -446,7 +495,7 @@ struct ShoePointsSheet: View {
              PointsMath.life(shoe, dur: saved.durability, eff: saved.efficiency) / durEnd,
              PointsMath.life(shoe, dur: draft.durability, eff: draft.efficiency) / durEnd, \.durability),
         ]
-        if store.v5?.on == true {
+        if v5On {
             items.append((.luck, L("v5_stat_luck"), "\(saved.luck)", "\(draft.luck)", Double(saved.luck) / Double(max(1, total)),
                           Double(draft.luck) / Double(max(1, total)), \.luck))
         }
@@ -569,34 +618,12 @@ struct ShoePointsSheet: View {
                 .containerRelativeFrame(.horizontal) { w, _ in (w - 40 - 10) * 0.42 }
                 .accessibilityIdentifier("points-recommend")
             }
-            PrimaryButton(title: L("sv3c_points_save"), state: canSave ? .idle : .disabled, arrow: false) { step = .confirm; message = nil }
+            PrimaryButton(title: L("sv3c_points_save"), state: canSave ? .idle : .disabled, arrow: false) { step = .confirm }
                 .accessibilityIdentifier("points-save")
         }
         .padding(.top, 4)
     }
 
-    private func send() async {
-        sending = true
-        message = nil
-        let answer = await store.api.setPoints(shoe.id, draft, request: request)
-        sending = false
-        switch answer {
-        case .ok:
-            FeedbackCue.shoeLevelUp.play()
-            step = .done
-            await store.refresh()
-        case .retry:
-            message = L("points_error_offline")
-        case .rejected:
-            request = EconomyAPI.requestId()
-            await store.refresh()
-            if let fresh = store.sneaker(shoe.id) { draft = PointsDraft(shoe: fresh, luck: store.v5?.shoe(fresh.id)?.pointsLuck ?? 0) }
-            message = L("points_error_rejected")
-            step = .edit
-        case .signInRequired:
-            message = L("points_error_sign_in")
-        }
-    }
 }
 
 /// 빗금 막대(안드로이드 `HatchedBar`) — 지금 몫은 색, 더해질 몫은 같은 색 빗금(18% 바탕 · 65% 막대 3 / 간격 6), 줄어드는 몫은 25%

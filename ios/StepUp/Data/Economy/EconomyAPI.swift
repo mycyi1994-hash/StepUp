@@ -44,6 +44,19 @@ final class EconomyAPI: ItemsServer {
         return Self.map(answer) { data in JSONObject.rows(data).map { ShoeXpRows($0) } }
     }
 
+    /// 내 신발의 획득일(0110 `my_sneaker_dates`) — 신발 번호 → 서버가 만든 때 · 거래소에서 산 때(ms). 서버에 없으면 빈 표
+    func sneakerDates() async -> ServerAnswer<[Int64: Int64]> {
+        let answer = await call("my_sneaker_dates")
+        if case .rejected(let reason) = answer, isMissingServerFunction(reason) { return .ok([:]) }
+        return Self.map(answer) { data in
+            JSONObject.rows(data).map { rows in
+                var map: [Int64: Int64] = [:]
+                for row in rows { if let id = row.int64("id"), let at = row.millis("acquired_at") { map[id] = at } }
+                return map
+            }
+        }
+    }
+
     /// 5판(0130) — 서버에 없으면 nil
     func statV5() async -> ServerAnswer<StatV5Snapshot?> {
         let answer = await call("my_sneakers_v5")
