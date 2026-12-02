@@ -5,6 +5,8 @@ struct RootView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    /// 첫 설정(PRO · LITE 고르기)을 봤는가 — 안드로이드 stage 3
+    @AppStorage(EditionChooserView.seenKey) private var setupSeen = false
 
     var body: some View {
         ZStack {
@@ -15,7 +17,8 @@ struct RootView: View {
             case .updateRequired: UpdateRequiredView()
             case .login: LoginView()
             case .accessCode: AccessCodeHost()
-            case .main: MainTabView()
+            case .main:
+                if setupSeen { MainTabView() } else { EditionChooserView(onDone: { setupSeen = true }) }
             }
         }
         // 앱 진입은 불투명도 180ms(시작 · 로그인 · 첫 사용 v1) — 동작 줄이기면 바로 바뀐다

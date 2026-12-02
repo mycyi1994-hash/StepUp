@@ -1,8 +1,12 @@
 import SwiftUI
 
-/// 신발 상세(안드로이드 `SneakerDetailScreen` · `ShoeDetailV3`) — 능력치 · 내구도 · 레벨 · 경험치 %, 신기 · 이름 바꾸기 · 수리 · 포인트 · 강화
+/// 신발 상세 3판(안드로이드 `DetailBodyV3` + `SneakerDetailScreen` 의 아래 줄) — 위 가득 파란 무대(머리 · 신발 · 고리), 28 겹쳐 올린 아래 판:
+/// 이름 · 등급 칩 · Lv · No. · 레벨 고리, 능력치 넷 막대(행운은 5판만 — 누르면 행운 표), 수리 · 강화 · 포인트 · 이름 네 칸,
+/// 아래 주 버튼(안 신은 신발 "이 신발 신기" · 신은 신발이 곧 닳으면 "수리하기" · 신은 신발은 없음).
 struct ShoeDetailView: View {
     @Environment(AppModel.self) private var model
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.colorScheme) private var scheme
     let shoeId: Int64
     let openForge: () -> Void
 
@@ -22,14 +26,17 @@ struct ShoeDetailView: View {
             if let shoe = store.sneaker(shoeId) {
                 content(shoe)
             } else if store.loaded {
-                StateMessage(title: L("sdv_missing_title"), detail: L("sdv_missing_body"))
+                VStack {
+                    backRow(nil)
+                    StateMessage(title: L("sdv_missing_title"), detail: L("sdv_missing_body"))
+                    Spacer()
+                }
             } else {
-                ProgressView(L("sdv_loading")).frame(maxWidth: .infinity, maxHeight: .infinity)
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
         }
         .background(StepUpColors.background.ignoresSafeArea())
-        .navigationTitle(L("sdv_title"))
-        .navigationBarTitleDisplayMode(.inline)
+        .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $sheet) { which in
             if let shoe = store.sneaker(shoeId) {
                 switch which {
@@ -40,176 +47,175 @@ struct ShoeDetailView: View {
                 }
             }
         }
-        .overlay(alignment: .bottom) {
-            if let toast { ToastText(text: toast) }
-        }
-        .animation(.easeInOut(duration: 0.2), value: toast)
     }
 
     @ViewBuilder private func content(_ shoe: ServerSneaker) -> some View {
-        let v5 = store.v5?.shoe(shoe.id)
-        ScrollView {
-            VStack(alignment: .leading, spacing: 16) {
-                // 그림 · 이름
-                VStack(spacing: 10) {
-                    GradeStage(shoe: shoe)
-                        .frame(maxWidth: 340)
-                        .frame(maxWidth: .infinity)
-                    RarityTag(rarity: shoe.rarity)
-                    Button { sheet = .rename } label: {
-                        HStack(spacing: 6) {
-                            Text(store.name(shoe))
-                                .stepUpText(StepUpType.section)
-                                .foregroundStyle(StepUpColors.label)
-                                .multilineTextAlignment(.center)
-                            Image(systemName: "pencil")
-                                .foregroundStyle(StepUpColors.secondaryLabel)
+        GeometryReader { root in
+            let stageHeight = min(330, max(236, root.size.height * 0.36))
+            VStack(spacing: 0) {
+                ScrollView {
+                    VStack(spacing: 0) {
+                        stage(shoe, height: stageHeight + root.safeAreaInsets.top, top: root.safeAreaInsets.top)
+                        VStack(alignment: .leading, spacing: 0) {
+                            head(shoe)
+                            Spacer().frame(height: 14)
+                            statCard(shoe)
+                            Spacer().frame(height: 12)
+                            tiles(shoe)
                         }
-                    }
-                    .accessibilityLabel(L("home_shoe_rename"))
-                    .accessibilityIdentifier("shoe-rename")
-                    Text(L("sdv_level_no", shoe.level, Int(shoe.mintNumber)))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                        .accessibilityLabel(L("sdv_level_no_cd", shoe.level, Int(shoe.mintNumber)))
-                    if shoe.equipped {
-                        Text(L("sdv_status_wearing"))
-                            .stepUpText(StepUpType.smallButton)
-                            .foregroundStyle(StepUpColors.accentText)
+                        .padding(.horizontal, 20)
+                        .padding(.top, 20)
+                        .padding(.bottom, 24)
+                        .background(UnevenRoundedRectangle(topLeadingRadius: 28, topTrailingRadius: 28).fill(StepUpColors.background))
+                        .padding(.top, -28)
                     }
                 }
-                .frame(maxWidth: .infinity)
-
-                if let damaged = v5?.damaged, damaged {
-                    Text(L("v5_damaged_line"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.live)
-                        .padding(12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .background(RoundedRectangle(cornerRadius: StepUpMetrics.fieldRadius).fill(StepUpColors.errorFill))
-                }
-
-                levelCard(shoe)
-                statsCard(shoe, v5: v5)
-                durabilityCard(shoe)
-
-                if shoe.hasPoints, shoe.inApp {
-                    pointsRow(shoe)
-                }
-
-                actions(shoe)
-            }
-            .padding(.horizontal, StepUpMetrics.gutter)
-            .padding(.bottom, 32)
-        }
-        .refreshable { await store.refresh() }
-    }
-
-    private func levelCard(_ shoe: ServerSneaker) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            ValueRow(title: L("sdv_info_level"), value: L("upg_level_of", shoe.level, shoe.maxLevel))
-            if shoe.atMaxLevel {
-                Text(L("upg_reached_max"))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            } else if let pct = store.xpPct[shoe.id] {
-                ThinBar(fraction: pct / 100)
-                Text(L("shoe_xp_next", EconomyFormat.sup(pct)))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
+                .ignoresSafeArea(edges: .top)
+                .refreshable { await store.refresh() }
+                bottomBar(shoe)
             }
         }
-        .padding(16)
-        .stepUpCard()
     }
 
-    private func statsCard(_ shoe: ServerSneaker, v5: StatV5Snapshot.Shoe?) -> some View {
-        VStack(alignment: .leading, spacing: 12) {
-            Text(L("my_shoes_stats"))
-                .stepUpText(StepUpType.rowTitle)
-                .foregroundStyle(StepUpColors.label)
-            ValueRow(title: L("my_shoes_stat_efficiency"), value: "\(shoe.efficiencyIndex)")
-            if let v5 {
-                ValueRow(title: L("sdv_stat_comfort"), value: "+\(EconomyFormat.sup(v5.comfortPct))%")
-                Button { sheet = .luck } label: {
-                    HStack(spacing: 6) {
-                        ValueRow(title: L("v5_stat_luck"), value: EconomyFormat.sup(v5.luck))
-                        Image(systemName: "info.circle").foregroundStyle(StepUpColors.secondaryLabel)
-                    }
+    private func backRow(_ shoe: ServerSneaker?) -> some View {
+        HStack(spacing: 0) {
+            Button { dismiss() } label: {
+                Image(systemName: "arrow.left")
+                    .font(.system(size: 22, weight: .semibold))
+                    .foregroundStyle(shoe == nil ? StepUpColors.label : .white)
+                    .frame(width: 48, height: 48)
+            }
+            .accessibilityLabel(L("cd_back"))
+            .accessibilityIdentifier("shoe-detail-back")
+            Text(L("sdv_title")).ui(22, .extraBold).foregroundStyle(shoe == nil ? StepUpColors.label : .white)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .accessibilityAddTraits(.isHeader)
+            if shoe?.equipped == true {
+                Text(L("run_shoe_pick_wearing")).ui(13, .bold).foregroundStyle(ShoePalette.stageMid).lineLimit(1)
+                    .padding(.horizontal, 12).padding(.vertical, 5)
+                    .background(Capsule().fill(Color.white))
+                    .padding(.trailing, 8)
+            }
+        }
+        .padding(.horizontal, 8)
+        .frame(minHeight: 56)
+    }
+
+    /// 무대 — 높이 = 화면 × 0.36(236 ~ 330), 빛 (0.5, 0.42) · 고리 (0.5, 0.80) 폭 0.32. 신발은 폭 0.78 · 높이 0.58, 아래 0.14
+    private func stage(_ shoe: ServerSneaker, height: CGFloat, top: CGFloat) -> some View {
+        let inner = height - top
+        return ZStack(alignment: .top) {
+            ShoeStageBackground(lightAt: UnitPoint(x: 0.5, y: 0.42), ring: UnitPoint(x: 0.5, y: 0.80), ringWidth: 0.32)
+            VStack(spacing: 0) {
+                Spacer().frame(height: top)
+                backRow(shoe)
+                Spacer(minLength: 0)
+                Button { sheet = .rename } label: {
+                    ShoeImage(shoe)
+                        .frame(height: inner * 0.58)
+                        .containerRelativeFrame(.horizontal) { w, _ in w * 0.78 }
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("shoe-luck-odds")
-            } else {
-                ValueRow(title: L("sdv_stat_comfort"), value: "\(shoe.comfortIndex)")
+                .accessibilityLabel(L("v12_rename"))
+                .accessibilityIdentifier("shoe-name")
+                Spacer().frame(height: inner * 0.14 + 28)
             }
         }
-        .padding(16)
-        .stepUpCard()
-        .accessibilityIdentifier("shoe-stats")
+        .frame(height: height + 28)
     }
 
-    private func durabilityCard(_ shoe: ServerSneaker) -> some View {
-        VStack(alignment: .leading, spacing: 10) {
-            HStack {
-                ValueRow(title: L("sdv_stat_durability"), value: "\(shoe.durabilityNow) / \(shoe.durabilityMax)")
+    /// 이름(긴 이름 23 · 아니면 28 ExtraBold, 줄 높이 1.2) · 등급 칩 · Lv(20) · No.(16 숫자 글꼴 tertiary) — 오른쪽 레벨 고리 92
+    private func head(_ shoe: ServerSneaker) -> some View {
+        let name = store.name(shoe)
+        return HStack(spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(name).ui(name.count > 12 ? 23 : 28, .extraBold, line: 1.2).foregroundStyle(StepUpColors.label)
+                    .lineLimit(2).accessibilityAddTraits(.isHeader)
+                    .accessibilityIdentifier("shoe-detail-name")
+                Spacer().frame(height: 8)
+                HStack(spacing: 10) {
+                    TierChip(rarity: shoe.rarity)
+                    LevelText(level: shoe.level, color: StepUpColors.secondaryLabel, size: 20)
+                }
+                Spacer().frame(height: 6)
+                Text(String(format: "No.%04lld", shoe.mintNumber)).uiNum(16).foregroundStyle(StepUpColors.tertiaryLabel)
             }
-            ThinBar(fraction: Double(shoe.durabilityPercent) / 100,
-                    tint: shoe.durabilityPercent <= 20 ? StepUpColors.live : StepUpColors.primary)
-            HStack {
-                Text(L("v4s_minutes", "\(shoe.minutesLeft)"))
-                Spacer()
-                Text(L("v4s_full_minutes", shoe.minutesFull))
-            }
-            .stepUpText(StepUpType.caption)
-            .foregroundStyle(StepUpColors.secondaryLabel)
-            if shoe.missingDurability > 0, shoe.inApp {
-                Button(L("care_repair")) { sheet = .repair }
-                    .stepUpText(StepUpType.smallButton)
-                    .foregroundStyle(StepUpColors.live)
-                    .accessibilityIdentifier("shoe-repair")
-            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            LevelRing(level: shoe.level, maxed: shoe.atMaxLevel, pct: store.xpPct[shoe.id])
         }
-        .padding(16)
-        .stepUpCard()
+        .padding(.horizontal, 4)
     }
 
-    private func pointsRow(_ shoe: ServerSneaker) -> some View {
-        Button { sheet = .points } label: {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    Text(shoe.pointsFree > 0 ? L("points_notice_title", shoe.pointsFree) : L("sv3c_points_title"))
-                        .stepUpText(StepUpType.rowTitle)
-                        .foregroundStyle(StepUpColors.label)
-                        .multilineTextAlignment(.leading)
-                    if shoe.pointsFree > 0 {
-                        Text(L("points_notice_body"))
-                            .stepUpText(StepUpType.rowSubtitle)
-                            .foregroundStyle(StepUpColors.secondaryLabel)
-                            .multilineTextAlignment(.leading)
+    /// 능력치 넷 — 이름 16 SemiBold(폭 78) · 막대 8(오른쪽 18) · 값 21. 줄 최소 49, 사이 선
+    private func statCard(_ shoe: ServerSneaker) -> some View {
+        let stats = store.stats(shoe)
+        return VStack(spacing: 0) {
+            ForEach(Array(stats.enumerated()), id: \.element.id) { pair in
+                let stat = pair.element
+                if pair.offset > 0 { Rectangle().fill(StepUpColors.separator).frame(height: 1) }
+                Button {
+                    if stat.kind == .luck { sheet = .luck }
+                } label: {
+                    HStack(spacing: 0) {
+                        Text(stat.label).ui(16, .semibold).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
+                            .frame(width: 78, alignment: .leading)
+                        V3Bar(fraction: stat.fraction, color: stat.color, height: 8).padding(.trailing, 18)
+                        StatValueText(value: stat.value, size: 21, color: stat.hot ? StepUpColors.live : StepUpColors.label)
                     }
+                    .frame(minHeight: 49)
+                    .contentShape(Rectangle())
                 }
-                Spacer()
-                Image(systemName: "chevron.right").foregroundStyle(StepUpColors.secondaryLabel)
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("shoe-cell-\(stat.kind.rawValue)")
             }
-            .padding(16)
-            .stepUpCard()
         }
-        .buttonStyle(PressScale())
-        .accessibilityIdentifier("shoe-points")
+        .padding(.horizontal, 20)
+        .padding(.vertical, 2)
+        .v3Card(24)
     }
 
-    @ViewBuilder private func actions(_ shoe: ServerSneaker) -> some View {
-        VStack(spacing: 12) {
-            if !shoe.equipped, shoe.inApp {
-                PrimaryButton(title: wearing ? L("sdv_wear_busy") : L("sdv_wear"), state: wearing ? .loading : .idle, arrow: false) {
-                    Task { await wear(shoe) }
+    /// 수리 · 강화 · 포인트 · 이름 네 칸(사이 10) — 못 쓰면 흐리게(45%)
+    private func tiles(_ shoe: ServerSneaker) -> some View {
+        let pointsOn = shoe.inApp && shoe.hasPoints && (shoe.pointsFree > 0 || shoe.pointsRespec)
+        return HStack(spacing: 10) {
+            DetailTile(systemImage: "wrench.adjustable", label: L("v12_repair_short"), enabled: shoe.repairable && shoe.inApp,
+                       tint: shoe.repairUrgent && shoe.repairable ? ShoePalette.low : nil) { sheet = .repair }
+                .accessibilityIdentifier("shoe-durability-repair")
+            DetailTile(systemImage: "star", label: L("sv3a_tile_upgrade"), enabled: true, action: openForge)
+                .accessibilityIdentifier("shoe-upgrade-open")
+            DetailTile(systemImage: "plus.circle", label: L("sv3a_tile_points"), enabled: pointsOn,
+                       badge: pointsOn && shoe.pointsFree > 0 ? shoe.pointsFree : nil) { sheet = .points }
+                .accessibilityIdentifier("shoe-care-points")
+            DetailTile(systemImage: "pencil", label: L("sv3a_tile_name"), enabled: true) { sheet = .rename }
+                .accessibilityIdentifier("shoe-rename")
+        }
+    }
+
+    /// 아래 줄(안드로이드 `wearBar`) — 알림 · 첫 신발 안내(14 Medium) · 주 버튼
+    @ViewBuilder private func bottomBar(_ shoe: ServerSneaker) -> some View {
+        let repairPrimary = shoe.equipped && shoe.repairUrgent && shoe.repairable && !wearing
+        if !shoe.equipped || repairPrimary || toast != nil {
+            VStack(spacing: 0) {
+                if let toast {
+                    ToastText(text: toast).padding(.bottom, 10)
+                } else if !shoe.equipped && !wearing {
+                    Text(L("care_first_hint")).ui(14, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                        .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.bottom, 10)
                 }
-                .accessibilityIdentifier("shoe-wear")
+                if !shoe.equipped {
+                    PrimaryButton(title: wearing ? L("sdv_wear_busy") : L("sdv_wear"), state: wearing ? .loading : (shoe.inApp ? .idle : .disabled)) {
+                        Task { await wear(shoe) }
+                    }
+                    .accessibilityIdentifier("detail-primary-action")
+                } else if repairPrimary {
+                    PrimaryButton(title: L("care_repair"), arrow: false) { sheet = .repair }
+                        .accessibilityIdentifier("detail-primary-repair")
+                }
             }
-            if shoe.inApp, !shoe.atMaxLevel, shoe.hasPoints {
-                SecondaryButton(title: L("care_upgrade_open"), action: openForge)
-                    .accessibilityIdentifier("shoe-upgrade")
-            }
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .padding(.bottom, 12)
+            .background(StepUpColors.background)
         }
     }
 
@@ -230,8 +236,80 @@ struct ShoeDetailView: View {
     private func show(_ text: String) {
         toast = text
         Task {
-            try? await Task.sleep(for: .seconds(2.5))
+            try? await Task.sleep(for: .seconds(2))
             if toast == text { toast = nil }
         }
+    }
+}
+
+/// 레벨 고리 92(선 8) — 다음 레벨까지 채운 양(보라 → 밝은 파랑 → 보라), 가운데 "Lv.N"(22) · "38%"(15). 만렙이면 가득
+private struct LevelRing: View {
+    let level: Int
+    let maxed: Bool
+    let pct: Double?
+
+    var body: some View {
+        let fraction = pct.map { $0 / 100 } ?? (maxed ? 1 : 0)
+        ZStack {
+            Circle().inset(by: 4).stroke(StepUpColors.fill, lineWidth: 8)
+            if fraction > 0 {
+                Circle().inset(by: 4)
+                    .trim(from: 0, to: min(1, fraction))
+                    .stroke(AngularGradient(colors: [ShoePalette.comfort, ShoePalette.stageLight, ShoePalette.comfort], center: .center),
+                            style: StrokeStyle(lineWidth: 8, lineCap: .round))
+                    .rotationEffect(.degrees(-90))
+            }
+            VStack(spacing: 0) {
+                Text("Lv.\(level)").uiNum(22).foregroundStyle(StepUpColors.label)
+                if let pct, !maxed {
+                    Text(ShoeText.withUnit(EconomyFormat.percent(pct / 100), "%", 15, unitScale: 0.85))
+                        .foregroundStyle(StepUpColors.secondaryLabel)
+                }
+            }
+        }
+        .frame(width: 92, height: 92)
+        .accessibilityElement(children: .combine)
+        .accessibilityIdentifier("shoe-level-ring")
+    }
+}
+
+/// 네 칸 하나(안드로이드 `DetailTile`) — 최소 84, 아이콘 칸 40(둥근 12, 색 9% · 어두운 테마 18%) · 이름 15 Bold. 포인트는 주황 수
+private struct DetailTile: View {
+    @Environment(\.colorScheme) private var scheme
+    let systemImage: String
+    let label: String
+    let enabled: Bool
+    var tint: Color?
+    var badge: Int?
+    let action: () -> Void
+
+    var body: some View {
+        let ink = tint ?? StepUpColors.accentText
+        Button(action: action) {
+            VStack(spacing: 7) {
+                ZStack(alignment: .topTrailing) {
+                    Image(systemName: systemImage)
+                        .font(.system(size: 19, weight: .regular))
+                        .foregroundStyle(ink)
+                        .frame(width: 40, height: 40)
+                        .background(RoundedRectangle(cornerRadius: 12).fill(ink.opacity(scheme == .dark ? 0.18 : 0.09)))
+                    if let badge {
+                        Text("\(badge)").uiNum(12).foregroundStyle(.white)
+                            .frame(width: 22, height: 22)
+                            .background(Circle().fill(ShoePalette.low))
+                            .offset(x: 8, y: -6)
+                    }
+                }
+                Text(label).ui(15, .bold, line: 1.2).foregroundStyle(StepUpColors.label).lineLimit(2).multilineTextAlignment(.center)
+            }
+            .padding(.vertical, 11)
+            .padding(.horizontal, 4)
+            .frame(maxWidth: .infinity, minHeight: 84)
+            .v3Card(20)
+            .opacity(enabled ? 1 : 0.45)
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(PressScale())
+        .disabled(!enabled)
     }
 }

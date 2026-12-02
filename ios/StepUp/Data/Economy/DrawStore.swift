@@ -70,6 +70,8 @@ final class DrawStore {
     private(set) var boxes: BoxStatus?
     private(set) var boxesFailed = false
     private(set) var phase: Phase = .idle
+    /// 지금 뽑는 중에 받은 신발(서버 번호, 받은 차례) — 뽑는 중 화면이 받은 만큼 뒤집는다
+    private(set) var batchGot: [Int64] = []
     /// 결과 화면
     var outcome: Outcome?
     /// 시작하지 못했다(기회를 쓰지 않았다)
@@ -145,6 +147,7 @@ final class DrawStore {
         outcome = nil
         notice = nil
         phase = .drawing(kind, done: 0, total: total)
+        batchGot = []
         FeedbackCue.drawShuffle.play()
         defer { SoundPlayer.shared.stop(.drawShuffle) }
         var got: [Int64] = []
@@ -157,6 +160,8 @@ final class DrawStore {
             case .got(let id):
                 memory.forget()
                 got.append(id)
+                await shoes.refresh()
+                batchGot = got
                 base = id
                 left -= 1
                 phase = .drawing(kind, done: index + 1, total: total)

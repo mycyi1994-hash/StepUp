@@ -41,8 +41,6 @@ final class RunController: NSObject {
 
     /// 3 · 2 · 1 연출을 보일 러닝(시작 시각) — 기록은 이미 돌고 있다(FreeRunStartMotion.RECORD_AT = 0). 되살린 러닝은 없다
     var countdownFor: Int64? = nil
-    /// 하루 걸음 상자를 방금 받았다(기준 걸음) — 러닝 홈이 한 줄 알린다
-    var stepBoxNews: Int? = nil
 
     /// 달리는 중 위치 문제(위치 꺼짐 · 대략 위치) — 러닝 화면의 띠
     enum LocationIssue: Equatable { case off, approximate }
@@ -104,10 +102,8 @@ final class RunController: NSObject {
         dailySteps = DailyStepsSync(api: api)
         liveActivity = RunLiveActivity()
         super.init()
-        dailySteps.onNewBox = { [weak self] need in
-            self?.stepBoxNews = need
-            RunLocalNotice.stepBox(need: need)
-        }
+        // 걸음 상자 — 안드로이드 `DailyStepsWorker` 처럼 알림만(러닝 홈에 따로 줄을 두지 않는다)
+        dailySteps.onNewBox = { need in RunLocalNotice.stepBox(need: need) }
         home.owner = { [weak self] in self?.server.currentOwner }
         // 잠금화면 현황의 일시정지 · 다시 달리기 버튼(App Intents — 앱 안에서 돈다)
         RunActivityActions.handle = { [weak self] pause in
@@ -307,6 +303,7 @@ final class RunController: NSObject {
     /// 러닝 홈을 열 때 · 앱으로 돌아올 때 — 서버 값 · 하루 걸음 · 쌓인 러닝
     func refreshHome() async {
         await uploadPending()
+        await shoes?.refresh()
         await home.refresh()
         await dailySteps.sync(owner: server.currentOwner, goal: home.rewards?.goal)
     }

@@ -166,12 +166,15 @@ final class RunHomeModel {
 
 /// 하루 걸음 올리기 · 걸음 상자 — 안드로이드 `DailyStepsWorker.sync`(어제 · 오늘, 바뀐 날만, 그다음 상자)
 @MainActor
+@Observable
 final class DailyStepsSync {
-    let api: RunHomeAPI
-    private let pedometer = CMPedometer()
+    @ObservationIgnored let api: RunHomeAPI
+    @ObservationIgnored private let pedometer = CMPedometer()
     private var sent: [Int64: RunDaySteps] = [:]
     private var sentFor: String?
     private var running = false
+    /// 이 폰이 센 오늘 걸음(마지막으로 읽은 값) — 오늘의 보상(0118)이 없을 때 러닝 홈의 걸음 칸
+    private(set) var todaySteps: Int?
 
     /// 상자를 처음 받았을 때(서버가 new) — 화면이 한 줄 알린다
     var onNewBox: ((Int) -> Void)?
@@ -204,6 +207,7 @@ final class DailyStepsSync {
         var readings: [RunDaySteps] = []
         for (start, end) in [(yesterday, today), (today, now)] {
             if let steps = await steps(from: start, to: end) {
+                if start == today { todaySteps = steps }
                 readings.append(RunDaySteps(epochDay: RunDailyStepsPlan.epochDay(start, calendar: calendar), steps: steps, goal: target))
             }
         }
@@ -216,6 +220,24 @@ final class DailyStepsSync {
         if let box = await api.stepBoxClaim(), box.on, box.isNew {
             onNewBox?(box.need)
         }
+    }
+
+    /// 최근 7일 걸음(오래된 날 먼저 · 오늘 마지막) — 걸음 권한이 없으면 nil(안드로이드 `RecordWeek`)
+    func lastSevenDays() async -> [Int]? {
+        guard CMPedometer.isStepCountingAvailable(), FirstRunPermissions.motionAsked else { return nil }
+        switch CMPedometer.authorizationStatus() {
+        case .denied, .restricted: return nil
+        default: break
+        }
+        let calendar = Calendar.current
+        let today = calendar.startOfDay(for: Date())
+        var out: [Int] = []
+        for back in (0..<7).reversed() {
+            guard let start = calendar.date(byAdding: .day, value: -back, to: today) else { return nil }
+            let end = back == 0 ? Date() : (calendar.date(byAdding: .day, value: 1, to: start) ?? Date())
+            out.append(await steps(from: start, to: end) ?? 0)
+        }
+        return out
     }
 
     private func steps(from start: Date, to end: Date) async -> Int? {

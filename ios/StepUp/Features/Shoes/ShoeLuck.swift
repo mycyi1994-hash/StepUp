@@ -287,7 +287,7 @@ struct XpBottleSheet: View {
 
     private func targetRow(_ shoe: ServerSneaker) -> some View {
         HStack(spacing: 12) {
-            GradeStage(shoe: shoe, small: true).frame(width: 64)
+            ShoeImage(shoe).frame(width: 64, height: 64)
             VStack(alignment: .leading, spacing: 2) {
                 Text(store.name(shoe))
                     .stepUpText(StepUpType.rowTitle)
