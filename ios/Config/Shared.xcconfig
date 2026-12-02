@@ -1,0 +1,37 @@
+// StepUp iOS 공통 설정 — Debug · Release 가 함께 읽는다.
+//
+// 아래 서버 값은 **공개되어도 되는 앱용 값**이다(안드로이드 app/build.gradle.kts 의 SUPABASE_URL · SUPABASE_KEY 기본값과 같다 —
+// 저장소에 이미 공개돼 있고, 실제 보호는 서버의 행 단위 보안 규칙이 한다).
+// 절대 넣지 않는 것: sb_secret_ 로 시작하는 Supabase 키, service_role 키, 구글 보안 비밀(GOCSPX-), 비밀번호.
+//
+// xcconfig 는 // 를 주석으로 읽는다 — 주소의 // 는 $() 로 끊어 쓴다.
+
+// ── 앱 ID · 판 ─────────────────────────────────────────────
+// App Store Connect 에 앱을 만들 때 정한다(지금은 자리 값). Secrets.xcconfig 에서 덮어쓸 수 있다.
+STEPUP_BUNDLE_ID = com.stepup.ios
+DEVELOPMENT_TEAM =
+
+// 보이는 판(안드로이드 versionName 과 같이 간다)
+MARKETING_VERSION = 1.23.0
+// 빌드 번호 = 스토어 번호(1 ~ 999). 안드로이드 스토어 versionCode(releaseVersionCode)와 같은 수를 쓴다 —
+// 서버의 강제 업데이트(app_min_version_code, 0120)가 두 앱을 한 숫자로 본다. 앱은 이 값 % 1000 을 x-stepup-version 으로 보낸다.
+CURRENT_PROJECT_VERSION = 32
+// App Store 의 앱 번호(숫자 — App Store Connect › 앱 정보 › Apple ID). 비어 있으면 자리 값(AppStoreLink.placeholderID) — 업데이트 버튼은 App Store 검색을 연다
+STEPUP_APP_STORE_ID =
+
+// ── 서버(Supabase) ─────────────────────────────────────────
+STEPUP_SUPABASE_URL = https:/$()/pupjzcmybuoyhzfwrsdf.supabase.co
+STEPUP_SUPABASE_KEY = sb_publishable_jt74AKM32zdqnJlsFHEo2g_MNHa-WRO
+
+// ── 구글 로그인 ─────────────────────────────────────────────
+// iOS 클라이언트 ID(2026-12-02 — Google Cloud 콘솔 StepUP › 사용자 인증 정보 › iOS, 번들 ID com.stepup.ios). 앱에 들어가는 공개 값이다
+STEPUP_GOOGLE_IOS_CLIENT_ID = 201996080239-dd0apmk1699l3d9k91o3prf79oehtb6a.apps.googleusercontent.com
+STEPUP_GOOGLE_REVERSED_CLIENT_ID = com.googleusercontent.apps.201996080239-dd0apmk1699l3d9k91o3prf79oehtb6a
+// 서버가 토큰을 검증하는 웹 클라이언트 ID(안드로이드 GOOGLE_WEB_CLIENT_ID 기본값과 같다)
+STEPUP_GOOGLE_WEB_CLIENT_ID = 201996080239-8hrgea5hfe58ank2f6rbbqnkk5ek2mf3.apps.googleusercontent.com
+
+// 로컬 덮어쓰기(커밋하지 않는다) — 없으면 건너뛴다
+#include? "Secrets.xcconfig"
+
+// ── 지도 타일 · 장소 이름(MapTiler) — 앱에 넣으라고 발급되는 공개 키(안드로이드 MAPTILER_KEY 기본값과 같다) ──
+STEPUP_MAPTILER_KEY = Tsagjrb4rNikrZug4jBG
