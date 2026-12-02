@@ -314,4 +314,15 @@ final class TogetherCrewShotsTests: ShotTestCase {
         let crew = card(["name": "퇴근런", "area": "공덕", "leader_name": "도윤", "image_bg": 1, "owned": true])
         shot("U3_크루_관리", dark: false) { CrewManageV3Content(card: crew, requests: 2) }
     }
+
+    @MainActor func testFlashDetail() {
+        let meet = ISO8601DateFormatter().string(from: Date().addingTimeInterval(7 * 60 + 42))
+        let object: [String: Any] = [
+            "id": 1, "category": "FLASH", "title": "망원 한강공원 7km 천천히", "author": "소라", "created_at": "2026-12-02T00:00:00Z",
+            "meet_at": meet, "joined_count": 4, "capacity": 10, "place": "망원한강공원", "lat": 37.5550, "lng": 126.8960, "distance_km": 7.0,
+            "body": "천천히 같이 달려요.", "comment_count": 3,
+        ]
+        let post = try! JSONDecoder().decode(PostRow.self, from: JSONSerialization.data(withJSONObject: object))
+        shot("T09_번개러닝상세", dark: false) { FlashDetailV3Content(post: post, now: self.now, here: nil) }
+    }
 }

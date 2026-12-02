@@ -23,6 +23,8 @@ enum TogetherRoute: Hashable {
     case roomPreview(String, Int64)
     /// 크루 관리 V3(U3_크루_관리)
     case manageV3(String)
+    /// 번개러닝 상세(사진 포스터)
+    case flashDetail(Int64)
     /// 크루 소개 · 모임 정보 고치기 · 가입 신청 · 크루원 · 명함 · 주간 · 모임 · 참석자 · 레벨(CrewPeopleV3)
     case crewEditProfile(String)
     case crewEditRunning(String)
@@ -78,6 +80,7 @@ struct TogetherTabView: View {
                             CrewDetailV3Screen(feed: feed, crewId: id,
                                                onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manageV3($0)) })
                         case .crewRooms(let id): CrewHomeView(feed: feed, crewId: id)
+                        case .flashDetail(let pid): FlashDetailV3Screen(feed: feed, postId: pid) { path.append(.post($0)) }
                         case .manageV3(let id): CrewManageV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) })
                         case .crewEditProfile(let id): CrewEditProfileV3(feed: feed, crewId: id)
                         case .crewEditRunning(let id): CrewEditRunningV3(crewId: id)
@@ -234,8 +237,9 @@ struct FlashListView: View {
                         .foregroundStyle(StepUpColors.secondaryLabel)
                 }
                 ForEach(flashes) { post in
-                    FlashRow(post: post, now: model.together.now) {
-                        Task { await model.together.openFlash(post) }
+                    // 번개를 누르면 상세(사진 포스터 — 안드로이드 FlashRunDetailScreen), 거기서 대기실로
+                    NavigationLink(value: TogetherRoute.flashDetail(post.id)) {
+                        FlashRow(post: post, now: model.together.now) {}.allowsHitTesting(false)
                     }
                 }
             }
