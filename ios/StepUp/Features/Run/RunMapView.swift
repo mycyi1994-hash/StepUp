@@ -18,6 +18,8 @@ struct RunTileMap: UIViewRepresentable {
     var routeColor: UIColor = UIColor(Color(argb: 0xFF2F6BFF))
     var outline: UIColor = UIColor(white: 1, alpha: 0.6)
     var interactive = false
+    /// 고른 코스(안드로이드 `LiveRouteMap(course =)` — 옅은 점선 안내 선, 경로 아래)
+    var course: [GeoPoint] = []
 
     /// 따라갈 때 화면 폭으로 보일 거리(m) — 안드로이드 기본 줌 + 30%
     static let followSpan: CLLocationDistance = 650
@@ -47,12 +49,17 @@ struct RunTileMap: UIViewRepresentable {
     private func update(_ map: MKMapView, _ c: Coordinator, first: Bool) {
         c.routeColor = routeColor
         c.outline = outline
-        if c.lastTrack != track || c.lastHere != here || c.lastMarkers != markers {
+        if c.lastTrack != track || c.lastHere != here || c.lastMarkers != markers || c.lastCourse != course {
             c.lastTrack = track
             c.lastHere = here
             c.lastMarkers = markers
+            c.lastCourse = course
             map.removeOverlays(map.overlays.filter { $0 is MKPolyline })
             map.removeAnnotations(map.annotations)
+            if course.count >= 2 {
+                let coords = course.map(\.coordinate)
+                map.addOverlay(CourseGuide(coordinates: coords, count: coords.count), level: .aboveLabels)
+            }
             if track.count >= 2 {
                 let coords = track.map(\.coordinate)
                 let back = RouteLine(coordinates: coords, count: coords.count)
@@ -72,10 +79,10 @@ struct RunTileMap: UIViewRepresentable {
             guard let center = here ?? track.last else { return }
             if first { c.span = Self.followSpan }
             map.setRegion(MKCoordinateRegion(center: center.coordinate, latitudinalMeters: c.span, longitudinalMeters: c.span), animated: !first)
-        } else if first || c.fitted != track.count {
-            c.fitted = track.count
+        } else if first || c.fitted != track.count + course.count {
+            c.fitted = track.count + course.count
             var rect = MKMapRect.null
-            for point in track {
+            for point in track + course {
                 let p = MKMapPoint(point.coordinate)
                 rect = rect.union(MKMapRect(x: p.x, y: p.y, width: 1, height: 1))
             }
@@ -86,6 +93,7 @@ struct RunTileMap: UIViewRepresentable {
     }
 
     final class RouteLine: MKPolyline { var outline = false }
+    final class CourseGuide: MKPolyline {}
 
     final class RunMark: NSObject, MKAnnotation {
         enum Kind { case start, end, here }
@@ -102,6 +110,7 @@ struct RunTileMap: UIViewRepresentable {
         var lastTrack: [GeoPoint] = []
         var lastHere: GeoPoint?
         var lastMarkers: Markers?
+        var lastCourse: [GeoPoint] = []
         var fitted = -1
         var span: CLLocationDistance = RunTileMap.followSpan
         var routeColor = UIColor.systemBlue
@@ -115,6 +124,15 @@ struct RunTileMap: UIViewRepresentable {
 
         func mapView(_ mapView: MKMapView, rendererFor overlay: MKOverlay) -> MKOverlayRenderer {
             if let tiles = overlay as? MKTileOverlay { return MKTileOverlayRenderer(tileOverlay: tiles) }
+            if let guide = overlay as? CourseGuide {
+                let r = MKPolylineRenderer(polyline: guide)
+                r.strokeColor = UIColor(red: 0xB9 / 255, green: 0xCC / 255, blue: 0xEB / 255, alpha: 0.55)
+                r.lineWidth = 4
+                r.lineDashPattern = [10, 8]
+                r.lineCap = .round
+                r.lineJoin = .round
+                return r
+            }
             if let line = overlay as? RouteLine {
                 let r = MKPolylineRenderer(polyline: line)
                 r.strokeColor = line.outline ? outline : routeColor
@@ -168,9 +186,10 @@ struct MapAttribution: View {
 struct RunLiveMap: View {
     let track: [TrackPoint]
     let here: GeoPoint?
+    var course: [GeoPoint] = []
 
     var body: some View {
-        RunTileMap(track: track.map(\.geo), here: here, follow: true, markers: .live)
+        RunTileMap(track: track.map(\.geo), here: here, follow: true, markers: .live, course: course)
             .overlay { MapAttribution() }
             .accessibilityHidden(true)
     }

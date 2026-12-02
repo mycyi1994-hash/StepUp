@@ -5,7 +5,9 @@ import SwiftUI
 struct BoxSourcesSheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var shop = false
+    /// "SUP로 상자 사기 ›" — 이 시트를 닫고 상자 사기 판(16)으로(안드로이드 onShop)
+    var onShop: () -> Void = {}
+    @State private var stepBox: RunStepBox?
 
     var body: some View {
         let draws = model.draws
@@ -15,15 +17,18 @@ struct BoxSourcesSheet: View {
             BoxSourcesContent(
                 boxes: draws.boxes, loading: draws.boxes == nil && !draws.boxesFailed, failed: draws.boxesFailed,
                 streak: BoxStreak.cells(model.run.home.rewards, need: draws.boxes?.streakDays ?? 0),
-                runnerOn: model.run.home.runnerLevel != nil, onShop: { shop = true }
+                stepBox: stepBox, runnerOn: model.run.home.runnerLevel != nil, onShop: onShop
             )
             if draws.boxes == nil && draws.boxesFailed {
                 PrimaryButton(title: L("dv2_action_reload"), arrow: false) { Task { await draws.refreshBoxes() } }
             }
         }
         .presentationDetents([.large])
-        .task { await draws.refreshBoxes() }
-        .sheet(isPresented: $shop) { BoxesSheet() }
+        .task {
+            await draws.refreshBoxes()
+            // 하루 걸음 상자(0128) — 서버 값. 꺼졌거나 못 읽으면 카드가 없다
+            if let box = await model.run.home.api.stepBoxClaim(), box.on { stepBox = box }
+        }
         .accessibilityIdentifier("draw-sheet-boxes")
     }
 }
@@ -50,6 +55,8 @@ struct BoxSourcesContent: View {
     let loading: Bool
     let failed: Bool
     let streak: BoxStreak?
+    /// 하루 걸음 상자(0128 step_box_claim) — 꺼졌거나 모르면 nil
+    var stepBox: RunStepBox?
     let runnerOn: Bool
     let onShop: () -> Void
 
@@ -113,6 +120,7 @@ struct BoxSourcesContent: View {
                 }
             }))
         }
+        if let stepBox, stepBox.need > 0 { cards.append(AnyView(dayStepsCard(stepBox))) }
         if runnerOn { cards.append(AnyView(noteCard(L("sb_runner_level"), L("v13_boxes_runner")))) }
         return cards
     }
@@ -159,6 +167,35 @@ struct BoxSourcesContent: View {
             .frame(maxWidth: .infinity, minHeight: 84, alignment: .leading)
             .background(RoundedRectangle(cornerRadius: 20).fill(StepUpColors.fillSecondary))
             .accessibilityElement(children: .combine)
+    }
+
+    /// 하루 걸음 상자 — 기준 · 막대 · 지금 / 기준(서버 값, 안드로이드 `DayStepsCard`)
+    private func dayStepsCard(_ box: RunStepBox) -> some View {
+        let fraction: CGFloat = box.got ? 1 : min(1, max(0, CGFloat(box.steps) / CGFloat(max(1, box.need))))
+        return softCard {
+            Text(L("v13_boxes_day_steps", EconomyFormat.whole(box.need))).ui(16.5, .bold, tracking: -0.03).foregroundStyle(StepUpColors.label)
+                .lineLimit(1).minimumScaleFactor(0.8)
+            GeometryReader { proxy in
+                ZStack(alignment: .leading) {
+                    Capsule().fill(StepUpColors.fill)
+                    if fraction > 0 { Capsule().fill(stageBlue).frame(width: proxy.size.width * fraction) }
+                }
+            }
+            .frame(height: 8)
+            .padding(.top, 10)
+            if box.got {
+                HStack(spacing: 2) {
+                    Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(checkGreen)
+                    Text(L("boxes_got")).ui(13.5, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                }
+                .padding(.top, 6)
+            } else {
+                NumText(text: EconomyFormat.whole(min(box.steps, box.need)) + " / " + EconomyFormat.whole(box.need), numSize: 15,
+                        color: StepUpColors.secondaryLabel)
+                    .padding(.top, 6)
+            }
+        }
+        .accessibilityIdentifier("boxes-day-steps")
     }
 
     private func noteCard(_ title: String, _ body: String) -> some View {

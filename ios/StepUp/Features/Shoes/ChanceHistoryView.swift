@@ -5,16 +5,25 @@ import SwiftUI
 struct ChanceHistoryView: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
-    @State private var info = false
+    @State private var info: DrawKind?
+    @State private var rules: DrawKind?
 
     var body: some View {
         let status = model.draws.status
         ChanceHistoryContent(
             freeLeft: status?.freeLeft ?? 0, premiumLeft: status?.shownLeft(.premium) ?? 0,
             premiumShown: (status?.rewardLeft ?? 0) > 0 || model.draws.pending?.kind == .premium,
-            recent: model.draws.boxes?.recent, onKind: { _ in info = true }, onClose: { dismiss() }
+            recent: model.draws.boxes?.recent, onKind: { info = $0 }, onClose: { dismiss() }
         )
-        .sheet(isPresented: $info) { DrawOddsSheet() }
+        // 칸마다 그 기회의 출처 시트(안드로이드 FreeChancesSheet · PremiumChancesSheet) — 뽑기는 내역을 닫고 메인에서
+        .sheet(item: $info) { kind in
+            DrawChancesSheet(kind: kind, onDraw: { drawn in
+                info = nil
+                dismiss()
+                Task { await model.draws.draw(drawn, count: 1) }
+            }, onRules: { rules = kind })
+            .sheet(item: $rules) { DrawOddsSheet(initialKind: $0) }
+        }
     }
 }
 
@@ -74,7 +83,7 @@ struct ChanceHistoryContent: View {
     private var header: some View {
         HStack(spacing: 4) {
             Button(action: onClose) {
-                Image(systemName: "chevron.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
                     .frame(width: 48, height: 48)
             }
             .accessibilityLabel(L("cd_back"))

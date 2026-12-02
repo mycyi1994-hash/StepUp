@@ -22,9 +22,12 @@ struct DrawStatus: Equatable, Sendable {
     /// 오늘 러닝으로 받은 상급 기회 수(날마다 0 부터 — 0137 부터 선물로 들어간다)
     var runToday: Int
     var walletLinked: Bool
+    /// 처음 준 가입 선물 수(0 이면 가입 선물이 없던 예전 계정 — 무료 기회 시트에 그 줄을 두지 않는다)
+    var signupGranted: Int = 0
 
     init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0,
-         runToday: Int = 0, walletLinked: Bool = false) {
+         runToday: Int = 0, walletLinked: Bool = false, signupGranted: Int = 0) {
+        self.signupGranted = signupGranted
         self.dailyLeft = dailyLeft
         self.dailyTotal = dailyTotal
         self.signupLeft = signupLeft
@@ -44,6 +47,7 @@ struct DrawStatus: Equatable, Sendable {
         rewardLeft = o.int("reward_left") ?? 0
         runToday = o.int("run_today") ?? 0
         walletLinked = o.bool("wallet_linked") ?? false
+        signupGranted = o.int("signup_granted") ?? 0
     }
 
     /// 러닝으로 늘어난 상급 기회 — 같은 계정에서 마지막으로 본 오늘 지급 수보다 늘었을 때만(처음 보는 수는 알리지 않는다). 안드로이드 `runChancesAdded`

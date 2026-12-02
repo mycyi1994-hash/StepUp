@@ -9,7 +9,9 @@ struct DrawView: View {
 
     @State private var tab: DrawKind = .free
     @State private var sheet: Sheet?
-    @State private var buyKind: BoxStatus.Kind?
+    @State private var shop: DrawShopRequest?
+    /// 상자 받는 곳 · 무료 / 상급 기회 시트에서 고른 다음 행동 — 시트가 닫힌 뒤에
+    @State private var afterSheet: (() -> Void)?
     @State private var flowOpen = false
     @State private var historyOpen = false
 
@@ -20,6 +22,12 @@ struct DrawView: View {
 
     private var draws: DrawStore { model.draws }
 
+    /// 시트를 닫고 닫힌 뒤에 [next](다른 창을 바로 겹쳐 띄우지 않는다)
+    private func then(_ next: @escaping () -> Void) {
+        afterSheet = next
+        sheet = nil
+    }
+
     var body: some View {
         DrawHomeContent(
             status: draws.status, boxes: draws.boxes, pendingKind: draws.pending?.kind, statusFailed: draws.statusFailed,
@@ -27,8 +35,8 @@ struct DrawView: View {
             onDraw: { kind, count in Task { await draws.draw(kind, count: count) } },
             onCheck: { Task { await draws.checkPending() } },
             onBoxes: { sheet = .boxes }, onOdds: { sheet = .odds }, onFreeInfo: { sheet = .freeInfo },
-            onReload: { Task { await draws.refresh() } }, onBuy: { buyKind = $0 }, onHistory: { historyOpen = true },
-            onRefresh: { await draws.refresh() }
+            onReload: { Task { await draws.refresh() } }, onBuy: { shop = DrawShopRequest(ask: $0) }, onHistory: { historyOpen = true },
+            onRefresh: { await draws.refresh() }, onShop: { shop = DrawShopRequest(ask: nil) }
         )
         .task { await draws.refresh() }
         .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
@@ -43,14 +51,18 @@ struct DrawView: View {
                 draws.outcome = nil
             })
         }
-        .sheet(item: $sheet) { which in
+        .sheet(item: $sheet, onDismiss: {
+            let next = afterSheet
+            afterSheet = nil
+            next?()
+        }) { which in
             switch which {
             case .odds: DrawOddsSheet(initialKind: tab)
-            case .boxes: BoxSourcesSheet()
-            case .freeInfo: DrawOddsSheet(initialKind: .free)
+            case .boxes: BoxSourcesSheet(onShop: { then { shop = DrawShopRequest(ask: nil) } })
+            case .freeInfo: DrawFreeEmptySheet(onSeePremium: { then { tab = .premium } })
             }
         }
-        .sheet(item: $buyKind) { kind in BoxesSheet(confirmFirst: kind) }
+        .fullScreenCover(item: $shop) { request in BoxShopView(ask: request.ask) }
         .fullScreenCover(isPresented: $historyOpen) { ChanceHistoryView() }
         .alert(L("dv2_stop_title"), isPresented: Binding(get: { draws.notice != nil }, set: { if !$0 { draws.notice = nil } })) {
             Button(L("dv2_ok"), role: .cancel) { draws.notice = nil }
@@ -78,6 +90,8 @@ struct DrawHomeContent: View {
     let onBuy: (BoxStatus.Kind) -> Void
     let onHistory: () -> Void
     var onRefresh: () async -> Void = {}
+    /// "SUP로 상자 사기" 제목 — 상자 사기 판(안드로이드 `onBuyBox(null)`)
+    var onShop: () -> Void = {}
 
     var body: some View {
         GeometryReader { proxy in
@@ -237,7 +251,7 @@ struct DrawHomeContent: View {
     private func buyCard(_ kinds: [BoxStatus.Kind]) -> some View {
         WhiteCard {
             HStack(spacing: 0) {
-                Button { onBoxes() } label: {
+                Button { onShop() } label: {
                     Text(L("sb_buy_with_sup")).font(StepUpFont.sans(17, .bold)).tracking(-0.03 * 17).foregroundStyle(StepUpColors.label)
                         .frame(maxWidth: .infinity, alignment: .leading).padding(.vertical, 12).contentShape(Rectangle())
                 }

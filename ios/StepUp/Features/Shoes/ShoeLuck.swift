@@ -121,7 +121,7 @@ struct XpBottleSheet: View {
         let targets = BottlePour.targets(store.sneakers)
         XpBottleContent(
             bottleXp: xp, targets: targets, selected: targets.contains { $0.id == picked } ? picked : nil, busy: pouring, message: message,
-            name: { store.name($0) }, xpPct: { store.xpPct[$0.id] },
+            name: { store.name($0) }, xpPct: { store.xpPct[$0.id] }, tank: { store.xpTank[$0.id] },
             onSelect: { id in if !pouring { picked = id; message = nil } },
             onPour: { Task { await pour() } },
             onBack: { if !pouring { dismiss() } }
@@ -270,6 +270,8 @@ struct XpBottleContent: View {
     let message: String?
     let name: (ServerSneaker) -> String
     let xpPct: (ServerSneaker) -> Double?
+    /// 통(서버 값) — 모르면 미리보기를 그리지 않는다
+    var tank: (ServerSneaker) -> ShoeXpTank? = { _ in nil }
     let onSelect: (Int64) -> Void
     let onPour: () -> Void
     let onBack: () -> Void
@@ -296,6 +298,9 @@ struct XpBottleContent: View {
                         .padding(.top, 22).padding(.bottom, 12)
                     ForEach(targets) { shoe in
                         row(shoe).padding(.bottom, 10)
+                    }
+                    if let pick, let tank = tank(pick) {
+                        BottlePreviewCard(name: name(pick), level: pick.level, tank: tank, bottleXp: bottleXp).padding(.top, 4)
                     }
                     if let message {
                         Text(message).ui(15, .semibold).foregroundStyle(StepUpColors.accentText).padding(.top, 12)
@@ -426,5 +431,42 @@ struct BottleArt: View {
             ctx.fill(Path(ellipseIn: CGRect(x: w * 0.5 - w * 0.045, y: h * 0.84 - w * 0.045, width: w * 0.09, height: w * 0.09)), with: .color(.white.opacity(0.8)))
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// 고른 신발의 미리보기(안드로이드 `BottlePreview`) — 통에 병을 다 부으면: 통 안에서 끝나면 "Lv.2"와 막대(지금 → 부은 뒤),
+/// 통이 차면 "Lv.2 → Lv.3+"(그다음 레벨의 통 크기는 서버만 안다 — 최소 한 레벨)
+private struct BottlePreviewCard: View {
+    let name: String
+    let level: Int
+    let tank: ShoeXpTank
+    let bottleXp: Int64
+
+    var body: some View {
+        let need = Double(max(1, tank.need))
+        let fills = tank.xp + bottleXp >= tank.need
+        let now = min(1, max(0, Double(tank.xp) / need))
+        let after = fills ? 1 : min(1, max(0, Double(tank.xp + bottleXp) / need))
+        var value = ShoeText.care(L("upg_level", level), 18, StepUpColors.label, unitScale: 1)
+        if fills {
+            var arrow = AttributedString("  →  ")
+            arrow.font = StepUpFont.sans(15, .regular)
+            arrow.foregroundColor = StepUpColors.secondaryLabel
+            value += arrow
+            value += ShoeText.care(L("upg_level", level + 1) + "+", 18, CarePalette.xpViolet, unitScale: 1)
+        }
+        return VStack(alignment: .leading, spacing: 14) {
+            HStack {
+                Text(name).ui(17, .bold, tracking: -0.03).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                Text(value).lineLimit(1).accessibilityIdentifier("xp-bottle-preview-level")
+            }
+            HatchedBar(now: now, after: after, color: CarePalette.xpViolet).frame(height: 14)
+        }
+        .padding(.horizontal, 20).padding(.vertical, 18)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(RoundedRectangle(cornerRadius: 24).fill(StepUpColors.card))
+        .overlay(RoundedRectangle(cornerRadius: 24).stroke(StepUpColors.separator, lineWidth: 1))
+        .accessibilityIdentifier("xp-bottle-preview")
     }
 }
