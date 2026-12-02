@@ -136,7 +136,7 @@ fun LiteMeContent(
 
 /** 파란 거리 카드(시안 .qdraw.b) — 지금까지 달린 거리(큰 숫자 km) · 포인트, 오른쪽 스댕이 */
 @Composable
-private fun DistanceCard(me: LiteMe?) {
+internal fun DistanceCard(me: LiteMe?) {
     val shape = RoundedCornerShape(26.dp)
     Box(
         Modifier.fillMaxWidth().heightIn(min = 132.dp).clip(shape).liteStripes(Lite.colors.blue)
@@ -145,12 +145,11 @@ private fun DistanceCard(me: LiteMe?) {
         Column(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = 128.dp)) {
             Text(stringResource(R.string.lsh_me_distance), style = liteText(13.sp, Color.White.copy(alpha = .85f), FontWeight.SemiBold))
             Spacer(Modifier.height(6.dp))
-            Row(verticalAlignment = Alignment.Bottom) {
-                Text(me?.let { LiteFormat.km1(it.totalKm) } ?: "—", style = liteNum(46.sp, Color.White), modifier = Modifier.alignByBaseline())
-                if (me != null) {
-                    Text(stringResource(R.string.lsh_km), style = liteText(16.sp, Color.White, FontWeight.SemiBold), modifier = Modifier.padding(start = 4.dp).alignByBaseline())
-                }
-            }
+            // 칸보다 길면 숫자 · km 를 함께 줄여 다 보인다(긴 누적 거리 · 큰 글씨 · 좁은 폰)
+            com.stepup.android.ui.components.FitNumberRow(
+                me?.let { LiteFormat.km1(it.totalKm) } ?: "—", liteNum(46.sp, Color.White),
+                if (me != null) stringResource(R.string.lsh_km) else null, liteText(16.sp, Color.White, FontWeight.SemiBold),
+            )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(R.string.lsh_me_points), style = liteText(13.sp, Color.White.copy(alpha = .9f), FontWeight.SemiBold))

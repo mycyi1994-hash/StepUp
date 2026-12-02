@@ -367,7 +367,16 @@ fun V3Number(
     unitSize: androidx.compose.ui.unit.TextUnit,
     modifier: Modifier = Modifier,
     valueModifier: Modifier = Modifier,
+    fit: Boolean = false,
 ) {
+    if (fit) {
+        // 칸보다 길면(긴 누적 거리 · 큰 글씨 · 좁은 폰) 숫자와 단위를 함께 줄여 다 보인다 — 예전엔 숫자가 잘리고 단위가 밀려 사라졌다
+        com.stepup.android.ui.components.FitNumberRow(
+            value, StepUpUi.type.numberStat.copy(fontSize = size, lineHeight = size * 1.02f, color = color),
+            unit, runTextStyle(unitSize, unitColor, FontWeight.SemiBold), modifier = modifier, valueModifier = valueModifier,
+        )
+        return
+    }
     Row(modifier, verticalAlignment = Alignment.Bottom) {
         Text(
             value, style = StepUpUi.type.numberStat.copy(fontSize = size, lineHeight = size * 1.02f), color = color,

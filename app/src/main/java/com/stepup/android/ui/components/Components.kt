@@ -294,9 +294,9 @@ fun LockScreenWordmark(modifier: Modifier = Modifier) {
     RunStartWordmark(StepUpDesign.LockLogoWidth, modifier)
 }
 
-/** [RunStartWordmark] 를 뒤에서 미리 푼다 — 카운트다운이 시작되기 전에(신발 점검 동안) 부른다. 화면 스레드를 막지 않는다 */
+/** [RunStartWordmark] 와 출발 연출의 스댕이 그림을 뒤에서 미리 푼다 — 카운트다운이 시작되기 전에(신발 점검 동안) 부른다. 화면 스레드를 막지 않는다 */
 fun prewarmRunStartWordmark(context: android.content.Context) {
-    RasterCache.prewarm(context.resources, R.drawable.logo_wordmark_white)
+    RasterCache.prewarm(context.resources, R.drawable.logo_wordmark_white, R.drawable.home_pup_track)
 }
 
 /** 섹션 헤더 (제목 + 우측 액션) */

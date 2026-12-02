@@ -65,8 +65,9 @@ internal fun LiteRunScreen(onDone: () -> Unit) {
 /** 라이트 러닝도 결과도 아닌 채로 이만큼 지나면 돌아간다(되살리기 · 저장이 상태를 채우는 사이는 기다린다) */
 private const val NOTHING_WAIT_MS = 2_500L
 
+/** 달리는 중(04 · 05 · 11) — 출발 연출의 펼침 아래에서도 이것을 그린다(LiteRunStartScreen) */
 @Composable
-private fun LiteRunLiveHost(session: WalkSessionState) {
+internal fun LiteRunLiveHost(session: WalkSessionState) {
     val context = LocalContext.current
     val party by ServiceLocator.crewRepository.party.collectAsStateWithLifecycle()
     val flash = session.group == RunGroup.FLASH
