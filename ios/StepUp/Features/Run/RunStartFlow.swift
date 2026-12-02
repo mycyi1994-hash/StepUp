@@ -157,7 +157,7 @@ struct RunStartMenuContent: View {
     private static let startBlue = Color(argb: 0xFF2458E9)
     private static let startBlueDeep = Color(argb: 0xFF1A44C4)
 
-    @ViewBuilder private func startCard(_ state: StartCrew, now: Int64) -> some View {
+    @ViewBuilder private func startCard(_ state: RunStartCrew, now: Int64) -> some View {
         switch state {
         case .loading:
             StartCard(face: CrewV3.violet, edge: CrewV3.violetDeep) {
@@ -482,8 +482,6 @@ struct RunStartMenuContent: View {
         f.dateFormat = "M/d HH:mm"
         return f.string(from: date)
     }
-}
-
 }
 
 /// 보라(크루) · 파랑(번개) 카드 — 점무늬 면 · 아래 두께 10(안드로이드 `StartCard`)

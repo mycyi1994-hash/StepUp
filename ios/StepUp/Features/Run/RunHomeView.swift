@@ -166,31 +166,6 @@ struct RunMainHeader: View {
     }
 }
 
-/// SUP 알약(안드로이드 `SupPill`) — 동전 · "N SUP", 모르면 "—"
-struct SupPill: View {
-    let balance: Double?
-
-    var body: some View {
-        let amount = balance.map { RunDailyBar.supText($0) } ?? "—"
-        HStack(spacing: 5) {
-            ZStack {
-                Circle().fill(LinearGradient(colors: [Color(argb: 0xFFEAF3FF), Color(argb: 0xFF9EC4FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
-                Circle().fill(Color(argb: 0xFF2458E9)).padding(2.5)
-                Text(verbatim: "S").font(StepUpFont.sans(11, .black)).foregroundStyle(.white)
-            }
-            .frame(width: 20, height: 20)
-            Text(verbatim: "\(amount) SUP").font(StepUpFont.sans(14, .semibold)).tracking(-0.42).foregroundStyle(StepUpColors.label).lineLimit(1)
-        }
-        .padding(.leading, 9).padding(.trailing, 13)
-        .frame(minHeight: 36)
-        .background(Capsule().fill(StepUpColors.fill))
-        .frame(maxWidth: 190, minHeight: 44)
-        .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("cd_sup_balance", amount))
-        .accessibilityIdentifier("sup-balance")
-    }
-}
-
 // MARK: - 맨 위 카드(안드로이드 HomeLevelCard.kt)
 
 struct HomeEarnTime {
