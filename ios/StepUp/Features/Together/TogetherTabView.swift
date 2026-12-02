@@ -11,6 +11,10 @@ enum TogetherRoute: Hashable {
     case allFlashes
     /// 크루 만들기(CrewMakeV3)
     case makeCrew
+    /// 크루 보기(명함 — 가입 전 크루 · 크루 소개)
+    case crewInfo(String)
+    /// 크루 달리기 목록 · 크루원(예전 크루 홈)
+    case crewRooms(String)
 }
 
 /// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
@@ -53,7 +57,12 @@ struct TogetherTabView: View {
                     .toolbar(.hidden, for: .navigationBar)
                     .navigationDestination(for: TogetherRoute.self) { route in
                         switch route {
-                        case .crew(let id): CrewHomeView(feed: feed, crewId: id)
+                        case .crew(let id):
+                            CrewHomeV3Screen(feed: feed, crewId: id, onRoute: { path.append($0) }, onOpenRun: { crewOpening = $0 })
+                        case .crewInfo(let id):
+                            CrewDetailV3Screen(feed: feed, crewId: id,
+                                               onOpenHome: { path.append(.crew($0)) }, onManage: { path.append(.manage($0)) })
+                        case .crewRooms(let id): CrewHomeView(feed: feed, crewId: id)
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)
                         case .post(let id): PostDetailView(feed: feed, postId: id)
                         case .manage(let id): CrewManageView(feed: feed, crewId: id)
@@ -114,7 +123,7 @@ struct TogetherTabView: View {
                 fullOf: $fullOf)
         case TogetherTabsV3.crew:
             CrewTabV3(feed: feed, query: q,
-                      onOpenCrew: { path.append(.crew($0)) },
+                      onOpenCrew: { id in path.append(feed.crew(id)?.isJoined == true ? .crew(id) : .crewInfo(id)) },
                       onOpenCrewHome: { path.append(.crew($0)) },
                       onCreate: { path.append(.makeCrew) },
                       onOpenRun: { crewOpening = $0 },

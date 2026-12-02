@@ -87,4 +87,54 @@ final class TogetherCrewShotsTests: ShotTestCase {
                           onNear: {}, onNationwide: {}, onRecruiting: {}, onOpen: { _ in }, onCreate: {}, onMine: nil, onRetry: {})
         }
     }
+
+    // MARK: 크루 보기 · 크루 홈
+
+    func card(_ extra: [String: Any] = [:]) -> CrewCardV3Row {
+        var object: [String: Any] = [
+            "id": "afterwork", "name": "퇴근런 크루", "tagline": "퇴근하고 공덕역에서 같이 달려요.",
+            "leader_note": "처음이어도 괜찮아요. 6분대 페이스로 천천히 갑니다.", "leader_name": "준호", "image_bg": 0, "area": "마포구",
+            "lat": gongdeok.lat, "lng": gongdeok.lng, "meet_days": 0b1010, "meet_time": 20 * 60, "run_distance": "D3_5",
+            "moods": ["EASY", "BEGINNER"], "member_count": 25, "capacity": 30, "level": 3, "week_km": 142.0, "week_runners": 9,
+            "weekly_goal_km": 160, "recruiting": true, "join_policy": "APPROVAL",
+        ]
+        for (k, v) in extra { object[k] = v }
+        return try! JSONDecoder().decode(CrewCardV3Row.self, from: JSONSerialization.data(withJSONObject: object))
+    }
+
+    @MainActor func detail(_ card: CrewCardV3Row) -> some View {
+        CrewDetailV3Content(card: card, onBack: {}, onMore: {}, onMembers: {}) {
+            CrewDetailFooterV3(card: card, busy: false, onApply: {}, onJoinNow: {}, onPending: {}, onMembers: {}, onManage: {})
+        }
+    }
+
+    @MainActor func testCrewDetail() {
+        useMap()
+        shotBoth("C_crew-02_view") { self.detail(self.card()) }
+        shot("C_crew-03_join_request", dark: false) {
+            ZStack(alignment: .bottom) {
+                self.detail(self.card())
+                Color.black.opacity(0.32)
+                CrewJoinSheetV3(crewName: "퇴근런 크루", message: .constant("회사가 공덕이라 퇴근하고 같이 뛰고 싶어요! 5km 정도 달려요"),
+                                busy: false, failed: false, onSend: {})
+                    .clipShape(UnevenRoundedRectangle(topLeadingRadius: RunTone.sheetRadius, topTrailingRadius: RunTone.sheetRadius))
+            }
+        }
+        shotBoth("C_crew-04_join_waiting") { self.detail(self.card(["requested": true, "my_application_id": 905])) }
+    }
+
+    @MainActor func testCrewHome() {
+        useMap()
+        let home = try! JSONDecoder().decode(CrewHomeV3Row.self, from: JSONSerialization.data(withJSONObject: [
+            "role": "MEMBER", "owner_id": "u-junho", "member_count": 25, "unread": 3,
+            "meeting": ["id": 77, "title": "퇴근 후, 가볍게 3km"], "notice": ["id": 61, "title": "오늘도 천천히 3km 함께 달려요"],
+            "week": ["km": 126.0, "runners": 9, "goal_km": 160],
+        ] as [String: Any]))
+        let members: [CrewWeekMemberV3Row] = [("u-jiyeon", "지연", 18.6), ("u-junho", "준호", 16.2), ("u-minsu", "민수", 14.0), ("u-11", "현우", 12.0)]
+            .map { CrewWeekMemberV3Row(userId: $0.0, name: $0.1, km: $0.2) }
+        let crew = card(["name": "퇴근런", "area": "공덕", "level": 7, "image_bg": 1])
+        shot("T07_크루홈", dark: false) {
+            CrewHomeV3Content(card: crew, home: home, members: members, stale: false, actions: CrewHomeV3Actions())
+        }
+    }
 }
