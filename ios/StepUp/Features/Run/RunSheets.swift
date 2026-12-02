@@ -520,32 +520,34 @@ struct RunnerLevelNoticeSheet: View {
     let notice: RunnerLevelNotice
     let onClose: () -> Void
 
+    /// 안드로이드 `RunnerLevelNoticeSheet` — 시트 글(제목 · Lv 줄) · 왼쪽 정렬 줄(에너지 · 상자 · 배지) · 확인
     var body: some View {
-        VStack(spacing: 14) {
-            Image(systemName: "figure.run.circle.fill")
-                .font(.system(size: 56))
-                .foregroundStyle(RunnerLevelSheet.violet)
-                .padding(.top, 28)
-                .accessibilityHidden(true)
-            Text(L(title)).stepUpText(StepUpType.section).foregroundStyle(StepUpColors.label)
-            VStack(spacing: 8) {
-                ForEach(lines, id: \.self) { line in
-                    Text(line)
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                        .multilineTextAlignment(.center)
+        RunSheetPanel(onClose: onClose) {
+            switch notice {
+            case .levelUp(let from, let to, _, _, _, _, _, _):
+                RunSheetText(L("rl_up_title"), body: L("rl_up_levels", from, to))
+                let extra = Array(lines.dropFirst())
+                if !extra.isEmpty {
+                    VStack(alignment: .leading, spacing: 0) {
+                        ForEach(extra, id: \.self) { line in
+                            Text(line).runText(15, .semibold).foregroundStyle(RunTone.text).padding(.vertical, 2)
+                        }
+                    }
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.top, 14)
+                    .accessibilityIdentifier("runner-level-notice-lines")
                 }
+            case .welcome:
+                RunSheetText(L("rl_welcome_title"), body: lines.first, note: L("rl_welcome_note"))
             }
-            Spacer(minLength: 0)
+            Spacer().frame(height: 20)
             PrimaryButton(title: L("common_ok"), arrow: false, action: onClose)
                 .accessibilityIdentifier("runner-level-notice-ok")
         }
-        .padding(.horizontal, StepUpMetrics.gutter)
-        .padding(.bottom, 16)
-        .frame(maxWidth: .infinity)
-        .background(StepUpColors.elevated.ignoresSafeArea())
-        .presentationDetents([.medium])
-        .interactiveDismissDisabled()
+        .fitSheet()
+        .accessibilityIdentifier("runner-level-notice")
+        // 러너 레벨이 올랐다 — 업적 소리(배치표 sfx_achievement), 창이 뜰 때 한 번
+        .onAppear { if case .levelUp = notice { FeedbackCue.achievement.play() } }
     }
 
     private var title: String {

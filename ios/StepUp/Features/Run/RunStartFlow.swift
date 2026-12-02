@@ -10,6 +10,7 @@ struct RunStartMenuView: View {
     @Environment(\.dismiss) private var dismiss
     let onSolo: () -> Void
     let onRecords: () -> Void
+    let onRanking: () -> Void
 
     @State private var feed: TogetherFeed?
     @State private var rooms: PartyRoomsRow?
@@ -25,7 +26,7 @@ struct RunStartMenuView: View {
             balance: model.shoes.economy?.balance, busy: model.together.busy,
             actions: RunStartActions(
                 onBack: { dismiss() }, onSolo: onSolo, onRecords: onRecords,
-                onRanking: { RunTabLinks.open("together") },
+                onRanking: onRanking,
                 onJoinRoom: { crew, room in
                     Task { await model.together.openCrewRoom(crewId: crew.id, crewName: crew.name, partyId: room.id); RunTabLinks.open("together") }
                 },
@@ -598,62 +599,25 @@ struct RunShoeCheckSheet: View {
         let shoe = model.shoes.equipped
         let runShoe = home.shoe
         let line = runShoe.map { RunShoeCheckLine.of(shoe: $0, energySteps: home.energySteps) }
-        let worn = line == .wornOut || line == .wornNoEnergy
-        let low: Bool = { if case .low? = line { return true } else { return false } }()
-        let v5 = shoe.flatMap { model.shoes.v5?.shoes[$0.id] }
-        Text(L("v13_check_title")).ktext(22, .extraBold).foregroundStyle(StepUpColors.label)
-            .padding(.trailing, 40).accessibilityAddTraits(.isHeader).accessibilityIdentifier("run-shoe-check-title")
-        Spacer().frame(height: 16)
-        if let shoe {
-            SoloShoeStage(shoe: shoe, name: model.shoes.name(shoe), animate: !reduceMotion && !confirming,
-                          onChange: (model.shoes.sneakers.isEmpty || wearing) ? nil : ({ picking = true } as () -> Void))
-            Spacer().frame(height: 12)
-            SoloStatCells(shoe: shoe, v5: v5, rules: home.rules ?? .fallback, urgent: worn || low,
-                          onRepair: wearing || shoe.missingDurability <= 0 ? nil : ({ repairShoe = shoe } as () -> Void))
-            if let runShoe, v5?.damaged != true {
-                Text(lineText(runShoe)).ktext(14).foregroundStyle(worn || low ? StepUpColors.live : StepUpColors.secondaryLabel)
-                    .padding(.top, 10)
-                    .accessibilityIdentifier(worn || low ? "run-shoe-check-low-durability" : "run-shoe-check-earn")
-            }
-        } else {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(L("home_no_shoe_title")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
-                Text(L("home_no_shoe_body")).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
-            }
-        }
-        if home.energySteps == 0 {
-            Text(L("run_check_energy_empty")).ktext(14).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 10)
-        }
-        let items = runItems
-        if !items.isEmpty {
-            Spacer().frame(height: 16)
-            SoloItemTiles(items: items, picked: model.items.picks, enabled: !wearing,
-                          covered: { model.items.isCovered($0) }) { kind in model.items.toggle(kind) }
-        }
-        Spacer().frame(height: 16)
-        let wornOut = shoe != nil && worn && (shoe?.missingDurability ?? 0) > 0
-        if v5?.damaged == true || (wornOut && v5 != nil) {
-            Text(L(v5?.damaged == true ? "v5_damaged_line" : "v5_worn_warn")).ktext(14, .semibold).foregroundStyle(StepUpColors.live)
-                .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
-        }
-        if v5?.damaged == true, let shoe {
-            PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { repairShoe = shoe }
-                .accessibilityIdentifier("run-shoe-check-repair-primary")
-        } else if wornOut, let shoe {
-            PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { repairShoe = shoe }
-                .accessibilityIdentifier("run-shoe-check-repair-primary")
-            Button(action: ask) {
-                Text(L("v13_check_go_anyway")).ktext(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
-                    .frame(maxWidth: .infinity).padding(.vertical, 12).contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(wearing)
-            .padding(.top, 8)
-            .accessibilityIdentifier("run-shoe-check-go")
-        } else {
-            PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, action: ask)
-                .accessibilityIdentifier("run-shoe-check-go")
-        }
+        RunShoeCheckContent(
+            shoe: shoe,
+            name: shoe.map { model.shoes.name($0) } ?? "",
+            line: line,
+            lineText: runShoe.map { lineText($0) },
+            v5: shoe.flatMap { model.shoes.v5?.shoes[$0.id] },
+            rules: home.rules ?? .fallback,
+            energyEmpty: home.energySteps == 0,
+            items: runItems,
+            picked: model.items.picks,
+            covered: { model.items.isCovered($0) },
+            wearing: wearing,
+            animate: !reduceMotion && !confirming,
+            canChange: !model.shoes.sneakers.isEmpty,
+            onChange: { picking = true },
+            onRepair: { repairShoe = $0 },
+            onPick: { model.items.toggle($0) },
+            onGo: ask
+        )
     }
 
     /// 배번 칸 셋 — 하나라도 가졌으면 세 가지 모두(없는 것은 0개로 흐리게), 하나도 없으면 칸을 두지 않는다
@@ -711,6 +675,85 @@ struct RunShoeCheckSheet: View {
             return worn != nil ? L("roots_run_worn_body") : L("run_free_check_low_durability_none")
         case .ready:
             return L("run_free_check_ready")
+        }
+    }
+}
+
+/// 출발 전 확인 시트의 안쪽(상태 없음 — 화면 캡처가 견본 값으로 그린다)
+struct RunShoeCheckContent: View {
+    let shoe: ServerSneaker?
+    let name: String
+    let line: RunShoeCheckLine?
+    let lineText: String?
+    let v5: StatV5Snapshot.Shoe?
+    let rules: RunShoeRules
+    let energyEmpty: Bool
+    let items: [BagItem]
+    let picked: Set<ItemKind>
+    let covered: (ItemKind) -> Bool
+    let wearing: Bool
+    let animate: Bool
+    let canChange: Bool
+    let onChange: () -> Void
+    let onRepair: (ServerSneaker) -> Void
+    let onPick: (ItemKind) -> Void
+    let onGo: () -> Void
+
+    var body: some View {
+        let worn = line == .wornOut || line == .wornNoEnergy
+        let low: Bool = { if case .low? = line { return true } else { return false } }()
+        VStack(alignment: .leading, spacing: 0) {
+            Text(L("v13_check_title")).ktext(22, .extraBold).foregroundStyle(StepUpColors.label)
+                .padding(.trailing, 40).accessibilityAddTraits(.isHeader).accessibilityIdentifier("run-shoe-check-title")
+            Spacer().frame(height: 16)
+            if let shoe {
+                SoloShoeStage(shoe: shoe, name: name, animate: animate,
+                              onChange: (!canChange || wearing) ? nil : onChange)
+                Spacer().frame(height: 12)
+                SoloStatCells(shoe: shoe, v5: v5, rules: rules, urgent: worn || low,
+                              onRepair: wearing || shoe.missingDurability <= 0 ? nil : ({ onRepair(shoe) } as () -> Void))
+                if let lineText, v5?.damaged != true {
+                    Text(lineText).ktext(14).foregroundStyle(worn || low ? StepUpColors.live : StepUpColors.secondaryLabel)
+                        .padding(.top, 10)
+                        .accessibilityIdentifier(worn || low ? "run-shoe-check-low-durability" : "run-shoe-check-earn")
+                }
+            } else {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text(L("home_no_shoe_title")).stepUpText(StepUpType.rowTitle).foregroundStyle(StepUpColors.label)
+                    Text(L("home_no_shoe_body")).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
+                }
+            }
+            if energyEmpty {
+                Text(L("run_check_energy_empty")).ktext(14).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 10)
+            }
+            if !items.isEmpty {
+                Spacer().frame(height: 16)
+                SoloItemTiles(items: items, picked: picked, enabled: !wearing, covered: covered, onPick: onPick)
+            }
+            Spacer().frame(height: 16)
+            let wornOut = shoe != nil && worn && (shoe?.missingDurability ?? 0) > 0
+            if v5?.damaged == true || (wornOut && v5 != nil) {
+                Text(L(v5?.damaged == true ? "v5_damaged_line" : "v5_worn_warn")).ktext(14, .semibold).foregroundStyle(StepUpColors.live)
+                    .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
+            }
+            if v5?.damaged == true, let shoe {
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                    .accessibilityIdentifier("run-shoe-check-repair-primary")
+            } else if wornOut, let shoe {
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                    .accessibilityIdentifier("run-shoe-check-repair-primary")
+                Button(action: onGo) {
+                    Text(L("v13_check_go_anyway")).ktext(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
+                        .frame(maxWidth: .infinity).padding(.vertical, 12).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .disabled(wearing)
+                .padding(.top, 8)
+                .accessibilityIdentifier("run-shoe-check-go")
+            } else {
+                PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, action: onGo)
+                    .accessibilityIdentifier("run-shoe-check-go")
+            }
         }
     }
 }

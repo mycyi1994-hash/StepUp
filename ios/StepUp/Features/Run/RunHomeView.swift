@@ -386,7 +386,7 @@ enum HomeRunItem: Equatable {
     }
 }
 
-private let repairOrange = Color(argb: 0xFFFF7A1A)
+let repairOrange = Color(argb: 0xFFFF7A1A)
 
 struct HomeShoeSection: View {
     let shoe: ServerSneaker?
@@ -474,8 +474,10 @@ struct HomeShoeSection: View {
     }
 }
 
-private struct RepairChip: View {
+/// 수리 칩(안드로이드 `V12RepairChip`) — 러닝 홈 신발 카드 · 결과의 신발 칸
+struct RepairChip: View {
     let urgent: Bool
+    var tag = "home-shoe-repair"
     let onClick: () -> Void
 
     var body: some View {
@@ -490,7 +492,7 @@ private struct RepairChip: View {
             .background(RoundedRectangle(cornerRadius: 14).fill(urgent ? repairOrange.opacity(0.14) : StepUpColors.fill))
         }
         .buttonStyle(PressScale())
-        .accessibilityIdentifier("home-shoe-repair")
+        .accessibilityIdentifier(tag)
     }
 }
 

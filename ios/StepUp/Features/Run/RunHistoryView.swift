@@ -1,46 +1,5 @@
 import SwiftUI
 
-/// 내 러닝 기록(안드로이드 `RecordsScreen` 의 목록 몫) — 이 폰에 남은 이 계정의 러닝, 최근 것 먼저.
-/// 금액은 서버가 확인한 러닝에만("+N SUP"), 그 밖은 확인 중 · 무효 · 거절 글.
-struct RunHistoryView: View {
-    @Environment(AppModel.self) private var model
-    let onOpen: (Int64) -> Void
-
-    var body: some View {
-        // 올리기가 끝나면(서버 답) 목록을 다시 그린다
-        let _ = model.run.uploading
-        let runs = model.run.myRuns
-        Group {
-            if runs.isEmpty {
-                VStack(spacing: 8) {
-                    Text(L("rec_empty_title"))
-                        .stepUpText(StepUpType.rowTitle)
-                        .foregroundStyle(StepUpColors.label)
-                    Text(L("rec_empty_body"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
-                }
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-            } else {
-                ScrollView {
-                    LazyVStack(spacing: 10) {
-                        ForEach(runs) { run in
-                            Button { onOpen(run.startedAt) } label: { RunHistoryRow(run: run) }
-                                .buttonStyle(.plain)
-                                .accessibilityIdentifier("run-history-row")
-                        }
-                    }
-                    .padding(.horizontal, StepUpMetrics.gutter)
-                    .padding(.vertical, 12)
-                }
-            }
-        }
-        .background(StepUpColors.background.ignoresSafeArea())
-        .navigationTitle(L("rec_title"))
-        .navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 enum RunDateText {
     /// 안드로이드 날짜 모양(rec_row_date_pattern 등)을 이 기기 언어로
     static func text(_ ms: Int64, patternKey: String) -> String {
@@ -48,43 +7,6 @@ enum RunDateText {
         formatter.locale = Locale.current
         formatter.dateFormat = L(patternKey)
         return formatter.string(from: Date(timeIntervalSince1970: TimeInterval(ms) / 1000))
-    }
-}
-
-private struct RunHistoryRow: View {
-    let run: SavedRun
-
-    var body: some View {
-        HStack(spacing: 12) {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(RunDateText.text(run.startedAt, patternKey: "rec_row_date_pattern"))
-                    .stepUpText(StepUpType.caption)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-                Text(String(format: "%.2f km", run.distanceMeters / 1000))
-                    .stepUpText(StepUpType.numberRow)
-                    .foregroundStyle(StepUpColors.label)
-                Text(RunClockText.text(seconds: run.elapsedSec))
-                    .stepUpText(StepUpType.rowSubtitle)
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-            }
-            Spacer(minLength: 0)
-            Text(status)
-                .stepUpText(StepUpType.smallButton)
-                .foregroundStyle(run.upload == .signed ? StepUpColors.accentText : StepUpColors.secondaryLabel)
-                .multilineTextAlignment(.trailing)
-            Image(systemName: "chevron.right").foregroundStyle(StepUpColors.tertiaryLabel)
-        }
-        .padding(16)
-        .runCard(radius: 18)
-        .accessibilityElement(children: .combine)
-    }
-
-    private var status: String {
-        switch run.upload {
-        case .signed: return L("dr_tick_goal", SupText.earned(run.pointsAwarded ?? 0))
-        case .rejected: return L("result_settle_rejected")
-        case .pending, .failed: return run.needsUpload ? L("result_settle_pending") : L("result_settle_void")
-        }
     }
 }
 

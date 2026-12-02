@@ -102,6 +102,8 @@ struct RunLiveSoloContent<Map: View>: View {
     var onPrimary: () -> Void = {}
     var onStop: () -> Void = {}
     var onBandAction: () -> Void = {}
+    /// 화면 캡처 — 정지를 누르고 있는 모습(안드로이드 R5)
+    var previewHolding = false
     @ViewBuilder let map: () -> Map
 
     @State private var locked = false
@@ -124,7 +126,7 @@ struct RunLiveSoloContent<Map: View>: View {
                     RunShoeCardV3(shoe: shoe, name: shoeName ?? "", percent: shoePercent)
                 }
                 Spacer().frame(height: 14)
-                RunControlsV3(paused: paused, onPrimary: onPrimary, onStop: onStop, onHint: { tip = L("run_hold_tip") })
+                RunControlsV3(paused: paused, onPrimary: onPrimary, onStop: onStop, onHint: { tip = L("run_hold_tip") }, holding: previewHolding)
             }
             .padding(.horizontal, 16)
             .padding(.top, 8)
@@ -412,10 +414,12 @@ private struct BandCardV3: View {
 }
 
 /// 신발 카드(안드로이드 `RunShoeCard`) — 그림 64 × 44 · 이름 16 ExtraBold · 남은 분 · 막대 8(35% 아래 주황, 0 빨강)
-private struct RunShoeCardV3: View {
+struct RunShoeCardV3: View {
     let shoe: ServerSneaker
     let name: String
     let percent: Int?
+    /// 결과 화면 — 고칠 내구도가 있으면 "수리"(안드로이드 `RunShoeCard(onRepair)`)
+    var onRepair: (() -> Void)? = nil
 
     var body: some View {
         let pct = min(100, max(0, percent ?? Int(shoe.durabilityPct.rounded(.down))))
@@ -434,6 +438,9 @@ private struct RunShoeCardV3: View {
                 }
                 RoundBar(fraction: Double(pct) / 100, fill: AnyShapeStyle(tint), track: StepUpColors.fill, height: 8)
             }
+            if let onRepair {
+                RepairChip(urgent: pct < 35, tag: "shoe-durability-repair", onClick: onRepair).padding(.leading, -4)
+            }
         }
         .padding(.horizontal, 16).padding(.vertical, 12)
         .background(RoundedRectangle(cornerRadius: 22).fill(StepUpColors.card))
@@ -449,8 +456,16 @@ private struct RunControlsV3: View {
     let onStop: () -> Void
     let onHint: () -> Void
 
-    @State private var holding = false
+    @State private var holding: Bool
     @State private var done = false
+
+    init(paused: Bool, onPrimary: @escaping () -> Void, onStop: @escaping () -> Void, onHint: @escaping () -> Void, holding: Bool = false) {
+        self.paused = paused
+        self.onPrimary = onPrimary
+        self.onStop = onStop
+        self.onHint = onHint
+        _holding = State(initialValue: holding)
+    }
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
