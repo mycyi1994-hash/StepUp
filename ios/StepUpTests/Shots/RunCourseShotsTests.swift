@@ -5,7 +5,7 @@ import XCTest
 /// 러닝 코스 · 걸음 통계 — 안드로이드 캡처가 없는 화면이라 이름은 iOS 가 정한다(시안 번호 K09 · K10 · K11 · 통계).
 /// 숫자는 화면 확인용 견본이다(앱은 이 폰 · 서버 값만 쓴다).
 final class RunCourseShotsTests: ShotTestCase {
-    private var demo: [RunCourse] {
+    @MainActor private var demo: [RunCourse] {
         DemoCourses.parks.enumerated().map { pair in
             let points = pair.element.track()
             return RunCourse(id: Int64(pair.offset + 1), name: pair.element.name, area: pair.element.area,
@@ -14,7 +14,7 @@ final class RunCourseShotsTests: ShotTestCase {
         }
     }
 
-    private func hub(tab: Int, selected: Int64 = 1, board: [RunCourse]? = nil, sync: CourseBoardSync = .ready) -> some View {
+    @MainActor private func hub(tab: Int, selected: Int64 = 1, board: [RunCourse]? = nil, sync: CourseBoardSync = .ready) -> some View {
         let courses = demo
         return RunCourseHubContent(
             tab: .constant(tab), query: .constant(""), sort: .constant(0),
@@ -23,7 +23,7 @@ final class RunCourseShotsTests: ShotTestCase {
         )
     }
 
-    func testCourseHub() {
+    @MainActor func testCourseHub() {
         shotBoth("K09_courses_select") { self.hub(tab: 0) }
         shotBoth("K10_courses_make") { self.hub(tab: 1) }
         shotBoth("K11_courses_board") { self.hub(tab: 2) }
@@ -31,7 +31,7 @@ final class RunCourseShotsTests: ShotTestCase {
         shotBoth("K18_courses_board_failed") { self.hub(tab: 2, board: [], sync: .failed("x")) }
     }
 
-    func testCourseSheets() {
+    @MainActor func testCourseSheets() {
         let course = demo[0]
         shotBoth("K13_course_apply") {
             CourseConfirmSheet(course: course, clearing: false, onConfirm: {}, onCancel: {}, onLike: {}, onRanking: {},
@@ -44,7 +44,7 @@ final class RunCourseShotsTests: ShotTestCase {
         }
     }
 
-    func testCourseLive() {
+    @MainActor func testCourseLive() {
         let course = demo[0]
         let ui = RunClassicLiveUi.of(mode: .course(course), km: 1.24, seconds: 512, paused: false, gps: .connected, pace: "6'53\"")
         shotBoth("K04_course_running") {
@@ -53,7 +53,7 @@ final class RunCourseShotsTests: ShotTestCase {
         }
     }
 
-    func testStepStats() {
+    @MainActor func testStepStats() {
         let today = RunDailyStepsPlan.epochDay(Date())
         let rows = (0..<60).map { back in
             DailyStepRow(epochDay: today - Int64(back), steps: [4_200, 7_800, 6_100, 0, 9_400, 5_300, 8_800][back % 7], goal: 6_000)
