@@ -1,0 +1,1482 @@
+{
+ "version": "pup14 theme_action 2026-12-03",
+ "rule": {
+  "separate_from_room_color": "방 색(TH_*, 확장안 2.1)과 방 테마(RT_*)는 따로 고름. 방 색 6 × 방 테마 6 = 36조합",
+  "slot": "pup_deco_kinds slot THEME 재사용, 코드 접두사 RT_로 TH_와 가름",
+  "compose_order": [
+   "방 색 판(TH_* 적용 단계 방 webp)",
+   "벽 무늬 타일 곱하기(벽 마스크, 7~10%)",
+   "바닥 재질(바닥 마스크, 밝기만)",
+   "러그 색과 무늬(러그 마스크, Lab a, b 옮김 + 무늬 40% 곱하기)",
+   "창밖 낮/밤 그림(창 마스크)"
+  ],
+  "cache": "방에 들어올 때 한 번 합성해 비트맵으로 캐시. 방 색, 테마, 낮밤이 바뀔 때만 다시 만듦",
+  "night": "벽, 바닥, 러그는 방 판 밤판 위 곱하기라 따라 어두워짐. 창밖은 밤 그림으로 바꾸고 night 곱은 하지 않음",
+  "no_deco": "창밖은 정해진 그림. 실제 위치, 날씨, 러닝 코스, 시각과 잇지 않음. 글자, 숫자, 떠 있는 별, 하트 무리, 풍선 없음",
+  "view_candidate": "창 유리가 따라가기 범위 안에서 120 web px 이상 보일 때만 창밖 구경(VIEW) 후보",
+  "masks": {
+   "wall_floor": "assets/pup/p14/theme/mask_room{k}_wall.png, _floor.png 1~7 재사용",
+   "rug": "1~5 재사용, 6, 7 새로(themeset/mask_room{k}_rug.png)",
+   "window": "themeset/mask_room{k}_window.png 7장 새로"
+  }
+ },
+ "view_act": {
+  "stages": [
+   3,
+   7
+  ],
+  "steps": [
+   {
+    "clip": "lookup",
+    "n": 1,
+    "fx": "창밖 움직임 그림 한 번"
+   },
+   {
+    "clip": "idle_loop",
+    "n": 1
+   }
+  ],
+  "weight": 0.4,
+  "sets": [
+   {
+    "stages": [
+     3,
+     7
+    ],
+    "steps": [
+     {
+      "clip": "lookup",
+      "n": 1,
+      "fx": "창밖 움직임 그림 한 번"
+     },
+     {
+      "clip": "idle_loop",
+      "n": 1,
+      "fx": null
+     }
+    ],
+    "sig": "lookup → idle_loop"
+   },
+   {
+    "stages": [
+     3,
+     7
+    ],
+    "steps": [
+     {
+      "clip": "lookup_tip",
+      "n": 1,
+      "fx": "창밖 움직임 그림 한 번"
+     },
+     {
+      "clip": "idle_b",
+      "n": 1,
+      "fx": null
+     }
+    ],
+    "sig": "lookup_tip → idle_b"
+   }
+  ],
+  "rotate": "두 벌 번갈아"
+ },
+ "themes": [
+  {
+   "code": "RT_BASE",
+   "name": "기본 방",
+   "name_key": "pup_theme_name_RT_BASE",
+   "phase": "1-b",
+   "view": {
+    "day": "단계 방 그대로",
+    "night": "단계 방 밤판",
+    "motion": "없음"
+   },
+   "wall": "단계 그림",
+   "floor": "단계 그림",
+   "rug": "단계 그림 러그",
+   "prop": null,
+   "act": [],
+   "act_ko": null,
+   "get": "처음부터",
+   "get_code": "START",
+   "desc": "단계 방 그대로예요",
+   "desc_key": "pup_theme_desc_RT_BASE",
+   "line_prefix": "pup_line_rt_base_"
+  },
+  {
+   "code": "RT_RIVER",
+   "name": "강변 공원",
+   "name_key": "pup_theme_name_RT_RIVER",
+   "phase": "1-b",
+   "view": {
+    "day": "강, 낮은 아치 다리, 건너편 나무",
+    "night": "다리 불빛이 물에 비침",
+    "motion": "오리 두 마리가 6초 동안 왼쪽에서 오른쪽으로 건넘(한 번, 들어올 때와 VIEW 때)"
+   },
+   "wall": "가는 세로 줄무늬, 남색 #10192C 8% 곱하기, 줄 간격 24px",
+   "floor": "데크 나무 긴 널(널 폭 64px, 밝기만)",
+   "rug": "하늘색 #CFE6F5와 크림 #F7F1E3 체크 돗자리(칸 40px)",
+   "prop": {
+    "code": "TENT",
+    "name": "그늘막 텐트",
+    "base_wh": [
+     170,
+     130
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "BEHIND",
+       "w": 170,
+       "h": 130
+      },
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 170,
+       "h": 130
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 156.4,
+       "h": 119.6
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "BEHIND",
+       "w": 180,
+       "h": 113.6,
+       "x": 124,
+       "y": 376,
+       "slot_max": [
+        210,
+        180
+       ],
+       "need_max": [
+        180,
+        114
+       ]
+      },
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 180,
+       "h": 113.6,
+       "x": 624,
+       "y": 382,
+       "slot_max": [
+        184,
+        170
+       ],
+       "need_max": [
+        180,
+        114
+       ]
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 190.7,
+       "h": 120.3,
+       "x": 612,
+       "y": 426,
+       "slot_max": [
+        180,
+        150
+       ],
+       "need_max": [
+        191,
+        121
+       ]
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 203.9,
+       "h": 128.7,
+       "x": 612,
+       "y": 404,
+       "slot_max": [
+        132,
+        150
+       ],
+       "need_max": [
+        204,
+        129
+       ],
+       "x_moved": -40
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "BEHIND",
+       "w": 196.1,
+       "h": 123.7,
+       "x": 104,
+       "y": 394,
+       "slot_max": [
+        130,
+        150
+       ],
+       "need_max": [
+        197,
+        124
+       ],
+       "x_moved": 24
+      },
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 204.5,
+       "h": 129,
+       "x": 593.8,
+       "y": 412,
+       "slot_max": [
+        140,
+        150
+       ],
+       "need_max": [
+        205,
+        129
+       ],
+       "x_moved": -50.2
+      }
+     ]
+    },
+    "slots_by_stage_note": "4~7단계 BEHIND: 텐트 폭은 그 발 자리 깊이의 스댕이 폭 x 0.95 이상(최소 180), 높이는 그림 비율 0.6309. need_max 가 slot_max 보다 크면 slots_ext 칸 max 를 칸 담당이 늘려야 함. x_moved 는 방(0~720) 밖으로 안 나가게, 7단계 오른쪽은 화분 모서리와 선이 맞닿지 않게 옮긴 값. 그림: assets/pup/p14/themeset/RT_RIVER/room{k}_items.webp, 값: _parts/river_values.json"
+   },
+   "act": [
+    {
+     "stages": [
+      2,
+      2
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "hop_loop",
+       "n": 2,
+       "fx": null
+      }
+     ],
+     "sig": "hop_loop×2",
+     "sec": 1.07,
+     "beats": "0.0 hop_loop 2번 → 1.1 끝"
+    },
+    {
+     "stages": [
+      2,
+      2
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "hop_small",
+       "n": 2,
+       "fx": null
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_small×2 → shake_s",
+     "sec": 1.93,
+     "beats": "0.0 hop_small 2번 → 0.8 shake_s → 1.9 끝"
+    },
+    {
+     "stages": [
+      2,
+      2
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "hop_small",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "sniff_low → hop_small",
+     "sec": 2.13,
+     "beats": "0.0 sniff_low → 1.7 hop_small → 2.1 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "zoom",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "shake",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "zoom → shake",
+     "sec": 4.5,
+     "beats": "0.0 zoom → 2.7 shake → 4.5 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "hop_big",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_big → sniff_low → shake_s",
+     "sec": 3.43,
+     "beats": "0.0 hop_big → 0.7 sniff_low → 2.3 shake_s → 3.4 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "zoom",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "sniff_low → zoom",
+     "sec": 4.4,
+     "beats": "0.0 sniff_low → 1.7 zoom → 4.4 끝"
+    }
+   ],
+   "act_ko": "돗자리 위 몸풀기 달리기와 몸 털기",
+   "get": "3단계 첫 고르기(숲과 둘 중 하나). 남은 하나는 교환대 공 150",
+   "get_code": "PICK3",
+   "desc": "돗자리에서 몸을 풀어요",
+   "desc_key": "pup_theme_desc_RT_RIVER",
+   "line_prefix": "pup_line_rt_river_",
+   "preview": {
+    "pick3_room": "assets/pup/p14/themeset/RT_RIVER/room3_items.webp",
+    "pick3_room_d": "assets/pup/p14/themeset/RT_RIVER/room3_items_d.webp",
+    "view_day": "assets/pup/p14/themeset/RT_RIVER/_parts/rt_river_view_day.png",
+    "view_night": "assets/pup/p14/themeset/RT_RIVER/_parts/rt_river_view_night.png",
+    "note": "3단계 첫 고르기(P-41)와 테마 카드(P-40): 3단계 방은 창이 없어 강과 다리가 안 보임. 방 그림 옆에 창밖 낮/밤 조각을 같이 보여 줌"
+   },
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3",
+   "wall_note": "남색(#10192C) 곱하기는 남색 금지 규칙과 부딪침. 회색 #2B2F36 8% 또는 파랑 #2458E9 5%로 바꿀 것(묶음 6 제안, 그림 담당 확인)"
+  },
+  {
+   "code": "RT_FOREST",
+   "name": "숲 트레일",
+   "name_key": "pup_theme_name_RT_FOREST",
+   "phase": "1-b",
+   "view": {
+    "day": "숲길, 키 큰 나무, 흙길",
+    "night": "어두운 나무와 달",
+    "motion": "나뭇잎 한 장이 4초 동안 위에서 아래로 떨어짐"
+   },
+   "wall": "작은 잎 무늬, 초록 #5E9C6B 10% 곱하기",
+   "floor": "짙은 나무 널",
+   "rug": "이끼색 #CFE3C2 둥근 매트",
+   "prop": {
+    "code": "LEAF_PILE",
+    "name": "낙엽 더미",
+    "base_wh": [
+     150,
+     70
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 150,
+       "h": 70
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 150,
+       "h": 70
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 138,
+       "h": 64.4
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "BEHIND",
+       "w": 150,
+       "h": 70
+      },
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 142.5,
+       "h": 66.5
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 129,
+       "h": 60.2
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 110,
+       "h": 51.4
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "BEHIND",
+       "w": 108.4,
+       "h": 50.6
+      },
+      {
+       "slot": "floor_r",
+       "mode": "BEHIND",
+       "w": 116.6,
+       "h": 54.4
+      }
+     ]
+    }
+   },
+   "act": [
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "hop_loop",
+       "n": 6,
+       "fx": "앱이 뷰를 러그 가장자리 반원으로 옮김"
+      },
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "sniff_air",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_loop×6 → sniff_low → sniff_air",
+     "sec": 6.2,
+     "beats": "0.0 hop_loop 6번(앱이 뷰를 러그 가장자리 반원으로 옮김) → 3.2 sniff_low → 4.9 sniff_air → 6.2 끝"
+    },
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "hop_small",
+       "n": 3,
+       "fx": null
+      },
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_small×3 → sniff_low → shake_s",
+     "sec": 3.97,
+     "beats": "0.0 hop_small 3번 → 1.2 sniff_low → 2.9 shake_s → 4.0 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "lookup",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "sniff_low",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "hop_loop",
+       "n": 2,
+       "fx": null
+      }
+     ],
+     "sig": "lookup → sniff_low → hop_loop×2",
+     "sec": 4.5,
+     "beats": "0.0 lookup → 1.8 sniff_low → 3.4 hop_loop 2번 → 4.5 끝"
+    }
+   ],
+   "act_ko": "러그 가장자리 반 바퀴 냄새 맡기",
+   "get": "3단계 첫 고르기(강변과 둘 중 하나). 남은 하나는 교환대 공 150",
+   "get_code": "PICK3",
+   "desc": "매트 둘레를 돌며 냄새를 맡아요",
+   "desc_key": "pup_theme_desc_RT_FOREST",
+   "line_prefix": "pup_line_rt_forest_",
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3"
+  },
+  {
+   "code": "RT_BEACH",
+   "name": "바닷가",
+   "name_key": "pup_theme_name_RT_BEACH",
+   "phase": "1-b 둘째 묶음",
+   "view": {
+    "day": "수평선, 모래사장, 파라솔 하나",
+    "night": "밤 바다와 달빛",
+    "motion": "파도가 3초 밀려왔다 3초 빠짐(창 아래 1/4만)"
+   },
+   "wall": "가로 물결 무늬, 하늘 #6FB7E0 9% 곱하기",
+   "floor": "모래색 널(밝기만)",
+   "rug": "하늘색과 흰색 줄무늬 비치 타월",
+   "prop": {
+    "code": "SWIM_RING",
+    "name": "튜브 방석",
+    "base_wh": [
+     170,
+     64
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "ON",
+       "w": 170,
+       "h": 64
+      },
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 170,
+       "h": 64
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 156.4,
+       "h": 58.9
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "ON",
+       "w": 170,
+       "h": 64
+      },
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 161.5,
+       "h": 60.8
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 106,
+       "h": 39.9
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 124.7,
+       "h": 46.9
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 122.8,
+       "h": 46.2
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 132.2,
+       "h": 49.8
+      }
+     ]
+    }
+   },
+   "act": [
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "shake",
+       "n": 1,
+       "fx": "모래 그림 없이 몸만 텀"
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "shake → shake_s",
+     "sec": 2.87,
+     "beats": "0.0 shake(모래 그림 없이 몸만 텀) → 1.8 shake_s → 2.9 끝"
+    },
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "hop_small",
+       "n": 2,
+       "fx": null
+      },
+      {
+       "clip": "shake",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_small×2 → shake",
+     "sec": 2.57,
+     "beats": "0.0 hop_small 2번 → 0.8 shake → 2.6 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "dig",
+       "n": 1,
+       "fx": "타월 모래 파기(몸만)"
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "dig → shake_s",
+     "sec": 3.97,
+     "beats": "0.0 dig(타월 모래 파기(몸만)) → 2.9 shake_s → 4.0 끝"
+    }
+   ],
+   "act_ko": "타월 위 모래 털기",
+   "get": "도전 과제 걷기 예순 번(Q_WALK60)",
+   "get_code": "Q_WALK60",
+   "desc": "타월 위에서 몸을 털어요",
+   "desc_key": "pup_theme_desc_RT_BEACH",
+   "line_prefix": "pup_line_rt_beach_",
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3"
+  },
+  {
+   "code": "RT_SNOW",
+   "name": "눈 오는 공원",
+   "name_key": "pup_theme_name_RT_SNOW",
+   "phase": "1-b",
+   "view": {
+    "day": "눈 쌓인 벤치와 나무",
+    "night": "가로등 아래 눈",
+    "motion": "동그란 눈 12개가 6초 동안 내림(창 안에서만, 방 위에 떠다니지 않음)"
+   },
+   "wall": "니트 헤링본, 회청 #9AA9C9 쪽으로 벽 전체 16% + 헤링본 무늬 16% 곱하기(9%로는 폭 240 썸네일에서 기본 방과 구분이 안 돼 올림)",
+   "floor": "밝은 나무 널",
+   "rug": "크림 #F4F1EC 꽈배기 니트, 가장자리 회청 니트 단(크림 골, 회청 골 한 줄씩)",
+   "prop": {
+    "code": "SLED",
+    "name": "나무 썰매",
+    "base_wh": [
+     160,
+     72
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "ON",
+       "w": 160,
+       "h": 72
+      },
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 160,
+       "h": 72
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 147.2,
+       "h": 66.2
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "ON",
+       "w": 160,
+       "h": 72
+      },
+      {
+       "slot": "floor_r",
+       "mode": "ON",
+       "w": 152,
+       "h": 68.4
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 137.6,
+       "h": 61.9
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 117.4,
+       "h": 52.8
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 115.6,
+       "h": 52
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 124.4,
+       "h": 56
+      }
+     ]
+    }
+   },
+   "act": [
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "yawn",
+       "n": 1,
+       "fx": "니트 위 꼬리로 코 덮고 웅크림"
+      },
+      {
+       "clip": "curl",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "wake",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "shake",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "yawn → curl → wake → shake",
+     "sec": 10.83,
+     "beats": "0.0 yawn(니트 위 꼬리로 코 덮고 웅크림) → 3.3 curl → 7.3 wake → 9.1 shake → 10.8 끝"
+    },
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "hop_small",
+       "n": 2,
+       "fx": null
+      }
+     ],
+     "sig": "shake_s → hop_small×2",
+     "sec": 1.9,
+     "beats": "0.0 shake_s → 1.1 hop_small 2번 → 1.9 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "lookup",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "shake_s",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "lookup → shake_s",
+     "sec": 2.87,
+     "beats": "0.0 lookup → 1.8 shake_s → 2.9 끝"
+    }
+   ],
+   "act_ko": "니트 위 웅크렸다 털기",
+   "get": "겨울 이벤트 EV_WINTER3(12-01~02-28, 하루 6,000보 열 번)",
+   "get_code": "EV_WINTER3",
+   "desc": "니트 러그에 웅크려요",
+   "desc_key": "pup_theme_desc_RT_SNOW",
+   "line_prefix": "pup_line_rt_snow_",
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3"
+  },
+  {
+   "code": "RT_RACE",
+   "name": "대회 날",
+   "name_key": "pup_theme_name_RT_RACE",
+   "phase": "1-b 둘째 묶음",
+   "view": {
+    "day": "차도 코스, 트랙 콘, 출발 아치(글자 없음)",
+    "night": "가로등 켜진 빈 코스",
+    "motion": "아치 천이 4초 동안 한 번 부풂"
+   },
+   "wall": "벽 아래 레인 줄 두 개, 남색 #10192C 6%",
+   "floor": "트랙 고무색(밝기만)",
+   "rug": "흰 출발선이 그려진 회청색 매트",
+   "prop": {
+    "code": "WATER_TABLE",
+    "name": "급수대",
+    "base_wh": [
+     140,
+     110
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 140,
+       "h": 110
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 140,
+       "h": 110
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 128.8,
+       "h": 101.2
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 140,
+       "h": 110
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 133,
+       "h": 104.5
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 120.4,
+       "h": 94.6
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 102.7,
+       "h": 80.7
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 101.1,
+       "h": 79.5
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 94,
+       "h": 73.9
+      }
+     ]
+    }
+   },
+   "act": [
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "hop_loop",
+       "n": 2,
+       "fx": null
+      },
+      {
+       "clip": "proud",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_loop×2 → proud",
+     "sec": 3.27,
+     "beats": "0.0 hop_loop 2번 → 1.1 proud → 3.3 끝"
+    },
+    {
+     "stages": [
+      2,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "proud",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "hop_small",
+       "n": 2,
+       "fx": null
+      }
+     ],
+     "sig": "proud → hop_small×2",
+     "sec": 3,
+     "beats": "0.0 proud → 2.2 hop_small 2번 → 3.0 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "hop_big",
+       "n": 2,
+       "fx": null
+      },
+      {
+       "clip": "zoom",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_big×2 → zoom",
+     "sec": 4.07,
+     "beats": "0.0 hop_big 2번 → 1.3 zoom → 4.1 끝"
+    }
+   ],
+   "act_ko": "출발선 앞 깡충 뒤 가슴 펴기",
+   "get": "도전 과제 러닝 쉰 번(Q_RUN50)",
+   "get_code": "Q_RUN50",
+   "desc": "출발선 앞에서 가슴을 펴요",
+   "desc_key": "pup_theme_desc_RT_RACE",
+   "line_prefix": "pup_line_rt_race_",
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3",
+   "wall_note": "남색(#10192C) 곱하기는 남색 금지 규칙과 부딪침. 회색 #2B2F36 8% 또는 파랑 #2458E9 5%로 바꿀 것(묶음 6 제안, 그림 담당 확인)"
+  },
+  {
+   "code": "RT_SAKURA",
+   "name": "벚꽃 산책길",
+   "name_key": "pup_theme_name_RT_SAKURA",
+   "phase": "2차",
+   "view": {
+    "day": "벚나무 길",
+    "night": "가로등 아래 벚나무",
+    "motion": "꽃잎 다섯 장이 5초 동안 창 안에서 떨어짐"
+   },
+   "wall": "작은 꽃 무늬, 분홍 #E8A6B8 7%",
+   "floor": "밝은 나무 널",
+   "rug": "연분홍 원형 러그",
+   "prop": {
+    "code": "SAKURA_POT",
+    "name": "벚꽃 화분",
+    "base_wh": [
+     90,
+     110
+    ],
+    "slots_by_stage": {
+     "2": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 90,
+       "h": 110
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 90,
+       "h": 110
+      }
+     ],
+     "3": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 82.8,
+       "h": 101.2
+      }
+     ],
+     "4": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 90,
+       "h": 110
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 85.5,
+       "h": 104.5
+      }
+     ],
+     "5": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 77.4,
+       "h": 94.6
+      }
+     ],
+     "6": [
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 66,
+       "h": 80.7
+      }
+     ],
+     "7": [
+      {
+       "slot": "floor_l",
+       "mode": "SIDE",
+       "w": 65,
+       "h": 79.5
+      },
+      {
+       "slot": "floor_r",
+       "mode": "SIDE",
+       "w": 70,
+       "h": 85.5
+      }
+     ]
+    }
+   },
+   "act": [
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 1,
+     "steps": [
+      {
+       "clip": "lookup",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "hop_loop",
+       "n": 2,
+       "fx": null
+      }
+     ],
+     "sig": "lookup → hop_loop×2",
+     "sec": 2.83,
+     "beats": "0.0 lookup → 1.8 hop_loop 2번 → 2.8 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 2,
+     "steps": [
+      {
+       "clip": "sniff_air",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "lookup_tip",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "sniff_air → lookup_tip",
+     "sec": 3.1,
+     "beats": "0.0 sniff_air → 1.3 lookup_tip → 3.1 끝"
+    },
+    {
+     "stages": [
+      3,
+      7
+     ],
+     "set": 3,
+     "steps": [
+      {
+       "clip": "hop_small",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "lookup",
+       "n": 1,
+       "fx": null
+      },
+      {
+       "clip": "idle_b",
+       "n": 1,
+       "fx": null
+      }
+     ],
+     "sig": "hop_small → lookup → idle_b",
+     "sec": 5.37,
+     "beats": "0.0 hop_small → 0.4 lookup → 2.2 idle_b → 5.4 끝"
+    }
+   ],
+   "act_ko": "창 쪽을 올려다보고 깡충",
+   "get": "봄 이벤트(2차, 날짜는 그때 정함)",
+   "get_code": "EV_SPRING",
+   "desc": "꽃잎을 올려다봐요",
+   "desc_key": "pup_theme_desc_RT_SAKURA",
+   "line_prefix": "pup_line_rt_sakura_",
+   "act_rotate": "지금 단계에 맞는 줄을 set 번호 순서로 돌려 씀(고를 때마다 다음 벌, 하루가 바뀌어도 이어서). 예: RT_FOREST 2단계는 set 1·2, 3~7단계는 set 1·2·3"
+  }
+ ],
+ "rooms": {
+  "1": {
+   "name": "바구니 방",
+   "y_back": 238,
+   "s_back": 0.86,
+   "y_foot": 348.6,
+   "key": 116.2,
+   "s1": 0.387,
+   "swap_drop": 13.9,
+   "pup_w": 209.6,
+   "rug_foot": [
+    352.8,
+    348.6
+   ],
+   "cam_dp": [
+    -167,
+    151
+   ],
+   "window_on_main": "안 보임",
+   "rug_mask": "재사용",
+   "theme_prop_slots": [
+    "floor_l",
+    "floor_r"
+   ]
+  },
+  "2": {
+   "name": "콩주머니 방",
+   "y_back": 234,
+   "s_back": 0.86,
+   "y_foot": 342.5,
+   "key": 184.3,
+   "s1": 0.437,
+   "swap_drop": 15.7,
+   "pup_w": 157.9,
+   "rug_foot": [
+    354.6,
+    342.5
+   ],
+   "cam_dp": [
+    -167,
+    151
+   ],
+   "window_on_main": "안 보임",
+   "rug_mask": "재사용",
+   "theme_prop_slots": [
+    "floor_l",
+    "floor_r"
+   ]
+  },
+  "3": {
+   "name": "소파 방",
+   "y_back": 274,
+   "s_back": 0.9,
+   "y_foot": 350.3,
+   "key": 181.5,
+   "s1": 0.385,
+   "swap_drop": 13.9,
+   "pup_w": 193,
+   "rug_foot": [
+    380.5,
+    350.3
+   ],
+   "cam_dp": [
+    -167,
+    151
+   ],
+   "window_on_main": "일부",
+   "rug_mask": "재사용",
+   "theme_prop_slots": [
+    "floor_r"
+   ]
+  },
+  "4": {
+   "name": "마당 문 방",
+   "y_back": 238,
+   "s_back": 0.86,
+   "y_foot": 354.3,
+   "key": 218.7,
+   "s1": 0.421,
+   "swap_drop": 15.2,
+   "pup_w": 178.1,
+   "rug_foot": [
+    356.2,
+    354.3
+   ],
+   "cam_dp": [
+    -167,
+    151
+   ],
+   "window_on_main": "보임",
+   "rug_mask": "재사용",
+   "theme_prop_slots": [
+    "floor_l",
+    "floor_r"
+   ]
+  },
+  "5": {
+   "name": "현관 방",
+   "y_back": 370,
+   "s_back": 0.92,
+   "y_foot": 403.2,
+   "key": 279,
+   "s1": 0.498,
+   "swap_drop": 17.9,
+   "pup_w": 204.3,
+   "rug_foot": [
+    362.9,
+    403.2
+   ],
+   "cam_dp": [
+    -158,
+    160
+   ],
+   "window_on_main": "안 보임",
+   "rug_mask": "재사용",
+   "theme_prop_slots": [
+    "floor_r"
+   ]
+  },
+  "6": {
+   "name": "침실 방",
+   "y_back": 340,
+   "s_back": 0.86,
+   "y_foot": 399.1,
+   "key": 254.8,
+   "s1": 0.423,
+   "swap_drop": 15.2,
+   "pup_w": 229.5,
+   "rug_foot": [
+    369.1,
+    399.1
+   ],
+   "cam_dp": [
+    -159,
+    159
+   ],
+   "window_on_main": "보임",
+   "rug_mask": "새로",
+   "theme_prop_slots": [
+    "floor_r"
+   ]
+  },
+  "7": {
+   "name": "다 큰 방",
+   "y_back": 326,
+   "s_back": 0.86,
+   "y_foot": 383.4,
+   "key": 319.6,
+   "s1": 0.498,
+   "swap_drop": 17.9,
+   "pup_w": 217.2,
+   "rug_foot": [
+    367.2,
+    383.4
+   ],
+   "cam_dp": [
+    -152,
+    166
+   ],
+   "window_on_main": "보임",
+   "rug_mask": "새로",
+   "theme_prop_slots": [
+    "floor_l",
+    "floor_r"
+   ]
+  }
+ },
+ "new_art": [
+  {
+   "path": "assets/pup/p14/themeset/rt_{code}_view_day.png, _view_night.png",
+   "n": 10,
+   "size": "1600×700",
+   "note": "1-b 5테마 × 낮밤"
+  },
+  {
+   "path": "assets/pup/p14/themeset/rt_{code}_view_motion.png",
+   "n": 5,
+   "size": "움직임 그림 낱장(오리, 나뭇잎, 파도 띠, 눈 12개, 아치 천)",
+   "note": "앱이 위치와 투명도만 움직임"
+  },
+  {
+   "path": "assets/pup/p14/themeset/rt_{code}_wall.png",
+   "n": 5,
+   "size": "256×256 이음매 없는 타일",
+   "note": "흰 바탕 한 색 무늬"
+  },
+  {
+   "path": "assets/pup/p14/themeset/rt_{code}_floor.png",
+   "n": 5,
+   "size": "512×512 이음매 없는 타일",
+   "note": "밝기만 씀"
+  },
+  {
+   "path": "assets/pup/p14/themeset/rt_{code}_rug.png",
+   "n": 5,
+   "size": "512×512 이음매 없는 타일",
+   "note": "색 a, b + 무늬"
+  },
+  {
+   "path": "assets/pup/p14/themeset/mask_room{k}_window.png",
+   "n": 7,
+   "size": "720×465",
+   "note": "창 유리만"
+  },
+  {
+   "path": "assets/pup/p14/themeset/mask_room{6,7}_rug.png",
+   "n": 2,
+   "size": "720×465",
+   "note": "6, 7단계 러그"
+  },
+  {
+   "path": "assets/pup/p14/themeset/prop_{TENT,LEAF_PILE,SWIM_RING,SLED,WATER_TABLE}_c{1..3}.png",
+   "n": 15,
+   "size": "소품 기준 폭 × 2배",
+   "note": "대표 소품 3색"
+  }
+ ]
+}

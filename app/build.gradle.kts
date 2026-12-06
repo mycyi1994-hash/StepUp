@@ -333,6 +333,8 @@ dependencies {
     implementation(libs.play.services.fitness)
     // 스댕이 키우기 미리보기(2026-11-26 v12 시제품) — 강아지 Lottie
     implementation(libs.lottie.compose)
+    // 스댕이 방 배경음 교차 재생(ui/screens/pup/sound/PupBgm.kt)
+    implementation(libs.androidx.media3.exoplayer)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)
