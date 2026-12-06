@@ -196,8 +196,15 @@ enum class PupIcon { FOOD, BALL, GIFT, CLIPBOARD, MEDAL, SCARF, CROWN, PACK, BOX
 
 @Composable
 fun PupIconArt(icon: PupIcon, size: Dp, modifier: Modifier = Modifier, dim: Boolean = false) {
-    if (icon == PupIcon.BALL) {
-        val img = rememberPupImage("assets/pup/p14/live/ball.png").value
+    val art = when (icon) {
+        PupIcon.BALL -> "assets/pup/p14/live/ball.png"
+        PupIcon.MEDAL -> "assets/pup/p14/record/menu_quests.png"
+        PupIcon.SCARF -> "out/pupF_deco/tiles7/SCARF.png"
+        PupIcon.CROWN -> "out/pupF_deco/tiles7/CROWN.png"
+        else -> null
+    }
+    if (art != null) {
+        val img = rememberPupImage(art).value
         if (img != null) {
             Image(img, null, modifier.size(size), alpha = if (dim) .45f else 1f)
             return
