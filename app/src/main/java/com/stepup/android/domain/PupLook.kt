@@ -337,6 +337,7 @@ class PupPropUses {
     }
 
     fun isEmpty(): Boolean = day.isEmpty()
+    fun clear() { day.clear(); dayKey = null }
 
     /** {"TENT": {"tap": 1, "self": 2}} — 같은 날은 서버가 큰 값만 남기므로 그날 모은 값 그대로 */
     fun payload(): JsonObject = JsonObject(day.mapValues { (_, v) -> JsonObject(mapOf("tap" to JsonPrimitive(v[0]), "self" to JsonPrimitive(v[1]))) })

@@ -135,6 +135,8 @@ internal fun PupGraduateScreen(e: PupEconomy, onDone: () -> Unit) {
     var failed by remember { mutableStateOf(false) }
     val name = e.name.orEmpty()
     LaunchedEffect(Unit) { PupStageHold.graduating = true; fx.cue(PupCue.GRADUATE, 7); fx.haptic("graduate") }
+    // 뒤로 나가도 다음 방문이 새 시즌 길로 가게
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { PupStageHold.graduating = false } }
     fun take() {
         busy = true; failed = false
         scope.launch {

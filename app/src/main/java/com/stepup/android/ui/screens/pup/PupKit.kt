@@ -434,6 +434,7 @@ fun PupBowls(filled: Int, modifier: Modifier = Modifier) {
 fun PupSheet(title: String?, onClose: () -> Unit, tag: String, content: @Composable ColumnScope.() -> Unit) {
     val p = pupPalette()
     if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
+    androidx.activity.compose.BackHandler(onBack = onClose)
     Box(Modifier.fillMaxSize().background(p.scrim).clickable(remember { MutableInteractionSource() }, null, onClick = onClose)) {
         Column(
             Modifier.align(Alignment.BottomCenter).fillMaxWidth()

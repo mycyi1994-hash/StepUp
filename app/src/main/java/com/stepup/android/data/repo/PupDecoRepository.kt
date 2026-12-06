@@ -94,6 +94,7 @@ class PupDecoRepository(
         _items.value = null
         exchangeReq.clear()
         local.clear()
+        uses.clear()
     }
 
     fun setForTest(items: List<PupDecoItem>?) { _items.value = items }

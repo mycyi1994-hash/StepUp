@@ -128,10 +128,8 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
     }
     // 그림 미리 받기 · 배경음
     LaunchedEffect(stage, e.gauge.pct, e.client.assetsVersion, e.persona) { pupSyncAssets(context, e) }
-    DisposableEffect(stage, e.night) {
-        fx.room(stage, e.night)
-        onDispose { fx.room(null, false) }
-    }
+    LaunchedEffect(stage, e.night) { fx.room(stage, e.night) }
+    DisposableEffect(Unit) { onDispose { fx.room(null, false) } }
     LaunchedEffect(popup, sheet) { fx.duck(popup != null || sheet != null) }
     // 들어올 때 한 번: 방문 알리기(같이 산책 · 쓰다듬은 날) · 하루 첫 부름 · 말풍선
     LaunchedEffect(Unit) {
@@ -164,7 +162,6 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
             val got = v.claimed
             val food = got.sumOf { it.food }
             val ball = got.sumOf { it.ball }
-            fx.haptic("claim")
             when (code) {
                 "PILE" -> { fx.cue(PupCue.BALL_PICK); popup = RoomPopup.Got(context.getString(R.string.pup_got_pile, ball), 0, 0, listOf(PupIcon.BALL)) }
                 "ATTEND" -> { fx.cue(PupCue.CLAIM); popup = RoomPopup.Got(context.getString(R.string.pup_got_attend), food, ball, icons(food, ball)) }

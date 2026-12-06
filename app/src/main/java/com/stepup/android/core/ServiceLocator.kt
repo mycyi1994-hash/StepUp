@@ -631,6 +631,7 @@ object ServiceLocator {
                 runnerLevel.forgetAccount()
                 pup.forgetAccount()
                 pupDeco.forgetAccount()
+                com.stepup.android.ui.screens.pup.PupMore.repository.forgetAccount()
                 statV5.forgetAccount()
             }
         }

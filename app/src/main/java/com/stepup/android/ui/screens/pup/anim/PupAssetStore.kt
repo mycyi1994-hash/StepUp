@@ -133,7 +133,9 @@ object PupAssetStore {
             .addTag(PupAssetWorker.TAG)
             .build()
         // 다시 시도를 기다리는 중이면 그대로 둔다(30초 · 2분 · 10분 차례를 지킨다)
-        WorkManager.getInstance(ctx).enqueueUniqueWork(PupAssetWorker.uniqueName(bundle), ExistingWorkPolicy.KEEP, req)
+        // 단, 지금 단계 묶음(아무 망)이 와이파이만 기다리는 미리 받기를 대신해야 하면 바꾼다(25.10 셀룰러에서도 지금 단계)
+        val policy = if (!unmetered && waitingWifiOnly(ctx, bundle)) ExistingWorkPolicy.REPLACE else ExistingWorkPolicy.KEEP
+        WorkManager.getInstance(ctx).enqueueUniqueWork(PupAssetWorker.uniqueName(bundle), policy, req)
     }
 
     /** 옛 판 폴더 · 고친 지 7일 지난 옛 성격 묶음을 지운다 */
@@ -149,7 +151,9 @@ object PupAssetStore {
             root.listFiles()?.filter { it.isDirectory && it.name.startsWith("v") && it.name != "v$version" }?.forEach { it.deleteRecursively() }
         }
         // 다 받지 못한 임시 폴더
-        versionDir(ctx).listFiles()?.filter { it.name.startsWith(PupAssetWorker.TMP_PREFIX) }?.forEach { it.deleteRecursively() }
+        // (받는 중일 수 있으니 한 시간 넘게 멈춘 것만)
+        val stale = System.currentTimeMillis() - 60 * 60 * 1000L
+        versionDir(ctx).listFiles()?.filter { it.name.startsWith(PupAssetWorker.TMP_PREFIX) && it.lastModified() < stale }?.forEach { it.deleteRecursively() }
         if (persona != null) {
             val was = p.getString(K_PERSONA, null)
             val now = System.currentTimeMillis()
@@ -197,4 +201,12 @@ object PupAssetStore {
         val ext = if (dot > rel.lastIndexOf('/')) rel.substring(dot + 1).lowercase() else ""
         return if (ext == "png" || ext == "jpg" || ext == "jpeg") listOf(rel.substring(0, dot) + ".webp", rel) else listOf(rel)
     }
+
+    /** 이 묶음의 일이 와이파이만 기다리며 아직 돌지 않았는가 */
+    private fun waitingWifiOnly(ctx: Context, bundle: String): Boolean = runCatching {
+        WorkManager.getInstance(ctx).getWorkInfosForUniqueWork(PupAssetWorker.uniqueName(bundle)).get().any {
+            it.state == androidx.work.WorkInfo.State.ENQUEUED &&
+                it.constraints.requiredNetworkType == androidx.work.NetworkType.UNMETERED
+        }
+    }.getOrDefault(false)
 }

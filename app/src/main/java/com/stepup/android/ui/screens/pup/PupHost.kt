@@ -111,7 +111,7 @@ fun PupHost(nav: PupNav) {
         load == HostLoad.SIGN_IN -> PupStatusScreen(nav.back, PupStatus.SIGN_IN) { nav.back() }
         load == HostLoad.FAILED -> PupStatusScreen(nav.back, PupStatus.FAILED, busy = retrying) { retrying = true; reload++ }
         load == HostLoad.LOADING -> PupLoadingScreen(nav.back)
-        e != null && e.economy && !e.holdout -> PupFxProvider(night = e.night, soundLead = e.client.soundLead) {
+        e != null && e.economy && !e.holdout -> PupFxProvider(night = e.night, soundLead = e.client.soundLead, stage = e.stage) {
             // 꾸미기(C1)가 바깥 — 도전 · 도장(C2)이 그 값을 이어 받아 더한다
             if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupDecoRoom(e) { PupMoreRoom(e) { PupRoomScreen(e, nav) } }
         }
@@ -126,7 +126,7 @@ fun PupHost(nav: PupNav) {
 fun PupIntroFlow(nav: PupNav) {
     val e by ServiceLocator.pup.economy.collectAsStateWithLifecycle()
     val now = e
-    if (now == null) PupLoadingScreen(nav.back) else PupFxProvider(night = now.night, soundLead = now.client.soundLead) { PupIntroContent(now, onBack = nav.back, onDone = nav.introDone) }
+    if (now == null) PupLoadingScreen(nav.back) else PupFxProvider(night = now.night, soundLead = now.client.soundLead, stage = now.stage) { PupIntroContent(now, onBack = nav.back, onDone = nav.introDone) }
     LaunchedEffect(now?.needSeason) { if (now != null && !now.needSeason) nav.introDone() }
 }
 
