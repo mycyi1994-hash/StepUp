@@ -1,0 +1,1805 @@
+{
+ "title": "스댕이 키우기 소리 출시판",
+ "made": "2026-12-04 09:00",
+ "played_audio": false,
+ "decision": "소리 기준서 16장 결정 R1 기본안(전부 합성). 대안은 ../대안_일레븐판",
+ "format": {
+  "sfx": "OGG Vorbis 48kHz 모노 q4",
+  "bgm": "OGG Vorbis 48kHz 스테레오 q3",
+  "app": "sfx/와 bgm/의 파일을 res/raw에 이름 그대로 복사(R.raw.<이름>)"
+ },
+ "priorities": {
+  "TAP": 1,
+  "ACTION": 2,
+  "CLAIM": 3,
+  "JINGLE": 4
+ },
+ "repeat_rules": {
+  "tap_path": "400ms 묶음당 한 번, 2초 안 같은 큐는 -3 dB씩 최저 -9, 2초 쉬면 0",
+  "clip_path": "묶음과 감쇠 없음, marker의 dB만",
+  "touch_ladder": "2초 안 새 묶음마다 한 칸(1~5), 3칸 -1.5, 4칸 -3, 5칸 -4.5, 그 뒤 -3씩 최저 -9. 하루 4번째 쓰다듬기부터 -6 dB, 진동 x0.7",
+  "claim": "2초 안 두 번째는 claim_b, 세 번째부터 -3 dB씩 최저 -9",
+  "concurrency": "SoundPool 최대 4. 가장 낮은 우선순위를 멈추고 새 소리. 징글 독점 구간(exclusive_ms: PupGrow 600, PupLevelUp 1800, PupGraduate 2500. 없으면 파일 길이) 안의 다른 소리는 버림. 동작 B가 시작하면 앞 동작 소리 120ms 페이드",
+  "gate": "다른 앱 음악 -6 dB, 밤 -6 dB(숨소리 제외)"
+ },
+ "soundpool_max_streams": 4,
+ "exclusive_ms": {
+  "PupGrow": 600,
+  "PupLevelUp": 1800,
+  "PupGraduate": 2500
+ },
+ "night": {
+  "bgm": "bgm_night",
+  "volume": 0.35,
+  "one_pass_ms": 41143,
+  "fade_out_ms": 6000,
+  "sfx_gain_db": -6,
+  "breath_volume": 0.5
+ },
+ "changed_in_delivery": {
+  "file": "sfx/sfx_pup_ball_pick.ogg",
+  "what": "나무 공 센 배음 2.9배를 4.0배 F#6으로 다시 합성한 판(길이 39048표본 같음)"
+ },
+ "counts": {
+  "sfx": 60,
+  "bgm": 5,
+  "bytes_total": 3569866,
+  "passed": 65
+ },
+ "cues": [
+  {
+   "cue": "PupTap",
+   "moment": "메뉴 칸, 선물 칸, 받기 버튼 탭",
+   "trigger": "손가락을 뗀 순간",
+   "tier": "UI",
+   "target_m_max": -33.5,
+   "max_ms": 120,
+   "priority": "TAP",
+   "priority_value": 1,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    7
+   ],
+   "haptic": "TICK 0.5 @0 (대체 CLOCK_TICK)",
+   "bgm_action": null,
+   "condition": "기본 꺼짐. 설정에서 켠 사람만. 진동 TICK은 소리와 상관없이 늘 냄",
+   "files": [
+    {
+     "name": "sfx_pup_tap",
+     "file": "sfx/sfx_pup_tap.ogg",
+     "res_id": "R.raw.sfx_pup_tap",
+     "dur_ms": 77,
+     "samples": 3697,
+     "m_max_wav": -33.4,
+     "m_max_ogg": -33.81,
+     "true_peak_ogg": -12.74,
+     "bytes": 4406
+    }
+   ]
+  },
+  {
+   "cue": "PupTouch",
+   "moment": "몸 쓰다듬기",
+   "trigger": "몸 탭, TouchLadder 묶음 시작(400ms)",
+   "tier": "T1",
+   "target_m_max": -24,
+   "max_ms": 450,
+   "priority": "TAP",
+   "priority_value": 1,
+   "path": "clip(사다리)",
+   "cooldown_ms": 400,
+   "cooldown_rule": "사다리가 묶음을 셈",
+   "exclusive_ms": null,
+   "variants": 5,
+   "variant_rule": "사다리: 2초 안 새 묶음마다 한 칸(1~5 = D5 E5 F#5 A5 B5), 2초 쉬면 1. 3칸 -1.5, 4칸 -3, 5칸 -4.5, 그 뒤 묶음마다 -3 최저 -9. 하루 4번째 쓰다듬기부터 -6 dB, 진동 x0.7, 하트 없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "TICK 0.5 @0 (대체 CLOCK_TICK)",
+   "bgm_action": null,
+   "condition": "Lv.1~7. 깨어 있을 때. 잠든 때는 PupTouchPlain",
+   "files": [
+    {
+     "name": "sfx_pup_touch_1",
+     "file": "sfx/sfx_pup_touch_1.ogg",
+     "res_id": "R.raw.sfx_pup_touch_1",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -23.98,
+     "true_peak_ogg": -11.85,
+     "bytes": 6539
+    },
+    {
+     "name": "sfx_pup_touch_2",
+     "file": "sfx/sfx_pup_touch_2.ogg",
+     "res_id": "R.raw.sfx_pup_touch_2",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -23.98,
+     "true_peak_ogg": -11.93,
+     "bytes": 6527
+    },
+    {
+     "name": "sfx_pup_touch_3",
+     "file": "sfx/sfx_pup_touch_3.ogg",
+     "res_id": "R.raw.sfx_pup_touch_3",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -23.99,
+     "true_peak_ogg": -11.57,
+     "bytes": 6635
+    },
+    {
+     "name": "sfx_pup_touch_4",
+     "file": "sfx/sfx_pup_touch_4.ogg",
+     "res_id": "R.raw.sfx_pup_touch_4",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -23.99,
+     "true_peak_ogg": -11.94,
+     "bytes": 6615
+    },
+    {
+     "name": "sfx_pup_touch_5",
+     "file": "sfx/sfx_pup_touch_5.ogg",
+     "res_id": "R.raw.sfx_pup_touch_5",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -24.0,
+     "true_peak_ogg": -13.93,
+     "bytes": 6478
+    }
+   ]
+  },
+  {
+   "cue": "PupTouchPlain",
+   "moment": "잠든 스댕이 몸 탭, Lv.1 꾸미기 미리보기",
+   "trigger": "탭 즉시",
+   "tier": "T1",
+   "target_m_max": -26,
+   "max_ms": 300,
+   "priority": "TAP",
+   "priority_value": 1,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음, 2초 안 -3 dB씩 최저 -9",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "재생 속도 ±3% 흔들기(음정 없는 소리)",
+   "volume": 1,
+   "pitch_jitter": 0.03,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "TICK 0.5 @0 (대체 CLOCK_TICK)",
+   "bgm_action": null,
+   "condition": "P13-04(밤, 잠든 상태), P24-04(Lv.1 미리보기)",
+   "files": [
+    {
+     "name": "sfx_pup_touch_plain",
+     "file": "sfx/sfx_pup_touch_plain.ogg",
+     "res_id": "R.raw.sfx_pup_touch_plain",
+     "dur_ms": 290,
+     "samples": 13920,
+     "m_max_wav": -26.0,
+     "m_max_ogg": -26.48,
+     "true_peak_ogg": -8.59,
+     "bytes": 6129
+    }
+   ]
+  },
+  {
+   "cue": "PupPlay1",
+   "moment": "Lv.1 놀아 주기",
+   "trigger": "놀기 탭, play_lv1 클립 f0(앱이 탭에서 바로)",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 500,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음, 2초 안 -3 dB씩 최저 -9",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    1
+   ],
+   "haptic": "TICK 0.5 @0 (대체 CLOCK_TICK)",
+   "bgm_action": null,
+   "condition": "Lv.1",
+   "files": [
+    {
+     "name": "sfx_pup_play1",
+     "file": "sfx/sfx_pup_play1.ogg",
+     "res_id": "R.raw.sfx_pup_play1",
+     "dur_ms": 500,
+     "samples": 24000,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.0,
+     "true_peak_ogg": -13.36,
+     "bytes": 6713
+    }
+   ]
+  },
+  {
+   "cue": "PupTug",
+   "moment": "Lv.3 놀아 주기(로프)",
+   "trigger": "play 클립 f0 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 1600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    3,
+    3
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.3",
+   "files": [
+    {
+     "name": "sfx_pup_tug",
+     "file": "sfx/sfx_pup_tug.ogg",
+     "res_id": "R.raw.sfx_pup_tug",
+     "dur_ms": 1600,
+     "samples": 76800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.32,
+     "true_peak_ogg": -2.72,
+     "bytes": 16042
+    }
+   ]
+  },
+  {
+   "cue": "PupStretch",
+   "moment": "Lv.6 놀아 주기(기지개)",
+   "trigger": "play 클립 f0 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 1400,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    6,
+    6
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.6",
+   "files": [
+    {
+     "name": "sfx_pup_stretch",
+     "file": "sfx/sfx_pup_stretch.ogg",
+     "res_id": "R.raw.sfx_pup_stretch",
+     "dur_ms": 1400,
+     "samples": 67200,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.18,
+     "true_peak_ogg": -10.15,
+     "bytes": 10872
+    }
+   ]
+  },
+  {
+   "cue": "PupHighFive",
+   "moment": "Lv.7 하이파이브. 친구 방 놀아 주기, 내 방 Lv.7 play 클립이 돌 때도 같은 marker로 남",
+   "trigger": "play lv7 f48 marker(앞발 닿는 2차 클립이 오면 그 프레임으로 옮김)",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    7,
+    7
+   ],
+   "haptic": "CLICK 0.7 @0 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "lv7 play.json f48 marker. 내 방 Lv.7은 놀아 주기 조건 밖(P12-07)이라 지금은 친구 방에서만 돎. 내 방에서 lv7 play가 열리면 같은 소리가 남. play_p(자율)는 계획만(act_fix 판에 sfx marker 없음). 넣으면 pup_auto_sfx가 켜졌을 때만",
+   "files": [
+    {
+     "name": "sfx_pup_highfive",
+     "file": "sfx/sfx_pup_highfive.ogg",
+     "res_id": "R.raw.sfx_pup_highfive",
+     "dur_ms": 600,
+     "samples": 28800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.99,
+     "true_peak_ogg": -8.02,
+     "bytes": 7224
+    }
+   ]
+  },
+  {
+   "cue": "PupHelloBaby",
+   "moment": "Lv.1 첫 만남 바구니 열림, 친구 방 Lv.1",
+   "trigger": "hello 클립 f14 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    1
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.1(P-03, 새 시즌, 친구 방)",
+   "files": [
+    {
+     "name": "sfx_pup_hello_baby",
+     "file": "sfx/sfx_pup_hello_baby.ogg",
+     "res_id": "R.raw.sfx_pup_hello_baby",
+     "dur_ms": 600,
+     "samples": 28800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.08,
+     "true_peak_ogg": -10.0,
+     "bytes": 7893
+    }
+   ]
+  },
+  {
+   "cue": "PupHello",
+   "moment": "Lv.2~7 hello(친구 방, 3시간 뒤 다시 옴)",
+   "trigger": "hello 클립 f14 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    2,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.2~7. 3시간 뒤 다시 옴(P07-03)은 결정 3, 기본 무음",
+   "files": [
+    {
+     "name": "sfx_pup_hello",
+     "file": "sfx/sfx_pup_hello.ogg",
+     "res_id": "R.raw.sfx_pup_hello",
+     "dur_ms": 600,
+     "samples": 28800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.97,
+     "true_peak_ogg": -11.89,
+     "bytes": 7071
+    }
+   ]
+  },
+  {
+   "cue": "PupBasket",
+   "moment": "첫 만남, 새 시즌 바구니 흔들림",
+   "trigger": "바구니 흔들기 시작(앱 그림) 0ms",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 450,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "흔들기당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    1
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "P-03, P-23",
+   "files": [
+    {
+     "name": "sfx_pup_basket",
+     "file": "sfx/sfx_pup_basket.ogg",
+     "res_id": "R.raw.sfx_pup_basket",
+     "dur_ms": 403,
+     "samples": 19344,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.1,
+     "true_peak_ogg": -6.28,
+     "bytes": 6982
+    }
+   ]
+  },
+  {
+   "cue": "PupKibble",
+   "moment": "방 밥그릇 다시 채움",
+   "trigger": "밥 응답 도착, fx_kibble_pour f0",
+   "tier": "T1",
+   "target_m_max": -24,
+   "max_ms": 540,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음, 2초 안 -3 dB씩 최저 -9",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    3,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.3~7(그릇). Lv.1~2는 젖병이라 없음. 그릇 모양 소리는 테마 작업 확정 후 맞춤",
+   "files": [
+    {
+     "name": "sfx_pup_kibble",
+     "file": "sfx/sfx_pup_kibble.ogg",
+     "res_id": "R.raw.sfx_pup_kibble",
+     "dur_ms": 540,
+     "samples": 25920,
+     "m_max_wav": -24.0,
+     "m_max_ogg": -24.27,
+     "true_peak_ogg": -11.11,
+     "bytes": 10625
+    }
+   ]
+  },
+  {
+   "cue": "PupRattle",
+   "moment": "Lv.2 놀아 주기(딸랑이)",
+   "trigger": "play 클립 f16, 34, 52, 70, 88 marker",
+   "tier": "T1",
+   "target_m_max": -24,
+   "max_ms": 250,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "없음(클립 경로)",
+   "exclusive_ms": null,
+   "variants": 3,
+   "variant_rule": "1 -> 2 -> 3 -> 1 -> 2 순서",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    2,
+    2
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.2",
+   "files": [
+    {
+     "name": "sfx_pup_rattle_1",
+     "file": "sfx/sfx_pup_rattle_1.ogg",
+     "res_id": "R.raw.sfx_pup_rattle_1",
+     "dur_ms": 250,
+     "samples": 12000,
+     "m_max_wav": -24.02,
+     "m_max_ogg": -24.43,
+     "true_peak_ogg": -6.64,
+     "bytes": 6336
+    },
+    {
+     "name": "sfx_pup_rattle_2",
+     "file": "sfx/sfx_pup_rattle_2.ogg",
+     "res_id": "R.raw.sfx_pup_rattle_2",
+     "dur_ms": 250,
+     "samples": 12000,
+     "m_max_wav": -24.03,
+     "m_max_ogg": -24.35,
+     "true_peak_ogg": -8.3,
+     "bytes": 6434
+    },
+    {
+     "name": "sfx_pup_rattle_3",
+     "file": "sfx/sfx_pup_rattle_3.ogg",
+     "res_id": "R.raw.sfx_pup_rattle_3",
+     "dur_ms": 250,
+     "samples": 12000,
+     "m_max_wav": -24.02,
+     "m_max_ogg": -24.39,
+     "true_peak_ogg": -6.84,
+     "bytes": 6219
+    }
+   ]
+  },
+  {
+   "cue": "PupBallBounce",
+   "moment": "Lv.4~7 공 놀이 착지, 방 바닥 공 등장",
+   "trigger": "play 클립 f21, 42, 63, 84 marker. 바닥 공 fx_ball_hop f4, f9",
+   "tier": "T1",
+   "target_m_max": -24,
+   "max_ms": 160,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "없음(클립 경로)",
+   "exclusive_ms": null,
+   "variants": 3,
+   "variant_rule": "1 -> 2 -> 3 -> 1. 음높이는 F#4 고정(센 배음 F#6도 세 파일 같음), 변형은 감쇠 0.9~1.1배와 약한 6.4배 배음 위치 ±5%만 다름. 크기는 marker 값 0, -3.1, -6.2, -9.4 dB",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.4(공 놀이), 바닥 공 등장은 Lv.1~7",
+   "files": [
+    {
+     "name": "sfx_pup_ball_bounce_1",
+     "file": "sfx/sfx_pup_ball_bounce_1.ogg",
+     "res_id": "R.raw.sfx_pup_ball_bounce_1",
+     "dur_ms": 160,
+     "samples": 7680,
+     "m_max_wav": -26.32,
+     "m_max_ogg": -26.47,
+     "true_peak_ogg": -5.68,
+     "bytes": 4778
+    },
+    {
+     "name": "sfx_pup_ball_bounce_2",
+     "file": "sfx/sfx_pup_ball_bounce_2.ogg",
+     "res_id": "R.raw.sfx_pup_ball_bounce_2",
+     "dur_ms": 160,
+     "samples": 7680,
+     "m_max_wav": -26.34,
+     "m_max_ogg": -26.36,
+     "true_peak_ogg": -5.28,
+     "bytes": 4772
+    },
+    {
+     "name": "sfx_pup_ball_bounce_3",
+     "file": "sfx/sfx_pup_ball_bounce_3.ogg",
+     "res_id": "R.raw.sfx_pup_ball_bounce_3",
+     "dur_ms": 160,
+     "samples": 7680,
+     "m_max_wav": -26.32,
+     "m_max_ogg": -26.4,
+     "true_peak_ogg": -6.13,
+     "bytes": 4735
+    }
+   ]
+  },
+  {
+   "cue": "PupStep",
+   "moment": "같이 산책 착지",
+   "trigger": "walked f6(첫 구름 −6), f19, f35, f52(lv4 f69, lv6 f68). zoom f9(−6), f18, f29, f40(lv4, 6) 또는 f41(lv3, 5, 7), f52 marker. 원본은 out/motion1204/move_fx 실측 착지",
+   "tier": "T1",
+   "target_m_max": -24,
+   "max_ms": 70,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "없음(zoom 간격 367ms라 묶음에 걸리면 안 됨)",
+   "exclusive_ms": null,
+   "variants": 4,
+   "variant_rule": "1 -> 2 -> 3 -> 4 순서 + 재생 속도 ±3%",
+   "volume": 1,
+   "pitch_jitter": 0.03,
+   "night_exempt": false,
+   "levels": [
+    2,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.2~7",
+   "files": [
+    {
+     "name": "sfx_pup_step_1",
+     "file": "sfx/sfx_pup_step_1.ogg",
+     "res_id": "R.raw.sfx_pup_step_1",
+     "dur_ms": 69,
+     "samples": 3288,
+     "m_max_wav": -27.7,
+     "m_max_ogg": -27.94,
+     "true_peak_ogg": -6.3,
+     "bytes": 4285
+    },
+    {
+     "name": "sfx_pup_step_2",
+     "file": "sfx/sfx_pup_step_2.ogg",
+     "res_id": "R.raw.sfx_pup_step_2",
+     "dur_ms": 70,
+     "samples": 3336,
+     "m_max_wav": -27.84,
+     "m_max_ogg": -28.19,
+     "true_peak_ogg": -4.04,
+     "bytes": 4285
+    },
+    {
+     "name": "sfx_pup_step_3",
+     "file": "sfx/sfx_pup_step_3.ogg",
+     "res_id": "R.raw.sfx_pup_step_3",
+     "dur_ms": 69,
+     "samples": 3312,
+     "m_max_wav": -27.75,
+     "m_max_ogg": -28.11,
+     "true_peak_ogg": -6.27,
+     "bytes": 4313
+    },
+    {
+     "name": "sfx_pup_step_4",
+     "file": "sfx/sfx_pup_step_4.ogg",
+     "res_id": "R.raw.sfx_pup_step_4",
+     "dur_ms": 70,
+     "samples": 3336,
+     "m_max_wav": -27.65,
+     "m_max_ogg": -27.8,
+     "true_peak_ogg": -5.94,
+     "bytes": 4309
+    }
+   ]
+  },
+  {
+   "cue": "PupSit",
+   "moment": "Lv.5 놀아 주기(앉아)",
+   "trigger": "play 클립 f0 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 900,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    5,
+    5
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.5",
+   "files": [
+    {
+     "name": "sfx_pup_sit",
+     "file": "sfx/sfx_pup_sit.ogg",
+     "res_id": "R.raw.sfx_pup_sit",
+     "dur_ms": 900,
+     "samples": 43200,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.96,
+     "true_peak_ogg": -10.07,
+     "bytes": 7931
+    }
+   ]
+  },
+  {
+   "cue": "PupPlace",
+   "moment": "꾸미기 놓기",
+   "trigger": "물건이 바닥에 처음 닿는 순간(놓기 +173ms, f5)",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 250,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "CLICK 0.5 @0 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "모든 소품 공통. 소품별 소리는 테마 작업 확정 후 맞춤",
+   "files": [
+    {
+     "name": "sfx_pup_place",
+     "file": "sfx/sfx_pup_place.ogg",
+     "res_id": "R.raw.sfx_pup_place",
+     "dur_ms": 250,
+     "samples": 12000,
+     "m_max_wav": -20.46,
+     "m_max_ogg": -20.46,
+     "true_peak_ogg": -3.46,
+     "bytes": 5221
+    }
+   ]
+  },
+  {
+   "cue": "PupLeash",
+   "moment": "산책 다녀옴 목줄 방울, 러닝 미션 하러 가기",
+   "trigger": "walked f12 marker(0.45초판). 러닝 미션 하러 가기 탭 뒤 leash 클립(5~7단계) f30 marker(0.60초판). 탭에는 진동 Tap만. 80ms 페이드는 leash 클립 끝 f45(ui:goRun) 화면 전환 기준",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip / tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "하러 가기는 400ms 묶음",
+   "exclusive_ms": null,
+   "variants": 2,
+   "variant_rule": "1 = walked, 2 = 하러 가기",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    2,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "walked는 Lv.2 산책과 걷기 기록(P16-01, P16-03). 하러 가기는 Lv.5~7(P08-02)",
+   "files": [
+    {
+     "name": "sfx_pup_leash",
+     "file": "sfx/sfx_pup_leash.ogg",
+     "res_id": "R.raw.sfx_pup_leash",
+     "dur_ms": 450,
+     "samples": 21600,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.06,
+     "true_peak_ogg": -8.2,
+     "bytes": 6908
+    },
+    {
+     "name": "sfx_pup_leash_long",
+     "file": "sfx/sfx_pup_leash_long.ogg",
+     "res_id": "R.raw.sfx_pup_leash_long",
+     "dur_ms": 600,
+     "samples": 28800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.11,
+     "true_peak_ogg": -10.2,
+     "bytes": 8132
+    }
+   ]
+  },
+  {
+   "cue": "PupPropTap",
+   "moment": "테마 방 소품 탭(임시)",
+   "trigger": "소품 탭 즉시",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 250,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음, 2초 안 -3 dB씩 최저 -9",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "TICK 0.5 @0 (대체 CLOCK_TICK)",
+   "bgm_action": null,
+   "condition": "테마 작업 확정 후 맞춤. 그 전까지 PupPlace 파일을 같이 씀",
+   "files": [
+    {
+     "name": "sfx_pup_place",
+     "file": "sfx/sfx_pup_place.ogg",
+     "res_id": "R.raw.sfx_pup_place",
+     "dur_ms": 250,
+     "samples": 12000,
+     "m_max_wav": -20.46,
+     "m_max_ogg": -20.46,
+     "true_peak_ogg": -3.46,
+     "bytes": 5221
+    }
+   ]
+  },
+  {
+   "cue": "PupClaim",
+   "moment": "미션, 출석, 첫 만남 선물, 도장 보상, 교환대 받기",
+   "trigger": "날아간 그림 첫 개가 합계 칸에 닿는 순간(탭 +450ms)",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 600,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "clip(PupClaims)",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 안 두 번째는 버림(모두 받기는 한 번)",
+   "exclusive_ms": null,
+   "variants": 2,
+   "variant_rule": "2초 안 두 번째 받기는 b. 세 번째부터 -3 dB씩 최저 -9(PupClaims)",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    7
+   ],
+   "haptic": "CLICK 0.7 @0, TICK 0.4 @60, TICK 0.6 @140 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "모든 단계, 모든 테마. 받는 재화 종류와 상관없이 같은 소리",
+   "files": [
+    {
+     "name": "sfx_pup_claim_a",
+     "file": "sfx/sfx_pup_claim_a.ogg",
+     "res_id": "R.raw.sfx_pup_claim_a",
+     "dur_ms": 567,
+     "samples": 27216,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -18.0,
+     "true_peak_ogg": -8.43,
+     "bytes": 7595
+    },
+    {
+     "name": "sfx_pup_claim_b",
+     "file": "sfx/sfx_pup_claim_b.ogg",
+     "res_id": "R.raw.sfx_pup_claim_b",
+     "dur_ms": 557,
+     "samples": 26736,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -17.95,
+     "true_peak_ogg": -8.48,
+     "bytes": 7013
+    }
+   ]
+  },
+  {
+   "cue": "PupBallPick",
+   "moment": "쌓인 공 받기",
+   "trigger": "fx_ball_hop f4(탭 +133ms, 공 첫 닿음)",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 850,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "clip",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "THUD 0.7 @0, THUD 0.49 @167, CLICK 0.7 @367 (대체 367ms에 CONFIRM)",
+   "bgm_action": null,
+   "condition": "Lv.1~7",
+   "files": [
+    {
+     "name": "sfx_pup_ball_pick",
+     "file": "sfx/sfx_pup_ball_pick.ogg",
+     "res_id": "R.raw.sfx_pup_ball_pick",
+     "dur_ms": 814,
+     "samples": 39048,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -17.99,
+     "true_peak_ogg": -7.58,
+     "bytes": 9288
+    }
+   ]
+  },
+  {
+   "cue": "PupStamp",
+   "moment": "이번 주 도장 찍힘",
+   "trigger": "fx_stamp_paw f4(종이에 닿음)",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 300,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "clip",
+   "cooldown_ms": 400,
+   "cooldown_rule": "도장당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "THUD 0.7 @0 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "P17-02",
+   "files": [
+    {
+     "name": "sfx_pup_stamp",
+     "file": "sfx/sfx_pup_stamp.ogg",
+     "res_id": "R.raw.sfx_pup_stamp",
+     "dur_ms": 256,
+     "samples": 12264,
+     "m_max_wav": -17.99,
+     "m_max_ogg": -18.02,
+     "true_peak_ogg": -2.56,
+     "bytes": 5869
+    }
+   ]
+  },
+  {
+   "cue": "PupMedal",
+   "moment": "도전 과제 보상 받기",
+   "trigger": "받기 그림이 칸에 닿는 순간",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 850,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "400ms 묶음, 2초 안 -3 dB씩 최저 -9",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "CLICK 0.7 @0, TICK 0.5 @67, TICK 0.7 @133 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "P18-01, P18-02 전용",
+   "files": [
+    {
+     "name": "sfx_pup_medal",
+     "file": "sfx/sfx_pup_medal.ogg",
+     "res_id": "R.raw.sfx_pup_medal",
+     "dur_ms": 790,
+     "samples": 37920,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -18.0,
+     "true_peak_ogg": -7.79,
+     "bytes": 9853
+    }
+   ]
+  },
+  {
+   "cue": "PupGift",
+   "moment": "선물 상자 열림(단계 선물, 방 선물 상자, 졸업 선물 카드)",
+   "trigger": "gift f5 marker(상자 닿음). 졸업은 bring f80",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 1000,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": "CLICK 0.7 @카드 올라옴 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "모든 단계. 선물 종류와 상관없이 같은 소리. 진동은 카드 올라옴(gift f30, bring f80). 졸업 bring f80 = S0+3067은 PupGraduate 징글 독점(S0+267 ~ S0+2767) 뒤라 버려지지 않음",
+   "files": [
+    {
+     "name": "sfx_pup_gift",
+     "file": "sfx/sfx_pup_gift.ogg",
+     "res_id": "R.raw.sfx_pup_gift",
+     "dur_ms": 930,
+     "samples": 44640,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -17.96,
+     "true_peak_ogg": -6.64,
+     "bytes": 10821
+    }
+   ]
+  },
+  {
+   "cue": "PupName",
+   "moment": "이름 저장 성공",
+   "trigger": "저장 응답 성공",
+   "tier": "T3",
+   "target_m_max": -18,
+   "max_ms": 1200,
+   "priority": "CLAIM",
+   "priority_value": 3,
+   "path": "tap",
+   "cooldown_ms": 400,
+   "cooldown_rule": "한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    1
+   ],
+   "haptic": "CLICK 0.5 @0, TICK 0.4 @167, TICK 0.6 @333 (대체 CONFIRM)",
+   "bgm_action": null,
+   "condition": "P04-04",
+   "files": [
+    {
+     "name": "sfx_pup_name",
+     "file": "sfx/sfx_pup_name.ogg",
+     "res_id": "R.raw.sfx_pup_name",
+     "dur_ms": 1103,
+     "samples": 52920,
+     "m_max_wav": -18.0,
+     "m_max_ogg": -17.97,
+     "true_peak_ogg": -7.7,
+     "bytes": 9013
+    }
+   ]
+  },
+  {
+   "cue": "PupCall",
+   "moment": "하루 첫 진입, 72시간 뒤 진입, 밤에 깨움, 06:00 기상",
+   "trigger": "call 클립 f6 marker(sfx:PupCall.<단계>:0)",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 1600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "진입당 한 번. 산책 기록이 있으면 call 대신 walked(P16-04)",
+   "exclusive_ms": null,
+   "variants": 7,
+   "variant_rule": "단계마다 하나(변형 없이 늘 같은 소리)",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.1~7. 밤에 깨움은 -6 dB. 진입 때 SoundPool이 아직 안 올라왔으면 건너뜀",
+   "files": [
+    {
+     "name": "sfx_pup_call_lv1",
+     "file": "sfx/sfx_pup_call_lv1.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv1",
+     "dur_ms": 1200,
+     "samples": 57600,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.97,
+     "true_peak_ogg": -12.83,
+     "bytes": 7692
+    },
+    {
+     "name": "sfx_pup_call_lv2",
+     "file": "sfx/sfx_pup_call_lv2.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv2",
+     "dur_ms": 1298,
+     "samples": 62304,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.99,
+     "true_peak_ogg": -12.22,
+     "bytes": 8554
+    },
+    {
+     "name": "sfx_pup_call_lv3",
+     "file": "sfx/sfx_pup_call_lv3.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv3",
+     "dur_ms": 1400,
+     "samples": 67200,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.96,
+     "true_peak_ogg": -9.97,
+     "bytes": 10504
+    },
+    {
+     "name": "sfx_pup_call_lv4",
+     "file": "sfx/sfx_pup_call_lv4.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv4",
+     "dur_ms": 1500,
+     "samples": 72000,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.97,
+     "true_peak_ogg": -10.14,
+     "bytes": 9603
+    },
+    {
+     "name": "sfx_pup_call_lv5",
+     "file": "sfx/sfx_pup_call_lv5.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv5",
+     "dur_ms": 1500,
+     "samples": 72000,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.95,
+     "true_peak_ogg": -10.05,
+     "bytes": 10444
+    },
+    {
+     "name": "sfx_pup_call_lv6",
+     "file": "sfx/sfx_pup_call_lv6.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv6",
+     "dur_ms": 1400,
+     "samples": 67200,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.97,
+     "true_peak_ogg": -9.32,
+     "bytes": 10385
+    },
+    {
+     "name": "sfx_pup_call_lv7",
+     "file": "sfx/sfx_pup_call_lv7.ogg",
+     "res_id": "R.raw.sfx_pup_call_lv7",
+     "dur_ms": 1600,
+     "samples": 76800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.98,
+     "true_peak_ogg": -8.94,
+     "bytes": 12075
+    }
+   ]
+  },
+  {
+   "cue": "PupGrow",
+   "moment": "게이지 가득",
+   "trigger": "밥, 놀기 응답 뒤 게이지 600ms가 끝나는 순간",
+   "tier": "T4",
+   "target_m_max": -16,
+   "max_ms": 1100,
+   "priority": "JINGLE",
+   "priority_value": 4,
+   "path": "tap",
+   "cooldown_ms": 0,
+   "cooldown_rule": "단계 오름당 한 번. 앞선 eat, play 소리 200ms 페이드",
+   "exclusive_ms": 600,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "모든 단계",
+   "files": [
+    {
+     "name": "sfx_pup_grow",
+     "file": "sfx/sfx_pup_grow.ogg",
+     "res_id": "R.raw.sfx_pup_grow",
+     "dur_ms": 1100,
+     "samples": 52800,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -16.07,
+     "true_peak_ogg": -5.13,
+     "bytes": 12977
+    }
+   ]
+  },
+  {
+   "cue": "PupLevelUp",
+   "moment": "단계 오름",
+   "trigger": "levelup 클립 f2 marker(sfx:PupLevelUp.<새 단계>:0). lv1 -> 2는 fx_light_burst 시작 6프레임 전",
+   "tier": "T4",
+   "target_m_max": -16,
+   "max_ms": 2400,
+   "priority": "JINGLE",
+   "priority_value": 4,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "단계 오름당 한 번. 두 단계 한 번에 오르면 최종 단계 하나만",
+   "exclusive_ms": 1800,
+   "variants": 7,
+   "variant_rule": "새 단계마다 하나",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    0,
+    7
+   ],
+   "haptic": "QUICK_RISE 0.5 @모티프 첫 음 (대체 없음) + CLICK 1.0 @끝 화음 (대체 CONFIRM)",
+   "bgm_action": "무대 열림에서 300ms에 x0.32, 무대 닫힘 뒤 1000ms에 올림",
+   "condition": "밤에는 -6 dB, 배경음 없음 유지",
+   "files": [
+    {
+     "name": "sfx_pup_levelup_lv1",
+     "file": "sfx/sfx_pup_levelup_lv1.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv1",
+     "dur_ms": 2400,
+     "samples": 115200,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.96,
+     "true_peak_ogg": -7.06,
+     "bytes": 17866
+    },
+    {
+     "name": "sfx_pup_levelup_lv2",
+     "file": "sfx/sfx_pup_levelup_lv2.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv2",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.96,
+     "true_peak_ogg": -3.11,
+     "bytes": 17930
+    },
+    {
+     "name": "sfx_pup_levelup_lv3",
+     "file": "sfx/sfx_pup_levelup_lv3.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv3",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.97,
+     "true_peak_ogg": -3.76,
+     "bytes": 18782
+    },
+    {
+     "name": "sfx_pup_levelup_lv4",
+     "file": "sfx/sfx_pup_levelup_lv4.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv4",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.96,
+     "true_peak_ogg": -4.6,
+     "bytes": 17862
+    },
+    {
+     "name": "sfx_pup_levelup_lv5",
+     "file": "sfx/sfx_pup_levelup_lv5.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv5",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.96,
+     "true_peak_ogg": -4.43,
+     "bytes": 18632
+    },
+    {
+     "name": "sfx_pup_levelup_lv6",
+     "file": "sfx/sfx_pup_levelup_lv6.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv6",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.95,
+     "true_peak_ogg": -4.43,
+     "bytes": 18859
+    },
+    {
+     "name": "sfx_pup_levelup_lv7",
+     "file": "sfx/sfx_pup_levelup_lv7.ogg",
+     "res_id": "R.raw.sfx_pup_levelup_lv7",
+     "dur_ms": 2300,
+     "samples": 110400,
+     "m_max_wav": -16.0,
+     "m_max_ogg": -15.96,
+     "true_peak_ogg": -5.35,
+     "bytes": 19125
+    }
+   ]
+  },
+  {
+   "cue": "PupGraduate",
+   "moment": "졸업",
+   "trigger": "bring 클립 시작 4프레임(133ms) 전, 앱이 직접",
+   "tier": "T4g",
+   "target_m_max": -15,
+   "max_ms": 3400,
+   "priority": "JINGLE",
+   "priority_value": 4,
+   "path": "tap",
+   "cooldown_ms": 0,
+   "cooldown_rule": "졸업당 한 번",
+   "exclusive_ms": 2500,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    7,
+    7
+   ],
+   "haptic": "QUICK_RISE 0.7 @모티프 첫 음 (대체 없음) + CLICK 1.0 @끝 화음 (대체 CONFIRM)",
+   "bgm_action": "600ms 페이드 뒤 일시 정지, 무대 끝나면 Lv.6~7 곡 1500ms 페이드 인",
+   "condition": "Lv.7. bring 클립 소리는 끔. 징글 독점 2500ms(끝 화음 파일 f62 + 13프레임, S0+267 ~ S0+2767). 그 뒤 소리는 버리지 않음(bring f80 PupGift)",
+   "files": [
+    {
+     "name": "sfx_pup_graduate",
+     "file": "sfx/sfx_pup_graduate.ogg",
+     "res_id": "R.raw.sfx_pup_graduate",
+     "dur_ms": 3400,
+     "samples": 163200,
+     "m_max_wav": -15.0,
+     "m_max_ogg": -15.0,
+     "true_peak_ogg": -2.99,
+     "bytes": 26728
+    }
+   ]
+  },
+  {
+   "cue": "PupEatBowl",
+   "moment": "Lv.3~7 밥 먹기 첫 씹음",
+   "trigger": "eat 클립 f11 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 2600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번(밥 탭이 400ms 묶음)",
+   "exclusive_ms": null,
+   "variants": 3,
+   "variant_rule": "1 -> 2 -> 3 순서",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    3,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.3~7",
+   "files": [
+    {
+     "name": "sfx_pup_eat_bowl_1",
+     "file": "sfx/sfx_pup_eat_bowl_1.ogg",
+     "res_id": "R.raw.sfx_pup_eat_bowl_1",
+     "dur_ms": 2480,
+     "samples": 119040,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.26,
+     "true_peak_ogg": -7.14,
+     "bytes": 25955
+    },
+    {
+     "name": "sfx_pup_eat_bowl_2",
+     "file": "sfx/sfx_pup_eat_bowl_2.ogg",
+     "res_id": "R.raw.sfx_pup_eat_bowl_2",
+     "dur_ms": 2600,
+     "samples": 124800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.3,
+     "true_peak_ogg": -5.39,
+     "bytes": 26094
+    },
+    {
+     "name": "sfx_pup_eat_bowl_3",
+     "file": "sfx/sfx_pup_eat_bowl_3.ogg",
+     "res_id": "R.raw.sfx_pup_eat_bowl_3",
+     "dur_ms": 2600,
+     "samples": 124800,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.02,
+     "true_peak_ogg": -3.99,
+     "bytes": 24573
+    }
+   ]
+  },
+  {
+   "cue": "PupEatMilk",
+   "moment": "Lv.1~2 젖병 먹기",
+   "trigger": "eat 클립 f11 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 3600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "클립당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    2
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.1~2",
+   "files": [
+    {
+     "name": "sfx_pup_eat_milk",
+     "file": "sfx/sfx_pup_eat_milk.ogg",
+     "res_id": "R.raw.sfx_pup_eat_milk",
+     "dur_ms": 3588,
+     "samples": 172244,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.1,
+     "true_peak_ogg": -1.56,
+     "bytes": 41380
+    }
+   ]
+  },
+  {
+   "cue": "PupYawn",
+   "moment": "밤 하품",
+   "trigger": "다시 자른 yawn 클립 f15 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 1500,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "밤 진입당 한 번. 깨운 뒤 다시 잠들 때는 생략",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.1~7, 밤",
+   "files": [
+    {
+     "name": "sfx_pup_yawn",
+     "file": "sfx/sfx_pup_yawn.ogg",
+     "res_id": "R.raw.sfx_pup_yawn",
+     "dur_ms": 1457,
+     "samples": 69920,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.0,
+     "true_peak_ogg": -5.14,
+     "bytes": 18563
+    }
+   ]
+  },
+  {
+   "cue": "PupSleepBreath",
+   "moment": "잠 숨소리",
+   "trigger": "sleep_loop f0 marker(바퀴마다 한 번)",
+   "tier": "SLEEP",
+   "target_m_max": -26,
+   "max_ms": 1800,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "바퀴당 한 번. lv2는 73프레임으로 고치기 전까지 두 바퀴에 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 0.5,
+   "pitch_jitter": 0,
+   "night_exempt": true,
+   "levels": [
+    1,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.1~7, 잠. 깨운 뒤 다시 잠들면 첫 숨 한 번 -6 dB",
+   "files": [
+    {
+     "name": "sfx_pup_breath",
+     "file": "sfx/sfx_pup_breath.ogg",
+     "res_id": "R.raw.sfx_pup_breath",
+     "dur_ms": 1777,
+     "samples": 85309,
+     "m_max_wav": -26.0,
+     "m_max_ogg": -26.21,
+     "true_peak_ogg": -14.43,
+     "bytes": 21323
+    }
+   ]
+  },
+  {
+   "cue": "PupDress",
+   "moment": "꾸미기 입힘 미리보기",
+   "trigger": "dress 클립 f4 marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 1600,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "빠르게 넘겨 볼 때는 400ms 묶음의 마지막 선택만(P24-05)",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    2,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.2~7(Lv.1은 입히지 않고 PupTouchPlain)",
+   "files": [
+    {
+     "name": "sfx_pup_dress",
+     "file": "sfx/sfx_pup_dress.ogg",
+     "res_id": "R.raw.sfx_pup_dress",
+     "dur_ms": 1585,
+     "samples": 76091,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -19.99,
+     "true_peak_ogg": -9.03,
+     "bytes": 18602
+    }
+   ]
+  },
+  {
+   "cue": "PupWalked",
+   "moment": "산책 다녀옴 도착 멍",
+   "trigger": "마지막 착지 +6프레임 marker. walked lv2, 3, 5, 7 f58, lv4 f75, lv6 f74. zoom f59(마지막 착지 f52 +7)",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 450,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "진입당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    2,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "Lv.2~7. 러닝 앱 음악이 있으면(P16-05) -6 dB로 효과음만",
+   "files": [
+    {
+     "name": "sfx_pup_walked",
+     "file": "sfx/sfx_pup_walked.ogg",
+     "res_id": "R.raw.sfx_pup_walked",
+     "dur_ms": 424,
+     "samples": 20358,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.2,
+     "true_peak_ogg": -3.85,
+     "bytes": 7712
+    }
+   ]
+  },
+  {
+   "cue": "PupBark",
+   "moment": "게이지 50% 작은 장면 bark(3, 5, 7단계)",
+   "trigger": "bark 클립 f7(첫 입 벌림, 0 dB), f19(둘째 멍, −3 dB) marker",
+   "tier": "T2",
+   "target_m_max": -20,
+   "max_ms": 450,
+   "priority": "ACTION",
+   "priority_value": 2,
+   "path": "clip",
+   "cooldown_ms": 0,
+   "cooldown_rule": "진입당 한 번",
+   "exclusive_ms": null,
+   "variants": 1,
+   "variant_rule": "없음",
+   "volume": 1,
+   "pitch_jitter": 0,
+   "night_exempt": false,
+   "levels": [
+    3,
+    7
+   ],
+   "haptic": null,
+   "bgm_action": null,
+   "condition": "HALF ledger 첫 도달 한 번(POLICY:half)",
+   "files": [
+    {
+     "name": "sfx_pup_walked",
+     "file": "sfx/sfx_pup_walked.ogg",
+     "res_id": "R.raw.sfx_pup_walked",
+     "dur_ms": 424,
+     "samples": 20358,
+     "m_max_wav": -20.0,
+     "m_max_ogg": -20.2,
+     "true_peak_ogg": -3.85,
+     "bytes": 7712
+    }
+   ]
+  }
+ ],
+ "bgm": [
+  {
+   "cue": "PupRoom",
+   "name": "bgm_room_common",
+   "file": "bgm/bgm_room_common.ogg",
+   "res_id": "R.raw.bgm_room_common",
+   "loop_start_sample": 0,
+   "loop_end_sample": 2534439,
+   "dur_s": 52.801,
+   "source_loop": "3.923~56.723초, 52.80초",
+   "beats": "88박(22마디), 100.0 BPM, 박 600.0ms",
+   "playback_volume": 0.5,
+   "target_lufs": -24,
+   "integrated_ogg": -24.04,
+   "true_peak_ogg": -9.59,
+   "seam_dip_ogg": -2.84,
+   "bytes": 703234,
+   "condition": "단계 0, 첫 만남, 선물 고르기, 이름, 앨범, 새 시즌"
+  },
+  {
+   "cue": "PupLv1to2",
+   "name": "bgm_lv1_2",
+   "file": "bgm/bgm_lv1_2.ogg",
+   "res_id": "R.raw.bgm_lv1_2",
+   "loop_start_sample": 0,
+   "loop_end_sample": 1974868,
+   "dur_s": 41.143,
+   "source_loop": "2.613~43.756초, 41.14초",
+   "beats": "48박(12마디), 70.0 BPM, 박 857.1ms",
+   "playback_volume": 0.5,
+   "target_lufs": -24,
+   "integrated_ogg": -23.98,
+   "true_peak_ogg": -11.13,
+   "seam_dip_ogg": -1.59,
+   "bytes": 413505,
+   "condition": "Lv.1~2 방"
+  },
+  {
+   "cue": "PupLv3to5",
+   "name": "bgm_lv3_5",
+   "file": "bgm/bgm_lv3_5.ogg",
+   "res_id": "R.raw.bgm_lv3_5",
+   "loop_start_sample": 0,
+   "loop_end_sample": 2468500,
+   "dur_s": 51.427,
+   "source_loop": "2.176~53.603초, 51.43초",
+   "beats": "96박(24마디), 112.0 BPM, 박 535.7ms",
+   "playback_volume": 0.5,
+   "target_lufs": -24,
+   "integrated_ogg": -24.09,
+   "true_peak_ogg": -8.16,
+   "seam_dip_ogg": 0.42,
+   "bytes": 699476,
+   "condition": "Lv.3~5 방"
+  },
+  {
+   "cue": "PupLv6to7",
+   "name": "bgm_lv6_7",
+   "file": "bgm/bgm_lv6_7.ogg",
+   "res_id": "R.raw.bgm_lv6_7",
+   "loop_start_sample": 0,
+   "loop_end_sample": 2643888,
+   "dur_s": 55.081,
+   "source_loop": "2.000~57.081초, 55.08초",
+   "beats": "112박(28마디), 122.0 BPM, 박 491.8ms",
+   "playback_volume": 0.5,
+   "target_lufs": -24,
+   "integrated_ogg": -24.08,
+   "true_peak_ogg": -10.61,
+   "seam_dip_ogg": 0.37,
+   "bytes": 778446,
+   "condition": "Lv.6~7 방, 졸업 뒤"
+  },
+  {
+   "cue": "PupNight",
+   "name": "bgm_night",
+   "file": "bgm/bgm_night.ogg",
+   "res_id": "R.raw.bgm_night",
+   "loop_start_sample": 0,
+   "loop_end_sample": 1974868,
+   "dur_s": 41.143,
+   "source_loop": "41.14초 한 바퀴만",
+   "beats": "48박, 70.0 BPM, 박 857.1ms",
+   "playback_volume": 0.35,
+   "target_lufs": -27,
+   "integrated_ogg": -26.98,
+   "true_peak_ogg": -14.06,
+   "seam_dip_ogg": -1.25,
+   "bytes": 298124,
+   "condition": "밤 진입, 22:00 넘김. 단계 구분 없음"
+  }
+ ]
+}

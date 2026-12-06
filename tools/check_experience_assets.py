@@ -19,8 +19,14 @@ import csv
 with open(ROOT / 'design/sound-2026-11-26/sounds.csv', encoding='utf-8-sig') as f:
     listed = {row['파일'] for row in csv.DictReader(f)}
 assert len(listed) == 65, len(listed)
+# 스댕이 키우기 소리 출시판(2026-12-04 — design/pup14/sound/manifest.json 65개, tools/check_pup_assets.py 가 큐 표와 맞대어 본다).
+# 배경음 넷 · sfx_pup_tap 은 두 목록에 같은 이름으로 있고 파일은 출시판이다.
+import json
+pup_sound = json.loads((ROOT / 'design/pup14/sound/manifest.json').read_text(encoding='utf-8'))
+pup_release = {f['name'] for c in pup_sound['cues'] for f in c['files']} | {b['name'] for b in pup_sound['bgm']}
+assert len(pup_release) == 65, len(pup_release)
 packaged = {p.stem: p for p in (RES / 'raw').iterdir()}
-assert set(packaged) == listed, (sorted(listed - set(packaged)), sorted(set(packaged) - listed))
+assert set(packaged) == listed | pup_release, (sorted((listed | pup_release) - set(packaged)), sorted(set(packaged) - listed - pup_release))
 for name, path in packaged.items():
     assert path.suffix == '.ogg' and path.read_bytes()[:4] == b'OggS', name
 # 앱 코드가 부르는 소리 이름은 모두 목록에 있다

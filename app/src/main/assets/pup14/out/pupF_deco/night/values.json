@@ -1,0 +1,60 @@
+{
+ "lamp": {
+  "file": "out/pupF_deco/night/lamp.png",
+  "size": [
+   777,
+   881
+  ],
+  "app": {
+   "x": 478,
+   "y": 296,
+   "w": 42
+  }
+ },
+ "light": {
+  "src": "C:/Users/user/Downloads/stepup-design/newbuild1124/out/pupF_room/rooms/room4.jpg",
+  "M": [
+   0.616,
+   0.639,
+   0.825
+  ],
+  "outside": [
+   0.623,
+   0.709,
+   0.887
+  ],
+  "room_mean_day": [
+   227,
+   233,
+   225
+  ],
+  "room_mean_night": [
+   131,
+   135,
+   175
+  ]
+ },
+ "dark": {
+  "src": "C:/Users/user/Downloads/stepup-design/newbuild1124/out/pupF_room/rooms/room4_d.jpg",
+  "M": [
+   0.7,
+   0.72,
+   0.86
+  ],
+  "outside": [
+   0.657,
+   0.736,
+   0.93
+  ],
+  "room_mean_day": [
+   164,
+   158,
+   153
+  ],
+  "room_mean_night": [
+   103,
+   106,
+   128
+  ]
+ }
+}
