@@ -95,8 +95,9 @@ fun PupHost(nav: PupNav) {
         load == HostLoad.SIGN_IN -> PupStatusScreen(nav.back, PupStatus.SIGN_IN) { nav.back() }
         load == HostLoad.FAILED -> PupStatusScreen(nav.back, PupStatus.FAILED, busy = retrying) { retrying = true; reload++ }
         load == HostLoad.LOADING -> PupLoadingScreen(nav.back)
-        e != null && e.economy && !e.holdout ->
+        e != null && e.economy && !e.holdout -> PupFxProvider(night = e.night, soundLead = e.client.soundLead) {
             if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupRoomScreen(e, nav)
+        }
         // 0140 이 없다 · 새 경제를 껐다 → 0129 화면(P-36)
         missing || economyMissing || state?.on == true -> PupScreen(onBack = nav.back)
         else -> PupStatusScreen(nav.back, PupStatus.OFF) { nav.back() }
@@ -108,7 +109,7 @@ fun PupHost(nav: PupNav) {
 fun PupIntroFlow(nav: PupNav) {
     val e by ServiceLocator.pup.economy.collectAsStateWithLifecycle()
     val now = e
-    if (now == null) PupLoadingScreen(nav.back) else PupIntroContent(now, onBack = nav.back, onDone = nav.introDone)
+    if (now == null) PupLoadingScreen(nav.back) else PupFxProvider(night = now.night, soundLead = now.client.soundLead) { PupIntroContent(now, onBack = nav.back, onDone = nav.introDone) }
     LaunchedEffect(now?.needSeason) { if (now != null && !now.needSeason) nav.introDone() }
 }
 
@@ -208,5 +209,6 @@ private fun isOnline(context: Context): Boolean {
  * 받는 판(client.assets_version)은 애니메이션 갈래의 PupAssetStore 가 받는 문으로 먼저 알린다(합칠 때 setAssetsVersion 한 줄이 여기 앞에 든다).
  */
 internal fun pupSyncAssets(context: Context, e: com.stepup.android.domain.PupEconomy) {
+    com.stepup.android.ui.screens.pup.anim.PupAssetStore.setAssetsVersion(context, e.client.assetsVersion)
     com.stepup.android.ui.screens.pup.anim.PupAssetStore.ensure(context, e.stage.coerceIn(1, 7), e.gauge.pct, e.persona)
 }
