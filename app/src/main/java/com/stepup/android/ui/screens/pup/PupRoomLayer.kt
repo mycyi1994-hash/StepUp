@@ -138,6 +138,8 @@ fun PupRoomLayer(
     onBox: (() -> Unit)? = null,
     onDog: (() -> Unit)? = null,
     extra: @Composable (shift: Dp) -> Unit = {},
+    backdrop: @Composable (shift: Dp) -> Unit = {},
+    front: @Composable (shift: Dp) -> Unit = {},
     dog: @Composable (Modifier) -> Unit,
 ) {
     val k = stage.coerceIn(1, 7)
@@ -156,6 +158,7 @@ fun PupRoomLayer(
             if (room != null) Image(room, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else if (roomLoad.done) Image(painterResource(roomFallback(k, dark)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
+        backdrop(shift)
         // 카드 위로 방이 바탕에 녹는다(639 → 0 · 667 → .72 · 684 → 1)
         Box(
             Modifier.offset(y = 639.dp).fillMaxWidth().height(maxHeight.coerceAtLeast(700.dp) - 639.dp)
@@ -184,6 +187,7 @@ fun PupRoomLayer(
         if (onGift != null && items.attendGift && !items.graduateBox) Tap(g.gift.first - 36f, g.gift.second - 72f, 72f, 72f, shift, "pup-gift-floor", onGift)
         if (onBalls != null && items.floorBalls > 0) Tap(g.ball.first - 40f, g.ball.second - 56f, 80f, 56f, shift, "pup-balls-floor", onBalls)
         if (onBox != null && items.graduateBox) Tap(g.gift.first - 36f, g.gift.second - 72f, 72f, 72f, shift, "pup-box-floor", onBox)
+        front(shift)
     }
 }
 

@@ -33,6 +33,9 @@ interface PupFx {
     /** 로티 표식(f14 hello 등)을 그대로 넘긴다 — 표식 이름 → 소리는 B 의 표 */
     fun marker(name: String, stage: Int) {}
 
+    /** 스스로 하는 행동(30.6 — 소품 자율 행동)의 표식 — 소리를 더 작게 · 드물게(B 의 autonomous 길). 기본은 보통 표식과 같다 */
+    fun marker(name: String, stage: Int, autonomous: Boolean) = marker(name, stage)
+
     fun haptic(name: String) {}
 
     /** 방 배경음 — null 이면 줄이며 멈춘다 */
@@ -65,4 +68,8 @@ object PupCue {
     const val NAME = "PupName"
     const val LEASH = "PupLeash"
     const val WALKED = "PupWalked"
+    /** 꾸미기(1-b, 14장) — 입히기 · 방에 놓기 · 소품 누름 */
+    const val DRESS = "PupDress"
+    const val PLACE = "PupPlace"
+    const val PROP_TAP = "PupPropTap"
 }

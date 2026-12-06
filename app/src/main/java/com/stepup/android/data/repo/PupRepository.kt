@@ -140,6 +140,19 @@ class PupRepository(
         }
     }
 
+    /**
+     * 꾸미기 · 테마 · 성격 쓰기(0141 · 0142, [PupDecoRepository])도 같은 차례로 보내고 답의 지금 값으로 바꾼다.
+     * 그 함수가 서버에 없어도 새 경제 화면은 닫지 않는다(꾸미기만 숨긴다).
+     */
+    suspend fun applyExtra(call: suspend () -> PupCall<PupReply>): PupCall<PupReply> = lock.withLock {
+        val r = call()
+        if (r is PupCall.Ok) {
+            r.value.state?.let { _state.value = it }
+            r.value.view?.let { _economy.value = it }
+        }
+        r
+    }
+
     /** 계정이 바뀌면 앞 계정의 스댕이를 보이지 않는다 */
     fun forgetAccount() {
         _state.value = null

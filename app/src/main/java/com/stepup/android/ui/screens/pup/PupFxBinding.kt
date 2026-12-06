@@ -37,6 +37,10 @@ private class EngineFx(private val engine: PupFxEngine) : PupFx {
         engine.marker(name)
     }
 
+    override fun marker(name: String, stage: Int, autonomous: Boolean) {
+        engine.marker(name, autonomous)
+    }
+
     override fun haptic(name: String) {
         engine.haptic(
             when (name) {

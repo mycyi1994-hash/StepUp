@@ -108,6 +108,8 @@ data class PupEconomy(
     val giftOptions: List<PupGiftOption>,
     /** 고른 성격(0142 — C 갈래가 그린다). 그림 묶음을 받을 때 쓴다 */
     val persona: String? = null,
+    /** 꾸미기 · 방 테마 · 성격(0141 · 0142) — 서버가 그 칸을 보내지 않으면 null */
+    val look: PupLook? = null,
 ) {
     /** 처음(시즌 없음) — 첫 만남부터 */
     val firstMeet: Boolean get() = needSeason && seasonsDone == 0
@@ -197,6 +199,7 @@ data class PupEconomy(
                 accountNew = o.bool("account_new"),
                 rewards = o.arr("rewards").mapNotNull { PupReward.of(it) },
                 persona = o.str("persona"),
+                look = if (o.containsKey("wear") || o.containsKey("room_slots") || o.containsKey("room_theme")) PupLook.of(o) else null,
                 giftOptions = o.arr("gift_options").mapNotNull { e ->
                     val r = e as? JsonObject ?: return@mapNotNull null
                     PupGiftOption(PupGift.of(r.str("code")) ?: return@mapNotNull null, r.str("reward"), r.str("locked_until"))
@@ -254,6 +257,10 @@ data class PupReply(
     val reachedLast: Boolean,
     val walked: PupWalked?,
     val graduated: PupGraduated?,
+    /** 교환대 · 첫 테마 고르기로 받은 것(0141 · 0142) */
+    val got: PupGot? = null,
+    /** 방 사진 저장(pup_photo_save) — 시즌 · 단계 */
+    val saved: Pair<Int, Int>? = null,
 ) {
     val stageUp: Boolean get() = stageBefore != null && view != null && view.stage > stageBefore
 
@@ -288,6 +295,10 @@ data class PupReply(
                 graduated = gift?.let {
                     PupGraduated(PupGift.of(it.str("code")), it.str("reward"), it.bool("got"), it.bool("substituted"))
                 },
+                got = o.obj("got")?.let { g ->
+                    g.str("code")?.let { PupGot(it, g.str("kind"), g.obj("placed")?.str("spot"), g.str("prop")) }
+                },
+                saved = o.obj("saved")?.let { sv -> sv.int("stage")?.let { (sv.int("season") ?: 1) to it } },
             )
         }.getOrNull()
 

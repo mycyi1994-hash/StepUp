@@ -250,10 +250,14 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
         repo.petted()
         fx.cue(if (cur.night) PupCue.TOUCH_PLAIN else PupCue.TOUCH, stage); fx.haptic("pet")
         if (!cur.night) action = "touch"
+        extras.onTouch?.invoke()
     }
 
     // ── 그리기 ──
-    val dogAction = action?.let { dogClip(it, stage) } ?: if (e.night) "sleep_loop" else "idle_loop"
+    val propClip = extras.dogClip.takeIf { action == null }
+    val dogAction = action?.let { dogClip(it, stage) } ?: propClip ?: if (e.night) "sleep_loop" else "idle_loop"
+    val covered = popup != null || sheet != null || stageUp != null || graduating || action != null
+    LaunchedEffect(covered) { extras.onCovered?.invoke(covered) }
     val dogDesc = context.getString(R.string.pup_a11y_pup, context.getString(pupStageName(e.stage)), name)
     Box(Modifier.fillMaxSize().testTag("pup-room")) {
         Box(Modifier.fillMaxSize().then(if (offline) Modifier.greyed() else Modifier)) {
@@ -262,9 +266,12 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
                 items = PupRoomItems(bowl = e.bowl, floorBalls = e.pile.readyNow, attendGift = !e.attendClaimed, graduateBox = e.readyToGraduate),
                 onGift = { claim("ATTEND") }, onBalls = { claim("PILE") }, onBox = { graduating = true }, onDog = ::pet,
                 extra = { shift -> extras.layer?.invoke(shift) },
+                backdrop = { shift -> extras.backdrop?.invoke(shift) },
+                front = { shift -> extras.front?.invoke(shift) },
             ) { m ->
-                PupDog(stage, dogAction, m.semantics { contentDescription = dogDesc }, loop = action == null,
-                    onMarker = { fx.marker(it, stage) })
+                PupDog(stage, dogAction, m.semantics { contentDescription = dogDesc }, loop = action == null && propClip == null,
+                    onMarker = { if (propClip != null) fx.marker(it, stage, extras.autonomous) else fx.marker(it, stage) },
+                    onEnd = { if (propClip != null) extras.onDogEnd?.invoke() })
             }
         }
         Column(Modifier.fillMaxWidth()) {

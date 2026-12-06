@@ -66,6 +66,20 @@ data class PupRoomExtras(
     val layer: (@Composable (shift: androidx.compose.ui.unit.Dp) -> Unit)? = null,
     /** 시트 자리(도장 · 도전 과제 · 꾸미기 시트를 그 갈래가 띄운다) */
     val overlay: (@Composable () -> Unit)? = null,
+    /** 방 그림 바로 위(살아 있는 물건 아래) — 방 테마 · 방 색 · 뒤 소품(30.1 · 14.4) */
+    val backdrop: (@Composable (shift: androidx.compose.ui.unit.Dp) -> Unit)? = null,
+    /** 강아지 앞 — 앞에 놓인 소품 · 소품 누르는 곳 */
+    val front: (@Composable (shift: androidx.compose.ui.unit.Dp) -> Unit)? = null,
+    /** 소품 행동(30.3 · 30.6) 동안 강아지가 할 클립 — null 이면 방이 고른 클립 */
+    val dogClip: String? = null,
+    /** [dogClip] 이 스스로 한 행동이다(소리를 autonomous 길로) */
+    val autonomous: Boolean = false,
+    /** [dogClip] 한 번이 끝났다 */
+    val onDogEnd: (() -> Unit)? = null,
+    /** 강아지를 만졌다(자율 행동 멈춤 시계를 처음부터) */
+    val onTouch: (() -> Unit)? = null,
+    /** 방 위에 팝업 · 시트 · 연출이 떠 있는가(떠 있으면 자율 행동을 쉰다) */
+    val onCovered: ((Boolean) -> Unit)? = null,
 )
 
 val LocalPupRoomExtras = androidx.compose.runtime.staticCompositionLocalOf { PupRoomExtras() }
@@ -96,7 +110,7 @@ fun PupHost(nav: PupNav) {
         load == HostLoad.FAILED -> PupStatusScreen(nav.back, PupStatus.FAILED, busy = retrying) { retrying = true; reload++ }
         load == HostLoad.LOADING -> PupLoadingScreen(nav.back)
         e != null && e.economy && !e.holdout -> PupFxProvider(night = e.night, soundLead = e.client.soundLead) {
-            if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupRoomScreen(e, nav)
+            if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupDecoRoom(e) { PupRoomScreen(e, nav) }
         }
         // 0140 이 없다 · 새 경제를 껐다 → 0129 화면(P-36)
         missing || economyMissing || state?.on == true -> PupScreen(onBack = nav.back)

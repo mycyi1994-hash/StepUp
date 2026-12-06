@@ -80,6 +80,15 @@ object ServiceLocator {
     lateinit var pup: com.stepup.android.data.repo.PupRepository
         private set
 
+    /** 스댕이 꾸미기 · 방 테마 · 성격(0141 · 0142) — 서버에 함수가 없으면 꾸미기를 숨긴다 */
+    lateinit var pupDeco: com.stepup.android.data.repo.PupDecoRepository
+        private set
+
+    /** 기기 검사 — 꾸미기 서버 대신 */
+    fun usePupDecoForTest(repository: com.stepup.android.data.repo.PupDecoRepository) {
+        pupDeco = repository
+    }
+
     /** 능력치 대격변(서버 0130) — 5판이면 신발 화면에 행운 · 넷으로 나누기 · 손상 */
     lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
         private set
@@ -405,6 +414,10 @@ object ServiceLocator {
             fetch = { pupApi.me() }, send = { pupApi.feed() }, backend = pupApi,
             local = com.stepup.android.data.repo.PupLocalStore.Prefs(app),
         )
+        pupDeco = com.stepup.android.data.repo.PupDecoRepository(
+            backend = com.stepup.android.data.remote.PupDecoApi(server), pup = { pup },
+            local = com.stepup.android.data.repo.PupDecoLocal.Prefs(app),
+        )
         // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
         val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
         statV5 = com.stepup.android.data.repo.StatV5Repository(
@@ -614,6 +627,7 @@ object ServiceLocator {
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
                 pup.forgetAccount()
+                pupDeco.forgetAccount()
                 statV5.forgetAccount()
             }
         }
