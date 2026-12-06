@@ -2,7 +2,7 @@
 
 Source inventory, not completion proof. A function may serve multiple routes/states. All rows require actual runtime review.
 
-118 registered navigation routes; 131 screen functions; 25 overlay declarations. These counts are different measures, not completed screens.
+120 registered navigation routes; 144 screen functions; 25 overlay declarations. These counts are different measures, not completed screens.
 
 ## Routes
 
@@ -44,6 +44,8 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | Routes.ACHIEVEMENTS | Profile | Detail | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
 | Routes.UPDATE_HISTORY | Profile | Detail | pending | pending |
 | Routes.PUP | Run | Form | pending | pending |
+| Routes.PUP_INTRO | Run | Form | pending | pending |
+| Routes.PUP_ALBUM | Run | Form | pending | pending |
 | Routes.RECORDS | Profile | Detail | 내 러닝 기록(2026-09-28 전달본): list 01 · 02 · 03 · 07–10 — period sheet, summary of the whole period, paged rows with route thumbnails — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | Routes.RECORD_STATS | Profile | Detail | 내 러닝 기록(2026-09-28 전달본): stats 04 · 05 · 06 · 15 — weekly day bars / monthly date-range bars, selectable day cells, link to the old analytics — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | Routes.RUN_RECORD | Profile | Form | 내 러닝 기록(2026-09-28 전달본): past run detail 11 · 13 · 14 · 16 — that session only, local delete with confirmation — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
@@ -230,7 +232,20 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | HistoryMapScreen | app/src/main/java/com/stepup/android/ui/screens/profile/HistoryMapScreen.kt:138 | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
 | ProfileEditScreen | app/src/main/java/com/stepup/android/ui/screens/profile/ProfileEditScreen.kt:187 | 프로필 수정 v1(2026-09-28 전달본): scenes 01–11, saved notice 12 on the profile — see docs/redesign/profile-edit-v1/README.md | ProfileEditDesignTest (Experience QA community suite, screen-gallery/profile-edit-v1/) + AvatarPhotoStoreTest: Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | ProfileScreen | app/src/main/java/com/stepup/android/ui/screens/profile/ProfileScreen.kt:30 | 내 정보 첫 화면 러닝 패스(2026-09-27): see docs/redesign/profile-running-path/README.md; first screen in ProfileHome.kt, card in ui/components/RunningPathCard.kt | ProfileRunningPathTest (Experience QA community suite, screen-gallery/profile-running-path/): five buttons and states 11-17 — see README 상태 |
-| PupScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupScreen.kt:149 | pending | pending |
+| PupAlbumMoreScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt:81 | pending | pending |
+| PupFriendsScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:58 | pending | pending |
+| PupFriendRoomScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:138 | pending | pending |
+| PupStatusScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt:137 | pending | pending |
+| PupLoadingScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt:170 | pending | pending |
+| PupBasketScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:138 | pending | pending |
+| PupNameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:227 | pending | pending |
+| PupGiftScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:287 | pending | pending |
+| PupRoomScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupRoomScreen.kt:81 | pending | pending |
+| PupScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupScreen.kt:163 | pending | pending |
+| PupStageUpScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:87 | pending | pending |
+| PupGraduateScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:128 | pending | pending |
+| PupRenameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:252 | pending | pending |
+| PupAlbumScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:284 | pending | pending |
 | RecordStatsScreen | app/src/main/java/com/stepup/android/ui/screens/records/RecordStatsScreen.kt:94 | 내 러닝 기록(2026-09-28 전달본): stats 04 · 05 · 06 · 15 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | RecordsScreen | app/src/main/java/com/stepup/android/ui/screens/records/RecordsScreen.kt:112 | 내 러닝 기록(2026-09-28 전달본): list 01 · 02 · 03 · 07–10 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | RunRecordScreen | app/src/main/java/com/stepup/android/ui/screens/records/RunRecordScreen.kt:74 | 내 러닝 기록(2026-09-28 전달본): detail 11 · 13 · 14 · 16 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
