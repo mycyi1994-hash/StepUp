@@ -401,7 +401,10 @@ object ServiceLocator {
         )
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
         val pupApi = com.stepup.android.data.remote.PupApi(server)
-        pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        pup = com.stepup.android.data.repo.PupRepository(
+            fetch = { pupApi.me() }, send = { pupApi.feed() }, backend = pupApi,
+            local = com.stepup.android.data.repo.PupLocalStore.Prefs(app),
+        )
         // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
         val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
         statV5 = com.stepup.android.data.repo.StatV5Repository(
