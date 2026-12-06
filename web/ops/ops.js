@@ -663,7 +663,8 @@
     if (busy) return;
     var now = JSON.stringify(x.value);
     var hint = x.kind === 'bool' ? 'true(켬) 또는 false(끔)' : x.kind === 'luck' ? '[가장 작게, 가장 자주, 가장 크게] 예: [0.7, 1, 1.3]'
-      : x.kind === 'steps' ? '걸음 수 목록 예: [2000, 4000]' : x.kind === 'pair' ? '[가장 낮게, 가장 높게] 예: [0.7, 1.3]' : '숫자';
+      : x.kind === 'steps' ? '걸음 수 목록 예: [2000, 4000]' : x.kind === 'pair' ? '[가장 낮게, 가장 높게] 예: [0.7, 1.3]'
+      : x.kind === 'choice' ? '"OFF" 또는 "TEST" 또는 "ON"(따옴표까지)' : x.kind === 'rewards' ? '단계 번호와 보상 글 예: {"2":"ITEM:ENERGY_DRINK"}' : '숫자';
     var raw = window.prompt((x.label || x.key) + '\n지금: ' + now + '\n새 값(' + hint + ')', now);
     if (raw === null || raw.trim() === now) return;
     var value;
