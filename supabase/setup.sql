@@ -56852,7 +56852,7 @@ begin
       perform economy.pup_grad_mark(p_user, s, false, false);
     end loop;
     insert into economy.pup_seasons (user_id, season) values (p_user, v.season) on conflict do nothing;
-    update economy.pup_state set xp = points * v_per, xp_day = 0 where user_id = p_user;
+    update economy.pup_state set xp = points * v_per where user_id = p_user;
   end if;
   -- 0129 에서 다 키운 시즌(아직 새 시즌 전) — 졸업으로 두어 새 시즌을 고르게
   if v.points >= v_last and exists (select 1 from economy.pup_seasons x where x.user_id = p_user and x.season = v.season)
@@ -57033,7 +57033,7 @@ begin
                                  where l.user_id = p_user and l.key like 'W:' || v_mon || ':%'), '[]'),
            'prev', jsonb_build_object('monday', v_mon - 7,
              'claimable', coalesce((select jsonb_agg(k::int order by k::int) from jsonb_object_keys(coalesce(economy.setting('pup_week_rewards'), '{}')) k
-                                     where economy.pup_stamps(p_user, v_mon - 7) >= k::int
+                                     where v_day = v_mon and economy.pup_stamps(p_user, v_mon - 7) >= k::int
                                        and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'W:' || (v_mon - 7) || ':' || k)), '[]')))
     into v_wk;
 
@@ -57327,7 +57327,9 @@ begin
   return economy.pup_view_econ(v_user);
 end $$;
 
--- 밥 주기 — 새 앱 + 새 경제면 출석(ATTEND) 받기, 아니면 0129 규칙(새 경제 행이면 경험치도 맞춘다)
+-- 밥 주기 — 새 앱 + 새 경제면 출석(ATTEND) 받기. 새 경제인 사람이 예전 앱으로 부르면 새 경제의 출석 · 목표 열쇠와
+-- 하루 경험치 상한을 함께 쓰고, 시즌을 넘기거나 마지막 단계(졸업 선물)를 주지 않는다(그것은 pup_season_start · pup_graduate 만).
+-- 새 경제 밖이면 0129 규칙(예전에 새 경제였던 행이면 경험치도 맞춘다)
 create or replace function public.pup_feed() returns jsonb
 language plpgsql security definer set search_path = public, economy as $$
 declare
@@ -57336,14 +57338,22 @@ declare
   v_stages int[] := economy.pup_stage_points();
   v_last int;
   v_per int := economy.pup_per_point();
+  v_base int := coalesce(economy.setting_num('pup_xp_day_cap_base'), 100)::int;
   v economy.pup_state;
+  se economy.pup_seasons;
   v_kind text;
+  v_key text;
   v_goal boolean;
   v_before int;
   v_new jsonb;
   v_completed boolean := false;
   v_rolled boolean := false;
   v_r jsonb;
+  v_ci jsonb;
+  v_cap int;
+  v_add int;
+  v_day_before int;
+  i int;
 begin
   if v_user is null then
     raise exception '로그인이 필요합니다' using errcode = '28000';
@@ -57361,6 +57371,67 @@ begin
       'fed', case when (v_r ->> 'ok')::boolean then 'MEAL' end,
       'claimed', v_r -> 'claimed',
       'reason', v_r ->> 'reason',
+      'new_rewards', v_new);
+  end if;
+
+  if economy.pup_econ_on(v_user) then
+    v_new := economy.pup_lock(v_user);
+    select * into v from economy.pup_state s where s.user_id = v_user;
+    select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = v.season;
+    v_goal := exists (select 1 from economy.goal_days g where g.user_id = v_user and g.day = v_day and g.met_at is not null);
+    if se.season is null or se.graduated_at is not null or v.points >= v_last then
+      return economy.pup_view(v_user) || jsonb_build_object('fed', null,
+        'reason', case when se.graduated_at is not null or v.points >= v_last then 'grown' else 'done' end,
+        'new_rewards', v_new);
+    end if;
+    if v.last_meal is distinct from v_day then
+      v_kind := 'MEAL';
+      v_key := 'M:' || v_day || ':ATTEND';
+    elsif coalesce(v.last_snack, date '1970-01-01') <> v_day and v_goal then
+      v_kind := 'SNACK';
+      v_key := 'M:' || v_day || ':GOAL';
+    end if;
+    if v_kind is not null then
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, v_key, v_day) on conflict do nothing;
+      if not found then
+        v_kind := null;
+      end if;
+    end if;
+    if v_kind is null then
+      return economy.pup_view(v_user) || jsonb_build_object('fed', null,
+        'reason', case when not v_goal then 'goal' else 'done' end,
+        'new_rewards', v_new);
+    end if;
+    if v.xp_on is distinct from v_day then
+      v.xp_day := 0;
+      v.xp_on := v_day;
+    end if;
+    v_ci := economy.pup_cap_info(v_user, v_day);
+    v_cap := (v_ci ->> 'cap')::int;
+    v_day_before := v.xp_day;
+    v_add := greatest(least(v_per, v_cap - v.xp_day, v_last * v_per - v.xp), 0);
+    v.xp := v.xp + v_add;
+    v.xp_day := v.xp_day + v_add;
+    v_before := v.points;
+    v.points := least(v.xp / v_per, v_last);
+    if v_ci ->> 'tier' = 'FULL' and v_day_before <= v_base and v.xp_day > v_base and v_ci ->> 'boost_key' is not null then
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, v_ci ->> 'boost_key', v_day) on conflict do nothing;
+    end if;
+    for i in economy.pup_stage_of(v_before, v_stages) + 1 .. economy.pup_stage_of(v.points, v_stages) loop
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, 'STAGE:' || v.season || ':' || i, v_day) on conflict do nothing;
+    end loop;
+    insert into economy.pup_feeds (user_id, day, kind, season) values (v_user, v_day, v_kind, v.season) on conflict do nothing;
+    update economy.pup_state set
+      points = v.points, xp = v.xp, xp_day = v.xp_day, xp_on = v.xp_on,
+      last_meal = case when v_kind = 'MEAL' then v_day else last_meal end,
+      last_snack = case when v_kind = 'SNACK' then v_day else last_snack end,
+      updated_at = now()
+    where user_id = v_user;
+    v_new := v_new || economy.pup_grant_due(v_user, v.season, economy.pup_stage_of(v.points, v_stages));
+    return economy.pup_view(v_user) || jsonb_build_object(
+      'fed', v_kind,
+      'stage_before', economy.pup_stage_of(v_before, v_stages),
+      'completed', false,
       'new_rewards', v_new);
   end if;
 
@@ -57407,7 +57478,6 @@ begin
     last_snack = case when v_kind = 'SNACK' then v_day else v.last_snack end,
     seasons_done = v.seasons_done,
     xp = case when econ then (case when v_rolled then 0 else xp end) else xp end,
-    xp_day = case when econ and v_rolled then 0 else xp_day end,
     updated_at = now()
   where user_id = v_user;
   update economy.pup_state set xp = greatest(xp, points * v_per) where user_id = v_user and econ;
@@ -57730,7 +57800,8 @@ begin
   end if;
   v_season := case when se.season is null then v.season else v.season + 1 end;
   if v_season <> v.season then
-    update economy.pup_state set season = v_season, points = 0, xp = 0, xp_day = 0, last_snack = null, updated_at = now()
+    -- 하루 경험치(xp_day · xp_on)는 시즌을 바꿔도 그대로 — 새 날만 0 부터
+    update economy.pup_state set season = v_season, points = 0, xp = 0, last_snack = null, updated_at = now()
      where user_id = v_user;
   end if;
   insert into economy.pup_seasons (user_id, season, name, gift, gift_reward_planned)
@@ -57845,7 +57916,9 @@ begin
   if v_reward is null or not economy.pup_reward_valid(v_reward) then
     return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_n');
   end if;
-  if p_monday is null or p_monday <> economy.game_week(p_monday) or p_monday not in (v_mon, v_mon - 7) then
+  -- 지난주 보상은 다음 주 월요일에만
+  if p_monday is null or p_monday <> economy.game_week(p_monday)
+     or not (p_monday = v_mon or (p_monday = v_mon - 7 and v_day = v_mon)) then
     return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'late');
   end if;
   v_key := 'W:' || p_monday || ':' || p_n;
@@ -58986,7 +59059,7 @@ language sql stable security definer set search_path = public, economy as $$
                       where (b.blocker_id = p_user and b.blocked_id = o.user_id) or (b.blocker_id = o.user_id and b.blocked_id = p_user))
 $$;
 
--- 친구 방에 보이는 것 — 점수 · 재화 · 하트 수 · 러닝 기록은 넣지 않는다
+-- 친구 방에 보이는 것 — 점수 · 재화 · 하트 수 · 러닝 기록(기념품 거리 포함)은 넣지 않는다
 create or replace function economy.pup_friend_card(p_friend uuid) returns jsonb
 language sql stable security definer set search_path = public, economy as $$
   select jsonb_build_object(
@@ -58998,7 +59071,10 @@ language sql stable security definer set search_path = public, economy as $$
     'persona', s.persona,
     'fav_prop', economy.pup_fav_prop(p_friend, coalesce(s.season, 1)),
     'gift', (select x.gift from economy.pup_seasons x where x.user_id = p_friend and x.season = s.season))
-    || (economy.pup_deco_view(p_friend) - 'cal')
+    || (economy.pup_deco_view(p_friend) - 'cal' - 'mem')
+    -- 기념품은 가진 코드만(그리기용) — 달린 거리는 보내지 않는다
+    || jsonb_build_object('mem', coalesce((select jsonb_agg(substr(l.key, 5) order by l.key) from economy.pup_ledger l
+                                            where l.user_id = p_friend and l.key like 'MEM:%'), '[]'::jsonb))
     from economy.pup_state s where s.user_id = p_friend
 $$;
 

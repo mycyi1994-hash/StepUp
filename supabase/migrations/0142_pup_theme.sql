@@ -215,7 +215,7 @@ language sql stable security definer set search_path = public, economy as $$
                       where (b.blocker_id = p_user and b.blocked_id = o.user_id) or (b.blocker_id = o.user_id and b.blocked_id = p_user))
 $$;
 
--- 친구 방에 보이는 것 — 점수 · 재화 · 하트 수 · 러닝 기록은 넣지 않는다
+-- 친구 방에 보이는 것 — 점수 · 재화 · 하트 수 · 러닝 기록(기념품 거리 포함)은 넣지 않는다
 create or replace function economy.pup_friend_card(p_friend uuid) returns jsonb
 language sql stable security definer set search_path = public, economy as $$
   select jsonb_build_object(
@@ -227,7 +227,10 @@ language sql stable security definer set search_path = public, economy as $$
     'persona', s.persona,
     'fav_prop', economy.pup_fav_prop(p_friend, coalesce(s.season, 1)),
     'gift', (select x.gift from economy.pup_seasons x where x.user_id = p_friend and x.season = s.season))
-    || (economy.pup_deco_view(p_friend) - 'cal')
+    || (economy.pup_deco_view(p_friend) - 'cal' - 'mem')
+    -- 기념품은 가진 코드만(그리기용) — 달린 거리는 보내지 않는다
+    || jsonb_build_object('mem', coalesce((select jsonb_agg(substr(l.key, 5) order by l.key) from economy.pup_ledger l
+                                            where l.user_id = p_friend and l.key like 'MEM:%'), '[]'::jsonb))
     from economy.pup_state s where s.user_id = p_friend
 $$;
 

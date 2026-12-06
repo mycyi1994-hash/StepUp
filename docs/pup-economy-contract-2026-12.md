@@ -87,7 +87,12 @@
   {"fed": "MEAL", "reason": null, "claimed": {"code": "ATTEND", "day": "…", "food": 1, "ball": 2}, "new_rewards": []}
   ```
 
-- 예전 판이면 0129 모양 그대로다. 받은 성장은 새 경제의 경험치로도 맞춘다.
+- 예전 판이면 0129 모양 그대로다.
+  - 새 경제 밖이면 0129 규칙이다.
+  - 새 경제인 사람이면 밥은 오늘 출석 열쇠(`M:<날>:ATTEND`), 간식은 목표 열쇠(`M:<날>:GOAL`)를 함께 쓴다. 새 판에서 이미 받았으면 `fed` null · `reason` `done`, 예전 판으로 먼저 줬으면 새 판 `pup_claim` 이 `done` 이다(사료 · 공은 주지 않는다).
+  - 자라는 것(경험치 100)은 하루 경험치 상한(`xp_day` · `cap`) 안에서만이다.
+  - 시즌을 넘기지 않고 마지막 단계(졸업 선물)도 주지 않는다. 다 컸거나 시즌이 없으면 `fed` null · `reason` `grown`(다 큼) 또는 `done`(시즌 없음), `completed` 는 늘 false. 졸업 · 새 시즌은 새 판의 `pup_graduate` · `pup_season_start` 만.
+- 하루 경험치(`xp_day`)는 시즌이 바뀌어도 그대로다. 새 날에만 0 부터다.
 
 `pup_visit(p_petted_on date default null) → jsonb`
 - 들렀다는 표시와 밀린 단계 보상이다.
@@ -182,14 +187,14 @@
 ## 4. 주 보상 · 도전 과제 · 기념품 · 이벤트
 
 `pup_week_claim(p_monday date, p_n int) → jsonb`
-- 그 주 도장 `p_n`(3 · 5 · 7)개 보상을 받는다. 지난주 보상은 이번 주 안에 받는다.
+- 그 주 도장 `p_n`(3 · 5 · 7)개 보상을 받는다. 지난주 보상은 다음 주 월요일에만 받는다(그 밖의 요일엔 `late`, `week.prev.claimable` 도 월요일에만 찬다).
 - 도장은 그 날 출석했거나 활동 신호가 있으면 찍힌다.
 - 성공: `{"ok": true, "claimed": {"code": "WEEK:<월요일>:<n>", "day": "…", "food": …, "ball": …, "reward": "FOOD:2", "placed": null}}`
 - 거절 `reason`:
   - `bad_n`
   - `not_ready`
   - `done`
-  - `late`: 두 주 전
+  - `late`: 두 주 전, 또는 월요일이 지난 지난주
 
 `pup_quests() → jsonb`
 
@@ -328,6 +333,8 @@
 {"ok": true, "room": {"user_id", "name", "pup_name", "stage", "persona", "fav_prop", "color", "wear",
                       "gift", "cal", "mem", "room_color", "room_theme", "room_slots"}}
 ```
+
+- `mem` 은 가진 기념품 코드 목록이다(`["MEM_1K"]` — 그리기용). 내 방(`pup_me`)과 달리 달린 거리는 보내지 않는다.
 
 - 거절: `off` · `not_friend`
 

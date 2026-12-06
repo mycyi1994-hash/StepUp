@@ -172,13 +172,90 @@ begin
   perform pg_temp.run(a, pg_temp.at(t - 2, 10), 900, 2000, 2500);
   perform pg_temp.ok(public.pup_claim('RUN', t - 2) ->> 'reason' = 'late', '그저께 러닝은 late');
   perform pg_temp.ok(public.pup_claim('RUN', t + 1) ->> 'reason' = 'late', '내일 날짜는 거절');
-  -- 예전 판(머리글 없음) — 0129 규칙: 밥 한 번에 1점
+  -- 예전 판(머리글 없음) — 새 경제인 사람은 출석 열쇠를 함께 쓴다: 새 판으로 이미 출석했으면 밥은 done
   update economy.pup_state set last_meal = t - 1 where user_id = a;
   perform pg_temp.app(null);
   r := public.pup_feed();
-  perform pg_temp.ok(r ->> 'fed' = 'MEAL' and (r ->> 'points')::int = 1
-                     and (select xp from economy.pup_state where user_id = a) >= 100, '예전 판 pup_feed 는 0129 규칙 · 경험치도 맞춘다');
+  perform pg_temp.ok(r ->> 'fed' is null and r ->> 'reason' in ('done', 'goal') and (r ->> 'points')::int = 0
+                     and (select xp from economy.pup_state where user_id = a) = 0, '예전 판 pup_feed · 오늘 출석을 이미 받았으면 자라지 않는다');
   perform pg_temp.app('33');
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+-- 20  새 경제인 사람의 예전 판 pup_feed — 출석 · 목표 열쇠 공유 · 하루 상한 · 시즌 넘기기 · 졸업 선물 없음 · 시즌 바꿔도 하루 경험치 그대로
+-- ════════════════════════════════════════════════════════════════════
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('5a000000-0000-0000-0000-000000000013', 'pup-x@test', '{"provider":"google"}')
+on conflict (id) do nothing;
+update public.profiles set created_at = now() - interval '5 days' where id = '5a000000-0000-0000-0000-000000000013';
+insert into economy.test_accounts (user_id) values ('5a000000-0000-0000-0000-000000000013') on conflict do nothing;
+do $$
+declare
+  x uuid := '5a000000-0000-0000-0000-000000000013';
+  t date := pg_temp.today();
+  v_last int := economy.pup_last_points();
+  v_per int := economy.pup_per_point();
+  v_cap int;
+  v_food int;
+  v_ball int;
+  v_xp int;
+  v_xpday int;
+  r jsonb;
+begin
+  perform pg_temp.ok((select value #>> '{}' from public.economy_settings where key = 'pup_economy_rule') = 'TEST', '(이 절은 TEST 로 돈다)');
+  perform pg_temp.as_user(x);
+  perform pg_temp.app('33');
+  perform public.pup_season_start('옛판', 'BOX');
+  perform pg_temp.app('32');
+  -- 밥: 출석 열쇠를 쓰고 경험치 100
+  r := public.pup_feed();
+  perform pg_temp.ok(r ->> 'fed' = 'MEAL' and (select xp from economy.pup_state where user_id = x) = v_per
+                     and exists (select 1 from economy.pup_ledger where user_id = x and key = 'M:' || t || ':ATTEND'),
+                     '예전 판 밥 · 새 경제면 출석 열쇠(M:<날>:ATTEND)를 쓴다');
+  perform pg_temp.ok((select xp_day from economy.pup_state where user_id = x) = v_per, '예전 판 밥 · 하루 경험치에 센다');
+  perform pg_temp.app('33');
+  select food, ball into v_food, v_ball from economy.pup_state where user_id = x;
+  perform pg_temp.ok(public.pup_claim('ATTEND') ->> 'reason' = 'done'
+                     and (select food = v_food and ball = v_ball from economy.pup_state where user_id = x),
+                     '예전 판으로 밥을 줬으면 새 판 출석은 done(두 번 받지 않는다)');
+  -- 간식: 목표 열쇠
+  insert into economy.goal_days (user_id, day, goal, met_at) values (x, t, 6000, now())
+  on conflict (user_id, day) do update set met_at = now();
+  perform pg_temp.app('32');
+  r := public.pup_feed();
+  perform pg_temp.ok(r ->> 'fed' = 'SNACK' and exists (select 1 from economy.pup_ledger where user_id = x and key = 'M:' || t || ':GOAL'),
+                     '예전 판 간식 · 목표 열쇠(M:<날>:GOAL)를 쓴다');
+  perform pg_temp.app('33');
+  perform pg_temp.ok(public.pup_claim('GOAL') ->> 'reason' = 'done', '예전 판으로 간식을 줬으면 새 판 목표는 done');
+  -- 하루 상한: 상한까지 찼으면 밥을 줘도 자라지 않는다
+  v_cap := economy.pup_day_cap(x, t);
+  update economy.pup_state set xp_day = v_cap, xp_on = t, last_meal = t - 1, last_snack = t - 1 where user_id = x;
+  delete from economy.pup_ledger where user_id = x and key in ('M:' || t || ':ATTEND', 'M:' || t || ':GOAL');
+  select xp into v_xp from economy.pup_state where user_id = x;
+  perform pg_temp.app('32');
+  r := public.pup_feed();
+  perform pg_temp.ok((select xp = v_xp and xp_day = v_cap from economy.pup_state where user_id = x),
+                     '예전 판 밥 · 하루 상한을 넘겨 자라지 않는다');
+  -- 다 컸으면: 시즌을 넘기지 않고 마지막 단계(졸업 선물)도 주지 않는다
+  update economy.pup_state set points = v_last, xp = v_last * v_per, last_meal = t - 1 where user_id = x;
+  delete from economy.pup_ledger where user_id = x and key = 'M:' || t || ':ATTEND';
+  r := public.pup_feed();
+  perform pg_temp.ok(r ->> 'fed' is null and r ->> 'reason' = 'grown'
+                     and (select season = 1 from economy.pup_state where user_id = x)
+                     and not exists (select 1 from economy.pup_rewards where user_id = x and stage = array_length(economy.pup_stage_points(), 1))
+                     and (select graduated_at is null and gift = 'BOX' from economy.pup_seasons where user_id = x and season = 1),
+                     '예전 판 밥 · 다 큰 새 경제 스댕이는 시즌을 넘기지 않고 졸업 선물을 주지 않는다');
+  r := public.pup_feed();
+  perform pg_temp.ok(r ->> 'fed' is null and (select season = 1 from economy.pup_state where user_id = x), '예전 판 밥 · 다시 불러도 그대로');
+  -- 졸업은 새 판으로 · 새 시즌을 열어도 오늘 하루 경험치는 그대로
+  perform pg_temp.app('33');
+  perform pg_temp.ok((public.pup_graduate() ->> 'ok')::boolean, '졸업은 새 판 pup_graduate 로');
+  select xp_day into v_xpday from economy.pup_state where user_id = x;
+  r := public.pup_season_start('둘째', 'PACK');
+  perform pg_temp.ok((r ->> 'ok')::boolean
+                     and (select season = 2 and xp_day = v_xpday and xp_on = t from economy.pup_state where user_id = x),
+                     '새 시즌 · 하루 경험치(xp_day)는 그대로 — 같은 날 상한을 다시 받지 않는다');
+  perform pg_temp.ok(not (public.pup_me() ->> 'can_play')::boolean, '새 시즌 · 오늘 상한을 다 썼으면 놀기 불가');
 end $$;
 
 -- ════════════════════════════════════════════════════════════════════
@@ -574,10 +651,22 @@ begin
   perform pg_temp.run(b, pg_temp.at(v_prev + 6, 9), 900, 2000, 2500);
   perform pg_temp.ok(economy.pup_stamp(b, v_prev + 6) and economy.pup_stamps(b, v_prev) = 7, '도장 · 들르지 않은 날도 활동 신호로');
   perform pg_temp.ok(public.pup_week_claim(v_prev, 4) ->> 'reason' = 'bad_n', '주 보상 · 3 · 5 · 7 만');
-  r := public.pup_week_claim(v_prev, 3);
-  perform pg_temp.ok((r ->> 'ok')::boolean, '주 보상 3 · 지난주는 이번 주에 받는다');
-  perform pg_temp.ok((public.pup_week_claim(v_prev, 5) ->> 'ok')::boolean and (public.pup_week_claim(v_prev, 7) ->> 'ok')::boolean, '주 보상 5 · 7');
-  perform pg_temp.ok(public.pup_week_claim(v_prev, 3) ->> 'reason' = 'done', '주 보상은 한 번씩');
+  if pg_temp.today() = v_prev + 7 then
+    perform pg_temp.ok(public.pup_me() -> 'week' -> 'prev' -> 'claimable' = '[3,5,7]'::jsonb, '주 보상 · 월요일엔 지난주가 claimable');
+    r := public.pup_week_claim(v_prev, 3);
+    perform pg_temp.ok((r ->> 'ok')::boolean, '주 보상 3 · 지난주는 다음 주 월요일에 받는다');
+    perform pg_temp.ok((public.pup_week_claim(v_prev, 5) ->> 'ok')::boolean and (public.pup_week_claim(v_prev, 7) ->> 'ok')::boolean, '주 보상 5 · 7');
+    perform pg_temp.ok(public.pup_week_claim(v_prev, 3) ->> 'reason' = 'done', '주 보상은 한 번씩');
+  else
+    perform pg_temp.ok(public.pup_week_claim(v_prev, 3) ->> 'reason' = 'late', '주 보상 · 지난주는 월요일이 지나면 late');
+    perform pg_temp.ok(public.pup_me() -> 'week' -> 'prev' -> 'claimable' = '[]'::jsonb, '주 보상 · 월요일이 지나면 지난주 claimable 비움');
+  end if;
+  -- 이번 주(요일 상관없이 — 도장 1개 보상을 잠깐 더해 본다)
+  update public.economy_settings set value = value || '{"1":"FOOD:1"}' where key = 'pup_week_rewards';
+  insert into economy.pup_ledger (user_id, key, day) values (b, 'M:' || pg_temp.today() || ':ATTEND', pg_temp.today()) on conflict do nothing;
+  perform pg_temp.ok((public.pup_week_claim(v_prev + 7, 1) ->> 'ok')::boolean, '주 보상 · 이번 주 받기');
+  perform pg_temp.ok(public.pup_week_claim(v_prev + 7, 1) ->> 'reason' = 'done', '주 보상 · 이번 주도 한 번');
+  update public.economy_settings set value = value - '1' where key = 'pup_week_rewards';
   perform pg_temp.ok(public.pup_week_claim(v_prev - 7, 3) ->> 'reason' = 'late', '두 주 전 보상은 late');
   -- REPAIR_W(이번 주)
   insert into public.sup_ledger (user_id, kind, amount, ref) values (b, 'SPEND_REPAIR', -1, 'burnwear:999');
@@ -769,8 +858,11 @@ begin
   r := public.pup_friends();
   perform pg_temp.ok(jsonb_array_length(r -> 'friends') = 1, '친구 방 · 같이 달린 사람');
   perform pg_temp.ok(not (r -> 'friends' -> 0 ?| array['points', 'xp', 'food', 'ball', 'hearts', 'fullness']), '친구 목록 · 숫자 칸 없음');
+  insert into economy.pup_ledger (user_id, key, day, n) values (v, 'MEM:MEM_1K', d, 2537) on conflict do nothing;
   r := public.pup_friend_room(v);
   perform pg_temp.ok((r ->> 'ok')::boolean and not (r::text ~ '"(points|xp|food|ball|hearts|fullness)"'), '친구 방 · 점수 · 재화 · 하트 수 없음');
+  perform pg_temp.ok(r -> 'room' -> 'mem' = '["MEM_1K"]'::jsonb and position('2537' in r::text) = 0,
+                     '친구 방 · 기념품은 코드만(달린 거리 없음)');
   insert into public.user_blocks (blocker_id, blocked_id) values (v, t);
   perform pg_temp.ok(public.pup_friend_room(v) ->> 'reason' = 'not_friend', '친구 방 · 막은 사이는 안 보인다');
   delete from public.user_blocks where blocker_id = v and blocked_id = t;
