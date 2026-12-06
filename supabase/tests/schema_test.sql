@@ -12776,7 +12776,7 @@ begin
   perform pg_temp.ok((v ->> 'ok')::boolean and v ? 'runs_7d' and v ? 'money_7d' and (v -> 'versions' ->> 'new_app')::int >= 1,
     '경제 현황 — 지난 7일 러닝 · 돈 · 앱 판 (0116)');
   v := public.ops_economy_settings(v_s);
-  perform pg_temp.ok(jsonb_array_length(v -> 'settings') = 45, '경제 설정 — 바꿀 수 있는 값 마흔다섯 (0116 열아홉 + 0118 열하나 + 0119 다섯 + 0120 여섯 + 0121 넷)');
+  perform pg_temp.ok(jsonb_array_length(v -> 'settings') = 50, '경제 설정 — 바꿀 수 있는 값 쉰 (0116 열아홉 + 0118 열하나 + 0119 다섯 + 0120 여섯 + 0121 넷 + 0140 다섯)');
   v := public.ops_economy_set(v_s, 'box_price', '45'::jsonb);
   perform pg_temp.ok(v ->> 'code' = 'confirm_required', '설정은 언제나 키를 한 번 더 (0116)');
   v := public.ops_economy_set(v_s, 'box_price', '"사십"'::jsonb, pg_temp.fx('key116'));
