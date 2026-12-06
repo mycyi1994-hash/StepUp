@@ -80,6 +80,8 @@ data class PupRoomExtras(
     val onTouch: (() -> Unit)? = null,
     /** 방 위에 팝업 · 시트 · 연출이 떠 있는가(떠 있으면 자율 행동을 쉰다) */
     val onCovered: ((Boolean) -> Unit)? = null,
+    /** 오늘 미션 시트 맨 아래 줄(이번 주 도장 입구) — 미션 시트를 닫는 함수를 받는다 */
+    val missionFooter: (@Composable (close: () -> Unit) -> Unit)? = null,
 )
 
 val LocalPupRoomExtras = androidx.compose.runtime.staticCompositionLocalOf { PupRoomExtras() }
@@ -110,7 +112,8 @@ fun PupHost(nav: PupNav) {
         load == HostLoad.FAILED -> PupStatusScreen(nav.back, PupStatus.FAILED, busy = retrying) { retrying = true; reload++ }
         load == HostLoad.LOADING -> PupLoadingScreen(nav.back)
         e != null && e.economy && !e.holdout -> PupFxProvider(night = e.night, soundLead = e.client.soundLead) {
-            if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupDecoRoom(e) { PupRoomScreen(e, nav) }
+            // 꾸미기(C1)가 바깥 — 도전 · 도장(C2)이 그 값을 이어 받아 더한다
+            if (e.needSeason && !PupStageHold.graduating) PupIntroContent(e, onBack = nav.back, onDone = {}) else PupDecoRoom(e) { PupMoreRoom(e) { PupRoomScreen(e, nav) } }
         }
         // 0140 이 없다 · 새 경제를 껐다 → 0129 화면(P-36)
         missing || economyMissing || state?.on == true -> PupScreen(onBack = nav.back)

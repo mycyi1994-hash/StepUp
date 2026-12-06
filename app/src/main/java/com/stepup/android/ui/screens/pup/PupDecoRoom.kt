@@ -95,7 +95,7 @@ fun PupDecoRoom(e: PupEconomy, content: @Composable () -> Unit) {
     var selfCount by remember { mutableIntStateOf(0) }
     val picker = remember { PupAutoPicker() }
     val visits = remember { HashMap<String, Int>() }
-    val korean = context.resources.configuration.locales[0].language == "ko"
+    val korean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ko"
 
     LaunchedEffect(Unit) { repo.refreshList() }
     LaunchedEffect(look.roomTheme) {

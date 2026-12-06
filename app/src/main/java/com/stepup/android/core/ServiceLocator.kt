@@ -418,6 +418,9 @@ object ServiceLocator {
             backend = com.stepup.android.data.remote.PupDecoApi(server), pup = { pup },
             local = com.stepup.android.data.repo.PupDecoLocal.Prefs(app),
         )
+        com.stepup.android.ui.screens.pup.PupDecoHooks.install(
+            repo = { pupDeco }, stage = { pup.economy.value?.stage }, look = { pup.economy.value?.look },
+        )
         // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
         val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
         statV5 = com.stepup.android.data.repo.StatV5Repository(

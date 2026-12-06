@@ -1548,7 +1548,13 @@ private fun MainScaffoldContent(
                 com.stepup.android.ui.screens.pup.PupIntroFlow(navController.pupNav())
             }
             composable(Routes.PUP_ALBUM) {
-                com.stepup.android.ui.screens.pup.PupAlbumScreen(onBack = { navController.popBackStack() })
+                com.stepup.android.ui.screens.pup.PupAlbumMoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onFriends = { navController.navigate(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) { launchSingleTop = true } },
+                )
+            }
+            composable(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) {
+                com.stepup.android.ui.screens.pup.PupFriendsScreen(onBack = { navController.popBackStack() })
             }
             // 내 러닝 기록 — 목록(기간 · 스크롤은 상세 · 통계에 다녀와도 그대로) → 통계 · 지난 러닝 상세 → 경로 확대
             composable(Routes.RECORDS) {

@@ -62,11 +62,6 @@
     <string name="pup_shelf_auto">새 기념품을 빈 칸에 올려 두었어요</string>
     <string name="pup_shelf_full">자리가 다 찼어요. 꾸미기에서 바꿀 수 있어요</string>
     <string name="pup_mem_first">처음 넘은 거리</string>
-    <string name="pup_mem_1k">첫 발도장 액자</string>
-    <string name="pup_mem_5k">5km 메달</string>
-    <string name="pup_mem_10k">10km 메달</string>
-    <string name="pup_mem_half">하프 트로피</string>
-    <string name="pup_mem_100k">누적 100km 메달</string>
     <string name="pup_cal_t">발도장 달력</string>
     <string name="pup_cal_s">밥을 준 날마다 발도장이 찍혀요</string>
     <string name="pup_cal_n">발도장 %d개</string>

@@ -62,11 +62,6 @@
     <string name="pup_shelf_auto">新しい記念品を空いた場所に置きました</string>
     <string name="pup_shelf_full">場所がいっぱいです。着せ替えで入れ替えられます</string>
     <string name="pup_mem_first">初めて超えた距離</string>
-    <string name="pup_mem_1k">はじめての足あとフレーム</string>
-    <string name="pup_mem_5k">5kmメダル</string>
-    <string name="pup_mem_10k">10kmメダル</string>
-    <string name="pup_mem_half">ハーフトロフィー</string>
-    <string name="pup_mem_100k">累計100kmメダル</string>
     <string name="pup_cal_t">足あとカレンダー</string>
     <string name="pup_cal_s">ごはんをあげた日ごとに足あとがつきます</string>
     <string name="pup_cal_n">足あと%d個</string>

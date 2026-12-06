@@ -62,11 +62,6 @@
     <string name="pup_shelf_auto">The new memento is on an empty spot</string>
     <string name="pup_shelf_full">All spots are full. You can swap them in Dress up</string>
     <string name="pup_mem_first">First distance reached</string>
-    <string name="pup_mem_1k">First paw print frame</string>
-    <string name="pup_mem_5k">5K medal</string>
-    <string name="pup_mem_10k">10K medal</string>
-    <string name="pup_mem_half">Half marathon trophy</string>
-    <string name="pup_mem_100k">100K total medal</string>
     <string name="pup_cal_t">Paw print calendar</string>
     <string name="pup_cal_s">A paw print appears on every day you fed your pup</string>
     <string name="pup_cal_n">%d paw prints</string>

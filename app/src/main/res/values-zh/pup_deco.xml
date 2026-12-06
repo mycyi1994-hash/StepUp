@@ -62,11 +62,6 @@
     <string name="pup_shelf_auto">新纪念品已放在空位上</string>
     <string name="pup_shelf_full">位置已满，可在装扮中更换</string>
     <string name="pup_mem_first">首次达到的距离</string>
-    <string name="pup_mem_1k">第一个脚印相框</string>
-    <string name="pup_mem_5k">5公里奖牌</string>
-    <string name="pup_mem_10k">10公里奖牌</string>
-    <string name="pup_mem_half">半马奖杯</string>
-    <string name="pup_mem_100k">累计100公里奖牌</string>
     <string name="pup_cal_t">脚印日历</string>
     <string name="pup_cal_s">每个喂饭的日子都会印上脚印</string>
     <string name="pup_cal_n">%d个脚印</string>

@@ -240,6 +240,8 @@ fun NotificationSettingsContent(
                                 stringResource(R.string.set_notif_event), stringResource(R.string.set_notif_event_desc),
                                 prefs.eventNews, { onChange(prefs.copy(eventNews = it)) }, subLook.testTag("notif-event"), subEnabled,
                             )
+                            // 스댕이 키우기 알림(이 폰의 일꾼 — 기본 꺼짐). 스댕이 화면이 열린 사람에게만 보인다
+                            com.stepup.android.ui.screens.pup.PupNotifySettingRow(subLook, subEnabled)
                         }
                     }
                     when {

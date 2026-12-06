@@ -99,6 +99,7 @@ internal fun PupMissionSheet(
                 Text(stringResource(R.string.pup_mission_done_t), color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 14.dp).testTag("pup-missions-done"))
             }
+            LocalPupRoomExtras.current.missionFooter?.invoke(onClose)
         }
     }
 }
