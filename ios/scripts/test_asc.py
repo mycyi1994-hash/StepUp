@@ -82,6 +82,7 @@ class World:
         self.cert_limit = False
         self.posted_caps, self.deleted, self.seq = [], [], 0
         self.app_id = "A1"
+        self.other_apps = []  # 같은 팀의 다른 앱 기록({bundleId, name})
         self.uploads, self.builds = [], []
         self.lock = threading.Lock()
 
@@ -211,7 +212,8 @@ def handler_for(world: World):
                     "name": a["name"], "uuid": uuid, "profileState": "ACTIVE", "profileContent": base64.b64encode(content).decode()}}})
             if method == "GET" and parts == ["apps"]:
                 want = q.get("filter[bundleId]", [""])[0]
-                rows = [{"id": w.app_id, "attributes": {"bundleId": APP}}] if w.app_id and want in APP else []
+                rows = [{"id": w.app_id, "attributes": {"bundleId": APP, "name": "StepUp"}}] if w.app_id and want in APP else []
+                rows += [{"id": f"X{n}", "attributes": a} for n, a in enumerate(w.other_apps) if want in a["bundleId"]]
                 return self.send(200, {"data": rows, "links": {}})
             if method == "GET" and len(parts) == 3 and parts[0] == "apps" and parts[2] == "buildUploads":
                 rows = [{"id": str(n), "attributes": u} for n, u in enumerate(w.uploads)
@@ -417,6 +419,33 @@ class AscTest(unittest.TestCase):
         r = self.preflight()
         self.assertEqual(r.returncode, 5)
         self.assertIn("새로운 앱", r.stdout)
+        self.assertIn("보이는 앱 0개", r.stdout)
+
+    def test_preflight_app_record_under_another_bundle_id(self):
+        # 앱 기록은 있는데 번들 ID 가 다르다 — 그 번들 ID 와 고칠 곳을 적는다. 다른 앱은 개수만(이름 · 번들 ID 를 적지 않는다)
+        w = self.world
+        w.app_id = None
+        w.other_apps = [{"bundleId": "com.stepupcrew.stepup", "name": "StepUp — 러닝 크루"},
+                        {"bundleId": "kr.example.secretapp", "name": "Secret Project"}]
+        r = self.preflight()
+        self.assertEqual(r.returncode, 5)
+        self.assertIn("보이는 앱 2개", r.stdout)
+        self.assertIn("com.stepupcrew.stepup", r.stdout)
+        self.assertIn("앱 정보 › 번들 ID", r.stdout)
+        self.assertNotIn("secretapp", r.stdout)
+        self.assertNotIn("Secret", r.stdout)
+        # 이름만 우리 것인 기록(번들 ID 에 낱말이 없다)도 찾는다
+        w.other_apps = [{"bundleId": "kr.grabit.run", "name": "StepUp"}, {"bundleId": "kr.example.secretapp", "name": "Secret Project"}]
+        r = self.preflight()
+        self.assertEqual(r.returncode, 5)
+        self.assertIn("kr.grabit.run", r.stdout)
+        self.assertNotIn("secretapp", r.stdout)
+        # 우리 것으로 보이는 기록이 없으면 개수만
+        w.other_apps = [{"bundleId": "kr.example.secretapp", "name": "Secret Project"}]
+        r = self.preflight()
+        self.assertEqual(r.returncode, 5)
+        self.assertIn("보이는 앱 1개", r.stdout)
+        self.assertNotIn("secretapp", r.stdout)
 
     def test_preflight_does_not_block_when_api_fails(self):
         self.env["ASC_KEY_ID"] = "WRONGKEY00"  # 가짜 서버가 401 로 거절한다

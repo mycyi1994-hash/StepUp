@@ -62,18 +62,41 @@ def number_key(text: str):
     return tuple(parts + [0] * (3 - len(parts)))
 
 
+def no_app_record(bundle: str, rows) -> int:
+    """앱 기록이 없을 때 — 무엇을 고치면 되는지까지 적는다(공개 로그라 다른 앱의 이름 · 번들 ID 는 적지 않고 개수만)."""
+    # 우리 앱으로 보이는 기록: 번들 ID 가 글자 크기만 다르거나, 번들 ID · 이름에 같은 낱말(com.stepup.ios 의 stepup)이 든 것
+    parts = bundle.lower().split(".")
+    word = parts[1] if len(parts) > 1 else bundle.lower()
+    near = sorted({a.get("bundleId") or "" for a in rows
+                   if (a.get("bundleId") or "").lower() == bundle.lower()
+                   or word in (a.get("bundleId") or "").lower() or word in (a.get("name") or "").lower()} - {""})
+    say(f"이 API 키로 보이는 앱 {len(rows)}개 · 그 가운데 번들 ID 가 {bundle} 인 앱 없음")
+    if near:
+        say(f"::error::App Store Connect 의 앱은 번들 ID 가 {', '.join(near)} 인데, 올리는 빌드는 {bundle} 입니다. "
+            f"appstoreconnect.apple.com › 앱 › (그 앱) › 앱 정보 › 번들 ID 를 {bundle} 로 바꾼 뒤 다시 실행하세요"
+            "(첫 빌드를 올리기 전에는 바꿀 수 있습니다 — docs/ios/APP-STORE.md 1-3).")
+    elif not rows:
+        say(f"::error::이 API 키로 보이는 앱이 하나도 없습니다. appstoreconnect.apple.com › 앱 › + › 새로운 앱 에서 "
+            f"플랫폼 iOS · 번들 ID {bundle} 로 앱을 먼저 만든 뒤 다시 실행하세요. 앱을 이미 만들었다면 그 앱이 있는 계정(팀)의 "
+            "키인지 봅니다(docs/ios/APP-STORE.md 1-3 · 2장).")
+    else:
+        say(f"::error::App Store Connect 에 번들 ID {bundle} 인 앱이 없습니다. appstoreconnect.apple.com › 앱 › + › 새로운 앱 에서 "
+            f"플랫폼 iOS · 번들 ID {bundle} 로 앱을 먼저 만들거나, 이미 만든 앱이 있으면 앱 정보 › 번들 ID 를 {bundle} 로 바꾼 뒤 "
+            "다시 실행하세요(docs/ios/APP-STORE.md 1-3).")
+    return 5
+
+
 def preflight(bundle: str, version: str, build: str) -> int:
     """빌드하기 전에: 앱 기록이 있는가 · 이 판에서 이 빌드 번호를 쓸 수 있는가."""
     app = app_id(bundle)
     if not app:
         # 거른 목록이 비었을 때 한 번 더 — 거르지 않고 읽어 정확히 맞대어 본다
-        for a in all_pages("/apps?fields[apps]=bundleId&limit=200"):
-            if a.get("attributes", {}).get("bundleId") == bundle:
+        rows = [a.get("attributes", {}) | {"id": a["id"]} for a in all_pages("/apps?fields[apps]=bundleId,name&limit=200")]
+        for a in rows:
+            if a.get("bundleId") == bundle:
                 app = a["id"]
     if not app:
-        say(f"::error::App Store Connect 에 번들 ID {bundle} 인 앱이 없습니다. appstoreconnect.apple.com › 앱 › + › 새로운 앱 에서 "
-            f"플랫폼 iOS · 번들 ID {bundle} 로 앱을 먼저 만든 뒤 다시 실행하세요(docs/ios/APP-STORE.md 1-3).")
-        return 5
+        return no_app_record(bundle, rows)
     q = (f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={urllib.parse.quote(version)}"
          "&filter[processingState]=PROCESSING,FAILED,INVALID,VALID&fields[builds]=version,processingState&limit=200")
     used = sorted({r.get("attributes", {}).get("version") or "" for r in all_pages(q)}, key=number_key)
