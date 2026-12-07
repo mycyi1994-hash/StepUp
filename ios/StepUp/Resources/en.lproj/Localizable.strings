@@ -3,7 +3,7 @@
 "about_network" = "Network";
 "about_network_value" = "GIWA Chain (coming soon)";
 "about_version" = "Version";
-"access_body_closed_beta" = "StepUp is in a private beta for invited runners. Enter the access code you received.";
+"access_body_closed_beta" = "StepUp is invite-only right now. Enter the access code you received.";
 "access_body_open_beta" = "Selected pre-registrants get in right away by signing in with the Google account of their pre-registration email. If you have an access code, enter it.";
 "access_body_revoked" = "This account is paused. Contact us at stepupofficial@stepupcrew.com.";
 "access_body_sign_in" = "During the beta, sign in with Google and then enter an access code.";
@@ -19,7 +19,7 @@
 "access_other_account" = "Use another account";
 "access_sign_in" = "Sign in with Google";
 "access_title_closed_beta" = "Access code needed";
-"access_title_open_beta" = "Open beta";
+"access_title_open_beta" = "Access code needed";
 "ach_cat_collection" = "Collector";
 "ach_cat_crew" = "Crew";
 "ach_cat_distance" = "Distance";
@@ -124,7 +124,7 @@
 "bag_used" = "Used · %1$lld left";
 "beta_code_open" = "Unused, valid until %1$@";
 "beta_code_share" = "Share code";
-"beta_code_share_text" = "StepUp beta invite code: %1$@ Sign in with Google in the app, then enter it. Get the app: %2$@";
+"beta_code_share_text" = "StepUp invite code: %1$@ Sign in to the app, then enter it. Get the app: %2$@";
 "beta_codes_date" = "MMM d";
 "beta_codes_empty" = "No codes yet.";
 "beta_codes_failed" = "Couldn’t load your codes.";
@@ -132,7 +132,7 @@
 "beta_codes_make" = "Make a code";
 "beta_codes_next_format" = "MMM d, HH:mm";
 "beta_codes_not_allowed" = "You can’t make invite codes right now.";
-"beta_codes_title" = "Beta invite codes";
+"beta_codes_title" = "Invite codes";
 "beta_codes_week_limit" = "You’ve made all the codes you can in 7 days.";
 "board_hot_rule" = "Top %3$lld by score: %1$lld per like, %2$lld per comment. Picked fresh every Monday at 9am KST — a post is only ever featured once.";
 "board_hot_title" = "Hot this week";
@@ -2637,6 +2637,15 @@
 "dv3_state_paused" = "Paused";
 "dv3_state_wallet_needed" = "Wallet needed";
 "dv3_stop_title_blocked" = "You can't draw right now";
+"edition_lite" = "LITE";
+"edition_lite_body" = "Walk and run lightly and collect points";
+"edition_lite_soon" = "LITE is opening soon";
+"edition_pick_sub" = "You can change this later in Me";
+"edition_pick_title" = "Which StepUp\nwill you start with?";
+"edition_pro" = "PRO";
+"edition_pro_body" = "Collect and grow shoes, and earn SUP for every run";
+"edition_start_lite" = "Start with LITE";
+"edition_start_pro" = "Start with PRO";
 "energy_purchase_capacity" = "Use at least 2 energy, then try again. Pending purchases resume without another charge.";
 "ers_basis_durability" = "Durability: minutes this shoe runs before it wears out. The bar ends at full. Adding points doesn't raise the full repair cost. It goes down as you run, a little differently each run.";
 "ers_basis_efficiency" = "Efficiency: SUP earned for the same steps. 200 earns twice as much as 100. What you add with points also uses up the shoe and energy faster. The bar ends at the best new shoe of this grade.";
@@ -4020,7 +4029,7 @@
 "pn_118_crew" = "Crew run start alert";
 "pn_118_flash" = "Flash run share link";
 "pn_118_reason" = "Why a run earned 0 SUP";
-"pn_119_codes" = "One beta invite code a day";
+"pn_119_codes" = "One invite code a day";
 "pn_119_items" = "Items tab and picking items before you start";
 "pn_1201_alone" = "A 1-minute alert when you are left alone";
 "pn_1201_crew" = "Crew run start and lobby fixes";
@@ -4049,7 +4058,7 @@
 "pn_122_shoe_body" = "Swipe through your shoes, details on a navy stage";
 "pn_122_stepbox" = "Walk enough in a day to get a step box";
 "pn_122_steps" = "Daily steps count even when the app is closed";
-"pn_123_codes" = "One beta invite code per week";
+"pn_123_codes" = "One invite code per week";
 "pn_123_crew" = "Crew runs in person or online";
 "pn_123_crew_body" = "Meet at a set place and time, or run together from wherever you are";
 "pn_123_me" = "A simpler profile tab";

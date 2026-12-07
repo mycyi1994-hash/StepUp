@@ -3,7 +3,7 @@
 "about_network" = "网络";
 "about_network_value" = "GIWA 链（即将上线）";
 "about_version" = "版本";
-"access_body_closed_beta" = "目前是仅限受邀者使用的封闭测试。请输入你收到的访问码。";
+"access_body_closed_beta" = "目前仅限受邀者使用。请输入你收到的访问码。";
 "access_body_open_beta" = "入选的预约用户用预约邮箱的 Google 账号登录即可直接进入。如有访问码，请输入。";
 "access_body_revoked" = "此账号已暂停使用。请联系 stepupofficial@stepupcrew.com。";
 "access_body_sign_in" = "测试期间请先用 Google 登录，再输入访问码。";
@@ -19,7 +19,7 @@
 "access_other_account" = "使用其他账号登录";
 "access_sign_in" = "用 Google 登录";
 "access_title_closed_beta" = "需要访问码";
-"access_title_open_beta" = "公开测试期间";
+"access_title_open_beta" = "需要访问码";
 "ach_cat_collection" = "收藏";
 "ach_cat_crew" = "跑团";
 "ach_cat_distance" = "距离";
@@ -124,7 +124,7 @@
 "bag_used" = "已使用 · 剩余%1$lld个";
 "beta_code_open" = "未使用，有效至 %1$@";
 "beta_code_share" = "分享邀请码";
-"beta_code_share_text" = "StepUp 测试邀请码：%1$@ 在应用中用 Google 登录后输入。 下载应用：%2$@";
+"beta_code_share_text" = "StepUp 邀请码：%1$@ 在应用中登录后输入。 下载应用：%2$@";
 "beta_codes_date" = "M月d日";
 "beta_codes_empty" = "还没有创建邀请码。";
 "beta_codes_failed" = "无法加载邀请码。";
@@ -132,7 +132,7 @@
 "beta_codes_make" = "创建邀请码";
 "beta_codes_next_format" = "M月d日 HH:mm";
 "beta_codes_not_allowed" = "目前无法创建邀请码。";
-"beta_codes_title" = "测试邀请码";
+"beta_codes_title" = "邀请码";
 "beta_codes_week_limit" = "这 7 天可创建的邀请码已用完。";
 "board_hot_rule" = "按点赞 %1$lld 分 + 评论 %2$lld 分排出前 %3$lld 名。每周一上午 9 点(KST)重新评选，上过榜的帖子不会再次入选。";
 "board_hot_title" = "本周热帖";
@@ -2637,6 +2637,15 @@
 "dv3_state_paused" = "暂停中";
 "dv3_state_wallet_needed" = "需要关联钱包";
 "dv3_stop_title_blocked" = "现在无法抽取";
+"edition_lite" = "LITE";
+"edition_lite_body" = "轻松走走跑跑，积攒积分";
+"edition_lite_soon" = "LITE即将开放";
+"edition_pick_sub" = "之后可以在“我的”中更改";
+"edition_pick_title" = "选择哪种StepUp\n开始？";
+"edition_pro" = "PRO";
+"edition_pro_body" = "收集并培养跑鞋，跑多少就赚多少SUP";
+"edition_start_lite" = "用LITE开始";
+"edition_start_pro" = "用PRO开始";
 "energy_purchase_capacity" = "请消耗至少2点能量后重试。待处理的购买不会再次扣费。";
 "ers_basis_durability" = "耐久度：这双鞋磨损完之前可以跑的时间（分钟）。进度条终点为满耐久。用属性点增加耐久不会提高满修费用。跑步时会减少，每次减少的量略有不同。";
 "ers_basis_efficiency" = "效率：同样步数赚取的SUP。效率200赚的是效率100的2倍。用属性点提升的部分，鞋子和能量也会消耗得更快。进度条终点是该等级抽到的最佳新鞋。";
@@ -4020,7 +4029,7 @@
 "pn_118_crew" = "团队跑出发提醒";
 "pn_118_flash" = "闪电跑分享链接";
 "pn_118_reason" = "跑步记录显示0 SUP的原因";
-"pn_119_codes" = "测试邀请码每天1个";
+"pn_119_codes" = "邀请码每天1个";
 "pn_119_items" = "道具页和出发前选择道具";
 "pn_1201_alone" = "只剩自己时提醒1分钟";
 "pn_1201_crew" = "修复团队跑出发和等候室";
@@ -4049,7 +4058,7 @@
 "pn_122_shoe_body" = "在跑鞋页左右滑动浏览，详情在深蓝舞台上";
 "pn_122_stepbox" = "每日步数达标即可获得步数宝箱";
 "pn_122_steps" = "不打开应用也能统计每日步数";
-"pn_123_codes" = "测试邀请码每周一个";
+"pn_123_codes" = "邀请码每周一个";
 "pn_123_crew" = "跑团活动可线下也可线上";
 "pn_123_crew_body" = "在约定的地点和时间集合，或在各自的位置一起跑";
 "pn_123_me" = "更简洁的我的页面";

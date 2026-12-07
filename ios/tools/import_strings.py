@@ -9,11 +9,15 @@
 - plurals 는 Localizable.stringsdict 로(첫 정수 인자가 수량). string-array 는 칸마다 `이름.번호`(0 부터) 키로 — 화면은 없는 키가 나올 때까지 읽는다
   (`LArray`).
 
+- iOS 에서만 다르게 쓰는 글은 `ios/tools/strings_ios.json`(언어 → 키 → 글, 안드로이드 서식 그대로)이 덮어쓴다 — 지금은 "베타"라는 말을 빼는 데 쓴다
+  (App Store 심사 지침 2.2 — 베타라고 적힌 앱은 받지 않는다). iOS 화면이 쓰는 글에 그 말이 다시 들어오면 이 도구가 멈춘다.
+
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
 """
 from __future__ import annotations
 
 import argparse
+import json
 import re
 import sys
 import xml.etree.ElementTree as ET
@@ -23,6 +27,10 @@ ROOT = Path(__file__).resolve().parents[2]
 RES = ROOT / "app/src/main/res"
 OUT = ROOT / "ios/StepUp/Resources"
 LANGS = [("values", "en"), ("values-ko", "ko"), ("values-ja", "ja"), ("values-zh", "zh-Hans")]
+IOS_ONLY = ROOT / "ios/tools/strings_ios.json"
+SWIFT = [ROOT / "ios/StepUp", ROOT / "ios/StepUpLiveActivity"]
+# App Store 심사 지침 2.2 — 앱이 스스로 베타 · 시험판이라고 적으면 받지 않는다
+BETA_WORDS = re.compile(r"\bbeta\b|베타|ベータ|测试版|内测|公测|封闭测试|公开测试|测试邀请", re.IGNORECASE)
 
 # 안드로이드 서식 지정자(java.util.Formatter) — 위치 · 깃발 · 폭 · 정밀도 · 종류
 SPEC = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])")
@@ -161,14 +169,61 @@ def render_stringsdict(plurals: dict[str, dict[str, str]]) -> str:
     return "\n".join(out) + "\n"
 
 
+def read_ios_only(known: set[str]) -> dict[str, dict[str, str]]:
+    """iOS 에서만 다르게 쓰는 글 — 모든 언어가 같은 키를 갖고, 키는 안드로이드에 있는 것이어야 한다(낡은 줄이 남지 않게)."""
+    if not IOS_ONLY.exists():
+        return {}
+    table = json.loads(IOS_ONLY.read_text(encoding="utf-8"))
+    langs = [lang for _, lang in LANGS]
+    problems = [f"언어가 다르다: {sorted(table)} (있어야 할 것 {langs})"] if sorted(table) != sorted(langs) else []
+    keys = set().union(*(set(v) for v in table.values())) if table else set()
+    for lang in table:
+        missing = sorted(keys - set(table[lang]))
+        if missing:
+            problems.append(f"{lang} 에 없는 키: {', '.join(missing)}")
+    unknown = sorted(keys - known)
+    if unknown:
+        problems.append(f"안드로이드 문자열에 없는 키: {', '.join(unknown)}")
+    if problems:
+        raise SystemExit(f"{IOS_ONLY.relative_to(ROOT)} — " + " / ".join(problems))
+    return {lang: {k: convert_format(v) for k, v in rows.items()} for lang, rows in table.items()}
+
+
+def swift_keys() -> set[str]:
+    """iOS 화면이 글자 그대로 부르는 문자열 키(따옴표 안의 이름)."""
+    found: set[str] = set()
+    for folder in SWIFT:
+        for path in folder.rglob("*.swift"):
+            found.update(re.findall(r'"([A-Za-z0-9_.]+)"', path.read_text(encoding="utf-8", errors="ignore")))
+    return found
+
+
+def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
+    """iOS 화면이 쓰는 글 가운데 베타라고 적은 것 — 있으면 strings_ios.json 에 그 키의 글을 더한다."""
+    used = swift_keys()
+    out: list[str] = []
+    for lang, strings in merged.items():
+        for key in sorted(strings):
+            if key.split(".")[0] in used and BETA_WORDS.search(strings[key]):
+                out.append(f"{lang} {key}: {strings[key]}")
+    return out
+
+
 def build() -> dict[Path, str]:
     files: dict[Path, str] = {}
     base_strings, base_plurals = read_lang(RES / "values")
+    ios_only = read_ios_only(set(base_strings))
+    merged: dict[str, dict[str, str]] = {}
     for folder, lang in LANGS:
         strings, plurals = read_lang(RES / folder)
         lproj = OUT / f"{lang}.lproj"
-        files[lproj / "Localizable.strings"] = render_strings(lang, {**base_strings, **strings})
+        merged[lang] = {**base_strings, **strings, **ios_only.get(lang, {})}
+        files[lproj / "Localizable.strings"] = render_strings(lang, merged[lang])
         files[lproj / "Localizable.stringsdict"] = render_stringsdict({**base_plurals, **plurals})
+    beta = beta_words(merged)
+    if beta:
+        raise SystemExit("iOS 화면이 쓰는 글에 '베타'가 있다(App Store 심사 2.2) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "
+                         + "\n  ".join(beta))
     return files
 
 

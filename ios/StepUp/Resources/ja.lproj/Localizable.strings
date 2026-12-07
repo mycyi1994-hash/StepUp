@@ -3,7 +3,7 @@
 "about_network" = "ネットワーク";
 "about_network_value" = "GIWA チェーン（近日公開）";
 "about_version" = "バージョン";
-"access_body_closed_beta" = "現在は招待された方だけが使えるクローズドベータです。受け取ったアクセスコードを入力してください。";
+"access_body_closed_beta" = "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。";
 "access_body_open_beta" = "選ばれた事前登録者は、事前登録したメールのGoogleアカウントでログインするとすぐに入れます。アクセスコードをお持ちの方は入力してください。";
 "access_body_revoked" = "このアカウントは利用が停止されています。stepupofficial@stepupcrew.com までお問い合わせください。";
 "access_body_sign_in" = "ベータ期間中は、Googleでログインしてからアクセスコードを入力してください。";
@@ -19,7 +19,7 @@
 "access_other_account" = "別のアカウントでログイン";
 "access_sign_in" = "Googleでログイン";
 "access_title_closed_beta" = "アクセスコードが必要です";
-"access_title_open_beta" = "オープンベータ期間です";
+"access_title_open_beta" = "アクセスコードが必要です";
 "ach_cat_collection" = "コレクター";
 "ach_cat_crew" = "クルー";
 "ach_cat_distance" = "距離";
@@ -124,7 +124,7 @@
 "bag_used" = "使いました · 残り%1$lld個";
 "beta_code_open" = "未使用、%1$@まで有効";
 "beta_code_share" = "コードを共有";
-"beta_code_share_text" = "StepUp ベータ招待コード: %1$@ アプリでGoogleにログインしてから入力してください。 アプリのダウンロード: %2$@";
+"beta_code_share_text" = "StepUp 招待コード: %1$@ アプリでログインしてから入力してください。 アプリのダウンロード: %2$@";
 "beta_codes_date" = "M月d日";
 "beta_codes_empty" = "まだ作ったコードはありません。";
 "beta_codes_failed" = "コードを読み込めませんでした。";
@@ -132,7 +132,7 @@
 "beta_codes_make" = "コードを作る";
 "beta_codes_next_format" = "M月d日 HH:mm";
 "beta_codes_not_allowed" = "今は招待コードを作れません。";
-"beta_codes_title" = "ベータ招待コード";
+"beta_codes_title" = "招待コード";
 "beta_codes_week_limit" = "7日間で作れるコードはすべて作りました。";
 "board_hot_rule" = "いいね %1$lld点 + コメント %2$lld点で上位 %3$lld件。毎週月曜 午前9時(KST)に選び直し、一度載った投稿は再び載りません。";
 "board_hot_title" = "今週の人気投稿";
@@ -2637,6 +2637,15 @@
 "dv3_state_paused" = "一時停止中";
 "dv3_state_wallet_needed" = "ウォレット連携が必要";
 "dv3_stop_title_blocked" = "今は引けません";
+"edition_lite" = "LITE";
+"edition_lite_body" = "気軽に歩いて走り、ポイントを貯めます";
+"edition_lite_soon" = "LITEはまもなく公開します";
+"edition_pick_sub" = "あとからマイで変更できます";
+"edition_pick_title" = "どのStepUpで\nはじめますか？";
+"edition_pro" = "PRO";
+"edition_pro_body" = "シューズを集めて育て、走った分だけSUPを稼ぎます";
+"edition_start_lite" = "LITEではじめる";
+"edition_start_pro" = "PROではじめる";
 "energy_purchase_capacity" = "エネルギーを2以上使ってから再試行してください。保留中の購入は追加の支払いなしで再開します。";
 "ers_basis_durability" = "耐久度：このシューズがすり減るまでに走れる時間（分）です。バーの端は満タンのときです。ポイントで増やしても満タン修理費は変わりません。走ると減り、ランごとに減り方が少しずつ違います。";
 "ers_basis_efficiency" = "効率：同じ歩数で稼ぐSUPです。効率200は効率100の2倍を稼ぎます。ポイントで上げた分だけ、シューズとエネルギーも早く使います。バーの端はこのグレードで最も良く引けた新品シューズです。";
@@ -4020,7 +4029,7 @@
 "pn_118_crew" = "クルーラン出発のお知らせ";
 "pn_118_flash" = "ゲリラランの共有リンク";
 "pn_118_reason" = "ランが0 SUPだった理由を一行で";
-"pn_119_codes" = "ベータ招待コードは1日1つ";
+"pn_119_codes" = "招待コードは1日1つ";
 "pn_119_items" = "アイテムタブと出発前のアイテム選び";
 "pn_1201_alone" = "一人残ると1分間お知らせ";
 "pn_1201_crew" = "クルーランの出発と待機室を修正";
@@ -4049,7 +4058,7 @@
 "pn_122_shoe_body" = "シューズタブで左右にめくり、詳細は紺色のステージで";
 "pn_122_stepbox" = "1日の歩数を達成すると歩数ボックス";
 "pn_122_steps" = "アプリを開かなくても1日の歩数をカウント";
-"pn_123_codes" = "ベータ招待コードは週に1つ";
+"pn_123_codes" = "招待コードは週に1つ";
 "pn_123_crew" = "クルーランは集まって、またはオンラインで";
 "pn_123_crew_body" = "決めた場所と時間に集まるか、それぞれの場所から一緒に走ります";
 "pn_123_me" = "シンプルになったマイページ";

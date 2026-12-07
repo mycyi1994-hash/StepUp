@@ -53,6 +53,7 @@ open StepUp.xcodeproj
   글꼴 Paperlogy · Saira Condensed SemiBold(안드로이드 `res/font` 와 같은 파일).
 - 글 `Resources/*.lproj` — 안드로이드 문자열(en · ko · ja · zh-Hans)을 **키 그대로** 옮긴 것. 화면에서는 `L("tab_run")` · `L("notification_steps", 1200)`.
   안드로이드 글을 바꾸면 `python3 ios/tools/import_strings.py` 를 돌려 함께 커밋한다(CI 가 `--check` 로 본다). 손으로 고치지 않는다.
+  iOS 에서만 다르게 쓰는 글은 `ios/tools/strings_ios.json`(네 언어 · 같은 키) — 지금은 "베타"라는 말을 뺀 여섯 줄(App Store 심사 2.2).
 - 아래 탭 다섯(러닝 · 함께 뛰기 · 신발 · 아이템 · 내 정보) — 제목만 있는 자리. 예시 숫자 · 가짜 잔액은 그리지 않는다.
 - 앱 아이콘 — `design/brand/stepup-app-icon.webp` 를 1024 정사각(남색 바탕 채움)으로.
 
