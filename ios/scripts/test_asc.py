@@ -206,7 +206,7 @@ def handler_for(world: World):
                     "name": a["name"], "uuid": uuid, "profileState": "ACTIVE", "profileContent": base64.b64encode(content).decode()}}})
             if method == "GET" and parts == ["apps"]:
                 want = q.get("filter[bundleId]", [""])[0]
-                rows = [{"id": w.app_id, "attributes": {"bundleId": APP}}] if want in APP else []
+                rows = [{"id": w.app_id, "attributes": {"bundleId": APP}}] if w.app_id and want in APP else []
                 return self.send(200, {"data": rows, "links": {}})
             if method == "GET" and len(parts) == 3 and parts[0] == "apps" and parts[2] == "buildUploads":
                 rows = [{"id": str(n), "attributes": u} for n, u in enumerate(w.uploads)
@@ -216,8 +216,9 @@ def handler_for(world: World):
             if method == "GET" and parts == ["builds"]:
                 assert q["filter[app]"][0] == w.app_id
                 states = q["filter[processingState]"][0].split(",")
+                number = q.get("filter[version]", [None])[0]  # 올리기 전 확인은 번호로 거르지 않는다
                 rows = [{"id": str(n), "attributes": b} for n, b in enumerate(w.builds)
-                        if b["version"] == q["filter[version]"][0] and b["marketing"] == q["filter[preReleaseVersion.version]"][0]
+                        if number in (None, b["version"]) and b["marketing"] == q["filter[preReleaseVersion.version]"][0]
                         and b["processingState"] in states]
                 return self.send(200, {"data": rows, "links": {}})
             self.fail(404, "NOT_FOUND", f"{method} {'/'.join(parts)}")
@@ -356,6 +357,46 @@ class AscTest(unittest.TestCase):
         r = self.check()
         self.assertEqual(r.returncode, 2)
         self.assertIn("90683: Missing purpose string", r.stdout)
+
+    def test_upload_check_awaiting_upload_is_not_received(self):
+        # 올리는 도구가 자리만 잡고 실패한 경우 — "애플이 받았다"로 읽으면 안 된다
+        self.world.uploads.append({"cfBundleVersion": "32", "cfBundleShortVersionString": "1.23.0", "createdDate": "2026-12-07T08:00:00Z",
+                                   "state": {"state": "AWAITING_UPLOAD", "errors": []}})
+        self.assertEqual(self.check().returncode, 3)
+
+    def preflight(self, build="32"):
+        return self.run_script("asc_upload_check.py", "--preflight", APP, "1.23.0", build)
+
+    def test_preflight(self):
+        w = self.world
+        r = self.preflight()
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)  # 앱 있음 · 올라간 빌드 없음
+        self.assertIn("앱 기록 있음", r.stdout)
+        w.builds.append({"version": "9", "marketing": "1.22.0", "processingState": "VALID", "uploadedDate": "2026-11-01T00:00:00Z"})
+        self.assertEqual(self.preflight().returncode, 0)  # 다른 판의 빌드는 상관없다
+        w.builds.append({"version": "32", "marketing": "1.23.0", "processingState": "INVALID", "uploadedDate": "2026-12-07T08:00:00Z"})
+        r = self.preflight()
+        self.assertEqual(r.returncode, 6)  # 같은 번호 — 애플이 버린 것이어도 번호는 쓰였다
+        self.assertIn("32.1", r.stdout)
+        self.assertEqual(self.preflight("32.1").returncode, 0)
+        w.builds.append({"version": "32.1", "marketing": "1.23.0", "processingState": "VALID", "uploadedDate": "2026-12-07T09:00:00Z"})
+        r = self.preflight("32.1")
+        self.assertEqual(r.returncode, 6)
+        self.assertIn("32.2", r.stdout)
+        self.assertEqual(self.preflight("32.10").returncode, 0)  # 32.10 > 32.2(글자가 아니라 수로 견준다)
+        self.assertEqual(self.preflight("33").returncode, 0)
+
+    def test_preflight_no_app_record(self):
+        self.world.app_id = None
+        r = self.preflight()
+        self.assertEqual(r.returncode, 5)
+        self.assertIn("새로운 앱", r.stdout)
+
+    def test_preflight_does_not_block_when_api_fails(self):
+        self.env["ASC_KEY_ID"] = "WRONGKEY00"  # 가짜 서버가 401 로 거절한다
+        r = self.preflight()
+        self.assertEqual(r.returncode, 0)
+        self.assertIn("::warning::", r.stdout)
 
     def test_upload_check_other_build_is_not_this_one(self):
         self.world.builds.append({"version": "31", "marketing": "1.23.0", "processingState": "VALID", "uploadedDate": "2026-12-01T00:00:00Z"})

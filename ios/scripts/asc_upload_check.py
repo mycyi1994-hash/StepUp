@@ -5,8 +5,10 @@
 그래서 애플 쪽 상태를 직접 읽는다: 올린 묶음(buildUploads)의 상태 · 오류와 빌드(builds)의 처리 상태.
 
 usage: asc_upload_check.py APP_BUNDLE_ID VERSION BUILD WAIT_SECONDS
+       asc_upload_check.py --preflight APP_BUNDLE_ID VERSION BUILD   (빌드하기 전에 — 20분 뒤에야 드러날 실패를 먼저 본다)
 env:   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_PATH(.p8 경로)
 끝 값: 0 = 애플이 받았다(처리 끝 또는 처리 중) · 2 = 애플이 버렸다(까닭을 적는다) · 3 = 기다려도 보이지 않는다 · 4 = 확인하지 못했다
+--preflight 끝 값: 0 = 올려도 된다(또는 확인하지 못했다 — 막지 않는다) · 5 = App Store Connect 에 앱이 없다 · 6 = 이 빌드 번호를 쓸 수 없다
 """
 import sys
 import time
@@ -15,6 +17,8 @@ import urllib.parse
 from asc_signing import AscError, all_pages, say
 
 BAD = {"FAILED", "INVALID"}
+# 올린 묶음이 이 상태일 때만 "애플이 받았다" — AWAITING_UPLOAD 는 자리만 잡고 파일이 아직(또는 끝내) 가지 않은 것
+RECEIVED = {"PROCESSING", "COMPLETE"}
 
 
 def app_id(bundle: str):
@@ -52,7 +56,45 @@ def build_state(app: str, version: str, build: str):
     return rows[-1].get("processingState")
 
 
+def number_key(text: str):
+    """빌드 번호("32" · "32.1")를 견줄 수 있게 — 애플처럼 점으로 나눈 정수 셋."""
+    parts = [int(p) if p.isdigit() else 0 for p in (text or "").split(".")][:3]
+    return tuple(parts + [0] * (3 - len(parts)))
+
+
+def preflight(bundle: str, version: str, build: str) -> int:
+    """빌드하기 전에: 앱 기록이 있는가 · 이 판에서 이 빌드 번호를 쓸 수 있는가."""
+    app = app_id(bundle)
+    if not app:
+        # 거른 목록이 비었을 때 한 번 더 — 거르지 않고 읽어 정확히 맞대어 본다
+        for a in all_pages("/apps?fields[apps]=bundleId&limit=200"):
+            if a.get("attributes", {}).get("bundleId") == bundle:
+                app = a["id"]
+    if not app:
+        say(f"::error::App Store Connect 에 번들 ID {bundle} 인 앱이 없습니다. appstoreconnect.apple.com › 앱 › + › 새로운 앱 에서 "
+            f"플랫폼 iOS · 번들 ID {bundle} 로 앱을 먼저 만든 뒤 다시 실행하세요(docs/ios/APP-STORE.md 1-3).")
+        return 5
+    q = (f"/builds?filter[app]={app}&filter[preReleaseVersion.version]={urllib.parse.quote(version)}"
+         "&filter[processingState]=PROCESSING,FAILED,INVALID,VALID&fields[builds]=version,processingState&limit=200")
+    used = sorted({r.get("attributes", {}).get("version") or "" for r in all_pages(q)}, key=number_key)
+    say(f"앱 기록 있음 · {version} 판에 이미 올라간 빌드 {len(used)}개" + (f"(가장 높은 번호 {used[-1]})" if used else ""))
+    if used and number_key(build) <= number_key(used[-1]):
+        lead = build.split(".")[0]
+        top = number_key(used[-1])
+        hint = f"{lead}.{top[1] + 1}" if str(top[0]) == lead else f"{used[-1]} 보다 높은 번호"
+        say(f"::error::빌드 번호 {build} 는 쓸 수 없습니다 — {version} 판에 {used[-1]} 까지 올라가 있습니다(애플은 같거나 낮은 번호를 받지 않는다). "
+            f"Run workflow 의 build_number 를 {hint} 로 넣어 다시 실행하세요.")
+        return 6
+    return 0
+
+
 def main() -> int:
+    if sys.argv[1] == "--preflight":
+        try:
+            return preflight(sys.argv[2], sys.argv[3], sys.argv[4])
+        except Exception as e:  # 미리 보기는 덤이다 — 못 읽었다고 올리기를 막지 않는다
+            say(f"::warning::올리기 전 확인을 하지 못함 — {e}")
+            return 0
     bundle, version, build, wait = sys.argv[1], sys.argv[2], sys.argv[3], int(sys.argv[4])
     app = app_id(bundle)
     if not app:
@@ -80,7 +122,7 @@ def main() -> int:
                 say(f"::error::{note}")
             say(f"::error::애플이 이 빌드를 받지 않았습니다: {version} ({build}) — 까닭은 위 줄 또는 계정 메일(App Store Connect)에 있습니다")
             return 2
-        if state or up:
+        if state or (up and up[0] in RECEIVED):
             seen = now
         if time.time() >= deadline:
             break

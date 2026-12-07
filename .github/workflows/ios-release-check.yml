@@ -6,6 +6,8 @@
 #   · 서명 스크립트(scripts/asc_signing.py · asc_upload_check.py)가 가짜 App Store Connect 서버에서 끝까지 도는가
 #   · 그 스크립트가 만든 .p12 가 이 맥의 키체인에 들어가고 codesign 이 쓸 수 있는가(자체 서명 인증서로 — scripts/ci_keychain.sh)
 #   · project.yml 을 수동 배포 서명으로 바꾼 설정이 Xcode 에 그대로 읽히는가
+#   · 실행 파일이 부르는 "필수 이유 API" 종류가 앱의 개인정보 매니페스트에 선언돼 있는가(scripts/ci_privacy_scan.py)
+#   · 올리기 단계가 쓰는 altool 명령을 이 Xcode 가 받는가(버리는 가짜 키로 — 애플이 키를 거절하는 데까지)
 # 비밀을 쓰지 않는다. 실제 인증서 · 프로필 만들기와 올리기는 ios-release.yml 만 한다.
 name: iOS release check
 
@@ -28,55 +30,6 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  # 올리는 도구(altool)가 이 Xcode 에서 받는 선택지 — 빌드 없이 1 ~ 2분.
-  # 버리는 가짜 키로 "선택지를 읽는가 · 키 파일을 찾는가"까지만 본다(애플은 가짜 키를 거절한다 — 그 거절이 나오면 길이 맞는 것).
-  tools:
-    runs-on: macos-26
-    timeout-minutes: 12
-    steps:
-      - name: Select Xcode
-        run: |
-          sudo xcode-select -s /Applications/Xcode_26.6.app
-          xcodebuild -version
-
-      - name: altool help
-        run: xcrun altool --help 2>&1 || true
-
-      - name: altool with a throwaway key
-        run: |
-          # 러너의 셸은 bash -e 다 — 도구의 실패를 읽어야 하므로 끈다(ios-release.yml 의 올리기 단계도 같다)
-          set +e; set -uo pipefail
-          K="$RUNNER_TEMP/keys"; mkdir -p "$K"
-          KID=FAKEKEY123; ISS=00000000-0000-0000-0000-000000000000
-          openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$K/AuthKey_$KID.p8"
-          D="$RUNNER_TEMP/dummy/Payload/Dummy.app"; mkdir -p "$D"
-          printf 'not an app' > "$D/Dummy"
-          /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.stepup.ios" -c "Add :CFBundleVersion string 32" \
-            -c "Add :CFBundleShortVersionString string 1.23.0" -c "Add :CFBundleExecutable string Dummy" \
-            -c "Add :CFBundlePackageType string APPL" -c "Add :DTPlatformName string iphoneos" -c "Add :MinimumOSVersion string 17.0" \
-            -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string iPhoneOS" "$D/Info.plist" > /dev/null
-          (cd "$RUNNER_TEMP/dummy" && zip -qr ../dummy.ipa Payload)
-          IPA="$RUNNER_TEMP/dummy.ipa"
-          # 한 시도는 3분까지(멈추면 끊는다)
-          try() {
-            echo "::group::$*"
-            API_PRIVATE_KEYS_DIR="$K" perl -e 'alarm shift; exec @ARGV' 180 xcrun altool "$@" > "$RUNNER_TEMP/try.log" 2>&1
-            rc=$?
-            sed -E 's/eyJ[A-Za-z0-9_.-]{20,}/<jwt>/g' "$RUNNER_TEMP/try.log" | tail -40
-            echo "::endgroup::"
-            echo "끝 값 $rc — $*"
-          }
-          try --upload-package "$IPA" --api-key "$KID" --api-issuer "$ISS"
-          try --upload-package "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"
-          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"
-          try --upload-app -f "$IPA" --api-key "$KID" --api-issuer "$ISS"
-          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS" --output-format json
-          try --validate-app "$IPA" --api-key "$KID" --api-issuer "$ISS"
-          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS" --use-old-altool
-          try --upload-app -f "$RUNNER_TEMP/no-such-file.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
-          try --upload-app -f "$IPA" -t ios --apiKey NOSUCHKEY0 --apiIssuer "$ISS"
-          exit 0
-
   rehearse:
     runs-on: macos-26
     timeout-minutes: 50
@@ -173,6 +126,8 @@ jobs:
           EOF
           lipo -archs "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app/StepUp"
           du -sh "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app"
+          # 올린 뒤 애플이 훑는 "필수 이유 API" 선언(ITMS-91053) — 실행 파일이 부르는 종류가 앱 매니페스트에 있는가
+          python3 scripts/ci_privacy_scan.py "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" --report
 
       # 올리기와 같은 스크립트로 키체인을 만들고, 그 인증서로 아카이브한 앱을 서명해 본다(자체 서명이라 애플은 받지 않는다 — 길만 본다)
       - name: Keychain rehearsal
@@ -228,10 +183,28 @@ jobs:
           sys.exit(1 if bad else 0)
           EOF
 
-      # 올리는 도구가 이 Xcode 에서 받는 것(ios-release.yml 의 올리기 단계가 쓰는 선택지) — 보기만
+      # 올리기 단계가 쓰는 명령 그대로, 이 앱(서명 없는 묶음)을 버리는 가짜 키로 넘겨 본다 —
+      # 선택지 · 묶음 읽기까지 가고 애플이 키를 거절하면 길이 맞는 것(보기만 — 이 단계는 실패로 치지 않는다)
       - name: Upload tools
         if: ${{ !cancelled() }}
         run: |
-          xcrun altool --help 2>&1 | grep -nE "upload-app|upload-package|validate-app|apiKey|apiIssuer|API_PRIVATE_KEYS_DIR|private_keys|DEPRECATED" | head -40 || true
-          xcodebuild -help 2>&1 | grep -nE "authenticationKey|allowProvisioningUpdates" | head -12 || true
-          ls "$HOME/Library/Developer/Xcode/UserData" 2>/dev/null | head || true
+          set +e; set -uo pipefail
+          K="$RUNNER_TEMP/fakekeys"; mkdir -p "$K"
+          KID=FAKEKEY123; ISS=00000000-0000-0000-0000-000000000000
+          openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$K/AuthKey_$KID.p8"
+          mkdir -p "$RUNNER_TEMP/fakeipa/Payload"
+          cp -R "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" "$RUNNER_TEMP/fakeipa/Payload/"
+          (cd "$RUNNER_TEMP/fakeipa" && zip -qry ../unsigned.ipa Payload)
+          IPA="$RUNNER_TEMP/unsigned.ipa"; ls -la "$IPA"
+          try() {
+            echo "::group::altool $1"
+            API_PRIVATE_KEYS_DIR="$K" perl -e 'alarm shift; exec @ARGV' 240 xcrun altool "$@" > "$RUNNER_TEMP/try.log" 2>&1
+            local rc=$?
+            sed -E 's/eyJ[A-Za-z0-9_.-]{20,}/<jwt>/g' "$RUNNER_TEMP/try.log" | tail -40
+            echo "::endgroup::"
+            echo "altool $1 — 끝 값 $rc"
+          }
+          try --upload-package "$IPA" --api-key "$KID" --api-issuer "$ISS"
+          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          xcodebuild -help 2>&1 | grep -nE "authenticationKey|allowProvisioningUpdates" | cut -c1-120 || true
+          exit 0

@@ -38,7 +38,7 @@ concurrency:
 jobs:
   archive:
     runs-on: macos-26
-    timeout-minutes: 90
+    timeout-minutes: 120
     environment: app-store
     defaults:
       run:
@@ -110,14 +110,19 @@ jobs:
         env:
           ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
           ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MV: ${{ inputs.marketing_version }}
+          BN: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
           python3 -m venv "$RUNNER_TEMP/venv"
           "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt==2.10.1 cryptography==44.0.2
           APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
           SIGN="$RUNNER_TEMP/signing"
-          ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8" \
-            "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py "$SIGN" "$APP" "run$GITHUB_RUN_ID"
+          export ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          # 빌드하기 전에(20분 뒤에야 드러날 실패를 먼저): App Store Connect 에 앱이 있는가 · 이 빌드 번호를 쓸 수 있는가
+          VER="$MV"; [ -n "$VER" ] || VER=$(sed -n 's/^MARKETING_VERSION *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_upload_check.py --preflight "$APP" "$VER" "$BN"
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py "$SIGN" "$APP" "run$GITHUB_RUN_ID"
           bash scripts/ci_keychain.sh "$SIGN"
           # 앱 · 위젯 확장만 수동 서명(패키지 대상은 건드리지 않는다) — project.yml 을 이 실행에서만 바꾼다
           python3 scripts/ci_manual_signing.py "$SIGN/signing.json" "$APP"
@@ -166,7 +171,7 @@ jobs:
           path: ${{ runner.temp }}/export/*.ipa
           retention-days: 14
 
-      # 올리기: altool 로 .ipa 를 보내고, 안 되면 xcodebuild 의 내보내기(destination upload)로 한 번 더.
+      # 올리기: altool 로 .ipa 를 보내고(새 꼴 → 예전 꼴), 안 되면 xcodebuild 의 내보내기(destination upload)로 한 번 더.
       # 그 뒤 애플 쪽 상태를 직접 읽는다(scripts/asc_upload_check.py) — 도구가 성공이라 해도 애플이 처리하다 버리는 일이 있다.
       - name: Upload to TestFlight
         if: ${{ inputs.upload }}
@@ -174,69 +179,78 @@ jobs:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          set -uo pipefail
+          # 러너의 셸은 bash -e 다 — 도구가 실패해도 다음 길 · 애플 쪽 확인으로 가야 하므로 끈다
+          set +e; set -uo pipefail
           APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
           ARCHIVE="$RUNNER_TEMP/StepUp.xcarchive"
           PLIST="$ARCHIVE/Products/Applications/StepUp.app/Info.plist"
           VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
           BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
-          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa 2> /dev/null | head -1)
           KEY="$RUNNER_TEMP/keys/AuthKey_$KID.p8"
-          [ -n "$VER" ] && [ -n "$BLD" ] && [ -f "$IPA" ] || { echo "::error::올릴 빌드를 찾지 못함"; exit 1; }
+          if [ -z "$VER" ] || [ -z "$BLD" ] || [ ! -f "$IPA" ]; then echo "::error::올릴 빌드를 찾지 못함"; exit 1; fi
           echo "올리는 빌드: $VER ($BLD)"
           mkdir -p ~/.appstoreconnect/private_keys
           cp "$KEY" ~/.appstoreconnect/private_keys/
+          ALL="$RUNNER_TEMP/upload-all.log"; : > "$ALL"
+          # 이 번호가 이미 올라가 있다는 답(앞의 도구가 실은 올렸을 때 뒤의 도구가 받는다)
+          DUP='already been used|already been uploaded|must be higher|previously uploaded|[Rr]edundant [Bb]inary|ITMS-4238|ITMS-90189|ITMS-90061'
+          show() { sed -E 's/eyJ[A-Za-z0-9_.-]{20,}/<jwt>/g' "$1" | tail -40; }
+          # 한 도구는 20분까지(멈추면 끊고 다음 길로)
+          run_tool() {
+            local label="$1"; shift
+            echo "::group::$label"
+            perl -e 'alarm shift; exec @ARGV' 1200 "$@" > "$RUNNER_TEMP/tool.log" 2>&1
+            local rc=$?
+            show "$RUNNER_TEMP/tool.log"
+            echo "::endgroup::"
+            echo "$label — 끝 값 $rc"
+            cat "$RUNNER_TEMP/tool.log" >> "$ALL"
+            # 끝 값이 0 이어도 올리기 오류를 적었으면 실패로 본다(예전 altool 의 버릇)
+            if [ "$rc" -eq 0 ] && grep -qE "ERROR ITMS-|Failed to upload|Upload failed|\*\*\* Error" "$RUNNER_TEMP/tool.log"; then rc=1; fi
+            return "$rc"
+          }
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys"
           status=failed
-
-          echo "::group::altool 로 올리기"
-          API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys" xcrun altool --upload-app -f "$IPA" -t ios \
-            --apiKey "$KID" --apiIssuer "$ISS" > "$RUNNER_TEMP/altool.log" 2>&1
-          rc=$?
-          tail -25 "$RUNNER_TEMP/altool.log"
-          echo "::endgroup::"
-          if [ "$rc" -eq 0 ]; then
-            if grep -qE "No errors uploading|UPLOAD SUCCEEDED" "$RUNNER_TEMP/altool.log" || ! grep -qiE "error|failed" "$RUNNER_TEMP/altool.log"; then
-              status=ok
-            fi
-          fi
-
-          if [ "$status" = failed ]; then
+          if run_tool "altool --upload-package" xcrun altool --upload-package "$IPA" --api-key "$KID" --api-issuer "$ISS"; then
+            status=ok
+          elif grep -qE "$DUP" "$ALL"; then
+            status=maybe
+          elif run_tool "altool --upload-app" xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"; then
+            status=ok
+          elif grep -qE "$DUP" "$ALL"; then
+            status=maybe
+          else
             plutil -replace destination -string upload "$RUNNER_TEMP/ExportOptions.plist"
             for extra in "" "-allowProvisioningUpdates"; do
-              echo "::group::xcodebuild 로 올리기 $extra"
               rm -rf "$RUNNER_TEMP/upload"
-              xcodebuild -exportArchive \
-                -archivePath "$ARCHIVE" \
-                -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-                -exportPath "$RUNNER_TEMP/upload" \
-                -authenticationKeyPath "$KEY" \
-                -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" $extra > "$RUNNER_TEMP/xcupload.log" 2>&1
-              rc=$?
-              tail -30 "$RUNNER_TEMP/xcupload.log"
-              echo "::endgroup::"
-              if [ "$rc" -eq 0 ]; then status=ok; break; fi
-              # 앞의 도구가 실은 올렸거나, 이 번호를 전에 이미 올렸다 — 애플 쪽을 보고 정한다
-              if grep -qiE "already been used|must be higher|previously uploaded|redundant binary" "$RUNNER_TEMP/altool.log" "$RUNNER_TEMP/xcupload.log"; then
-                status=maybe; break
+              if run_tool "xcodebuild 로 올리기 $extra" xcodebuild -exportArchive \
+                  -archivePath "$ARCHIVE" \
+                  -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+                  -exportPath "$RUNNER_TEMP/upload" \
+                  -authenticationKeyPath "$KEY" \
+                  -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" $extra; then
+                status=ok; break
               fi
+              if grep -qE "$DUP" "$ALL"; then status=maybe; break; fi
             done
           fi
 
+          # 애플 쪽 상태 — 도구가 모두 실패했으면 짧게만 본다
           wait=1200; [ "$status" = failed ] && wait=90
           ASC_KEY_ID="$KID" ASC_ISSUER_ID="$ISS" ASC_KEY_PATH="$KEY" \
             "$RUNNER_TEMP/venv/bin/python" scripts/asc_upload_check.py "$APP" "$VER" "$BLD" "$wait"
           chk=$?
           echo "올리기 $status · 애플 확인 $chk"
           case "$status/$chk" in
-            maybe/0) echo "::warning::이 번호($BLD)의 빌드는 이미 App Store Connect 에 있습니다 — 새로 올리려면 build_number 를 올립니다(예: 32.1)"
-                  echo "### iOS $VER ($BLD) — 이미 올라가 있습니다" >> "$GITHUB_STEP_SUMMARY" ;;
             */0)  echo "### iOS $VER ($BLD) — 애플이 받았습니다" >> "$GITHUB_STEP_SUMMARY" ;;
             */2)  exit 1 ;;
             ok/*) echo "::warning::올리기는 성공했지만 애플 쪽 상태는 아직 확인하지 못했습니다 — 10 ~ 30분 뒤 TestFlight 를 봅니다"
                   echo "### iOS $VER ($BLD) — 올렸습니다(애플 처리 확인 전)" >> "$GITHUB_STEP_SUMMARY" ;;
-            maybe/*) echo "::error::이 빌드 번호($BLD)는 이미 쓰였습니다 — build_number 를 올려(예: 32.1) 다시 실행하세요"; exit 1 ;;
-            *)    echo "::error::올리지 못했습니다 — 위 두 도구의 로그를 봅니다"; exit 1 ;;
+            maybe/*) echo "::error::이 빌드 번호($BLD)는 이미 쓰였다고 애플이 답했습니다 — build_number 를 올려(예: 32.1) 다시 실행하세요"; exit 1 ;;
+            *)    echo "::error::올리지 못했습니다 — 위 도구들의 로그를 봅니다"; exit 1 ;;
           esac
+          exit 0
 
       - name: Clean keys
         if: always()

@@ -13,11 +13,13 @@ security set-keychain-settings -lut 21600 "$KC"
 security unlock-keychain -p "$KCPASS" "$KC"
 security import "$SIGN/cert.p12" -P "$P12PASS" -A -t cert -f pkcs12 -k "$KC"
 # 애플 중간 인증서(러너에 이미 있다 — 없을 때를 위한 덤이라 못 받아도 넘어간다). 어느 것이 발급했든 이어지게 지금 쓰이는 것 모두
+WWDR=0
 for g in G2 G3 G4 G5 G6; do
-  if curl -sSfL --retry 2 --max-time 30 "https://www.apple.com/certificateauthority/AppleWWDRCA$g.cer" -o "$SIGN/wwdr-$g.cer"; then
-    security import "$SIGN/wwdr-$g.cer" -k "$KC" > /dev/null 2>&1 || true
+  if curl -sSfL --retry 2 --max-time 30 "https://www.apple.com/certificateauthority/AppleWWDRCA$g.cer" -o "$SIGN/wwdr-$g.cer" 2> /dev/null; then
+    if security import "$SIGN/wwdr-$g.cer" -k "$KC" > /dev/null 2>&1; then WWDR=$((WWDR + 1)); fi
   fi
 done
+echo "애플 중간 인증서 ${WWDR}개 넣음"
 # codesign 이 묻지 않고 키를 쓰게 한다
 security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPASS" "$KC" > /dev/null
 # 이 키체인을 찾는 목록에 둔다(GitHub 문서의 차례 그대로 — 시스템 키체인은 따로 늘 찾는다)
