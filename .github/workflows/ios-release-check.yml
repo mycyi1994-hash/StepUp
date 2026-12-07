@@ -44,13 +44,19 @@ jobs:
 
       - name: altool with a throwaway key
         run: |
-          set -uo pipefail
+          # 러너의 셸은 bash -e 다 — 도구의 실패를 읽어야 하므로 끈다(ios-release.yml 의 올리기 단계도 같다)
+          set +e; set -uo pipefail
           K="$RUNNER_TEMP/keys"; mkdir -p "$K"
           KID=FAKEKEY123; ISS=00000000-0000-0000-0000-000000000000
           openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$K/AuthKey_$KID.p8"
-          mkdir -p "$RUNNER_TEMP/dummy/Payload/Dummy.app"
-          printf 'not an app' > "$RUNNER_TEMP/dummy/Payload/Dummy.app/Dummy"
+          D="$RUNNER_TEMP/dummy/Payload/Dummy.app"; mkdir -p "$D"
+          printf 'not an app' > "$D/Dummy"
+          /usr/libexec/PlistBuddy -c "Add :CFBundleIdentifier string com.stepup.ios" -c "Add :CFBundleVersion string 32" \
+            -c "Add :CFBundleShortVersionString string 1.23.0" -c "Add :CFBundleExecutable string Dummy" \
+            -c "Add :CFBundlePackageType string APPL" -c "Add :DTPlatformName string iphoneos" -c "Add :MinimumOSVersion string 17.0" \
+            -c "Add :CFBundleSupportedPlatforms array" -c "Add :CFBundleSupportedPlatforms:0 string iPhoneOS" "$D/Info.plist" > /dev/null
           (cd "$RUNNER_TEMP/dummy" && zip -qr ../dummy.ipa Payload)
+          IPA="$RUNNER_TEMP/dummy.ipa"
           # 한 시도는 3분까지(멈추면 끊는다)
           try() {
             echo "::group::$*"
@@ -60,13 +66,16 @@ jobs:
             echo "::endgroup::"
             echo "끝 값 $rc — $*"
           }
-          try --generate-jwt --apiKey "$KID" --apiIssuer "$ISS"
-          try --generate-jwt --api-key "$KID" --api-issuer "$ISS"
-          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
-          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --api-key "$KID" --api-issuer "$ISS"
-          try --validate-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
-          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS" --output-format json
-          true
+          try --upload-package "$IPA" --api-key "$KID" --api-issuer "$ISS"
+          try --upload-package "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          try --upload-app -f "$IPA" --api-key "$KID" --api-issuer "$ISS"
+          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS" --output-format json
+          try --validate-app "$IPA" --api-key "$KID" --api-issuer "$ISS"
+          try --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS" --use-old-altool
+          try --upload-app -f "$RUNNER_TEMP/no-such-file.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          try --upload-app -f "$IPA" -t ios --apiKey NOSUCHKEY0 --apiIssuer "$ISS"
+          exit 0
 
   rehearse:
     runs-on: macos-26
