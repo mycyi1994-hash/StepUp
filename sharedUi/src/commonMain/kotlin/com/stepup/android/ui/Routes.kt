@@ -52,6 +52,10 @@ object Routes {
 
     /** 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, 테스트 판에만) — 러닝 홈 · 내 정보의 한 줄에서 */
     const val PUP = "pup"
+    /** 스댕이 첫 만남 · 이름 · 선물 고르기 · 새 시즌(기획서 0140, P-03 ~ P-06 · P-23) */
+    const val PUP_INTRO = "pup/intro"
+    /** 스댕이 앨범(P-21) */
+    const val PUP_ALBUM = "pup/album"
     /** 예전 기록 · 분석(걸음 통계 · 기록 지도) — 러닝 통계의 "걸음 통계와 기록 지도"에서 */
     const val ANALYTICS = "analytics"
 
@@ -78,8 +82,6 @@ object Routes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_EXPERIENCE = "settings/experience"
     const val SETTINGS_THEME = "settings/theme"
-    const val SETTINGS_BODY = "settings/body"
-    const val SETTINGS_MODE = "settings/mode"
     const val INVITE = "invite"
     const val BETA_CODES = "beta_codes"
     const val CHALLENGE_HISTORY = "challenge-history"
@@ -97,6 +99,9 @@ object Routes {
     const val CREW_ROOMS = "crew-rooms/{crewId}"
     const val CREW_ROOM_NEW = "crew-rooms/{crewId}/new"
     const val RANKING = "ranking"
+
+    /** 개인 러닝 순위(예전 리더보드 화면 — 크루 순위의 "개인 순위") */
+    const val RANKING_PERSONAL = "ranking/personal"
     const val CREW_CREATE = "crew/create"
     const val CREW_BOARD = "crew/board/{crewId}"
     /** 글쓰기 — flash 면 번개러닝 모집으로 열린다(함께 뛰기 만들기 → 누구나) */

@@ -376,7 +376,7 @@ fun RunBottomPanel(
         DividedRow(columns = 2, gap = 28.dp) {
             Column(
                 Modifier.weight(1f).semantics(mergeDescendants = true) {
-                    contentDescription = if (speedKmh == null) "$speedLabel · $unknown" else "$speedLabel ${"${com.stepup.android.domain.formatFixed((speedKmh).toDouble(), 1)}"} $unit"
+                    contentDescription = if (speedKmh == null) "$speedLabel, $unknown" else "$speedLabel ${"${com.stepup.android.domain.formatFixed((speedKmh).toDouble(), 1)}"} $unit"
                 }.testTag("run-speed"),
             ) {
                 Text(speedLabel, color = p.label, fontSize = 14.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
@@ -538,8 +538,8 @@ data class ResultReward(
     val settle: Settle,
     val notes: List<String> = emptyList(),
     val signIn: Boolean = false,
-    /** 서버가 확인한 보상의 운 한 줄(경제 4판 — "운 ×1.12 · 오늘 운이 좋았어요"). 확인 전 · 모르면 null */
-    val luck: String? = null,
+    /** 보상이 없는 까닭 한 줄(무효 — 카드와 "보상이 없는 이유" 시트가 같은 글, [voidReasonText]). 모르면 null(기본 글) */
+    val reason: String? = null,
 )
 
 /**

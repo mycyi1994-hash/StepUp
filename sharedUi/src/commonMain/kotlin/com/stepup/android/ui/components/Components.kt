@@ -287,6 +287,20 @@ fun RunStartWordmark(width: Dp, modifier: Modifier = Modifier) {
 
 private const val RunStartWordmarkRatio = 900f / 156f
 
+/**
+ * 첫 설정 판 고르기(2026-12-02 시안 7-3)의 왼쪽 위 로고 — 어두운 테마는 전부 흰 워드마크, 밝은 테마는 네이비 워드마크.
+ * 화면은 너비만 정한다(비율은 그림 그대로).
+ */
+@Composable
+fun SetupWordmark(width: Dp, modifier: Modifier = Modifier) {
+    Image(
+        painter = painterResource(if (StepUpColors.dark) Res.drawable.logo_wordmark_white else Res.drawable.logo_wordmark),
+        contentDescription = "STEPUP",
+        modifier = modifier.width(width).aspectRatio(RunStartWordmarkRatio).testTag("setup-wordmark"),
+        contentScale = ContentScale.Fit,
+    )
+}
+
 /** 잠금 화면 러닝 현황의 로고 — 흰 워드마크를 공통 크기([StepUpDesign.LockLogoWidth])로. 화면은 크기를 정하지 않는다 */
 @Composable
 fun LockScreenWordmark(modifier: Modifier = Modifier) {

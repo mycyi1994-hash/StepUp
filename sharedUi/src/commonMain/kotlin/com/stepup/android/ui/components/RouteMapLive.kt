@@ -686,6 +686,8 @@ fun StepUpMap(
                 fontSize = 8.sp,
                 color = Silver.copy(alpha = 0.75f),
                 maxLines = 1,
+                // 작은 썸네일에서는 글 끝을 칼같이 자르지 않고 줄임표로
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
         }
     }

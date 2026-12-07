@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 기록 상세 — 적립 0 · 줄어든 까닭(서버 0089 verdict_reason, 2026-11-04) -->
 <resources>
-    <string name="run_reason_zero">获得 0 · %1$s</string>
+    <string name="run_reason_zero">未获得奖励。%1$s</string>
     <string name="run_reason_none">这次跑步没有获得奖励</string>
     <string name="run_reason_mock">检测到虚假位置</string>
     <string name="run_reason_banned">在超速停止后的10分钟内开始</string>
@@ -25,5 +25,5 @@
     <string name="run_reason_no_gps_cap">已达到无路线跑步的每日上限</string>
     <string name="run_reason_upload_cap">已达到今日可上传上限</string>
     <string name="run_reason_too_old">这次跑步已超过7天</string>
-    <string name="run_reason_no_route_reward">未能确认路线，未计入奖励步数（箱子 · 目标）</string>
+    <string name="run_reason_no_route_reward">未能确认路线，未计入箱子和目标步数</string>
 </resources>

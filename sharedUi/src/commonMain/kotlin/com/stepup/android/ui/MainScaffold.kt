@@ -2,6 +2,8 @@ package com.stepup.android.ui
 
 import kotlinx.datetime.toLocalDateTime
 import kotlinx.coroutines.IO
+import com.stepup.android.ui.screens.community.crew.openCrewRoom
+import com.stepup.android.ui.screens.community.home.openCrewHome
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -221,16 +223,20 @@ private fun MainScaffoldContent(
                     com.stepup.android.core.AppServices.run.recover(finish = true)
                 }
             } else {
+                // 라이트에서 남은 러닝(2026-12-01 라이트 점검) — 프로 화면에서 이어 달리지 않고 라이트 기록에 저장만 한다(라이트가 프로 것을
+                // 다루는 방식과 같다). 저장한 뒤 프로 러닝 화면으로 가지 않는다 — 결과는 라이트 기록에 있다
+                val liteLeft = checkpoint.state.edition == com.stepup.android.domain.RunEdition.LITE
                 RunRecoveryDialog(
                     checkpoint = checkpoint,
                     sameAccount = checkpoint.state.recordingOwner == currentOwner,
+                    lite = liteLeft,
                     onResume = {
                         com.stepup.android.core.AppServices.run.recover(finish = false)
                         navController.navigate(Routes.RUN)
                     },
                     onFinish = {
                         com.stepup.android.core.AppServices.run.recover(finish = true)
-                        navController.navigate(Routes.RUN)
+                        if (!liteLeft) navController.navigate(Routes.RUN)
                     },
                 )
             }
@@ -321,10 +327,6 @@ private fun MainScaffoldContent(
     var profileSetting by rememberSaveable {
         mutableStateOf(com.stepup.android.ui.components.ProfileBackgrounds.settings.random())
     }
-    // The scene belongs to the running journey, not to its timer or live data updates.
-    val runSetting = rememberSaveable {
-        com.stepup.android.ui.components.RunBackgrounds.settings.random()
-    }
     // S2 날씨 풍경 — 설정에서 켠 사람만. 홈에 올 때 날씨를 (30분에 한 번까지) 묻고 맞는 풍경을 고른다.
     val weatherOn by AppServices.userPrefs.weatherBackground.collectAsState(initial = false)
     val weather by com.stepup.android.data.weather.WeatherBackground.scene.collectAsState()
@@ -375,34 +377,7 @@ private fun MainScaffoldContent(
     val wardrobeScene = wardrobeSetting.takeIf {
         it in com.stepup.android.ui.components.WardrobeBackgrounds.settings
     } ?: com.stepup.android.ui.components.RunnerSetting.Wardrobe
-    val feedback = LocalFeedback.current
-    LaunchedEffect(currentRoute, homePhoto, profileSetting, wardrobeScene, runSetting, feedback) {
-        if (currentRoute == Screen.Run.route) {
-            feedback?.setAmbientScene(when (com.stepup.android.ui.components.HomePhotos.all[homePhoto].mood) {
-                com.stepup.android.domain.WeatherScene.DAY, com.stepup.android.domain.WeatherScene.DUSK -> AmbientScene.Dawn
-                com.stepup.android.domain.WeatherScene.NIGHT, com.stepup.android.domain.WeatherScene.RAIN -> AmbientScene.Night
-            })
-            return@LaunchedEffect
-        }
-        val setting = when (currentRoute) {
-            Screen.Customize.route -> null
-            Screen.Community.route -> com.stepup.android.ui.components.RunnerSetting.RunSunset
-            Screen.Profile.route -> profileSetting
-            Routes.RUN_ROUTE -> runSetting
-            else -> null
-        }
-        feedback?.setAmbientScene(when (setting) {
-            com.stepup.android.ui.components.RunnerSetting.Wardrobe -> AmbientScene.Wardrobe
-            com.stepup.android.ui.components.RunnerSetting.Night,
-            com.stepup.android.ui.components.RunnerSetting.HomeBlueNight,
-            com.stepup.android.ui.components.RunnerSetting.RunNight -> AmbientScene.Night
-            com.stepup.android.ui.components.RunnerSetting.Sunset,
-            com.stepup.android.ui.components.RunnerSetting.HomeDawn,
-            com.stepup.android.ui.components.RunnerSetting.RunSunset -> AmbientScene.Dawn
-            null -> null
-        })
-    }
-    DisposableEffect(feedback) { onDispose { feedback?.setAmbientScene(null) } }
+    // 배경음은 스댕이 방에서만 튼다(배치표 2026-11-26 — PupScreen). 예전 장면 환경음(강 · 테라스)은 뺐다
 
     Box(Modifier.fillMaxSize()) {
     // UI 최종 통합안(2026-10-25) — 화면 바닥은 다크 #070B14 · 라이트 #F2F2F7 한 장(번지는 빛 · 사진 무대 없이). 사진은 화면 안 카드에만.
@@ -495,7 +470,7 @@ private fun MainScaffoldContent(
                     onOpenCourses = { navController.navigate(Routes.COURSES) { launchSingleTop = true } },
                     onOpenShoe = { id -> navController.navigate(Routes.sneaker(id)) },
                     onOpenItems = { navController.switchTab(Screen.Bag) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value, AppServices.pup.economy.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                 )
             }
             composable(Routes.MYSTERY_BOX) {
@@ -674,6 +649,23 @@ private fun MainScaffoldContent(
                     onOpenRoom = { crewId, id -> navController.navigate(Routes.room(crewId, id)) { launchSingleTop = true } },
                     onCreateCrewRoom = { crewId -> navController.navigate(Routes.crewRoomNew(crewId)) { launchSingleTop = true } },
                     onCreateFlash = { navController.navigate(Routes.postCompose("", flash = true)) { launchSingleTop = true } },
+                    // 번개러닝 목록의 "들어가기" · "번개러닝 열기"(2026-12-01) — 그 번개의 대기실
+                    onOpenFlashLobby = { postId -> navController.navigate(Routes.flashLobby(postId)) { launchSingleTop = true } },
+                    // 크루 탭(2026-12-01 리디자인) — 크루가 없으면 크루 찾기, 있으면 내 크루의 예정 러닝
+                    crewContent = {
+                        val crewNav = com.stepup.android.ui.screens.community.crew.crewListActions(navController)
+                        com.stepup.android.ui.screens.community.CrewTabV3(
+                            onOpenCrew = crewNav.onOpenCrew,
+                            onOpenCrewHome = { id -> navController.openCrewHome(id) },
+                            onCreateCrew = {
+                                navController.navigate(
+                                    com.stepup.android.ui.screens.community.crew.CrewRoutes.draft(com.stepup.android.domain.CrewDraftMode.CREATE),
+                                )
+                            },
+                            onOpenRun = { id -> navController.navigate(Routes.crewRoomNew(id)) { launchSingleTop = true } },
+                            onOpenRoom = { id, party, preview -> navController.openCrewRoom(id, party, preview) },
+                        )
+                    },
                 )
             }
             composable(
@@ -820,17 +812,12 @@ private fun MainScaffoldContent(
             composable(Screen.Profile.route) { entry ->
                 val nicknameSaved by entry.savedStateHandle.getStateFlow(Routes.NICKNAME_SAVED, false).collectAsState()
                 ProfileScreen(
-                    onChangeBackground = {
-                        profileSetting = com.stepup.android.ui.components.ProfileBackgrounds.next(profileSetting)
-                    },
-                    onOpenCustomize = { navController.switchTab(Screen.Customize) },
-                    onOpenChallenges = { navController.navigate(Routes.EVENTS) },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
                     onOpenAnalytics = { navController.navigate(Routes.RECORDS) },
-                    onOpenSettings = { navController.navigate(Routes.SETTINGS) },
+                    onOpenRun = { id -> navController.navigate(Routes.runRecord(id)) },
                     onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
                     onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(AppServices.pup.state.collectAsStateWithLifecycle().value, AppServices.pup.economy.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                     nicknameSaved = nicknameSaved,
                     onNicknameNoticeShown = { entry.savedStateHandle[Routes.NICKNAME_SAVED] = false },
                 )
@@ -857,12 +844,8 @@ private fun MainScaffoldContent(
                     onOpenConnected = { navController.navigate(Routes.SETTINGS_CONNECTED) },
                     onOpenSupport = { navController.navigate(Routes.SETTINGS_SUPPORT) },
                     onOpenUpdates = { navController.navigate(Routes.UPDATE_HISTORY) },
-                    onOpenInbox = { navController.navigate(Routes.NOTIFICATIONS) },
-                    onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
                     onOpenInvite = { navController.navigate(Routes.INVITE) },
                     onOpenBetaCodes = { navController.navigate(Routes.BETA_CODES) },
-                    onOpenBody = { navController.navigate(Routes.SETTINGS_BODY) },
-                    onOpenMode = { navController.navigate(Routes.SETTINGS_MODE) },
                 )
             }
 
@@ -977,6 +960,16 @@ private fun MainScaffoldContent(
                         }
                     },
                     onOpenWallet = { navController.navigate(Routes.WALLET) },
+                    // 러닝 시작 위 카드(2026-12-01 start-01 ~ 04) — 함께 뛰기 › 크루 · 번개러닝과 같은 길
+                    onOpenCrewRoom = { id, party, preview -> navController.openCrewRoom(id, party, preview) },
+                    onOpenCrewRun = { id -> navController.navigate(Routes.crewRoomNew(id)) { launchSingleTop = true } },
+                    onFindCrew = {
+                        com.stepup.android.ui.screens.community.TogetherFocus.requested = true
+                        navController.switchTab(Screen.Community)
+                    },
+                    onOpenCrew = { id -> com.stepup.android.ui.screens.community.crew.crewListActions(navController).onOpenCrew(id) },
+                    onOpenFlashLobby = { postId -> navController.navigate(Routes.flashLobby(postId)) { launchSingleTop = true } },
+                    onComposeFlash = { navController.navigate(Routes.postCompose("", flash = true)) { launchSingleTop = true } },
                 )
             }
             composable(Routes.RUN_CREW) {
@@ -1203,7 +1196,19 @@ private fun MainScaffoldContent(
                 com.stepup.android.ui.screens.settings.UpdateHistoryScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.PUP) {
-                com.stepup.android.ui.screens.pup.PupScreen(onBack = { navController.popBackStack() })
+                com.stepup.android.ui.screens.pup.PupHost(navController.pupNav())
+            }
+            composable(Routes.PUP_INTRO) {
+                com.stepup.android.ui.screens.pup.PupIntroFlow(navController.pupNav())
+            }
+            composable(Routes.PUP_ALBUM) {
+                com.stepup.android.ui.screens.pup.PupAlbumMoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onFriends = { navController.navigate(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) { launchSingleTop = true } },
+                )
+            }
+            composable(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) {
+                com.stepup.android.ui.screens.pup.PupFriendsScreen(onBack = { navController.popBackStack() })
             }
             // 내 러닝 기록 — 목록(기간 · 스크롤은 상세 · 통계에 다녀와도 그대로) → 통계 · 지난 러닝 상세 → 경로 확대
             composable(Routes.RECORDS) {
@@ -1290,9 +1295,6 @@ private fun MainScaffoldContent(
             composable(Routes.SETTINGS_EXPERIENCE) {
                 com.stepup.android.ui.screens.settings.ExperienceSettingsScreen { navController.popBackStack() }
             }
-            composable(Routes.SETTINGS_BODY) {
-                com.stepup.android.ui.screens.setup.BodySettingsScreen(onBack = { navController.popBackStack() })
-            }
             composable(Routes.CHALLENGE_HISTORY) {
                 com.stepup.android.ui.screens.events.ChallengeHistoryScreen(
                     onBack = { navController.popBackStack() },
@@ -1307,9 +1309,6 @@ private fun MainScaffoldContent(
             }
             composable(Routes.BETA_CODES) {
                 com.stepup.android.ui.screens.access.BetaCodesScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Routes.SETTINGS_MODE) {
-                com.stepup.android.ui.screens.setup.ModeSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS_THEME) {
                 ThemeScreen(onBack = { navController.popBackStack() })
@@ -1333,6 +1332,7 @@ private fun MainScaffoldContent(
                         }
                     },
                     onUpgrade = { id -> navController.navigate(Routes.sneakerUpgrade(id)) },
+                    onOpenMarket = { navController.navigate(Routes.RUNNER_MARKET) { launchSingleTop = true } },
                 )
             }
             composable(
@@ -1380,6 +1380,11 @@ private fun MainScaffoldContent(
                     onCreated = { id ->
                         navController.navigate(Routes.room(crewId, id)) { popUpTo(Routes.CREW_ROOM_NEW) { inclusive = true } }
                     },
+                    // 열기에서 크루를 바꿔 열었으면 그 크루의 방으로 — 처음 크루 번호로 가면 이름이 틀리고, 다시 그릴 때 그 방에서
+                    // 나왔다 다시 들어가 준비 · 진행자를 잃었다(혼자면 방이 닫혔다)
+                    onCreatedIn = { crew, id ->
+                        navController.navigate(Routes.room(crew, id)) { popUpTo(Routes.CREW_ROOM_NEW) { inclusive = true } }
+                    },
                 )
             }
             composable(
@@ -1392,10 +1397,33 @@ private fun MainScaffoldContent(
                     },
                 ),
             ) { entry ->
+                val lobbyScope = rememberCoroutineScope()
                 PartyLobbyScreen(
                     crewId = entry.savedStateHandle.get<String>("crewId").orEmpty(),
                     partyId = entry.savedStateHandle.get<Long>("party")?.takeIf { it > 0 },
                     onBack = { navController.popBackStack() },
+                    // 놓친 출발(meet-16)의 "혼자 달리기" — 고른 코스를 풀고 자유 러닝(크루 달리기 입구의 자유 러닝과 같다)
+                    onSoloRun = {
+                        lobbyScope.launch {
+                            try {
+                                AppServices.courseRepository.clearSelection()
+                            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                            }
+                            com.stepup.android.ui.screens.events.ChallengeRunFocus.clear()
+                            com.stepup.android.domain.RunPlans.set(com.stepup.android.domain.RunPlan.Free)
+                            navController.navigate(Routes.RUN_NOW) {
+                                popUpTo(Routes.LOBBY) { inclusive = true }
+                                launchSingleTop = true
+                            }
+                        }
+                    },
+                    // 놓친 출발 · 취소된 방의 "크루 홈으로" — 대기실은 걷는다
+                    onCrewHome = { id ->
+                        navController.popBackStack(Routes.LOBBY, inclusive = true)
+                        navController.openCrewHome(id)
+                    },
                     // 고른 방에 더 있을 수 없다 — 같은 크루의 열린 대기실 목록(대기실은 걷는다)
                     onOtherRooms = { crewId ->
                         navController.navigate(Routes.crewRooms(crewId)) {
@@ -1421,8 +1449,18 @@ private fun MainScaffoldContent(
                 )
             }
             // 리더보드(2026-10-17 전달본) — 크루 순위 · 개인 러닝 순위 · 주간 포인트. 러닝 시작 메뉴(U01)의 링크 한 줄에서 연다
+            // 크루 순위(2026-12-01 시안 ranking-01) — 트랙 장면 · 순위 목록. 개인 순위는 예전 리더보드 화면(개인 판부터)
             composable(Routes.RANKING) {
-                com.stepup.android.ui.screens.leaderboard.LeaderboardScreen(onBack = { navController.popBackStack() })
+                com.stepup.android.ui.screens.leaderboard.CrewRankScreen(
+                    onBack = { navController.popBackStack() },
+                    onPersonal = { navController.navigate(Routes.RANKING_PERSONAL) { launchSingleTop = true } },
+                )
+            }
+            composable(Routes.RANKING_PERSONAL) {
+                com.stepup.android.ui.screens.leaderboard.LeaderboardScreen(
+                    onBack = { navController.popBackStack() },
+                    initial = com.stepup.android.ui.screens.leaderboard.LeaderBoardKind.PERSONAL,
+                )
             }
             // 예전 "모임 만들기" 길 — 크루 명함형의 만들기(1 / 3 · 크루 소개)를 연다
             composable(Routes.CREW_CREATE) { entry ->
@@ -1601,6 +1639,21 @@ private fun NavHostController.backToRun() {
 }
 
 /** 탭 전환 — 백스택을 쌓지 않고 각 탭의 상태를 보존한다. */
+/** 스댕이 화면에서 나가는 길(하러 가기 · 리드줄 · 앨범) — 기획서 6장 「하러 가기」 */
+private fun NavHostController.pupNav() = com.stepup.android.ui.screens.pup.PupNav(
+    back = { popBackStack() },
+    intro = { navigate(Routes.PUP_INTRO) { launchSingleTop = true } },
+    introDone = { navigate(Routes.PUP) { popUpTo(Routes.PUP) { inclusive = true }; launchSingleTop = true } },
+    album = { navigate(Routes.PUP_ALBUM) { launchSingleTop = true } },
+    run = { navigate(Routes.RUN_MENU) { launchSingleTop = true } },
+    together = {
+        com.stepup.android.ui.screens.community.TogetherFocus.requested = true
+        switchTab(Screen.Community)
+    },
+    homeSteps = { switchTab(Screen.Run) },
+    shoes = { switchTab(Screen.Customize) },
+)
+
 private fun NavHostController.switchTab(screen: Screen) {
     navigate(screen.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }
@@ -1630,6 +1683,8 @@ private fun RunRecoveryDialog(
     sameAccount: Boolean,
     onResume: () -> Unit,
     onFinish: () -> Unit,
+    /** 라이트에서 시작한 러닝 — 이어 달리기 없이 라이트 기록에 저장만 한다(프로 화면에 라이트 러닝을 그리지 않는다) */
+    lite: Boolean = false,
 ) {
     val state = checkpoint.state
     val started = com.stepup.android.domain.PatternFormatter("HH:mm", androidx.compose.ui.text.intl.Locale.current.language)
@@ -1639,7 +1694,7 @@ private fun RunRecoveryDialog(
         title = org.jetbrains.compose.resources.stringResource(Res.string.run_recover_title),
         onDismiss = {},
         actions = {
-            if (sameAccount) {
+            if (sameAccount && !lite) {
                 com.stepup.android.ui.components.VoltButton(
                     org.jetbrains.compose.resources.stringResource(Res.string.run_recover_resume), onResume,
                     Modifier.fillMaxWidth().testTag("run-recover-resume"),
@@ -1657,10 +1712,10 @@ private fun RunRecoveryDialog(
         },
     ) {
         androidx.compose.material3.Text(
-            if (sameAccount) {
-                org.jetbrains.compose.resources.stringResource(Res.string.run_recover_body, started, "${com.stepup.android.domain.formatGrouped((state.steps).toLong())}", minutes)
-            } else {
-                org.jetbrains.compose.resources.stringResource(Res.string.run_recover_other_account)
+            when {
+                !sameAccount -> org.jetbrains.compose.resources.stringResource(Res.string.run_recover_other_account)
+                lite -> org.jetbrains.compose.resources.stringResource(Res.string.lsh_recover_lite_body)
+                else -> org.jetbrains.compose.resources.stringResource(Res.string.run_recover_body, started, "${com.stepup.android.domain.formatGrouped((state.steps).toLong())}", minutes)
             },
             style = androidx.compose.material3.MaterialTheme.typography.bodyLarge,
             color = com.stepup.android.ui.theme.Silver,

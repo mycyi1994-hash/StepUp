@@ -6,7 +6,7 @@
     <string name="crew_run_can">오늘 크루 러닝을 할 수 있어요</string>
     <string name="crew_run_done">오늘 크루 러닝을 마쳤어요</string>
     <string name="crew_run_reset">내일 00:00(한국 시간)에 다시 할 수 있어요</string>
-    <string name="crew_run_level_bonus">Lv.%1$d 보너스 · 크루 체력 +%2$s%% · 보상 +%3$s%%</string>
+    <string name="crew_run_level_bonus">Lv.%1$d 보너스로 크루 체력 +%2$s%%, 보상 +%3$s%%</string>
     <string name="crew_run_sheet_title">크루 러닝 규칙</string>
     <string name="crew_run_rule_room">크루 방은 %1$d명까지예요.</string>
     <string name="crew_run_headcount_title">인원 보너스</string>
@@ -19,14 +19,14 @@
     <!-- 03 크루 레벨 — 크루 러닝 누적 거리 · 1 ~ 20 -->
     <string name="crewhome_level_rule">크루 러닝으로 함께 달린 거리를 사람마다 더해 레벨이 올라요. 최고 레벨은 20이에요.</string>
     <string name="crewhome_level_goal_km">%1$skm</string>
-    <string name="crewhome_level_progress">크루 러닝 %1$skm · 다음 레벨까지 %2$skm</string>
+    <string name="crewhome_level_progress">크루 러닝으로 %1$skm, 다음 레벨까지 %2$skm 남았어요</string>
     <string name="crewhome_level_max">최고 레벨이에요</string>
     <string name="crewhome_level_max_body">크루 러닝으로 함께 %1$skm를 달렸어요.</string>
-    <string name="crewhome_level_bonus">지금 레벨 보너스 — 크루 체력 +%1$s%% · 보상 +%2$s%%</string>
+    <string name="crewhome_level_bonus">지금 레벨 보너스는 크루 체력 +%1$s%%, 보상 +%2$s%%예요</string>
     <string name="crewhome_level_bonus_step">레벨이 하나 오를 때마다 크루 체력 +%1$s%%, 보상 +%2$s%%예요.</string>
     <string name="crewhome_level_first">첫 크루 러닝을 마치면 Lv.1 이 돼요.</string>
     <string name="crewhome_level_table">레벨 표</string>
-    <string name="crewhome_level_table_value">%1$skm · 체력 +%2$s%% · 보상 +%3$s%%</string>
+    <string name="crewhome_level_table_value">%1$skm, 체력 +%2$s%%, 보상 +%3$s%%</string>
 
     <!-- 대기실 -->
     <string name="crew_lobby_shoe">크루 러닝 신발</string>
@@ -39,13 +39,11 @@
     <string name="crew_lobby_done_today">오늘 크루 러닝을 이미 했어요. 내일 00:00(한국 시간)에 다시 할 수 있어요.</string>
 
     <!-- 달리는 중 -->
-    <string name="run_notify_crew_pool_empty">크루 체력을 다 썼어요 · 기록은 계속돼요</string>
+    <string name="run_notify_crew_pool_empty">크루 체력을 다 썼어요. 기록은 계속돼요</string>
 
     <!-- 결과 -->
-    <string name="crew_result_pool_empty">크루 체력을 다 쓴 뒤로는 적립되지 않았어요.</string>
-    <string name="crew_result_level">크루 레벨에 %1$skm를 보탰어요.</string>
-    <string name="crew_result_level_up">크루 레벨 %1$d 달성!</string>
+    <string name="crew_result_level_up">크루 레벨이 %1$d로 올랐어요</string>
 
     <!-- 크루 러닝 시작 화면 -->
-    <string name="crew_entry_done_today">오늘 크루 러닝을 마쳤어요 · 내일 00:00(한국 시간)에 다시 할 수 있어요</string>
+    <string name="crew_entry_done_today">오늘 크루 러닝을 마쳤어요. 내일 00:00(한국 시간)에 다시 할 수 있어요</string>
 </resources>

@@ -60,6 +60,8 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.walk.challengeTitle
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.components.joinSentences
 
 /**
  * 지난 러닝 상세(시안 H11 · H13 · H14 · H16) — 목록에서 고른 그 러닝 하나(세션 id). 러닝 종류 · 날짜 · 시작 시각 ·
@@ -178,7 +180,6 @@ fun RunRecordContent(
                         modifier = Modifier.padding(top = 2.dp).testTag("run-date"),
                     )
                     RewardReasonLine(s)
-                    RewardLuckLine(s)
                     RunLuckV5Lines(s.startedAt, signed = s.uploadState == com.stepup.android.data.local.UploadState.SIGNED.name)
                     when (delete) {
                         DeleteState.Failed -> RunNotice(
@@ -229,7 +230,7 @@ fun RunRecordContent(
 private fun RewardReasonLine(session: WalkSessionEntity) {
     val t = runTone()
     val note = RunVerdictReason.note(session.uploadState, session.pointsEarned, session.verdictReason, session.uploadError) ?: return
-    val reasons = note.kinds.map { stringResource(reasonText(it)) }.joinToString(" · ")
+    val reasons = joinSentences(stringResource(Res.string.cj_sentence_sep), note.kinds.map { stringResource(verdictReasonText(it)) })
     val text = when {
         reasons.isEmpty() -> stringResource(Res.string.run_reason_none)
         note.zero -> stringResource(Res.string.run_reason_zero, reasons)
@@ -242,23 +243,9 @@ private fun RewardReasonLine(session: WalkSessionEntity) {
     )
 }
 
-/** 보상의 운 한 줄(경제 4판, 서버 0116 reward_luck) — 서버가 확인하고 적립이 있는 러닝의 서버 값만. 판 22 전 러닝은 모른다(줄 없음) */
-@Composable
-private fun RewardLuckLine(session: WalkSessionEntity) {
-    val t = runTone()
-    val luck = com.stepup.android.domain.RunLuck.shown(
-        session.rewardLuck, session.pointsEarned,
-        signed = session.uploadState == com.stepup.android.data.local.UploadState.SIGNED.name,
-    )
-    val text = com.stepup.android.ui.screens.walk.runLuckText(luck) ?: return
-    androidx.compose.material3.Text(
-        text,
-        style = runTextStyle(14.sp, t.label, FontWeight.Medium),
-        modifier = Modifier.padding(top = 6.dp).testTag("run-reward-luck"),
-    )
-}
 
-private fun reasonText(kind: RunVerdictReason.Kind): org.jetbrains.compose.resources.StringResource = when (kind) {
+/** 서버 까닭의 화면 글(4개 언어) — 기록 상세와 러닝 결과의 "보상이 없는 이유"가 함께 쓴다 */
+internal fun verdictReasonText(kind: RunVerdictReason.Kind): Int = when (kind) {
     RunVerdictReason.Kind.MOCK -> Res.string.run_reason_mock
     RunVerdictReason.Kind.BANNED -> Res.string.run_reason_banned
     RunVerdictReason.Kind.CADENCE -> Res.string.run_reason_cadence
@@ -369,7 +356,7 @@ private fun DeleteSheet(session: WalkSessionEntity, deleting: Boolean, onCancel:
         day,
         if (session.distanceMeters > 0) "${km2(session.distanceMeters)}km" else null,
         durationText(session.durationSec),
-    ).joinToString(" · ")
+    ).joinShown()
     RunSheet(onDismiss = onCancel, modifier = Modifier.testTag("run-delete-sheet"), showClose = false, dismissible = !deleting) {
         RunSheetText(stringResource(Res.string.run_rec_delete_title))
         Spacer(Modifier.height(8.dp))

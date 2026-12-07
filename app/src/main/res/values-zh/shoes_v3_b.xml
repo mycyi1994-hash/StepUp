@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 신발 탭 리디자인(2026-12-01, docs/redesign/shoes-2026-12-01) 뽑기 쪽 — 네 언어를 함께 고친다 -->
+<resources>
+    <string name="sb_history">机会记录</string>
+    <string name="sb_draw_one">抽1次</string>
+    <string name="sb_today_run">今日跑步</string>
+    <string name="sb_week_run">本周跑步</string>
+    <string name="sb_steps_value">%1$s步</string>
+    <string name="sb_runner_level">跑者等级</string>
+    <string name="sb_shoe_level">鞋子等级</string>
+    <string name="sb_lv">Lv.%1$d</string>
+    <string name="sb_buy_with_sup">用SUP购买盒子</string>
+    <string name="sb_box_shop">购买盒子</string>
+    <string name="sb_left_today">今天还剩%1$d次</string>
+    <string name="sb_left_week">本周还剩%1$d次</string>
+    <string name="sb_hist_free_left">免费剩余</string>
+    <string name="sb_hist_premium_left">高级剩余</string>
+    <string name="sb_filter_all">全部</string>
+    <string name="sb_filter_free">免费</string>
+    <string name="sb_filter_premium">高级</string>
+    <string name="sb_today">今天</string>
+    <string name="sb_yesterday">昨天</string>
+    <string name="sb_hist_empty">最近3天没有获得盒子</string>
+    <string name="sb_hist_run_box">跑步步数</string>
+    <string name="sb_hist_streak">连续完成目标</string>
+    <string name="sb_odds_shoes">可获得的鞋子</string>
+    <string name="sb_premium_n">高级抽取%1$d次</string>
+</resources>

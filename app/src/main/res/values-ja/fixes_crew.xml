@@ -6,7 +6,7 @@
     <string name="fx_flash_delete_body">今%1$d人が参加しています。参加した人のリストからも消えます。</string>
     <string name="fx_post_delete_title">この投稿を削除しますか？</string>
     <string name="fx_post_delete_body">削除した投稿は元に戻せません。</string>
-    <string name="fx_crew_search_hint">クルー名・エリア・紹介</string>
+    <string name="fx_crew_search_hint">クルー名、エリア、紹介で検索</string>
     <string name="fx_crew_search_open">クルーを探す</string>
     <string name="fx_crew_search_close">検索を閉じる</string>
     <string name="fx_crew_search_empty_title">一致するクルーがありません</string>

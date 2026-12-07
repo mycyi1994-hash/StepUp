@@ -450,11 +450,29 @@ private fun rememberMinLoading(state: ButtonState): ButtonState {
 }
 
 /**
+ * 주 버튼의 다른 판 모양(라이트 판 — 2026-12-01 시안 .primary). 넣지 않으면 앱 주 버튼 그대로.
+ * 끝 원 화살표는 [height] − 14 크기다.
+ */
+@Immutable
+data class PrimaryButtonLook(
+    val container: Color,
+    val content: Color,
+    val rim: Color,
+    val arrowCircle: Color,
+    val arrow: Color,
+    val height: Dp,
+    val textStyle: TextStyle,
+    val rimWidth: Dp = 2.dp,
+    val startPadding: Dp = 24.dp,
+)
+
+/**
  * 주 버튼 — 화면에 하나. 블루 알약 54, 글자 왼쪽 24, 오른쪽 끝(안쪽 7)에 흰 원 40 + 블루 화살표.
  *
  * [onPhoto] = 사진 위: 흰 알약 + 남색(라이트는 검정) 원 + 흰 화살표.
  * [arrow] = false 면 "다음으로 넘어가지 않는" 주 버튼(확인 · 닫기) — 가운데 글자만.
  * 화살표는 Idle 일 때만. Loading = 가운데 스피너만, Done/Waiting = 보조 모양으로 내려감, Disabled = 회색 + 가운데 글자.
+ * [look] = 다른 판의 주 버튼 모양(라이트 판 — 색 · 높이 · 글자 · 테), [trailing] = Idle 일 때 끝 원 화살표 대신 둘 것(라이트의 "준비 중" 칩).
  */
 @Composable
 fun PrimaryButton(
@@ -470,6 +488,8 @@ fun PrimaryButton(
     cue: FeedbackCue = FeedbackCue.Tap,
     /** 완료 · 대기 상태에서도 누를 수 있다(다시 누르면 취소 시트 등) */
     tappableWhenDone: Boolean = false,
+    look: PrimaryButtonLook? = null,
+    trailing: (@Composable () -> Unit)? = null,
 ) {
     val c = StepUpUi.colors
     val type = StepUpUi.type
@@ -478,6 +498,7 @@ fun PrimaryButton(
     val bg by animateColorAsState(
         when {
             shown == ButtonState.Disabled -> c.fillSecondary
+            look != null && asPrimary -> look.container
             onPhoto && asPrimary -> Color.White
             asPrimary -> c.primary
             else -> c.fill
@@ -486,34 +507,40 @@ fun PrimaryButton(
     )
     val fg = when {
         shown == ButtonState.Disabled -> c.onDisabled
+        look != null && asPrimary -> look.content
         onPhoto && asPrimary -> Color.Black
         asPrimary -> c.onPrimary
         onPhoto -> Color.White
         else -> c.label
     }
     // 앞 아이콘이 있으면 끝 원 화살표는 두지 않는다 — 둘 다 있으면 표시가 두 개였다(▶ … →, 2026-11-28 디자인 점검)
-    val withArrow = arrow && icon == null && shown == ButtonState.Idle
+    val withArrow = (trailing != null || (arrow && icon == null)) && shown == ButtonState.Idle
+    val height = look?.height ?: StepUpUi.ButtonHeight
+    val textStyle = look?.textStyle ?: type.button
     val clickable = shown == ButtonState.Idle ||
         (tappableWhenDone && (shown == ButtonState.Done || shown == ButtonState.Waiting))
     Box(
         modifier
-            .heightIn(min = StepUpUi.ButtonHeight)
+            .heightIn(min = height)
             .pressable(enabled = clickable, cue = cue, onClick = onClick)
             .clip(CircleShape)
             .background(bg)
-            // 흰 테두리 — 파란(사진 위 흰) 주 버튼, 완료 · 대기(회색)는 회색 버튼 테두리, 비활성은 없음
-            .stepUpRim(
-                CircleShape,
-                kind = when {
-                    !asPrimary -> RimKind.Control
-                    onPhoto -> RimKind.Photo
-                    else -> RimKind.Primary
-                },
-                enabled = shown != ButtonState.Disabled,
+            // 흰 테두리 — 파란(사진 위 흰) 주 버튼, 완료 · 대기(회색)는 회색 버튼 테두리, 비활성은 없음. 다른 판 모양이면 그 판의 테
+            .then(
+                if (look != null && asPrimary) Modifier.border(look.rimWidth, look.rim, CircleShape)
+                else Modifier.stepUpRim(
+                    CircleShape,
+                    kind = when {
+                        !asPrimary -> RimKind.Control
+                        onPhoto -> RimKind.Photo
+                        else -> RimKind.Primary
+                    },
+                    enabled = shown != ButtonState.Disabled,
+                ),
             )
             // 로딩은 스피너만 보이지만 글("저장 중…")은 읽기 도구 · 검사에 그대로 남긴다
             .semantics { if (shown == ButtonState.Loading) { contentDescription = text; this.text = androidx.compose.ui.text.AnnotatedString(text) } }
-            .padding(start = if (withArrow) 24.dp else 20.dp, end = if (withArrow) 7.dp else 20.dp),
+            .padding(start = if (withArrow) look?.startPadding ?: 24.dp else 20.dp, end = if (withArrow) 7.dp else 20.dp),
         contentAlignment = if (withArrow) Alignment.CenterStart else Alignment.Center,
     ) {
         AnimatedContent(shown, transitionSpec = { fadeIn(tween(150)) togetherWith fadeOut(tween(120)) }, label = "primaryState") { s ->
@@ -530,16 +557,20 @@ fun PrimaryButton(
                     Text(waitingText ?: text, style = type.button, color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 ButtonState.Idle -> if (withArrow) {
-                    Row(Modifier.fillMaxWidth().heightIn(min = StepUpUi.ButtonHeight), verticalAlignment = Alignment.CenterVertically) {
+                    Row(Modifier.fillMaxWidth().heightIn(min = height), verticalAlignment = Alignment.CenterVertically) {
                         Text(
-                            text, style = type.button, color = fg, modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+                            text, style = textStyle, color = fg, modifier = Modifier.weight(1f).padding(vertical = 8.dp),
                             maxLines = 2, overflow = TextOverflow.Ellipsis,
                         )
                         Spacer(Modifier.width(8.dp))
-                        ArrowCircle(
-                            circle = if (onPhoto) c.photoArrowCircle else Color.White,
-                            arrow = if (onPhoto) Color.White else c.primary,
-                        )
+                        when {
+                            trailing != null -> trailing()
+                            look != null -> ArrowCircle(circle = look.arrowCircle, arrow = look.arrow, size = height - 14.dp)
+                            else -> ArrowCircle(
+                                circle = if (onPhoto) c.photoArrowCircle else Color.White,
+                                arrow = if (onPhoto) Color.White else c.primary,
+                            )
+                        }
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
@@ -1012,8 +1043,9 @@ fun LiveCaption(detail: String?, modifier: Modifier = Modifier, color: Color = C
             Text("LIVE", style = type.liveCaption, color = color)
         }
         if (detail != null) {
+            if (live) Spacer(Modifier.width(10.dp))
             Text(
-                if (live) "  ·  $detail" else detail, style = type.liveCaption, color = color,
+                detail, style = type.liveCaption, color = color,
                 maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
         }
@@ -1240,7 +1272,7 @@ private fun StepperKey(symbol: String, enabled: Boolean, onClick: () -> Unit, de
     val c = StepUpUi.colors
     Box(
         Modifier.size(44.dp).clip(RoundedCornerShape(12.dp))
-            .pressable(enabled = enabled, cue = FeedbackCue.Select, onClick = onClick)
+            .pressable(enabled = enabled, cue = FeedbackCue.Stepper, onClick = onClick)
             .semantics { if (description != null) contentDescription = description }
             .then(if (tag != null) Modifier.testTag(tag) else Modifier),
         contentAlignment = Alignment.Center,
@@ -1278,6 +1310,10 @@ fun HoldToEndButton(
     icon: ImageVector? = null,
     /** 짧게 눌렀을 때 읽기 도구가 읽는 이름("길게 눌러 종료해요") */
     hintLabel: String? = null,
+    /** 누르기 시작할 때 내는 소리 — 손을 떼면 멈춘다(배치표 2026-11-26 sfx_run_hold_end). 다 차면 끝까지 */
+    pressCue: FeedbackCue? = FeedbackCue.HoldEnd,
+    /** 다 찼을 때 내는 소리(잠금 풀기 sfx_run_lock). 종료는 러닝이 끝난 뒤 결과 소리가 따로 난다 */
+    endCue: FeedbackCue? = null,
 ) {
     val c = StepUpUi.colors
     val haptic = LocalHapticFeedback.current
@@ -1300,7 +1336,7 @@ fun HoldToEndButton(
                 if (enabled) {
                     onClick(label = hintLabel) { hint(); true }
                     onLongClick(label = contentDescription) {
-                        if (!done) { done = true; feedback?.play(FeedbackCue.Finish); end() }
+                        if (!done) { done = true; (endCue ?: pressCue)?.let { feedback?.play(it) }; end() }
                         true
                     }
                 }
@@ -1310,17 +1346,19 @@ fun HoldToEndButton(
                 detectTapGestures(onPress = {
                     holding(true)
                     haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    pressCue?.let { feedback?.play(it) }
                     val job = scope.launch {
                         progress.animateTo(1f, tween(holdMillis, easing = LinearEasing))
                         done = true
                         haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                        feedback?.play(FeedbackCue.Finish)
+                        endCue?.let { feedback?.play(it) }
                         end()
                     }
                     tryAwaitRelease()
                     holding(false)
                     if (progress.value < 1f) {
                         job.cancel()
+                        pressCue?.let { feedback?.stop(it) }
                         scope.launch { progress.animateTo(0f, tween(200)) }
                         hint()
                     }

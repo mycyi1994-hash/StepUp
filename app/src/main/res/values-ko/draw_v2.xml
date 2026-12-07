@@ -71,7 +71,7 @@
     <string name="dv2_run_until">다음 상급 뽑기까지</string>
     <string name="dv2_run_start">러닝 시작</string>
     <string name="dv2_km">%1$skm</string>
-    <string name="dv2_run_reward">러닝이 반영됐어요 · 상급 뽑기 +%1$d회</string>
+    <string name="dv2_run_reward">러닝으로 상급 뽑기 %1$d회를 받았어요</string>
 
     <!-- 10 결과 확인 중 · 11 상자 열기 -->
     <string name="dv2_wait">잠시만 기다려주세요.</string>

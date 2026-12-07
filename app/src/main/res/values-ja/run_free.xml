@@ -4,7 +4,7 @@
     <string name="run_free_chip_running">ラン中</string>
     <string name="run_free_resume">再開</string>
     <string name="run_free_stop">終了</string>
-    <string name="run_free_gps_weak">GPS信号が弱い · 再接続中</string>
+    <string name="run_free_gps_weak">GPS信号が弱いため再接続しています</string>
     <string name="run_free_location_off">位置情報がオフ</string>
     <string name="run_free_settings">設定</string>
     <string name="run_free_measure_invalid">測定値を確認できません</string>
@@ -17,7 +17,6 @@
     <string name="run_free_save_failed">記録を保存できませんでした</string>
     <string name="run_free_save_stay">この画面に残る</string>
     <string name="run_free_save_kept">記録はこの画面に残っています。</string>
-    <string name="run_free_record_saved">記録を保存しました</string>
     <string name="run_free_no_route_body">測定した記録のみ表示します</string>
     <string name="run_free_delete_failed">記録を削除できませんでした</string>
     <string name="run_free_try_again">もう一度お試しください</string>

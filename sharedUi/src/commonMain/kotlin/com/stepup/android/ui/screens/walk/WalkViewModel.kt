@@ -6,7 +6,6 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stepup.android.core.AppServices
 import kotlinx.coroutines.flow.combine
-import com.stepup.android.domain.AvatarLook
 import com.stepup.android.data.repo.BoostRepository
 import com.stepup.android.data.repo.CourseRepository
 import com.stepup.android.data.repo.RewardRepository
@@ -250,25 +249,6 @@ class WalkViewModel(
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
-    /**
-     * 서버가 확인한 이번 러닝 보상의 운(경제 4판, 0116 reward_luck). 확인 전 · 무효 · 예전 서버 · 적립 0 이면 null —
-     * 결과 화면은 서버가 준 값만 한 줄로 보인다([com.stepup.android.domain.RunLuck]).
-     */
-    val lastServerLuck: StateFlow<Double?> = combine(
-        com.stepup.android.core.AppServices.run.state,
-        stepRepository.recentSessions(5),
-    ) { state, rows ->
-        if (state.lastStartedAt == 0L) {
-            null
-        } else {
-            rows.firstOrNull { it.startedAt == state.lastStartedAt }?.let { row ->
-                com.stepup.android.domain.RunLuck.shown(
-                    row.rewardLuck, row.claimAmount.toDoubleOrNull(),
-                    signed = row.uploadState == com.stepup.android.data.local.UploadState.SIGNED.name,
-                )
-            }
-        }
-    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 서버가 적은 이번 러닝의 판정 까닭(record_session verdict_reason) — 확인 전 · 까닭이 없으면 빈 글자 */
     val lastServerReason: StateFlow<String> = combine(
@@ -283,11 +263,6 @@ class WalkViewModel(
                 ?.verdictReason.orEmpty()
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), "")
-
-    /** 완료 화면의 캐릭터 — 홈 · 꾸미기와 같은 모습 */
-    val look: StateFlow<AvatarLook?> = AppServices.avatarRepository.look
-        .map<AvatarLook, AvatarLook?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
 
     /** 완료 화면의 오늘 목표 진행 */
     val todaySteps: StateFlow<Int> = stepRepository.todaySteps

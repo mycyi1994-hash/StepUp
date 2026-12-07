@@ -66,14 +66,12 @@
     <string name="story_blue_summary_title">경로 없는 러닝 기록</string>
     <string name="story_blue_summary_note">거리와 시간만 공유해요.</string>
     <string name="story_blue_error_body">코스 없이 글은 그대로 쓸 수 있어요.</string>
-    <string name="story_blue_never_body">코스 없이도 이야기를 쓸 수 있어요.</string>
     <string name="story_blue_check_again">새로 확인</string>
     <string name="story_blue_window_info">코스는 오늘부터 3일 전까지만 붙일 수 있어요.</string>
     <string name="story_blue_place_public">글에 공개할 장소</string>
-    <string name="story_blue_place_public_empty">글에 공개할 장소를 선택해주세요.</string>
     <string name="story_blue_write_hint">러닝 이야기나 궁금한 점을 적어주세요.</string>
     <string name="story_blue_runs_title">달린 기록 고르기</string>
-    <string name="story_blue_runs_body">오늘부터 3일 전 · 누르면 바로 붙어요</string>
+    <string name="story_blue_runs_body">누르면 바로 글에 붙어요.</string>
     <string name="story_blue_runs_footer">%1$s부터 오늘까지 완료한 러닝</string>
     <string name="story_blue_runs_skip">기록 없이 이야기 쓰기</string>
     <string name="story_blue_attach">붙이기</string>

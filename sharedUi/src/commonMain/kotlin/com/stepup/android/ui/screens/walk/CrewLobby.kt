@@ -6,6 +6,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -93,6 +96,7 @@ import com.stepup.android.ui.screens.community.home.crewRunRuleLines
 import com.stepup.android.ui.screens.items.shoeName
 import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.components.StopBrush
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 대기실 — 3번 듀얼 레일(2026-10-24 핸드오프 장면 10 ~ 34 · 68 ~ 70, 04_DESIGN_BACKGROUND).
@@ -148,8 +152,82 @@ fun CrewLobbyContent(
     overlay: Boolean = false,
     /** 함께 달린 사람의 문턱(서버 0120 `together`) — 서버에서 받은 규칙이 함께 달린 사람만 셀 때 대기실 한 줄 · 규칙 글. null 이면 예전 글 */
     together: com.stepup.android.domain.TogetherRule? = null,
+    /**
+     * 방에 남은 채 화면만 닫는다(만나서 방 — 출발 한참 전, 2026-12-01 시안 meet-09). 부르는 쪽은 [com.stepup.android.data.repo.CrewRepository.stepAway]
+     * 뒤 화면을 닫는다. null 이면 여기서 stepAway 하고 [onDismissResult](출발 전에는 화면 닫기만)로 닫는다
+     */
+    onStepAway: (() -> Unit)? = null,
+    /** 놓친 출발(meet-16)의 "혼자 달리기" — null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — null 이면 같은 크루의 대기실 목록([onOtherRooms]) */
+    onCrewHome: (() -> Unit)? = null,
 ) {
+    // 2026-12-01 함께 뛰기 리디자인 — 출발 전 대기실 · 방 화면 · 놓친 출발 · 취소된 방은 3판(CrewLobbyV3.kt)
+    if (party.phase != PartyPhase.FINISHED) {
+        val repo = AppServices.crewRepository
+        val scope = rememberCoroutineScope()
+        val nowMs = rememberNow()
+        val toCrew = onCrewHome ?: onOtherRooms
+        when (party.problem) {
+            PartyProblem.MISSED_START, PartyProblem.LEFT_BEHIND -> if (party.partyId == null) {
+                CrewMissedPage(party, nowMs, onBack = onLeave, onSolo = onSoloRun, onCrewHome = toCrew)
+                return
+            }
+            PartyProblem.CLOSED -> {
+                // 진행자가 출발 전에 방을 취소했다(meet-17) — 방 화면 위 가운데 창
+                Box(Modifier.fillMaxSize()) {
+                    CrewMeetRoomFrame(
+                        title = party.crewName.ifBlank { title }, capacity = party.capacity, memberKeys = party.members.map { it.id },
+                        memberNames = party.members.map { it.name }, memberCount = party.members.size, hostName = party.host?.name.orEmpty(),
+                        hostIsMe = party.isHost, meIn = party.members.any { it.isMe }, center = party.meetPoint, meetPlace = party.meetPlace,
+                        course = party.course, planAt = party.planAtLocal, nowMs = nowMs, onBack = onLeave, onCourse = null, onPlace = null,
+                        onRoster = null, action = {}, primary = {}, tag = "party-lobby-closed",
+                    )
+                    CrewCancelledDialog(
+                        // 닫힌 방은 명단을 비운다 — 닫은 진행자 이름은 따로 남겨 둔 것(closedHostName)
+                        hostName = party.closedHostName.ifBlank { party.host?.takeUnless { it.isMe }?.name.orEmpty() },
+                        detail = com.stepup.android.ui.components.joinShown(meetWhenText(party.planAtLocal), party.meetPlace),
+                        onOk = toCrew,
+                    )
+                }
+                return
+            }
+            else -> Unit
+        }
+        if (lobbyTerminal(party) == null && party.phase != PartyPhase.RUNNING) {
+            CrewLobbyV3(
+                party = party, title = title, canNotify = canNotify,
+                actions = CrewLobbyV3Actions(
+                    onBack = onBack,
+                    onStepAway = onStepAway ?: {
+                        repo.stepAway()
+                        onDismissResult()
+                    },
+                    onReady = onReady, onCancelReady = onCancelReady, onStart = onStart, onKick = onKick, onNotify = onNotify,
+                    onLeave = onLeave,
+                    onGoal = { km -> repo.setMyGoal(km) },
+                    onChangeCourse = onChangeCourse,
+                    onCancelRoom = { scope.launch { if (repo.cancelRoom()) onDismissResult() } },
+                    onPickShoe = onPickShoe,
+                    onReconnect = onReconnect,
+                ),
+                room = room, crewToday = crewToday, shoes = shoes, shoeFailed = shoeFailed, courseFailed = courseFailed,
+                nowMs = nowMs,
+            )
+            return
+        }
+    }
     val lobby = party.phase == PartyPhase.LOBBY || party.phase == PartyPhase.IDLE
+    // 누가 「준비」하면(나 · 다른 사람) 소리 한 번(sfx_crew_ready) — 대기실에 들어온 첫 값은 울리지 않는다
+    val readyFeedback = com.stepup.android.ui.experience.LocalFeedback.current
+    var readySeen by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(party.readyCount, lobby) {
+        val before = readySeen
+        readySeen = party.readyCount
+        if (lobby && before != null && party.readyCount > before) {
+            readyFeedback?.play(com.stepup.android.ui.experience.FeedbackCue.CrewReady)
+        }
+    }
     // 빈 화면 상태(불러오기 실패 · 나옴 · 닫힘 · 찼음 · 출발함) — 방 화면 대신 앱 바탕의 한 화면(69 · 70)
     val terminal = lobbyTerminal(party)
     if (terminal != null) {
@@ -298,7 +376,10 @@ fun CrewLobbyContent(
             onClose = { sheet = LobbySheet.None },
         )
         LobbySheet.Rules -> RulesSheet(rules, together, onBonus = { sheet = LobbySheet.Bonus }, onClose = { sheet = LobbySheet.None })
-        LobbySheet.Bonus -> BonusSheet(rules, together, onClose = { sheet = LobbySheet.None })
+        LobbySheet.Bonus -> BonusSheet(
+            rules, together, inPerson = party.roomMode == com.stepup.android.domain.RoomMode.TOGETHER,
+            onClose = { sheet = LobbySheet.None },
+        )
         LobbySheet.Stamina -> StaminaSheet(room, crewToday, rules, onClose = { sheet = LobbySheet.None })
         LobbySheet.Goal -> GoalSheet(crewToday, onLevels = { sheet = LobbySheet.Levels }, onClose = { sheet = LobbySheet.None })
         LobbySheet.Levels -> LevelsSheet(crewToday, rules, onClose = { sheet = LobbySheet.None })
@@ -340,7 +421,7 @@ fun CrewLobbyContent(
         }
         LobbySheet.Start -> if (party.isHost && lobby && party.readyCount >= 2) {
             StartSheet(
-                party, room, shoes, together = together,
+                party, room, shoes, together = together, rules = rules,
                 onGo = {
                     sheet = LobbySheet.None
                     onStart()
@@ -408,12 +489,13 @@ enum class LobbyMenu { Roster, Course, Call, Rules, Leave }
  * 대기실 대신 보이는 한 화면 — 불러오기 실패(69) · 나옴(70) · 닫힘 · 찼음 · 출발함 · 출발을 놓침 · 로그인 ·
  * 나를 빼고 출발함 · 크루원이 아님 · 이 폰이 러닝을 켜지 못함(2026-11-18 점검)
  */
-enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED }
+internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED, READY_TIMEOUT }
 
 /** 이 상태면 방 화면 대신 한 화면 — 방에 들어가기 전의 연결 실패 · 다시 들어갈 수 없는 까닭 */
 fun lobbyTerminal(party: PartyState): LobbyTerminal? = when (party.problem) {
     PartyProblem.SIGN_IN -> LobbyTerminal.SIGN_IN
-    PartyProblem.REMOVED -> LobbyTerminal.REMOVED
+    // 준비 완료를 마감까지 누르지 않아 서버가 뺐다(0132 — 랜선 크루 방) — "진행자가 내보냈어요"가 아니다
+    PartyProblem.REMOVED -> if (party.readyTimeout) LobbyTerminal.READY_TIMEOUT else LobbyTerminal.REMOVED
     // FLASH_CLOSED 는 번개러닝 대기실의 것 — 크루 대기실에는 오지 않는다
     PartyProblem.CLOSED, PartyProblem.FLASH_CLOSED -> LobbyTerminal.CLOSED
     PartyProblem.FULL -> LobbyTerminal.FULL
@@ -441,6 +523,8 @@ private fun CrewLobbyTerminal(
     val (titleRes, bodyRes) = when (terminal) {
         LobbyTerminal.FAILED -> Res.string.crew5_failed_title to Res.string.crew5_failed_body
         LobbyTerminal.REMOVED -> Res.string.crew5_removed_title to Res.string.crew5_removed_body
+        // 랜선 방의 준비 마감(0132) — 번개러닝 대기실과 같은 글("방에서 나왔어요")
+        LobbyTerminal.READY_TIMEOUT -> Res.string.tv3_kicked_title to Res.string.tv3_kicked_body
         LobbyTerminal.CLOSED -> Res.string.crew5_closed_title to Res.string.crew5_closed_body
         LobbyTerminal.FULL -> Res.string.crew5_full_title to Res.string.crew5_full_body
         LobbyTerminal.STARTED -> Res.string.crew5_started_title to Res.string.crew5_started_body
@@ -496,7 +580,7 @@ private fun LobbyPlanLine(party: com.stepup.android.data.repo.PartyState) {
         if (party.capacity > 0) add(stringResource(Res.string.tg_lobby_capacity, party.capacity))
     }
     Text(
-        parts.joinToString(" · "), style = navyText(13.sp, LobbyInk.Text, FontWeight.SemiBold, 1.5f), maxLines = 3,
+        parts.joinShown(), style = navyText(13.sp, LobbyInk.Text, FontWeight.SemiBold, 1.5f), maxLines = 3,
         overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 6.dp).testTag("party-lobby-plan"),
     )
 }
@@ -1126,7 +1210,7 @@ private fun RosterSheet(
                                 stringResource(Res.string.run_cr_host).takeIf { member.isHost },
                                 com.stepup.android.ui.screens.profile.runnerNameMark(runnerBadges[member.id]),
                                 stringResource(if (member.ready) Res.string.crew5_roster_ready else Res.string.crew5_roster_waiting),
-                            ).joinToString(" · "),
+                            ).joinShown(),
                             style = navyText(11.sp, LobbyInk.Sub, FontWeight.Normal), modifier = Modifier.padding(top = 3.dp),
                         )
                     }
@@ -1209,11 +1293,20 @@ private fun RulesSheet(rules: CrewRunRules, together: com.stepup.android.domain.
 
 /** 인원 보너스 표(29) — 2 ~ 20명 모두(구간 하나만). 0 ~ 1명은 없음, 레벨은 따로 더한다 */
 @Composable
-private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.TogetherRule?, onClose: () -> Unit) {
+private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.TogetherRule?, inPerson: Boolean, onClose: () -> Unit) {
+    // 0136 — 만나서 방은 만나서 표(곁에 없던 사람은 랜선 표), 랜선 방은 랜선 표 · 레벨 보너스 일부. 예전 서버면 두 표가 같다
+    val split = rules.headcountInPerson != rules.headcount
     LobbySheetFrame(stringResource(Res.string.crew5_bonus_title), onClose, Modifier.testTag("party-bonus-sheet")) {
         // 함께 달린 사람만 세는 규칙(0120)이면 "함께 출발한 모두"가 아니다
         val note = if (together != null && together.fromServer && together.active) Res.string.tb_bonus_note else Res.string.crew5_bonus_note
         Text(stringResource(note), style = navyText(13.sp, LobbyInk.NoteInk, FontWeight.Medium, 1.6f))
+        if (split) {
+            Text(
+                if (inPerson) stringResource(Res.string.tb2_meet_note)
+                else stringResource(Res.string.tb2_remote_note, CrewRunMath.percent(rules.levelRemoteShare)),
+                style = navyText(13.sp, LobbyInk.NoteInk, FontWeight.Medium, 1.6f), modifier = Modifier.testTag("party-bonus-mode"),
+            )
+        }
         if (together != null && together.blends) {
             Text(
                 stringResource(
@@ -1229,7 +1322,7 @@ private fun BonusSheet(rules: CrewRunRules, together: com.stepup.android.domain.
             Text(stringResource(Res.string.crew5_bonus_people), style = navyText(12.sp, Color(0xFFB2D1E8), FontWeight.Medium), modifier = Modifier.weight(1f))
             Text(stringResource(Res.string.crew5_bonus_value), style = navyText(12.sp, Color(0xFFB2D1E8), FontWeight.Medium))
         }
-        rules.headcount.filter { it.n >= 2 }.sortedBy { it.n }.forEach { step ->
+        rules.headcountFor(inPerson).filter { it.n >= 2 }.sortedBy { it.n }.forEach { step ->
             Box(Modifier.fillMaxWidth().height(1.dp).background(LobbyInk.RowLine))
             Row(Modifier.fillMaxWidth().height(38.dp).testTag("party-bonus-${step.n}"), verticalAlignment = Alignment.CenterVertically) {
                 Text(stringResource(Res.string.crew5_bonus_n, step.n), style = navyText(13.sp, LobbyInk.Text), modifier = Modifier.weight(1f))
@@ -1343,8 +1436,8 @@ private fun LevelsSheet(crewToday: CrewRunToday?, rules: CrewRunRules, onClose: 
  * 기여 미리보기는 최대 내구도 × (1 + 레벨 효과)(남은 개인 내구도가 아니다). 신발 카드는 듀얼 레일(고르지 않은 것은 옅은 테).
  */
 @Composable
-private fun ShoesSheet(shoes: List<Sneaker>, picked: Long?, crewLevel: Int, onConfirm: (Long) -> Unit, onClose: () -> Unit) {
-    val choices = shoes.filter { it.server?.let { s -> s.status == "OWNED" && s.chainState == "APP" } == true }
+internal fun ShoesSheet(shoes: List<Sneaker>, picked: Long?, crewLevel: Int, onConfirm: (Long) -> Unit, onClose: () -> Unit) {
+    val choices = shoes.filter { it.server != null && it.server.status == "OWNED" && it.server.chainState == "APP" }
         .sortedWith(compareByDescending<Sneaker> { it.id == picked }.thenByDescending { it.server?.durabilityMax ?: 0 }.thenByDescending { it.level })
     var draft by rememberSaveable { mutableStateOf(picked ?: choices.firstOrNull { it.equipped }?.id ?: choices.firstOrNull()?.id) }
     LobbySheetFrame(stringResource(Res.string.crew5_shoes_title), onClose, Modifier.testTag("party-shoe-sheet")) {
@@ -1426,8 +1519,15 @@ private fun StartSheet(
     onGo: () -> Unit,
     onWait: () -> Unit,
     together: com.stepup.android.domain.TogetherRule? = null,
+    rules: CrewRunRules = CrewRunRules(),
 ) {
     val notReady = party.partySize - party.readyCount
+    // 0136 — 만나서 방은 만나서 표 · 레벨 전부(곁에 있으면 — 가장 많이 받을 때), 랜선 방은 랜선 표 · 레벨의 일부
+    val meet = party.roomMode == com.stepup.android.domain.RoomMode.TOGETHER
+    val headPct = room?.let { r ->
+        if (meet) rules.headcountInPerson.firstOrNull { it.n == r.bonusCount }?.bonus ?: r.bonusPct else r.bonusPct
+    } ?: 0.0
+    val levelPct = room?.let { r -> if (meet) r.rewardBonus else r.rewardBonus * rules.levelRemoteShare } ?: 0.0
     val partial = notReady > 0
     // 규칙을 아직 못 받았으면(기본값) 함께 달린 사람만 세는 쪽으로 본다 — 서버가 치르지 않을 수 있는 인원 보너스를 약속하지 않게
     val counted = together != null && together.active
@@ -1447,8 +1547,8 @@ private fun StartSheet(
             SheetRow(
                 stringResource(if (counted) Res.string.tb_start_bonus_max else Res.string.crew5_start_bonus),
                 stringResource(
-                    Res.string.crew5_start_bonus_value, CrewRunMath.percent(room.bonusPct), room.crewLevel,
-                    CrewRunMath.percent(room.rewardBonus), CrewRunMath.percent(room.bonusPct + room.rewardBonus),
+                    Res.string.crew5_start_bonus_value, CrewRunMath.percent(headPct), room.crewLevel,
+                    CrewRunMath.percent(levelPct), CrewRunMath.percent(headPct + levelPct),
                 ),
                 sub = if (counted) {
                     togetherLobbyText(togetherLobbyLine(together, party.course?.km ?: 0.0, course = true))

@@ -6,6 +6,11 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.draw.drawWithContent
 import com.stepup.android.ui.components.RunSpinner
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -83,14 +88,12 @@ class ChatRoomActions(
  * 기기 검사 — OS 사진 선택기 · 카메라(다른 앱 화면이라 검사가 누를 수 없다) 대신 고른 사진([answer])이나 사진 접근 불가
  * ([unavailable]). 앱에서는 늘 비어 있다.
  */
-object ChatPhotoPickerForTest {
-    /** 고른 사진 파일 경로 */
-    @kotlin.concurrent.Volatile var answer: String? = null
-    @kotlin.concurrent.Volatile var unavailable: Boolean = false
+/** 기기 검사 — 보낼 기록 목록을 이 값으로 바꾼다(폰 DB 없이 26 · 42 장면을 찍게). null 이면 내 기록 */
+object ChatRecordPickerForTest {
+    @kotlin.concurrent.Volatile var rows: List<com.stepup.android.data.local.RunRecordRow>? = null
 }
 
 private const val PROBLEM_BROKEN = "broken"
-private const val PROBLEM_DENIED = "denied"
 
 /**
  * 02 크루원 · 03 크루장 대화 — 같은 대화를 작성자와 지금 사용자가 같은지로 좌우를 나눈다(크루장이라고 모두 오른쪽이 아니다).
@@ -99,6 +102,8 @@ private const val PROBLEM_DENIED = "denied"
  */
 @Composable
 fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
+    // 키보드가 열리면 입력칸은 키보드 바로 위, 대화는 그 위에 — 창을 밀어 올리지 않고 아래 imePadding 하나로만 비운다
+    com.stepup.android.ui.components.ResizeForKeyboard()
     val ink = blueInk()
     val scope = rememberCoroutineScope()
     val ui by viewModel.ui.collectAsStateWithLifecycle()
@@ -109,7 +114,6 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
     var toast by remember { mutableStateOf<String?>(null) }
     var resumed by remember { mutableStateOf(false) }
     var photoProblem by rememberSaveable { mutableStateOf("") }
-    var cameraPath by rememberSaveable { mutableStateOf<String?>(null) }
     val ownerLostText = stringResource(Res.string.chat_owner_lost)
 
     LifecycleResumeEffect(viewModel) {
@@ -149,45 +153,28 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
         }
     }
 
-    // 고른 사진 → 보낼 모양으로 → 26 확인. 읽을 수 없거나 접근이 막혔으면 안내(글 대화는 그대로)
-    fun handlePicked(path: String, taken: String? = null) {
+    // 사진은 내 러닝 기록 카드만 보낸다(2026-12-01 — 갤러리 · 카메라 사진은 받지 않는다). 기록을 고르면 앱이 카드 그림을 그려
+    // 보낼 모양으로 → 26 확인. 그리지 못하면 안내(글 대화는 그대로)
+    val cardLabels = com.stepup.android.ui.components.RunShareCard.Labels(
+        distance = stringResource(Res.string.share_card_distance),
+        time = stringResource(Res.string.share_card_time),
+        pace = stringResource(Res.string.share_card_pace),
+        footer = stringResource(Res.string.share_card_footer),
+    )
+    val sendRecord: (com.stepup.android.data.local.RunRecordRow) -> Unit = { row ->
+        viewModel.closeSheet()
         scope.launch {
-            val loaded = prepareChatPhoto(crewId, path)
-            // 카메라로 찍은 원본은 보낼 모양으로 옮긴 뒤 지운다(캐시에 쌓이지 않게)
-            taken?.let { com.stepup.android.data.local.TextFiles.delete(it) }
-            when (loaded) {
-                is com.stepup.android.ui.components.PhotoTools.Loaded.Ok -> {
-                    // 첨부 시트 창이 닫히는 프레임이 지난 뒤에 26 으로 — 닫히는 창과 새 화면이 한 프레임에 겹치지 않게
-                    withFrameNanos { }
-                    withFrameNanos { }
-                    actions.onPhoto()
-                }
-                com.stepup.android.ui.components.PhotoTools.Loaded.Broken -> photoProblem = PROBLEM_BROKEN
-                com.stepup.android.ui.components.PhotoTools.Loaded.Denied -> photoProblem = PROBLEM_DENIED
+            val photo = recordChatPhoto(context, row, cardLabels)
+            if (photo == null) {
+                photoProblem = PROBLEM_BROKEN
+            } else {
+                ChatPhotoDraft.put(crewId, photo)
+                // 시트 창이 닫히는 프레임이 지난 뒤에 26 으로 — 닫히는 창과 새 화면이 한 프레임에 겹치지 않게
+                withFrameNanos { }
+                withFrameNanos { }
+                actions.onPhoto()
             }
         }
-    }
-    val picker = com.stepup.android.ui.components.rememberPhotoPicker { path ->
-        // 고르지 않고 돌아오면 쓰던 글 그대로
-        if (path != null) handlePicked(path)
-    }
-    // 카메라 — 찍은 사진은 앱 캐시의 JPEG 파일(보낼 모양으로 옮긴 뒤 지운다). 카메라가 없는 기기면 null
-    val camera = com.stepup.android.ui.components.rememberCameraCapture { path -> if (path != null) handlePicked(path, taken = path) }
-    val cameraMissing = stringResource(Res.string.chat_camera_missing)
-    val pickPhoto: () -> Unit = {
-        viewModel.closeSheet()
-        val staged = ChatPhotoPickerForTest.answer
-        when {
-            ChatPhotoPickerForTest.unavailable -> photoProblem = PROBLEM_DENIED
-            staged != null -> handlePicked(staged)
-            else -> runCatching { picker() }
-                .onFailure { photoProblem = PROBLEM_BROKEN }
-        }
-    }
-    val takePhoto: () -> Unit = {
-        viewModel.closeSheet()
-        val launch = camera
-        if (launch == null) toast = cameraMissing else runCatching { launch() }.onFailure { photoProblem = PROBLEM_DENIED }
     }
 
     val meta = ui.meta
@@ -221,7 +208,7 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
                             pinned.title, meta.owner,
                             onOpen = { actions.onNotice(pinned.id) },
                             onManage = { actions.onManageNotice(pinned.id) },
-                            modifier = Modifier.padding(horizontal = ChatGutter).padding(top = 4.dp, bottom = 4.dp),
+                            modifier = Modifier.padding(horizontal = ChatGutter).padding(top = 4.dp, bottom = 8.dp),
                         )
                     }
                     if (!ui.online) ChatReconnectBanner(Modifier.padding(horizontal = ChatGutter).padding(top = 8.dp))
@@ -252,18 +239,13 @@ fun ChatRoomScreen(viewModel: ChatRoomViewModel, actions: ChatRoomActions) {
         }
     }
 
-    ChatRoomSheets(sheet, ui, viewModel, actions, androidx.compose.ui.platform.LocalClipboardManager.current, pickPhoto, takePhoto)
+    ChatRoomSheets(sheet, ui, viewModel, actions, context, sendRecord)
     when (photoProblem) {
-        PROBLEM_BROKEN, PROBLEM_DENIED -> ChatPhotoProblemSheet(
-            denied = photoProblem == PROBLEM_DENIED,
+        PROBLEM_BROKEN -> ChatPhotoProblemSheet(
+            denied = false,
             onPrimary = {
-                val denied = photoProblem == PROBLEM_DENIED
                 photoProblem = ""
-                if (denied) {
-                    runCatching { com.stepup.android.core.ExternalIntents.openAppSettings() }
-                } else {
-                    pickPhoto()
-                }
+                viewModel.openAttach()
             },
             onDismiss = { photoProblem = "" },
         )
@@ -333,8 +315,19 @@ private fun ChatMessages(ui: ChatRoomUi, viewModel: ChatRoomViewModel, actions: 
 
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val maxBubble = (maxWidth * 0.68f).coerceIn(180.dp, 420.dp)
+        // 위로 더 있는 대화는 목록 위 끝에서 흐려지며 사라진다 — 공지 바로 밑에서 말풍선이 칼같이 잘려 공지에 덮인 것처럼 보이지 않게
+        val fadeTop = listState.canScrollForward
         LazyColumn(
-            Modifier.fillMaxSize().testTag("chat-messages"),
+            Modifier.fillMaxSize()
+                .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+                .drawWithContent {
+                    drawContent()
+                    if (fadeTop) {
+                        val edge = (ChatTopFade.toPx() / size.height).coerceIn(0f, 1f)
+                        drawRect(Brush.verticalGradient(0f to Color.Transparent, edge to Color.Black), blendMode = BlendMode.DstIn)
+                    }
+                }
+                .testTag("chat-messages"),
             state = listState,
             reverseLayout = true,
             contentPadding = PaddingValues(top = 4.dp, bottom = 10.dp),
@@ -432,9 +425,8 @@ private fun ChatRoomSheets(
     ui: ChatRoomUi,
     viewModel: ChatRoomViewModel,
     actions: ChatRoomActions,
-    clipboard: androidx.compose.ui.platform.ClipboardManager,
-    onPick: () -> Unit,
-    onCamera: () -> Unit,
+    context: android.content.Context,
+    onRecord: (com.stepup.android.data.local.RunRecordRow) -> Unit,
 ) {
     val owner = ui.meta?.owner == true
     when (sheet) {
@@ -506,8 +498,7 @@ private fun ChatRoomSheets(
         )
         is ChatSheet.Report -> ChatReportSheet(sheet, onPick = viewModel::pickReason, onSend = viewModel::confirmReport, onDismiss = viewModel::closeSheet)
         ChatSheet.Attach -> ChatMenuSheet(stringResource(Res.string.chat_attach_title), "chat-attach-sheet", viewModel::closeSheet) {
-            ChatSheetRow(stringResource(Res.string.chat_attach_pick), onPick, "chat-attach-pick")
-            ChatSheetRow(stringResource(Res.string.chat_attach_camera), onCamera, "chat-attach-camera")
+            ChatRecordList(onRecord)
             Spacer(Modifier.height(18.dp))
             Text(stringResource(Res.string.chat_attach_note), style = blueText(15.sp, blueInk().secondary, FontWeight.Medium))
         }
@@ -587,3 +578,6 @@ private fun ChatPhotoProblemSheet(denied: Boolean, onPrimary: () -> Unit, onDism
         Spacer(Modifier.height(8.dp))
     }
 }
+
+/** 대화 목록 위 끝의 흐려지는 높이 */
+private val ChatTopFade = 28.dp

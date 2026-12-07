@@ -8,14 +8,12 @@ import androidx.lifecycle.viewmodel.viewModelFactory
 import com.stepup.android.core.AppServices
 import com.stepup.android.data.local.DailyStepsEntity
 import com.stepup.android.data.prefs.UserPrefs
-import com.stepup.android.data.repo.AvatarRepository
 import com.stepup.android.data.repo.NotificationRepository
 import com.stepup.android.data.repo.RewardRepository
 import com.stepup.android.data.repo.SneakerRepository
 import com.stepup.android.data.repo.StepRepository
 import com.stepup.android.domain.earningMultiplierWith
 import com.stepup.android.domain.energyMultOf
-import com.stepup.android.domain.AvatarLook
 import com.stepup.android.domain.RewardEconomy
 import com.stepup.android.domain.RunnerLevels
 import com.stepup.android.domain.RunnerProgress
@@ -43,7 +41,6 @@ class HomeViewModel(
     sneakerRepository: SneakerRepository,
     notificationRepository: NotificationRepository,
     private val prefs: UserPrefs,
-    avatarRepository: AvatarRepository,
     /** 오늘의 보상(서버 0118) — 상자 현황 저장소. 서버 경제가 없는 빌드 · 검사에서는 null(예전 홈) */
     private val shoeRules: com.stepup.android.data.repo.ShoeRulesRepository? = null,
     /** 지금 로그인해 있는가 — 오늘의 보상은 로그인한 계정의 서버 상태다 */
@@ -204,11 +201,6 @@ class HomeViewModel(
         viewModelScope.launch { gameToday.drop(1).collect { refreshDaily(force = true) } }
     }
 
-    /** 캐릭터가 지금 입고 있는 것 — 꾸미기 · 내 정보와 같은 값 */
-    val look: StateFlow<AvatarLook?> = avatarRepository.look
-        .map<AvatarLook, AvatarLook?> { it }
-        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
-
     data class UiState(
         val todaySteps: Int = 0,
         val goal: Int = UserPrefs.DEFAULT_GOAL,
@@ -337,7 +329,6 @@ class HomeViewModel(
                     AppServices.sneakerRepository,
                     AppServices.notificationRepository,
                     AppServices.userPrefs,
-                    AppServices.avatarRepository,
                     shoeRules = AppServices.shoeRules.takeIf { AppServices.serverEconomyOn },
                     signedIn = { AppServices.sessionHolder.isSignedIn() },
                 )

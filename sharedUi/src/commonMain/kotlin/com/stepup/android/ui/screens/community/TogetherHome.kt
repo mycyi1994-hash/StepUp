@@ -46,6 +46,9 @@ import com.stepup.android.ui.components.TitleSubtitle
 import com.stepup.android.ui.guide.GuideTour
 import com.stepup.android.ui.guide.guideTarget
 import kotlin.time.Instant
+import kotlinx.datetime.LocalDate
+import java.time.temporal.ChronoUnit
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 함께 뛰기(UI 최종 통합안 2026-10-25 — 02_함께뛰기 · 06_이야기) — 큰 제목 + 세그먼트 셋(모집 중 · 이야기 · 크루 — 2026-11-07 순서).
@@ -144,7 +147,7 @@ fun CrewPoster(crew: Crew, onOpen: () -> Unit, modifier: Modifier = Modifier) {
                     else stringResource(Res.string.ui_crew_meta_people, area, crew.memberCount),
                     // 크루장에게는 기다리는 신청을 카드에서 바로 알린다
                     if (crew.owned && crew.pendingCount > 0) stringResource(Res.string.crew_pending_badge, crew.pendingCount) else null,
-                ).joinToString(" · "),
+                ).joinShown(),
                 style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = Color.White.copy(alpha = .8f), maxLines = 1,
                 overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 3.dp),
             )
@@ -170,7 +173,7 @@ fun startsInLabel(meetAt: Long, now: Long): String {
 /** 모임 공유 — 제목 · 시간 · 장소를 글로 보낸다(앱 밖 공유 시트) */
 fun shareMeetup(post: Post) {
     val at = kotlin.time.Instant.fromEpochMilliseconds(post.meetAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
-    val text = listOf(post.title, at.formatPattern("M/d HH:mm", androidx.compose.ui.text.intl.Locale.current.language) + " · " + post.place).filter { it.isNotBlank() }.joinToString("\n")
+    val text = listOf(post.title, joinShown(at.formatPattern("M/d HH:mm", androidx.compose.ui.text.intl.Locale.current.language), post.place)).filter { it.isNotBlank() }.joinToString("\n")
     runCatching { com.stepup.android.core.ExternalIntents.shareText(text) }
 }
 

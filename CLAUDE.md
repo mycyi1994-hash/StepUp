@@ -24,6 +24,133 @@
   main 에서 안드로이드 화면을 고치면 `ios-app` 에는 `sharedUi` 의 같은 파일을 고친다(app 에는 화면 파일이 없다). iOS 에서 빈 곳: 공유 카드 그림(글만) · 스댕이 움직임 · 배터리 안내.
 - 계정은 조직(법인)으로 신청했다(2026-11-02, 애플 확인 대기). 사용자 결정 전: 번들 ID(임시 `com.stepupcrew.stepup`) · iOS 의 지갑 주소 연결 · 공개 체인 기록 동의 · 베타는 TestFlight 로.
 
+## 최신 — 스댕이 키우기 0140 확장판: 미션 · 사료/공 · 7단계 · 졸업 선물 · 꾸미기 · 테마 · 성격 (2026-12-07, 서버 0140 ~ 0142)
+
+대표가 납품받은 상세기획 최종본(12-04, 기획서 31장 · 화면 230상태 · 로티 · 소리 65 · 그림)을 사용자 "홈화면 건드리지 말고 나머지 적용"으로 넣었다. **기획서 원문 · 화면 PNG · 시연 영상은 저장소에 넣지 않는다**(운영 수치 — 납품 묶음은 사용자 Drive).
+범위는 기획서 28장 1-a · 1-b · 1-b+(친구 방 구경). 2차 · 3차(같이 놀기 · 하트 · 푸시 · LITE · 옷/발/등 · 신발장 …)는 안 했다. 29장 결정은 모두 추천안.
+- 서버: `pup_economy_rule` OFF(= 0129 그대로) · TEST(`economy.test_accounts`) · ON. 그 밖 스위치도 꺼진 채. 응답 모양은 `docs/pup-economy-contract-2026-12.md`.
+  예전 앱(`pup_new_app_version` 33 미만)의 `pup_feed` 는 경제 사용자면 출석 · 목표 키를 함께 쓰고 상한 안에서만 · 시즌을 넘기지 않는다(점검 고침). 운영자 페이지 "경제"에 새 설정 다섯.
+- 앱: `PupFeature.OPEN` false 그대로(스토어 판은 "준비 중"). 테스트 판은 서버가 economy 를 주면 새 화면(`PupHost` → `PupRoomScreen`), 0140 이 없거나 꺼지면 예전 `PupScreen`. 홈(`ui/screens/home/` · `PupBanner`)은 그대로.
+  데이터 `domain/PupEconomy.kt` · `PupLook.kt` · `PupMore.kt`, 화면 `ui/screens/pup/`(방 · 미션 · 단계 · 꾸미기 · 성격 · 테마 · 도장 · 도전 · 앨범 · 친구 방), 로티 · 그림 `ui/screens/pup/anim/`(`PupLottie` · `PupAssetStore`),
+  소리 · 진동 `ui/screens/pup/sound/`(기획서 31.19 코드 그대로 + `PupFxEngine`, 화면은 `PupFx` 이름만 — `PupFxBinding`). 방 배경음은 `PupBgm` 하나(`AmbientScene` 을 켜지 않는다).
+- 그림: APK 에는 1 · 2단계 · 효과 · 소리 · 방 소품(`assets/pup14/` — 납품 05_개발전달 상대 경로, 로티 그림은 webp 하나로 합침). 3 ~ 7단계 · 성격 · 테마는 내려받기 묶음(원본 `design/pup14/`,
+  `tools/pup_assets.py`, 올리기 `.github/workflows/pup-assets.yml` → Supabase Storage `pup-assets` — **아직 한 번도 올리지 않았다**). 검사 `tools/check_pup_assets.py`.
+- 기기 알림 `push/PupReminderWorker.kt`(기본 꺼짐, 설정 › 알림, 이름 없음). 소리 다섯 개(`bgm_lv*` · `bgm_room_common` · `sfx_pup_tap`)는 출시판으로 바뀌어 예전 0129 방 배경음도 새 곡.
+
+## 최신 — Apple 로 로그인 들이기 (2026-12-02, 서버 0138) · iOS 앱은 `claude/ios-app` 브랜치(PR #234)
+
+사용자 "애플로그인허용" — App Store 는 구글 로그인을 주면 Apple 로그인도 요구한다(4.8). 0126 의 문지기 · 가입 훅 · 0127 의 이름 트리거가 구글만 들이던 것을
+**구글 · Apple**(`economy.login_providers()` — 스위치 `apple_login` "ON" / "OFF")로. 이메일 · 익명 · 전화는 그대로 시험 계정 · 워커 계정만.
+**`public.access_gate` · `hook_before_user_created` · `handle_new_user` 는 0138 이 마지막 정의다**(0126 · 0127 본문 + Apple) — 다시 고칠 때 0138 을 복사한다.
+**0139(iOS 서버 몫)**: 앱은 머리글 `x-stepup-platform: ios` — 강제 업데이트 판은 플랫폼마다(`app_min_version_code_ios`), iOS 는 새 앱 기능 판(`economy.request_app_version`)을
+늘 999 로 본다, 푸시는 `push_register(토큰, 언어, 'ios')`(FCM 토큰 — push-send 에 apns 묶음). **`public.access_gate` 는 0139 가 마지막 정의다.**
+대시보드에서 Apple 공급자를 켜는 손일 · Apple 토큰 취소(계정 삭제)는 docs/운영-배포후-할일.md. iOS 앱 이식은 main 과 따로 `claude/ios-app`(docs/ios/).
+
+## 최신 — 지갑 보상은 선물 상급 뽑기(GIFT) · 첫 뽑기 에픽 확정 없앰 (2026-12-02, 서버 0137)
+
+운영에서 본 것: 지갑 첫 연결 선물(BONUS 10)과 연결 뒤 1km 러닝 선물(RUN)은 스토어 판(`WEB3` false — 상급 뽑기는 GIFT 만 센다)에서 보이지도 쓰이지도 않았다.
+사용자 결정 "지갑 보상은 GIFT 로 · 에픽 확정을 없애 전부".
+- `attester_wallet_link` · `economy.premium_run_credit` 은 **GIFT 에 더한다**(첫 연결 · 거리 · 하루 상한 · 연결 뒤 러닝 규칙은 그대로). `premium_draw` · `bonus_draw_request` 는 Genesis 를 쓰지 않는다
+  (늘 상급 표, 모양 그대로 — 예전 앱이 부른다). `bonus_draw_request` 도 GIFT 먼저(신발 체인이 꺼져 있으면 예전처럼 막힘). 되돌리는 스위치는 없다.
+- 배포 때 한 번(표시 `wallet_draws_gift_0137` — `economy.wallet_draws_gift_0137()`): 안 쓴 BONUS · RUN 을 GIFT 로 옮기고 Genesis 는 쓴 것으로 → `draw_status` 의 gift · run · genesis 는 0,
+  모두 `draw_status_v2` 의 reward_left. 앱 웹3 판은 예전 줄을 남아 있을 때만 보이고, 연결 선물 알림은 `DrawStatus.linkGiftCount`, 러닝 알림은 `runToday` 로 센다.
+- 0066 의 초기화 함수(BONUS 10 · Genesis 1)는 표시로 한 번만 돌았다 — 다시 부르지 않는다. 서버 검사 "지갑 보상은 선물 상급 뽑기(0137)".
+
+## 최신 — 함께 달리기 보너스 2판: 번개 2 ~ 8% · 크루 랜선 / 만나서 표 · 크루 레벨 · 번개 3분 뒤 출발 (2026-12-02, 서버 0136)
+
+[docs/together-bonus-v2-2026-12-02.md](docs/together-bonus-v2-2026-12-02.md) — 사용자 결정 표 · 경제 어림(랜선 · 번개는 크게 줄고 만나서 작은 무리만 조금 는다).
+- 번개 인원 = 함께 달린 사람 수(나 포함) %: 2 · 3 · 4 · 5 · 6명 이상 8(`economy.party_multiplier` → `flash_headcount_bonus`). 크루 인원은 표 둘
+  (`crew_headcount_bonus_v2(n, 만나서)` — 랜선 2 ~ 30% · 만나서 6 ~ 80%), 예전 이름 `crew_headcount_bonus` 는 랜선 표. 함께 달린 사람 · 차이만 더함(0120)은 그대로.
+- **만나서 표는 곁에 있던 사람만**: 만나서 방에서 출발 무렵 · 2분 뒤 서로 500m 안(`party_near` — 달리는 중 `party_ping`, `economy.crew_near_group`)이던 함께 달린 크루원이
+  둘 이상이면 그 인원의 만나서 표, 아니면 랜선 표(큰 쪽). 레벨 SUP 보너스(Lv2 ~ 14 +1% · Lv15 15 ~ Lv20 25)는 랜선이면 30%(`crew_level_remote_share`) —
+  크루 러닝 줄에 넣을 때 트리거(`crew_runs_level_v2`)가 30% 로 줄이고(`level_paid` · `level_full`), 곁 판정이 되면 `together_settle` 이 나머지를 더한다(`level_top`).
+  공용 체력 보너스는 레벨 × 1%.
+- **`together_settle` · `party_auto_tick` 은 0136 이 마지막 정의다**(0122 · 0132 본문 + 위) — 다시 고칠 때 0136 을 복사한다. 표 함수는 설정을 읽어 stable.
+- 번개 대기실(저절로 출발하는 방): 연 지 3분(`flash_early_start_sec` 180)이 지나고 남은 사람이 모두 준비했으면 출발 시각 전에 바로 출발(혼자도) — 혼자 달린 번개는 보너스 없음.
+  크루 방은 그대로(출발 시각 · 준비 2명). 앱은 3분 전에 한 줄(`FlashLobbyV3` `FlashEarlyLine`).
+- 되돌리기 `together_bonus_rule` 'OLD'(표 · 레벨 · 30% 모두 예전) · 3분만 끄기 `flash_early_start_sec` 0. 서버 검사 맨 위와 `tools/together_sim/helpers.sql` 은 예전 값으로 돌고
+  "함께 달리기 보너스 2판(0136)" 절이 켠다. 앱 `CrewRunMath` · `RewardEconomy.PARTY_BONUS_*` 는 `check-economy-twin.py` 가 0136 과 맞대어 본다. 글 `together_bonus_v2.xml`.
+
+## 최신 — StepUp LITE 1차: 따로 계정 · 포인트 · 신발 레벨 · 혼자 러닝 · 라이트 번개 (2026-12-01, 서버 0135 · 폰 DB 24)
+
+[docs/redesign/lite-2026-12-01/README.md](docs/redesign/lite-2026-12-01/README.md) — 시안 22장 · 정한 것 · 포인트 셈 · 남은 결정. 사용자 "그것들은 막아놓고 일단 만들어놔".
+- **테스트 판(debug · qa)에서만 보인다**(`LiteFeature.AVAILABLE = BuildConfig.TEST_TOOLS`). 판은 `UserPrefs` 의 `edition`(기본 PRO, 폰 하나에 하나) —
+  LITE 면 `StepUpRoot` 가 `ui/lite/LiteRoot`(아래 탭 러닝 · 내 정보)를 그린다. 바꾸기는 PRO 내 정보 줄 · 라이트 내 정보 카드 · 라이트 시작 화면 링크(러닝 중엔 막음).
+- **잠근 것**: 포인트 쓰기(16) · 신발 사기(18) · 광고 없애기(22) — 흐리게 · 자물쇠 · "준비 중", 가격 없음, 결제 라이브러리 없음. 광고 칸은 테스트 판에 자리표시만(SDK 없음).
+- 서버 0135: `lite_accounts` · `lite_shoes` · `lite_runs` · `economy.lite_points`, 함수 `lite_join` · `lite_me` · `lite_record_run` · `lite_runs` · `lite_run` ·
+  `lite_flash_open` · `lite_flash_list`. 셈은 설정(`lite_steps_per_point` 30 · `lite_cap_lv1` 60 · `lite_cap_lv20` 160 · `lite_steps_per_level` 20000 · `lite_max_level` 20 —
+  하루 최대는 신은 신발 레벨, 앱은 셈하지 않는다), 끄기 `lite_enabled` false. `posts.edition`(PRO / LITE) — **PRO 글 목록 · 피드 · 댓글은 LITE 글을 보지 않는다**
+  (`posts_select_visible` · `can_see_post`), 라이트 번개 참가는 라이트 계정만(`join_flash`). 라이트 번개 방도 저절로 출발(`parties.auto_start`).
+- 앱 러닝: `walk_sessions.edition` · `flashPostId`(폰 DB 판 24) — **PRO 쪽 질의는 모두 `edition = 'PRO'`**(`WalkSessionDao` 의 `PRO_RUNS`, 검사가 소스를 읽어 지킨다),
+  라이트 줄은 `LiteRunDao` 로만. 올리기 일꾼은 라이트 줄을 `lite_record_run` 으로 따로 — record_session · 체인 · 크루 · 아이템 · 목표 · 러너 레벨 · 신발 닳음 ·
+  과속 신고 없음. 체크포인트 판 6(판 · 번개 글 id). 새 PRO 질의 · 러닝 부수 효과를 더할 때는 라이트 줄을 빼는지 본다.
+- **점검 고침(같은 날)**: 라이트 번개 방은 체인 기록(PARTY_START · FLASH_RUN)을 남기지 않고 `economy.party_for` 가 프로 러닝을 그 방에 묶지 않는다(0135 에서 다시 정의) ·
+  라이트 설정의 삭제는 **라이트 계정만**(`lite_account_delete` — 프로 계정 · 로그인 그대로, 이 폰의 라이트 러닝 줄도 지움) · 프로 경제 동기화 · 하루 걸음 올리기 · 걸음 상자는
+  프로 판에서만(`EditionGate` — 프로로 바꾸면 그때 한 번) · 판 바꾸기는 대기실이면 먼저 나오고 함께 뛰기 출발 뒤 · 러닝 중엔 막음(`LiteSwitch.blocked`, 창은 계속 봄) ·
+  앞 판의 알림 대상은 바꿀 때 지움, 라이트 셸은 번개 알림을 라이트 번개 목록으로 · 프로 화면은 라이트 러닝 · 결과를 그리지 않음(`WalkSessionState.proView`, 되살리기는 저장만) ·
+  라이트 목표는 이 폰에만(`UserPrefs.liteDailyGoal`) · 서버 까닭 글은 아는 것만 앱 글로(`domain/lite/LiteReasons.kt` — 0135 의 글을 바꾸면 함께, `LiteAuditFixTest` 가 맞대어 본다).
+- 남은 결정(README): 산 신발 값 · 하루 최대 · 유료 모델(신발 / 프리미엄 구독) · 포인트로 바꾸는 것 · 받기 버튼 · 두 계정을 한 구글 로그인 아래 둘지.
+
+## 최신 — 디자인 대격변: 함께 뛰기 · 메인 · 러닝 시작 · 아이템 · 신발 탭 (2026-12-01, PR #228 — main 에 합침 · 판 1.23.0(32))
+
+- 함께 뛰기 · 메인 · 러닝 시작 · 내 기록 · 크루 순위 · 혼자 러닝 출발 · 아이템 탭은 앱에 들어갔다(아래 시안 문서의 "2차로 정한 것"). 서버 0132 ~ 0134 는 main 에 합칠 때 배포됐다. 합치기 전 전 흐름 점검(네 갈래)에서 나온 것을 고쳤다(PR #228 본문).
+- **혼자 러닝 출발**: 출발 전 시트(`walk/SoloStartV3.kt`) → 가운데 출발 확인 창 → 3 · 2 · 1 · StepUP! · 지도 펼침. **기록은 확인 창의 "출발"을 누른 순간 시작**하고
+  3 · 2 · 1 은 그 위 연출일 뿐(`FreeRunStartMotion.RECORD_AT = 0` · 챌린지 · 코스 · 다이어트도 같다). 아래 11-26 절의 "3·2·1 뺌"은 이것이 대신한다.
+- **베타 초대 코드는 일주일에 하나**(서버 0134 — 굴러가는 7일에 1개 · 7일 기한 · 새 코드를 만들면 앞의 안 쓴 코드는 끝, 쌓아 둘 수 없다. 되돌리기 `access_code_rule` 'OLD' + 7일 한도 3 · 기한 14).
+- **시험 계정은 능력치 5판**(서버 0133 — `economy.test_accounts` 에 든 계정은 채운 거래가 끝날 때 저절로 5판 · 신발 포인트 한 번 되돌림, 전체 스위치는 꺼진 채). 다른 계정은 예전처럼 `stat_v5_tester`.
+- **대기실에서 남의 자리는 보이지 않는다**(사용자 결정 — 0132 `party_state` 는 남의 lat · lng 를 보내지 않는다. 오는 사람 거리 표시 없음).
+- **신발 탭** 시안 19장([docs/redesign/shoes-2026-12-01/README.md](docs/redesign/shoes-2026-12-01/README.md)) · **내 정보 탭** 17장([docs/redesign/profile-2026-12-01/README.md](docs/redesign/profile-2026-12-01/README.md)) — 앱에 들어갔다.
+  설정에서 뺀 것: 신체 정보(화면 · 길 지움, 저장된 값은 그대로) · 업적 · 알림함(내 정보 머리의 종). 모드(라이트 / 러너) 줄 · 첫 설정의 모드 단계는 2026-12-02 에 뺐다 — 첫 설정은 판 고르기 PRO / LITE(시안 7-3, `S2SetupScreens.kt` · LITE 잠금 `EditionChooser.LITE_OPEN`), 저장된 `runMode` 값은 그대로 두고 쓰지 않는다.
+- **라이트 / 프로(설계 중, 사용자와 정하는 중)**: 지금까지 만든 것이 프로(NFT 신발 · SUP · 뽑기 · 아이템 · 지갑). 라이트는 블록체인 없이 인앱결제 · 광고만.
+  정한 것: 앱 하나 · **라이트 계정과 프로 계정은 따로**(기록 · 포인트 · 신발이 섞이지 않음) · 바꾸기는 내 정보에서만(위쪽 토글 · 고르는 시트 없음) ·
+  라이트 아래 탭은 러닝 · 내 정보 둘(함께 뛰기 · 신발 탭 없음) · 혼자 러닝 + 번개러닝만(번개는 라이트끼리) · SUP 대신 포인트(바꿔 먹는 것) ·
+  라이트 신발은 인앱결제, 능력치가 있고 많이 뛰면 아주 천천히 자란다(강화 · 합성 · 포인트 나누기 없음) · 스댕이 키우기는 남김 · 메인은 스댕이 중심으로 아주 단순하게.
+  남은 결정: 메인 안 고르기 · 포인트로 바꾸는 것 · 라이트 신발 능력치가 하는 일 · 두 계정을 한 구글 로그인 아래 둘지.
+
+## 함께 뛰기 리디자인 시안 확정 (2026-12-01)
+
+[docs/redesign/together-2026-12-01/README.md](docs/redesign/together-2026-12-01/README.md) — 시안 68장과 정한 것.
+- 위 탭 **번개러닝 / 크루 / 커뮤니티**(크루 찾기는 크루 탭 안) · 채팅 없음. 번개러닝은 늘 랜선 · 대기실에서 각자 거리 · 3분 안에 준비 완료 · 바로 출발.
+- 크루 달리기는 만나서 / 랜선 둘 — 랜선은 번개와 같은 대기실(보라), 만나서는 장소 · 코스 · 시각 · 정원(핀 둘레 빈자리). 출발 연출은 지금 앱 그대로.
+- 크루 만들기 입력은 색 · 이름 · 소개 · 가입 방식 넷(지역 · 때 · 페이스는 기록에서). 달리는 중은 네 모드가 같은 틀(지도 → 기록 카드 → 스댕이 트랙).
+- 넣는 차례: 1단계 앱만(서버 그대로) → 2단계 서버(번개 거리 · 3분 · 바로 출발 · 위치 공유 · 30분 알림 · 크루 색 · 가입 방식 · 인기순 · 이야기 보너스).
+
+## 최신 — 화면 문구: 가운뎃점 없음 · 운 숨김 · 운동 뒤 화면 정리 (2026-12-01)
+
+사용자 "ai slop 대사" · "· 이런거 들어가면 무조건 ai slop" · "운은 모르게 적용되는거임". 앱 전체 문구(4개 언어)와 코드에서 잇는 글을 고쳤다.
+- **보이는 글에 "·"(일본어 「・」) · " — " · " | " 로 조각을 잇지 않는다.** 자연스러운 한 문장으로, 속성 나열은 `ui/components/TextJoin.kt` 의 `joinShown()`
+  (한 · 영 ", " · 일 「、」 · 중 「，」), 문장 잇기는 `joinSentences(cj_sentence_sep)`, 이름 + 상태는 한 줄에 Text 둘. 새 글은 `code_join.xml` 의 `cj_*` 를 본다.
+- 이미 보이는 것 되풀이 · 하지 않은 일 · 규칙 고지 · 서버 계산식 · 내부 수치(공용 체력 612.4 / 1240) · 빈 응원 · 이모지 · 관공서 말투("지급 제외") · 슬로건은 쓰지 않는다.
+- **보상 운(`reward_luck`)은 화면 어디에도 보이지 않는다**(결과 · 크루 보상 · 기록 상세에서 뺐다 — 셈에는 그대로). 신발 능력치 "행운"(v5)은 기능 이름이라 둔다.
+- 운동 뒤 화면: 크루 보상 시트는 이름 | 값 줄(내 신발 · 함께 달린 N명 · 크루 Lv) + 꼭 필요할 때 한 문장(`CrewRewardBreakdown`), 크루 머리는
+  "토요일 아침 런, 4명 함께 출발" 한 줄, 보상 없는 이유는 카드와 시트가 같은 글(`voidReasonText`), 자유 러닝 결과는 넘치면 스크롤(아래가 잘리던 것).
+- 화면 캡처: `app/src/test/java/com/stepup/android/shots/`(Robolectric, `-Pshots=1` 일 때만 — 평소 단위 검사에서 빠진다). 운동 뒤 화면 `AfterRunShotsTest` →
+  `build/shots/*.png`. 오프라인이면 `-ProbolectricDir=<android-all-instrumented jar 폴더>`.
+- 남은 결정: 로그인 첫 화면 "오늘도, 내 페이스로."(브랜드 문구로 두었다) · 크루 러닝 중 체력 게이지 숫자.
+
+## 최신 — 채팅 사진은 내 러닝 기록 카드만 · 크루 대표 이미지는 기본 이미지만 (2026-12-01)
+
+사용자 "채팅으로 야짤 보낼 수도 있잖아 · 사진으로는 우리 기록만" → "채팅 먼저 · 크루 이미지도 막아".
+- 크루 채팅의 첨부 = **내 러닝 기록 보내기**(`community/chat/ChatRecordPicker.kt` — 최근 기록 30개 → `RunShareCard` 로 그린 기록 카드 → 예전 사진 확인 화면 26 그대로 보냄).
+  갤러리 고르기 · 카메라 촬영은 지웠다(`ChatRoomScreen` 의 사진 고르기 · 카메라 · 권한 안내). 기기 검사는 `ChatRecordPickerForTest.rows` 로 기록을 넣는다.
+- 크루 대표 이미지 = 이름이 들어간 기본 이미지만(`CrewImageMethodSheet` 의 "사진에서 고르기" · 사진 문제 창을 지웠다). 예전에 올린 사진은 "사진 지우기"로 지울 수 있다.
+  (자르기 화면 `CrewCropPage` · 뷰모델의 사진 단계는 이제 들어갈 길이 없다 — 남아 있다.)
+- **서버는 아직 아무 그림이나 받는다** — 예전 앱(스토어 1.17.1)은 갤러리 사진을 올릴 수 있다. 새 판이 스토어에 나간 뒤 서버에서도 받는 길을 좁힌다(사용자 결정).
+
+## 최신 — 효과음 · 배경음 새로: 2026-11-26 배치표대로 (2026-12-01)
+
+사용자 "배치표대로 앱에 다 넣어줘"(알집 EGG 묶음 — 앱 효과음 42 · 스댕이 효과음 19 · 방 배경음 4). 배치표 · 목록은 `design/sound-2026-11-26/`(placement.pdf · sounds.csv),
+앱 파일은 `res/raw/*.ogg`(목록의 이름 그대로 — `tools/check_experience_assets.py` 가 목록 = 앱 파일 = 코드가 부르는 이름을 맞대어 본다). 예전 wav 38개 · 장면 환경음(강 · 테라스) ·
+`tools/build_experience_assets.py` 는 지웠다. wav 원본 · 후보 테이크는 저장소에 넣지 않았다(EGG 원본에 있다 — 바꾸려면 같은 이름의 ogg 로).
+- 소리 이름은 `ui/experience/ExperienceFeedback.kt` 의 `FeedbackCue`(파일과 1 : 1). 새 자리에 소리를 달 때는 배치표의 이름을 쓴다.
+- 규칙: 효과음 · 배경음 기본 켬, **버튼 누름 소리(`Tap` · `Back` · `PupTap`)는 기본 끔**(설정 › 소리와 진동 "버튼 누름 소리" — `UserPrefs.tapSounds`) · 무음 · 진동 · 방해 금지면 안 냄 ·
+  음악이 나오면 끄지 않고 잠깐 낮춤(`SoundDuck`) · 동시에 4개 · 앱에서 음량 1.0.
+- **1km · 러닝 경고(과속 · 오래 멈춤 · 신발 다 씀)는 러닝 서비스가 낸다**(`service/RunSounds.kt` — 화면이 꺼져 있어도). 화면 쪽(`runFeedbackCue` · `WalkScreen`)은 이 소리를 내지 않는다(두 번 울리지 않게).
+- `sfx_sup_receive` 는 서버가 적립을 확인한 순간에만(결과 화면이 "확인 전"을 본 뒤). 뽑기 섞기는 결과가 올 때까지 반복(`stop(DrawShuffle)`).
+- 배경음은 **스댕이 방에서만**(`PupScreen` — 단계별 곡 `AmbientScene.pupRoom`, 나가면 0.5초 줄이며 멈춤). 스댕이 방은 지금 닫혀 있어(`PupFeature.OPEN = false`) 배경음도 그 화면이 열릴 때부터 들린다.
+- 앱에 아직 기능이 없어 달지 못한 소리: 스댕이 산책 · 재우기 · 꾸미기 · 이름 짓기 · 도장 · 놀아주기(`PupLeash` · `PupSteps` · `PupWalked` · `PupYawn` · `PupSleep` · `PupDress` · `PupName` · `PupMedal` · `PupPlay*`) ·
+  GPS 약함 경고. 기능이 생기면 같은 이름의 `FeedbackCue` 를 낸다.
+
 ## 최신 — README 다시 씀 · 저장소 정리: 옛 이름 · 묵은 문서 (2026-11-30)
 
 사용자 "git 전체적으로 점검 · readme · 곧 GASOK 제출" → "나머지 git 정리 · 옛 저장소 이름도 옛날 흔적 — 다 없애고".
@@ -32,8 +159,17 @@
   문자열 `res/values*/` · 마이그레이션 파일 수 · 검사 수(`@Test` · 각 폴더 `npm test`) · 체인 거래 수(공개 탐색기 — 날짜와 함께).
   "만들었지만 꺼 둔 것" 표(5판 · 거래소 · 신발 체인 · AI 코칭 · 잠근 러닝 메뉴 · 친구 초대)는 스위치를 켤 때 함께 고친다. 운영 숫자 · 접속 코드 · 심사용 계정은 적지 않는다.
 - **GASOK 코드 리뷰 정책**(소스 접근 권한 · "실제 도는 프로덕트 = 제출 코드", 어긋나면 불이익 · NDA 가능): README "어느 빌드가 어느 코드인가" 표가 그 답이다.
-  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · v2 컨트랙트 다섯은 탐색기 소스 검증됨, v3 는 검증 전.
+  테스트 APK = `main`(`StepUp-test.json` 의 커밋) · Play 판 = 태그 `v1.17.1` · 서버 · 워커 · 웹 = `main` 에서 CI 가 배포 · 컨트랙트 여섯(v2 다섯 + v3)은 탐색기 소스 검증됨(v3 는 2026-11-30).
   **스토어 판을 올리면 이 표의 태그를 함께 고친다.** 심사자에게는 테스트 APK 로 맞대어 보라고 안내한다(Play 판은 `main` 보다 뒤).
+- **옛 코드 지움**(사용자 "안 쓰는 옛날 코드 다 지워줘"): v1 컨트랙트(`SneakerNFT` · `MysteryDrawNFT` · `deploy-v1.js` · 그 검사 · `verification-giwa-sepolia/` —
+  컨트랙트 검사는 78개, v1 주소 기록 `deployments/giwaSepolia.json` 만 남김) · 옛 웹 뽑기 페이지(`web/draw*` · `assets/draw.js` · `assets/sounds` · `/draw*` CSP · `build:draw`) ·
+  안 쓰던 `web/assets/mvp` · 그림이 없어 이미 깨져 있던 캐릭터 · 의상 시절 도구 9개(`tools/cutout_character*` · `extract_equipment*` · `gen_avatar_res` · `upscale_cutout` ·
+  `audit_applied_media` · `verify_product_catalog` · `build_design_asset_inventory`) · 어디서도 부르지 않던 Kotlin 7개. **배포된 `.sol` 은 주석도 고치지 않는다**(검증된 소스 · v3 주소가 달라진다).
+- 같은 날 캐릭터 · 의상 시절 앱 코드도 지웠다: `domain/Avatar.kt` · `AvatarArt.kt` · `AvatarArtRes.kt` · `CharacterStage.kt` · `GarmentArt.kt` · `AvatarRepository` ·
+  `CustomizeViewModel`(아무 화면도 읽지 않던 `look` 흐름 · 옷 입히기) · 화면 모음 검사의 옷장 장면(`wardrobeDesign` · 스크립트 · 워크플로의 `wardrobe`).
+  신발 탭 폴더 이름 `ui/screens/customize/` · 색 이름 `Volt` 같은 **옛 이름은 그대로다**(살아 있는 코드 — 이름만 바꾸는 일은 하지 않았다). 그때의 문자열(`outfit_*` · `customize_*` 일부)은 남아 있다.
+- **컨트랙트 여섯 모두 탐색기 검증됨**(GASOK [9/11]). 다시 할 때 `DEPLOYMENT=giwaSepolia-v2 npm run verify:giwa`. V3 는 기록 모양이 달라(`-v3.json`) 임시 기록
+  `{chainId, contracts: {StepUpSneakersV3: {address, args: [config 열 칸, ids, rarities]}}}` 을 `deployments/` 에 만들어 돌리고 지웠다. 클라우드 세션에서는 `NODE_USE_ENV_PROXY=1`.
 - **옛 저장소 이름은 저장소 어디에도 없다**(문서 · 약관 페이지 · PDF 원본 · PDF). 저장소 주소는 `github.com/mycyi1994-hash/StepUp`,
   APK 링크는 `releases/download/test-apk/StepUp-test.apk` 하나로 쓴다. 새 문서에 옛 이름 · `raw/apk-dist/…` 링크를 쓰지 않는다.
   (`apk-dist` 브랜치와 그 안의 옛 파일 이름은 Build APK 가 계속 올린다 — 밖에 이미 퍼진 링크가 죽지 않게. 저장소 문서에서는 걸지 않는다.)
@@ -42,7 +178,10 @@
   fontconfig 힌팅 `hintslight`(없으면 자간이 벌어진다). 쪽별로 옛 PDF 와 맞대어 본다(한글 덱은 표 줄 높이가 조금 다르다 — 글꼴 판 차이).
 - 뿌리 문서: `STEPUP-HANDOFF.md` 지움 · `PRODUCT.md` · `DESIGN.md` 는 `docs/redesign/PRODUCT-2026-09.md` · `DESIGN-2026-09.md` 로(9월 리디자인 기록) ·
   `AGENTS.md` 는 "CLAUDE.md 를 먼저 읽는다 + 늘 지킬 것"만 남겼다. 뿌리에는 README 둘 · CLAUDE.md · AGENTS.md 만 둔다.
-- 7월 판 스크린샷(`docs/screenshots/`)은 지웠다. 새 캡처를 받으면 그 폴더를 다시 만들어 README 에 건다.
+- README 스크린샷(`docs/screenshots/` 다섯 장 — 러닝 홈 · 러닝 완료 · 번개러닝 · 신발 · 내 정보)은 **CI 가 찍은 지금 앱 화면**이다(7월 판 캡처는 지웠다).
+  다시 뜰 때: Experience QA 실행의 아티팩트 `StepUp-experience-qa` → `screen-gallery/experience-qa/ref-430-normal-*.png`(홈 00 · 신발 01 · 러닝 완료 04 · 내 정보 06) ·
+  `partial-captures/experience-qa/secondary-360-normal-16-flash_detail.png` → 폭 540 으로 줄여 같은 이름으로. `qa-captures` 릴리스의 `qa-review.zip` 은 9월 것이라 쓰지 않는다.
+  로그인 전 · 시험용 데이터 화면이라 README 에 그렇게 적었다. 크루 대기실 · 땅따먹기 캡처는 아직 없다(검사가 그 화면을 찍지 못한다).
 - ONEPAGER · ARCHITECTURE · TOKENOMICS · PITCH 의 **내용**은 v1.12 ~ 1.15 기준 그대로다(사용자 "아니 일단 readme") — README 문서 표에 "이전 문서"로만 걸었다.
 
 ## 최신 — 리뷰 요청 팝업: 우리 디자인 · 가운데 · 30일에 한 번 (2026-11-29)
@@ -110,7 +249,7 @@
   · `StepTracker.raiseFloor`(센서가 그 값부터). 러닝 보상 · 목표 · 연속은 그대로 보상 걸음(0118).
 - 걸음 상자(0128 `step_box_claim` — 하루 걸음 6,000 넘으면 일반 상자 하나 · 하루 한 번 · 가입 24시간 뒤, 끄기 `step_box_rule` "OFF"). 쉬는 날 SUP 는 주지 않는다(인플레이션).
 
-## 최신 — 러닝은 누르자마자 기록 · 3·2·1 뺌 · 배터리 안내 (2026-11-26)
+## 러닝은 누르자마자 기록 · 3·2·1 뺌(12-01 에 연출만 되살림 — 맨 위 절) · 배터리 안내 (2026-11-26)
 
 [docs/점검-2026-11-26-러닝-시작-화면꺼짐.md](docs/점검-2026-11-26-러닝-시작-화면꺼짐.md) — 테스터 "화면을 껐더니 측정 안 됨 · 1·2·3 뒤에야 측정 · 다른 러닝 앱과 겹침".
 원인 하나: 기록을 3·2·1 연출 끝(3.76초)에 켰고, 연출은 앱이 보일 때만 나아가(뒤에서 전경 서비스를 켜면 Android 12+ 가 막는다) 그 사이 화면을 끄거나
@@ -909,15 +1048,9 @@ X 주소 변형 · 끝 마침표 이메일은 보내기 전에 맞춘다, 법적
   `design/brand/README.md`. 로고가 필요하면 이 파일을 그대로 쓰고, 새로 그리거나
   글꼴로 흉내 내지 않는다. 바탕색에 맞는 변형을 고른다(어두운 바탕 → on-navy,
   밝은 바탕 → on-white, 파란 면 → white-on-blue, 정사각형 → app-icon).
-- **캐릭터 이름**: 남자 **RUNO(루노)**, 여자 **LUMI(루미)** — 가이드와 앱 그림 목록은
-  `design/characters/README.md`.
-- **화면 시안 · 캐릭터**: `design/blue-black-2026-09/` — 적용 현황과 추가로 필요한
-  그림은 `적용-현황.md`. 캐릭터는 `res/drawable-nodpi/avatar_*.webp` 완성 그림을 쓰고
-  코드로 다시 그리지 않는다. 성별·착장을 속여 보이지 않는다(`domain/AvatarArt.kt`).
-- **RUNO · LUMI 장비(신발 52 · 의상 5)**: `design/equipment/`(RUNO) · `design/equipment/lumi/`(LUMI,
-  모자는 의상을 따라감 — CAP_RULES.md) — 원본 시트 · 카탈로그 · 요청문,
-  앱에 들어간 그림과 남은 그림은 `runtime-assets.md`. 그림을 더하면
-  `python3 tools/gen_avatar_res.py` 로 `AvatarArtRes.kt` 를 다시 만든다.
+- **캐릭터(RUNO · LUMI) · 의상은 앱에 없다**(2026-11-30 코드까지 지움 — `Avatar*` · `Outfit*` · `CharacterStage` · `AvatarRepository` · `CustomizeViewModel`).
+  `design/characters/` · `design/equipment/` · `design/blue-black-2026-09/` 는 그 시절 원본 기록으로만 둔다 — 그 문서가 말하는 앱 파일 · 도구는 지금 없다.
+  데모 모드 스위치는 `UserPrefs.demoMode` 를 바로 읽는다.
 
 ## 지킬 것
 

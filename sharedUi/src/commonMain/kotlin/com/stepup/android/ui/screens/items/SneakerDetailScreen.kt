@@ -156,6 +156,8 @@ fun SneakerDetailScreen(
     onOpenOwned: () -> Unit = onBack,
     /** 강화하기 · 강화 결과 확인 — 독립 강화 화면으로. 강화는 거기서만 한다 */
     onUpgrade: (Long) -> Unit = {},
+    /** 관리 시트(⋯)의 "신발 거래소" — 시세판(거래를 쉬는 동안에도 시세 · 내 매물 · 입찰 거두기). null 이면 줄이 없다 */
+    onOpenMarket: (() -> Unit)? = null,
     viewModel: ItemsViewModel = viewModel(factory = ItemsViewModel.Factory),
 ) {
     val owned by viewModel.owned.collectAsStateWithLifecycle()
@@ -285,6 +287,7 @@ fun SneakerDetailScreen(
         pointsPreview = pointsPreview,
         // 처음 포인트가 생긴 사람 — 포인트 ⓘ 에 "나눈 포인트는 되돌릴 수 없어요"를 함께(한 번 나누면 더 보이지 않는다)
         firstPoints = (owned as? OwnedLoad.Ready)?.shoes?.let(::firstPointsOf) ?: false,
+        onOpenMarket = onOpenMarket,
     )
     val v5Shoe = (state as? ShoeDetailState.Ready)?.shoe
     val v5Open = v5Points
@@ -330,6 +333,8 @@ fun ShoeDetailContent(
     firstPoints: Boolean = false,
     /** 포인트 미리보기(서버 0119) — 있으면 포인트 시트가 "1포인트 = 하루 약 +N SUP" · 추천대로 나누기를 보인다 */
     pointsPreview: com.stepup.android.domain.PointsPreview? = null,
+    /** 관리 시트(⋯)의 "신발 거래소" — null 이면 줄이 없다 */
+    onOpenMarket: (() -> Unit)? = null,
 ) {
     var sheet by rememberSaveable { mutableStateOf(initialSheet?.let(DetailSheet::valueOf) ?: DetailSheet.None) }
     var artAttempt by rememberSaveable { mutableIntStateOf(0) }
@@ -375,12 +380,7 @@ fun ShoeDetailContent(
                 textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(bottom = 10.dp).testTag("shoe-first-hint"))
         }
         if (worn && !repairPrimary && !equipping) {
-            // v12 시제품 — 신고 있는 신발은 주 버튼 하나 "강화하기"(신고 있다는 표시는 남색 무대 오른쪽 위 "✓ 착용 중")
-            com.stepup.android.ui.components.PrimaryButton(
-                upgradeLabel, onEnhance,
-                state = if (!care.repairPending) com.stepup.android.ui.components.ButtonState.Idle else com.stepup.android.ui.components.ButtonState.Disabled,
-                modifier = Modifier.fillMaxWidth().testTag("shoe-upgrade-open"),
-            )
+            // 3판(2026-12-01 02-detail) — 신고 있는 신발은 주 버튼이 없다(강화는 네 칸의 "강화", 신는 중은 무대 위 알약)
             return@wearBar
         }
         if (!worn && !repairPrimary) {
@@ -392,36 +392,31 @@ fun ShoeDetailContent(
                     care.busy -> com.stepup.android.ui.components.ButtonState.Disabled
                     else -> com.stepup.android.ui.components.ButtonState.Idle
                 },
-                arrow = false,
                 modifier = Modifier.fillMaxWidth().testTag("detail-primary-action"),
             )
             return@wearBar
         }
-        DetailButtons(
-            upgradeLabel = upgradeLabel,
-            upgradeEnabled = !equipping && !care.repairPending,
-            onUpgrade = onEnhance,
-            wearLabel = when {
-                equipping -> stringResource(Res.string.sdv_wear_busy)
-                repairPrimary -> stringResource(Res.string.care_repair)
-                worn -> stringResource(Res.string.sdv_status_wearing)
-                else -> stringResource(Res.string.sdv_wear)
-            },
-            wearEnabled = repairPrimary || (!equipping && !worn && !care.busy),
-            wearBusy = equipping,
-            onWear = if (repairPrimary) onOpenRepair else onWear,
-            wearTag = if (repairPrimary) "detail-primary-repair" else "detail-primary-action",
+        // 신고 있는 신발이 곧 닳는다 — 주 버튼은 수리하기(강화는 네 칸에 그대로)
+        com.stepup.android.ui.components.PrimaryButton(
+            stringResource(if (repairPrimary) Res.string.care_repair else Res.string.sdv_wear_busy),
+            if (repairPrimary) onOpenRepair else ({}),
+            state = if (repairPrimary) com.stepup.android.ui.components.ButtonState.Idle else com.stepup.android.ui.components.ButtonState.Loading,
+            arrow = false,
+            modifier = Modifier.fillMaxWidth().testTag(if (repairPrimary) "detail-primary-repair" else "detail-primary-action"),
         )
     }
 
     var renaming by rememberSaveable { mutableStateOf(false) }
+    // 능력치 시트 · 행운 표(3판 — 능력치 줄을 누르면)
+    var statsSheet by rememberSaveable { mutableStateOf(false) }
+    var luckOpen by rememberSaveable { mutableStateOf(false) }
     DetailPage(
         title = stringResource(Res.string.sdv_title),
         onBack = onBack,
         // v12 시제품 — 신발이 있으면 머리는 남색 무대 안("← 신발 상세 · ✓ 착용 중"), 바닥은 카드색
         showHeader = ready == null,
         topPadding = if (ready == null) 12.dp else 0.dp,
-        background = if (ready != null) StepUpUi.colors.card else null,
+        background = if (ready != null) StepUpUi.colors.background else null,
         trailing = {
             if (ready != null) {
                 DarkIconButton(Icons.Filled.MoreHoriz, stringResource(Res.string.sdv_more), onClick = { sheet = DetailSheet.Manage },
@@ -458,7 +453,7 @@ fun ShoeDetailContent(
                 )
             }
             is ShoeDetailState.Ready -> item(key = "shoe-${state.shoe.id}") {
-                DetailBody(
+                DetailBodyV3(
                     state = state,
                     care = care,
                     artAttempt = artAttempt,
@@ -469,15 +464,19 @@ fun ShoeDetailContent(
                     onShowUpgrade = onEnhance,
                     onShowRepair = onOpenRepair,
                     onOpenPoints = pointsActions.onOpen,
-                    onSell = { onSell(state.shoe) },
-                    onOpenRecord = { sheet = DetailSheet.Record },
                     onBack = onBack,
                     onRename = { renaming = true },
+                    onMore = { sheet = DetailSheet.Manage },
+                    onInfo = { statsSheet = true },
+                    onLuck = { luckOpen = true },
                 )
             }
         }
     }
 
+    if (shoe != null && statsSheet) V13StatsSheet(shoe, onClose = { statsSheet = false })
+    // 행운 표(5판) — 능력치 줄의 행운을 누르면. 포인트 시트의 "행운 확률 보기"와 같은 시트
+    if (shoe != null && luckOpen) LuckOddsSheet(shoe.id, onClose = { luckOpen = false })
     if (shoe != null && renaming) ShoeRenameSheet(shoe, onDone = { renaming = false })
     if (shoe != null) {
         when (sheet) {
@@ -496,6 +495,7 @@ fun ShoeDetailContent(
                     onSell(shoe)
                 },
                 onOpenRecord = { sheet = DetailSheet.Record },
+                onOpenMarket = onOpenMarket?.let { open -> { sheet = DetailSheet.None; open() } },
                 onPoints = {
                     sheet = DetailSheet.None
                     pointsActions.onOpen()
@@ -537,129 +537,7 @@ fun ShoeDetailContent(
     }
 }
 
-// ── 본문 ──────────────────────────────────────────────────────
-
-@Composable
-private fun DetailBody(
-    state: ShoeDetailState.Ready,
-    care: ShoeCareStatus,
-    artAttempt: Int,
-    onRetryArt: () -> Unit,
-    onShowUpgrade: () -> Unit,
-    onShowRepair: () -> Unit,
-    onOpenPoints: () -> Unit,
-    onSell: () -> Unit = {},
-    onOpenRecord: () -> Unit = {},
-    onBack: () -> Unit = {},
-    onRename: () -> Unit = {},
-) {
-    val shoe = state.shoe
-    val art by rememberShoeArt(shoe, ShoeArtFull, artAttempt)
-    val failed = art == ShoeArtLoad.Failed
-    val c = StepUpUi.colors
-    val screenHeight = with(androidx.compose.ui.platform.LocalDensity.current) { androidx.compose.ui.platform.LocalWindowInfo.current.containerSize.height.toDp().value.toInt() }.dp
-    // v12 시제품(2026-11-26) — 위는 남색 무대(머리 · 카드), 아래는 카드색 면(능력치 · 포인트 · 기록 · 판매 · 이름)
-    Column(Modifier.fillMaxWidth()) {
-        Column(
-            Modifier.bleedX(StepUpDesign.Gutter)
-                .background(StopBrush.verticalGradient(listOf(Color(0xFF0B193C), Color(0xFF10234E))))
-                .padding(bottom = 40.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            Row(Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                RunBackButton(onBack, tag = "shoe-detail-back", tint = Color.White)
-                Text(
-                    stringResource(Res.string.sdv_title), color = Color.White, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
-                    modifier = Modifier.weight(1f).semantics { heading() },
-                )
-                if (shoe.equipped) {
-                    Row(Modifier.padding(end = 12.dp).testTag("shoe-detail-wearing"), verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Check, null, tint = Color(0xFF8FB4FF), modifier = Modifier.size(16.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text(stringResource(Res.string.my_shoes_wearing), color = Color(0xFF8FB4FF), fontSize = 14.sp, fontWeight = FontWeight.Bold)
-                    }
-                }
-            }
-            Box(
-                Modifier.padding(top = 6.dp).fillMaxWidth(.66f).heightIn(max = (screenHeight * .42f).coerceAtLeast(240.dp))
-                    .then(if (art is ShoeArtLoad.Ready) Modifier.testTag("shoe-art") else Modifier),
-                contentAlignment = Alignment.Center,
-            ) {
-                // 13차 — 이름 바꾸기는 카드(이름)를 누르면 신발 이름 시트(S-111)
-                com.stepup.android.ui.components.V12ShoeCard(
-                    shoe, Modifier.testTag("shoe-name"), onClick = onRename, clickLabel = stringResource(Res.string.v12_rename),
-                )
-                if (failed) {
-                    Box(Modifier.matchParentSize().testTag("shoe-art-failed")) {
-                        ArtFailed(onRetryArt, Modifier.align(Alignment.Center))
-                    }
-                }
-            }
-        }
-        Column(
-            Modifier.bleedX(StepUpDesign.Gutter).offset(y = (-24).dp)
-                .clip(RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp)).background(c.card)
-                .padding(horizontal = StepUpDesign.Gutter + 4.dp).padding(top = 24.dp),
-        ) {
-            // SD18 · SD19 — 결과가 안 정해진 강화 · 수리. 아래 값은 마지막으로 확인한 값이다
-            if (care.upgradePending) {
-                RunNotice(
-                    stringResource(Res.string.care_pending_upgrade_title), body = stringResource(Res.string.care_pending_upgrade_body),
-                    action = stringResource(Res.string.care_check_result), onAction = onShowUpgrade, tag = "shoe-upgrade-pending",
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-            if (care.repairPending) {
-                RunNotice(
-                    stringResource(Res.string.care_pending_repair_title), body = stringResource(Res.string.care_pending_repair_body),
-                    action = stringResource(Res.string.care_check_result), onAction = onShowRepair, tag = "shoe-repair-pending",
-                )
-                Spacer(Modifier.height(12.dp))
-            }
-            // 13차(S-352) — 능력치 줄 아무 데나 누르면 "능력치" 시트 하나(S-353). 하루 최대 SUP 줄은 뺐다
-            var statsSheet by rememberSaveable { mutableStateOf(false) }
-            V12ShoeStats(shoe, Modifier.testTag("shoe-stat-cells"), onRepair = onShowRepair, repairEnabled = !care.busy,
-                onInfo = { statsSheet = true })
-            if (statsSheet) V13StatsSheet(shoe, onClose = { statsSheet = false })
-            // 아이템칸(처음 빌드에 있었고 12차에서 빠짐 — 13차에서 다시) — 자물쇠 칸 셋 · 곧 열려요
-            Spacer(Modifier.height(18.dp))
-            V13ItemSlotsRow()
-            // 스탯 포인트(0059) — 나눌 포인트 · 다시 나누기 · 다 나눔. 판매 중 · 체인 · 결과 미확인 중에는 흐리게(까닭 한 줄)
-            val entry = pointsEntryOf(shoe)
-            if (entry != PointsEntry.None) {
-                val available = pointsAvailable(shoe)
-                Spacer(Modifier.height(18.dp))
-                V12PointsRow(
-                    title = stringResource(Res.string.points_title),
-                    count = (entry as? PointsEntry.Free)?.free,
-                    action = stringResource(if (entry == PointsEntry.Respec) Res.string.v12_points_respec else Res.string.v12_points_split),
-                    note = when {
-                        care.busy -> stringResource(Res.string.care_busy_note)
-                        !available -> careBlockText(if (shoe.server?.status != "OWNED") CareBlock.LISTED else CareBlock.ON_CHAIN)
-                        entry == PointsEntry.Done -> stringResource(Res.string.v4s_points_manage_done, rememberShoeRules().grade(shoe.rarity).pointsPerLevel)
-                        else -> null
-                    },
-                    enabled = !care.busy && available && (entry is PointsEntry.Free || entry == PointsEntry.Respec),
-                    onClick = onOpenPoints,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(14.dp), verticalAlignment = Alignment.CenterVertically) {
-                V12LinkText(stringResource(Res.string.care_record), true, "shoe-care-record", onOpenRecord)
-                // 거래를 쉬는 동안은 "판매하기 · 거래 쉬는 중" 흐리게 · 화살표 없음(13차 — 둘째 줄 빼기)
-                V12LinkText(
-                    if (!MarketFeature.TRADING) stringResource(Res.string.care_sell) + " · " + stringResource(Res.string.v13_trading_paused)
-                    else stringResource(Res.string.care_sell),
-                    sellRowEnabled(shoe, care.busy), "shoe-care-sell", onSell, chevron = MarketFeature.TRADING,
-                )
-            }
-            // 거래가 열려 있는데 이 신발만 못 파는 까닭(첫 신발 · 무료 뽑기 거리 등)은 한 줄 그대로
-            if (MarketFeature.TRADING) sellRowNote(shoe)?.let {
-                Text(it, color = c.tertiaryLabel, fontSize = 12.sp, modifier = Modifier.padding(start = 4.dp).testTag("shoe-sell-note"))
-            }
-        }
-    }
-}
+// ── 본문은 ShoeDetailV3.kt(DetailBodyV3) ──────────────────────
 
 /**
  * 신발 관리 묶음 — 스탯 포인트(있을 때) · 판매하기 · 신발 기록. 관리 시트(⋯)와 같은 조건 · 설명.
@@ -668,7 +546,8 @@ private fun DetailBody(
 @Composable
 private fun CareActions(shoe: Sneaker, busy: Boolean, onPoints: () -> Unit, onSell: () -> Unit, onRecord: () -> Unit) {
     val t = runTone()
-    val entry = pointsEntryOf(shoe)
+    val luckPoints = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)?.pointsLuck ?: 0
+    val entry = pointsEntryOf(shoe, luckPoints)
     val available = pointsAvailable(shoe)
     Column(Modifier.fillMaxWidth().testTag("shoe-care-actions")) {
         Text(
@@ -785,7 +664,7 @@ private fun WornToast(message: String?, modifier: Modifier) {
 
 /** SD11 — 그림만 읽지 못했다. 이름 · 능력치 · 신기는 그대로, 그림만 다시 */
 @Composable
-private fun ArtFailed(onRetry: () -> Unit, modifier: Modifier) {
+internal fun ArtFailed(onRetry: () -> Unit, modifier: Modifier) {
     val t = runTone()
     Column(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Icon(Icons.Outlined.Image, contentDescription = null, tint = t.label, modifier = Modifier.size(44.dp))
@@ -892,6 +771,7 @@ private fun ManageSheet(
     onSell: () -> Unit,
     onOpenRecord: () -> Unit,
     onPoints: () -> Unit,
+    onOpenMarket: (() -> Unit)? = null,
 ) {
     val t = runTone()
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("shoe-manage-sheet")) {
@@ -914,7 +794,8 @@ private fun ManageSheet(
                 tag = "shoe-manage-sell",
             )
             // 스탯 포인트(0059) — 포인트가 있는 신발만. 남은 포인트 · 다시 나누기 · 다 나눔을 설명으로
-            val entry = pointsEntryOf(shoe)
+            val luckPoints = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)?.pointsLuck ?: 0
+            val entry = pointsEntryOf(shoe, luckPoints)
             if (entry != PointsEntry.None) {
                 val available = pointsAvailable(shoe)
                 CareMenuRow(
@@ -934,6 +815,10 @@ private fun ManageSheet(
                 )
             }
             CareMenuRow(stringResource(Res.string.care_record), null, enabled = true, onClick = onOpenRecord, tag = "shoe-row-info")
+            // 시세판 입구 — 신발 탭 위 칸이 둘(내 신발 · 뽑기)이 된 뒤로 거래소로 가는 길이 없었다. 거래는 쉬는 중이어도 시세 · 거두기는 된다
+            if (onOpenMarket != null) {
+                CareMenuRow(stringResource(Res.string.sv3c_market_title), null, enabled = true, onClick = onOpenMarket, tag = "shoe-manage-market")
+            }
             // 이 NFT 정보(이전 상세의 설명) — 네 속성 이야기라 예전 52종에만
             if (shoe.modelId == null) {
                 Text(stringResource(Res.string.sneaker_about_body), style = runTextStyle(13.sp, t.label, FontWeight.Medium, 1.45f),
@@ -1146,16 +1031,25 @@ private fun V13StatsSheet(shoe: Sneaker, onClose: () -> Unit) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
     val rules = rememberShoeRules()
     val newMeaning = newStatMeaning(rules)
+    // 5판(0130) 신발 — 효율에 부작용이 없고 행운이 있다: 포인트 시트(ShoePointsSheetV5)와 같은 뜻 글. 예전 글(효율 = 빨리 닳음)을 보이지 않는다
+    val v5 = com.stepup.android.domain.StatV5Live.state.collectAsStateWithLifecycle().value?.shoe(shoe.id)
     RunSheet(onDismiss = onClose, modifier = Modifier.testTag("shoe-stats-sheet")) {
         Text(stringResource(Res.string.v13_stats_title), color = c.label, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold,
             modifier = Modifier.padding(end = 40.dp).semantics { heading() })
         Spacer(Modifier.height(10.dp))
-        listOf(
+        val stats: List<Pair<String, String>> = if (v5 != null) listOf(
+            stringResource(Res.string.my_shoes_stat_efficiency) to stringResource(Res.string.v5_hint_efficiency),
+            stringResource(Res.string.sdv_stat_comfort) to stringResource(Res.string.v5_hint_comfort),
+            stringResource(Res.string.sdv_stat_durability) to stringResource(Res.string.v5_hint_durability),
+            stringResource(Res.string.v5_stat_luck) to stringResource(Res.string.v5_hint_luck),
+        ) else listOf(
             stringResource(Res.string.my_shoes_stat_efficiency) to stringResource(statMeaningRes(PointStat.EFFICIENCY, newMeaning)),
             stringResource(Res.string.sdv_stat_comfort) to stringResource(statMeaningRes(PointStat.COMFORT, newMeaning)),
             stringResource(Res.string.sdv_stat_durability) to stringResource(statMeaningRes(PointStat.DURABILITY, newMeaning)),
-            stringResource(Res.string.sdv_info_level) to stringResource(Res.string.v13_stats_level, rules.grade(shoe.rarity).pointsPerLevel),
-        ).forEachIndexed { i, (name, body) ->
+        )
+        val level = stringResource(Res.string.sdv_info_level) to stringResource(Res.string.v13_stats_level, rules.grade(shoe.rarity).pointsPerLevel)
+        val rows = stats + level
+        rows.forEachIndexed { i, (name, body) ->
             if (i > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(c.separator))
             Column(Modifier.fillMaxWidth().padding(vertical = 14.dp)) {
                 Text(name, color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold)

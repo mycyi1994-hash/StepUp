@@ -60,6 +60,8 @@ class DailyStepsWorker(context: Context, params: WorkerParameters) : CoroutineWo
             val days = StepHistory.readDays(context)
             ServiceLocator.stepRepository.mergeHistory(days)
             if (!ServiceLocator.serverEconomyOn || !ServiceLocator.sessionHolder.isSignedIn()) return
+            // 라이트 판은 하루 걸음을 프로 서버(체인 하루 걸음 기록 · 걸음 상자)에 올리지 않는다 — 폰의 하루 걸음 채우기만(2026-12-01 점검)
+            if (!ServiceLocator.proEdition()) return
             runCatching { ServiceLocator.dailyStepsUploader.upload() }
             claimStepBox(context)
         }

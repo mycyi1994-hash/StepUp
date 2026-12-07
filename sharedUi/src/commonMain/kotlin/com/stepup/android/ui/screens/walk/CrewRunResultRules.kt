@@ -11,12 +11,12 @@ import com.stepup.android.data.local.UploadState
  *
  * 다른 러닝은 확인 전에 이 폰이 셈한 값을 "예상 보상"으로 보이지만, 그 셈은 혼자 러닝 규칙(개인 에너지 · 신은 신발의 남은 내구도 ·
  * 번개 인원 배수)이다. 크루 러닝은 공용 체력 · 고른 신발 · 인원/레벨 보너스로 정산하고 공용 체력이 0 이던 구간은 빼므로,
- * 그 숫자가 서버가 줄 금액의 두 배이거나(체력이 중간에 바닥났을 때) 0 이었다(개인 에너지를 다 쓴 날). 확인 전에는 [pendingNote]
- * ("크루 보상은 정산이 끝나면 보여요") 한 줄만 두고, 확인된 뒤의 금액 · 무효 · 미지급은 그대로다.
+ * 그 숫자가 서버가 줄 금액의 두 배이거나(체력이 중간에 바닥났을 때) 0 이었다(개인 에너지를 다 쓴 날). 확인 전에는 금액 없이
+ * "정산 중" 알약만 두고(설명 줄은 두지 않는다 — 2026-12-01), 확인된 뒤의 금액 · 무효 · 미지급은 그대로다.
  */
-fun crewResultReward(reward: ResultReward, label: String, pendingNote: String): ResultReward =
+internal fun crewResultReward(reward: ResultReward, label: String): ResultReward =
     if (reward.settle == Settle.PENDING) {
-        reward.copy(label = label, amount = "", notes = listOf(pendingNote) + reward.notes)
+        reward.copy(label = label, amount = "")
     } else {
         reward
     }

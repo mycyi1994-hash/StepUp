@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Run tab home, run start menu, my records and crew ranking (2026-12-01 redesign, docs/redesign/together-2026-12-01) -->
+<resources>
+    <string name="hv3_solo">Solo run</string>
+    <string name="hv3_solo_sub">Start now</string>
+    <string name="hv3_records">My records</string>
+    <string name="hv3_crew_rank">Crew ranking</string>
+    <string name="hv3_flash_list">Open flash runs</string>
+    <string name="hv3_count">%1$d</string>
+    <string name="hv3_to_go">to start</string>
+    <string name="hv3_join">Join</string>
+    <string name="hv3_enter">Go in</string>
+    <string name="hv3_starts_on">Starts %1$s</string>
+    <string name="hv3_faces_one">%1$s</string>
+    <string name="hv3_faces_one_more">%1$s and %2$d more</string>
+    <string name="hv3_faces_two">%1$s and %2$s</string>
+    <string name="hv3_faces_more">%1$s, %2$s and %3$d more</string>
+    <string name="hv3_no_room">No crew runs planned</string>
+    <string name="hv3_rooms_failed">Couldn\'t load crew runs</string>
+    <string name="hv3_nearby_crew">Crews nearby</string>
+    <string name="hv3_find_title">Find a crew to run with</string>
+    <string name="hv3_find_crew">Find a crew</string>
+    <string name="hv3_flash_soon">Flash run starting soon</string>
+    <string name="hv3_flash_none">No open flash runs</string>
+    <string name="hv3_people">%1$d/%2$d</string>
+    <string name="hv3_scene_cd">Crew running together</string>
+
+    <string name="hv3_rec_week">Week</string>
+    <string name="hv3_rec_month">Month</string>
+    <string name="hv3_rec_all">All</string>
+    <string name="hv3_rec_this_week">This week</string>
+    <string name="hv3_rec_this_month">This month</string>
+    <string name="hv3_rec_all_time">All time</string>
+    <string name="hv3_rec_runs">Runs</string>
+    <string name="hv3_rec_time">Time</string>
+    <string name="hv3_rec_pace">Avg pace</string>
+    <string name="hv3_rec_runs_n">%1$d</string>
+    <string name="hv3_rec_solo">Solo run</string>
+    <string name="hv3_rec_flash">Flash run</string>
+    <string name="hv3_rec_crew">Crew run</string>
+    <string name="hv3_rec_day_cd">%1$s %2$s km</string>
+
+    <string name="hv3_rank_title">Crew ranking</string>
+    <string name="hv3_rank_week">This week</string>
+    <string name="hv3_rank_first">%1$s is in 1st place</string>
+    <string name="hv3_rank_mine">No. %1$d, %3$s km behind No. %2$d</string>
+    <string name="hv3_rank_mine_tied">No. %1$d, tied with No. %2$d</string>
+    <string name="hv3_rank_none">No crew runs this week yet</string>
+    <string name="hv3_rank_personal">Runner ranking</string>
+    <string name="hv3_km">%1$skm</string>
+</resources>

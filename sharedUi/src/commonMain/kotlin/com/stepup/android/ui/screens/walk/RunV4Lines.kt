@@ -4,7 +4,6 @@ import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.stringResource
 import com.stepup.ui.res.*
 import com.stepup.android.domain.RewardEconomy
-import com.stepup.android.domain.RunLuck
 import com.stepup.android.domain.ShoeRules
 import com.stepup.android.domain.Sneaker
 import com.stepup.android.domain.energyMultOf
@@ -149,7 +148,11 @@ fun shoeWornResultText(rules: ShoeRules = rememberShoeRules()): String =
 fun energyUsedUp(energy: Double?, energyEfficiency: Double = 1.0, energyMultiplier: Double = 1.0): Boolean =
     energy != null && RewardEconomy.earnableSteps(energy, energyEfficiency, energyMultiplier) <= 0
 
-/** 운 한 줄 — "운 ×1.12 · 오늘 운이 좋았어요". 서버가 준 값이 없으면 null(줄을 두지 않는다) */
+/**
+ * 무효 러닝의 까닭 한 줄(2026-12-01) — 결과 카드와 "보상이 없는 이유" 시트가 같은 글을 쓴다.
+ * 테스트 걸음 흉내면 그 글, 서버가 적은 까닭(record_session verdict_reason)이 있으면 앞의 하나, 모르면 "이 러닝은 달린 기록으로 확인되지 않았어요."
+ * 서버 글을 맞대어 보는 것은 [com.stepup.android.domain.RunVerdictReason] 그대로다 — 여기서는 보이는 글만 고른다.
+ */
 @Composable
 fun runLuckText(luck: Double?): String? {
     luck ?: return null
@@ -162,4 +165,15 @@ fun runLuckText(luck: Double?): String? {
         },
         factor,
     )
+internal fun voidReasonText(serverReason: String?, simulated: Boolean): String {
+    if (simulated) return stringResource(Res.string.finish_simulated)
+    val kind = serverReason?.takeIf { it.isNotBlank() }
+        ?.let { com.stepup.android.domain.RunVerdictReason.kinds(it) }
+        // 보상 걸음(상자 · 목표) 줄은 무효의 까닭이 아니다
+        ?.firstOrNull { it != com.stepup.android.domain.RunVerdictReason.Kind.NO_ROUTE_REWARD }
+    return if (kind != null) {
+        stringResource(com.stepup.android.ui.screens.records.verdictReasonText(kind))
+    } else {
+        stringResource(Res.string.run_void_default)
+    }
 }

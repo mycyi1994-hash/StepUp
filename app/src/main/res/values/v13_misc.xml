@@ -16,11 +16,11 @@
     <string name="v13_crew_invite_title">Crew invite</string>
     <string name="v13_members_n">%1$d members</string>
     <string name="v13_flash_invite_title">Invite friends</string>
-    <string name="v13_flash_card_head">Flash run · %1$s</string>
+    <string name="v13_flash_card_head">Flash run at %1$s</string>
     <string name="v13_flash_seats">%1$d / %2$d joined</string>
     <string name="v13_upg_level">Level</string>
     <string name="v13_upg_energy">Daily energy</string>
-    <string name="v13_bag_used_toast">Used %1$s · %2$d left</string>
+    <string name="v13_bag_used_toast">Used %1$s. %2$d left.</string>
     <string name="v13_bag_use_failed">Couldn\'t use the item</string>
     <string name="v13_bag_load_failed">Couldn\'t load</string>
     <string name="v13_bag_no_shoe">No shoe on</string>

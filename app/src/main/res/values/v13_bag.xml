@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="v13_bag_count">%1$d types · %2$d items</string>
-    <string name="v13_bag_empty">None yet · get them from event rewards</string>
+    <string name="v13_bag_count">%1$d types, %2$d items</string>
+    <string name="v13_bag_empty">None yet. Get them from event rewards.</string>
     <string name="v13_bag_section_run">Items for runs</string>
     <string name="v13_bag_have">Have</string>
     <string name="v13_bag_where">Where</string>

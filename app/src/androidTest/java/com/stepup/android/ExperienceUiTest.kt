@@ -144,8 +144,9 @@ class ExperienceUiTest {
                     for (index in 0..30) {
                         compose.runOnIdle { language = locale; dark = night; large = enlarged; screen = index }
                         compose.waitForIdle()
+                        // 메인(2026-12-01) — 걸음 수는 시트에, 홈에는 스댕이 장면
                         if (index == 0) compose.waitUntil(5_000) {
-                            compose.onAllNodesWithText("12,840", substring = true).fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithTag("home-level-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                         }
                         val name = "$locale-${if (night) "dark" else "light"}-${if (enlarged) "large" else "normal"}-${index.toString().padStart(2, '0')}"
                         capture(name)
@@ -199,7 +200,7 @@ class ExperienceUiTest {
             21 -> CrewBoardScreen(crewId)
             22 -> FlashRunDetailScreen(postId)
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> SneakerDexScreen()
             27 -> com.stepup.android.ui.screens.events.NewsScreen()
@@ -300,7 +301,7 @@ class ExperienceUiTest {
         compose.onNode(hasText(compose.activity.getString(R.string.tab_me)) and tabRole).performClick().assertIsSelected()
         compose.onNodeWithTag("draw-home").assertDoesNotExist()
         // 파란 톤 v4 내 정보는 짧은 화면에서 본문이 넘어간다 — 설정 줄까지 넘겨서 누른다
-        compose.onNodeWithTag("profile-settings").performScrollTo().performClick()
+        compose.onNodeWithTag("header-settings").performClick()
         compose.waitForIdle()
         val settingsLabel = compose.activity.getString(R.string.set_experience)
         compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(settingsLabel))).performScrollToNode(hasText(settingsLabel))
@@ -384,15 +385,18 @@ class ExperienceUiTest {
             )
         } } }
         // 로그인 전 — 수는 "—"(0 이 아니다). 로그인할 수 없는 빌드면 버튼을 누를 수 없다
-        compose.onAllNodesWithTag("draw-tab-free").assertCountEquals(0)
+        compose.onNodeWithTag("draw-tab-free").assertIsSelected()
         compose.onNodeWithTag("draw-free-action").assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithTag("draw-free-unknown", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("draw-premium-unknown", useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("0회").assertCountEquals(0)
         compose.onNodeWithTag("draw-free-history").assertDoesNotExist()
         compose.onNodeWithTag("draw-rules").assertDoesNotExist()
         compose.runOnIdle { assertTrue(draws.isEmpty()) }
         compose.onNodeWithText(compose.activity.getString(R.string.mystery_draw_outfit)).assertDoesNotExist()
+        // 상급 탭 — 로그인 전에는 상급도 "—"
+        compose.onNodeWithTag("draw-tab-premium").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("draw-premium-unknown", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("draw-premium-action").performScrollTo().assertIsNotEnabled()
         // 로그인할 수 있으면 로그인 화면으로 — 뽑지 않는다
         compose.runOnIdle { canSignIn = true }
@@ -402,9 +406,13 @@ class ExperienceUiTest {
             giftOnLink = 10, giftLeft = 0, runLeft = 0, genesisLeft = 0, runProgressMeters = 0.0, runStepMeters = 1000,
             runToday = 0, runDailyCap = 10, chainPaused = false)
         compose.runOnIdle { state = DrawScreenState.Ready(fresh) }
+        compose.onNodeWithTag("draw-tab-free").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-free-action").performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(DrawKind.FREE), draws) }
-        // 상급 패널 — 지갑 전이면 버튼은 연결 혜택(DRAW06), 그 안의 "WEB3 지갑 연결하기"가 지갑 페이지다. 연결만으로 뽑지 않는다
+        // 상급 탭 — 지갑 전이면 버튼은 연결 혜택(DRAW06), 그 안의 "WEB3 지갑 연결하기"가 지갑 페이지다. 연결만으로 뽑지 않는다
+        compose.onNodeWithTag("draw-tab-premium").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-premium-gift").assertExists()
         compose.onNodeWithTag("draw-premium-action").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("draw-sheet-connect").fetchSemanticsNodes().isNotEmpty() }
@@ -413,8 +421,10 @@ class ExperienceUiTest {
         compose.runOnIdle { state = DrawScreenState.Ready(fresh.copy(walletLinked = true, giftOnLink = 0, giftLeft = 10, genesisLeft = 1)) }
         compose.onNodeWithTag("draw-premium-action").performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(DrawKind.FREE, DrawKind.PREMIUM), draws) }
-        // 상자 무대는 누르는 곳이 아니다
+        // 상자 무대는 누르는 곳이 아니다(안의 탭 · 버튼만)
         compose.onNodeWithTag("draw-premium").assertHasNoClickAction()
+        compose.onNodeWithTag("draw-tab-free").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-free").assertHasNoClickAction()
     }
 

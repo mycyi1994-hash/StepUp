@@ -50,6 +50,7 @@ import com.stepup.android.domain.CrewApplicationStatus
 import com.stepup.android.domain.CrewCard
 import com.stepup.android.domain.CrewPhrase
 import com.stepup.android.domain.CrewProblem
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 14 가입 신청 작성 · 17 전송 실패 · 24 신청 중 모집 상태 변경.
@@ -122,7 +123,7 @@ fun CrewJoinScreen(
             CrewHelp(stringResource(Res.string.crew_blue_count, message.length, CrewRules.MESSAGE_MAX), modifier = Modifier.align(Alignment.End))
             card?.let { crew ->
                 val where = listOfNotNull(crew.area.takeIf { it.isNotBlank() }, crew.schedule.takeIf { !it.none }?.let(words::scheduleLong))
-                    .joinToString(" · ")
+                    .joinShown()
                 val once = words.onceLine(crew)
                 if (where.isNotEmpty() || once != null) {
                     Spacer(Modifier.height(18.dp))
@@ -291,7 +292,7 @@ fun CrewSentMessage(application: CrewApplication, words: CrewWords, label: Strin
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             if (phrasesInside && application.phrases.isNotEmpty()) {
-                Text(application.phrases.joinToString(" · ") { words.phrase(it) }, color = ink.info, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                Text(application.phrases.joinShown { words.phrase(it) }, color = ink.info, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
             val lines = application.message.lines()
             if (application.message.isBlank()) {

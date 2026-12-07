@@ -72,11 +72,6 @@ fun ReviewPromptDialog(place: ReviewPlace, onDismiss: () -> Unit) {
                 Modifier.fillMaxWidth().padding(start = 24.dp, end = 24.dp, top = 4.dp, bottom = 18.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Text(
-                    stringResource(Res.string.review_chip), color = accent, fontSize = 13.sp, fontWeight = FontWeight.Bold,
-                    modifier = Modifier.clip(RoundedCornerShape(50)).background(accent.copy(alpha = if (dark) .2f else .1f))
-                        .padding(horizontal = 12.dp, vertical = 5.dp),
-                )
                 // 꾸밈 별(읽지 않는다)
                 Text("★★★★★", color = StarGold, fontSize = 24.sp, letterSpacing = 4.sp,
                     modifier = Modifier.padding(top = 10.dp).clearAndSetSemantics { })

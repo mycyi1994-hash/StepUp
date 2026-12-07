@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 기록 상세 — 적립 0 · 줄어든 까닭(서버 0089 verdict_reason, 2026-11-04) -->
 <resources>
-    <string name="run_reason_zero">적립 0 · %1$s</string>
+    <string name="run_reason_zero">적립하지 못했어요. %1$s</string>
     <string name="run_reason_none">이번 러닝은 적립되지 않았어요</string>
     <string name="run_reason_mock">가짜 위치가 감지됐어요</string>
     <string name="run_reason_banned">과속 멈춤 뒤 10분 안에 시작했어요</string>
@@ -25,5 +25,5 @@
     <string name="run_reason_no_gps_cap">경로 없는 러닝의 하루 상한에 닿았어요</string>
     <string name="run_reason_upload_cap">하루에 올릴 수 있는 상한에 닿았어요</string>
     <string name="run_reason_too_old">7일이 지난 러닝이에요</string>
-    <string name="run_reason_no_route_reward">경로가 확인되지 않아 보상 걸음(상자 · 목표)에 들지 않았어요</string>
+    <string name="run_reason_no_route_reward">경로가 확인되지 않아 상자와 목표 걸음에 들지 않았어요</string>
 </resources>

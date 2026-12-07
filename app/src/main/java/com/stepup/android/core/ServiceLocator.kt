@@ -27,7 +27,6 @@ import com.stepup.android.data.remote.SessionHolder
 import com.stepup.android.data.remote.StepUpServer
 import com.stepup.android.data.remote.SupabaseAuth
 import com.stepup.android.data.remote.TerritoryApi
-import com.stepup.android.data.repo.AvatarRepository
 import com.stepup.android.data.repo.BoostRepository
 import com.stepup.android.data.repo.ClaimRepository
 import com.stepup.android.data.repo.PrefsAuthSessionStore
@@ -84,6 +83,15 @@ object ServiceLocator {
     lateinit var pup: com.stepup.android.data.repo.PupRepository
         private set
 
+    /** 스댕이 꾸미기 · 방 테마 · 성격(0141 · 0142) — 서버에 함수가 없으면 꾸미기를 숨긴다 */
+    lateinit var pupDeco: com.stepup.android.data.repo.PupDecoRepository
+        private set
+
+    /** 기기 검사 — 꾸미기 서버 대신 */
+    fun usePupDecoForTest(repository: com.stepup.android.data.repo.PupDecoRepository) {
+        pupDeco = repository
+    }
+
     /** 능력치 대격변(서버 0130) — 5판이면 신발 화면에 행운 · 넷으로 나누기 · 손상 */
     lateinit var statV5: com.stepup.android.data.repo.StatV5Repository
         private set
@@ -97,8 +105,6 @@ object ServiceLocator {
 
     /** 신발 강화(0054) — 재료 신발 3개 · 확률. 서버 경제가 없으면 강화하지 않는다 */
     lateinit var forgeRepository: com.stepup.android.data.repo.ForgeRepository
-        private set
-    lateinit var avatarRepository: AvatarRepository
         private set
     lateinit var boostRepository: BoostRepository
         private set
@@ -331,8 +337,13 @@ object ServiceLocator {
             .distinctUntilChanged()
 
     fun refreshEconomyInBackground() {
-        economyScope.launch { runCatching { economySync.refresh() } }
+        // 라이트 판이면 하지 않는다 — 프로 계정(첫 신발 · 무료 뽑기) 만들기 · 출석 · 하루 걸음 체인 기록을 라이트 사용자에게 하지 않게(2026-12-01 점검).
+        // 라이트에서 프로로 바꾸면 그때 한 번 한다(LiteSwitch)
+        economyScope.launch { com.stepup.android.domain.lite.EditionGate.ifPro({ userPrefs.edition.first() }) { runCatching { economySync.refresh() } } }
     }
+
+    /** 이 폰이 프로 판인가 — 프로 일꾼(하루 걸음 올리기 · 걸음 상자 · 목표 알림의 서버 상태)이 본다. 읽지 못하면 프로 */
+    suspend fun proEdition(): Boolean = com.stepup.android.domain.lite.EditionGate.proWork { userPrefs.edition.first() }
 
     /** 구글 계정을 받아 오는 쪽. 로그인 화면이 쓴다. */
     lateinit var googleSignIn: GoogleSignIn
@@ -521,7 +532,17 @@ object ServiceLocator {
         )
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
         val pupApi = com.stepup.android.data.remote.PupApi(server)
-        pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        pup = com.stepup.android.data.repo.PupRepository(
+            fetch = { pupApi.me() }, send = { pupApi.feed() }, backend = pupApi,
+            local = com.stepup.android.data.repo.PupLocalStore.Prefs(app),
+        )
+        pupDeco = com.stepup.android.data.repo.PupDecoRepository(
+            backend = com.stepup.android.data.remote.PupDecoApi(server), pup = { pup },
+            local = com.stepup.android.data.repo.PupDecoLocal.Prefs(app),
+        )
+        com.stepup.android.ui.screens.pup.PupDecoHooks.install(
+            repo = { pupDeco }, stage = { pup.economy.value?.stage }, look = { pup.economy.value?.look },
+        )
         // 능력치 대격변(0130) — 서버 신발 번호를 폰의 번호로 바꿔 둔다(서버 번호를 따로 적어 둔 신발만 다르다)
         val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
         statV5 = com.stepup.android.data.repo.StatV5Repository(
@@ -667,7 +688,8 @@ object ServiceLocator {
             // 서버가 적은 목표를 돌려준다(0118 — 4,000 ~ 20,000 · 500 단위로 맞춘다). 닿지 못했으면 null(폰 값 그대로)
             pushGoal = { goal -> if (serverEconomy) (economyApi.setDailyGoal(goal) as? ServerResult.Ok)?.value else null },
             owner = recordingOwnerFlow(),
-            uploadSteps = { if (serverEconomy && sessionHolder.isSignedIn()) dailyStepsUploader.upload() },
+            // 라이트 판은 하루 걸음을 프로 서버(체인 하루 걸음 기록)에 올리지 않는다
+            uploadSteps = { if (serverEconomy && sessionHolder.isSignedIn() && proEdition()) dailyStepsUploader.upload() },
             // 서버 경제에서는 목표 보너스 · 연속을 폰 만보기 걸음으로 정하지 않는다(서버가 러닝 걸음으로)
             localGoal = !serverEconomy,
             serverDaily = if (serverEconomy) shoeRules.daily else kotlinx.coroutines.flow.flowOf(null),
@@ -691,7 +713,6 @@ object ServiceLocator {
             // 넣은 뒤의 통을 폰 사본에 바로(my_shoe_xp 를 못 읽어도 경험치 줄이 맞게)
             onXpDone = { r -> database.sneakerDao().setForgeXp(r.targetId, r.after.xp, r.after.need) },
         )
-        avatarRepository = AvatarRepository(userPrefs, sneakerRepository)
         boostRepository = BoostRepository(
             database, rewardRepository, userPrefs,
             economy = economyApi.takeIf { serverEconomy },
@@ -745,6 +766,8 @@ object ServiceLocator {
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
                 pup.forgetAccount()
+                pupDeco.forgetAccount()
+                com.stepup.android.ui.screens.pup.PupMore.repository.forgetAccount()
                 statV5.forgetAccount()
             }
         }

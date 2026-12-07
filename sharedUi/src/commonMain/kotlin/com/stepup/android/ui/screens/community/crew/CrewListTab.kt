@@ -75,6 +75,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 목록에서 나가는 곳. 명함은 누르는 곳이 하나(카드 전체 → 크루 상세, 2026-11-07) — 사진 · 멤버 · 크루장 · 목표 화면은
@@ -638,7 +639,7 @@ private fun CrewResumeDraftSheet(draft: CrewDraft, onResume: () -> Unit, onNew: 
         Spacer(Modifier.height(18.dp))
         CrewDraftStrip(
             draft,
-            sub = listOfNotNull(draft.area?.name, stringResource(Res.string.crew_leader_named, stringResource(Res.string.crew_leader_me))).joinToString(" · "),
+            sub = listOfNotNull(draft.area?.name, stringResource(Res.string.crew_leader_named, stringResource(Res.string.crew_leader_me))).joinShown(),
         )
         Spacer(Modifier.height(22.dp))
         CrewButton(stringResource(Res.string.crew_resume_continue), onResume, Modifier.testTag("crew-resume-continue"))

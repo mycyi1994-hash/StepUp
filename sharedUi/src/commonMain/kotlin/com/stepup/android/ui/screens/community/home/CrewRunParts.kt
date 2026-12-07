@@ -154,8 +154,6 @@ fun CrewRunTodayBlock(today: CrewRunToday, onClick: () -> Unit) {
                 mine.usedToday -> {
                     Text(stringResource(Res.string.crew_run_done), style = navyText(18.sp, CrewNavy.Text, FontWeight.ExtraBold, 1.3f),
                         modifier = Modifier.testTag("home-crew-run-done"))
-                    Text(stringResource(Res.string.crew_run_done_detail, CrewRunMath.amount(mine.contribution), CrewRunMath.amount(mine.consumed)),
-                        style = navyText(14.sp, CrewNavy.Text, FontWeight.Medium, 1.45f))
                     Text(stringResource(Res.string.crew_run_reset), style = navyText(14.sp, CrewNavy.Sub, FontWeight.Medium, 1.45f))
                 }
                 else -> Text(stringResource(Res.string.crew_run_can), style = navyText(18.sp, CrewNavy.Cyan, FontWeight.ExtraBold),
@@ -182,8 +180,6 @@ fun CrewLevelUpSheet(event: com.stepup.android.domain.CrewLevelEvent, onDismiss:
                 CrewRunMath.percent(CrewRunMath.levelReward(event.level))),
             style = navyText(16.sp, CrewNavy.Cyan, FontWeight.SemiBold, 1.45f),
         )
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(Res.string.crew_run_level_up_note), style = navyText(15.sp, CrewNavy.Sub, FontWeight.Medium, 1.45f))
         Spacer(Modifier.height(18.dp))
         NavyPrimaryButton(stringResource(Res.string.crew_run_level_up_ok), onOpen, Modifier.testTag("home-crew-level-up-ok"))
     }

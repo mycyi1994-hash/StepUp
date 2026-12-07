@@ -1,825 +1,388 @@
 package com.stepup.android.ui.screens.setup
 
-import com.stepup.android.ui.components.SystemBackHandler
+import org.jetbrains.compose.resources.painterResource
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ColumnScope
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.liveRegion
-import androidx.compose.ui.semantics.onClick
-import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.stepup.ui.res.*
 import com.stepup.android.core.AppServices
-import com.stepup.android.domain.BmiBand
-import com.stepup.android.domain.BodyMath
-import com.stepup.android.domain.BodyProfile
-import com.stepup.android.domain.RunMode
-import com.stepup.android.ui.components.RunBackdrop
-import com.stepup.android.ui.components.RunCard
+import com.stepup.android.domain.lite.Edition
+import com.stepup.android.domain.lite.LiteFeature
+import com.stepup.android.ui.components.BlueToast
+import com.stepup.android.ui.components.ButtonState
+import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.RunNotice
 import com.stepup.android.ui.components.RunNoticeKind
-import com.stepup.android.ui.components.RunSpinner
-import com.stepup.android.ui.components.runTextStyle
-import com.stepup.android.ui.components.runTone
-import com.stepup.android.ui.screens.onboarding.BlueHeadline
-import com.stepup.android.ui.screens.onboarding.BluePlainButton
-import com.stepup.android.ui.screens.onboarding.BlueTextButton
-import com.stepup.android.ui.screens.onboarding.BlueTitleBar
-import com.stepup.android.ui.theme.StepUpFonts
+import com.stepup.android.ui.components.SetupWordmark
+import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.components.cachedPainterResource
+import com.stepup.android.ui.experience.FeedbackCue
+import com.stepup.android.ui.experience.LocalMotion
+import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.lite.LiteSwitch
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.catch
-import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.flow.onStart
 import kotlinx.coroutines.launch
 import com.stepup.android.ui.components.StopBrush
+import kotlinx.coroutines.withContext
 
-private const val DEFAULT_HEIGHT = 165
-private const val DEFAULT_WEIGHT = 60.0
-private const val DEFAULT_WEEKS = 12
+/** 첫 설정의 판 고르기 — LITE 를 고를 수 있는지 */
+object EditionChooser {
+    /** 이 판은 누구에게나 LITE 를 잠근다(2026-12-02 사용자 "지금 버전에는 lite를 막아둘거"). 열 때 true — 그래도 LITE 를 쓸 수 있는 빌드에서만 */
+    val LITE_OPEN: Boolean = false
 
-/** 첫 설정 단계 수 — 몸 정보 · 목표 · 모드 */
-private const val SETUP_STEPS = 3
-
-/** 설정 중인 값 — 저장 전까지 화면 안에만 있다 */
-private class BodyDraft(profile: BodyProfile) {
-    var height by mutableIntStateOf(profile.heightCm ?: DEFAULT_HEIGHT)
-    var weight by mutableDoubleStateOf(profile.weightKg ?: DEFAULT_WEIGHT)
-    var goal by mutableDoubleStateOf(profile.goalWeightKg ?: profile.weightKg ?: DEFAULT_WEIGHT)
-    var weeks by mutableIntStateOf(profile.goalWeeks ?: DEFAULT_WEEKS)
-
-    fun body(base: BodyProfile) = base.copy(heightCm = height, weightKg = weight)
-    fun withGoal(base: BodyProfile) = base.copy(goalWeightKg = goal, goalWeeks = weeks)
-}
-
-/** 이 기기에 저장된 몸 정보 읽기 — 읽는 중을 빈 값으로, 읽기 실패를 기본값으로 바꾸지 않는다 */
-private sealed interface BodyLoad {
-    data object Loading : BodyLoad
-    data class Ready(val profile: BodyProfile) : BodyLoad
-    data object Failed : BodyLoad
-}
-
-@Composable
-private fun rememberBodyLoad(attempt: Int): BodyLoad {
-    val source = remember(attempt) {
-        AppServices.userPrefs.bodyProfile
-            .map<BodyProfile, BodyLoad> { BodyLoad.Ready(it) }
-            .onStart { emit(BodyLoad.Loading) }
-            .catch { emit(BodyLoad.Failed) }
-    }
-    val load by source.collectAsState(initial = BodyLoad.Loading)
-    return load
+    val liteOpen: Boolean get() = LITE_OPEN && LiteFeature.AVAILABLE
 }
 
 /**
- * 첫 설정(파란 톤 v4 ONB21 몸 정보 · ONB22/24 목표 · ONB23/25 모드) — 로그인한 새 회원에게 한 번. 단계마다 건너뛸 수 있다.
+ * 첫 설정(2026-12-02 시안 7-3) — 로그인한 새 회원에게 한 번, 어떤 StepUp(PRO · LITE)으로 시작할지 고른다.
  *
- * - 다음은 그 단계 값을 이 기기에 저장한 **뒤에** 넘어간다. 저장하는 동안 다시 누를 수 없고, 실패하면 머물며 알린다.
- * - 몸 정보를 건너뛰면 기본값(165cm · 60kg)을 저장하지 않고 모드로 간다(목표를 계산할 몸 정보가 없다).
- * - 목표를 건너뛰면 목표를 새로 저장하지 않는다. 이미 저장한 몸 정보는 지우지 않는다.
- * - 모드의 계속은 고른 모드와 "첫 설정 봤음"을 저장한 뒤 나간다. 건너뛰기는 임시 선택을 버리고 저장된 모드(처음은 라이트)를 그대로 둔다.
- * - 뒤로는 실제로 지나온 단계로 간다 — 몸 정보를 건너뛰고 모드에 왔으면 몸 정보로(입력하지 않은 몸 정보로 목표를 열지 않는다).
- * 내 정보 › 설정에서 다시 여는 몸 정보 · 모드([BodySettingsScreen] · [ModeSettingsScreen])는 단계 번호 · 건너뛰기가 없는 다른 맥락이다.
+ * 예전의 모드(라이트 · 러너) 단계를 대신한다 — 그 값은 어디서도 읽지 않았다(저장된 값은 지우지 않고 더는 쓰지 않는다).
+ * 키 · 몸무게 · 목표 몸무게는 묻지 않는다(2026-12-02 사용자 "빼자"). 예전에 저장한 몸 정보는 그대로 둔다.
+ * - LITE 는 잠겨 있다([EditionChooser.LITE_OPEN]) — 누르면 고르지 않고 "곧 열려요"만.
+ * - 시작은 판과 "첫 설정 봤음"을 저장한 **뒤에** 나간다. 저장하는 동안 다시 누를 수 없고, 실패하면 머물며 알린다.
  */
 @Composable
 fun S2SetupFlow(onDone: () -> Unit) {
     val scope = rememberCoroutineScope()
     val prefs = AppServices.userPrefs
-    var attempt by remember { mutableIntStateOf(0) }
-    val load = rememberBodyLoad(attempt)
-    val storedMode by remember { prefs.runMode.catch { } }.collectAsState(initial = null)
-    // 지나온 단계 — "0" → "01" → "012", 몸 정보를 건너뛰면 "02"
-    var trail by rememberSaveable { mutableStateOf("0") }
-    val step = trail.last().digitToInt()
-    var picked by rememberSaveable { mutableStateOf<RunMode?>(null) }
-    val mode = picked ?: storedMode ?: RunMode.LITE
+    var picked by rememberSaveable { mutableStateOf(Edition.PRO) }
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
-    // 이번 첫 설정에서 저장한 몸 정보 — 저장이 끝난 값만
-    var saved by remember { mutableStateOf<BodyProfile?>(null) }
-    val ready = load as? BodyLoad.Ready
-    val draft = remember(ready != null) { ready?.let { BodyDraft(it.profile) } }
-    val base = saved ?: ready?.profile
-
-    fun go(next: Int) {
-        saveFailed = false
-        trail += next.toString()
-    }
-    fun back() {
-        if (trail.length > 1 && !saving) {
-            saveFailed = false
-            trail = trail.dropLast(1)
+    var notice by remember { mutableStateOf<String?>(null) }
+    val soon = stringResource(Res.string.edition_lite_soon)
+    LaunchedEffect(notice) {
+        if (notice != null) {
+            delay(2_000)
+            notice = null
         }
     }
-    /** 저장이 끝나야 다음으로 — 연타는 막고, 실패하면 머문다 */
-    fun persist(work: suspend () -> Unit, then: () -> Unit) {
+    val liteOpen = EditionChooser.liteOpen
+
+    fun start() {
         if (saving) return
         saving = true
         saveFailed = false
+        val chosen = picked
         scope.launch {
             try {
-                work()
-                then()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                saveFailed = true
-            } finally {
-                saving = false
-            }
-        }
-    }
-
-    SystemBackHandler(enabled = trail.length > 1) { back() }
-    Box(Modifier.fillMaxSize().testTag("s2-setup")) {
-        RunBackdrop(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            SetupTitleBar(
-                title = stringResource(Res.string.setup_first_title),
-                onBack = if (trail.length > 1) ::back else null,
-                progress = step + 1,
-            )
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    // 모드 단계는 몸 정보 없이도 고를 수 있다
-                    step != 2 && load is BodyLoad.Loading -> SetupWaiting()
-                    step != 2 && (load is BodyLoad.Failed || draft == null || base == null) -> SetupLoadFailed(
-                        onRetry = { attempt++ },
-                        onSkip = { go(2) },
-                    )
-                    step == 0 -> BodyStep(
-                        draft = draft!!,
-                        primaryLabel = stringResource(Res.string.setup_next),
-                        onPrimary = {
-                            val next = draft.body(base!!)
-                            persist({ prefs.setBodyProfile(next) }) {
-                                saved = next
-                                if (next.goalWeightKg == null) draft.goal = draft.weight
-                                go(1)
-                            }
-                        },
-                        endLabel = stringResource(Res.string.setup_skip),
-                        // 몸 정보를 건너뛰면 목표 단계는 계산할 것이 없다 — 모드로(입력 전 기본값은 저장하지 않는다)
-                        onEnd = { if (!saving) go(2) },
-                        busy = saving, failed = saveFailed,
-                    )
-                    step == 1 -> GoalStep(
-                        draft = draft!!, profile = base!!,
-                        primaryLabel = stringResource(Res.string.setup_next),
-                        onPrimary = {
-                            val next = draft.withGoal(base)
-                            persist({ prefs.setBodyProfile(next) }) {
-                                saved = next
-                                go(2)
-                            }
-                        },
-                        endLabel = stringResource(Res.string.setup_skip),
-                        onEnd = { if (!saving) go(2) },
-                        busy = saving, failed = saveFailed,
-                    )
-                    else -> ModeStep(
-                        mode = mode, onMode = { picked = it },
-                        primaryLabel = stringResource(Res.string.setup_continue),
-                        onPrimary = {
-                            val chosen = mode
-                            persist({
-                                prefs.setRunMode(chosen)
-                                prefs.setS2SetupSeen()
-                            }) { onDone() }
-                        },
-                        endLabel = stringResource(Res.string.setup_skip),
-                        // 모드를 건너뛰면 저장된 모드(처음은 라이트) 그대로 — 고른 값을 버리고 모드를 쓰지 않는다
-                        onEnd = {
-                            picked = null
-                            persist({ prefs.setS2SetupSeen() }) { onDone() }
-                        },
-                        busy = saving, failed = saveFailed,
-                    )
-                }
-            }
-        }
-    }
-}
-
-/** 내 정보 › 설정 › 신체 정보 · 목표 — 첫 설정과 같은 두 화면, 끝에 저장. 모두 지울 수 있다(단계 번호 · 건너뛰기 없음). */
-@Composable
-fun BodySettingsScreen(onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val prefs = AppServices.userPrefs
-    var attempt by remember { mutableIntStateOf(0) }
-    val load = rememberBodyLoad(attempt)
-    var step by rememberSaveable { mutableIntStateOf(0) }
-    var saving by remember { mutableStateOf(false) }
-    var saveFailed by remember { mutableStateOf(false) }
-    val loaded = (load as? BodyLoad.Ready)?.profile
-    val draft = remember(loaded == null, loaded == BodyProfile()) { loaded?.let { BodyDraft(it) } }
-    fun persist(next: BodyProfile) {
-        if (saving) return
-        saving = true
-        saveFailed = false
-        scope.launch {
-            try {
-                prefs.setBodyProfile(next)
-                onBack()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                saveFailed = true
-            } finally {
-                saving = false
-            }
-        }
-    }
-    SystemBackHandler(enabled = step > 0) { step = 0 }
-    Box(Modifier.fillMaxSize().testTag("settings-body")) {
-        RunBackdrop(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            SetupTitleBar(stringResource(Res.string.settings_body), onBack = { if (step > 0) step = 0 else onBack() }, progress = null)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                when {
-                    load is BodyLoad.Loading -> SetupWaiting()
-                    loaded == null || draft == null -> SetupLoadFailed(onRetry = { attempt++ }, onSkip = null)
-                    step == 0 -> BodyStep(
-                        draft = draft,
-                        primaryLabel = stringResource(Res.string.setup_next),
-                        onPrimary = {
-                            if (loaded.goalWeightKg == null) draft.goal = draft.weight
-                            step = 1
-                        },
-                        endLabel = if (loaded != BodyProfile()) stringResource(Res.string.settings_body_clear) else null,
-                        onEnd = { persist(BodyProfile()) },
-                        busy = saving, failed = saveFailed,
-                    )
-                    else -> {
-                        val body = draft.body(loaded)
-                        GoalStep(
-                            draft = draft, profile = body,
-                            primaryLabel = stringResource(Res.string.setup_save),
-                            onPrimary = { persist(draft.withGoal(body)) },
-                            endLabel = null, onEnd = {},
-                            busy = saving, failed = saveFailed,
-                        )
+                // 판이 바뀌면 뿌리가 이 화면을 바로 치운다 — 남은 저장이 끊기지 않게
+                withContext(NonCancellable) {
+                    if (chosen == Edition.LITE) {
+                        check(LiteSwitch.to(Edition.LITE))
+                    } else {
+                        prefs.setEdition(Edition.PRO)
                     }
+                    prefs.setS2SetupSeen()
                 }
+                onDone()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                saveFailed = true
+            } finally {
+                saving = false
             }
         }
     }
-}
 
-/** 내 정보 › 설정 › 모드 — 고른 뒤 저장 */
-@Composable
-fun ModeSettingsScreen(onBack: () -> Unit) {
-    val scope = rememberCoroutineScope()
-    val prefs = AppServices.userPrefs
-    val stored by remember { prefs.runMode.catch { } }.collectAsState(initial = null)
-    var picked by rememberSaveable { mutableStateOf<RunMode?>(null) }
-    var saving by remember { mutableStateOf(false) }
-    var saveFailed by remember { mutableStateOf(false) }
-    Box(Modifier.fillMaxSize().testTag("settings-mode")) {
-        RunBackdrop(Modifier.fillMaxSize())
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
-            SetupTitleBar(stringResource(Res.string.settings_mode), onBack = onBack, progress = null)
-            Box(Modifier.weight(1f).fillMaxWidth()) {
-                val loaded = stored
-                if (loaded == null) {
-                    SetupWaiting()
-                } else {
-                    val mode = picked ?: loaded
-                    ModeStep(
-                        mode = mode, onMode = { picked = it },
-                        primaryLabel = stringResource(Res.string.setup_save),
-                        onPrimary = {
-                            if (!saving) {
-                                saving = true
-                                saveFailed = false
-                                scope.launch {
-                                    try {
-                                        prefs.setRunMode(mode)
-                                        onBack()
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        saveFailed = true
-                                    } finally {
-                                        saving = false
-                                    }
-                                }
-                            }
-                        },
-                        endLabel = null, onEnd = {},
-                        busy = saving, failed = saveFailed,
-                    )
-                }
-            }
-        }
-    }
-}
-
-// ── 머리 · 틀 ───────────────────────────────────────────────────
-
-/** 가운데 "처음 설정", 오른쪽 "1 / 3"(첫 설정만) */
-@Composable
-private fun SetupTitleBar(title: String, onBack: (() -> Unit)?, progress: Int?) {
-    val t = runTone()
-    BlueTitleBar(
-        title = title, onBack = onBack, backTag = "setup-back",
-        trailing = progress?.let {
-            {
-                val description = stringResource(Res.string.setup_progress_desc, it, SETUP_STEPS)
-                Text(
-                    "$it / $SETUP_STEPS", style = runTextStyle(18.sp, t.cobaltText, FontWeight.Bold),
-                    modifier = Modifier.padding(end = 16.dp).semantics { contentDescription = description }.testTag("setup-progress"),
-                )
-            }
+    EditionChooserContent(
+        selected = picked,
+        liteOpen = liteOpen,
+        changeLaterShown = LiteFeature.AVAILABLE,
+        onPick = { edition ->
+            if (edition == Edition.LITE && !liteOpen) notice = soon else picked = edition
         },
+        onStart = ::start,
+        busy = saving,
+        failed = saveFailed,
+        notice = notice,
     )
 }
 
 /**
- * 한 단계의 틀 — 큰 제목 · 내용(넘김) · 아래 주 버튼 하나와 글자 보조 행동. 버튼은 넘기지 않아도 늘 보인다.
- * 큰 글씨 · 작은 화면이면 내용만 넘긴다(잘라 맞추지 않는다).
+ * 판 고르기 화면(상태 없음) — 왼쪽 위 로고 · 큰 제목 · 카드 둘(스댕이가 카드 위로 튀어나온다) · 아래 주 버튼 하나.
+ * 카드 색은 테마와 상관없이 그대로(PRO 파랑 · LITE 노랑), 바탕만 테마를 따른다.
+ * [changeLaterShown] = "나중에 내 정보에서 바꿀 수 있어요" — 판을 바꾸는 길이 있는 빌드에서만(스토어 판은 PRO 만이라 쓰지 않는다).
  */
 @Composable
-private fun SetupPage(
-    headline: String,
-    subtitle: String?,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    endLabel: String?,
-    onEnd: () -> Unit,
-    busy: Boolean,
-    failed: Boolean,
-    aboveButton: (@Composable () -> Unit)? = null,
-    content: @Composable ColumnScope.() -> Unit,
+fun EditionChooserContent(
+    selected: Edition,
+    liteOpen: Boolean,
+    changeLaterShown: Boolean,
+    onPick: (Edition) -> Unit,
+    onStart: () -> Unit,
+    busy: Boolean = false,
+    failed: Boolean = false,
+    notice: String? = null,
 ) {
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp),
-        ) {
-            Spacer(Modifier.height(16.dp))
-            BlueHeadline(headline, subtitle = subtitle, size = 34)
-            Spacer(Modifier.height(26.dp))
-            content()
-            Spacer(Modifier.height(16.dp))
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            if (failed) {
-                RunNotice(
-                    stringResource(Res.string.setup_save_failed), kind = RunNoticeKind.Error,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tag = "setup-save-failed",
-                )
-            }
-            aboveButton?.invoke()
-            BluePlainButton(primaryLabel, onPrimary, Modifier.fillMaxWidth().testTag("setup-primary"), busy = busy)
-            if (endLabel != null) {
-                BlueTextButton(endLabel, onEnd, Modifier.fillMaxWidth().testTag("setup-secondary"), enabled = !busy)
-            }
-        }
-    }
-}
-
-/** 저장된 몸 정보를 읽는 동안 — 빈 값 · 예시값을 미리 보이지 않는다 */
-@Composable
-private fun SetupWaiting() {
-    val t = runTone()
-    Column(
-        Modifier.fillMaxSize().testTag("setup-loading"),
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.Center,
-    ) {
-        RunSpinner(Modifier.size(36.dp))
-        Spacer(Modifier.height(16.dp))
-        Text(stringResource(Res.string.setup_loading), style = runTextStyle(16.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center)
-    }
-}
-
-/** 저장된 몸 정보를 읽지 못했다 — 다시 시도, 첫 설정이면 이 단계를 건너뛸 수도 있다(기본값으로 바꿔 저장하지 않는다) */
-@Composable
-private fun SetupLoadFailed(onRetry: () -> Unit, onSkip: (() -> Unit)?) {
-    val t = runTone()
-    Column(Modifier.fillMaxSize().testTag("setup-load-failed")) {
-        Column(
-            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Text(
-                stringResource(Res.string.setup_load_failed_title), style = runTextStyle(22.sp, t.text, FontWeight.ExtraBold, 1.3f),
-                textAlign = TextAlign.Center,
-            )
-            Spacer(Modifier.height(8.dp))
-            Text(
-                stringResource(Res.string.setup_load_failed_body), style = runTextStyle(16.sp, t.label, FontWeight.Medium, 1.45f),
-                textAlign = TextAlign.Center,
-            )
-        }
-        Column(
-            Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            BluePlainButton(stringResource(Res.string.feed_retry), onRetry, Modifier.fillMaxWidth().testTag("setup-retry"))
-            if (onSkip != null) {
-                BlueTextButton(stringResource(Res.string.setup_skip), onSkip, Modifier.fillMaxWidth().testTag("setup-secondary"))
-            }
-        }
-    }
-}
-
-// ── 단계 ────────────────────────────────────────────────────────
-
-/** ONB21 — 키 · 몸무게와 BMI(대한비만학회 네 구간) */
-@Composable
-private fun BodyStep(
-    draft: BodyDraft,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    endLabel: String?,
-    onEnd: () -> Unit,
-    busy: Boolean,
-    failed: Boolean,
-) {
-    val t = runTone()
-    val bmi = BodyMath.bmi(draft.height, draft.weight)
-    SetupPage(
-        headline = stringResource(Res.string.setup_body_title),
-        subtitle = stringResource(Res.string.setup_body_subtitle),
-        primaryLabel = primaryLabel, onPrimary = onPrimary, endLabel = endLabel, onEnd = onEnd, busy = busy, failed = failed,
-    ) {
-        RunCard(padding = PaddingValues(horizontal = 18.dp, vertical = 20.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text(stringResource(Res.string.setup_bmi_caption), style = runTextStyle(15.sp, t.label, FontWeight.SemiBold))
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    bmi?.let { "${com.stepup.android.domain.formatFixed((it).toDouble(), 1)}" } ?: "—",
-                    style = bigNumberStyle(66, t.cyan),
-                    modifier = Modifier.testTag("setup-bmi"),
-                )
+    val c = StepUpUi.colors
+    Box(Modifier.fillMaxSize().background(c.background).testTag("s2-setup")) {
+        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+            Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
+                Spacer(Modifier.height(20.dp))
+                SetupWordmark(138.dp, Modifier.padding(horizontal = 24.dp))
                 Spacer(Modifier.height(14.dp))
-                if (bmi != null) BmiScale(bmi)
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        StepperCard(
-            label = stringResource(Res.string.setup_height), value = draft.height.toString(), unit = "cm",
-            onMinus = { draft.height = BodyMath.clampHeight(draft.height - 1) },
-            onPlus = { draft.height = BodyMath.clampHeight(draft.height + 1) },
-            tag = "setup-height",
-        )
-        Spacer(Modifier.height(12.dp))
-        StepperCard(
-            label = stringResource(Res.string.setup_weight), value = "${com.stepup.android.domain.formatFixed((draft.weight).toDouble(), 1)}", unit = "kg",
-            onMinus = { draft.weight = BodyMath.clampWeight(draft.weight - 0.5) },
-            onPlus = { draft.weight = BodyMath.clampWeight(draft.weight + 0.5) },
-            tag = "setup-weight",
-        )
-    }
-}
-
-/** ONB22 · ONB24 — 목표 몸무게와 기간. 주의 안내(ONB24)는 설명일 뿐 다음을 막지 않는다 */
-@Composable
-private fun GoalStep(
-    draft: BodyDraft,
-    profile: BodyProfile,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    endLabel: String?,
-    onEnd: () -> Unit,
-    busy: Boolean,
-    failed: Boolean,
-) {
-    val t = runTone()
-    val from = profile.weightKg ?: draft.weight
-    // 하루 걸음 목표는 저장값을 읽은 뒤에만 — 읽는 동안 예시 숫자를 확정 값처럼 보이지 않는다
-    val dailyGoal by remember { AppServices.userPrefs.dailyGoal.catch { } }.collectAsState(initial = null)
-    val preview = profile.copy(weightKg = from, goalWeightKg = draft.goal, goalWeeks = draft.weeks)
-    val diff = BodyMath.round1(draft.goal - from)
-    val weekly = BodyMath.weeklyChange(from, draft.goal, draft.weeks) ?: 0.0
-    SetupPage(
-        headline = stringResource(Res.string.setup_goal_title),
-        subtitle = dailyGoal?.let { stringResource(Res.string.setup_goal_subtitle, "${com.stepup.android.domain.formatGrouped((it).toLong())}") } ?: " ",
-        primaryLabel = primaryLabel, onPrimary = onPrimary, endLabel = endLabel, onEnd = onEnd, busy = busy, failed = failed,
-    ) {
-        RunCard(padding = PaddingValues(horizontal = 18.dp, vertical = 20.dp)) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-                Text("${com.stepup.android.domain.formatFixed((from).toDouble(), 1)}kg → ${com.stepup.android.domain.formatFixed((draft.goal).toDouble(), 1)}kg", style = runTextStyle(17.sp, t.label, FontWeight.SemiBold))
-                Spacer(Modifier.height(4.dp))
-                Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    stringResource(Res.string.edition_pick_title),
+                    style = StepUpUi.type.largeTitle.copy(fontSize = 27.sp, lineHeight = 35.sp),
+                    color = c.label,
+                    modifier = Modifier.padding(horizontal = 24.dp).semantics { heading() },
+                )
+                if (changeLaterShown) {
+                    Spacer(Modifier.height(6.dp))
                     Text(
-                        when {
-                            diff > 0 -> "+${com.stepup.android.domain.formatFixed((diff).toDouble(), 1)}"
-                            diff < 0 -> "−${com.stepup.android.domain.formatFixed((-diff).toDouble(), 1)}"
-                            else -> "0.0"
-                        },
-                        style = bigNumberStyle(60, t.cyan),
-                        modifier = Modifier.testTag("setup-goal-diff"),
+                        stringResource(Res.string.edition_pick_sub),
+                        style = StepUpUi.type.body.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                        color = c.secondaryLabel,
+                        modifier = Modifier.padding(horizontal = 24.dp),
                     )
-                    Text(" kg", style = bigNumberStyle(40, t.cyan), modifier = Modifier.padding(bottom = 4.dp))
                 }
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    stringResource(Res.string.setup_goal_weeks, draft.weeks) + " · " +
-                        stringResource(Res.string.setup_goal_weekly, "${com.stepup.android.domain.formatFixed((weekly).toDouble(), 1)}"),
-                    style = runTextStyle(17.sp, t.label, FontWeight.SemiBold), textAlign = TextAlign.Center,
+                Spacer(Modifier.height(20.dp))
+                EditionCard(
+                    edition = Edition.PRO,
+                    picked = selected == Edition.PRO,
+                    locked = false,
+                    onClick = { onPick(Edition.PRO) },
                 )
-                preview.goalBmi?.let {
-                    Spacer(Modifier.height(4.dp))
-                    Text(stringResource(Res.string.setup_goal_bmi, "${com.stepup.android.domain.formatFixed((it).toDouble(), 1)}"),
-                        style = runTextStyle(16.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center)
-                }
-                if (BodyMath.needsCaution(preview)) {
-                    Spacer(Modifier.height(14.dp))
-                    GoalCaution()
-                }
-            }
-        }
-        Spacer(Modifier.height(14.dp))
-        StepperCard(
-            label = stringResource(Res.string.setup_goal_target), value = "${com.stepup.android.domain.formatFixed((draft.goal).toDouble(), 1)}", unit = "kg",
-            onMinus = { draft.goal = BodyMath.clampWeight(draft.goal - 0.5) },
-            onPlus = { draft.goal = BodyMath.clampWeight(draft.goal + 0.5) },
-            tag = "setup-goal",
-        )
-        Spacer(Modifier.height(12.dp))
-        RunCard(padding = PaddingValues(horizontal = 16.dp, vertical = 12.dp)) {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    stringResource(Res.string.setup_goal_period), style = runTextStyle(19.sp, t.text, FontWeight.Bold),
-                    modifier = Modifier.padding(start = 4.dp, end = 12.dp),
+                Spacer(Modifier.height(16.dp))
+                EditionCard(
+                    edition = Edition.LITE,
+                    picked = selected == Edition.LITE,
+                    locked = !liteOpen,
+                    onClick = { onPick(Edition.LITE) },
                 )
-                Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    BodyMath.GOAL_WEEKS.forEach { weeks ->
-                        WeeksChip(
-                            stringResource(Res.string.setup_goal_weeks, weeks), selected = draft.weeks == weeks,
-                            onClick = { draft.weeks = weeks }, modifier = Modifier.weight(1f).testTag("setup-weeks-$weeks"),
-                        )
-                    }
-                }
+                Spacer(Modifier.height(20.dp))
             }
-        }
-    }
-}
-
-/** 목표 주의(ONB24) — 이 묶음에서 경고 색은 여기만. 기존 조건(주당 1kg 초과 · 목표 BMI 저체중)의 안내 그대로 */
-@Composable
-private fun GoalCaution() {
-    val t = runTone()
-    val shape = RoundedCornerShape(14.dp)
-    val ink = if (t.dark) Color(0xFFF4C95D) else Color(0xFF7A5200)
-    Text(
-        stringResource(Res.string.setup_goal_caution),
-        style = runTextStyle(15.sp, ink, FontWeight.SemiBold, 1.5f), textAlign = TextAlign.Center,
-        modifier = Modifier.fillMaxWidth().clip(shape)
-            .background(if (t.dark) Color(0xFF2A2716) else Color(0xFFFFF4D6), shape)
-            .border(1.5.dp, if (t.dark) Color(0xFFD9A62A) else Color(0xFFE0B040), shape)
-            .semantics { liveRegion = LiveRegionMode.Polite }
-            .padding(horizontal = 14.dp, vertical = 12.dp)
-            .testTag("setup-goal-caution"),
-    )
-}
-
-/** ONB23 · ONB25 — 라이트 · 러너 중 하나(라디오). 두 모드의 SUP 적립 규칙은 같다 */
-@Composable
-private fun ModeStep(
-    mode: RunMode,
-    onMode: (RunMode) -> Unit,
-    primaryLabel: String,
-    onPrimary: () -> Unit,
-    endLabel: String?,
-    onEnd: () -> Unit,
-    busy: Boolean,
-    failed: Boolean,
-) {
-    val t = runTone()
-    SetupPage(
-        headline = stringResource(Res.string.setup_mode_title),
-        subtitle = stringResource(Res.string.setup_mode_subtitle),
-        primaryLabel = primaryLabel, onPrimary = onPrimary, endLabel = endLabel, onEnd = onEnd, busy = busy, failed = failed,
-        aboveButton = {
-            Row(
-                Modifier.fillMaxWidth().padding(bottom = 4.dp).semantics(mergeDescendants = true) {},
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(Res.string.setup_mode_current), style = runTextStyle(16.sp, t.label, FontWeight.Medium))
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(modeName(mode)), style = runTextStyle(18.sp, t.cyan, FontWeight.ExtraBold))
-            }
-        },
-    ) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            ModeCard(RunMode.LITE, Res.string.setup_mode_lite_body, mode == RunMode.LITE) { onMode(RunMode.LITE) }
-            ModeCard(RunMode.RUNNER, Res.string.setup_mode_runner_body, mode == RunMode.RUNNER) { onMode(RunMode.RUNNER) }
-            Spacer(Modifier.height(4.dp))
-            Text(
-                stringResource(Res.string.setup_mode_note), style = runTextStyle(15.sp, t.label, FontWeight.Medium),
-                textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-fun modeName(mode: RunMode): org.jetbrains.compose.resources.StringResource = when (mode) {
-    RunMode.LITE -> Res.string.setup_mode_lite
-    RunMode.RUNNER -> Res.string.setup_mode_runner
-}
-
-@Composable
-private fun ModeCard(mode: RunMode, body: org.jetbrains.compose.resources.StringResource, picked: Boolean, onPick: () -> Unit) {
-    val t = runTone()
-    val shape = RoundedCornerShape(18.dp)
-    Row(
-        Modifier.fillMaxWidth().clip(shape)
-            .background(
-                if (picked) StopBrush.verticalGradient(listOf(if (t.dark) Color(0xFF0A3B80) else Color(0xFFE3EDFF), t.panel))
-                else StopBrush.verticalGradient(listOf(t.panelTop, t.panel)),
-                shape,
-            )
-            .border(if (picked) 2.dp else 1.dp, if (picked) Color(0xFF2B6DFF) else t.panelEdge, shape)
-            .selectable(selected = picked, role = Role.RadioButton, onClick = onPick)
-            .testTag("mode-${mode.name.lowercase()}")
-            .padding(horizontal = 22.dp, vertical = 22.dp),
-        verticalAlignment = Alignment.Top,
-    ) {
-        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(stringResource(modeName(mode)), style = runTextStyle(28.sp, t.text, FontWeight.ExtraBold, 1.2f))
-            Text(stringResource(body), style = runTextStyle(16.sp, t.label, FontWeight.Medium, 1.5f))
-        }
-        Spacer(Modifier.width(12.dp))
-        Box(
-            Modifier.padding(top = 4.dp).size(30.dp).clip(CircleShape)
-                .border(2.dp, if (picked) t.cyan else t.label.copy(alpha = 0.8f), CircleShape),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (picked) Box(Modifier.size(16.dp).clip(CircleShape).background(t.cyan))
-        }
-    }
-}
-
-// ── 부품 ────────────────────────────────────────────────────────
-
-/** 큰 숫자 — 기울이지 않은 가장 굵은 글자(시안의 BMI · 목표 차이) */
-private fun bigNumberStyle(size: Int, color: Color): TextStyle = TextStyle(
-    fontFamily = StepUpFonts.sans, fontWeight = FontWeight.ExtraBold, fontSize = size.sp, color = color,
-    letterSpacing = (-0.02).em, lineHeight = 1.1.em, fontFeatureSettings = "tnum",
-)
-
-/** 대한비만학회 네 구간을 한 줄로, 지금 값이 든 구간만 청록 */
-@Composable
-private fun BmiScale(bmi: Double) {
-    val t = runTone()
-    val current = BodyMath.band(bmi)
-    val bands = listOf(
-        BmiBand.UNDER to Res.string.setup_bmi_under,
-        BmiBand.NORMAL to Res.string.setup_bmi_normal,
-        BmiBand.PRE_OBESE to Res.string.setup_bmi_pre,
-        BmiBand.OBESE to Res.string.setup_bmi_obese,
-    )
-    Row(Modifier.fillMaxWidth().testTag("setup-bmi-scale"), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        bands.forEach { (band, label) ->
-            val on = band == current
             Column(
-                Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally,
+                Modifier.fillMaxWidth().padding(horizontal = 20.dp).padding(top = 6.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Box(Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)).background(if (on) t.cyan else t.muted.copy(alpha = 0.55f)))
-                Text(
-                    stringResource(label), style = runTextStyle(13.sp, if (on) t.cyan else t.label, if (on) FontWeight.Bold else FontWeight.Medium, 1.35f),
-                    textAlign = TextAlign.Center,
+                if (failed) {
+                    RunNotice(
+                        stringResource(Res.string.setup_save_failed), kind = RunNoticeKind.Error,
+                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite }, tag = "setup-save-failed",
+                    )
+                }
+                PrimaryButton(
+                    stringResource(if (selected == Edition.LITE) Res.string.edition_start_lite else Res.string.edition_start_pro),
+                    onStart,
+                    Modifier.fillMaxWidth().testTag("setup-primary"),
+                    state = if (busy) ButtonState.Loading else ButtonState.Idle,
+                    arrow = false,
                 )
             }
         }
+        BlueToast(
+            notice,
+            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(horizontal = 24.dp, vertical = 84.dp),
+            success = false, tag = "edition-lite-soon",
+        )
     }
 }
 
-/** 이름 · (−) 값 단위 (+). 누르고 있으면 계속 바뀐다(400ms 뒤 70ms 마다) */
-@Composable
-private fun StepperCard(label: String, value: String, unit: String, onMinus: () -> Unit, onPlus: () -> Unit, tag: String) {
-    val t = runTone()
-    RunCard(padding = PaddingValues(start = 20.dp, end = 12.dp, top = 10.dp, bottom = 10.dp), tag = tag) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 60.dp), verticalAlignment = Alignment.CenterVertically) {
-            Text(label, style = runTextStyle(19.sp, t.text, FontWeight.Bold), modifier = Modifier.weight(1f).padding(end = 8.dp))
-            RepeatButton(Icons.Filled.Remove, stringResource(Res.string.setup_decrease, label), onMinus, "$tag-minus")
-            Row(
-                Modifier.widthIn(min = 112.dp).padding(horizontal = 6.dp),
-                horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(value, style = runTextStyle(27.sp, t.text, FontWeight.ExtraBold, 1.15f), maxLines = 1,
-                    modifier = Modifier.testTag("$tag-value"))
-                Text(" $unit", style = runTextStyle(24.sp, t.text, FontWeight.Bold, 1.15f), maxLines = 1)
-            }
-            RepeatButton(Icons.Filled.Add, stringResource(Res.string.setup_increase, label), onPlus, "$tag-plus")
-        }
-    }
-}
+private val ProTop = Color(0xFF0E1F5C)
+private val ProBottom = Color(0xFF3D74FA)
+private val ProEdge = Color(0xFF6E9BFF)
+private val LiteTop = Color(0xFFFFF1B8)
+private val LiteBottom = Color(0xFFFFD66B)
+private val LiteInk = Color(0xFF5A4300)
 
-/** 기간 하나(8 · 12 · 16주) — 고르면 파란 면 */
+/** 그림이 카드 위로 튀어나오는 높이 · 그림 너비(시안 7-3: PRO 160 · 위로 92, LITE 120 · 위로 86) */
+private class PupPlace(val res: org.jetbrains.compose.resources.DrawableResource, val width: Dp, val aspect: Float, val above: Dp)
+
+private val ProPup = PupPlace(Res.drawable.edition_pup_pro, 160.dp, 531f / 554f, 92.dp)
+private val LitePup = PupPlace(Res.drawable.edition_pup_lite, 112.dp, 173f / 164f, 78.dp)
+
 @Composable
-private fun WeeksChip(text: String, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
-    val t = runTone()
-    val shape = RoundedCornerShape(14.dp)
+private fun EditionCard(edition: Edition, picked: Boolean, locked: Boolean, onClick: () -> Unit) {
+    val pro = edition == Edition.PRO
+    val shape = RoundedCornerShape(30.dp)
+    val pup = if (pro) ProPup else LitePup
+    val ink = if (pro) Color.White else LiteInk
     Box(
-        modifier.heightIn(min = 54.dp).clip(shape)
-            .background(if (selected) t.cobalt else t.secondaryFace, shape)
-            .border(1.5.dp, if (selected) t.cobalt else t.label.copy(alpha = 0.7f), shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
+        Modifier.fillMaxWidth()
+            .feedbackClickable(cue = if (locked) FeedbackCue.Tap else FeedbackCue.Select, role = Role.RadioButton, onClick = onClick)
+            .semantics(mergeDescendants = true) { selected = picked }
+            .testTag("edition-${edition.name.lowercase()}"),
     ) {
-        Text(text, style = runTextStyle(18.sp, if (selected) Color.White else t.text, FontWeight.Bold), textAlign = TextAlign.Center, maxLines = 1)
-    }
-}
-
-/** 한 번 누르면 한 칸, 누르고 있으면 400ms 뒤 70ms 마다. 손을 떼거나 화면을 나가면 멈춘다. 화면 낭독기는 한 번 누르기로 한 칸 */
-@Composable
-private fun RepeatButton(icon: ImageVector, description: String, onStep: () -> Unit, tag: String) {
-    val t = runTone()
-    val step by rememberUpdatedState(onStep)
-    val scope = rememberCoroutineScope()
-    Box(
-        Modifier.size(56.dp)
-            .semantics {
-                role = Role.Button
-                contentDescription = description
-                onClick { step(); true }
-            }
-            .pointerInput(Unit) {
-                detectTapGestures(onPress = {
-                    step()
-                    val repeat = scope.launch {
-                        delay(400)
-                        while (true) { step(); delay(70) }
-                    }
-                    tryAwaitRelease()
-                    repeat.cancel()
-                })
-            }
-            .testTag(tag),
-        contentAlignment = Alignment.Center,
-    ) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape).background(t.secondaryFace)
-                .border(1.5.dp, t.label.copy(alpha = 0.85f), CircleShape),
-            contentAlignment = Alignment.Center,
+        // 카드 — 그림이 올라탈 자리만큼 아래에서 시작한다
+        Column(
+            Modifier.padding(top = pup.above).padding(horizontal = 20.dp).fillMaxWidth()
+                .then(
+                    if (pro) Modifier.shadow(if (picked) 22.dp else 0.dp, shape, ambientColor = ProBottom, spotColor = ProBottom)
+                    else Modifier,
+                )
+                .alpha(if (locked) .72f else 1f)
+                .clip(shape)
+                .background(
+                    Brush.linearGradient(if (pro) listOf(ProTop, ProBottom) else listOf(LiteTop, LiteBottom)),
+                    shape,
+                )
+                .then(
+                    when {
+                        pro && picked -> Modifier.border(2.dp, ProEdge, shape)
+                        picked -> Modifier.border(2.dp, LiteInk.copy(alpha = .6f), shape)
+                        else -> Modifier
+                    },
+                )
+                .padding(start = 24.dp, end = 24.dp, top = pup.width * (1f / pup.aspect) - pup.above + if (pro) 12.dp else 28.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Icon(icon, contentDescription = null, tint = t.text, modifier = Modifier.size(24.dp))
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.Center) {
+                Text(
+                    stringResource(if (pro) Res.string.edition_pro else Res.string.edition_lite),
+                    style = StepUpUi.type.largeTitle.copy(fontSize = 30.sp, lineHeight = 36.sp, letterSpacing = 0.sp),
+                    color = ink,
+                )
+                if (locked) {
+                    Spacer(Modifier.width(8.dp))
+                    SoonChip()
+                }
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(
+                stringResource(if (pro) Res.string.edition_pro_body else Res.string.edition_lite_body),
+                style = StepUpUi.type.body.copy(fontSize = 15.sp, lineHeight = 22.sp, fontWeight = FontWeight.Medium),
+                color = if (pro) Color.White.copy(alpha = .88f) else LiteInk,
+                textAlign = TextAlign.Center,
+            )
         }
+        // 고름 표시 — 카드 오른쪽 위 흰 원 + 파란 체크
+        if (picked) {
+            Box(
+                Modifier.align(Alignment.TopEnd).padding(top = pup.above + 18.dp, end = 40.dp).size(32.dp)
+                    .clip(CircleShape).background(Color.White).testTag("edition-${edition.name.lowercase()}-check"),
+                contentAlignment = Alignment.Center,
+            ) {
+                Icon(Icons.Rounded.Check, contentDescription = null, tint = ProBottom, modifier = Modifier.size(20.dp))
+            }
+        }
+        PupArt(pup, running = pro, dim = locked, modifier = Modifier.align(Alignment.TopCenter))
+    }
+}
+
+/** 카드 위로 튀어나온 스댕이 — PRO 는 달리는 듯 살짝 위아래로 흔들리고(동작 줄이기면 멈춤) 왼쪽에 속도 줄 셋 */
+@Composable
+private fun PupArt(pup: PupPlace, running: Boolean, dim: Boolean, modifier: Modifier) {
+    val motion = LocalMotion.current
+    val bobbing = running && motion.decorative
+    val loop = rememberInfiniteTransition(label = "editionPupRun")
+    val lift = loop.animateFloat(0f, 1f, infiniteRepeatable(tween(340, easing = LinearEasing), RepeatMode.Reverse), label = "lift")
+    val tilt = loop.animateFloat(-1f, 1f, infiniteRepeatable(tween(680, easing = LinearEasing), RepeatMode.Reverse), label = "tilt")
+    val extra = if (running) SpeedRoom else 0.dp
+    // 속도 줄은 바탕 위에 그린다 — 밝은 테마에서는 흰 줄이 보이지 않아 옅은 파랑
+    val lineColor = if (StepUpUi.colors.dark) Color.White.copy(alpha = .7f) else ProBottom.copy(alpha = .35f)
+    val height = pup.width / pup.aspect
+    Box(modifier.width(pup.width + extra).height(height)) {
+        if (running) {
+            // 속도 줄 — 스댕이 왼쪽, 아래로 갈수록 짧게(시안 48 · 38 · 28), 스댕이와 함께 조금 흔들린다
+            for ((top, length, x) in SpeedLines) {
+                Box(
+                    Modifier
+                        .offset {
+                            val sway = if (bobbing) lift.value else 0f
+                            IntOffset((x - 6.dp * sway).roundToPx(), top.roundToPx())
+                        }
+                        .width(length).height(5.dp).clip(CircleShape).background(lineColor),
+                )
+            }
+        }
+        Image(
+            painterResource(pup.res), contentDescription = null,
+            contentScale = ContentScale.Fit,
+            modifier = Modifier.align(Alignment.TopCenter).width(pup.width).height(height)
+                .graphicsLayer {
+                    if (bobbing) {
+                        translationY = -6.dp.toPx() * lift.value
+                        rotationZ = 2.5f * tilt.value
+                    }
+                    alpha = if (dim) .72f else 1f
+                },
+        )
+    }
+}
+
+/** PRO 그림 상자 양옆에 더한 폭(속도 줄 자리) */
+private val SpeedRoom = 120.dp
+
+/** 속도 줄 — (위, 길이, 왼쪽) 그림 상자 안에서(시안 7-3 의 자리를 상자 기준으로 옮긴 값) */
+private val SpeedLines = listOf(
+    Triple(62.dp, 48.dp, 34.dp),
+    Triple(78.dp, 38.dp, 26.dp),
+    Triple(94.dp, 28.dp, 18.dp),
+)
+
+/** "준비 중" 작은 칩 — 자물쇠 + 글(잠긴 LITE 카드 제목 옆) */
+@Composable
+private fun SoonChip() {
+    Row(
+        Modifier.height(28.dp).clip(CircleShape).background(Color.Black.copy(alpha = .25f)).padding(horizontal = 10.dp)
+            .testTag("edition-lite-locked"),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Icon(Icons.Rounded.Lock, contentDescription = null, tint = Color.White, modifier = Modifier.size(14.dp))
+        Text(stringResource(Res.string.runflow_soon), style = StepUpUi.type.caption.copy(fontSize = 12.sp, fontWeight = FontWeight.Bold), color = Color.White)
     }
 }

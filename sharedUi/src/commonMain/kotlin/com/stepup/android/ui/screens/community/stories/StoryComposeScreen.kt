@@ -237,18 +237,20 @@ fun StoryComposeScreen(
             Column(Modifier.padding(start = ComposeGutter, end = ComposeGutter, bottom = 12.dp)) {
                 val (note, warn) = composeNote(card, place != null, text, fallback, error)
                 val ink = composeInk()
-                Row(verticalAlignment = Alignment.Top) {
-                    Icon(
-                        if (warn) Icons.Outlined.ErrorOutline else Icons.Outlined.Info, contentDescription = null,
-                        tint = if (warn) ink.warn else ink.secondary, modifier = Modifier.padding(top = 1.dp).size(20.dp),
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    Text(
-                        note, style = runTextStyle(14.sp, if (warn) ink.warn else ink.secondary, FontWeight.Medium, 1.45f),
-                        modifier = Modifier.fillMaxWidth().testTag(if (error != null) "story-publish-error" else "story-compose-note"),
-                    )
+                if (note.isNotEmpty()) {
+                    Row(verticalAlignment = Alignment.Top) {
+                        Icon(
+                            if (warn) Icons.Outlined.ErrorOutline else Icons.Outlined.Info, contentDescription = null,
+                            tint = if (warn) ink.warn else ink.secondary, modifier = Modifier.padding(top = 1.dp).size(20.dp),
+                        )
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            note, style = runTextStyle(14.sp, if (warn) ink.warn else ink.secondary, FontWeight.Medium, 1.45f),
+                            modifier = Modifier.fillMaxWidth().testTag(if (error != null) "story-publish-error" else "story-compose-note"),
+                        )
+                    }
+                    Spacer(Modifier.height(12.dp))
                 }
-                Spacer(Modifier.height(12.dp))
                 if (error == StoryPublishError.SIGN_IN) {
                     // 로그인 만료(WRITE20) — 주 버튼은 "로그인하고 계속 쓰기" 하나. 쓰던 글을 저장한 뒤 기존 로그인으로 가고,
                     // 돌아오면 이어 쓰기로 복원해 사용자가 다시 올린다(로그인은 게시 동의가 아니다)
@@ -367,8 +369,8 @@ fun StoryComposeScreen(
 private fun locationUsable(allowed: Boolean): Boolean = allowed && com.stepup.android.core.locationServicesOn()
 
 /**
- * 올리기 위 안내 한 줄 — 올리지 못했으면 그 사실, 코스를 정리해야 하면 그 사실, 빠진 것(장소 · 이야기)이 있으면
- * 그것을 먼저 말하고, 아니면 지금 상황의 안내. 두 번째 값이 true 면 주의 색.
+ * 올리기 위 안내 한 줄 — 올리지 못했으면 그 사실, 코스를 정리해야 하면 그 사실, 이야기가 비었으면 그 사실,
+ * 아니면 지금 상황의 안내. 장소가 없을 때 · 코스 없이 쓰는 사람에게는 줄을 두지 않는다(빈 글). 두 번째 값이 true 면 주의 색.
  */
 @Composable
 private fun composeNote(
@@ -384,9 +386,8 @@ private fun composeNote(
         error == StoryPublishError.FAILED -> stringResource(Res.string.story_note_failed) to true
         card is StoryRecordCard.Expired -> stringResource(Res.string.story_note_expired) to false
         card is StoryRecordCard.Invalid -> stringResource(Res.string.story_note_invalid) to false
-        !hasPlace -> stringResource(
-            if (card is StoryRecordCard.Attached) Res.string.story_note_need_place_run else Res.string.story_note_need_place,
-        ) to false
+        // 장소가 없으면 꺼진 올리기 버튼과 위 장소 칸이 말한다 — 같은 말을 다시 쓰지 않는다
+        !hasPlace -> "" to false
         !StoryComposeRules.canPost(card, true, text, fallback) -> stringResource(Res.string.story_note_need_text) to false
         else -> when (card) {
             is StoryRecordCard.Attached -> {
@@ -398,7 +399,7 @@ private fun composeNote(
                     else -> stringResource(Res.string.story_note_deadline, words.date(StoryRunRules.lastAttachDay(run.day)))
                 }
             }
-            StoryRecordCard.Never, is StoryRecordCard.Available -> stringResource(Res.string.story_note_never)
+            StoryRecordCard.Never, is StoryRecordCard.Available -> ""
             is StoryRecordCard.Old, StoryRecordCard.Neutral -> stringResource(Res.string.story_note_old)
             StoryRecordCard.FetchError -> stringResource(Res.string.story_note_error)
             StoryRecordCard.Loading -> stringResource(Res.string.story_card_loading_body)

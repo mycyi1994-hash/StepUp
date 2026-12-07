@@ -53460,6 +53460,5830 @@ begin
 end $$;
 revoke all on function economy.stat_v5_tester(text, boolean) from public, anon, authenticated;
 
+-- ══════════════════════════════════════════════════════════════════
+-- 0132_together_redesign.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0132 — 함께 뛰기 리디자인: 대기실에서 각자 거리 · 준비 마감 · 저절로 출발 · 번개 바로 열기 (2026-12-01)
+--
+-- 사용자와 정한 것(docs/redesign/together-2026-12-01/README.md):
+--   번개러닝은 늘 랜선 — "번개러닝 열기"는 입력 없이 방만 만든다(flash_open_quick — 제목은 앱이 고른 기본 제목).
+--   대기실에서 각자 달릴 거리를 고른다(3 · 5 · 7 · 10km — party_goal_set, party_state 의 goal_km).
+--   들어온 뒤 3분 안에 준비 완료를 누르지 않으면 방에서 빠진다(ready_by · 다시 물으면 ready_timeout).
+--   출발 예정 시각이 되면 서버가 출발시킨다 — 진행자가 누르지 않는다(auto_start).
+--   크루 랜선 방도 같다(번개와 같은 대기실). 만나서 방(TOGETHER)은 예전 그대로 진행자가 출발을 누른다.
+--   대기실에서 남의 자리는 보내지도 받지도 않는다(사용자 결정 — 오는 사람 위치는 보이지 않는다).
+--
+-- 같은 날 점검(함께 뛰기 탭 — 배포 전이라 이 파일 안에서 고쳤다):
+--   저절로 출발하는 방은 새 길로 연 방만(parties.auto_start — flash_open_quick · party_create_v2(p_auto)). 예전 앱(스토어 1.17.1)이 연
+--   랜선 번개 · 랜선 크루 방은 예전 그대로 진행자가 출발을 누르고 마감이 없다.
+--   준비 마감 · 저절로 출발은 새 앱(머리글 x-stepup-version 이 room_auto_min_version 이상)이 물을 때만 보고, 마감은 새 앱으로
+--   들어온 사람에게만 — 예전 앱은 마감을 몰라 "진행자가 내보냈어요"를 봤다.
+--   마감은 들어온 때가 아니라 준비 시계(ready_clock)로 잰다 — 들어올 때 · 다시 들어올 때 · 준비를 풀 때 · 진행자가 코스를 바꿔
+--   준비가 풀렸을 때 다시 잰다(준비 취소 · 코스 바꾸기 한 번에 바로 빠지던 것).
+--   이 물음으로 방금 빠졌거나 나를 빼고 출발했으면 예외 대신 표시(gone)를 돌려준다 — 예외면 뺌 · 출발까지 되돌려져
+--   혼자 남은 사람은 물을 때마다 빠졌다 되돌아갔다.
+--   크루 랜선 방에 준비한 크루원이 한 명뿐이면 출발 시각을 미루지 않고 need_two 로 알린다(예전엔 1분씩 끝없이 미뤘다).
+--   만나서 방은 모이는 때(출발 30분 전) 전에는 다른 방에 들어가도 빠지지 않고, 진행자가 안 보고 있어도 넘기지 않는다.
+--   크루 방을 열 때 "오늘 이미 함"은 출발 날로 본다(며칠 뒤 만나서 방은 열린다).
+--   이미 출발한 바로 연 번개에는 새 대기실을 열지 않는다(room_started).
+--   대기실에서 보낸 위치는 적지 않는다(party_ping) — 달리는 중 위치만 남고, 출발 뒤에 보낸 것만 보인다.
+--
+-- 끄기: update public.economy_settings set value = '0' where key = 'auto_room_on';  (예전처럼 진행자가 출발 · 마감 없음)
+
+insert into public.economy_settings (key, value) values
+  ('auto_room_on', '1'),
+  ('room_ready_sec', '180'),
+  ('flash_quick_lead_min', '10'),
+  ('flash_quick_capacity', '10'),
+  -- 준비 마감 · 저절로 출발을 아는 앱의 스토어 번호(versionCode % 1000) — 이보다 낮은 앱으로 들어온 사람은 마감으로 빼지 않는다
+  ('room_auto_min_version', '32'),
+  -- 만나서 방이 "모이는 때"에 들어서는 출발 전 분(앱 SITE_LOBBY_MS 와 같다)
+  ('room_gather_min', '30')
+on conflict (key) do nothing;
+
+alter table public.party_members add column if not exists goal_km smallint;
+do $$ begin
+  alter table public.party_members add constraint party_members_goal_km_check check (goal_km is null or goal_km in (3, 5, 7, 10));
+exception when duplicate_object then null; end $$;
+-- 준비 마감을 재기 시작한 때 · 들어올 때 보낸 앱 판(스토어 번호, 모르면 0)
+alter table public.party_members add column if not exists ready_clock timestamptz not null default now();
+alter table public.party_members add column if not exists app_version int not null default 0;
+-- 새 길(번개 바로 열기 · 새 앱의 랜선 크루 방)로 연 방 — 출발 시각에 저절로 출발하고 준비 마감이 있다
+alter table public.parties add column if not exists auto_start boolean not null default false;
+
+-- 준비 마감으로 빠진 사람 — 다시 물으면 까닭을 알린다(다시 들어오면 지운다)
+create table if not exists economy.party_ready_drops (
+  party_id bigint not null references public.parties on delete cascade,
+  user_id uuid not null references auth.users on delete cascade,
+  dropped_at timestamptz not null default now(),
+  primary key (party_id, user_id)
+);
+alter table economy.party_ready_drops enable row level security;
+revoke all on economy.party_ready_drops from public, anon, authenticated;
+
+-- 이 요청을 보낸 앱의 스토어 번호(머리글 x-stepup-version — access_gate 와 같은 읽기). 없거나 못 읽으면 0(예전 앱)
+create or replace function economy.request_app_version() returns int
+language plpgsql stable set search_path = public, economy as $$
+begin
+  return coalesce(nullif(left(regexp_replace(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-stepup-version', ''),
+                                             '[^0-9]', '', 'g'), 9), '')::bigint % 1000, 0)::int;
+exception when others then
+  return 0;
+end $$;
+revoke all on function economy.request_app_version() from public, anon, authenticated;
+
+create or replace function economy.room_auto_min_version() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select economy.fx('room_auto_min_version', 32)::int
+$$;
+revoke all on function economy.room_auto_min_version() from public, anon, authenticated;
+
+-- 저절로 출발하는 방인가 — 새 길로 연 랜선(REMOTE) 방
+create or replace function economy.party_auto(p public.parties) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select economy.fx('auto_room_on', 1) > 0
+     and coalesce(p.auto_start, false)
+     and coalesce(p.run_mode, 'TOGETHER') = 'REMOTE'
+$$;
+revoke all on function economy.party_auto(public.parties) from public, anon, authenticated;
+
+create or replace function economy.party_ready_sec() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(economy.fx('room_ready_sec', 180), 30)::int
+$$;
+revoke all on function economy.party_ready_sec() from public, anon, authenticated;
+
+-- 아직 모이는 때가 아닌 만나서 방 — 출발까지 room_gather_min 분 넘게 남았다. 다른 방에 들어가도 빠지지 않고(참가 중 목록에 남는다),
+-- 진행자가 대기실을 안 보고 있어도 넘기지 않는다(며칠 전 방을 진행자가 늘 보고 있지는 않다)
+create or replace function economy.party_far(p public.parties) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select p.status = 'LOBBY'
+     and coalesce(p.run_mode, 'TOGETHER') = 'TOGETHER'
+     and p.plan_at is not null
+     and p.plan_at > now() + make_interval(mins => greatest(economy.fx('room_gather_min', 30), 0)::int)
+$$;
+revoke all on function economy.party_far(public.parties) from public, anon, authenticated;
+
+-- 준비 마감 · 저절로 출발. 새 앱의 party_state 가 물을 때마다 부른다(누구의 물음이든 같은 결과)
+create or replace function economy.party_auto_tick(p_party bigint) returns void
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_p public.parties;
+  v_starter uuid;
+  v_sub text;
+  v_claims text;
+begin
+  select * into v_p from public.parties where id = p_party;
+  if not found or v_p.status <> 'LOBBY' or not economy.party_auto(v_p) then
+    return;
+  end if;
+  -- 같은 방을 여럿이 동시에 물어도 한 번만
+  if not pg_try_advisory_xact_lock(hashtext('party_auto:' || p_party::text)) then
+    return;
+  end if;
+  select * into v_p from public.parties where id = p_party for update;
+  if v_p.status <> 'LOBBY' then
+    return;
+  end if;
+
+  -- 준비 시계가 마감을 넘도록 준비 완료를 누르지 않은 사람은 뺀다 — 마감을 아는 앱으로 들어온 사람만
+  with gone as (
+    delete from public.party_members m
+     where m.party_id = p_party and not m.ready
+       and m.app_version >= economy.room_auto_min_version()
+       and m.ready_clock < now() - make_interval(secs => economy.party_ready_sec())
+    returning m.user_id)
+  insert into economy.party_ready_drops (party_id, user_id)
+  select p_party, g.user_id from gone g
+  on conflict (party_id, user_id) do update set dropped_at = now();
+
+  if not exists (select 1 from public.party_members m where m.party_id = p_party) then
+    update public.parties set status = 'FINISHED' where id = p_party;
+    return;
+  end if;
+
+  if v_p.plan_at is null or v_p.plan_at > now() then
+    return;
+  end if;
+
+  -- 출발 시각 — 대기실을 보고 있는 준비한 사람 가운데 진행자(없으면 먼저 온 사람)의 이름으로 출발한다
+  select m.user_id into v_starter
+    from public.party_members m
+   where m.party_id = p_party and m.ready and m.last_seen >= now() - interval '15 seconds'
+   order by (m.user_id = v_p.host_id) desc, m.joined_at
+   limit 1;
+  if v_starter is null then
+    return;
+  end if;
+  update public.parties set host_id = v_starter where id = p_party;
+
+  v_sub := current_setting('request.jwt.claim.sub', true);
+  v_claims := current_setting('request.jwt.claims', true);
+  perform set_config('request.jwt.claim.sub', v_starter::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_starter, 'role', 'authenticated')::text, true);
+  begin
+    perform public.party_start(p_party);
+  exception when others then
+    -- 크루 러닝은 준비한 크루원 둘이 있어야 출발한다 — 모자라면 출발 시각을 미루지 않고 다음 물음에 다시 본다
+    -- (party_state 의 need_two 가 알린다. 예전엔 1분씩 끝없이 미뤄 남은 시간이 01:00 으로 되돌아가기만 했다)
+    null;
+  end;
+  perform set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
+  perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+end $$;
+revoke all on function economy.party_auto_tick(bigint) from public, anon, authenticated;
+
+-- 대기실에서 내가 달릴 거리
+create or replace function public.party_goal_set(p_party bigint, p_km int) returns void
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  perform public.party_assert_member(p_party);
+  if p_km is null or p_km not in (3, 5, 7, 10) then
+    raise exception 'goal_invalid' using errcode = '22023', detail = '거리는 3, 5, 7, 10km 가운데 하나예요';
+  end if;
+  update public.party_members m
+     set goal_km = p_km, last_seen = now()
+    from public.parties p
+   where m.party_id = p_party and m.user_id = auth.uid() and p.id = m.party_id and p.status = 'LOBBY';
+end $$;
+revoke all on function public.party_goal_set(bigint, int) from public, anon;
+grant execute on function public.party_goal_set(bigint, int) to authenticated;
+
+-- 번개러닝 바로 열기 — 랜선 번개 글(앱이 고른 기본 제목 · 정원) + 대기실. 같은 요청 번호면 같은 방.
+-- 제목은 앱이 그 언어의 기본 제목에서 골라 보낸다(서버가 한국어로 짓지 않는다). 없으면 예전처럼 "○○님의 번개러닝"
+drop function if exists public.flash_open_quick(uuid);
+create or replace function public.flash_open_quick(p_request uuid, p_title text default null) returns json
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_post bigint;
+  v_party bigint;
+  v_title text := left(nullif(btrim(regexp_replace(coalesce(p_title, ''), '\s+', ' ', 'g')), ''), 60);
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if p_request is null then
+    raise exception 'request_required' using errcode = '22023';
+  end if;
+  if v_title is null then
+    select coalesce(nullif(btrim(pr.display_name), ''), '러너') || '님의 번개러닝' into v_title
+      from public.profiles pr where pr.id = v_user;
+  end if;
+  v_post := public.post_create('FLASH', null, coalesce(v_title, '번개러닝'), '', '', 0,
+                               now() + make_interval(mins => greatest(economy.fx('flash_quick_lead_min', 10), 3)::int),
+                               greatest(economy.fx('flash_quick_capacity', 10), 2)::int, null, null, p_request, 'REMOTE');
+  v_party := public.party_open(null, v_post);
+  -- 바로 연 번개의 대기실 — 출발 시각에 저절로 출발 · 준비 마감(같은 글로 뒤에 여는 방도 이어받는다 — party_open)
+  update public.parties set auto_start = true where id = v_party and not auto_start;
+  return json_build_object('post_id', v_post, 'party_id', v_party);
+end $$;
+revoke all on function public.flash_open_quick(uuid, text) from public, anon;
+grant execute on function public.flash_open_quick(uuid, text) to authenticated;
+
+-- 들어온 사람 — 이 요청을 보낸 앱의 판을 적고 준비 시계를 잰다
+create or replace function economy.party_member_join() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  new.app_version := economy.request_app_version();
+  new.ready_clock := now();
+  return new;
+end $$;
+revoke all on function economy.party_member_join() from public, anon, authenticated;
+drop trigger if exists party_members_join on public.party_members;
+create trigger party_members_join before insert on public.party_members
+  for each row execute function economy.party_member_join();
+
+-- 다시 들어온 사람의 "빠졌다" 기록은 지운다
+create or replace function economy.party_member_back() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  delete from economy.party_ready_drops d where d.party_id = new.party_id and d.user_id = new.user_id;
+  return new;
+end $$;
+revoke all on function economy.party_member_back() from public, anon, authenticated;
+drop trigger if exists party_members_back on public.party_members;
+create trigger party_members_back after insert on public.party_members
+  for each row execute function economy.party_member_back();
+
+-- 준비 — 0071 그대로 + 준비를 풀면 준비 마감을 다시 잰다(풀자마자 3분 지난 것으로 빠지던 것)
+CREATE OR REPLACE FUNCTION public.party_ready(p_party bigint, p_ready boolean)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'economy'
+AS $function$
+begin
+  perform public.party_assert_member(p_party);
+  if not exists (select 1 from public.parties where id = p_party and status = 'LOBBY') then
+    raise exception '이미 출발한 파티입니다' using errcode = '23514';
+  end if;
+  if p_ready and exists (select 1 from public.parties where id = p_party and crew_id is not null)
+     and exists (select 1 from economy.crew_runs c
+                  where c.user_id = auth.uid() and c.day = economy.game_day(now())) then
+    raise exception 'crew_run_done_today' using errcode = '23514', detail = '오늘 크루 러닝을 이미 했습니다';
+  end if;
+  update public.party_members
+     set ready = p_ready, last_seen = now(),
+         ready_clock = case when ready and not p_ready then now() else ready_clock end
+   where party_id = p_party and user_id = auth.uid();
+end;
+$function$;
+
+-- 진행자 코스 바꾸기 — 0073 그대로 + 준비가 풀린 사람은 준비 마감을 다시 잰다
+CREATE OR REPLACE FUNCTION public.party_set_course(p_party bigint, p_course_name text, p_course_km numeric, p_course_track text)
+ RETURNS integer
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'economy'
+AS $function$
+declare
+  v_course boolean := economy.party_course_given(p_course_name, p_course_km, p_course_track);
+  v_name text := case when v_course then btrim(p_course_name) end;
+  v_km numeric := case when v_course then round(p_course_km, 3) end;
+  v_track text := case when v_course then p_course_track end;
+  v_p public.parties;
+  v_rev int;
+begin
+  -- 방 줄을 잠근다(party_start_rev 와 같은 줄) — 판을 본 출발과 엇갈리지 않게
+  select * into v_p from public.parties p
+   where p.id = p_party and p.host_id = auth.uid() and p.status = 'LOBBY' and p.crew_id is not null
+   for update;
+  if not found then
+    raise exception '대기실에서 진행자만 코스를 바꿀 수 있습니다' using errcode = '42501';
+  end if;
+  if (v_p.course_name, v_p.course_km, v_p.course_track) is not distinct from (v_name, v_km, v_track) then
+    return v_p.course_rev;
+  end if;
+  update public.parties p
+     set course_name = v_name, course_km = v_km, course_track = v_track, course_rev = p.course_rev + 1
+   where p.id = p_party
+  returning course_rev into v_rev;
+  update public.party_members m set ready = false, ready_clock = now()
+   where m.party_id = p_party and m.user_id <> auth.uid() and m.ready;
+  return v_rev;
+end;
+$function$;
+
+-- 위치 — 0070 그대로 + 출발 전(대기실)에는 자리를 적지 않는다(사용자 결정 2026-12-01 — 대기실에서 남의 자리는 보이지 않는다).
+-- 소식(last_seen)만 남긴다. 달리는 중 위치 · 곁 판정은 그대로
+CREATE OR REPLACE FUNCTION public.party_ping(p_party bigint, p_lat double precision, p_lng double precision)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_me uuid := auth.uid();
+  v_near int;
+begin
+  perform public.party_assert_member(p_party);
+  if p_lat is not null and (p_lat not between -90 and 90 or p_lng is null or p_lng not between -180 and 180) then
+    raise exception '위치가 올바르지 않습니다' using errcode = '22023';
+  end if;
+  if exists (select 1 from public.parties p where p.id = p_party and p.status = 'LOBBY') then
+    update public.party_members set lat = null, lng = null, last_seen = now()
+     where party_id = p_party and user_id = v_me;
+    return;
+  end if;
+  -- 위치 없이 오면(GPS 를 잃었다) 남은 옛 점을 지운다 — 다른 사람에게 지금 위치처럼 보이지 않게
+  update public.party_members
+     set lat = p_lat, lng = case when p_lat is null then null else p_lng end, last_seen = now(),
+         pinged_at = case when p_lat is not null then now() else pinged_at end
+   where party_id = p_party and user_id = v_me;
+  if p_lat is null then
+    return;
+  end if;
+  -- 위치가 있는 보고만 "뛰는 중"으로 친다(출발한 사람만)
+  update public.party_runs
+     set last_ping = now()
+   where party_id = p_party and user_id = v_me and starts_at <= now();
+  if not found then
+    return;
+  end if;
+  select case when p.crew_id is not null then economy.crew_near_m() else 200 end into v_near
+    from public.parties p where p.id = p_party;
+  -- 30초 안에 위치를 보낸, 같이 출발한 다른 사람이 곁(크루 500m · 번개 200m)에 있으면 적는다
+  insert into public.party_near (party_id, user_a, user_b)
+  select p_party, least(v_me, o.user_id), greatest(v_me, o.user_id)
+    from public.party_members o
+    join public.party_runs r
+      on r.party_id = o.party_id and r.user_id = o.user_id and r.starts_at <= now()
+   where o.party_id = p_party and o.user_id <> v_me
+     and o.pinged_at > now() - interval '30 seconds'
+     and o.lat is not null and o.lng is not null
+     and economy.haversine_m(p_lat, p_lng, o.lat, o.lng) <= v_near
+  on conflict (party_id, user_a, user_b) do update set last_at = now();
+end;
+$function$;
+
+-- 다른 대기실에서 나온다 — 0072 그대로 + 아직 모이는 때가 아닌 만나서 방(party_far)은 두고 나오지 않는다.
+-- 며칠 뒤 만나서 방에 참가해 둔 사람이 랜선 방 · 다른 방을 열면 그 방에서 빠지고, 혼자였으면 방이 닫혔다
+CREATE OR REPLACE FUNCTION economy.party_leave_other_lobbies(p_user uuid, p_keep bigint)
+ RETURNS void
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'economy'
+AS $function$
+declare
+  v_id bigint;
+  v_next uuid;
+  v_p public.parties;
+begin
+  for v_id in
+    select m.party_id from public.party_members m
+     where m.user_id = p_user and m.party_id is distinct from p_keep
+     order by m.party_id
+  loop
+    select * into v_p from public.parties p where p.id = v_id and p.status = 'LOBBY' for update;
+    if not found or economy.party_far(v_p) then
+      continue;
+    end if;
+    delete from public.party_members where party_id = v_id and user_id = p_user;
+    v_next := economy.party_next_host(v_id);
+    if v_next is null then
+      update public.parties set status = 'FINISHED' where id = v_id;
+    else
+      update public.parties set host_id = v_next where id = v_id and host_id = p_user;
+    end if;
+  end loop;
+end;
+$function$;
+revoke all on function economy.party_leave_other_lobbies(uuid, bigint) from public, anon, authenticated;
+
+-- 새 대기실 — 0074 그대로 + 새 앱이 랜선 방을 열면 저절로 출발하는 방(p_auto) · "오늘 이미 함"은 출발하는 날로.
+-- 예전 앱(1.17.1)은 p_auto 없이 부른다 — 그 랜선 방은 예전처럼 진행자가 출발을 누른다
+drop function if exists public.party_create_v2(uuid, text, text, numeric, text, uuid, text, text, double precision, double precision, timestamptz, int);
+create or replace function public.party_create_v2(
+  p_crew uuid, p_name text, p_course_name text, p_course_km numeric, p_course_track text, p_request uuid,
+  p_mode text, p_meet_place text, p_meet_lat double precision, p_meet_lng double precision, p_plan_at timestamptz, p_capacity int,
+  p_auto boolean default false)
+returns bigint
+language plpgsql
+security definer
+set search_path = public, economy
+as $$
+declare
+  v_user uuid := auth.uid();
+  v_name text;
+  v_course boolean;
+  v_mode text := upper(btrim(coalesce(p_mode, 'TOGETHER')));
+  v_place text := nullif(btrim(regexp_replace(coalesce(p_meet_place, ''), '\s+', ' ', 'g')), '');
+  v_party bigint;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if p_crew is null or not public.party_can_enter(p_crew, null) then
+    raise exception '크루원만 대기실을 열 수 있습니다' using errcode = '42501';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('party_user:' || v_user::text));
+  if p_request is not null then
+    select id into v_party from public.parties
+     where creator_id = v_user and create_key = p_request and status <> 'FINISHED';
+    if found then
+      return v_party;
+    end if;
+  end if;
+  v_name := economy.party_room_name(p_name);
+  v_course := economy.party_course_given(p_course_name, p_course_km, p_course_track);
+  if v_mode not in ('TOGETHER', 'REMOTE')
+     or (v_mode = 'REMOTE' and (v_place is not null or p_meet_lat is not null))
+     or (v_place is not null and char_length(v_place) > 60)
+     or ((p_meet_lat is null) <> (p_meet_lng is null))
+     or (p_meet_lat is not null and (p_meet_lat not between -90 and 90 or p_meet_lng not between -180 and 180))
+     or (p_capacity is not null and p_capacity not between 2 and 20)
+     or (p_plan_at is not null and (p_plan_at < now() - interval '10 minutes' or p_plan_at > now() + interval '14 days')) then
+    raise exception 'room_options_invalid' using errcode = '22023', detail = '달리는 방식 · 만나는 곳 · 출발 시각 · 정원을 확인하세요';
+  end if;
+  -- 0132 — 크루 러닝은 하루 한 번이라 출발하는 날(정한 시각, 없으면 지금)에 이미 했는지 본다. 며칠 뒤 만나서 방은 오늘 달렸어도 연다
+  if exists (select 1 from economy.crew_runs c where c.user_id = v_user and c.day = economy.game_day(coalesce(p_plan_at, now()))) then
+    raise exception 'crew_run_done_today' using errcode = '23514', detail = '오늘 크루 러닝을 이미 했습니다';
+  end if;
+  perform economy.party_close_stale(p_crew);
+
+  insert into public.parties (crew_id, host_id, creator_id, name, course_name, course_km, course_track, course_rev, create_key,
+                              run_mode, meet_place, meet_lat, meet_lng, plan_at, capacity, auto_start)
+  values (p_crew, v_user, v_user, v_name,
+          case when v_course then btrim(p_course_name) end,
+          case when v_course then round(p_course_km, 3) end,
+          case when v_course then p_course_track end,
+          case when v_course then 1 else 0 end,
+          p_request,
+          v_mode, v_place, p_meet_lat, p_meet_lng, p_plan_at, p_capacity,
+          coalesce(p_auto, false) and v_mode = 'REMOTE')
+  on conflict (creator_id, create_key) where create_key is not null and status <> 'FINISHED' do nothing
+  returning id into v_party;
+  if v_party is null then
+    select id into v_party from public.parties
+     where creator_id = v_user and create_key = p_request and status <> 'FINISHED';
+    return v_party;
+  end if;
+  perform economy.party_leave_other_lobbies(v_user, v_party);
+  insert into public.party_members (party_id, user_id) values (v_party, v_user);
+  return v_party;
+end;
+$$;
+revoke all on function public.party_create_v2(uuid, text, text, numeric, text, uuid, text, text, double precision, double precision, timestamptz, int, boolean)
+  from public, anon;
+grant execute on function public.party_create_v2(uuid, text, text, numeric, text, uuid, text, text, double precision, double precision, timestamptz, int, boolean)
+  to authenticated;
+
+-- 들어가기 — 0074 그대로 + 다시 들어오면(이미 들어가 있다) 준비 전이면 준비 마감을 다시 잰다
+CREATE OR REPLACE FUNCTION public.party_join(p_party bigint)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'economy'
+AS $function$
+declare
+  v_user uuid := auth.uid();
+  v_party public.parties;
+  v_crew uuid;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('party_user:' || v_user::text));
+  select p.crew_id into v_crew from public.parties p where p.id = p_party;
+  if v_crew is not null then
+    perform pg_advisory_xact_lock(hashtext(v_crew::text));
+  end if;
+  select * into v_party from public.parties where id = p_party for update;
+  if not found or v_party.crew_id is null then
+    raise exception 'room_closed' using errcode = '23514', detail = '대기실이 없습니다';
+  end if;
+  if not public.party_can_enter(v_party.crew_id, null) then
+    raise exception '크루원만 들어갈 수 있습니다' using errcode = '42501';
+  end if;
+  if exists (select 1 from public.party_members m where m.party_id = p_party and m.user_id = v_user) then
+    update public.party_members
+       set last_seen = now(), ready_clock = case when ready then ready_clock else now() end
+     where party_id = p_party and user_id = v_user;
+    return p_party;
+  end if;
+  if exists (select 1 from public.party_kicks k where k.party_id = p_party and k.user_id = v_user) then
+    raise exception '진행자가 내보낸 방입니다' using errcode = '42501';
+  end if;
+  if v_party.status = 'FINISHED' then
+    raise exception 'room_closed' using errcode = '23514', detail = '닫힌 대기실입니다';
+  end if;
+  if v_party.status <> 'LOBBY' then
+    raise exception 'room_started' using errcode = '23514', detail = '이미 출발한 대기실입니다';
+  end if;
+  if (select count(*) from public.party_members m where m.party_id = p_party) >= economy.party_capacity(p_party) then
+    raise exception 'room_full' using errcode = '23514', detail = '대기실이 가득 찼습니다';
+  end if;
+  perform economy.party_leave_other_lobbies(v_user, p_party);
+  insert into public.party_members (party_id, user_id) values (p_party, v_user)
+  on conflict (party_id, user_id) do update set last_seen = now();
+  return p_party;
+end;
+$function$;
+
+-- 로비 열기 — 0117 그대로 + 다시 들어오면 준비 마감을 다시 잰다 · 바로 연 번개의 새 방은 저절로 출발을 이어받는다 ·
+-- 바로 연 번개가 이미 출발했으면 새 대기실을 열지 않는다(room_started — 출발 시각이 지난 새 방에서 혼자 바로 출발하던 것)
+CREATE OR REPLACE FUNCTION public.party_open(p_crew uuid, p_post bigint)
+ RETURNS bigint
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'economy'
+AS $function$
+declare
+  v_user uuid := auth.uid();
+  v_party bigint;
+  v_status text;
+  v_auto boolean := false;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if (p_crew is null) = (p_post is null) then
+    raise exception '크루 또는 번개 하나를 골라야 합니다' using errcode = '22023';
+  end if;
+  if not public.party_can_enter(p_crew, p_post) then
+    raise exception '크루원이나 번개 참가자만 들어갈 수 있습니다' using errcode = '42501';
+  end if;
+
+  -- 아무도 안 보는 방과 오래된 방은 닫는다. 닫는 방에 남은 위치 · 거리는 지운다.
+  with closed as (
+    update public.parties p set status = 'FINISHED'
+     where economy.party_stale(p)
+    returning p.id)
+  update public.party_members m set lat = null, lng = null, km = null
+    from closed
+   where m.party_id = closed.id;
+
+  -- 이 크루(번개)의 열린 방. 두 사람이 동시에 열어도 방이 둘 생기지 않게 잠근다.
+  perform pg_advisory_xact_lock(hashtext(coalesce(p_crew::text, 'post:' || p_post)));
+
+  -- 이미 들어가 있는 방이 먼저 — 꽉 차 새 방이 열린 뒤에도 앞 방 사람은 제 방으로 돌아간다
+  select p.id, p.status into v_party, v_status
+    from public.parties p
+   where p.status <> 'FINISHED'
+     and ((p_crew is not null and p.crew_id = p_crew)
+          or (p_post is not null and p.flash_post_id = p_post))
+   order by exists (select 1 from public.party_members m where m.party_id = p.id and m.user_id = v_user) desc,
+            p.created_at desc, p.id desc
+   limit 1;
+
+  -- 이미 출발한 방에 늦게 온 사람은 끼워 넣지 않는다. 대신 새 방을 연다.
+  if v_party is not null and v_status <> 'LOBBY' and not exists (
+    select 1 from public.party_members m where m.party_id = v_party and m.user_id = v_user
+  ) then
+    v_party := null;
+  end if;
+
+  -- 번개러닝 대기실은 모이는 시각 뒤 60분까지(앱 Post.lobbyOpen 과 같다, 0117) — 지난 글로 방을 다시 열어 보너스를 받지 않게.
+  -- 이미 들어가 있는 방(다시 켜진 앱)은 그대로 돌아간다
+  if p_post is not null and (v_party is null or not exists (
+       select 1 from public.party_members m where m.party_id = v_party and m.user_id = v_user))
+     and exists (select 1 from public.posts x where x.id = p_post and x.meet_at is not null
+                   and x.meet_at < now() - interval '60 minutes') then
+    raise exception 'flash_lobby_closed' using errcode = '23514', detail = '모이는 시각이 한 시간 넘게 지난 번개러닝이에요';
+  end if;
+  -- 대기실은 정원까지(크루 20명 · 번개는 글의 정원, 20명까지 — 0117) — 꽉 찬 방에 새로 오는 사람은 새 방을 연다
+  if v_party is not null and not exists (
+    select 1 from public.party_members m where m.party_id = v_party and m.user_id = v_user
+  ) and (select count(*) from public.party_members m where m.party_id = v_party) >= economy.party_capacity(v_party) then
+    v_party := null;
+  end if;
+
+  -- 진행자가 내보낸 방에는 다시 들어가지 않는다
+  if v_party is not null and exists (
+    select 1 from public.party_kicks k where k.party_id = v_party and k.user_id = v_user
+  ) then
+    raise exception '진행자가 내보낸 방입니다' using errcode = '42501';
+  end if;
+
+  if v_party is null then
+    -- 0132 — 바로 연 번개(저절로 출발하는 방)의 새 방은 그 방식을 이어받고, 이미 출발했으면 새로 열지 않는다
+    if p_post is not null then
+      v_auto := exists (select 1 from public.parties x where x.flash_post_id = p_post and x.auto_start);
+      if v_auto and exists (select 1 from public.parties x where x.flash_post_id = p_post and x.auto_start and x.starts_at is not null) then
+        raise exception 'room_started' using errcode = '23514', detail = '이미 출발한 번개러닝이에요';
+      end if;
+    end if;
+    insert into public.parties (crew_id, flash_post_id, host_id, auto_start)
+    values (p_crew, p_post, v_user, v_auto)
+    returning id into v_party;
+  end if;
+
+  insert into public.party_members as pm (party_id, user_id)
+  values (v_party, v_user)
+  on conflict (party_id, user_id) do update
+    set last_seen = now(),
+        ready_clock = case when pm.ready then pm.ready_clock else now() end;
+
+  return v_party;
+end;
+$function$;
+
+CREATE OR REPLACE FUNCTION public.party_state(p_party bigint)
+ RETURNS json
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+declare
+  v_state json;
+  v_ver int := economy.request_app_version();
+  v_status text;
+begin
+  -- 이 방에 없다 — 왜 없는지 가른다(0117). 예전엔 모두 "들어와 있지 않습니다"라 출발에서 빠진 사람이 "진행자가 내보냈어요"를 봤다.
+  -- 이 물음은 아직 아무것도 바꾸지 않았다 — 예외로 끝나도 잃는 것이 없다
+  if auth.uid() is not null and not exists (
+       select 1 from public.party_members m where m.party_id = p_party and m.user_id = auth.uid()) then
+    if exists (select 1 from public.party_kicks k where k.party_id = p_party and k.user_id = auth.uid()) then
+      raise exception '진행자가 내보낸 방입니다' using errcode = '42501';
+    -- 0132 — 준비 완료를 누르지 않아 빠졌다(앱은 "방에서 나왔어요")
+    elsif exists (select 1 from economy.party_ready_drops d where d.party_id = p_party and d.user_id = auth.uid()) then
+      raise exception 'ready_timeout' using errcode = '23514', detail = '준비 완료를 누르지 않아 방에서 나왔어요';
+    elsif exists (select 1 from public.parties p where p.id = p_party and p.status in ('COUNTDOWN', 'RUNNING')) then
+      raise exception 'room_started' using errcode = '23514', detail = '이미 출발한 대기실입니다';
+    elsif not exists (select 1 from public.parties p where p.id = p_party and p.status <> 'FINISHED') then
+      raise exception 'room_closed' using errcode = '23514', detail = '닫힌 대기실입니다';
+    end if;
+  end if;
+  perform public.party_assert_member(p_party);
+
+  -- 0132 — 저절로 출발하는 방(바로 연 번개 · 새 앱의 크루 랜선): 준비 마감이 지난 사람을 빼고, 출발 시각이 되면 출발시킨다.
+  -- 새 앱이 물을 때만 — 예전 앱은 마감 · 저절로 출발을 모른다(물음이 출발을 일으켜 그 앱이 빠지면 "출발했어요"를 읽지 못한다)
+  if v_ver >= economy.room_auto_min_version() then
+    perform economy.party_auto_tick(p_party);
+    -- 이 물음으로 방금 빠졌다(마감) · 나를 빼고 출발했다 — 예외로 알리면 뺌 · 출발까지 되돌려진다(혼자 남은 사람은 물을 때마다
+    -- 빠졌다 되돌아갔다). 표시를 담아 돌려주고 바꾼 것은 남긴다. 다음 물음부터는 위의 예외다
+    if not exists (select 1 from public.party_members m where m.party_id = p_party and m.user_id = auth.uid()) then
+      select p.status into v_status from public.parties p where p.id = p_party;
+      return json_build_object(
+        'id', p_party, 'status', coalesce(v_status, 'FINISHED'), 'server_now', now(), 'members', '[]'::json,
+        'gone', case when exists (select 1 from economy.party_ready_drops d where d.party_id = p_party and d.user_id = auth.uid())
+                       then 'ready_timeout'
+                     when v_status in ('COUNTDOWN', 'RUNNING') then 'room_started'
+                     else 'room_closed' end);
+    end if;
+  end if;
+  perform public.party_tick(p_party);
+
+  update public.party_members set last_seen = now(), app_version = v_ver
+   where party_id = p_party and user_id = auth.uid();
+
+  -- 진행자가 30초 넘게 대기실을 보지 않으면 넘긴다 — 아직 모이는 때가 아닌 만나서 방은 넘기지 않는다(0132)
+  update public.parties p
+     set host_id = economy.party_next_host(p.id, interval '30 seconds')
+   where p.id = p_party
+     and p.status = 'LOBBY'
+     and not economy.party_far(p)
+     and not exists (
+       select 1 from public.party_members h
+        where h.party_id = p.id and h.user_id = p.host_id and h.last_seen > now() - interval '30 seconds');
+
+  select json_build_object(
+    'id', p.id,
+    'status', p.status,
+    'host_id', p.host_id,
+    'crew_id', p.crew_id,
+    'flash_post_id', p.flash_post_id,
+    'starts_at', p.starts_at,
+    'server_now', now(),
+    'name', p.name,
+    'created_at', p.created_at,
+    'course_name', p.course_name,
+    'course_km', p.course_km,
+    'course_rev', p.course_rev,
+    -- 0074
+    'run_mode', p.run_mode,
+    'meet_place', p.meet_place,
+    'meet_lat', p.meet_lat,
+    'meet_lng', p.meet_lng,
+    'plan_at', p.plan_at,
+    'capacity', economy.party_capacity(p.id),
+    -- 0132 — 출발 예정 시각에 서버가 출발시키는 방
+    'auto_start', economy.party_auto(p),
+    -- 0132 — 출발 시각이 지났는데 함께 출발할 크루원(준비 · 대기실을 보고 있음 · 오늘 아직 안 함)이 둘이 안 된다
+    'need_two', coalesce(economy.party_auto(p) and p.crew_id is not null and p.status = 'LOBBY' and p.plan_at <= now()
+                and (select count(*) from public.party_members m
+                      where m.party_id = p.id and m.ready and m.last_seen >= now() - interval '15 seconds'
+                        and not exists (select 1 from economy.crew_runs c where c.user_id = m.user_id and c.day = economy.game_day(now()))
+                        and exists (select 1 from public.crew_members cm where cm.crew_id = p.crew_id and cm.user_id = m.user_id)) < 2, false),
+    'members', coalesce((
+      select json_agg(json_build_object(
+        'user_id', m.user_id,
+        'name', coalesce(pr.display_name, '러너'),
+        'ready', m.ready,
+        'is_me', m.user_id = auth.uid(),
+        'is_host', m.user_id = p.host_id,
+        'share', m.share_location,
+        -- 대기실에서 남의 자리는 보내지 않는다(사용자 결정 2026-12-01 — 오는 사람 위치는 보이지 않는다)
+        'lat', case when v.visible then m.lat end,
+        'lng', case when v.visible then m.lng end,
+        'goal_km', m.goal_km,
+        -- 준비 마감 — 마감을 아는 앱으로 들어온 사람만(예전 앱으로 들어온 사람은 빼지 않는다)
+        'ready_by', case when economy.party_auto(p) and p.status = 'LOBBY' and not m.ready
+                              and m.app_version >= economy.room_auto_min_version()
+                         then m.ready_clock + make_interval(secs => economy.party_ready_sec()) end,
+        'km', case when m.user_id = auth.uid() or (m.share_location and p.status = 'RUNNING') then m.km end,
+        'seen_sec', extract(epoch from (now() - m.last_seen))::int,
+        'ping_sec', case when v.visible and m.pinged_at is not null
+                         then extract(epoch from (now() - m.pinged_at))::int end
+      ) order by (m.user_id = p.host_id) desc, m.joined_at)
+        from public.party_members m
+        left join public.profiles pr on pr.id = m.user_id
+        cross join lateral (
+          -- 남의 자리는 달리는 중 · 출발 뒤에 보낸 것만(대기실 · 카운트다운 때의 자리는 보이지 않는다)
+          select m.user_id = auth.uid()
+              or (m.share_location and p.status = 'RUNNING' and m.pinged_at > now() - interval '2 minutes'
+                  and m.pinged_at >= p.starts_at)
+              as visible
+        ) v
+       where m.party_id = p.id
+    ), '[]'::json)
+  ) into v_state
+  from public.parties p
+  where p.id = p_party;
+
+  return v_state;
+end;
+$function$;
+revoke all on function public.party_state(bigint) from public, anon;
+grant execute on function public.party_state(bigint) to authenticated;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0133_stat_v5_test_accounts.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0133 — 시험 계정은 능력치 5판(행운 · 착화감 +% · 성장 · 에픽 이상 효과)으로 (2026-12-01)
+--
+-- 사용자 "테스트 apk 에 반영해서 내가 하게". 테스트 APK 도 운영 서버라 전체 스위치(stat_v5_switch)는 스토어 판(1.17.1) 사용자까지 바꾼다.
+-- 그래서 시험 계정(economy.test_accounts — 0125 · 0126, 테스트 APK 의 "시험 계정으로 들어가기")만 5판으로 둔다:
+--   · 이미 있는 시험 계정은 이번에 한 번 5판으로(신발 포인트를 한 번 되돌림 — stat_v5_tester 와 같다)
+--   · 앞으로 test_account_seed 로 더한 계정도 저절로(트리거)
+-- 다른 계정은 그대로 — 켜기 · 끄기는 예전처럼 economy.stat_v5_tester('이메일', true / false).
+
+create or replace function economy.test_account_v5()
+returns trigger language plpgsql security definer set search_path = public, economy as $$
+begin
+  if not exists (select 1 from economy.stat_v5_users u where u.user_id = new.user_id) then
+    insert into economy.stat_v5_users (user_id) values (new.user_id) on conflict do nothing;
+    perform economy.v5_reset_shoes(new.user_id);
+  end if;
+  return new;
+end $$;
+revoke all on function economy.test_account_v5() from public, anon, authenticated;
+
+-- 거래 끝에 — test_account_seed 가 계정을 목록에 넣은 뒤 신발을 만들므로, 만든 신발까지 한 번에 되돌린다
+drop trigger if exists test_accounts_v5 on economy.test_accounts;
+create constraint trigger test_accounts_v5 after insert on economy.test_accounts
+  deferrable initially deferred
+  for each row execute function economy.test_account_v5();
+
+-- 이미 있는 시험 계정 — 한 번만(표시 test_accounts_v5_0133). 다시 올려도 운영자가 stat_v5_tester(…, false) 로 끈 계정을 다시 켜지 않는다
+do $$
+declare
+  r record;
+begin
+  if exists (select 1 from public.economy_settings where key = 'test_accounts_v5_0133') then
+    return;
+  end if;
+  for r in select t.user_id from economy.test_accounts t
+            where not exists (select 1 from economy.stat_v5_users u where u.user_id = t.user_id) loop
+    insert into economy.stat_v5_users (user_id) values (r.user_id) on conflict do nothing;
+    perform economy.v5_reset_shoes(r.user_id);
+  end loop;
+  insert into public.economy_settings (key, value) values ('test_accounts_v5_0133', 'true'::jsonb)
+  on conflict (key) do nothing;
+end $$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0134_access_code_weekly_one.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0134 — 베타 초대 코드: 일주일에 하나 · 7일 지나면 끝 · 새 코드를 만들면 앞 코드도 끝 (2026-12-01)
+--
+-- 사용자 "일주일에 하나만 · 1주마다 이전 코드는 비활성화(쌓아 둘 수 없음)".
+--   · 한도 — 지금부터 거슬러 168시간 안에 1개(0113 의 굴러가는 7일 그대로, 값만 3 → 1). 하루 한도(1)는 그대로 둔다.
+--   · 기한 — 만든 뒤 7일(access_user_code_days 14 → 7). 그래서 새 코드를 만들 수 있을 때 앞 코드는 이미 끝나 있다.
+--   · 새 코드를 만들면 그 사람의 아직 안 쓴 앞 코드를 바로 끝낸다(설정을 다시 올려도 쌓이지 않게 — 규칙 `access_code_rule` 'WEEKLY_ONE').
+--   · 이번에 한 번: 지금 살아 있는 사용자 코드는 사람마다 가장 최근 것만 남기고, 남긴 것도 만든 뒤 7일까지만.
+-- 되돌리기: access_code_rule 'OLD' + 두 설정을 예전 값(3 · 14)으로.
+-- 운영자 코드(ADMIN)는 건드리지 않는다. 이미 들어온 사람의 권한도 그대로다(코드는 들어올 때만 쓴다).
+
+insert into public.economy_settings (key, value) values
+  ('access_code_rule', '"WEEKLY_ONE"'::jsonb)
+on conflict (key) do nothing;
+
+-- 한 번만(표시 access_weekly_one_0134) · 운영자가 이미 다른 값으로 바꿨으면 그 값을 따른다(0113 과 같은 방식)
+create or replace function economy.access_weekly_one_0134() returns boolean
+language plpgsql security definer set search_path = public, economy as $$
+declare v_changed boolean := false;
+begin
+  if exists (select 1 from public.economy_settings where key = 'access_weekly_one_0134') then
+    return false;
+  end if;
+  update public.economy_settings set value = '1'::jsonb, updated_at = now()
+   where key = 'access_user_weekly_codes' and economy.setting_num('access_user_weekly_codes') = 3;
+  v_changed := found;
+  update public.economy_settings set value = '7'::jsonb, updated_at = now()
+   where key = 'access_user_code_days' and economy.setting_num('access_user_code_days') = 14;
+  v_changed := v_changed or found;
+  -- 살아 있는 사용자 코드 — 사람마다 가장 최근 것만, 그것도 만든 뒤 7일까지
+  update economy.access_codes c set revoked_at = now(), revoked_reason = 'weekly_one_0134'
+   where c.kind = 'USER' and c.revoked_at is null and c.used_count < c.max_uses
+     and (c.expires_at is null or c.expires_at > now())
+     and exists (select 1 from economy.access_codes n
+                  where n.kind = 'USER' and n.created_by = c.created_by and n.created_at > c.created_at);
+  update economy.access_codes c set expires_at = least(coalesce(c.expires_at, c.created_at + interval '7 days'), c.created_at + interval '7 days')
+   where c.kind = 'USER' and c.revoked_at is null;
+  insert into public.economy_settings (key, value) values ('access_weekly_one_0134', 'true'::jsonb)
+  on conflict (key) do nothing;
+  return v_changed;
+end $$;
+revoke all on function economy.access_weekly_one_0134() from public;
+
+do $$ begin perform economy.access_weekly_one_0134(); end $$;
+
+-- 만들기 — 0113 본문 + 새 코드를 넣기 전에 앞의 안 쓴 코드를 끝낸다
+create or replace function economy.access_code_issue_core(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  q jsonb;
+  v_code text;
+  v_exp timestamptz := now() + make_interval(days => greatest(coalesce(economy.setting_num('access_user_code_days'), 14)::int, 1));
+begin
+  if not economy.access_can_issue(p_user) then
+    return jsonb_build_object('error', 'not_allowed');
+  end if;
+  q := economy.access_issue_quota(p_user);
+  if (q ->> 'left')::int <= 0 then
+    return q || jsonb_build_object('error', case when q ->> 'limited_by' = 'WEEK' then 'weekly_limit' else 'daily_limit' end);
+  end if;
+  if coalesce(economy.setting('access_code_rule') #>> '{}', 'WEEKLY_ONE') = 'WEEKLY_ONE' then
+    update economy.access_codes set revoked_at = now(), revoked_reason = 'next_code'
+     where kind = 'USER' and created_by = p_user and revoked_at is null and used_count < max_uses
+       and (expires_at is null or expires_at > now());   -- 기한이 지난 코드는 "기한 지남" 그대로 둔다
+  end if;
+  v_code := economy.access_new_code();
+  insert into economy.access_codes (code, kind, created_by, max_uses, expires_at)
+  values (v_code, 'USER', p_user, 1, v_exp);
+  return economy.access_issue_quota(p_user) || jsonb_build_object('code', economy.access_pretty(v_code), 'expires_at', v_exp);
+end $$;
+revoke all on function economy.access_code_issue_core(uuid) from public;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0135_lite.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0135 — StepUp 라이트(LITE) 1차: 라이트 계정 · 기본 신발 · 러닝 · 포인트 · 라이트 번개 (2026-12-01)
+--
+-- 사용자와 정한 것(CLAUDE.md "라이트 / 프로"):
+--   지금까지 만든 것이 프로(NFT 신발 · SUP · 뽑기 · 아이템 · 지갑). 라이트는 블록체인 없이 — 같은 구글 로그인(같은 auth 사용자) 아래
+--   따로 쓰는 계정이다. 기록 · 포인트 · 신발이 섞이지 않게 라이트 것은 라이트 표에만 적는다(walk_sessions · 원장 · market_sneakers 를 건드리지 않는다).
+--   - 포인트(P) — 러닝 걸음 lite_steps_per_point(30)보마다 1P. 하루(한국 날짜, 러닝 시작 기준) 최대는 신은 신발 레벨의 하루 최대
+--     round(lite_cap_lv1(60) + (lite_cap_lv20(160) − 60) × (L − 1) / 19).
+--   - 신발 — 능력치 없음 · 레벨만(Lv1 ~ lite_max_level 20). 유효 러닝의 걸음이 신은 신발에 쌓이고 lite_steps_per_level(20,000)마다 1레벨.
+--     지금은 가입 때 주는 기본 신발(BASIC) 하나뿐.
+--   - 러닝 하나의 포인트 = min(floor(걸음 / 30), 그날 남은 하루 최대). 레벨업은 그 러닝 뒤 — 그 러닝의 하루 최대는 올릴 때의 레벨.
+--   - 번개러닝은 라이트끼리 — posts.edition 'LITE'. 프로 쪽 목록 · 피드 · 명단(post_feed · flash_roster 는 RLS)은 라이트 글을 보지 않는다.
+--     대기실 · 출발(party_*)은 예전 것 그대로. 라이트 번개 러닝은 lite_record_run(flash_post_id)으로만 — 함께 달리기 보너스 · SUP 없음.
+-- 끄기: update public.economy_settings set value = 'false' where key = 'lite_enabled';  (라이트 함수가 모두 거절 — 42501 lite_disabled)
+-- 계정을 지우면(account_delete) 라이트 표도 auth.users 에서 cascade 로 함께 지워진다. 라이트 계정만 지우기는 lite_account_delete(프로는 그대로).
+-- 라이트 번개 방은 프로의 일을 하지 않는다 — 체인 기록(PARTY_START · FLASH_RUN) 없음, 프로 러닝을 그 방에 묶지 않는다(party_for).
+
+insert into public.economy_settings (key, value) values
+  ('lite_enabled', 'true'),
+  ('lite_steps_per_point', '30'),
+  ('lite_cap_lv1', '60'),
+  ('lite_cap_lv20', '160'),
+  ('lite_steps_per_level', '20000'),
+  ('lite_max_level', '20')
+on conflict (key) do nothing;
+
+-- ── 표 ─────────────────────────────────────────────────────────────
+
+-- 라이트 계정 — 사람마다 한 줄. 포인트는 원장(economy.lite_points)의 합을 함께 적어 둔다
+create table if not exists public.lite_accounts (
+  user_id uuid primary key references auth.users (id) on delete cascade,
+  points bigint not null default 0 check (points >= 0),
+  total_m double precision not null default 0 check (total_m >= 0),
+  runs int not null default 0 check (runs >= 0),
+  created_at timestamptz not null default now(),
+  updated_at timestamptz not null default now()
+);
+alter table public.lite_accounts enable row level security;
+comment on table public.lite_accounts is '라이트 계정 — 포인트 · 누적 거리 · 유효 러닝 수. 앱은 lite_* 함수로만 쓴다 (0135)';
+
+-- 라이트 신발 — 능력치 없음 · 레벨만. 신은 신발은 사람마다 하나
+create table if not exists public.lite_shoes (
+  id bigserial primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  model text not null default 'BASIC' check (length(model) between 1 and 40),
+  level int not null default 1 check (level >= 1),
+  steps_in_level int not null default 0 check (steps_in_level >= 0),
+  total_steps bigint not null default 0 check (total_steps >= 0),
+  worn boolean not null default false,
+  created_at timestamptz not null default now()
+);
+alter table public.lite_shoes enable row level security;
+create unique index if not exists lite_shoes_worn_one on public.lite_shoes (user_id) where worn;
+create index if not exists lite_shoes_user on public.lite_shoes (user_id);
+comment on table public.lite_shoes is '라이트 신발 — 레벨 · 이번 레벨에서 쌓은 걸음. 신은 신발만 자란다 (0135)';
+
+-- 라이트 러닝 — client_id 로 한 번만(다시 보내면 같은 답 — answer)
+create table if not exists public.lite_runs (
+  id uuid primary key default gen_random_uuid(),
+  user_id uuid not null references auth.users (id) on delete cascade,
+  client_id text not null check (length(client_id) between 1 and 64),
+  started_at timestamptz not null,
+  ended_at timestamptz not null,
+  day date not null,
+  active_sec int not null check (active_sec >= 0),
+  steps int not null check (steps >= 0),
+  distance_m double precision not null check (distance_m >= 0),
+  route text,
+  flash_post_id bigint references public.posts (id) on delete set null,
+  shoe_id bigint references public.lite_shoes (id) on delete set null,
+  points int not null default 0 check (points >= 0),
+  verdict text not null check (verdict in ('OK', 'VOID')),
+  reason text not null default '',
+  level_before int,
+  level_after int,
+  answer jsonb not null default '{}'::jsonb,
+  created_at timestamptz not null default now(),
+  unique (user_id, client_id)
+);
+alter table public.lite_runs enable row level security;
+create index if not exists lite_runs_user_started on public.lite_runs (user_id, started_at desc);
+create index if not exists lite_runs_user_day on public.lite_runs (user_id, day) where verdict = 'OK';
+comment on table public.lite_runs is '라이트 러닝 — 프로 walk_sessions 와 따로. 판정 OK | VOID(0P · 신발 안 자람, 까닭 reason) (0135)';
+
+-- 라이트 포인트 원장 — 러닝마다 한 줄(ref 'run:<러닝>'). 앱은 읽지 않는다
+create table if not exists economy.lite_points (
+  id bigserial primary key,
+  user_id uuid not null references auth.users (id) on delete cascade,
+  delta int not null,
+  kind text not null check (kind in ('RUN')),
+  ref text not null unique,
+  created_at timestamptz not null default now()
+);
+alter table economy.lite_points enable row level security;
+create index if not exists lite_points_user on economy.lite_points (user_id, created_at desc);
+
+-- 앱 역할은 제 줄을 읽기만 — 쓰기는 lite_* 함수로만
+revoke all on public.lite_accounts, public.lite_shoes, public.lite_runs from public, anon, authenticated;
+revoke all on economy.lite_points from public, anon, authenticated;
+revoke all on sequence public.lite_shoes_id_seq from public, anon, authenticated;
+grant select on public.lite_accounts, public.lite_shoes, public.lite_runs to authenticated;
+
+drop policy if exists lite_accounts_select_own on public.lite_accounts;
+create policy lite_accounts_select_own on public.lite_accounts for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists lite_shoes_select_own on public.lite_shoes;
+create policy lite_shoes_select_own on public.lite_shoes for select to authenticated
+  using ((select auth.uid()) = user_id);
+drop policy if exists lite_runs_select_own on public.lite_runs;
+create policy lite_runs_select_own on public.lite_runs for select to authenticated
+  using ((select auth.uid()) = user_id);
+
+-- ── 번개러닝: 글의 판 ─────────────────────────────────────────────────
+
+alter table public.posts add column if not exists edition text not null default 'PRO';
+do $$ begin
+  alter table public.posts add constraint posts_edition_check check (edition in ('PRO', 'LITE'));
+exception when duplicate_object then null; end $$;
+create index if not exists posts_lite_flash on public.posts (meet_at) where edition = 'LITE' and category = 'FLASH';
+
+-- 프로 쪽 읽기(post_feed · flash_roster · 크루 게시판 — 모두 RLS)는 프로 글만. 라이트 글은 lite_flash_list 로만 본다
+drop policy if exists posts_select_visible on public.posts;
+create policy posts_select_visible on public.posts for select
+  using (edition = 'PRO' and public.is_crew_member(crew_id));
+
+-- 댓글 · 좋아요 · 참가자 정책이 읽는 "볼 수 있는 글"도 프로 글만(라이트 번개에 프로에서 댓글 · 좋아요를 달지 않게)
+create or replace function public.can_see_post(p_post bigint)
+ returns boolean
+ language sql
+ stable security definer
+ set search_path to 'public'
+as $function$
+  select exists (
+    select 1 from public.posts p
+     where p.id = p_post and p.edition = 'PRO' and public.is_crew_member(p.crew_id)
+  )
+$function$;
+
+-- ── 안쪽 함수 ─────────────────────────────────────────────────────────
+
+-- 라이트가 켜져 있는가 — 설정이 없으면 켜짐
+create or replace function economy.lite_on() returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce(economy.setting('lite_enabled') #>> '{}', 'true') not in ('false', '0')
+$$;
+revoke all on function economy.lite_on() from public, anon, authenticated;
+
+-- 로그인 · 스위치 — 라이트 앱 함수의 첫 줄
+create or replace function economy.lite_assert() returns uuid
+language plpgsql stable security definer set search_path = public, economy as $$
+declare v_user uuid := auth.uid();
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if not economy.lite_on() then
+    raise exception 'lite_disabled' using errcode = '42501', detail = '라이트는 지금 쉬고 있어요';
+  end if;
+  return v_user;
+end $$;
+revoke all on function economy.lite_assert() from public, anon, authenticated;
+
+-- 셈 값(설정이 깨졌으면 기본값)
+create or replace function economy.lite_steps_per_point() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(coalesce(economy.setting_num('lite_steps_per_point'), 30), 1)::int
+$$;
+revoke all on function economy.lite_steps_per_point() from public, anon, authenticated;
+
+create or replace function economy.lite_steps_per_level() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(coalesce(economy.setting_num('lite_steps_per_level'), 20000), 1)::int
+$$;
+revoke all on function economy.lite_steps_per_level() from public, anon, authenticated;
+
+create or replace function economy.lite_max_level() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(coalesce(economy.setting_num('lite_max_level'), 20), 1)::int
+$$;
+revoke all on function economy.lite_max_level() from public, anon, authenticated;
+
+-- 레벨 L 의 하루 최대 = round(Lv1 값 + (Lv20 값 − Lv1 값) × (L − 1) / 19)
+create or replace function economy.lite_cap(p_level int) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(round(
+           coalesce(economy.setting_num('lite_cap_lv1'), 60)
+           + (coalesce(economy.setting_num('lite_cap_lv20'), 160) - coalesce(economy.setting_num('lite_cap_lv1'), 60))
+             * (greatest(coalesce(p_level, 1), 1) - 1)::numeric / 19), 0)::int
+$$;
+revoke all on function economy.lite_cap(int) from public, anon, authenticated;
+
+-- 라이트 계정 + 기본 신발 — 없으면 만든다(여러 번 불러도 하나). 계정 줄을 잠근 채 돌아온다(같은 사람의 올리기가 줄을 선다)
+create or replace function economy.lite_ensure(p_user uuid) returns void
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  insert into public.lite_accounts (user_id) values (p_user) on conflict (user_id) do nothing;
+  perform 1 from public.lite_accounts a where a.user_id = p_user for update;
+  if not exists (select 1 from public.lite_shoes s where s.user_id = p_user) then
+    insert into public.lite_shoes (user_id, model, worn) values (p_user, 'BASIC', true);
+  elsif not exists (select 1 from public.lite_shoes s where s.user_id = p_user and s.worn) then
+    -- 신은 신발이 없다(지금은 생기지 않는 일) — 가장 먼저 받은 신발을 신는다
+    update public.lite_shoes set worn = true
+     where id = (select s.id from public.lite_shoes s where s.user_id = p_user order by s.id limit 1);
+  end if;
+end $$;
+revoke all on function economy.lite_ensure(uuid) from public, anon, authenticated;
+
+-- 그날(한국 날짜) 받은 포인트
+create or replace function economy.lite_day_points(p_user uuid, p_day date) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce(sum(r.points), 0)::int from public.lite_runs r
+   where r.user_id = p_user and r.day = p_day and r.verdict = 'OK'
+$$;
+revoke all on function economy.lite_day_points(uuid, date) from public, anon, authenticated;
+
+-- 라이트 내 상태(lite_me 의 모양)
+create or replace function economy.lite_view(p_user uuid) returns json
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  a public.lite_accounts;
+  s public.lite_shoes;
+  v_max int := economy.lite_max_level();
+begin
+  select * into a from public.lite_accounts x where x.user_id = p_user;
+  if not found then
+    return json_build_object('joined', false, 'points', 0, 'total_m', 0, 'runs', 0,
+                             'today_points', 0, 'today_cap', 0, 'shoe', null);
+  end if;
+  select * into s from public.lite_shoes x where x.user_id = p_user and x.worn;
+  return json_build_object(
+    'joined', true,
+    'points', a.points,
+    'total_m', round(a.total_m)::bigint,
+    'runs', a.runs,
+    'today_points', economy.lite_day_points(p_user, economy.game_day(now())),
+    'today_cap', economy.lite_cap(coalesce(s.level, 1)),
+    'shoe', case when s.id is null then null else json_build_object(
+      'id', s.id,
+      'model', s.model,
+      'level', least(s.level, v_max),
+      'max_level', v_max,
+      'steps_in_level', case when s.level >= v_max then 0 else s.steps_in_level end,
+      'steps_per_level', economy.lite_steps_per_level(),
+      'cap', economy.lite_cap(s.level)) end);
+end $$;
+revoke all on function economy.lite_view(uuid) from public, anon, authenticated;
+
+-- 러닝 한 줄(lite_runs · lite_run 의 모양)
+create or replace function economy.lite_run_json(r public.lite_runs, p_detail boolean) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object(
+    'id', r.id,
+    'started_at', r.started_at,
+    'ended_at', r.ended_at,
+    'active_sec', r.active_sec,
+    'steps', r.steps,
+    'distance_m', round(r.distance_m::numeric, 1),
+    'points', r.points,
+    'flash', r.flash_post_id is not null,
+    'flash_post_id', r.flash_post_id,
+    'verdict', r.verdict)
+    || case when p_detail then jsonb_build_object('route', coalesce(r.route, ''), 'reason', r.reason,
+                                                  'level_before', r.level_before, 'level_after', r.level_after)
+            else '{}'::jsonb end
+$$;
+revoke all on function economy.lite_run_json(public.lite_runs, boolean) from public, anon, authenticated;
+
+-- ── 앱 함수 ─────────────────────────────────────────────────────────
+
+-- 라이트 시작 — 계정 + 기본 신발(BASIC · Lv1 · 신음). 여러 번 불러도 하나
+create or replace function public.lite_join() returns json
+language plpgsql security definer set search_path = public, economy as $$
+declare v_user uuid := economy.lite_assert();
+begin
+  perform economy.lite_ensure(v_user);
+  return economy.lite_view(v_user);
+end $$;
+revoke all on function public.lite_join() from public, anon;
+grant execute on function public.lite_join() to authenticated;
+
+-- 라이트 내 상태 — 읽기만(계정을 만들지 않는다 — 없으면 joined false)
+create or replace function public.lite_me() returns json
+language plpgsql stable security definer set search_path = public, economy as $$
+declare v_user uuid := economy.lite_assert();
+begin
+  return economy.lite_view(v_user);
+end $$;
+revoke all on function public.lite_me() from public, anon;
+grant execute on function public.lite_me() to authenticated;
+
+-- 라이트 러닝 올리기
+--   p = {client_id, started_at, ended_at, active_sec, steps, distance_m, route?, flash_post_id?}
+--   → {ok, run_id, points, today_points, today_cap, level, level_up, verdict, reason}
+--   today_points · today_cap 은 그 러닝의 날(한국 날짜, 시작 기준) — today_cap 은 올린 뒤 레벨의 하루 최대.
+--   모양이 틀린 요청은 22023(기록하지 않는다), 셈이 맞지 않는 러닝은 VOID 로 적는다(0P · 신발 안 자람, reason 한 문장).
+--   route 는 프로 record_session 과 같은 글 "위도,경도,밀리초;…"(없으면 비움).
+create or replace function public.lite_record_run(p jsonb) returns json
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := economy.lite_assert();
+  v_client text;
+  v_start timestamptz;
+  v_end timestamptz;
+  v_active int;
+  v_steps int;
+  v_dist double precision;
+  v_route text;
+  v_flash bigint;
+  v_old public.lite_runs;
+  v_shoe public.lite_shoes;
+  v_signup timestamptz;
+  v_dur double precision;
+  v_motion record;
+  v_sum record;
+  v_verdict text := 'OK';
+  v_reason text := '';
+  v_day date;
+  v_used int;
+  v_cap int;
+  v_points int := 0;
+  v_level int;
+  v_left int;
+  v_max int := economy.lite_max_level();
+  v_spl int := economy.lite_steps_per_level();
+  v_run_id uuid := gen_random_uuid();
+  v_answer jsonb;
+begin
+  if p is null or jsonb_typeof(p) <> 'object' then
+    raise exception 'run_invalid' using errcode = '22023', detail = '러닝 기록을 읽지 못했어요';
+  end if;
+  begin
+    v_client := btrim(p ->> 'client_id');
+    v_start := (p ->> 'started_at')::timestamptz;
+    v_end := (p ->> 'ended_at')::timestamptz;
+    v_active := floor((p ->> 'active_sec')::numeric)::int;
+    v_steps := floor((p ->> 'steps')::numeric)::int;
+    v_dist := coalesce((p ->> 'distance_m')::double precision, 0);
+    v_route := nullif(btrim(coalesce(p ->> 'route', '')), '');
+    v_flash := (p ->> 'flash_post_id')::bigint;
+  exception when others then
+    raise exception 'run_invalid' using errcode = '22023', detail = '러닝 기록을 읽지 못했어요';
+  end;
+  if v_client is null or length(v_client) not between 1 and 64
+     or v_start is null or v_end is null or v_active is null or v_steps is null
+     or v_active < 0 or v_steps < 0 or v_dist < 0 or v_dist = 'NaN'::double precision or v_dist = 'Infinity'::double precision then
+    raise exception 'run_invalid' using errcode = '22023', detail = '러닝 기록을 읽지 못했어요';
+  end if;
+  if length(coalesce(v_route, '')) > 2000000 then
+    raise exception 'route_too_long' using errcode = '22023', detail = '경로가 너무 길어요';
+  end if;
+
+  -- 계정을 만들고(없으면) 잠근다 — 같은 사람의 올리기가 줄을 선다(하루 최대 · 레벨을 두 번 세지 않게)
+  perform economy.lite_ensure(v_user);
+
+  -- 같은 러닝을 다시 보냈다 — 그때의 답
+  select * into v_old from public.lite_runs r where r.user_id = v_user and r.client_id = v_client;
+  if found then
+    return v_old.answer::json;
+  end if;
+
+  -- 라이트 번개 글만 붙인다(아니면 혼자 러닝으로 적는다)
+  if v_flash is not null and not exists (
+       select 1 from public.posts x where x.id = v_flash and x.edition = 'LITE' and x.category = 'FLASH') then
+    v_flash := null;
+  end if;
+
+  select coalesce(pr.created_at, u.created_at) into v_signup
+    from auth.users u left join public.profiles pr on pr.id = u.id
+   where u.id = v_user;
+  v_dur := extract(epoch from v_end - v_start);
+
+  if v_end <= v_start then
+    v_verdict := 'VOID'; v_reason := '끝난 시각이 시작한 시각보다 앞서 있어요';
+  elsif v_end > now() + interval '2 minutes' then
+    v_verdict := 'VOID'; v_reason := '기기 시계가 맞지 않아 기록을 확인하지 못했어요';
+  elsif v_dur > 6 * 3600 then
+    v_verdict := 'VOID'; v_reason := '6시간이 넘는 러닝은 포인트를 받지 못해요';
+  elsif v_signup is not null and v_start < v_signup - interval '10 minutes' then
+    v_verdict := 'VOID'; v_reason := '가입하기 전에 시작한 러닝이에요';
+  elsif v_active > v_dur + 1 then
+    v_verdict := 'VOID'; v_reason := '달린 시간이 러닝 시간보다 길게 적혀 있어요';
+  elsif v_steps > v_active * 4 then
+    v_verdict := 'VOID'; v_reason := '달린 시간에 비해 걸음이 너무 많아요';
+  elsif v_dist > 0 and v_dist / greatest(v_active, 1) * 3.6 > 25 then
+    v_verdict := 'VOID'; v_reason := '평균 속도가 사람이 달리는 범위를 넘었어요';
+  end if;
+
+  -- 경로가 있으면 프로와 같은 눈으로 본다 — 시속 25km 넘는 구간이 30초 · 150m 넘게 이어졌는가, 경로 시각이 러닝 안인가
+  if v_verdict = 'OK' and v_route is not null then
+    select * into v_sum from economy.track_summary(v_route);
+    select * into v_motion from economy.track_motion(v_route);
+    if v_motion.over_sec >= economy.fx('overspeed_min_sec', 30) and v_motion.over_m >= economy.fx('overspeed_min_m', 150) then
+      v_verdict := 'VOID'; v_reason := '속도가 너무 빠른 구간이 있었어요';
+    elsif v_sum.first_at is not null and (
+            v_sum.first_at < (extract(epoch from v_start) * 1000)::bigint - 60000
+            or v_sum.last_at > (extract(epoch from v_end) * 1000)::bigint + 60000) then
+      v_verdict := 'VOID'; v_reason := '경로의 시각이 러닝 시간과 맞지 않아요';
+    end if;
+  end if;
+
+  -- 같은 시간에 이미 받은 러닝이 있다
+  if v_verdict = 'OK' and exists (
+       select 1 from public.lite_runs r
+        where r.user_id = v_user and r.verdict = 'OK' and r.started_at < v_end and r.ended_at > v_start) then
+    v_verdict := 'VOID'; v_reason := '같은 시간에 올린 다른 러닝이 있어요';
+  end if;
+
+  v_day := economy.game_day(v_start);
+  select * into v_shoe from public.lite_shoes s where s.user_id = v_user and s.worn for update;
+  v_level := least(coalesce(v_shoe.level, 1), v_max);
+  v_cap := economy.lite_cap(v_level);
+  v_used := economy.lite_day_points(v_user, v_day);
+
+  if v_verdict = 'OK' then
+    v_points := least(v_steps / economy.lite_steps_per_point(), greatest(v_cap - v_used, 0));
+
+    -- 신은 신발이 자란다 — 끝 레벨에서 멈춘다
+    if v_level < v_max then
+      v_left := v_shoe.steps_in_level + v_steps;
+      while v_left >= v_spl and v_level < v_max loop
+        v_level := v_level + 1;
+        v_left := v_left - v_spl;
+      end loop;
+      if v_level >= v_max then
+        v_left := 0;
+      end if;
+    else
+      v_left := 0;
+    end if;
+    update public.lite_shoes set level = v_level, steps_in_level = v_left, total_steps = total_steps + v_steps
+     where id = v_shoe.id;
+
+    update public.lite_accounts
+       set points = points + v_points, total_m = total_m + v_dist, runs = runs + 1, updated_at = now()
+     where user_id = v_user;
+    insert into economy.lite_points (user_id, delta, kind, ref) values (v_user, v_points, 'RUN', 'run:' || v_run_id);
+  end if;
+
+  v_answer := jsonb_build_object(
+    'ok', true,
+    'run_id', v_run_id,
+    'points', v_points,
+    'today_points', v_used + v_points,
+    'today_cap', economy.lite_cap(v_level),
+    'level', v_level,
+    'level_up', v_level > least(coalesce(v_shoe.level, 1), v_max),
+    'verdict', v_verdict,
+    'reason', v_reason);
+
+  insert into public.lite_runs (id, user_id, client_id, started_at, ended_at, day, active_sec, steps, distance_m, route,
+                                flash_post_id, shoe_id, points, verdict, reason, level_before, level_after, answer)
+  values (v_run_id, v_user, v_client, v_start, v_end, v_day, v_active, v_steps, v_dist, v_route,
+          v_flash, v_shoe.id, v_points, v_verdict, v_reason, least(coalesce(v_shoe.level, 1), v_max), v_level, v_answer);
+  return v_answer::json;
+end $$;
+revoke all on function public.lite_record_run(jsonb) from public, anon;
+grant execute on function public.lite_record_run(jsonb) to authenticated;
+
+-- 라이트 러닝 목록 — 최근 것부터(p_before 보다 앞 것)
+create or replace function public.lite_runs(p_limit int default 30, p_before timestamptz default null) returns json
+language plpgsql stable security definer set search_path = public, economy as $$
+declare v_user uuid := economy.lite_assert();
+begin
+  return coalesce((
+    select json_agg(economy.lite_run_json(r, false) order by r.started_at desc, r.id)
+      from (select * from public.lite_runs x
+             where x.user_id = v_user and (p_before is null or x.started_at < p_before)
+             order by x.started_at desc, x.id
+             limit least(greatest(coalesce(p_limit, 30), 1), 100)) r), '[]'::json);
+end $$;
+revoke all on function public.lite_runs(int, timestamptz) from public, anon;
+grant execute on function public.lite_runs(int, timestamptz) to authenticated;
+
+-- 라이트 러닝 하나 — 목록 칸 + route · reason
+create or replace function public.lite_run(p_id uuid) returns json
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := economy.lite_assert();
+  r public.lite_runs;
+begin
+  select * into r from public.lite_runs x where x.id = p_id and x.user_id = v_user;
+  if not found then
+    raise exception 'run_not_found' using errcode = '22023', detail = '러닝 기록을 찾지 못했어요';
+  end if;
+  return economy.lite_run_json(r, true)::json;
+end $$;
+revoke all on function public.lite_run(uuid) from public, anon;
+grant execute on function public.lite_run(uuid) to authenticated;
+
+-- 라이트 번개 목록 — 앞으로 열릴 번개 + 내가 든(연) 번개는 모이는 시각 뒤 60분까지(대기실이 열려 있는 동안 — 0117).
+-- 칸은 프로 post_feed 줄과 같다 + edition · party_id(지금 열린 대기실) · party_status
+create or replace function public.lite_flash_list() returns json
+language plpgsql stable security definer set search_path = public, economy as $$
+declare v_user uuid := economy.lite_assert();
+begin
+  return coalesce((
+    select json_agg(row_to_json(t) order by t.meet_at, t.id)
+      from (
+        select p.id, p.category, p.crew_id, p.author_id,
+               coalesce(pr.display_name, '러너') as author,
+               p.title, p.body, p.place, p.lat, p.lng, p.distance_km, p.meet_at, p.capacity, p.created_at,
+               (select count(*) from public.post_likes l where l.post_id = p.id) as likes,
+               (select count(*) from public.comments c where c.post_id = p.id) as comment_count,
+               (select count(*) from public.flash_participants f where f.post_id = p.id) as joined_count,
+               false as liked,
+               exists (select 1 from public.flash_participants f where f.post_id = p.id and f.user_id = v_user) as joined,
+               p.author_id = v_user as mine,
+               p.place_address, p.run_started_at, p.run_ended_at, p.run_distance_m, p.run_duration_s, p.run_route,
+               p.run_mode,
+               p.edition,
+               q.id as party_id,
+               q.status as party_status
+          from public.posts p
+          left join public.profiles pr on pr.id = p.author_id
+          left join lateral (
+            select x.id, x.status from public.parties x
+             where x.flash_post_id = p.id and x.status <> 'FINISHED'
+             order by x.created_at desc, x.id desc limit 1) q on true
+         where p.edition = 'LITE' and p.category = 'FLASH' and p.meet_at is not null
+           and (p.meet_at > now()
+                or (p.meet_at > now() - interval '60 minutes'
+                    and (p.author_id = v_user
+                         or exists (select 1 from public.flash_participants f where f.post_id = p.id and f.user_id = v_user))))
+           and not public.is_blocked(p.author_id)
+           and not public.is_hidden('POST', p.id::text)
+         order by p.meet_at, p.id
+         limit 50) t), '[]'::json);
+end $$;
+revoke all on function public.lite_flash_list() from public, anon;
+grant execute on function public.lite_flash_list() to authenticated;
+
+-- 라이트 번개 열기 — 프로 flash_open_quick(0132)과 같은 길(랜선 번개 글 + 대기실), 글의 판만 LITE.
+--   p_lead_min 출발까지 분(3 ~ 60, 없으면 flash_quick_lead_min) · p_title 없으면 "<이름>님의 번개러닝".
+--   같은 요청 번호면 같은 글 · 방 → {post_id, party_id}
+create or replace function public.lite_flash_open(p_request uuid, p_lead_min int default null, p_title text default null)
+returns json
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := economy.lite_assert();
+  v_post bigint;
+  v_party bigint;
+  v_title text := nullif(left(btrim(coalesce(p_title, '')), 40), '');
+  v_lead int := least(greatest(coalesce(p_lead_min, economy.fx('flash_quick_lead_min', 10)::int), 3), 60);
+begin
+  if p_request is null then
+    raise exception 'request_required' using errcode = '22023';
+  end if;
+  perform economy.lite_ensure(v_user);
+  -- 프로 글에 쓴 요청 번호를 다시 쓰지 않는다
+  if exists (select 1 from public.posts x where x.author_id = v_user and x.client_key = p_request and x.edition <> 'LITE') then
+    raise exception 'request_used' using errcode = '22023', detail = '다시 시도해 주세요';
+  end if;
+  if v_title is null then
+    select coalesce(nullif(btrim(pr.display_name), ''), '러너') || '님의 번개러닝' into v_title
+      from public.profiles pr where pr.id = v_user;
+  end if;
+  v_post := public.post_create('FLASH', null, coalesce(v_title, '번개러닝'), '', '', 0,
+                               now() + make_interval(mins => v_lead),
+                               greatest(economy.fx('flash_quick_capacity', 10), 2)::int, null, null, p_request, 'REMOTE');
+  update public.posts set edition = 'LITE' where id = v_post and edition <> 'LITE';
+  v_party := public.party_open(null, v_post);
+  -- 프로 바로 열기(0132)와 같이 — 출발 시각에 저절로 출발 · 준비 마감(같은 글로 뒤에 여는 방도 이어받는다)
+  update public.parties set auto_start = true where id = v_party and not auto_start;
+  return json_build_object('post_id', v_post, 'party_id', v_party);
+end $$;
+revoke all on function public.lite_flash_open(uuid, int, text) from public, anon;
+grant execute on function public.lite_flash_open(uuid, int, text) to authenticated;
+
+-- 번개 참가 — 0011 본문 그대로 + 라이트 번개는 라이트 계정이 있는 사람만(번개는 라이트끼리)
+create or replace function public.join_flash(p_post_id bigint)
+ returns integer
+ language plpgsql
+ security definer
+ set search_path to 'public'
+as $function$
+declare
+  v_user uuid := auth.uid();
+  v_capacity int;
+  v_meet_at timestamptz;
+  v_crew uuid;
+  v_edition text;
+  v_count int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+
+  -- 이 글을 잠근다. 두 사람이 마지막 한 자리를 동시에 노리면, 잠그지 않는 한
+  -- 둘 다 "아직 자리 있음"을 보고 둘 다 들어간다. 정원 10명인 모임에 11명이
+  -- 나타나는 일은 그렇게 생긴다.
+  select p.capacity, p.meet_at, p.crew_id, p.edition
+    into v_capacity, v_meet_at, v_crew, v_edition
+    from public.posts p
+   where p.id = p_post_id and p.category = 'FLASH'
+     for update;
+
+  if not found then
+    raise exception '번개러닝 글을 찾을 수 없습니다' using errcode = '22023';  -- 4xx 로 가야 앱이 이유를 보여 준다(P0002 는 500)
+  end if;
+  if not public.is_crew_member(v_crew) then
+    raise exception '이 크루의 멤버가 아닙니다' using errcode = '42501';
+  end if;
+  -- 0135: 라이트 번개는 라이트에서만
+  if v_edition = 'LITE' and not exists (select 1 from public.lite_accounts a where a.user_id = v_user) then
+    raise exception 'lite_only' using errcode = '42501', detail = '라이트에서 열린 번개러닝이에요';
+  end if;
+  if v_meet_at is not null and v_meet_at < now() then
+    raise exception '이미 지난 모임입니다' using errcode = '23514';
+  end if;
+
+  insert into public.flash_participants (post_id, user_id)
+  values (p_post_id, v_user)
+  on conflict do nothing;
+
+  select count(*) into v_count
+    from public.flash_participants f where f.post_id = p_post_id;
+
+  -- 정원 0 은 제한 없음이다.
+  if v_capacity > 0 and v_count > v_capacity then
+    raise exception '정원이 찼습니다 (%명)', v_capacity using errcode = '23514';
+  end if;
+
+  return v_count;
+end;
+$function$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 점검 고침(2026-12-01 라이트 점검) — 라이트 번개 방은 프로의 일을 하지 않는다 · 라이트 계정만 지우기
+-- ══════════════════════════════════════════════════════════════════
+
+-- 라이트 번개 글의 방인가 — 방(parties)은 글(flash_post_id, 글을 지우면 방도 cascade)의 판을 따른다
+create or replace function economy.party_is_lite(p_party bigint) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select exists (
+    select 1 from public.parties q join public.posts p on p.id = q.flash_post_id
+     where q.id = p_party and p.edition = 'LITE')
+$$;
+revoke all on function economy.party_is_lite(bigint) from public, anon, authenticated;
+
+-- 체인 기록: 방 출발(PARTY_START) — 0078 본문 그대로 + 라이트 번개 방은 남기지 않는다(라이트는 블록체인 없음 · 하루 체인 몫도 쓰지 않는다)
+create or replace function economy.chain_activity_on_party_start() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  if new.status <> 'COUNTDOWN' or old.status = 'COUNTDOWN' then
+    return null;
+  end if;
+  if new.flash_post_id is not null
+     and exists (select 1 from public.posts p where p.id = new.flash_post_id and p.edition = 'LITE') then
+    return null;
+  end if;
+  perform economy.activity_enqueue('PARTY_START', 'party_start:' || new.id, new.host_id,
+    economy.game_day(coalesce(new.starts_at, now())),
+    jsonb_build_object('party_id', new.id, 'crew_id', new.crew_id));
+  return null;
+end $$;
+revoke all on function economy.chain_activity_on_party_start() from public;
+
+-- 체인 기록: 번개 출석(FLASH_RUN) — 0078 본문 그대로 + 라이트 번개 방은 남기지 않는다
+create or replace function economy.chain_activity_on_party_run() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_flash bigint;
+  v_n int;
+begin
+  select p.flash_post_id into v_flash from public.parties p where p.id = new.party_id;
+  if v_flash is null then
+    return null;
+  end if;
+  if exists (select 1 from public.posts x where x.id = v_flash and x.edition = 'LITE') then
+    return null;
+  end if;
+  select count(*)::int into v_n from public.party_runs r where r.party_id = new.party_id;
+  if v_n < 2 then
+    return null;
+  end if;
+  perform economy.activity_enqueue('FLASH_RUN', 'flash:' || new.party_id || ':' || new.user_id, new.user_id,
+    economy.game_day(new.starts_at),
+    jsonb_build_object('party_id', new.party_id, 'together', v_n));
+  return null;
+end $$;
+revoke all on function economy.chain_activity_on_party_run() from public;
+
+-- 프로 러닝이 묶일 방 — 0117 본문 그대로 + 라이트 번개 방은 건너뛴다. 같은 사람이 라이트 번개 방에서 출발한 무렵에 올린 프로 러닝이
+-- 그 방의 러닝(번개 인원 보너스 · 함께 달린 사람 · 번개 보너스 한 번)으로 정산되지 않게. 두 칸짜리(0109)는 이것을 부른다
+CREATE OR REPLACE FUNCTION economy.party_for(p_user uuid, p_started_at timestamp with time zone, p_ended_at timestamp with time zone, OUT party_id bigint, OUT size integer)
+ RETURNS record
+ LANGUAGE sql
+ STABLE SECURITY DEFINER
+ SET search_path TO 'public'
+AS $function$
+  with recursive p as (
+    select r.party_id, r.starts_at from public.party_runs r
+     where r.user_id = p_user
+       -- 0117: 출발 2분 앞 ~ 3분 뒤에 시작한 러닝만 그 방의 러닝이다(예전 ±10분 — 출발을 놓친 뒤 혼자 시작한 러닝이 크루 러닝으로 정산됐다).
+       -- 앱은 2분 넘게 늦은 출발을 켜지 않는다(LATE_START). 폰 시계 차이 몇십 초까지 넉넉히
+       and r.starts_at between p_started_at - interval '3 minutes'
+                           and p_started_at + interval '2 minutes'
+       and (p_ended_at is null or r.starts_at < p_ended_at + interval '1 minute')
+       -- 0135: 라이트 번개 방은 프로 러닝의 방이 아니다(라이트 러닝은 lite_record_run 으로만 오른다)
+       and not exists (
+         select 1 from public.parties q join public.posts x on x.id = q.flash_post_id
+          where q.id = r.party_id and x.edition = 'LITE')
+     order by abs(extract(epoch from (r.starts_at - p_started_at)))
+     limit 1),
+  e as (
+    select n.user_a, n.user_b
+      from public.party_near n join p on n.party_id = p.party_id
+     where n.last_at >= p.starts_at + interval '2 minutes'),
+  g(u) as (
+    select p_user
+    union
+    select case when e.user_a = g.u then e.user_b else e.user_a end
+      from e join g on g.u = e.user_a or g.u = e.user_b)
+  select p.party_id,
+         case when coalesce(economy.setting('party_bonus_rule') #>> '{}', 'ALL') = 'ALL'
+              then greatest((select count(*)::int from public.party_runs r where r.party_id = p.party_id), 1)
+              else (select count(*)::int from g) end
+    from p
+$function$;
+revoke all on function economy.party_for(uuid, timestamptz, timestamptz) from public, anon, authenticated;
+
+-- 라이트 계정만 지운다 — 라이트 표의 이 사람 줄(포인트 원장 · 러닝 · 신발 · 계정)만. 프로 계정 · 기록 · 신발 · SUP 와 로그인(auth)은 그대로다
+-- (프로의 계정 삭제 account_delete 는 모두 지운다). 다음에 라이트로 들어오면 lite_join 이 새 계정 · 기본 신발을 만든다.
+-- 라이트를 꺼 두어도(lite_enabled false) 지울 수 있다. 같은 사람의 올리기와 줄을 선다(계정 줄을 잠근다)
+create or replace function public.lite_account_delete() returns json
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_runs int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  perform 1 from public.lite_accounts a where a.user_id = v_user for update;
+  delete from economy.lite_points where user_id = v_user;
+  delete from public.lite_runs where user_id = v_user;
+  get diagnostics v_runs = row_count;
+  delete from public.lite_shoes where user_id = v_user;
+  delete from public.lite_accounts where user_id = v_user;
+  return json_build_object('ok', true, 'runs', v_runs);
+end $$;
+revoke all on function public.lite_account_delete() from public, anon;
+grant execute on function public.lite_account_delete() to authenticated;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0136_together_bonus_v2.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0136 — 함께 달리기 보너스 2판: 번개 인원 · 크루 랜선 / 만나서 표 · 크루 레벨 · 번개 3분 뒤 출발 (2026-12-02)
+--
+-- 사용자 결정(2026-12-02, docs/together-bonus-v2-2026-12-02.md):
+--   1) 번개러닝(늘 랜선) 인원 보너스 = 함께 달린 사람 수(나 포함) %: 2명 2 · 3명 3 · 4명 4 · 5명 5 · 6명 이상 8(상한).
+--      예전 party_multiplier(+10%/명 · 상한 +50%)를 대신한다. 함께 달린 사람(0120 ACTIVE — 목표 50% · 10분 · 확인된 걸음 1,500) ·
+--      together_settle(차이만 더함 · 24시간)은 그대로.
+--   2) 크루 인원 보너스(0070 crew_headcount_bonus 를 대신한다) — 표 둘:
+--      랜선: 2명 2 · 3명 4 · 4명 6 · 5명 8 · 6명 10 · 7 ~ 9명 +1.25/명 · 10명 15 · 11 ~ 14명 +1/명 · 15명 20 · 16 ~ 19명 +2/명 · 20명 이상 30
+--      만나서: 2명 6 · 3명 12 · 4명 18 · 5명 24 · 6명 30 · 7 ~ 9명 +3.75/명 · 10명 45 · 11 ~ 14명 +3/명 · 15명 60 · 16 ~ 19명 +4/명 · 20명 이상 80
+--      만나서 표는 만나서 방(run_mode TOGETHER)에서 실제로 곁에 있던 사람만 — 출발 무렵(90초 안)과 2분 뒤 서로 곁(크루 500m,
+--      party_ping 이 적는 party_near — 0071 NEAR 판정과 같은 이음)에 있던 무리 가운데 함께 달린 사람이 둘 이상이면 그 인원의 만나서 표,
+--      아니면 랜선 표(함께 달린 모두의 인원). 둘 가운데 큰 쪽.
+--   3) 크루 레벨(거리 문턱 crew_level_km 그대로): 공용 체력 보너스 = 레벨 × 1%(0070 의 6% × (Lv − 1) 대신) ·
+--      SUP 레벨 보너스 = Lv1 0 · Lv2 ~ 14 +1/레벨(Lv14 13) · Lv15 15 · 16 17 · 17 19 · 18 21 · 19 23 · Lv20 25(0070 의 1% × (Lv − 1) 대신).
+--      랜선 크루 러닝은 레벨 SUP 보너스의 30%(crew_level_remote_share), 만나서는 전부. 만나서 방도 올릴 때는 30% 만 주고
+--      곁 판정이 되면 together_settle 이 나머지 70% 를 더한다(차이만 — 되돌려 받지 않는다).
+--   4) 번개 대기실: 방을 연 지 3분(flash_early_start_sec)이 지나고 남은 사람이 모두 준비했으면 출발 시각을 기다리지 않고 바로 출발한다 —
+--      혼자 남은 사람도 출발할 수 있다. 혼자 달린 번개는 인원 보너스가 없다(혼자 러닝과 같다). 크루 방은 예전 그대로 준비 2명 이상.
+--   5) 되돌리기: update public.economy_settings set value = '"OLD"' where key = 'together_bonus_rule';  — 표 · 레벨 · 레벨 30% 가 예전 그대로.
+--      번개 3분 출발만 끄기: update public.economy_settings set value = '0' where key = 'flash_early_start_sec';
+--
+-- 함수 모양(인자 · 돌려주는 값)은 바꾸지 않았다(예전 앱 1.17.1 그대로). 표 함수는 설정을 읽어 immutable → stable.
+-- 새 칸: economy.crew_runs.level_paid · level_full · level_top · in_person · in_person_n.
+-- together_settle · party_auto_tick 은 0136 이 마지막 정의다 — 다시 고칠 때 0136 을 복사한다.
+
+insert into public.economy_settings (key, value) values
+  ('together_bonus_rule', '"V2"'),          -- 'V2' = 이 파일의 표 · 'OLD' = 0070 · 0003 의 예전 표
+  ('crew_level_remote_share', '0.3'),       -- 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫
+  ('flash_early_start_sec', '180')          -- 번개 방을 연 뒤 이 초가 지나면 모두 준비했을 때 바로 출발(0 = 끔)
+on conflict (key) do nothing;
+
+alter table economy.crew_runs add column if not exists level_paid numeric(6, 4);
+alter table economy.crew_runs add column if not exists level_full numeric(6, 4);
+alter table economy.crew_runs add column if not exists level_top numeric(20, 4) not null default 0;
+alter table economy.crew_runs add column if not exists in_person boolean;
+alter table economy.crew_runs add column if not exists in_person_n int;
+comment on column economy.crew_runs.level_paid is '올릴 때 준 레벨 SUP 보너스 비율 — 2판이면 랜선 몫(30%)부터 (0136)';
+comment on column economy.crew_runs.level_full is '만나서 함께 달렸을 때의 레벨 SUP 보너스 비율(그 레벨의 전부) (0136)';
+comment on column economy.crew_runs.level_top is '만나서 함께 달려 나중에 더한 레벨 보너스 SUP — level_sup 안에 들어 있다 (0136)';
+comment on column economy.crew_runs.in_person is '만나서 방에서 곁 판정이 됐는가(null = 판정 없음 · 랜선 방) (0136)';
+comment on column economy.crew_runs.in_person_n is '곁에 있던 함께 달린 크루원 수(나 포함) (0136)';
+
+-- ════════════════════════════════════════════════════════════════════
+--  1. 규칙 · 표
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.together_v2() returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select upper(coalesce(economy.setting('together_bonus_rule') #>> '{}', 'V2')) <> 'OLD'
+$$;
+revoke all on function economy.together_v2() from public, anon, authenticated;
+
+-- 번개 인원 보너스(비율) — 함께 달린 사람 수(나 포함)
+create or replace function economy.flash_headcount_bonus(p_n int) returns numeric
+language sql immutable set search_path = '' as $$
+  select case when coalesce(p_n, 1) >= 6 then 0.08
+              when p_n >= 2 then 0.01 * p_n
+              else 0 end::numeric
+$$;
+
+-- 크루 인원 보너스(비율) — 랜선 · 만나서
+create or replace function economy.crew_headcount_bonus_v2(p_n int, p_in_person boolean) returns numeric
+language sql immutable set search_path = '' as $$
+  select case when coalesce(p_in_person, false) then
+    case when coalesce(p_n, 1) >= 20 then 0.80
+         when p_n >= 16 then 0.60 + 0.04 * (p_n - 15)
+         when p_n = 15 then 0.60
+         when p_n >= 11 then 0.45 + 0.03 * (p_n - 10)
+         when p_n = 10 then 0.45
+         when p_n >= 7 then 0.30 + 0.0375 * (p_n - 6)
+         when p_n >= 2 then 0.06 * (p_n - 1)
+         else 0 end
+  else
+    case when coalesce(p_n, 1) >= 20 then 0.30
+         when p_n >= 16 then 0.20 + 0.02 * (p_n - 15)
+         when p_n = 15 then 0.20
+         when p_n >= 11 then 0.15 + 0.01 * (p_n - 10)
+         when p_n = 10 then 0.15
+         when p_n >= 7 then 0.10 + 0.0125 * (p_n - 6)
+         when p_n >= 2 then 0.02 * (p_n - 1)
+         else 0 end
+  end::numeric
+$$;
+
+-- 크루 레벨 SUP 보너스(비율, 만나서 — 전부) · 공용 체력 보너스(비율)
+create or replace function economy.crew_level_reward_v2(p_level int) returns numeric
+language sql immutable set search_path = '' as $$
+  select case when least(greatest(coalesce(p_level, 1), 1), 20) >= 15 then 0.15 + 0.02 * (least(greatest(coalesce(p_level, 1), 1), 20) - 15)
+              else 0.01 * (least(greatest(coalesce(p_level, 1), 1), 20) - 1) end::numeric
+$$;
+create or replace function economy.crew_level_stamina_v2(p_level int) returns numeric
+language sql immutable set search_path = '' as $$
+  select 0.01 * least(greatest(coalesce(p_level, 1), 1), 20)
+$$;
+
+-- 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫(0 ~ 1)
+create or replace function economy.crew_level_remote_share() returns numeric
+language sql stable security definer set search_path = public, economy as $$
+  select least(greatest(economy.fx('crew_level_remote_share', 0.3), 0), 1)
+$$;
+revoke all on function economy.crew_level_remote_share() from public, anon, authenticated;
+
+-- 예전 이름은 그대로 두고 설정을 따른다 — 'OLD' 면 0003 · 0070 의 값과 똑같다.
+-- 번개 · 옛 방 인원 배수(0003): 2판은 1 + 번개 표
+create or replace function economy.party_multiplier(party_size int) returns numeric
+language sql stable set search_path = '' as $$
+  select case when economy.together_v2() then 1 + economy.flash_headcount_bonus(party_size)
+              else 1 + 0.10 * least(greatest(coalesce(party_size, 1) - 1, 0), 5) end
+$$;
+-- 크루 인원 보너스(0070): 2판은 랜선 표(만나서 표는 together_settle 이 곁 판정으로 고른다)
+create or replace function economy.crew_headcount_bonus(p_n int) returns numeric
+language sql stable set search_path = '' as $$
+  select case when economy.together_v2() then economy.crew_headcount_bonus_v2(p_n, false)
+    else case
+      when coalesce(p_n, 1) >= 20 then 1.50
+      when p_n >= 7 then 0.50 + 0.02 * (p_n - 6)
+      when p_n = 6 then 0.50
+      when p_n >= 2 then 0.05 * (p_n - 1)
+      else 0
+    end end::numeric
+$$;
+-- 공용 체력 보너스(0070)
+create or replace function economy.crew_level_stamina(p_level int) returns numeric
+language sql stable set search_path = '' as $$
+  select case when economy.together_v2() then economy.crew_level_stamina_v2(p_level)
+              else 0.06 * (least(greatest(coalesce(p_level, 1), 1), 20) - 1) end::numeric
+$$;
+-- 레벨 SUP 보너스(0070) — 그 레벨의 전부(만나서). 랜선 몫은 crew_runs 에 넣을 때 줄인다(아래 트리거)
+create or replace function economy.crew_level_reward(p_level int) returns numeric
+language sql stable set search_path = '' as $$
+  select case when economy.together_v2() then economy.crew_level_reward_v2(p_level)
+              else 0.01 * (least(greatest(coalesce(p_level, 1), 1), 20) - 1) end::numeric
+$$;
+revoke all on function economy.party_multiplier(int) from public;
+revoke all on function economy.crew_headcount_bonus(int) from public;
+revoke all on function economy.crew_level_stamina(int) from public;
+revoke all on function economy.crew_level_reward(int) from public;
+revoke all on function economy.flash_headcount_bonus(int) from public;
+revoke all on function economy.crew_headcount_bonus_v2(int, boolean) from public;
+revoke all on function economy.crew_level_reward_v2(int) from public;
+revoke all on function economy.crew_level_stamina_v2(int) from public;
+
+-- ════════════════════════════════════════════════════════════════════
+--  2. 크루 러닝: 레벨 보너스 30% 먼저 · 곁 무리
+-- ════════════════════════════════════════════════════════════════════
+-- 출발 때(party_start) 넣는 참여 줄의 레벨 보너스 — 2판이면 그 레벨의 전부를 level_full 에 두고,
+-- 랜선 방은 30% 만(늘), 만나서 방은 함께 달린 사람을 세는 규칙(ACTIVE)이면 30% 먼저(곁 판정이 되면 together_settle 이 나머지),
+-- 예전 규칙(ALL · NEAR)이면 전부
+create or replace function economy.crew_run_level_v2() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_remote boolean;
+begin
+  if not economy.together_v2() or new.level_paid is not null then
+    return new;
+  end if;
+  select coalesce(p.run_mode, 'TOGETHER') = 'REMOTE' into v_remote from public.parties p where p.id = new.party_id;
+  new.level_full := coalesce(new.level_pct, 0);
+  if coalesce(v_remote, false) or economy.together_on('CREW') then
+    new.level_pct := round(new.level_full * economy.crew_level_remote_share(), 4);
+  end if;
+  new.level_paid := new.level_pct;
+  return new;
+end $$;
+revoke all on function economy.crew_run_level_v2() from public, anon, authenticated;
+drop trigger if exists crew_runs_level_v2 on economy.crew_runs;
+create trigger crew_runs_level_v2 before insert on economy.crew_runs for each row execute function economy.crew_run_level_v2();
+
+-- 그 방에서 출발 무렵(90초 안)에 곁에 있었고 2분 뒤에도 곁에 있던 무리(나 포함) — 0071 NEAR 판정(crew_run_bonus_eval)과 같은 이음
+create or replace function economy.crew_near_group(p_party bigint, p_user uuid) returns table (u uuid)
+language sql stable security definer set search_path = public, economy as $$
+  with recursive st as (
+    select c.started_at from economy.crew_runs c where c.party_id = p_party and c.user_id = p_user),
+  e as (
+    select n.user_a, n.user_b from public.party_near n cross join st
+     where n.party_id = p_party
+       and n.first_at <= st.started_at + interval '90 seconds'
+       and n.last_at >= st.started_at + interval '2 minutes'),
+  g(u) as (
+    select p_user
+    union
+    select case when e.user_a = g.u then e.user_b else e.user_a end
+      from e join g on g.u = e.user_a or g.u = e.user_b)
+  select g.u from g
+$$;
+revoke all on function economy.crew_near_group(bigint, uuid) from public, anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════════
+--  3. 함께 달린 보너스 정산 — 0122 본문 + 만나서 표 · 레벨의 남은 몫(0136)
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.together_settle(p_party bigint)
+returns int language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_crew boolean;
+  v_from timestamptz;
+  v_until timestamptz;
+  v_n int;
+  v_nn int;
+  s public.walk_sessions;
+  v_frac numeric;
+  v_target numeric;
+  v_diff numeric;
+  v_room numeric;
+  v_pay numeric;
+  v_count int := 0;
+  v_q boolean;
+  v_c economy.crew_runs;
+  v_lvl numeric;
+  v_tbase numeric;
+  v_blend_pay numeric;
+  v_blend_base numeric;
+  v_ref text;
+  -- 0136
+  v_v2 boolean := economy.together_v2();
+  v_meet boolean;
+  v_lvl_paid numeric;
+  v_inp boolean;
+  v_near_n int;
+  v_lvltop_base numeric;
+  v_lvl_pay numeric;
+begin
+  select p.crew_id is not null, coalesce(p.run_mode, 'TOGETHER') <> 'REMOTE' into v_crew, v_meet from public.parties p where p.id = p_party;
+  if not found or not economy.together_on(case when v_crew then 'CREW' else 'FLASH' end) then
+    return 0;
+  end if;
+  perform pg_advisory_xact_lock(hashtext('together:' || p_party));
+  v_from := coalesce((select min(c.started_at) from economy.crew_runs c where c.party_id = p_party),
+                     (select min(r.starts_at) from public.party_runs r where r.party_id = p_party),
+                     (select min(x.started_at) from public.walk_sessions x where x.party_id = p_party));
+  if v_from is null then
+    return 0;
+  end if;
+  v_until := v_from + make_interval(hours => greatest(economy.fx('together_topup_hours', 24), 0)::int);
+  select count(*)::int into v_n from public.walk_sessions x
+   where x.party_id = p_party and x.together_base is not null and x.created_at <= v_until and economy.together_qualifies(x);
+  -- 크루는 올린 러닝 모두(함께 달리지 못한 러닝도 — 효율 8 : 2 의 아래 끝으로 받았으면 내 신발 값으로 돌려준다), 번개는 함께 달린 사람만
+  for s in select * from public.walk_sessions x
+            where x.party_id = p_party and x.together_base is not null and (v_crew or economy.together_qualifies(x))
+            order by x.user_id, x.id for update loop
+    v_q := economy.together_qualifies(s);
+    v_nn := case when s.created_at <= v_until then v_n else v_n + 1 end;
+    v_blend_pay := 0;
+    v_lvl_pay := 0;
+    if v_crew then
+      select * into v_c from economy.crew_runs r where r.user_id = s.user_id and r.party_id = p_party;
+      v_frac := case when v_q then economy.crew_headcount_bonus(v_nn) else 0 end;
+      -- 0136: 올릴 때 받은 레벨 보너스(level_paid — 만나서 방도 랜선 몫 30% 만 먼저)와 받을 레벨 보너스(v_lvl)
+      v_lvl_paid := coalesce(v_c.level_paid, v_c.level_pct, 0);
+      v_lvl := v_lvl_paid;
+      v_inp := false;
+      v_near_n := 0;
+      if v_v2 then
+        -- 2판: 랜선 표가 바탕. 만나서 방은 출발 무렵 · 2분 뒤 서로 곁(크루 500m — party_near)에 있던 함께 달린 크루원이 둘 이상이면
+        -- 만나서 표(그 무리 인원)와 레벨 보너스 전부. 곁이 아니면 랜선 표 · 레벨 30% 그대로
+        if v_q and v_meet then
+          select count(distinct g.u)::int into v_near_n
+            from economy.crew_near_group(p_party, s.user_id) g
+           where g.u = s.user_id
+              or exists (select 1 from public.walk_sessions x
+                          where x.party_id = p_party and x.user_id = g.u and x.together_base is not null
+                            and x.created_at <= v_until and economy.together_qualifies(x));
+          if v_near_n >= 2 then
+            v_inp := true;
+            v_frac := greatest(v_frac, economy.crew_headcount_bonus_v2(v_near_n, true));
+            v_lvl := greatest(coalesce(v_c.level_full, v_lvl_paid), v_lvl_paid);
+          end if;
+        end if;
+      end if;
+      -- 기본 몫: 함께 달린 사람은 내 신발 80% + 함께 달린 크루원 평균 20%(아래 끝), 함께 달리지 못한 사람은 내 신발 그대로
+      -- (경로가 받쳐 준 러닝만 — 경로 없는 러닝은 올릴 때 받은 값 그대로, 경로 없는 러닝 상한을 넘지 않게). 올릴 때 받은 값 아래로는 가지 않는다
+      v_tbase := s.together_base;
+      if s.together_unit is not null and economy.crew_blend_share() > 0 then
+        if v_q then
+          v_tbase := round(s.together_unit * economy.crew_blend_mult(p_party, s.user_id, 1 + coalesce(v_c.shoe_eff_bps, 0) / 10000.0,
+                                                                   coalesce(s.together_unit, 0)), 4);
+        elsif s.gps_backed then
+          v_tbase := round(s.together_unit * (1 + coalesce(v_c.shoe_eff_bps, 0) / 10000.0), 4);
+        end if;
+      end if;
+      v_tbase := greatest(v_tbase, s.together_base);
+      -- 받을 몫 전체 = 기본 × (1 + 레벨 + 인원) — 올릴 때 이미 받은 기본 × (1 + 레벨)을 뺀 것이 더해 줄 몫
+      v_target := round(v_tbase * (1 + v_lvl + v_frac) - s.together_base * (1 + v_lvl_paid), 4);
+      v_blend_base := greatest(round((v_tbase - s.together_base) * (1 + v_lvl_paid), 4) - coalesce(v_c.blend_sup, 0), 0);
+      -- 0136: 만나서 함께 달렸으면 레벨 보너스의 남은 몫(올릴 때 30% → 전부)
+      v_lvltop_base := greatest(round(v_tbase * (v_lvl - v_lvl_paid), 4) - coalesce(v_c.level_top, 0), 0);
+    else
+      v_frac := economy.party_multiplier(v_nn) - 1;
+      v_target := round(s.together_base * v_frac, 4);
+      v_blend_base := 0;
+      v_lvltop_base := 0;
+    end if;
+    v_diff := v_target - s.together_paid;
+    -- 0122: 그 사람의 원장 자물쇠를 기다리지 않고 잡아 본다. 그 사람이 지금 다른 것을 기록하는 중이면(하루 최대를 둘이 함께 읽어 넘던 것)
+    -- 미뤄 두고, 그 사람이 다음에 러닝을 올릴 때 이 방을 다시 정산한다(together_pending_run). 내 자물쇠는 이미 잡고 있어 늘 잡힌다
+    if v_diff >= 0.0001 and not pg_try_advisory_xact_lock(hashtext('ledger:' || s.user_id::text)) then
+      insert into economy.together_pending (party_id, user_id) values (p_party, s.user_id) on conflict do nothing;
+      v_diff := 0;
+    end if;
+    if v_diff >= 0.0001 then
+      v_room := case when economy.daily_max_on() then economy.day_room(s.user_id, economy.game_day(s.started_at), s.day_max) else v_diff end;
+      v_pay := round(least(v_diff, greatest(v_room, 0)), 4);
+      if v_pay > 0 then
+        v_blend_pay := least(v_pay, v_blend_base);
+        v_lvl_pay := least(v_pay - v_blend_pay, v_lvltop_base);
+        -- 같은 인원에서도 크루 평균이 오르면 다시 더한다 — 같은 원장 이름이면 차례 번호를 붙인다(정산은 방마다 하나씩이라 겹치지 않는다)
+        v_ref := 'together:' || s.id || ':' || v_nn;
+        if exists (select 1 from public.sup_ledger l where l.user_id = s.user_id and l.ref = v_ref) then
+          v_ref := v_ref || ':' || (select count(*) + 1 from public.sup_ledger l where l.user_id = s.user_id and l.ref like 'together:' || s.id || ':%');
+        end if;
+        insert into public.sup_ledger (user_id, kind, amount, description, ref, occurred_at)
+        values (s.user_id, 'EARN_PARTY', v_pay,
+                case when v_crew and v_pay - v_blend_pay < 0.0001 then format('크루 평균 효율 (함께 달린 %s명)', v_nn)
+                     else format('함께 달린 보너스 (%s명)', v_nn) end,
+                v_ref, s.ended_at)
+        on conflict do nothing;
+        if found then
+          update public.walk_sessions x set points_awarded = x.points_awarded + v_pay, together_paid = x.together_paid + v_pay where x.id = s.id;
+          if v_crew then
+            -- 크루 평균 효율 몫은 기본 · 레벨 줄에(1 : 레벨), 레벨의 남은 몫(0136)은 레벨 줄에, 나머지는 인원 줄에
+            update economy.crew_runs r
+               set base_sup = coalesce(r.base_sup, 0) + round(v_blend_pay / (1 + v_lvl_paid), 4),
+                   level_sup = coalesce(r.level_sup, 0) + (v_blend_pay - round(v_blend_pay / (1 + v_lvl_paid), 4)) + v_lvl_pay,
+                   level_top = r.level_top + v_lvl_pay,
+                   blend_sup = r.blend_sup + v_blend_pay,
+                   headcount_sup = coalesce(r.headcount_sup, 0) + (v_pay - v_blend_pay - v_lvl_pay),
+                   total_sup = coalesce(r.total_sup, 0) + v_pay
+             where r.user_id = s.user_id and r.party_id = p_party;
+          end if;
+          v_count := v_count + 1;
+        end if;
+      end if;
+    end if;
+    if v_q then
+      update public.walk_sessions x set together_n = v_nn, party_size = greatest(v_nn, 1) where x.id = s.id;
+      if v_crew then
+        update economy.crew_runs r
+           set bonus_status = 'CONFIRMED', bonus_count = v_nn, bonus_pct = v_frac,
+               bonus_reason = case when v_nn < 2 then 'TOO_FEW' end,
+               in_person = case when v_v2 and v_meet then v_inp else r.in_person end,
+               in_person_n = case when v_inp then v_near_n else r.in_person_n end,
+               level_pct = case when v_v2 and r.level_paid is not null then v_lvl else r.level_pct end
+         where r.user_id = s.user_id and r.party_id = p_party;
+      end if;
+    end if;
+  end loop;
+  -- 함께 달리지 못한 사람(문턱 아래)은 인원 보너스 없음으로 적는다(결과 화면이 "확인 중"에 머물지 않게)
+  if v_crew then
+    update economy.crew_runs r
+       set bonus_status = 'CONFIRMED', bonus_count = 1, bonus_pct = 0, bonus_reason = 'NOT_TOGETHER'
+     where r.party_id = p_party and r.session_id is not null and r.bonus_status = 'PENDING'
+       and not exists (select 1 from public.walk_sessions x where x.id = r.session_id and economy.together_qualifies(x));
+  end if;
+  return v_count;
+end $$;
+revoke all on function economy.together_settle(bigint) from public, anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════════
+--  4. 번개 대기실: 연 지 3분 · 모두 준비면 바로 출발 — 0132 본문 + 이른 출발
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.party_auto_tick(p_party bigint) returns void
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_p public.parties;
+  v_starter uuid;
+  v_sub text;
+  v_claims text;
+  v_early boolean;
+begin
+  select * into v_p from public.parties where id = p_party;
+  if not found or v_p.status <> 'LOBBY' or not economy.party_auto(v_p) then
+    return;
+  end if;
+  -- 같은 방을 여럿이 동시에 물어도 한 번만
+  if not pg_try_advisory_xact_lock(hashtext('party_auto:' || p_party::text)) then
+    return;
+  end if;
+  select * into v_p from public.parties where id = p_party for update;
+  if v_p.status <> 'LOBBY' then
+    return;
+  end if;
+
+  -- 준비 시계가 마감을 넘도록 준비 완료를 누르지 않은 사람은 뺀다 — 마감을 아는 앱으로 들어온 사람만
+  with gone as (
+    delete from public.party_members m
+     where m.party_id = p_party and not m.ready
+       and m.app_version >= economy.room_auto_min_version()
+       and m.ready_clock < now() - make_interval(secs => economy.party_ready_sec())
+    returning m.user_id)
+  insert into economy.party_ready_drops (party_id, user_id)
+  select p_party, g.user_id from gone g
+  on conflict (party_id, user_id) do update set dropped_at = now();
+
+  if not exists (select 1 from public.party_members m where m.party_id = p_party) then
+    update public.parties set status = 'FINISHED' where id = p_party;
+    return;
+  end if;
+
+  -- 0136: 번개 방은 연 지 3분(flash_early_start_sec)이 지나고 남은 사람이 모두 준비했으면 출발 시각을 기다리지 않는다 —
+  -- 혼자 남은 사람도 준비하면 출발한다(혼자 달리면 인원 보너스는 없다). 크루 방은 예전 그대로(출발 시각 · 준비 2명)
+  v_early := v_p.crew_id is null
+     and economy.fx('flash_early_start_sec', 180) > 0
+     and now() >= v_p.created_at + make_interval(secs => economy.fx('flash_early_start_sec', 180)::int)
+     and not exists (select 1 from public.party_members m where m.party_id = p_party and not m.ready);
+  if not v_early and (v_p.plan_at is null or v_p.plan_at > now()) then
+    return;
+  end if;
+
+  -- 출발 시각 — 대기실을 보고 있는 준비한 사람 가운데 진행자(없으면 먼저 온 사람)의 이름으로 출발한다
+  select m.user_id into v_starter
+    from public.party_members m
+   where m.party_id = p_party and m.ready and m.last_seen >= now() - interval '15 seconds'
+   order by (m.user_id = v_p.host_id) desc, m.joined_at
+   limit 1;
+  if v_starter is null then
+    return;
+  end if;
+  update public.parties set host_id = v_starter where id = p_party;
+
+  v_sub := current_setting('request.jwt.claim.sub', true);
+  v_claims := current_setting('request.jwt.claims', true);
+  perform set_config('request.jwt.claim.sub', v_starter::text, true);
+  perform set_config('request.jwt.claims', json_build_object('sub', v_starter, 'role', 'authenticated')::text, true);
+  begin
+    perform public.party_start(p_party);
+  exception when others then
+    -- 크루 러닝은 준비한 크루원 둘이 있어야 출발한다 — 모자라면 출발 시각을 미루지 않고 다음 물음에 다시 본다
+    -- (party_state 의 need_two 가 알린다. 예전엔 1분씩 끝없이 미뤄 남은 시간이 01:00 으로 되돌아가기만 했다)
+    null;
+  end;
+  perform set_config('request.jwt.claim.sub', coalesce(v_sub, ''), true);
+  perform set_config('request.jwt.claims', coalesce(v_claims, ''), true);
+end $$;
+revoke all on function economy.party_auto_tick(bigint) from public, anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════════
+--  5. 앱이 읽는 규칙 표 — 0071 + 만나서 표 · 랜선 레벨 몫 · 번개 표 · 규칙 판
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.crew_run_rules()
+returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object(
+    'room_max', economy.crew_room_max(),
+    'near_m', economy.crew_near_m(),
+    'confirm_sec', 120,
+    'drain_per_min', 60 / economy.durability_sec_per_point(),
+    'requires_phone', coalesce((economy.setting('crew_bonus_requires_phone') #>> '{}')::boolean, true),
+    'headcount', (select jsonb_agg(jsonb_build_object('n', n, 'bonus', economy.crew_headcount_bonus(n)) order by n)
+                    from generate_series(1, 20) n),
+    'levels', (select jsonb_agg(jsonb_build_object('level', l, 'km', coalesce(economy.crew_level_km(l), 0),
+                                                   'stamina', economy.crew_level_stamina(l),
+                                                   'reward', economy.crew_level_reward(l)) order by l)
+                 from generate_series(1, 20) l),
+    -- 0136 — 'headcount' 는 랜선 표(예전 앱도 이것을 읽는다), 만나서 표 · 랜선이 받는 레벨 몫 · 번개 표는 새 앱만
+    'bonus_rule', case when economy.together_v2() then 'V2' else 'OLD' end,
+    'headcount_in_person', case when economy.together_v2() then
+                             (select jsonb_agg(jsonb_build_object('n', n, 'bonus', economy.crew_headcount_bonus_v2(n, true)) order by n)
+                                from generate_series(1, 20) n) end,
+    'level_remote_share', case when economy.together_v2() then economy.crew_level_remote_share() else 1 end,
+    'flash_headcount', (select jsonb_agg(jsonb_build_object('n', n, 'bonus', economy.party_multiplier(n) - 1) order by n)
+                          from generate_series(1, 10) n),
+    'flash_early_start_sec', greatest(economy.fx('flash_early_start_sec', 180), 0)::int)
+$$;
+revoke all on function economy.crew_run_rules() from public, anon, authenticated;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0137_wallet_draws_gift.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0137 — 지갑 보상은 선물 상급 뽑기(GIFT) · 첫 뽑기 에픽 확정(Genesis) 없앰 (2026-12-02)
+--
+-- 운영에서 본 것: 지갑 첫 연결 선물(BONUS 10, 0025)과 지갑 연결 뒤 1km 러닝 선물(RUN, 0042)은 스토어 판(지갑 · 체인 없는 판)에서
+-- 보이지도 쓰이지도 않는다 — 스토어 판의 상급 뽑기는 선물(GIFT, draw_status_v2 의 reward_left)만 센다. 지갑을 연결해도 받은 것을 못 쓴다.
+-- 사용자 결정: 지갑 보상은 GIFT 로 · "첫 보너스 뽑기 에픽 이상 확정"은 모두 없앤다("에픽 확정을 없애 전부").
+--   · 지갑 첫 연결(attester_wallet_link — 0025 본문) — GIFT +10(이미 있는 GIFT 줄에 더한다). 첫 연결 규칙 · 검사는 그대로, Genesis 없음.
+--   · 1km 러닝(economy.premium_run_credit — 0042 본문) — GIFT 로. 거리 · 하루 상한 · 연결 뒤 시작한 러닝만 · 진행 줄은 그대로.
+--   · 상급 뽑기(premium_draw — 0112 본문) · 지갑 보너스 발행(bonus_draw_request — 0066 본문) — Genesis 를 쓰지 않는다(늘 상급 표 그대로).
+--     함수 모양은 그대로(스토어 1.17.1 · 1.20.0 이 부른다).
+--   · 한 번만(표시 wallet_draws_gift_0137): 사람마다 안 쓴 BONUS · RUN 을 GIFT 로 옮기고(옮긴 줄은 다 쓴 것으로), Genesis 는 모두 쓴 것으로.
+--     그래서 draw_status 의 gift_left · run_left · genesis_left 는 0, 모두 reward_left(GIFT)로 — 웹3 판도 두 번 세지 않는다.
+-- 되돌리는 스위치는 두지 않는다(사용자 "전부"). 0066 의 초기화(BONUS 10 · Genesis 1)는 표시(shoe_economy_v3_reset)로 한 번만 돌았다.
+
+-- ── 지갑 첫 연결 — GIFT +10 ───────────────────────────────────────────────
+create or replace function public.attester_wallet_link(p_user uuid, p_address text, p_nonce text)
+returns boolean
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_addr text := lower(p_address);
+  v_first boolean;
+begin
+  perform economy.attester_guard();
+  if v_addr !~ '^0x[0-9a-f]{40}$' then
+    raise exception '지갑 주소가 올바르지 않습니다' using errcode = '22023';
+  end if;
+  if not exists (select 1 from public.wallet_link_nonces
+                  where user_id = p_user and nonce = p_nonce
+                    and created_at > now() - interval '10 minutes') then
+    raise exception '확인 번호가 맞지 않거나 만료되었습니다' using errcode = '22023';
+  end if;
+  delete from public.wallet_link_nonces where user_id = p_user;
+
+  perform pg_advisory_xact_lock(hashtext('ledger:' || p_user::text));
+
+  if exists (select 1 from public.wallet_history
+              where address = v_addr and user_id is distinct from p_user) then
+    raise exception '다른 계정에 연결된 적 있는 지갑입니다' using errcode = '23505';
+  end if;
+
+  v_first := not exists (select 1 from public.wallet_history where user_id = p_user)
+             and not exists (select 1 from public.wallet_history where address = v_addr);
+
+  insert into public.wallet_history (address, user_id) values (v_addr, p_user)
+  on conflict (address) do nothing;
+
+  insert into public.wallet_links (user_id, address) values (p_user, v_addr)
+  on conflict (user_id) do update
+    set address = excluded.address,
+        changed_at = case when public.wallet_links.address = excluded.address
+                          then public.wallet_links.changed_at else now() end;
+
+  -- 첫 연결 선물 — 선물 상급 뽑기(GIFT)에 더한다(스토어 판도 보고 쓴다, 0137). 한 번만인 것은 v_first 가 지킨다
+  if v_first then
+    insert into public.draw_grants as d (user_id, kind, granted)
+    values (p_user, 'GIFT', 10)
+    on conflict (user_id, kind) do update set granted = d.granted + excluded.granted;
+  end if;
+
+  perform economy.security_notice(p_user, 'WALLET_LINKED',
+    jsonb_build_object('address', left(v_addr, 6) || '…' || right(v_addr, 4)));
+  return v_first;
+end $$;
+
+-- ── 1km 러닝 — GIFT 로 ───────────────────────────────────────────────────
+create or replace function economy.premium_run_credit() returns trigger
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_linked timestamptz;
+  v_step double precision := economy.setting_num('premium_run_step_m');
+  v_cap int := greatest(coalesce(economy.setting_num('premium_run_daily_cap'), 0)::int, 0);
+  v_day date := economy.game_day(now());
+  v_meters double precision;
+  v_pday date;
+  v_given int;
+  v_total double precision;
+  v_whole int;
+  v_give int;
+begin
+  if new.verdict = 'VOID' or coalesce(new.gps_credit_m, 0) <= 0 or coalesce(v_step, 0) <= 0 then
+    return null;
+  end if;
+  select w.linked_at into v_linked from public.wallet_links w where w.user_id = new.user_id;
+  if v_linked is null or new.started_at < v_linked then
+    return null;
+  end if;
+
+  insert into public.premium_run_progress (user_id) values (new.user_id)
+  on conflict (user_id) do nothing;
+  select p.meters, p.day, p.day_granted into v_meters, v_pday, v_given
+    from public.premium_run_progress p where p.user_id = new.user_id for update;
+  if v_pday is distinct from v_day then
+    v_given := 0;
+  end if;
+
+  v_total := v_meters + new.gps_credit_m;
+  v_whole := floor(v_total / v_step)::int;
+  v_give := least(v_whole, greatest(v_cap - v_given, 0));
+
+  update public.premium_run_progress
+     set meters = v_total - v_whole * v_step,
+         day = v_day,
+         day_granted = v_given + v_give,
+         updated_at = now()
+   where user_id = new.user_id;
+
+  if v_give > 0 then
+    insert into public.draw_grants (user_id, kind, granted) values (new.user_id, 'GIFT', v_give)
+    on conflict (user_id, kind) do update set granted = public.draw_grants.granted + excluded.granted;
+  end if;
+  return null;
+end $$;
+revoke all on function economy.premium_run_credit() from public;
+
+-- ── 상급 뽑기 — 0112 그대로, Genesis 없음 ─────────────────────────────────
+/*
+ * 1) 선물(GIFT) — 지갑 · 체인 상태와 상관없이(지갑 첫 연결 · 1km 러닝 · 업데이트 선물 모두 여기에 든다, 0137).
+ * 2) 선물이 없으면 예전 줄(BONUS → RUN) — 0137 이 모두 GIFT 로 옮겨 보통은 비어 있다. 지갑 · 체인 조건은 예전 그대로.
+ * 늘 상급 표(premium_min_rarity)로 굴린다 — 에픽 확정 없음.
+ */
+create or replace function public.premium_draw()
+returns bigint
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_min text := nullif(economy.setting('premium_min_rarity') #>> '{}', '');
+  v_id bigint;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+
+  perform pg_advisory_xact_lock(hashtext('ledger:' || v_user::text));
+
+  update public.draw_grants set used = used + 1
+   where user_id = v_user and kind = 'GIFT' and used < granted;
+  if not found then
+    perform economy.withdraw_gate(v_user, false);
+    update public.draw_grants set used = used + 1
+     where user_id = v_user and kind = 'BONUS' and used < granted;
+    if not found then
+      update public.draw_grants set used = used + 1
+       where user_id = v_user and kind = 'RUN' and used < granted;
+      if not found then
+        raise exception '상급 뽑기가 남아 있지 않습니다' using errcode = '23514';
+      end if;
+    end if;
+  end if;
+
+  v_id := economy.draw_create(v_user, 'BONUS_DRAW', v_min, false);
+  perform economy.vault_mint_enqueue(v_id);
+  return v_id;
+end $$;
+revoke all on function public.premium_draw() from public, anon;
+grant execute on function public.premium_draw() to authenticated;
+
+-- ── 지갑 보너스 발행 — 0066 그대로 + 선물(GIFT)부터, Genesis 없음 (신발 체인이 꺼져 있으면 55000 그대로) ──
+create or replace function public.bonus_draw_request()
+returns uuid
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_wallet text;
+  v_min text := nullif(economy.setting('premium_min_rarity') #>> '{}', '');
+  v_id bigint;
+  v_op uuid := gen_random_uuid();
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+
+  if not economy.shoe_chain_on() then
+    raise exception '신발을 지갑으로 발행하는 기능은 준비 중입니다' using errcode = '55000';
+  end if;
+  perform pg_advisory_xact_lock(hashtext('ledger:' || v_user::text));
+  perform pg_advisory_xact_lock(hashtext('chain:withdraw'));
+  v_wallet := economy.withdraw_gate(v_user, false);
+
+  if economy.mints_today('BONUS_MINT') >= economy.setting_num('bonus_mint_global_daily') then
+    raise exception '오늘 발행 한도가 찼습니다. 내일 다시 해 주세요' using errcode = '23514';
+  end if;
+
+  -- 지갑 보상이 선물(GIFT)로 들어오므로 선물부터, 그다음 예전 줄(BONUS)
+  update public.draw_grants set used = used + 1
+   where user_id = v_user and kind = 'GIFT' and used < granted;
+  if not found then
+    update public.draw_grants set used = used + 1
+     where user_id = v_user and kind = 'BONUS' and used < granted;
+    if not found then
+      raise exception '보너스 뽑기가 남아 있지 않습니다' using errcode = '23514';
+    end if;
+  end if;
+
+  v_id := economy.draw_create(v_user, 'BONUS_DRAW', v_min, false);
+  update public.market_sneakers set chain_state = 'WITHDRAWING' where id = v_id;
+
+  insert into public.chain_ops (id, user_id, kind, wallet, sneaker_id, deadline)
+  values (v_op, v_user, 'BONUS_MINT', v_wallet, v_id, economy.op_deadline());
+  return v_op;
+end $$;
+revoke all on function public.bonus_draw_request() from public, anon;
+grant execute on function public.bonus_draw_request() to authenticated;
+
+-- ── 한 번만 — 안 쓴 BONUS · RUN 을 GIFT 로, Genesis 는 쓴 것으로 ──────────────
+-- 이미 했으면(표시 wallet_draws_gift_0137) null, 했으면 옮긴 사람 수. 옮기는 동안 뽑기가 끼어들지 않게 표를 잠근다.
+create or replace function economy.wallet_draws_gift_0137()
+returns int
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_users int;
+  v_draws int;
+begin
+  if exists (select 1 from public.economy_settings where key = 'wallet_draws_gift_0137') then
+    return null;
+  end if;
+  lock table public.draw_grants in exclusive mode;
+
+  create temporary table wallet_gift_0137 on commit drop as
+  select g.user_id, sum(g.granted - g.used)::int as n
+    from public.draw_grants g
+   where g.kind in ('BONUS', 'RUN') and g.used < g.granted
+   group by g.user_id;
+  select count(*), coalesce(sum(n), 0) into v_users, v_draws from wallet_gift_0137;
+
+  insert into public.draw_grants as d (user_id, kind, granted)
+  select m.user_id, 'GIFT', m.n from wallet_gift_0137 m
+  on conflict (user_id, kind) do update set granted = d.granted + excluded.granted;
+
+  update public.draw_grants set used = granted where kind in ('BONUS', 'RUN') and used < granted;
+  update public.draw_grants set genesis_used = genesis_granted where genesis_used < genesis_granted;
+
+  insert into public.admin_audit (actor, action, target, detail)
+  values (null, 'wallet_draws_gift', '0137', jsonb_build_object('users', v_users, 'draws', v_draws));
+  insert into public.economy_settings (key, value) values ('wallet_draws_gift_0137', to_jsonb(now()::text))
+  on conflict (key) do nothing;
+  drop table wallet_gift_0137;
+  return v_users;
+end $$;
+revoke all on function economy.wallet_draws_gift_0137() from public;
+
+do $$ begin perform economy.wallet_draws_gift_0137(); end $$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0138_apple_login.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0138 — Apple 로 로그인도 들인다 (2026-12-02, iOS 앱)
+--
+-- App Store 는 구글 로그인을 주는 앱에 Apple 로 로그인도 함께 달라고 한다(가이드라인 4.8). 0126 의 문지기 · 가입 훅 · 이름 트리거(0127)는
+-- 구글 계정만 들였다 — 이제 구글 · Apple 둘(economy.login_providers). 이메일 · 익명 · 전화는 예전처럼 시험 계정 · 워커 계정만.
+-- 끄기(구글만 — 예전 그대로): update public.economy_settings set value = '"OFF"' where key = 'apple_login';
+-- public.access_gate · public.hook_before_user_created · public.handle_new_user 는 0138 이 마지막 정의다 — 다시 고칠 때 0138 을 복사한다.
+-- Supabase 대시보드 › Authentication › Providers › Apple 을 켜야 Apple 로그인이 실제로 된다(사용자 몫 — docs/운영-배포후-할일.md).
+
+insert into public.economy_settings (key, value) values ('apple_login', '"ON"') on conflict (key) do nothing;
+
+-- 앱 계정으로 들이는 로그인 — 구글은 늘, Apple 은 스위치가 ON 일 때
+create or replace function economy.login_providers() returns text[]
+language sql stable security definer set search_path = public, economy as $$
+  select case when coalesce(economy.setting('apple_login') #>> '{}', 'ON') = 'ON'
+              then array['google', 'apple'] else array['google'] end
+$$;
+revoke all on function economy.login_providers() from public, anon, authenticated;
+
+-- 0126 의 가입 훅 — 구글 · Apple 가입은 그대로
+create or replace function public.hook_before_user_created(event jsonb) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user jsonb := coalesce(event -> 'user', '{}'::jsonb);
+  v_provider text := coalesce(v_user -> 'app_metadata' ->> 'provider', '');
+  v_email text := lower(btrim(coalesce(v_user ->> 'email', '')));
+  v_allow text := lower(replace(coalesce(economy.setting('signup_email_allowlist') #>> '{}', ''), ' ', ''));
+begin
+  if v_provider = any (economy.login_providers()) then
+    return '{}'::jsonb;
+  end if;
+  if v_email <> '' and v_email = any (string_to_array(v_allow, ',')) then
+    return '{}'::jsonb;
+  end if;
+  return jsonb_build_object('error', jsonb_build_object('http_code', 403, 'message', 'Google 또는 Apple 로그인으로만 가입할 수 있어요'));
+end $$;
+revoke all on function public.hook_before_user_created(jsonb) from public, anon, authenticated;
+do $$ begin
+  if exists (select 1 from pg_roles where rolname = 'supabase_auth_admin') then
+    execute 'grant execute on function public.hook_before_user_created(jsonb) to supabase_auth_admin';
+  end if;
+end $$;
+
+-- 0126 의 문지기 — 구글 · Apple 계정은 그대로 지나간다(나머지 줄은 0126 그대로)
+create or replace function public.access_gate() returns void
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_block boolean := false;
+  v_path text;
+  v_uid uuid;
+  v_min int;
+  v_ver int;
+  v_old boolean := false;
+  v_email_blocked boolean := false;
+begin
+  -- 0120: 운영자가 정한 판(app_min_version_code, 스토어 번호)보다 낮은 앱은 막는다 — 앱은 요청마다 머리글 x-stepup-version 을 보낸다(없으면 0 = 예전 앱).
+  -- 로그인한 앱 요청만(홈페이지 · 운영자 페이지는 anon). 계정 삭제 · 푸시 끊기는 막지 않는다. 고장 나도 앱 전체를 멈추지 않는다
+  begin
+    v_min := coalesce(economy.setting_num('app_min_version_code'), 0)::int;
+    if v_min > 0 and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+       and coalesce(current_setting('request.path', true), '') !~ '/rpc/(account_delete|push_unregister|is_admin)$' then
+      v_ver := coalesce(nullif(left(regexp_replace(coalesce(current_setting('request.headers', true)::json ->> 'x-stepup-version', ''), '[^0-9]', '', 'g'), 9), '')::bigint % 1000, 0)::int;  -- 0126: 9자리까지(넘치면 예외로 문을 지나가던 것)
+      v_old := v_ver < v_min;
+    end if;
+  exception when others then
+    v_old := false;
+  end;
+  if v_old then
+    raise exception 'update_required' using errcode = 'PT426', detail = '새 판으로 업데이트해야 합니다', hint = 'update_required';
+  end if;
+  -- 0126: 이메일 · 비밀번호 계정은 시험 계정 목록(economy.test_accounts)에 있을 때만 — 시험 계정 때문에 이메일 로그인을 켜 두어도
+  -- 누구나 API 로 이메일 가입해 부계정을 만들지 못하게(2026-11-24 보안 점검). 계정 삭제는 지나간다. 끄기: email_accounts_rule = 'ALL'
+  begin
+    -- 구글 · Apple 로그인만 그대로(0138 — economy.login_providers). 그 밖(이메일 · 익명 · 전화 …)은 시험 계정 목록 · 워커 계정(어테스터 · 코칭)일 때만
+    if coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+       -- 구글 · Apple 로 묶인 계정인가: providers 배열(이메일로 시작해 구글을 붙인 계정도 들어온다)이 기준, 배열이 없으면 provider 한 값
+       and (case when jsonb_typeof(auth.jwt() -> 'app_metadata' -> 'providers') = 'array'
+                 then not ((auth.jwt() -> 'app_metadata' -> 'providers') ?| economy.login_providers())
+                 when auth.jwt() -> 'app_metadata' ? 'provider'
+                 then not (coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', '') = any (economy.login_providers()))
+                 else false   -- app_metadata 가 아예 없는 요청(Supabase 로그인은 늘 넣는다) — 아래 줄에서 따로 본다
+            end
+            or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false))
+       and coalesce(economy.setting('email_accounts_rule') #>> '{}', 'TEST_ONLY') = 'TEST_ONLY'
+       and coalesce(current_setting('request.path', true), '') !~ '/rpc/account_delete$'
+       and auth.uid()::text is distinct from (economy.setting('attester_user_id') #>> '{}')
+       and auth.uid()::text is distinct from (economy.setting('coaching_worker_user_id') #>> '{}')
+       and not exists (select 1 from economy.test_accounts t where t.user_id = auth.uid()) then
+      v_email_blocked := true;
+    end if;
+  exception when others then
+    v_email_blocked := false;
+  end;
+  if v_email_blocked then
+    raise exception 'access_required' using errcode = 'PT403', detail = '이 계정으로는 들어갈 수 없습니다', hint = 'email_not_allowed';
+  end if;
+  begin
+    if economy.access_mode() <> 'OPEN' then
+      v_uid := auth.uid();
+      v_path := coalesce(current_setting('request.path', true), '');
+      if v_uid is not null
+         and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+         and v_path !~ '/rpc/(access_[a-z_]+|account_delete|is_admin)$'
+         and not coalesce(economy.access_ok(v_uid), true) then
+        v_block := true;
+      end if;
+    end if;
+  exception when others then
+    -- 문지기가 고장 나도 앱 전체를 멈추지 않는다
+    v_block := false;
+  end;
+  if v_block then
+    raise exception 'access_required' using errcode = 'PT403',
+      detail = '접속 코드가 필요합니다', hint = 'access_required';
+  end if;
+end $$;
+revoke all on function public.access_gate() from public;
+
+-- 0127 의 새 계정 이름 — 구글 · Apple 이 준 이름만(16자 · 제어 문자 없이). Apple 은 처음 로그인 때만 이름을 주고, 앱이 메타데이터로
+-- 넘기지 않으면 비어 있다 — 그때는 '러너'(내 정보에서 바꾼다). 그 밖(이메일 가입 등)은 사용자가 적어 보낸 값이라 쓰지 않는다
+create or replace function public.handle_new_user()
+returns trigger
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_name text;
+begin
+  if coalesce(new.raw_app_meta_data ->> 'provider', '') = any (economy.login_providers()) then
+    v_name := left(btrim(regexp_replace(coalesce(new.raw_user_meta_data ->> 'full_name', new.raw_user_meta_data ->> 'name', ''), '[[:cntrl:]]', '', 'g')), 16);
+  end if;
+  insert into public.profiles (id, display_name)
+  values (new.id, coalesce(nullif(v_name, ''), '러너'))
+  on conflict (id) do nothing;
+  return new;
+end;
+$$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0139_ios_platform.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0139 — iOS 앱을 위한 서버 몫 (2026-12-02): 푸시 플랫폼 · 플랫폼별 최소 판 · 새 앱 판단
+--
+-- 1) push_register(p_token, p_locale, p_platform) — iOS 앱은 'ios' 로 적는다(FCM 토큰 — push-send 는 그대로 FCM HTTP v1, apns 묶음을 더했다).
+--    예전 두 인자 판은 그대로(늘 android).
+-- 2) 강제 업데이트 판을 플랫폼마다: 앱이 머리글 x-stepup-platform 을 보낸다(iOS 'ios', 없으면 android).
+--    iOS 는 app_min_version_code_ios(0 = 끔), 안드로이드는 예전 app_min_version_code. iOS 판 번호(CFBundleVersion)는 안드로이드 스토어 번호와 따로 센다.
+-- 3) economy.request_app_version() — 새 앱 기능(0132 저절로 출발 등)을 가르는 판. iOS 앱은 처음부터 지금 서버 기능을 다 알므로 999 로 본다.
+-- public.access_gate 는 0139 가 마지막 정의다(0138 본문 + 플랫폼별 판) — 다시 고칠 때 0139 를 복사한다.
+
+insert into public.economy_settings (key, value) values ('app_min_version_code_ios', '0') on conflict (key) do nothing;
+
+-- 이 요청을 보낸 앱의 플랫폼 — 'ios' 아니면 'android'
+create or replace function economy.request_platform() returns text
+language plpgsql stable set search_path = public, economy as $$
+begin
+  return case when lower(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-stepup-platform', '')) = 'ios'
+              then 'ios' else 'android' end;
+exception when others then
+  return 'android';
+end $$;
+revoke all on function economy.request_platform() from public, anon, authenticated;
+
+create or replace function economy.request_app_version() returns int
+language plpgsql stable set search_path = public, economy as $$
+begin
+  if economy.request_platform() = 'ios' then
+    return 999;   -- 0139: iOS 앱은 처음부터 새 앱 기능을 다 안다(판 번호는 강제 업데이트에만 — access_gate)
+  end if;
+  return coalesce(nullif(left(regexp_replace(coalesce(nullif(current_setting('request.headers', true), '')::json ->> 'x-stepup-version', ''),
+                                             '[^0-9]', '', 'g'), 9), '')::bigint % 1000, 0)::int;
+exception when others then
+  return 0;
+end $$;
+revoke all on function economy.request_app_version() from public, anon, authenticated;
+
+create or replace function public.push_register(p_token text, p_locale text, p_platform text)
+returns void
+language plpgsql
+security definer
+set search_path = public
+as $$
+declare
+  v_platform text := case when lower(coalesce(p_platform, '')) = 'ios' then 'ios' else 'android' end;
+begin
+  if auth.uid() is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if coalesce(length(p_token), 0) not between 20 and 4096 then
+    raise exception '알림 토큰이 올바르지 않습니다' using errcode = '22023';
+  end if;
+  delete from public.push_tokens
+   where user_id = auth.uid()
+     and token <> p_token
+     and token not in (
+       select t.token from public.push_tokens t
+        where t.user_id = auth.uid()
+        order by t.updated_at desc
+        limit 9
+     );
+  insert into public.push_tokens (token, user_id, locale, platform, updated_at)
+  values (p_token, auth.uid(), left(coalesce(nullif(p_locale, ''), 'ko'), 10), v_platform, now())
+  on conflict (token) do update
+    set user_id = excluded.user_id,
+        locale = excluded.locale,
+        platform = excluded.platform,
+        updated_at = now();
+end;
+$$;
+revoke all on function public.push_register(text, text, text) from public, anon;
+grant execute on function public.push_register(text, text, text) to authenticated;
+
+-- 0138 의 문지기 — 강제 업데이트 판만 플랫폼별로(나머지 줄은 0138 그대로)
+create or replace function public.access_gate() returns void
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_block boolean := false;
+  v_path text;
+  v_uid uuid;
+  v_min int;
+  v_ver int;
+  v_old boolean := false;
+  v_email_blocked boolean := false;
+begin
+  -- 0120: 운영자가 정한 판(app_min_version_code, 스토어 번호)보다 낮은 앱은 막는다 — 앱은 요청마다 머리글 x-stepup-version 을 보낸다(없으면 0 = 예전 앱).
+  -- 로그인한 앱 요청만(홈페이지 · 운영자 페이지는 anon). 계정 삭제 · 푸시 끊기는 막지 않는다. 고장 나도 앱 전체를 멈추지 않는다
+  begin
+    -- 0139: 플랫폼마다 따로 — iOS 는 app_min_version_code_ios, 안드로이드는 예전 값
+    v_min := coalesce(economy.setting_num(case when economy.request_platform() = 'ios' then 'app_min_version_code_ios'
+                                               else 'app_min_version_code' end), 0)::int;
+    if v_min > 0 and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+       and coalesce(current_setting('request.path', true), '') !~ '/rpc/(account_delete|push_unregister|is_admin)$' then
+      v_ver := coalesce(nullif(left(regexp_replace(coalesce(current_setting('request.headers', true)::json ->> 'x-stepup-version', ''), '[^0-9]', '', 'g'), 9), '')::bigint % 1000, 0)::int;  -- 0126: 9자리까지(넘치면 예외로 문을 지나가던 것)
+      v_old := v_ver < v_min;
+    end if;
+  exception when others then
+    v_old := false;
+  end;
+  if v_old then
+    raise exception 'update_required' using errcode = 'PT426', detail = '새 판으로 업데이트해야 합니다', hint = 'update_required';
+  end if;
+  -- 0126: 이메일 · 비밀번호 계정은 시험 계정 목록(economy.test_accounts)에 있을 때만 — 시험 계정 때문에 이메일 로그인을 켜 두어도
+  -- 누구나 API 로 이메일 가입해 부계정을 만들지 못하게(2026-11-24 보안 점검). 계정 삭제는 지나간다. 끄기: email_accounts_rule = 'ALL'
+  begin
+    -- 구글 · Apple 로그인만 그대로(0138 — economy.login_providers). 그 밖(이메일 · 익명 · 전화 …)은 시험 계정 목록 · 워커 계정(어테스터 · 코칭)일 때만
+    if coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+       -- 구글 · Apple 로 묶인 계정인가: providers 배열(이메일로 시작해 구글을 붙인 계정도 들어온다)이 기준, 배열이 없으면 provider 한 값
+       and (case when jsonb_typeof(auth.jwt() -> 'app_metadata' -> 'providers') = 'array'
+                 then not ((auth.jwt() -> 'app_metadata' -> 'providers') ?| economy.login_providers())
+                 when auth.jwt() -> 'app_metadata' ? 'provider'
+                 then not (coalesce(auth.jwt() -> 'app_metadata' ->> 'provider', '') = any (economy.login_providers()))
+                 else false   -- app_metadata 가 아예 없는 요청(Supabase 로그인은 늘 넣는다) — 아래 줄에서 따로 본다
+            end
+            or coalesce((auth.jwt() ->> 'is_anonymous')::boolean, false))
+       and coalesce(economy.setting('email_accounts_rule') #>> '{}', 'TEST_ONLY') = 'TEST_ONLY'
+       and coalesce(current_setting('request.path', true), '') !~ '/rpc/account_delete$'
+       and auth.uid()::text is distinct from (economy.setting('attester_user_id') #>> '{}')
+       and auth.uid()::text is distinct from (economy.setting('coaching_worker_user_id') #>> '{}')
+       and not exists (select 1 from economy.test_accounts t where t.user_id = auth.uid()) then
+      v_email_blocked := true;
+    end if;
+  exception when others then
+    v_email_blocked := false;
+  end;
+  if v_email_blocked then
+    raise exception 'access_required' using errcode = 'PT403', detail = '이 계정으로는 들어갈 수 없습니다', hint = 'email_not_allowed';
+  end if;
+  begin
+    if economy.access_mode() <> 'OPEN' then
+      v_uid := auth.uid();
+      v_path := coalesce(current_setting('request.path', true), '');
+      if v_uid is not null
+         and coalesce(auth.jwt() ->> 'role', '') = 'authenticated'
+         and v_path !~ '/rpc/(access_[a-z_]+|account_delete|is_admin)$'
+         and not coalesce(economy.access_ok(v_uid), true) then
+        v_block := true;
+      end if;
+    end if;
+  exception when others then
+    -- 문지기가 고장 나도 앱 전체를 멈추지 않는다
+    v_block := false;
+  end;
+  if v_block then
+    raise exception 'access_required' using errcode = 'PT403',
+      detail = '접속 코드가 필요합니다', hint = 'access_required';
+  end if;
+end $$;
+revoke all on function public.access_gate() from public;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0140_pup_economy.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0140 스댕이 키우기 경제 — 사료 · 공 · 경험치 · 미션 · 쌓이는 공 · 도장 · 도전 과제 · 교환대 · 졸업 선물
+--
+-- 0129 를 고치지 않고 덧붙인다. pup_me() · pup_feed() 의 인자와 돌려주는 모양은 그대로(칸만 늘어난다).
+-- 스위치 pup_economy_rule 은 "OFF" 로 올라간다 — OFF 면 0129 와 똑같이 돌고, 새 함수는 {on:true, economy:false} 만 돌려준다.
+-- TEST 면 economy.test_accounts 만, ON 이면 모두. 대조군(pup_holdout)은 시험 계정이 아닌 사람 가운데 user_id 해시로 고른다.
+-- 새 표는 RLS 를 켜고 앱 역할 권한을 거둔다 — security definer 함수로만 읽고 쓴다.
+-- 0141(꾸미기) · 0142(테마 방 · 성격 · 친구 방)가 이 파일의 고리 함수(pup_view_ext · pup_give_deco · pup_autoplace · pup_grad_snapshot ·
+-- pup_kind_open)를 다시 정의해 넓힌다 — 큰 함수를 복사하지 않게.
+
+-- ════════════════════════════════════════════════════════════════════
+--  1. 설정
+-- ════════════════════════════════════════════════════════════════════
+insert into public.economy_settings (key, value) values
+  ('pup_economy_rule', '"OFF"'),
+  ('pup_new_app_version', '33'),
+  ('pup_xp_day_cap', '200'),
+  ('pup_xp_day_cap_base', '100'),
+  ('pup_xp_first_day_cap', '300'),
+  ('pup_first_meet_gift', '"FOOD:6,BALL:12"'),
+  ('pup_activity_codes', '["RUN","RUN_STEPS","GOAL","TOGETHER"]'),
+  ('pup_xp_per_point', '100'),
+  ('pup_food_fill', '20'),
+  ('pup_fullness_max', '100'),
+  ('pup_play', '{"xp":10,"xp_full":20,"cost":10}'),
+  ('pup_pile', '{"every_min":180,"hold":2,"day_max":4}'),
+  ('pup_missions', '[{"code":"ATTEND","food":1,"ball":2,"on":true},
+                     {"code":"WALK2K","food":1,"ball":0,"steps":2000,"on":true},
+                     {"code":"WALK6K","food":1,"ball":2,"steps":6000,"on":true},
+                     {"code":"WALK10K","food":0,"ball":2,"steps":10000,"on":true},
+                     {"code":"RUN","food":2,"ball":6,"min_sec":600,"min_m":1000,"min_steps":1200,"on":true},
+                     {"code":"RUN2","food":1,"ball":2,"gap_min":60,"on":true},
+                     {"code":"RUN_STEPS","food":0,"ball":2,"steps":3000,"on":true},
+                     {"code":"GOAL","food":2,"ball":6,"on":true},
+                     {"code":"TOGETHER","food":1,"ball":2,"solo_min_sec":1800,"on":true},
+                     {"code":"REPAIR_W","food":0,"ball":2,"week":true,"on":true}]'),
+  ('pup_late_claim_days', '1'),
+  ('pup_void_strict', '{"days":30,"voids":3}'),
+  ('pup_night', '{"from":22,"to":6}'),
+  ('pup_week_rewards', '{"3":"FOOD:2","5":"BALL:5","7":"FOOD:3,BALL:5"}'),
+  ('pup_week_missions', '[]'),
+  ('pup_quests', '[{"code":"Q_RUN3","kind":"RUN","goal":3,"reward":"DECO:SCARF"},
+                   {"code":"Q_DAYS7","kind":"DAYS","goal":7,"reward":"ROOM:RUG"},
+                   {"code":"Q_DAYS30","kind":"DAYS","goal":30,"reward":"ROOM:DOGHOUSE"},
+                   {"code":"Q_PLAY100","kind":"PLAY","goal":100,"reward":"BALL:10"},
+                   {"code":"Q_WEEKFULL2","kind":"WEEKFULL","goal":2,"reward":"ROOM:TTPLUSH"},
+                   {"code":"Q_REPAIR5","kind":"REPAIR","goal":5,"reward":"ROOM:BANDAGE"},
+                   {"code":"Q_TOGETHER10","kind":"TOGETHER","goal":10,"reward":"ROOM:CHEER_FLAG"},
+                   {"code":"Q_GRAD1","kind":"GRAD","goal":1,"reward":"FOOD:10,BALL:10"},
+                   {"code":"Q_KM50","kind":"KM","goal":50,"reward":"FOOD:10,BALL:10"}]'),
+  ('pup_mementos', '{"MEM_1K":{"m":1000},"MEM_5K":{"m":5000},"MEM_10K":{"m":10000},"MEM_HALF":{"m":21097},"MEM_100K":{"total_m":100000}}'),
+  ('pup_exchange', '{"ROPE":40,"DISC":60,"SQUEAK":100}'),
+  ('pup_events', '[{"code":"EV_WINTER","from":"12-01","to":"02-28","kind":"TOGETHER","goal":3,"reward":"DECO:SANTA_HAT"}]'),
+  ('pup_gift_options', '{"BOX":"BOX:GIFT","PACK":"PACK:RUN_BOOSTER=2,ENERGY_DRINK=2,DURABILITY_RESET=1","DECO":"DECO_ORDER"}'),
+  ('pup_gift_deco_order', '["CROWN","SET:WINTER"]'),
+  ('pup_gift_deco_none', '"FOOD:10,BALL:20"'),
+  ('pup_deco_sets', '{"WINTER":["SANTA_HAT","SCARF"]}'),
+  ('pup_gift_box_min_days', '0'),
+  ('pup_reward_fallback', '"FOOD:5,BALL:5"'),
+  ('pup_holdout', '0.1'),
+  ('pup_friend_rule', '"OFF"'),
+  ('pup_friend_day_max', '5'),
+  ('pup_friend_get_max', '3'),
+  ('pup_friend_days', '14'),
+  ('pup_lite_stage_reward', '"FOOD:5,BALL:5"'),
+  ('pup_lite_gift_fallback', '"FOOD:10,BALL:10"'),
+  ('pup_client', '{"sound_lead":1,"auto_sfx":false,"stage_rays":true,"assets_version":1}')
+on conflict (key) do nothing;
+
+-- ════════════════════════════════════════════════════════════════════
+--  2. 표
+-- ════════════════════════════════════════════════════════════════════
+alter table economy.pup_state
+  add column if not exists xp int not null default 0 check (xp >= 0),
+  add column if not exists food int not null default 0 check (food >= 0),
+  add column if not exists ball int not null default 0 check (ball >= 0),
+  add column if not exists fullness int not null default 0 check (fullness between 0 and 1000),
+  add column if not exists xp_day int not null default 0 check (xp_day >= 0),
+  add column if not exists xp_on date,
+  add column if not exists pile_from timestamptz,
+  add column if not exists last_visit_at timestamptz,
+  add column if not exists name text check (name is null or char_length(name) between 1 and 8),
+  add column if not exists started_at timestamptz not null default now(),
+  add column if not exists deco_head text,
+  add column if not exists deco_neck text,
+  add column if not exists econ boolean not null default false;
+
+create table if not exists economy.pup_ledger (
+  id bigint generated always as identity primary key,
+  user_id uuid not null references auth.users on delete cascade,
+  key text not null,
+  day date not null,
+  food int not null default 0,
+  ball int not null default 0,
+  xp int not null default 0,
+  fullness int not null default 0,
+  n int not null default 0,
+  created_at timestamptz not null default now(),
+  unique (user_id, key)
+);
+create index if not exists pup_ledger_user_day on economy.pup_ledger (user_id, day);
+
+create table if not exists economy.pup_seasons (
+  user_id uuid not null references auth.users on delete cascade,
+  season int not null check (season >= 1),
+  name text,
+  gift text check (gift in ('BOX', 'PACK', 'DECO')),
+  gift_reward_planned text,
+  started_at timestamptz not null default now(),
+  graduated_at timestamptz,
+  gift_reward text,
+  gift_substituted boolean not null default false,
+  plays int not null default 0,
+  pet_days int not null default 0,
+  deco_head text,
+  deco_neck text,
+  primary key (user_id, season)
+);
+
+create table if not exists economy.pup_deco_kinds (
+  code text primary key,
+  slot text not null check (slot in ('HEAD', 'NECK', 'SHELF', 'ROOM')),
+  sort int not null default 0,
+  enabled boolean not null default true
+);
+insert into economy.pup_deco_kinds (code, slot, sort) values
+  ('SANTA_HAT', 'HEAD', 10), ('CROWN', 'HEAD', 20), ('SCARF', 'NECK', 30),
+  ('MEM_1K', 'SHELF', 100), ('MEM_5K', 'SHELF', 110), ('MEM_10K', 'SHELF', 120), ('MEM_HALF', 'SHELF', 130),
+  ('MEM_100K', 'SHELF', 140), ('GRAD_FRAME', 'SHELF', 150),
+  ('RUG', 'ROOM', 200), ('DOGHOUSE', 'ROOM', 210), ('TTPLUSH', 'ROOM', 220), ('BANDAGE', 'ROOM', 230),
+  ('CHEER_FLAG', 'ROOM', 240), ('ROPE', 'ROOM', 250), ('DISC', 'ROOM', 260), ('SQUEAK', 'ROOM', 270)
+on conflict (code) do nothing;
+
+create table if not exists economy.pup_deco_owned (
+  user_id uuid not null references auth.users on delete cascade,
+  code text not null references economy.pup_deco_kinds,
+  source text not null,
+  got_at timestamptz not null default now(),
+  placed boolean not null default false,
+  primary key (user_id, code)
+);
+
+-- 2차(같이 놀기) — 표만
+create table if not exists economy.pup_friend_plays (
+  user_id uuid not null references auth.users on delete cascade,
+  friend_id uuid not null references auth.users on delete cascade,
+  day date not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id, day)
+);
+
+alter table economy.pup_ledger enable row level security;
+alter table economy.pup_seasons enable row level security;
+alter table economy.pup_deco_kinds enable row level security;
+alter table economy.pup_deco_owned enable row level security;
+alter table economy.pup_friend_plays enable row level security;
+revoke all on economy.pup_ledger, economy.pup_seasons, economy.pup_deco_kinds, economy.pup_deco_owned,
+              economy.pup_friend_plays from public, anon, authenticated;
+
+-- ════════════════════════════════════════════════════════════════════
+--  3. 작은 도우미(읽기만)
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_cfg_int(p_key text, p_field text, p_default int) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce((economy.setting(p_key) ->> p_field)::int, p_default)
+$$;
+
+create or replace function economy.pup_per_point() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(coalesce(economy.setting_num('pup_xp_per_point'), 100), 1)::int
+$$;
+
+create or replace function economy.pup_last_points() returns int
+language sql stable security definer set search_path = public, economy as $$
+  select s[array_length(s, 1)] from (select economy.pup_stage_points() s) x
+$$;
+
+create or replace function economy.pup_holdout(p_user uuid) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select not exists (select 1 from economy.test_accounts t where t.user_id = p_user)
+     and (abs(hashtext(p_user::text)::bigint) % 1000) < greatest(least(coalesce(economy.setting_num('pup_holdout'), 0), 1), 0) * 1000
+$$;
+
+create or replace function economy.pup_econ_on(p_user uuid) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce(economy.setting('pup_rule') #>> '{}', 'ON') = 'ON'
+     and case coalesce(economy.setting('pup_economy_rule') #>> '{}', 'OFF')
+           when 'ON' then exists (select 1 from economy.test_accounts t where t.user_id = p_user)
+                          or not economy.pup_holdout(p_user)
+           when 'TEST' then exists (select 1 from economy.test_accounts t where t.user_id = p_user)
+           else false end
+$$;
+
+-- 새 함수 앞머리 — 꺼졌으면 돌려줄 것, 켜졌으면 null
+create or replace function economy.pup_gate(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select case
+    when coalesce(economy.setting('pup_rule') #>> '{}', 'ON') <> 'ON' then jsonb_build_object('on', false)
+    when not economy.pup_econ_on(p_user) then jsonb_build_object('on', true, 'economy', false,
+                                                                 'holdout', economy.pup_holdout(p_user)
+                                                                   and coalesce(economy.setting('pup_economy_rule') #>> '{}', 'OFF') = 'ON')
+    else null end
+$$;
+
+create or replace function economy.pup_mission_cfg(p_code text) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select m from jsonb_array_elements(coalesce(economy.setting('pup_missions'), '[]'::jsonb)) m
+   where m ->> 'code' = p_code and coalesce((m ->> 'on')::boolean, true)
+   limit 1
+$$;
+
+-- 미션 설정이 꺼져 있어도 판정 값은 기본값으로 읽는다
+create or replace function economy.pup_mission_num(p_code text, p_field text, p_default numeric) returns numeric
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce((select (m ->> p_field)::numeric from jsonb_array_elements(coalesce(economy.setting('pup_missions'), '[]'::jsonb)) m
+                    where m ->> 'code' = p_code limit 1), p_default)
+$$;
+
+-- 이름: 앞뒤 공백을 지우고 1 ~ 8 글자, 한글 · 영문 · 숫자 · 라틴 글자 · 가나 · 한자만
+create or replace function economy.pup_name_reason(p_name text) returns text
+language sql immutable as $$
+  select case
+    when nullif(btrim(coalesce(p_name, '')), '') is null then 'name_empty'
+    when char_length(btrim(p_name)) > 8 then 'name_long'
+    when btrim(p_name) !~ '^[가-힣ㄱ-ㅎㅏ-ㅣA-Za-z0-9À-ÖØ-öø-ÿぁ-ゖァ-ヺー一-鿿 ]+$' then 'name_char'
+    else null end
+$$;
+
+-- RUN 조건을 채운 러닝(활동일 범위) — 30일 VOID 가 잦으면 CLEAN 만
+create or replace function economy.pup_runs(p_user uuid, p_from date, p_to date)
+returns table (id bigint, started_at timestamptz, duration_sec int, credit_m double precision, together_n int, day date)
+language sql stable security definer set search_path = public, economy as $$
+  with v as (
+    select coalesce(economy.pup_cfg_int('pup_void_strict', 'days', 30), 30) as days,
+           coalesce(economy.pup_cfg_int('pup_void_strict', 'voids', 3), 3) as voids,
+           economy.pup_mission_num('RUN', 'min_sec', 600) as min_sec,
+           economy.pup_mission_num('RUN', 'min_m', 1000) as min_m,
+           economy.pup_mission_num('RUN', 'min_steps', 1200) as min_steps),
+  st as (
+    select (select count(*) from public.walk_sessions w
+             where w.user_id = p_user and w.verdict = 'VOID'
+               and w.started_at >= economy.game_day_start(p_to - v.days + 1)
+               and w.started_at < economy.game_day_start(p_to + 1)) >= v.voids as strict, v.*
+      from v)
+  select s.id, s.started_at, s.duration_sec, coalesce(s.gps_credit_m, 0), s.together_n, economy.game_day(s.started_at)
+    from public.walk_sessions s, st
+   where s.user_id = p_user
+     and s.started_at >= economy.game_day_start(p_from) and s.started_at < economy.game_day_start(p_to + 1)
+     and (s.verdict = 'CLEAN' or (s.verdict = 'FLAGGED' and not st.strict))
+     and coalesce(s.gps_backed, false)
+     and coalesce(s.reward_steps, s.backed_steps, 0) >= st.min_steps
+     and (coalesce(s.duration_sec, 0) >= st.min_sec or coalesce(s.gps_credit_m, 0) >= st.min_m)
+$$;
+
+create or replace function economy.pup_day_steps(p_user uuid, p_day date) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce((select d.steps from public.daily_steps d
+                    where d.user_id = p_user and d.epoch_day = (p_day - date '1970-01-01')), 0)
+$$;
+
+-- 한 주(월요일)에 신발을 고친 적 — 무료 수리 또는 SUP 수리(태운 신발 수리비 제외)
+create or replace function economy.pup_repaired(p_user uuid, p_from date, p_to date) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select ((select count(*) from economy.repair_free_uses r
+            where r.user_id = p_user and r.used_at >= economy.game_day_start(p_from) and r.used_at < economy.game_day_start(p_to + 1))
+        + (select count(*) from public.sup_ledger l
+            where l.user_id = p_user and l.kind = 'SPEND_REPAIR' and coalesce(l.ref, '') not like 'burnwear:%'
+              and l.occurred_at >= economy.game_day_start(p_from) and l.occurred_at < economy.game_day_start(p_to + 1)))::int
+$$;
+
+-- 함께 달린 세션 중 아직 미션으로 받지 않은 것(가장 이른 것)
+create or replace function economy.pup_together_open(p_user uuid, p_day date) returns bigint
+language sql stable security definer set search_path = public, economy as $$
+  select s.id from public.walk_sessions s
+   where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.together_n, 0) >= 2
+     and s.started_at >= economy.game_day_start(p_day - 1) and s.started_at < economy.game_day_start(p_day + 1)
+     and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'T:' || s.id)
+   order by s.started_at limit 1
+$$;
+
+-- 미션 하나의 판정 {ready, visible, progress, goal}(받기와 상관없이)
+create or replace function economy.pup_mission_ready(p_user uuid, p_code text, p_day date) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_steps int;
+  v_need int;
+  v_n int;
+  v_first record;
+  v_mon date;
+  v_ok boolean;
+begin
+  if p_code = 'ATTEND' then
+    return jsonb_build_object('ready', true, 'visible', true, 'progress', null, 'goal', null);
+  elsif p_code like 'WALK%' then
+    v_need := economy.pup_mission_num(p_code, 'steps', 0)::int;
+    v_steps := economy.pup_day_steps(p_user, p_day);
+    return jsonb_build_object('ready', v_steps >= v_need, 'visible', true, 'progress', least(v_steps, v_need), 'goal', v_need);
+  elsif p_code = 'RUN' then
+    select coalesce(max(r.duration_sec), 0) / 60, count(*) into v_steps, v_n from economy.pup_runs(p_user, p_day, p_day) r;
+    v_need := (economy.pup_mission_num('RUN', 'min_sec', 600) / 60)::int;
+    return jsonb_build_object('ready', v_n > 0, 'visible', true, 'progress', least(v_steps, v_need), 'goal', v_need);
+  elsif p_code = 'RUN2' then
+    select r.* into v_first from economy.pup_runs(p_user, p_day, p_day) r order by r.started_at limit 1;
+    v_ok := v_first.id is not null and exists (
+      select 1 from economy.pup_runs(p_user, p_day, p_day) r2
+       where r2.id <> v_first.id
+         and r2.started_at >= v_first.started_at + make_interval(secs => coalesce(v_first.duration_sec, 0))
+                              + make_interval(mins => economy.pup_mission_num('RUN2', 'gap_min', 60)::int));
+    select count(*) into v_n from economy.pup_runs(p_user, p_day, p_day);
+    return jsonb_build_object('ready', v_ok, 'visible', true, 'progress', least(v_n, 2), 'goal', 2);
+  elsif p_code = 'RUN_STEPS' then
+    v_need := economy.pup_mission_num(p_code, 'steps', 3000)::int;
+    v_steps := coalesce(economy.verified_steps_on(p_user, p_day), 0);
+    return jsonb_build_object('ready', v_steps >= v_need, 'visible', true, 'progress', least(v_steps, v_need), 'goal', v_need);
+  elsif p_code = 'GOAL' then
+    select g.goal, (g.met_at is not null)::int into v_need, v_n from economy.goal_days g where g.user_id = p_user and g.day = p_day;
+    return jsonb_build_object('ready', coalesce(v_n, 0) = 1, 'visible', true,
+                              'progress', least(economy.pup_day_steps(p_user, p_day), coalesce(v_need, 0)), 'goal', v_need);
+  elsif p_code = 'TOGETHER' then
+    v_ok := economy.pup_together_open(p_user, p_day) is not null
+            or exists (select 1 from economy.pup_runs(p_user, p_day, p_day) r
+                        where r.duration_sec >= economy.pup_mission_num('TOGETHER', 'solo_min_sec', 1800));
+    return jsonb_build_object('ready', v_ok, 'visible', true, 'progress', null, 'goal', null);
+  elsif p_code = 'REPAIR_W' then
+    v_mon := economy.game_week(p_day);
+    v_ok := economy.pup_repaired(p_user, v_mon, v_mon + 6) > 0;
+    return jsonb_build_object('ready', v_ok,
+      'visible', v_ok or exists (select 1 from public.market_sneakers m
+                                  where m.owner_id = p_user and m.status = 'OWNED' and m.dur_now < m.dur_max),
+      'progress', null, 'goal', null);
+  end if;
+  return jsonb_build_object('ready', false, 'visible', false, 'progress', null, 'goal', null);
+end $$;
+
+-- 그날 활동 신호(받기와 상관없이)
+create or replace function economy.pup_activity_on(p_user uuid, p_day date) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select exists (
+    select 1 from jsonb_array_elements_text(coalesce(economy.setting('pup_activity_codes'), '[]'::jsonb)) c
+     where (economy.pup_mission_ready(p_user, c, p_day) ->> 'ready')::boolean
+        or (c = 'TOGETHER' and exists (select 1 from public.walk_sessions s
+                                         where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED')
+                                           and coalesce(s.together_n, 0) >= 2
+                                           and s.started_at >= economy.game_day_start(p_day)
+                                           and s.started_at < economy.game_day_start(p_day + 1))))
+$$;
+
+-- 오늘 상한 {cap, tier, boost_key}
+create or replace function economy.pup_cap_info(p_user uuid, p_day date) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_full int := coalesce(economy.setting_num('pup_xp_day_cap'), 200)::int;
+  v_base int := coalesce(economy.setting_num('pup_xp_day_cap_base'), 100)::int;
+  v_first int := coalesce(economy.setting_num('pup_xp_first_day_cap'), 300)::int;
+  v_season int;
+  v_used boolean;
+  v_yday boolean;
+  v_today boolean;
+begin
+  select s.season into v_season from economy.pup_state s where s.user_id = p_user;
+  if coalesce(v_season, 1) = 1 and exists (select 1 from economy.pup_ledger l
+                                             where l.user_id = p_user and l.key = 'FIRST_MEET' and l.day = p_day) then
+    return jsonb_build_object('cap', v_first, 'tier', 'FIRST', 'boost_key', null);
+  end if;
+  v_used := exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key like 'BOOST:%' and l.day = p_day);
+  if v_used then
+    return jsonb_build_object('cap', v_full, 'tier', 'FULL', 'boost_key', null);
+  end if;
+  v_yday := economy.pup_activity_on(p_user, p_day - 1)
+            and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'BOOST:' || (p_day - 1));
+  if v_yday then
+    return jsonb_build_object('cap', v_full, 'tier', 'FULL', 'boost_key', 'BOOST:' || (p_day - 1));
+  end if;
+  v_today := economy.pup_activity_on(p_user, p_day)
+             and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'BOOST:' || p_day);
+  if v_today then
+    return jsonb_build_object('cap', v_full, 'tier', 'FULL', 'boost_key', 'BOOST:' || p_day);
+  end if;
+  return jsonb_build_object('cap', v_base, 'tier', 'BASE', 'boost_key', null);
+end $$;
+
+create or replace function economy.pup_day_cap(p_user uuid, p_day date) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select (economy.pup_cap_info(p_user, p_day) ->> 'cap')::int
+$$;
+
+-- 쌓이는 공 {ready_n, next_at, got_today}
+create or replace function economy.pup_pile_state(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_every int := greatest(economy.pup_cfg_int('pup_pile', 'every_min', 180), 1);
+  v_hold int := greatest(economy.pup_cfg_int('pup_pile', 'hold', 2), 0);
+  v_max int := greatest(economy.pup_cfg_int('pup_pile', 'day_max', 4), 0);
+  v_from timestamptz;
+  v_day date := economy.game_day(now());
+  v_got int;
+  v_raw int;
+  v_ready int;
+begin
+  select s.pile_from into v_from from economy.pup_state s where s.user_id = p_user;
+  select count(*) into v_got from economy.pup_ledger l where l.user_id = p_user and l.key like 'P:' || v_day || ':%';
+  if v_from is null then
+    return jsonb_build_object('ready_n', 0, 'next_at', null, 'got_today', v_got, 'raw', 0);
+  end if;
+  v_raw := floor(extract(epoch from now() - v_from) / (v_every * 60))::int;
+  v_ready := greatest(least(v_raw, v_hold, v_max - v_got), 0);
+  return jsonb_build_object('ready_n', v_ready, 'raw', greatest(v_raw, 0), 'got_today', v_got,
+    'next_at', case when v_got + v_ready >= v_max then economy.game_day_start(v_day + 1)
+                    when v_raw >= v_hold then null
+                    else v_from + make_interval(mins => v_every * (greatest(v_raw, 0) + 1)) end);
+end $$;
+
+-- 도장 — 그날 출석을 받았거나 활동 신호가 있으면
+create or replace function economy.pup_stamp(p_user uuid, p_day date) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'M:' || p_day || ':ATTEND')
+      or economy.pup_activity_on(p_user, p_day)
+$$;
+
+create or replace function economy.pup_stamps(p_user uuid, p_monday date) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select count(*)::int from generate_series(0, 6) i
+   where p_monday + i <= economy.game_day(now()) and economy.pup_stamp(p_user, p_monday + i)
+$$;
+
+-- 갈래 셈(도전 과제 · 이벤트 · 주별 미션) — 활동일 [p_from, p_to]
+create or replace function economy.pup_count(p_user uuid, p_kind text, p_from date, p_to date) returns int
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v int := 0;
+begin
+  if p_to < p_from then
+    return 0;
+  end if;
+  case p_kind
+    when 'RUN' then
+      select count(*) into v from economy.pup_runs(p_user, p_from, p_to);
+    when 'WALK' then
+      select count(*) into v from public.daily_steps d
+       where d.user_id = p_user and d.epoch_day between (p_from - date '1970-01-01') and (p_to - date '1970-01-01')
+         and d.steps >= 10000;
+    when 'WALK6K' then
+      select count(*) into v from public.daily_steps d
+       where d.user_id = p_user and d.epoch_day between (p_from - date '1970-01-01') and (p_to - date '1970-01-01')
+         and d.steps >= 6000;
+    when 'TOGETHER' then
+      select count(*) into v from public.walk_sessions s
+       where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.together_n, 0) >= 2
+         and s.started_at >= economy.game_day_start(p_from) and s.started_at < economy.game_day_start(p_to + 1);
+    when 'REPAIR' then
+      v := economy.pup_repaired(p_user, p_from, p_to);
+    when 'DAYS' then
+      select count(*) into v from economy.pup_ledger l
+       where l.user_id = p_user and l.key like 'M:%:ATTEND' and l.day between p_from and p_to;
+    when 'PLAY' then
+      select coalesce(sum(l.n), 0) into v from economy.pup_ledger l
+       where l.user_id = p_user and l.key like 'PLAY:%' and l.day between p_from and p_to;
+    when 'WEEKFULL' then
+      select count(*) into v from generate_series(economy.game_week(p_from), economy.game_week(p_to), interval '7 days') w
+       where w::date >= p_from and w::date + 6 <= p_to and economy.pup_stamps(p_user, w::date) >= 7;
+    when 'GRAD' then
+      select count(*) into v from economy.pup_seasons s
+       where s.user_id = p_user and s.graduated_at is not null and economy.game_day(s.graduated_at) between p_from and p_to;
+    when 'KM' then
+      select floor(coalesce(sum(s.gps_credit_m), 0) / 1000)::int into v from public.walk_sessions s
+       where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.gps_backed, false)
+         and s.started_at >= economy.game_day_start(p_from) and s.started_at < economy.game_day_start(p_to + 1);
+    else
+      v := 0;
+  end case;
+  return coalesce(v, 0);
+end $$;
+
+-- 꾸미기 종류가 보이고 얻을 수 있는가(0141 이 phase 를 더한다)
+create or replace function economy.pup_kind_open(p_code text) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce((select k.enabled from economy.pup_deco_kinds k where k.code = p_code), false)
+$$;
+
+-- 보상 글 검사 — 아는 모양만 참
+create or replace function economy.pup_reward_tokens(p_reward text) returns text[]
+language plpgsql immutable as $$
+declare
+  t text;
+  v_out text[] := '{}';
+begin
+  if p_reward is null or btrim(p_reward) = '' then
+    return v_out;
+  end if;
+  foreach t in array string_to_array(p_reward, ',') loop
+    t := btrim(t);
+    if t ~ '^[A-Z0-9_]+=[0-9]+$' and array_length(v_out, 1) > 0 and v_out[array_length(v_out, 1)] like 'PACK:%' then
+      v_out[array_length(v_out, 1)] := v_out[array_length(v_out, 1)] || ',' || t;
+    else
+      v_out := v_out || t;
+    end if;
+  end loop;
+  return v_out;
+end $$;
+
+create or replace function economy.pup_reward_valid(p_reward text) returns boolean
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  t text;
+  p text;
+  v_tokens text[] := economy.pup_reward_tokens(p_reward);
+begin
+  if coalesce(array_length(v_tokens, 1), 0) = 0 then
+    return false;
+  end if;
+  foreach t in array v_tokens loop
+    if t in ('BOX:FREE', 'BOX:GIFT') or t ~ '^(FOOD|BALL):[1-9][0-9]{0,3}$' then
+      continue;
+    elsif t like 'ITEM:%' then
+      if not exists (select 1 from economy.item_kinds k where k.kind = substr(t, 6)) then return false; end if;
+    elsif t like 'PACK:%' then
+      foreach p in array string_to_array(substr(t, 6), ',') loop
+        if p !~ '^[A-Z0-9_]+=[1-9][0-9]{0,2}$'
+           or not exists (select 1 from economy.item_kinds k where k.kind = split_part(p, '=', 1)) then
+          return false;
+        end if;
+      end loop;
+    elsif t ~ '^(DECO|ROOM):' then
+      if not exists (select 1 from economy.pup_deco_kinds k where k.code = split_part(t, ':', 2)) then return false; end if;
+    elsif t ~ '^THEME:(TH|RT)_[A-Z0-9_]+$' then
+      if not exists (select 1 from economy.pup_deco_kinds k where k.code = split_part(t, ':', 2)) then return false; end if;
+    elsif t like 'SET:%' then
+      if jsonb_typeof(economy.setting('pup_deco_sets') -> substr(t, 5)) is distinct from 'array' then return false; end if;
+    else
+      return false;
+    end if;
+  end loop;
+  return true;
+end $$;
+
+-- 보상 글의 사료 · 공(응답 칸)
+create or replace function economy.pup_reward_fb(p_reward text, p_what text) returns int
+language sql immutable as $$
+  select coalesce(sum(substr(t, length(p_what) + 2)::int), 0)::int
+    from unnest(economy.pup_reward_tokens(p_reward)) t where t ~ ('^' || p_what || ':[0-9]+$')
+$$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  4. 주기(쓰기) — 고리 함수 · pup_give · pup_grant_due
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_add_fb(p_user uuid, p_food int, p_ball int) returns void
+language sql security definer set search_path = public, economy as $$
+  update economy.pup_state set food = food + greatest(p_food, 0), ball = ball + greatest(p_ball, 0), updated_at = now()
+   where user_id = p_user
+$$;
+
+create or replace function economy.pup_fallback(p_user uuid) returns text
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v text := coalesce(economy.setting('pup_reward_fallback') #>> '{}', 'FOOD:5,BALL:5');
+begin
+  perform economy.pup_add_fb(p_user, economy.pup_reward_fb(v, 'FOOD'), economy.pup_reward_fb(v, 'BALL'));
+  return v;
+end $$;
+
+-- 방 소품 · 기념품 자동 진열 — 0141 이 정의한다(0140 은 놓지 않는다)
+create or replace function economy.pup_autoplace(p_user uuid, p_code text) returns jsonb
+language sql security definer set search_path = public, economy as $$ select null::jsonb $$;
+
+-- 꾸미기 하나 주기 {code, placed, substituted}(가진 것 · 꺼진 것은 대체 보상) — 0142 가 RT_ 테마를 넓힌다
+create or replace function economy.pup_give_deco(p_user uuid, p_code text, p_source text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  if not economy.pup_kind_open(p_code) then
+    return jsonb_build_object('code', p_code, 'substituted', true, 'fallback', economy.pup_fallback(p_user));
+  end if;
+  insert into economy.pup_deco_owned (user_id, code, source) values (p_user, p_code, p_source) on conflict do nothing;
+  if not found then
+    return jsonb_build_object('code', p_code, 'substituted', true, 'fallback', economy.pup_fallback(p_user));
+  end if;
+  return jsonb_build_object('code', p_code, 'substituted', false, 'placed', economy.pup_autoplace(p_user, p_code));
+end $$;
+
+-- 보상 주기 — 호출하는 쪽이 원장(또는 pup_rewards) 줄을 먼저 넣고 새로 넣었을 때만 부른다.
+-- 사료 · 공은 한 문장 update — 부른 뒤에는 pup_state 를 다시 읽는다
+create or replace function economy.pup_give(p_user uuid, p_key text, p_reward text, p_day date) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  t text;
+  p text;
+  v_sub boolean := false;
+  v_placed jsonb;
+  v_g jsonb;
+  v_c text;
+  v_all boolean;
+  i int := 0;
+begin
+  if not economy.pup_reward_valid(p_reward) then
+    return jsonb_build_object('reward', p_reward, 'given', false, 'substituted', false);
+  end if;
+  foreach t in array economy.pup_reward_tokens(p_reward) loop
+    i := i + 1;
+    if t like 'BOX:%' then
+      perform economy.box_grant(p_user, case when i = 1 then p_key else p_key || '#' || i end, substr(t, 5), p_day);
+    elsif t like 'ITEM:%' then
+      if exists (select 1 from economy.item_kinds k where k.kind = substr(t, 6) and k.enabled) then
+        perform economy.item_add(p_user, substr(t, 6), 1);
+      else
+        perform economy.pup_fallback(p_user); v_sub := true;
+      end if;
+    elsif t like 'PACK:%' then
+      foreach p in array string_to_array(substr(t, 6), ',') loop
+        if exists (select 1 from economy.item_kinds k where k.kind = split_part(p, '=', 1) and k.enabled) then
+          perform economy.item_add(p_user, split_part(p, '=', 1), split_part(p, '=', 2)::int);
+        elsif not v_sub then
+          perform economy.pup_fallback(p_user); v_sub := true;
+        end if;
+      end loop;
+    elsif t ~ '^(DECO|ROOM|THEME):' then
+      v_g := economy.pup_give_deco(p_user, split_part(t, ':', 2), p_key);
+      v_sub := v_sub or (v_g ->> 'substituted')::boolean;
+      v_placed := coalesce(v_placed, v_g -> 'placed');
+    elsif t like 'SET:%' then
+      v_all := true;
+      for v_c in select jsonb_array_elements_text(economy.setting('pup_deco_sets') -> substr(t, 5)) loop
+        if economy.pup_kind_open(v_c) and not exists (select 1 from economy.pup_deco_owned o where o.user_id = p_user and o.code = v_c) then
+          insert into economy.pup_deco_owned (user_id, code, source) values (p_user, v_c, p_key) on conflict do nothing;
+          v_placed := coalesce(v_placed, economy.pup_autoplace(p_user, v_c));
+          v_all := false;
+        end if;
+      end loop;
+      if v_all then
+        perform economy.pup_fallback(p_user); v_sub := true;
+      end if;
+    elsif t like 'FOOD:%' then
+      perform economy.pup_add_fb(p_user, substr(t, 6)::int, 0);
+    elsif t like 'BALL:%' then
+      perform economy.pup_add_fb(p_user, 0, substr(t, 6)::int);
+    end if;
+  end loop;
+  return jsonb_build_object('reward', p_reward, 'given', true, 'substituted', v_sub, 'placed', v_placed);
+end $$;
+
+-- 단계 보상 — 마지막 단계이고 시즌 선물을 골랐으면 그 선물
+create or replace function economy.pup_reward_for(p_user uuid, p_season int, p_stage int) returns text
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_gift text;
+  v_planned text;
+begin
+  if p_stage = array_length(economy.pup_stage_points(), 1) then
+    select s.gift, s.gift_reward_planned into v_gift, v_planned
+      from economy.pup_seasons s where s.user_id = p_user and s.season = p_season;
+    if v_gift = 'DECO' then
+      return v_planned;
+    elsif v_gift is not null then
+      return nullif(economy.setting('pup_gift_options') ->> v_gift, '');
+    end if;
+  end if;
+  return economy.pup_reward_of(p_stage);
+end $$;
+
+-- 네 인자 판(마지막 단계를 넣을지). 세 인자 판은 0129 이름 그대로 두고 아래에서 이것을 부르게 바꾼다
+drop function if exists economy.pup_grant_due(uuid, int, int, boolean);
+create function economy.pup_grant_due(p_user uuid, p_season int, p_stage int, p_include_last boolean)
+returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_hours int := greatest(coalesce(economy.setting_num('pup_min_account_hours'), 24), 0)::int;
+  v_n int := array_length(economy.pup_stage_points(), 1);
+  v_econ boolean := economy.pup_econ_on(p_user);
+  v_created timestamptz;
+  v_out jsonb := '[]'::jsonb;
+  v_reward text;
+  v_g jsonb;
+  s int;
+begin
+  select p.created_at into v_created from public.profiles p where p.id = p_user;
+  if coalesce(v_created, now()) > now() - make_interval(hours => v_hours) then
+    return v_out;
+  end if;
+  for s in 1 .. least(p_stage, v_n) loop
+    continue when v_econ and s = v_n and not p_include_last;
+    v_reward := economy.pup_reward_for(p_user, p_season, s);
+    continue when v_reward is null or not economy.pup_reward_valid(v_reward);
+    insert into economy.pup_rewards (user_id, season, stage, reward) values (p_user, p_season, s, v_reward)
+    on conflict do nothing;
+    continue when not found;
+    v_g := economy.pup_give(p_user, 'PUP:' || p_season || ':' || s, v_reward, economy.game_day(now()));
+    v_out := v_out || jsonb_build_object('stage', s, 'reward', v_reward,
+                                         'substituted', coalesce((v_g ->> 'substituted')::boolean, false),
+                                         'placed', v_g -> 'placed');
+  end loop;
+  return v_out;
+end $$;
+
+create or replace function economy.pup_grant_due(p_user uuid, p_season int, p_stage int) returns jsonb
+language sql security definer set search_path = public, economy as $$
+  select economy.pup_grant_due(p_user, p_season, p_stage, false)
+$$;
+
+-- 졸업 스냅샷 고리(0141 · 0142 가 넓힌다)
+create or replace function economy.pup_grad_snapshot(p_user uuid, p_season int) returns void
+language sql security definer set search_path = public, economy as $$
+  update economy.pup_seasons x set deco_head = s.deco_head, deco_neck = s.deco_neck
+    from economy.pup_state s where s.user_id = p_user and x.user_id = p_user and x.season = p_season
+$$;
+
+-- 졸업 표시(한 번) — 시즌 행 · GRAD 원장 · 스냅샷. p_count 면 seasons_done + 1
+create or replace function economy.pup_grad_mark(p_user uuid, p_season int, p_count boolean, p_sub boolean) returns boolean
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_n int := array_length(economy.pup_stage_points(), 1);
+  v_at timestamptz;
+  v_reward text;
+begin
+  select r.granted_at, r.reward into v_at, v_reward from economy.pup_rewards r
+   where r.user_id = p_user and r.season = p_season and r.stage = v_n;
+  insert into economy.pup_ledger (user_id, key, day) values (p_user, 'GRAD:' || p_season, economy.game_day(coalesce(v_at, now())))
+  on conflict do nothing;
+  if not found then
+    return false;
+  end if;
+  insert into economy.pup_seasons (user_id, season, started_at) values (p_user, p_season, coalesce(v_at, now()))
+  on conflict do nothing;
+  update economy.pup_seasons set graduated_at = coalesce(v_at, now()), gift_reward = coalesce(v_reward, 'BOX:GIFT'),
+         gift_substituted = p_sub
+   where user_id = p_user and season = p_season;
+  perform economy.pup_grad_snapshot(p_user, p_season);
+  if p_count then
+    update economy.pup_state set seasons_done = seasons_done + 1, updated_at = now() where user_id = p_user;
+  end if;
+  return true;
+end $$;
+
+-- 옮기기와 맞추기 — 쓰기 함수가 pup_state 를 잠근 뒤 부른다. 새로 준 단계 보상 목록
+create or replace function economy.pup_econ_sync(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v economy.pup_state;
+  v_last int := economy.pup_last_points();
+  v_per int := economy.pup_per_point();
+  v_max int;
+  s int;
+begin
+  select * into v from economy.pup_state x where x.user_id = p_user;
+  if not found then
+    return '[]'::jsonb;
+  end if;
+  if not v.econ then
+    -- 0129 에서 지난 시즌은 다 키운 것(새 시즌은 다 키운 다음 첫 밥에만 열렸다)
+    for s in 1 .. v.season - 1 loop
+      perform economy.pup_grad_mark(p_user, s, false, false);
+    end loop;
+    if not exists (select 1 from economy.pup_seasons x where x.user_id = p_user and x.season = v.season)
+       and (v.points > 0 or exists (select 1 from economy.pup_feeds f where f.user_id = p_user and f.season = v.season)) then
+      insert into economy.pup_seasons (user_id, season, started_at)
+      values (p_user, v.season, coalesce((select min(f.fed_at) from economy.pup_feeds f where f.user_id = p_user and f.season = v.season), now()))
+      on conflict do nothing;
+    end if;
+  end if;
+  update economy.pup_state set xp = greatest(xp, points * v_per), econ = true,
+         pile_from = coalesce(pile_from, now()), updated_at = now()
+   where user_id = p_user;
+  -- 끄는 동안 0129 가 시즌을 넘겼으면 앞 시즌은 졸업, 지금 시즌은 새로
+  select max(x.season) into v_max from economy.pup_seasons x where x.user_id = p_user;
+  if v_max is not null and v.season > v_max then
+    for s in v_max .. v.season - 1 loop
+      perform economy.pup_grad_mark(p_user, s, false, false);
+    end loop;
+    insert into economy.pup_seasons (user_id, season) values (p_user, v.season) on conflict do nothing;
+    update economy.pup_state set xp = points * v_per where user_id = p_user;
+  end if;
+  -- 0129 에서 다 키운 시즌(아직 새 시즌 전) — 졸업으로 두어 새 시즌을 고르게
+  if v.points >= v_last and exists (select 1 from economy.pup_seasons x where x.user_id = p_user and x.season = v.season)
+     and exists (select 1 from economy.pup_rewards r where r.user_id = p_user and r.season = v.season
+                   and r.stage = array_length(economy.pup_stage_points(), 1)) then
+    perform economy.pup_grad_mark(p_user, v.season, false, false);
+  end if;
+  -- 달력처럼 시즌을 시작하면 받는 꾸미기(0141 에 종류가 생긴다)
+  if exists (select 1 from economy.pup_seasons x where x.user_id = p_user) then
+    insert into economy.pup_deco_owned (user_id, code, source)
+    select p_user, k.code, 'START' from economy.pup_deco_kinds k where k.code = 'CAL' and k.enabled
+    on conflict do nothing;
+  end if;
+  select * into v from economy.pup_state x where x.user_id = p_user;
+  return economy.pup_grant_due(p_user, v.season, economy.pup_stage_of(v.points, economy.pup_stage_points()));
+end $$;
+
+-- 잠그고 맞춘 상태 — 쓰기 함수의 앞머리. 새로 준 단계 보상은 economy.pup_new 로(트랜잭션 안)
+create or replace function economy.pup_lock(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  insert into economy.pup_state (user_id, econ) values (p_user, true) on conflict do nothing;
+  perform 1 from economy.pup_state s where s.user_id = p_user for update;
+  return economy.pup_econ_sync(p_user);
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  5. 상태 보기(읽기만)
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_view(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_day date := economy.game_day(now());
+  v_stages int[] := economy.pup_stage_points();
+  v_last int := v_stages[array_length(v_stages, 1)];
+  v_hours int := greatest(coalesce(economy.setting_num('pup_min_account_hours'), 24), 0)::int;
+  v economy.pup_state;
+  v_created timestamptz;
+  v_stage int;
+  v_grown boolean;
+  v_goal boolean;
+  v_rewards jsonb;
+  v_next int;
+begin
+  select * into v from economy.pup_state s where s.user_id = p_user;
+  if not found then
+    v.season := 1; v.points := 0; v.seasons_done := 0;
+  end if;
+  v_stage := economy.pup_stage_of(v.points, v_stages);
+  v_grown := v.points >= v_last;
+  v_goal := exists (select 1 from economy.goal_days g where g.user_id = p_user and g.day = v_day and g.met_at is not null);
+  select p.created_at into v_created from public.profiles p where p.id = p_user;
+  select coalesce(jsonb_agg(jsonb_build_object(
+           'stage', i, 'at', v_stages[i], 'reward', economy.pup_reward_of(i),
+           'got', exists (select 1 from economy.pup_rewards r where r.user_id = p_user and r.season = v.season and r.stage = i))
+         order by i), '[]'::jsonb)
+    into v_rewards
+    from generate_series(1, array_length(v_stages, 1)) i;
+  select min(x) into v_next from unnest(v_stages) x where x > v.points;
+  return jsonb_build_object(
+    'on', true,
+    'day', v_day,
+    'season', v.season,
+    'points', v.points,
+    'stage', v_stage,
+    'stages', to_jsonb(v_stages),
+    'next_at', v_next,
+    'grown', v_grown,
+    'fed_today', coalesce(v.last_meal = v_day, false),
+    'snack_today', coalesce(v.last_snack = v_day, false),
+    'goal_met', v_goal,
+    'snack_ready', coalesce(v.last_meal = v_day, false) and coalesce(v.last_snack, date '1970-01-01') <> v_day and v_goal and not v_grown,
+    'seasons_done', v.seasons_done,
+    'rewards', v_rewards,
+    'account_new', coalesce(v_created, now()) > now() - make_interval(hours => v_hours),
+    'account_ready_at', coalesce(v_created, now()) + make_interval(hours => v_hours));
+end $$;
+
+-- 0141 · 0142 가 덧붙이는 칸
+create or replace function economy.pup_view_ext(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$ select '{}'::jsonb $$;
+
+create or replace function economy.pup_view_econ(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_day date := economy.game_day(now());
+  v_stages int[] := economy.pup_stage_points();
+  v_n int := array_length(v_stages, 1);
+  v_last int := v_stages[v_n];
+  v_per int := economy.pup_per_point();
+  v_cost int := economy.pup_cfg_int('pup_play', 'cost', 10);
+  v_fmax int := coalesce(economy.setting_num('pup_fullness_max'), 100)::int;
+  v_late int := greatest(coalesce(economy.setting_num('pup_late_claim_days'), 1), 0)::int;
+  v_night jsonb := coalesce(economy.setting('pup_night'), '{"from":22,"to":6}');
+  v economy.pup_state;
+  se economy.pup_seasons;
+  v_xp int;
+  v_points int;
+  v_stage int;
+  v_cap jsonb;
+  v_capn int;
+  v_xpday int;
+  v_need boolean;
+  v_missions jsonb := '[]'::jsonb;
+  v_yday jsonb;
+  v_pile jsonb;
+  v_mon date := economy.game_week(v_day);
+  v_wk jsonb;
+  v_hour int := extract(hour from now() at time zone 'Asia/Seoul')::int;
+  m jsonb;
+  r jsonb;
+  d date;
+  v_code text;
+  v_key text;
+  v_left_food int := 0;
+  v_left_ball int := 0;
+  v_claimable int := 0;
+  v_yfood int := 0;
+  v_yball int := 0;
+  v_ycodes text[] := '{}';
+  v_from int;
+  v_to int;
+  v_quests int;
+  v_ql jsonb;
+begin
+  select * into v from economy.pup_state s where s.user_id = p_user;
+  if not found then
+    v.season := 1; v.points := 0; v.seasons_done := 0; v.xp := 0; v.food := 0; v.ball := 0; v.fullness := 0;
+    v.xp_day := 0; v.econ := true; v.started_at := now();
+  end if;
+  v_xp := case when v.econ then v.xp else greatest(v.xp, v.points * v_per) end;
+  v_points := v.points;
+  v_stage := economy.pup_stage_of(v_points, v_stages);
+  select * into se from economy.pup_seasons x where x.user_id = p_user and x.season = v.season;
+  v_need := se.season is null or se.graduated_at is not null;
+  v_cap := economy.pup_cap_info(p_user, v_day);
+  v_capn := (v_cap ->> 'cap')::int;
+  v_xpday := case when v.xp_on = v_day then v.xp_day else 0 end;
+  v_pile := economy.pup_pile_state(p_user);
+
+  for m in select x from jsonb_array_elements(coalesce(economy.setting('pup_missions'), '[]'::jsonb)) x
+            where coalesce((x ->> 'on')::boolean, true) loop
+    v_code := m ->> 'code';
+    for d in select generate_series(v_day - v_late, v_day, interval '1 day')::date order by 1 desc loop
+      continue when v_code = 'ATTEND' and d <> v_day;
+      continue when coalesce((m ->> 'week')::boolean, false) and d <> v_day;
+      v_key := case when coalesce((m ->> 'week')::boolean, false) then 'M:' || economy.game_week(d) || ':' || v_code
+                    else 'M:' || d || ':' || v_code end;
+      r := economy.pup_mission_ready(p_user, v_code, d);
+      r := r || jsonb_build_object('code', v_code, 'day', d,
+                                   'claimed', exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = v_key),
+                                   'food', coalesce((m ->> 'food')::int, 0), 'ball', coalesce((m ->> 'ball')::int, 0));
+      if d = v_day then
+        v_missions := v_missions || r;
+        if (r ->> 'ready')::boolean and not (r ->> 'claimed')::boolean then
+          v_left_food := v_left_food + (r ->> 'food')::int;
+          v_left_ball := v_left_ball + (r ->> 'ball')::int;
+          v_claimable := v_claimable + 1;
+        end if;
+      elsif (r ->> 'ready')::boolean and not (r ->> 'claimed')::boolean then
+        v_yfood := v_yfood + (r ->> 'food')::int;
+        v_yball := v_yball + (r ->> 'ball')::int;
+        v_ycodes := v_ycodes || v_code;
+        v_claimable := v_claimable + 1;
+      end if;
+    end loop;
+  end loop;
+  v_left_ball := v_left_ball + (v_pile ->> 'ready_n')::int;
+  v_claimable := v_claimable + case when (v_pile ->> 'ready_n')::int > 0 then 1 else 0 end;
+
+  select jsonb_build_object(
+           'monday', v_mon,
+           'stamps', (select jsonb_agg(v_mon + i <= v_day and economy.pup_stamp(p_user, v_mon + i) order by i) from generate_series(0, 6) i),
+           'claimable', coalesce((select jsonb_agg(k::int order by k::int) from jsonb_object_keys(coalesce(economy.setting('pup_week_rewards'), '{}')) k
+                                   where economy.pup_stamps(p_user, v_mon) >= k::int
+                                     and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'W:' || v_mon || ':' || k)), '[]'),
+           'claimed', coalesce((select jsonb_agg(split_part(l.key, ':', 3)::int order by l.key) from economy.pup_ledger l
+                                 where l.user_id = p_user and l.key like 'W:' || v_mon || ':%'), '[]'),
+           'prev', jsonb_build_object('monday', v_mon - 7,
+             'claimable', coalesce((select jsonb_agg(k::int order by k::int) from jsonb_object_keys(coalesce(economy.setting('pup_week_rewards'), '{}')) k
+                                     where v_day = v_mon and economy.pup_stamps(p_user, v_mon - 7) >= k::int
+                                       and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'W:' || (v_mon - 7) || ':' || k)), '[]')))
+    into v_wk;
+
+  v_from := case when v_stage = 0 then 0 else v_stages[v_stage] end;
+  v_to := case when v_stage >= v_n then null else v_stages[v_stage + 1] end;
+  v_ql := economy.pup_quests_of(p_user);
+  select count(*) into v_quests from (
+    select q from jsonb_array_elements(v_ql -> 'quests') q union all
+    select q from jsonb_array_elements(v_ql -> 'mementos') q union all
+    select q from jsonb_array_elements(v_ql -> 'events') q) x
+   where (x.q ->> 'claimable')::boolean;
+
+  return economy.pup_view(p_user) || jsonb_build_object(
+    'rewards', (select coalesce(jsonb_agg(jsonb_build_object(
+                  'stage', i, 'at', v_stages[i], 'reward', economy.pup_reward_for(p_user, v.season, i),
+                  'got', exists (select 1 from economy.pup_rewards r2 where r2.user_id = p_user and r2.season = v.season and r2.stage = i))
+                order by i), '[]'::jsonb) from generate_series(1, v_n) i),
+    'economy', true,
+    'holdout', false,
+    'server_now', now(),
+    'xp', v_xp,
+    'xp_day', v_xpday,
+    'cap', v_capn,
+    'food', v.food,
+    'ball', v.ball,
+    'fullness', v.fullness,
+    'fullness_max', v_fmax,
+    'mood', case when v.fullness >= v_cost then 'FULL' else 'HUNGRY' end,
+    'bowl', least(5, ceil(v.fullness / 20.0))::int,
+    'can_eat', v.food > 0 and v.fullness < v_fmax,
+    'can_play', not v_need and v.ball > 0 and v_xpday < v_capn and v_xp < v_last * v_per,
+    'cap_tier', v_cap ->> 'tier',
+    'play_done_today', v_xpday >= v_capn,
+    'base_cap_hit', v_cap ->> 'tier' = 'BASE' and v_xpday >= v_capn,
+    'gauge', jsonb_build_object('from_stage', v_stage, 'to_stage', case when v_to is null then null else v_stage + 1 end,
+                                'pct', case when v_to is null then 100
+                                            else least(100, greatest(0, floor((v_xp - v_from * v_per) * 100.0 / ((v_to - v_from) * v_per))))::int end),
+    'missions', v_missions,
+    'yesterday', jsonb_build_object('food', v_yfood, 'ball', v_yball, 'codes', to_jsonb(v_ycodes)),
+    'today', jsonb_build_object(
+       'food_got', coalesce((select sum(greatest(l.food, 0)) from economy.pup_ledger l
+                              where l.user_id = p_user and economy.game_day(l.created_at) = v_day), 0),
+       'ball_got', coalesce((select sum(greatest(l.ball, 0)) from economy.pup_ledger l
+                              where l.user_id = p_user and economy.game_day(l.created_at) = v_day), 0),
+       'left_food', v_left_food, 'left_ball', v_left_ball, 'claimable', v_claimable),
+    'pile', v_pile - 'raw',
+    'attend', jsonb_build_object('claimed', exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'M:' || v_day || ':ATTEND')),
+    'week', v_wk,
+    'night', case when (v_night ->> 'from')::int > (v_night ->> 'to')::int
+                  then v_hour >= (v_night ->> 'from')::int or v_hour < (v_night ->> 'to')::int
+                  else v_hour >= (v_night ->> 'from')::int and v_hour < (v_night ->> 'to')::int end,
+    'name', v.name,
+    'gift', se.gift,
+    'gift_reward_planned', se.gift_reward_planned,
+    'season_started_at', se.started_at,
+    'deco', jsonb_build_object('head', v.deco_head, 'neck', v.deco_neck,
+       'shelf', coalesce((select jsonb_agg(o.code order by o.got_at) from economy.pup_deco_owned o join economy.pup_deco_kinds k on k.code = o.code
+                           where o.user_id = p_user and o.placed and k.slot = 'SHELF'), '[]'),
+       'room', coalesce((select jsonb_agg(o.code order by o.got_at) from economy.pup_deco_owned o join economy.pup_deco_kinds k on k.code = o.code
+                          where o.user_id = p_user and o.placed and k.slot = 'ROOM'), '[]')),
+    'client', coalesce(economy.setting('pup_client'), '{}'::jsonb),
+    'ready_to_graduate', not v_need and v_points >= v_last,
+    'need_season', v_need,
+    'quests_claimable', v_quests,
+    'stages_reached', coalesce((select jsonb_agg(jsonb_build_object('stage', x.stage, 'at', x.at) order by x.stage)
+                                  from (select i as stage,
+                                               coalesce((select l.created_at from economy.pup_ledger l where l.user_id = p_user and l.key = 'STAGE:' || v.season || ':' || i),
+                                                        (select r3.granted_at from economy.pup_rewards r3 where r3.user_id = p_user and r3.season = v.season and r3.stage = i),
+                                                        case when i = 1 then se.started_at end) as at
+                                          from generate_series(1, v_stage) i) x), '[]'))
+    || economy.pup_view_ext(p_user);
+end $$;
+
+-- 보기 · 응답에 늘 붙이는 것
+create or replace function economy.pup_out(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select economy.pup_view_econ(p_user)
+$$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  6. 미션 받기(쓰기 안쪽)
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_claim_core(p_user uuid, p_code text, p_day date) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_today date := economy.game_day(now());
+  v_late int := greatest(coalesce(economy.setting_num('pup_late_claim_days'), 1), 0)::int;
+  m jsonb := economy.pup_mission_cfg(p_code);
+  wm jsonb;
+  v_key text;
+  v_food int;
+  v_ball int;
+  v_t bigint;
+  v_mon date;
+  v_season int;
+  v_g jsonb;
+begin
+  if p_day is null or p_day > v_today or p_day < v_today - v_late then
+    return jsonb_build_object('ok', false, 'reason', 'late');
+  end if;
+  if m is null then
+    -- 주별 미션(pup_week_missions)
+    select x into wm from jsonb_array_elements(coalesce(economy.setting('pup_week_missions'), '[]'::jsonb)) x
+     where x ->> 'code' = p_code and coalesce((x ->> 'on')::boolean, true) limit 1;
+    if wm is null then
+      return jsonb_build_object('ok', false, 'reason', 'off');
+    end if;
+    v_mon := economy.game_week(p_day);
+    v_key := 'WM:' || v_mon || ':' || p_code;
+    if exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = v_key) then
+      return jsonb_build_object('ok', false, 'reason', 'done');
+    end if;
+    if economy.pup_count(p_user, wm ->> 'kind', v_mon, least(v_mon + 6, v_today)) < coalesce((wm ->> 'goal')::int, 1)
+       or not economy.pup_reward_valid(wm ->> 'reward') then
+      return jsonb_build_object('ok', false, 'reason', 'not_ready');
+    end if;
+    insert into economy.pup_ledger (user_id, key, day, food, ball)
+    values (p_user, v_key, p_day, economy.pup_reward_fb(wm ->> 'reward', 'FOOD'), economy.pup_reward_fb(wm ->> 'reward', 'BALL'))
+    on conflict do nothing;
+    if not found then
+      return jsonb_build_object('ok', false, 'reason', 'done');
+    end if;
+    v_g := economy.pup_give(p_user, 'PUPWM:' || v_mon || ':' || p_code, wm ->> 'reward', v_today);
+    return jsonb_build_object('ok', true, 'claimed', jsonb_build_object('code', p_code, 'day', p_day,
+      'food', economy.pup_reward_fb(wm ->> 'reward', 'FOOD'), 'ball', economy.pup_reward_fb(wm ->> 'reward', 'BALL'),
+      'reward', wm ->> 'reward', 'placed', v_g -> 'placed'));
+  end if;
+  if p_code = 'ATTEND' and p_day <> v_today then
+    return jsonb_build_object('ok', false, 'reason', 'late');
+  end if;
+  v_key := case when coalesce((m ->> 'week')::boolean, false) then 'M:' || economy.game_week(p_day) || ':' || p_code
+                else 'M:' || p_day || ':' || p_code end;
+  if exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = v_key) then
+    return jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  if not (economy.pup_mission_ready(p_user, p_code, p_day) ->> 'ready')::boolean then
+    return jsonb_build_object('ok', false, 'reason', 'not_ready');
+  end if;
+  v_food := greatest(coalesce((m ->> 'food')::int, 0), 0);
+  v_ball := greatest(coalesce((m ->> 'ball')::int, 0), 0);
+  insert into economy.pup_ledger (user_id, key, day, food, ball) values (p_user, v_key, p_day, v_food, v_ball)
+  on conflict do nothing;
+  if not found then
+    return jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  if p_code = 'TOGETHER' then
+    v_t := economy.pup_together_open(p_user, p_day);
+    if v_t is not null then
+      insert into economy.pup_ledger (user_id, key, day) values (p_user, 'T:' || v_t, p_day) on conflict do nothing;
+    end if;
+  end if;
+  select s.season into v_season from economy.pup_state s where s.user_id = p_user;
+  if p_code = 'ATTEND' then
+    insert into economy.pup_feeds (user_id, day, kind, season) values (p_user, p_day, 'MEAL', v_season) on conflict do nothing;
+    update economy.pup_state set last_meal = p_day where user_id = p_user;
+  elsif p_code = 'GOAL' then
+    insert into economy.pup_feeds (user_id, day, kind, season) values (p_user, p_day, 'SNACK', v_season) on conflict do nothing;
+    update economy.pup_state set last_snack = greatest(coalesce(last_snack, p_day), p_day) where user_id = p_user;
+  end if;
+  perform economy.pup_add_fb(p_user, v_food, v_ball);
+  return jsonb_build_object('ok', true, 'claimed', jsonb_build_object('code', p_code, 'day', p_day, 'food', v_food, 'ball', v_ball));
+end $$;
+
+-- 쌓인 공 받기 — 받은 것 또는 null
+create or replace function economy.pup_pile_claim(p_user uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_day date := economy.game_day(now());
+  v_every int := greatest(economy.pup_cfg_int('pup_pile', 'every_min', 180), 1);
+  v_hold int := greatest(economy.pup_cfg_int('pup_pile', 'hold', 2), 0);
+  st jsonb := economy.pup_pile_state(p_user);
+  v_n int := (st ->> 'ready_n')::int;
+  v_got int := (st ->> 'got_today')::int;
+  i int;
+begin
+  if v_n <= 0 then
+    return null;
+  end if;
+  for i in 1 .. v_n loop
+    insert into economy.pup_ledger (user_id, key, day, ball) values (p_user, 'P:' || v_day || ':' || (v_got + i), v_day, 1);
+  end loop;
+  update economy.pup_state set
+    pile_from = case when (st ->> 'raw')::int >= v_hold then now() else pile_from + make_interval(mins => v_every * v_n) end,
+    ball = ball + v_n, updated_at = now()
+   where user_id = p_user;
+  return jsonb_build_object('code', 'PILE', 'day', v_day, 'food', 0, 'ball', v_n);
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  7. 도전 과제 · 기념품 · 이벤트 목록(읽기)
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_event_window(p_from text, p_to text, p_day date) returns daterange
+language plpgsql immutable as $$
+declare
+  y int := extract(year from p_day)::int;
+  f date;
+  t date;
+begin
+  f := make_date(y, split_part(p_from, '-', 1)::int, split_part(p_from, '-', 2)::int);
+  t := make_date(y, split_part(p_to, '-', 1)::int, split_part(p_to, '-', 2)::int);
+  if f <= t then
+    return case when p_day between f and t then daterange(f, t, '[]') else null end;
+  end if;
+  if p_day >= f then
+    return daterange(f, make_date(y + 1, split_part(p_to, '-', 1)::int, split_part(p_to, '-', 2)::int), '[]');
+  elsif p_day <= t then
+    return daterange(make_date(y - 1, split_part(p_from, '-', 1)::int, split_part(p_from, '-', 2)::int), t, '[]');
+  end if;
+  return null;
+end $$;
+
+create or replace function economy.pup_quests_of(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_day date := economy.game_day(now());
+  v_from date;
+  q jsonb;
+  v_out jsonb := '[]'::jsonb;
+  v_mem jsonb := '[]'::jsonb;
+  v_ev jsonb := '[]'::jsonb;
+  v_p int;
+  v_goal int;
+  v_done boolean;
+  v_win daterange;
+  k text;
+  c jsonb;
+begin
+  select economy.game_day(s.started_at) into v_from from economy.pup_state s where s.user_id = p_user;
+  v_from := coalesce(v_from, v_day);
+  for q in select x from jsonb_array_elements(coalesce(economy.setting('pup_quests'), '[]'::jsonb)) x
+            where coalesce((x ->> 'on')::boolean, true) and coalesce(x ->> 'phase', '1b') <> '2' loop
+    continue when not economy.pup_reward_valid(q ->> 'reward');
+    continue when (q ->> 'reward') ~ '^(DECO|ROOM|THEME):' and not economy.pup_kind_open(split_part(q ->> 'reward', ':', 2));
+    v_p := economy.pup_count(p_user, q ->> 'kind', v_from, v_day);
+    v_goal := coalesce((q ->> 'goal')::int, 1);
+    v_done := exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'Q:' || (q ->> 'code'));
+    v_out := v_out || jsonb_build_object('code', q ->> 'code', 'kind', q ->> 'kind', 'goal', v_goal, 'progress', least(v_p, v_goal),
+                                         'reward', q ->> 'reward', 'claimed', v_done, 'claimable', not v_done and v_p >= v_goal);
+  end loop;
+  for k, c in select * from jsonb_each(coalesce(economy.setting('pup_mementos'), '{}'::jsonb)) loop
+    continue when not economy.pup_kind_open(k);
+    if c ? 'total_m' then
+      v_goal := (c ->> 'total_m')::int;
+      select floor(coalesce(sum(s.gps_credit_m), 0))::int into v_p from public.walk_sessions s
+       where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.gps_backed, false);
+    else
+      v_goal := (c ->> 'm')::int;
+      select floor(coalesce(max(s.gps_credit_m), 0))::int into v_p from public.walk_sessions s
+       where s.user_id = p_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.gps_backed, false);
+    end if;
+    v_done := exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'MEM:' || k);
+    v_mem := v_mem || jsonb_build_object('code', k, 'goal', v_goal, 'progress', least(v_p, v_goal), 'claimed', v_done,
+                                         'claimable', not v_done and v_p >= v_goal,
+                                         'm', (select l.n from economy.pup_ledger l where l.user_id = p_user and l.key = 'MEM:' || k));
+  end loop;
+  for q in select x from jsonb_array_elements(coalesce(economy.setting('pup_events'), '[]'::jsonb)) x
+            where coalesce((x ->> 'on')::boolean, true) and coalesce(x ->> 'phase', '1b') <> '2' loop
+    continue when not economy.pup_reward_valid(q ->> 'reward');
+    continue when (q ->> 'reward') ~ '^(DECO|ROOM|THEME):' and not economy.pup_kind_open(split_part(q ->> 'reward', ':', 2));
+    v_win := economy.pup_event_window(q ->> 'from', q ->> 'to', v_day);
+    continue when v_win is null;
+    v_p := economy.pup_count(p_user, q ->> 'kind', lower(v_win), least(upper(v_win) - 1, v_day));
+    v_goal := coalesce((q ->> 'goal')::int, 1);
+    v_done := exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'EV:' || (q ->> 'code') || ':' || lower(v_win));
+    v_ev := v_ev || jsonb_build_object('code', q ->> 'code', 'kind', q ->> 'kind', 'goal', v_goal, 'progress', least(v_p, v_goal),
+                                       'reward', q ->> 'reward', 'from', lower(v_win), 'to', upper(v_win) - 1,
+                                       'claimed', v_done, 'claimable', not v_done and v_p >= v_goal);
+  end loop;
+  return jsonb_build_object('quests', v_out, 'mementos', v_mem, 'events', v_ev);
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  8. 공개 함수
+-- ════════════════════════════════════════════════════════════════════
+create or replace function public.pup_me() returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if coalesce(economy.setting('pup_rule') #>> '{}', 'ON') <> 'ON' then
+    return jsonb_build_object('on', false);
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return economy.pup_view(v_user) || v_gate;
+  end if;
+  return economy.pup_view_econ(v_user);
+end $$;
+
+-- 밥 주기 — 새 앱 + 새 경제면 출석(ATTEND) 받기. 새 경제인 사람이 예전 앱으로 부르면 새 경제의 출석 · 목표 열쇠와
+-- 하루 경험치 상한을 함께 쓰고, 시즌을 넘기거나 마지막 단계(졸업 선물)를 주지 않는다(그것은 pup_season_start · pup_graduate 만).
+-- 새 경제 밖이면 0129 규칙(예전에 새 경제였던 행이면 경험치도 맞춘다)
+create or replace function public.pup_feed() returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_stages int[] := economy.pup_stage_points();
+  v_last int;
+  v_per int := economy.pup_per_point();
+  v_base int := coalesce(economy.setting_num('pup_xp_day_cap_base'), 100)::int;
+  v economy.pup_state;
+  se economy.pup_seasons;
+  v_kind text;
+  v_key text;
+  v_goal boolean;
+  v_before int;
+  v_new jsonb;
+  v_completed boolean := false;
+  v_rolled boolean := false;
+  v_r jsonb;
+  v_ci jsonb;
+  v_cap int;
+  v_add int;
+  v_day_before int;
+  i int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  if coalesce(economy.setting('pup_rule') #>> '{}', 'ON') <> 'ON' then
+    return jsonb_build_object('on', false);
+  end if;
+  v_last := v_stages[array_length(v_stages, 1)];
+
+  if economy.pup_econ_on(v_user)
+     and economy.request_app_version() >= coalesce(economy.setting_num('pup_new_app_version'), 33) then
+    v_new := economy.pup_lock(v_user);
+    v_r := economy.pup_claim_core(v_user, 'ATTEND', v_day);
+    return economy.pup_out(v_user) || jsonb_build_object(
+      'fed', case when (v_r ->> 'ok')::boolean then 'MEAL' end,
+      'claimed', v_r -> 'claimed',
+      'reason', v_r ->> 'reason',
+      'new_rewards', v_new);
+  end if;
+
+  if economy.pup_econ_on(v_user) then
+    v_new := economy.pup_lock(v_user);
+    select * into v from economy.pup_state s where s.user_id = v_user;
+    select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = v.season;
+    v_goal := exists (select 1 from economy.goal_days g where g.user_id = v_user and g.day = v_day and g.met_at is not null);
+    if se.season is null or se.graduated_at is not null or v.points >= v_last then
+      return economy.pup_view(v_user) || jsonb_build_object('fed', null,
+        'reason', case when se.graduated_at is not null or v.points >= v_last then 'grown' else 'done' end,
+        'new_rewards', v_new);
+    end if;
+    if v.last_meal is distinct from v_day then
+      v_kind := 'MEAL';
+      v_key := 'M:' || v_day || ':ATTEND';
+    elsif coalesce(v.last_snack, date '1970-01-01') <> v_day and v_goal then
+      v_kind := 'SNACK';
+      v_key := 'M:' || v_day || ':GOAL';
+    end if;
+    if v_kind is not null then
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, v_key, v_day) on conflict do nothing;
+      if not found then
+        v_kind := null;
+      end if;
+    end if;
+    if v_kind is null then
+      return economy.pup_view(v_user) || jsonb_build_object('fed', null,
+        'reason', case when not v_goal then 'goal' else 'done' end,
+        'new_rewards', v_new);
+    end if;
+    if v.xp_on is distinct from v_day then
+      v.xp_day := 0;
+      v.xp_on := v_day;
+    end if;
+    v_ci := economy.pup_cap_info(v_user, v_day);
+    v_cap := (v_ci ->> 'cap')::int;
+    v_day_before := v.xp_day;
+    v_add := greatest(least(v_per, v_cap - v.xp_day, v_last * v_per - v.xp), 0);
+    v.xp := v.xp + v_add;
+    v.xp_day := v.xp_day + v_add;
+    v_before := v.points;
+    v.points := least(v.xp / v_per, v_last);
+    if v_ci ->> 'tier' = 'FULL' and v_day_before <= v_base and v.xp_day > v_base and v_ci ->> 'boost_key' is not null then
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, v_ci ->> 'boost_key', v_day) on conflict do nothing;
+    end if;
+    for i in economy.pup_stage_of(v_before, v_stages) + 1 .. economy.pup_stage_of(v.points, v_stages) loop
+      insert into economy.pup_ledger (user_id, key, day) values (v_user, 'STAGE:' || v.season || ':' || i, v_day) on conflict do nothing;
+    end loop;
+    insert into economy.pup_feeds (user_id, day, kind, season) values (v_user, v_day, v_kind, v.season) on conflict do nothing;
+    update economy.pup_state set
+      points = v.points, xp = v.xp, xp_day = v.xp_day, xp_on = v.xp_on,
+      last_meal = case when v_kind = 'MEAL' then v_day else last_meal end,
+      last_snack = case when v_kind = 'SNACK' then v_day else last_snack end,
+      updated_at = now()
+    where user_id = v_user;
+    v_new := v_new || economy.pup_grant_due(v_user, v.season, economy.pup_stage_of(v.points, v_stages));
+    return economy.pup_view(v_user) || jsonb_build_object(
+      'fed', v_kind,
+      'stage_before', economy.pup_stage_of(v_before, v_stages),
+      'completed', false,
+      'new_rewards', v_new);
+  end if;
+
+  insert into economy.pup_state (user_id) values (v_user) on conflict do nothing;
+  select * into v from economy.pup_state s where s.user_id = v_user for update;
+  v_goal := exists (select 1 from economy.goal_days g where g.user_id = v_user and g.day = v_day and g.met_at is not null);
+
+  if v.last_meal is distinct from v_day then
+    v_kind := 'MEAL';
+    if v.points >= v_last then
+      v.season := v.season + 1;
+      v.points := 0;
+      v.last_snack := null;
+      v_rolled := true;
+    end if;
+  elsif coalesce(v.last_snack, date '1970-01-01') <> v_day and v_goal and v.points < v_last then
+    v_kind := 'SNACK';
+  end if;
+
+  if v_kind is null then
+    v_new := economy.pup_grant_due(v_user, v.season, economy.pup_stage_of(v.points, v_stages));
+    return economy.pup_view(v_user) || jsonb_build_object('fed', null,
+      'reason', case when v.points >= v_last then 'grown' when not v_goal then 'goal' else 'done' end,
+      'new_rewards', v_new);
+  end if;
+
+  v_before := v.points;
+  v.points := least(v.points + 1, v_last);
+  if v_before < v_last and v.points >= v_last then
+    v.seasons_done := v.seasons_done + 1;
+    v_completed := true;
+  end if;
+  insert into economy.pup_feeds (user_id, day, kind, season) values (v_user, v_day, v_kind, v.season)
+  on conflict do nothing;
+  if v.econ and v_rolled then
+    -- 새 경제 행: 앞 시즌을 졸업으로 남기고 새 시즌은 경험치 0 부터
+    perform economy.pup_grad_mark(v_user, v.season - 1, false, false);
+    insert into economy.pup_seasons (user_id, season) values (v_user, v.season) on conflict do nothing;
+  end if;
+  update economy.pup_state set
+    season = v.season,
+    points = v.points,
+    last_meal = case when v_kind = 'MEAL' then v_day else last_meal end,
+    last_snack = case when v_kind = 'SNACK' then v_day else v.last_snack end,
+    seasons_done = v.seasons_done,
+    xp = case when econ then (case when v_rolled then 0 else xp end) else xp end,
+    updated_at = now()
+  where user_id = v_user;
+  update economy.pup_state set xp = greatest(xp, points * v_per) where user_id = v_user and econ;
+  v_new := economy.pup_grant_due(v_user, v.season, economy.pup_stage_of(v.points, v_stages), v_completed and v.econ);
+  if v_completed and v.econ then
+    perform economy.pup_grad_mark(v_user, v.season, false, false);
+  end if;
+  return economy.pup_view(v_user) || jsonb_build_object(
+    'fed', v_kind,
+    'stage_before', economy.pup_stage_of(v_before, v_stages),
+    'completed', v_completed,
+    'new_rewards', v_new);
+end $$;
+
+create or replace function public.pup_visit(p_petted_on date default null) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+  v_new jsonb;
+  v_last timestamptz;
+  v_season int;
+  v_walk jsonb;
+  v_sess bigint;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  v_new := economy.pup_lock(v_user);
+  select s.last_visit_at, s.season into v_last, v_season from economy.pup_state s where s.user_id = v_user;
+  if v_last is not null then
+    select r.id into v_sess from economy.pup_runs(v_user, economy.game_day(v_last), v_day) r
+      join public.walk_sessions w on w.id = r.id
+     where coalesce(w.ended_at, w.started_at) > v_last order by w.started_at desc limit 1;
+    if v_sess is not null then
+      v_walk := jsonb_build_object('kind', 'RUN', 'session', v_sess);
+    elsif economy.game_day(v_last) < v_day
+          and economy.pup_day_steps(v_user, v_day) >= economy.pup_mission_num('WALK2K', 'steps', 2000) then
+      v_walk := jsonb_build_object('kind', 'WALK', 'session', null);
+    end if;
+  end if;
+  if p_petted_on is not null and p_petted_on between v_day - 1 and v_day then
+    insert into economy.pup_ledger (user_id, key, day) values (v_user, 'PET:' || p_petted_on, p_petted_on) on conflict do nothing;
+    if found then
+      update economy.pup_seasons set pet_days = pet_days + 1 where user_id = v_user and season = v_season;
+    end if;
+  end if;
+  update economy.pup_state set last_visit_at = now(), updated_at = now() where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('walked_since_visit', v_walk, 'new_rewards', v_new);
+end $$;
+
+create or replace function public.pup_claim(p_code text, p_day date default null) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_r jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_code = 'PILE' then
+    v_r := economy.pup_pile_claim(v_user);
+    v_r := case when v_r is null then jsonb_build_object('ok', false, 'reason', 'not_ready')
+                else jsonb_build_object('ok', true, 'claimed', v_r) end;
+  else
+    v_r := economy.pup_claim_core(v_user, p_code, coalesce(p_day, economy.game_day(now())));
+  end if;
+  return economy.pup_out(v_user) || v_r;
+end $$;
+
+create or replace function public.pup_claim_all() returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_late int := greatest(coalesce(economy.setting_num('pup_late_claim_days'), 1), 0)::int;
+  v_gate jsonb;
+  v_out jsonb := '[]'::jsonb;
+  v_r jsonb;
+  m jsonb;
+  d date;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  for m in select x from jsonb_array_elements(coalesce(economy.setting('pup_missions'), '[]'::jsonb)) x
+            where coalesce((x ->> 'on')::boolean, true) loop
+    for d in select generate_series(v_day - v_late, v_day, interval '1 day')::date order by 1 loop
+      continue when (m ->> 'code' = 'ATTEND' or coalesce((m ->> 'week')::boolean, false)) and d <> v_day;
+      v_r := economy.pup_claim_core(v_user, m ->> 'code', d);
+      if (v_r ->> 'ok')::boolean then
+        v_out := v_out || (v_r -> 'claimed');
+      end if;
+    end loop;
+  end loop;
+  v_r := economy.pup_pile_claim(v_user);
+  if v_r is not null then
+    v_out := v_out || v_r;
+  end if;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'claimed', v_out);
+end $$;
+
+create or replace function public.pup_eat(p_count int, p_req uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_fill int := greatest(coalesce(economy.setting_num('pup_food_fill'), 20), 1)::int;
+  v_max int := coalesce(economy.setting_num('pup_fullness_max'), 100)::int;
+  v_gate jsonb;
+  v economy.pup_state;
+  v_n int;
+  v_was int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if p_req is null then
+    raise exception '요청 번호가 필요합니다' using errcode = '22023';
+  end if;
+  perform economy.pup_lock(v_user);
+  select l.n into v_was from economy.pup_ledger l where l.user_id = v_user and l.key = 'EAT:' || p_req;
+  if found then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'replay', true, 'ate', jsonb_build_object('n', v_was));
+  end if;
+  select * into v from economy.pup_state s where s.user_id = v_user;
+  v_n := least(greatest(coalesce(p_count, 0), 0), v.food, ceil(greatest(v_max - v.fullness, 0)::numeric / v_fill)::int);
+  if v_n <= 0 then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false,
+      'reason', case when v.food <= 0 then 'no_food' when v.fullness >= v_max then 'full' else 'bad_count' end);
+  end if;
+  insert into economy.pup_ledger (user_id, key, day, food, fullness, n)
+  values (v_user, 'EAT:' || p_req, v_day, -v_n, least(v_max, v.fullness + v_n * v_fill) - v.fullness, v_n);
+  update economy.pup_state set food = food - v_n, fullness = least(v_max, fullness + v_n * v_fill), updated_at = now()
+   where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'ate', jsonb_build_object('n', v_n));
+end $$;
+
+create or replace function public.pup_play(p_count int, p_req uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_stages int[] := economy.pup_stage_points();
+  v_per int := economy.pup_per_point();
+  v_xp1 int := economy.pup_cfg_int('pup_play', 'xp', 10);
+  v_xp2 int := economy.pup_cfg_int('pup_play', 'xp_full', 20);
+  v_cost int := economy.pup_cfg_int('pup_play', 'cost', 10);
+  v_base int := coalesce(economy.setting_num('pup_xp_day_cap_base'), 100)::int;
+  v_gate jsonb;
+  s economy.pup_state;
+  se economy.pup_seasons;
+  v_ci jsonb;
+  v_cap int;
+  v_last int;
+  v_add int;
+  v_got int := 0;
+  v_n int := 0;
+  v_dbl int := 0;
+  v_was record;
+  v_day_before int;
+  v_stage_before int;
+  v_stage_after int;
+  v_new jsonb;
+  i int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if p_req is null then
+    raise exception '요청 번호가 필요합니다' using errcode = '22023';
+  end if;
+  perform economy.pup_lock(v_user);
+  select l.n, l.xp, l.fullness into v_was from economy.pup_ledger l where l.user_id = v_user and l.key = 'PLAY:' || p_req;
+  if found then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'replay', true,
+      'played', jsonb_build_object('n', v_was.n, 'doubled', -v_was.fullness / greatest(v_cost, 1), 'xp', v_was.xp));
+  end if;
+  select * into s from economy.pup_state x where x.user_id = v_user;
+  select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = s.season;
+  if se.season is null or se.graduated_at is not null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'no_season');
+  end if;
+  if s.xp_on is distinct from v_day then
+    s.xp_day := 0;
+    s.xp_on := v_day;
+  end if;
+  v_ci := economy.pup_cap_info(v_user, v_day);
+  v_cap := (v_ci ->> 'cap')::int;
+  v_last := v_stages[array_length(v_stages, 1)] * v_per;
+  v_day_before := s.xp_day;
+  v_stage_before := economy.pup_stage_of(s.points, v_stages);
+  while v_n < least(greatest(coalesce(p_count, 0), 0), 50) and s.ball > 0 and s.xp_day < v_cap and s.xp < v_last loop
+    if s.fullness >= v_cost then
+      v_add := v_xp2;
+      s.fullness := s.fullness - v_cost;
+      v_dbl := v_dbl + 1;
+    else
+      v_add := v_xp1;
+    end if;
+    v_add := least(v_add, v_cap - s.xp_day, v_last - s.xp);
+    s.xp := s.xp + v_add;
+    s.xp_day := s.xp_day + v_add;
+    s.ball := s.ball - 1;
+    v_got := v_got + v_add;
+    v_n := v_n + 1;
+  end loop;
+  if v_n = 0 then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason',
+      case when s.xp >= v_last then 'grown'
+           when s.ball <= 0 then 'no_ball'
+           when s.xp_day >= v_cap and v_ci ->> 'tier' = 'BASE' then 'base_cap'
+           when s.xp_day >= v_cap then 'cap'
+           else 'bad_count' end);
+  end if;
+  s.points := least(s.xp / v_per, v_stages[array_length(v_stages, 1)]);
+  insert into economy.pup_ledger (user_id, key, day, ball, xp, fullness, n)
+  values (v_user, 'PLAY:' || p_req, v_day, -v_n, v_got, -v_cost * v_dbl, v_n);
+  if v_ci ->> 'tier' = 'FULL' and v_day_before <= v_base and s.xp_day > v_base and v_ci ->> 'boost_key' is not null then
+    insert into economy.pup_ledger (user_id, key, day) values (v_user, v_ci ->> 'boost_key', v_day) on conflict do nothing;
+  end if;
+  v_stage_after := economy.pup_stage_of(s.points, v_stages);
+  for i in v_stage_before + 1 .. v_stage_after loop
+    insert into economy.pup_ledger (user_id, key, day) values (v_user, 'STAGE:' || s.season || ':' || i, v_day) on conflict do nothing;
+  end loop;
+  update economy.pup_state set ball = s.ball, xp = s.xp, xp_day = s.xp_day, xp_on = s.xp_on, fullness = s.fullness,
+         points = s.points, updated_at = now()
+   where user_id = v_user;
+  update economy.pup_seasons set plays = plays + v_n where user_id = v_user and season = s.season;
+  v_new := economy.pup_grant_due(v_user, s.season, v_stage_after);
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true,
+    'played', jsonb_build_object('n', v_n, 'doubled', v_dbl, 'xp', v_got),
+    'stage_before', v_stage_before,
+    'new_rewards', v_new,
+    'reached_last', s.xp >= v_last,
+    'cap_tier', v_ci ->> 'tier');
+end $$;
+
+create or replace function public.pup_season_start(p_name text, p_gift text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+  v economy.pup_state;
+  se economy.pup_seasons;
+  v_reason text;
+  v_season int;
+  v_planned text;
+  v_created timestamptz;
+  t text;
+  v_min int := greatest(coalesce(economy.setting_num('pup_gift_box_min_days'), 0), 0)::int;
+  v_meet text;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  select * into v from economy.pup_state x where x.user_id = v_user;
+  select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = v.season;
+  if se.season is not null and se.graduated_at is null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_ready');
+  end if;
+  v_reason := economy.pup_name_reason(p_name);
+  if v_reason is not null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', v_reason);
+  end if;
+  if p_gift is null or not (coalesce(economy.setting('pup_gift_options'), '{}'::jsonb) ? p_gift)
+     or p_gift not in ('BOX', 'PACK', 'DECO') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_gift');
+  end if;
+  if p_gift = 'BOX' and v_min > 0 then
+    select p.created_at into v_created from public.profiles p where p.id = v_user;
+    if coalesce(v_created, now()) > now() - make_interval(days => v_min) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'box_days',
+        'box_ready_at', coalesce(v_created, now()) + make_interval(days => v_min));
+    end if;
+  end if;
+  if p_gift = 'DECO' then
+    for t in select jsonb_array_elements_text(coalesce(economy.setting('pup_gift_deco_order'), '[]'::jsonb)) loop
+      if t like 'SET:%' then
+        if exists (select 1 from jsonb_array_elements_text(economy.setting('pup_deco_sets') -> substr(t, 5)) c
+                    where economy.pup_kind_open(c)
+                      and not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = c)) then
+          v_planned := t; exit;
+        end if;
+      elsif economy.pup_kind_open(t) and not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = t) then
+        v_planned := 'DECO:' || t; exit;
+      end if;
+    end loop;
+    v_planned := coalesce(v_planned, economy.setting('pup_gift_deco_none') #>> '{}');
+  end if;
+  v_season := case when se.season is null then v.season else v.season + 1 end;
+  if v_season <> v.season then
+    -- 하루 경험치(xp_day · xp_on)는 시즌을 바꿔도 그대로 — 새 날만 0 부터
+    update economy.pup_state set season = v_season, points = 0, xp = 0, last_snack = null, updated_at = now()
+     where user_id = v_user;
+  end if;
+  insert into economy.pup_seasons (user_id, season, name, gift, gift_reward_planned)
+  values (v_user, v_season, btrim(p_name), p_gift, v_planned);
+  update economy.pup_state set name = btrim(p_name), started_at = least(started_at, now()), updated_at = now() where user_id = v_user;
+  if v_season = 1 then
+    insert into economy.pup_ledger (user_id, key, day) values (v_user, 'FIRST_MEET', v_day) on conflict do nothing;
+    if found then
+      v_meet := coalesce(economy.setting('pup_first_meet_gift') #>> '{}', '');
+      perform economy.pup_give(v_user, 'PUP:FIRST_MEET', v_meet, v_day);
+    end if;
+  end if;
+  insert into economy.pup_deco_owned (user_id, code, source)
+  select v_user, k.code, 'START' from economy.pup_deco_kinds k where k.code = 'CAL' and k.enabled
+  on conflict do nothing;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'season', v_season);
+end $$;
+
+create or replace function public.pup_rename(p_name text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_reason text;
+  v_season int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  v_reason := economy.pup_name_reason(p_name);
+  if v_reason is not null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', v_reason);
+  end if;
+  select s.season into v_season from economy.pup_state s where s.user_id = v_user;
+  if not exists (select 1 from economy.pup_seasons x where x.user_id = v_user and x.season = v_season) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'no_season');
+  end if;
+  update economy.pup_state set name = btrim(p_name), updated_at = now() where user_id = v_user;
+  update economy.pup_seasons set name = btrim(p_name) where user_id = v_user and season = v_season and graduated_at is null;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pup_graduate() returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_n int := array_length(economy.pup_stage_points(), 1);
+  v_gate jsonb;
+  v economy.pup_state;
+  se economy.pup_seasons;
+  v_g jsonb;
+  v_sub boolean;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  select * into v from economy.pup_state x where x.user_id = v_user;
+  select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = v.season;
+  if se.season is null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'no_season');
+  end if;
+  if se.graduated_at is null then
+    if v.points < economy.pup_last_points() then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_ready');
+    end if;
+    v_g := economy.pup_grant_due(v_user, v.season, v_n, true);
+    if not exists (select 1 from economy.pup_rewards r where r.user_id = v_user and r.season = v.season and r.stage = v_n) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'account_new');
+    end if;
+    v_sub := coalesce((select bool_or((x ->> 'substituted')::boolean) from jsonb_array_elements(v_g) x
+                        where (x ->> 'stage')::int = v_n), false);
+    perform economy.pup_grad_mark(v_user, v.season, true, v_sub);
+    select * into se from economy.pup_seasons x where x.user_id = v_user and x.season = v.season;
+    return economy.pup_out(v_user) || jsonb_build_object('ok', true,
+      'gift', jsonb_build_object('code', se.gift, 'reward', se.gift_reward, 'got', true, 'substituted', se.gift_substituted,
+                                 'placed', (select x -> 'placed' from jsonb_array_elements(v_g) x where (x ->> 'stage')::int = v_n limit 1)));
+  end if;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'replay', true,
+    'gift', jsonb_build_object('code', se.gift, 'reward', se.gift_reward, 'got', true, 'substituted', se.gift_substituted, 'placed', null));
+end $$;
+
+create or replace function public.pup_week_claim(p_monday date, p_n int) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_mon date := economy.game_week(economy.game_day(now()));
+  v_gate jsonb;
+  v_reward text;
+  v_key text;
+  v_g jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  v_reward := economy.setting('pup_week_rewards') ->> p_n::text;
+  if v_reward is null or not economy.pup_reward_valid(v_reward) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_n');
+  end if;
+  -- 지난주 보상은 다음 주 월요일에만
+  if p_monday is null or p_monday <> economy.game_week(p_monday)
+     or not (p_monday = v_mon or (p_monday = v_mon - 7 and v_day = v_mon)) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'late');
+  end if;
+  v_key := 'W:' || p_monday || ':' || p_n;
+  if exists (select 1 from economy.pup_ledger l where l.user_id = v_user and l.key = v_key) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  if economy.pup_stamps(v_user, p_monday) < p_n then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_ready');
+  end if;
+  insert into economy.pup_ledger (user_id, key, day, food, ball)
+  values (v_user, v_key, v_day, economy.pup_reward_fb(v_reward, 'FOOD'), economy.pup_reward_fb(v_reward, 'BALL'));
+  v_g := economy.pup_give(v_user, 'PUPW:' || p_monday || ':' || p_n, v_reward, v_day);
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'claimed', jsonb_build_object(
+    'code', 'WEEK:' || p_monday || ':' || p_n, 'day', v_day,
+    'food', economy.pup_reward_fb(v_reward, 'FOOD'), 'ball', economy.pup_reward_fb(v_reward, 'BALL'),
+    'reward', v_reward, 'placed', v_g -> 'placed'));
+end $$;
+
+create or replace function public.pup_quests() returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  return jsonb_build_object('on', true, 'economy', true) || economy.pup_quests_of(v_user);
+end $$;
+
+create or replace function public.pup_quest_claim(p_code text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+  v_list jsonb;
+  q jsonb;
+  v_key text;
+  v_reward text;
+  v_m int;
+  v_g jsonb;
+  c jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  v_list := economy.pup_quests_of(v_user);
+  select x into q from jsonb_array_elements(v_list -> 'quests') x where x ->> 'code' = p_code;
+  if q is not null then
+    v_key := 'Q:' || p_code;
+    v_reward := q ->> 'reward';
+  else
+    select x into q from jsonb_array_elements(v_list -> 'events') x where x ->> 'code' = p_code;
+    if q is not null then
+      v_key := 'EV:' || p_code || ':' || (q ->> 'from');
+      v_reward := q ->> 'reward';
+    else
+      select x into q from jsonb_array_elements(v_list -> 'mementos') x where x ->> 'code' = p_code;
+      if q is not null then
+        v_key := 'MEM:' || p_code;
+        v_reward := 'DECO:' || p_code;
+      end if;
+    end if;
+  end if;
+  if q is null then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'unknown');
+  end if;
+  if (q ->> 'claimed')::boolean then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  if not (q ->> 'claimable')::boolean then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_ready');
+  end if;
+  if v_key like 'MEM:%' then
+    -- 기념품: 기준을 처음 넘은 그 러닝의 거리(미터) — 받은 뒤 바뀌지 않는다
+    c := economy.setting('pup_mementos') -> p_code;
+    if c ? 'total_m' then
+      v_m := (c ->> 'total_m')::int;
+    else
+      select floor(s.gps_credit_m)::int into v_m from public.walk_sessions s
+       where s.user_id = v_user and s.verdict in ('CLEAN', 'FLAGGED') and coalesce(s.gps_backed, false)
+         and s.gps_credit_m >= (c ->> 'm')::int
+       order by s.started_at limit 1;
+    end if;
+  end if;
+  insert into economy.pup_ledger (user_id, key, day, food, ball, n)
+  values (v_user, v_key, v_day, economy.pup_reward_fb(v_reward, 'FOOD'), economy.pup_reward_fb(v_reward, 'BALL'), coalesce(v_m, 0))
+  on conflict do nothing;
+  if not found then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  v_g := economy.pup_give(v_user, 'PUPQ:' || substr(v_key, 1, 60), v_reward, v_day);
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'claimed', jsonb_build_object(
+    'code', p_code, 'day', v_day,
+    'food', economy.pup_reward_fb(v_reward, 'FOOD'), 'ball', economy.pup_reward_fb(v_reward, 'BALL'),
+    'reward', v_reward, 'placed', v_g -> 'placed', 'm', v_m));
+end $$;
+
+create or replace function economy.pup_kind_class(p_code text) returns text
+language sql stable security definer set search_path = public, economy as $$
+  select case k.slot when 'ROOM' then 'ROOM' when 'SHELF' then 'ROOM' when 'THEME' then 'THEME' else 'DECO' end
+    from economy.pup_deco_kinds k where k.code = p_code
+$$;
+
+create or replace function public.pup_exchange(p_code text, p_req uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+  v_price int;
+  v_ball int;
+  v_was text;
+  v_placed jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if p_req is null then
+    raise exception '요청 번호가 필요합니다' using errcode = '22023';
+  end if;
+  perform economy.pup_lock(v_user);
+  select substr(l.key, length('XQ:' || p_req || ':') + 1) into v_was from economy.pup_ledger l
+   where l.user_id = v_user and l.key like 'XQ:' || p_req || ':%';
+  if found then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'replay', true,
+      'got', jsonb_build_object('code', v_was, 'kind', economy.pup_kind_class(v_was), 'placed', null));
+  end if;
+  v_price := (economy.setting('pup_exchange') ->> p_code)::int;
+  if v_price is null or v_price < 0 or not economy.pup_kind_open(p_code) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'unknown');
+  end if;
+  if exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = p_code) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'owned');
+  end if;
+  select s.ball into v_ball from economy.pup_state s where s.user_id = v_user;
+  if v_ball < v_price then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'short');
+  end if;
+  insert into economy.pup_ledger (user_id, key, day, ball) values (v_user, 'X:' || p_code, v_day, -v_price) on conflict do nothing;
+  if not found then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'owned');
+  end if;
+  insert into economy.pup_ledger (user_id, key, day) values (v_user, 'XQ:' || p_req || ':' || p_code, v_day);
+  update economy.pup_state set ball = ball - v_price, updated_at = now() where user_id = v_user;
+  insert into economy.pup_deco_owned (user_id, code, source) values (v_user, p_code, 'SHOP');
+  v_placed := economy.pup_autoplace(v_user, p_code);
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true,
+    'got', jsonb_build_object('code', p_code, 'kind', economy.pup_kind_class(p_code), 'placed', v_placed));
+end $$;
+
+-- 꾸미기 목록(0141 이 칸을 늘려 다시 정의한다)
+create or replace function public.pup_deco_list() returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  return jsonb_build_object('on', true, 'economy', true, 'items', coalesce((
+    select jsonb_agg(jsonb_build_object('code', k.code, 'slot', k.slot, 'owned', o.code is not null, 'source', o.source,
+                                        'placed', coalesce(o.placed, false),
+                                        'price', (economy.setting('pup_exchange') ->> k.code)::int) order by k.sort, k.code)
+      from economy.pup_deco_kinds k
+      left join economy.pup_deco_owned o on o.user_id = v_user and o.code = k.code
+     where economy.pup_kind_open(k.code)), '[]'::jsonb));
+end $$;
+
+-- 입히기 · 벗기기(p_code null) · 선반과 방에 놓기(0141 이 색 · 얼굴 칸 · 자리 놓기로 다시 정의한다)
+create or replace function public.pup_deco_wear(p_slot text, p_code text, p_color int default 1) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_slot text;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_slot not in ('HEAD', 'NECK', 'SHELF', 'ROOM') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_slot');
+  end if;
+  if p_code is not null then
+    if not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = p_code) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+    end if;
+    select k.slot into v_slot from economy.pup_deco_kinds k where k.code = p_code;
+    if v_slot is distinct from p_slot then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_slot');
+    end if;
+  end if;
+  if p_slot = 'HEAD' then
+    update economy.pup_state set deco_head = p_code, updated_at = now() where user_id = v_user;
+  elsif p_slot = 'NECK' then
+    update economy.pup_state set deco_neck = p_code, updated_at = now() where user_id = v_user;
+  elsif p_code is not null then
+    update economy.pup_deco_owned set placed = not placed where user_id = v_user and code = p_code;
+  end if;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pup_album() returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  return jsonb_build_object('on', true, 'economy', true,
+    'seasons', coalesce((select jsonb_agg((to_jsonb(s) - 'user_id') || jsonb_build_object(
+                 'stages', coalesce((select jsonb_agg(jsonb_build_object('stage', split_part(l.key, ':', 3)::int, 'at', l.created_at)
+                                                      order by split_part(l.key, ':', 3)::int)
+                                       from economy.pup_ledger l where l.user_id = v_user and l.key like 'STAGE:' || s.season || ':%'), '[]'::jsonb))
+               order by s.season) from economy.pup_seasons s where s.user_id = v_user), '[]'::jsonb),
+    'badges', coalesce((select jsonb_agg(jsonb_build_object('season', s.season, 'name', s.name, 'at', s.graduated_at) order by s.season)
+                          from economy.pup_seasons s where s.user_id = v_user and s.graduated_at is not null), '[]'::jsonb),
+    'seasons_done', coalesce((select x.seasons_done from economy.pup_state x where x.user_id = v_user), 0));
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  9. 운영자 손잡이 — 0122 목록 + 스댕이 다섯
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.ops_setting_rule(p_key text, out kind text, out lo numeric, out hi numeric, out label text)
+returns record language sql immutable as $$
+  select r.kind, r.lo, r.hi, r.label from (values
+    ('points_per_step', 'num', 0.001, 0.05, '걸음당 SUP(효율 100 기준)'),
+    ('repair_share', 'num', 0.1, 0.9, '수리비 = 걸어서 버는 돈의 몫'),
+    ('reward_luck', 'luck', 0.3, 2.0, '보상 운 [가장 작게, 가장 자주, 가장 크게]'),
+    ('wear_luck', 'luck', 0.3, 2.5, '닳는 양 운 [가장 작게, 가장 자주, 가장 크게]'),
+    ('free_repair_hours', 'num', 0, 720, '무료 수리 간격(시간, 0 = 끔)'),
+    ('boost_shop_enabled', 'bool', null, null, '부스터 판매'),
+    ('daily_earn_cap', 'num', 100, 100000, '하루 적립 상한(가운데 일반 신발 기준)'),
+    ('no_gps_daily_cap', 'num', 0, 10000, '경로 없는 러닝 하루 상한'),
+    ('upload_daily_cap', 'num', 100, 200000, '하루에 올릴 수 있는 적립 상한(가운데 일반 기준)'),
+    ('daily_free_draws', 'num', 0, 10, '하루 출석 상자'),
+    ('run_box_steps', 'steps', 100, 100000, '러닝 상자 걸음(오늘 보상 걸음)'),
+    ('weekly_box_steps', 'num', 0, 1000000, '주간 상급 상자 걸음(0 = 끔)'),
+    ('streak_box_days', 'num', 0, 60, '연속 목표 상급 상자 날 수(0 = 끔)'),
+    ('box_price', 'num', 0, 100000, '상자 값(SUP, 0 = 안 팜)'),
+    ('box_daily_buy', 'num', 0, 50, '상자 하루 살 수 있는 수'),
+    ('premium_box_price', 'num', 0, 1000000, '상급 상자 값(SUP, 0 = 안 팜)'),
+    ('premium_box_weekly_buy', 'num', 0, 50, '상급 상자 한 주 살 수 있는 수'),
+    ('forge_material_min_durability', 'num', 0, 100, '예전 강화(예전 앱) 재료 최소 내구도(%)'),
+    ('app_current_version_code', 'num', 1, 999, '아이템 가방이 있는 앱 판(이 번호부터)'),
+    ('forge_xp_step', 'num', 1.5, 6, '강화 경험치: 등급 한 칸의 값(배)'),
+    ('forge_xp_need', 'num', 1, 3.2, '강화 경험치: Lv1 통의 크기(일반 켤레)'),
+    ('forge_xp_spec', 'pair', 0.3, 2, '강화 경험치: 재료 스펙 [가장 낮게, 가장 높게]'),
+    ('forge_xp_crit_chance', 'num', 0, 0.5, '강화 경험치: 대성공 확률'),
+    ('forge_xp_crit_mult', 'num', 1, 5, '강화 경험치: 대성공 배수'),
+    ('forge_xp_inherit', 'num', 0, 1, '강화 경험치: 강화한 재료가 물려주는 몫'),
+    ('forge_xp_sup_per_unit', 'num', 1, 1000, '강화 경험치: 일반 1켤레값(SUP — 닳은 재료의 수리비를 이것으로 나눠 뺀다)'),
+    ('forge_xp_max_materials', 'num', 1, 20, '강화 경험치: 한 번에 넣는 최대 켤레'),
+    ('goal_min', 'num', 1000, 20000, '하루 목표 가장 낮게(걸음)'),
+    ('goal_max', 'num', 4000, 100000, '하루 목표 가장 높게(걸음)'),
+    ('goal_default', 'num', 1000, 100000, '새 사용자 하루 목표(걸음)'),
+    ('worn_rate', 'num', 0, 0.45, '다 닳은 신발의 적립 비율(0 = 적립 없음 · 걸음도 안 셈, 0.45 를 넘기면 수리하지 않는 쪽이 이득)'),
+    ('eff_wear_exp', 'num', 0, 1, '효율 포인트가 닳는 속도를 올리는 세기(0 = 끔, 1 = 버는 속도만큼)'),
+    ('eff_energy_exp', 'num', 0, 1, '효율 포인트가 에너지 소모를 올리는 세기(0 = 끔, 1 = 버는 속도만큼)'),
+    ('energy_per_level', 'num', 0, 5, '레벨마다 늘어나는 하루 에너지(가진 신발 중 최고 레벨 기준)'),
+    ('forge_xp_level_growth', 'num', 0, 0.33, '강화 경험치: 통이 레벨마다 커지는 몫(Lv1 통의 배)'),
+    ('together_min_minutes', 'num', 3, 60, '함께 달린 사람: 그 방에서 달린 시간(분) 이상'),
+    ('together_min_steps', 'num', 0, 10000, '함께 달린 사람: 경로로 확인된 걸음 이상'),
+    ('daily_max_hour_mult', 'num', 1, 20, '하루 최대 SUP = 그 신발 1시간 값 × 이 값'),
+    ('together_goal_share', 'num', 0, 1, '함께 달린 사람: 목표 거리의 몫 이상(0.5 = 절반)'),
+    ('app_min_version_code', 'num', 0, 999, '이 판보다 낮은 앱은 업데이트해야 쓴다(스토어 번호 · 0 = 끔)'),
+    ('crew_blend_share', 'num', 0, 0.5, '크루 러닝 효율 가운데 함께 달린 크루원 평균의 몫(0.2 = 내 신발 8 : 평균 2 · 0 = 끔)'),
+    ('runner_level_steps', 'num', 10000, 100000, '러너 레벨: 한 레벨에 필요한 러닝 걸음(낮추면 지난 걸음으로 상자가 나가 되돌릴 수 없어 10,000 아래로는 못 내린다)'),
+    ('runner_energy_base', 'num', 1, 30, '러너 레벨: Lv1 하루 에너지(1 = 600보 · 5.5 = 약 20분)'),
+    ('runner_energy_per_level', 'num', 0, 3, '러너 레벨: 레벨마다 늘어나는 하루 에너지(0.55 = 약 2분)'),
+    ('runner_energy_cap', 'num', 1, 60, '러너 레벨: 하루 에너지 가장 많이(10 = 약 36분 · 0121 전과 같다 — 대격변과 함께 16.5 = 약 60분)'),
+    ('pup_economy_rule', 'choice', null, null, '스댕이 키우기 경제(OFF · TEST · ON)'),
+    ('pup_xp_day_cap', 'num', 0, 1000, '스댕이 키우기: 활동한 날 경험치 상한'),
+    ('pup_xp_day_cap_base', 'num', 0, 1000, '스댕이 키우기: 활동 없는 날 경험치 상한'),
+    ('pup_gift_box_min_days', 'num', 0, 365, '스댕이 키우기: 졸업 선물 상자를 고를 수 있는 가입 일수(0 = 늘)'),
+    ('pup_stage_rewards', 'rewards', null, null, '스댕이 키우기: 단계 보상(단계 번호 → 보상 글)')
+  ) r(key, kind, lo, hi, label) where r.key = p_key
+$$;
+
+create or replace function public.ops_economy_set(p_token text, p_setting text, p_value jsonb, p_confirm text default null)
+returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_session economy.ops_sessions := economy.ops_session_of(p_token);
+  r record;
+  v_refuse jsonb;
+  v_old jsonb;
+  v_ok boolean := false;
+begin
+  select * into r from economy.ops_setting_rule(p_setting);
+  if r.kind is null then
+    return jsonb_build_object('ok', false, 'code', 'key', 'message', '여기서 바꿀 수 없는 설정입니다');
+  end if;
+  if p_value is null then
+    v_ok := false;
+  elsif r.kind = 'bool' then
+    v_ok := jsonb_typeof(p_value) = 'boolean';
+  elsif r.kind = 'num' then
+    v_ok := jsonb_typeof(p_value) = 'number' and (p_value #>> '{}')::numeric between r.lo and r.hi;
+  elsif r.kind = 'luck' then
+    v_ok := jsonb_typeof(p_value) = 'array' and jsonb_array_length(p_value) = 3
+            and (select bool_and(jsonb_typeof(x) = 'number' and (x #>> '{}')::numeric between r.lo and r.hi)
+                   from jsonb_array_elements(p_value) x)
+            and (p_value ->> 0)::numeric <= (p_value ->> 1)::numeric and (p_value ->> 1)::numeric <= (p_value ->> 2)::numeric;
+  elsif r.kind = 'pair' then
+    v_ok := jsonb_typeof(p_value) = 'array' and jsonb_array_length(p_value) = 2
+            and (select bool_and(jsonb_typeof(x) = 'number' and (x #>> '{}')::numeric between r.lo and r.hi)
+                   from jsonb_array_elements(p_value) x)
+            and (p_value ->> 0)::numeric <= (p_value ->> 1)::numeric;
+  elsif r.kind = 'steps' then
+    v_ok := jsonb_typeof(p_value) = 'array' and jsonb_array_length(p_value) between 0 and 5
+            and coalesce((select bool_and(jsonb_typeof(x) = 'number' and (x #>> '{}')::numeric between r.lo and r.hi)
+                            from jsonb_array_elements(p_value) x), true);
+  elsif r.kind = 'choice' then
+    v_ok := jsonb_typeof(p_value) = 'string' and (p_value #>> '{}') in ('OFF', 'TEST', 'ON');
+  elsif r.kind = 'rewards' then
+    v_ok := jsonb_typeof(p_value) = 'object'
+            and coalesce((select bool_and(k ~ '^[1-9][0-9]?$' and jsonb_typeof(v) = 'string' and economy.pup_reward_valid(v #>> '{}'))
+                            from jsonb_each(p_value) e(k, v)), true);
+  end if;
+  if not v_ok then
+    return jsonb_build_object('ok', false, 'code', 'value',
+      'message', case r.kind when 'bool' then '켬 · 끔(true · false)으로 넣어 주세요'
+                             when 'luck' then format('[작게, 자주, 크게] 세 숫자(%s ~ %s, 작은 것부터)', r.lo, r.hi)
+                             when 'pair' then format('[가장 낮게, 가장 높게] 두 숫자(%s ~ %s, 작은 것부터)', r.lo, r.hi)
+                             when 'steps' then format('걸음 수 목록(예: [2000, 4000], %s ~ %s)', r.lo, r.hi)
+                             when 'choice' then '"OFF" · "TEST" · "ON" 가운데 하나'
+                             when 'rewards' then '{"2":"ITEM:ENERGY_DRINK", …} 처럼 단계 번호와 보상 글'
+                             else format('%s ~ %s 사이 숫자', r.lo, r.hi) end);
+  end if;
+  v_refuse := economy.ops_confirm(v_session, p_confirm, format('경제 설정 바꾸기(%s)', r.label), true);
+  if v_refuse is not null then
+    return v_refuse;
+  end if;
+  select s.value into v_old from public.economy_settings s where s.key = p_setting;
+  insert into public.economy_settings (key, value) values (p_setting, p_value)
+  on conflict (key) do update set value = excluded.value, updated_at = now();
+  insert into public.admin_audit (actor, action, target, detail)
+  values (null, 'ops_economy_set', p_setting, jsonb_build_object('by', v_session.label, 'old', v_old, 'new', p_value));
+  return jsonb_build_object('ok', true, 'key', p_setting, 'old', v_old, 'value', p_value);
+end $$;
+
+create or replace function public.ops_economy_settings(p_token text)
+returns jsonb language plpgsql security definer set search_path = public, economy as $$
+declare v_actor text := economy.ops_actor(p_token);
+begin
+  return jsonb_build_object('ok', true, 'settings', (
+    select jsonb_agg(jsonb_build_object('key', k.key, 'value', s.value, 'label', (economy.ops_setting_rule(k.key)).label,
+                                        'kind', (economy.ops_setting_rule(k.key)).kind, 'updated_at', s.updated_at) order by k.o)
+      from (values ('points_per_step', 1), ('repair_share', 2), ('reward_luck', 3), ('wear_luck', 4), ('free_repair_hours', 5),
+                   ('boost_shop_enabled', 6), ('daily_earn_cap', 7), ('no_gps_daily_cap', 8), ('upload_daily_cap', 9),
+                   ('daily_free_draws', 10), ('run_box_steps', 11), ('weekly_box_steps', 12), ('streak_box_days', 13),
+                   ('box_price', 14), ('box_daily_buy', 15), ('premium_box_price', 16), ('premium_box_weekly_buy', 17),
+                   ('forge_material_min_durability', 18), ('app_current_version_code', 19),
+                   ('forge_xp_step', 20), ('forge_xp_need', 21), ('forge_xp_spec', 22), ('forge_xp_crit_chance', 23),
+                   ('forge_xp_crit_mult', 24), ('forge_xp_inherit', 25), ('forge_xp_sup_per_unit', 26),
+                   ('forge_xp_max_materials', 27), ('goal_min', 28), ('goal_max', 29), ('goal_default', 30),
+                   ('worn_rate', 31), ('eff_wear_exp', 32), ('eff_energy_exp', 33), ('energy_per_level', 34),
+                   ('forge_xp_level_growth', 35), ('together_min_minutes', 36), ('together_min_steps', 37),
+                   ('daily_max_hour_mult', 38), ('together_goal_share', 39), ('app_min_version_code', 40),
+                   ('crew_blend_share', 41), ('runner_level_steps', 42), ('runner_energy_base', 43),
+                   ('runner_energy_per_level', 44), ('runner_energy_cap', 45),
+                   ('pup_economy_rule', 46), ('pup_xp_day_cap', 47), ('pup_xp_day_cap_base', 48),
+                   ('pup_gift_box_min_days', 49), ('pup_stage_rewards', 50)) k(key, o)
+      left join public.economy_settings s on s.key = k.key));
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  10. 권한 — 내부 함수는 아무도, 공개 함수는 로그인한 사람만
+-- ════════════════════════════════════════════════════════════════════
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'economy' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+  end loop;
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon', f.sig);
+    execute format('grant execute on function %s to authenticated', f.sig);
+  end loop;
+end $$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0141_pup_deco.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0141 스댕이 꾸미기 — 내 색 · 몸 소품(머리 · 얼굴 · 목) · 방 색 · 방 자리 8칸 · 기념품 거리 · 달력 · 방 사진
+--
+-- 0140 다음, 덧붙이기만. 0140 의 고리 함수(pup_kind_open · pup_autoplace · pup_view_ext · pup_grad_snapshot)를 다시 정의하고,
+-- pup_deco_wear · pup_deco_list 는 같은 인자로 넓힌다. 0140 설정 가운데 값을 바꾸는 것(pup_exchange · pup_quests · pup_events)은
+-- 표시(pup_deco_0141)로 한 번만 update 한다 — 다시 올려도 운영에서 바꾼 값을 덮지 않는다.
+
+-- ════════════════════════════════════════════════════════════════════
+--  1. 표
+-- ════════════════════════════════════════════════════════════════════
+alter table economy.pup_state
+  add column if not exists color text not null default 'BLUE',
+  add column if not exists wear jsonb not null default '{}'::jsonb,
+  add column if not exists room_color text not null default 'TH_BASE',
+  add column if not exists room_slots jsonb not null default '{}'::jsonb;
+
+alter table economy.pup_seasons
+  add column if not exists wear jsonb,
+  add column if not exists color text;
+
+alter table economy.pup_deco_kinds drop constraint if exists pup_deco_kinds_slot_check;
+alter table economy.pup_deco_kinds
+  add constraint pup_deco_kinds_slot_check check (slot in ('HEAD', 'FACE', 'NECK', 'BODY', 'FEET', 'BACK', 'ROOM', 'SHELF', 'THEME')),
+  add column if not exists place_kind text check (place_kind in ('big', 'small', 'stand', 'medal', 'hang', 'dual', 'mat')),
+  add column if not exists colors text[] not null default '{}',
+  add column if not exists stage_min int not null default 1,
+  add column if not exists phase text not null default '1b' check (phase in ('1b', '2'));
+
+create table if not exists economy.pup_photos (
+  user_id uuid not null references auth.users on delete cascade,
+  season int not null,
+  stage int not null check (stage between 1 and 7),
+  state jsonb not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, season, stage)
+);
+alter table economy.pup_photos enable row level security;
+revoke all on economy.pup_photos from public, anon, authenticated;
+
+-- 새 종류(1-b · 2차)
+insert into economy.pup_deco_kinds (code, slot, sort, place_kind, colors, stage_min, phase) values
+  ('RUN_CAP', 'HEAD', 11, null, '{BLUE,PINK,MINT}', 2, '1b'),
+  ('TTP_HAT', 'HEAD', 12, null, '{BASE}', 2, '1b'),
+  ('ROUND_GLASSES', 'FACE', 40, null, '{BLUE,PINK,PURPLE}', 2, '1b'),
+  ('GOGGLE', 'FACE', 41, null, '{YELLOW,SKY,PINK}', 2, '1b'),
+  ('RUN_BANDANA', 'NECK', 31, null, '{BLUE,YELLOW,PURPLE}', 2, '1b'),
+  ('PAW_NECKLACE', 'NECK', 32, null, '{BLUE,PINK,MINT}', 2, '1b'),
+  ('LEASH_HOOK', 'ROOM', 280, 'hang', '{BLUE,PINK,PURPLE}', 1, '1b'),
+  ('TOY_BASKET', 'ROOM', 290, 'big', '{PINK,BLUE,YELLOW}', 1, '1b'),
+  ('SHOE_CARE', 'ROOM', 300, 'stand', '{BLUE,YELLOW,MINT}', 1, '1b'),
+  ('BOTTLE', 'ROOM', 310, 'stand', '{SKY,MINT,PINK}', 1, '1b'),
+  ('PEDOMETER', 'ROOM', 320, 'stand', '{BLUE,MINT,YELLOW}', 1, '1b'),
+  ('BATON', 'ROOM', 330, 'stand', '{PINK,BLUE,YELLOW}', 1, '1b'),
+  ('CAL', 'ROOM', 340, 'dual', '{BASE}', 1, '1b'),
+  ('PAW_MAT', 'ROOM', 350, 'mat', '{BLUE,PINK,YELLOW}', 1, '1b'),
+  ('TH_SKY', 'THEME', 400, null, '{}', 1, '1b'),
+  ('TH_MINT', 'THEME', 401, null, '{}', 1, '1b'),
+  ('TH_LEMON', 'THEME', 402, null, '{}', 1, '1b'),
+  ('TH_PEACH', 'THEME', 403, null, '{}', 1, '1b'),
+  ('TH_LAVENDER', 'THEME', 404, null, '{}', 1, '1b'),
+  ('EARMUFF', 'HEAD', 13, null, '{SKY,PINK,PURPLE}', 2, '2'),
+  ('SAKURA_PIN', 'HEAD', 14, null, '{PINK}', 2, '2'),
+  ('RAIN_HAT', 'HEAD', 15, null, '{YELLOW,SKY,PINK}', 2, '2'),
+  ('RUN_VEST', 'BODY', 50, null, '{BLUE,YELLOW,MINT}', 2, '2'),
+  ('DOG_SHOES', 'FEET', 60, null, '{BLUE,PINK,YELLOW}', 2, '2'),
+  ('MINI_PACK', 'BACK', 70, null, '{SKY,YELLOW,PINK}', 2, '2')
+on conflict (code) do nothing;
+
+-- 0140 행의 놓는 종류 · 색(빈 칸만 채운다)
+update economy.pup_deco_kinds k set place_kind = coalesce(k.place_kind, v.pk), colors = case when k.colors = '{}' then v.cs else k.colors end,
+       stage_min = case when v.body then greatest(k.stage_min, 2) else k.stage_min end
+  from (values ('CROWN', null, '{GOLD}'::text[], true), ('SANTA_HAT', null, '{BASE}', true), ('SCARF', null, '{SKY,PINK,YELLOW}', true),
+               ('MEM_1K', 'stand', '{BASE}', false), ('MEM_5K', 'medal', '{BASE}', false), ('MEM_10K', 'medal', '{BASE}', false),
+               ('MEM_HALF', 'stand', '{BASE}', false), ('MEM_100K', 'medal', '{BASE}', false), ('GRAD_FRAME', 'stand', '{BASE}', false),
+               ('RUG', 'big', '{SKY,PINK,MINT}', false), ('DOGHOUSE', 'big', '{BLUE,PINK,MINT}', false), ('TTPLUSH', 'small', '{BASE}', false),
+               ('BANDAGE', 'stand', '{BASE}', false), ('CHEER_FLAG', 'stand', '{SKY,YELLOW,PINK}', false),
+               ('ROPE', 'small', '{BLUE,PINK,MINT}', false), ('DISC', 'small', '{BLUE,YELLOW,PINK}', false),
+               ('SQUEAK', 'small', '{YELLOW,SKY,PINK}', false)) v(code, pk, cs, body)
+ where k.code = v.code;
+
+-- ════════════════════════════════════════════════════════════════════
+--  2. 설정
+-- ════════════════════════════════════════════════════════════════════
+insert into public.economy_settings (key, value) values
+  ('pup_colors', '["BLUE","SKY","MINT","YELLOW","PINK","PURPLE"]'),
+  ('pup_room_colors', '{"TH_BASE":"START","TH_SKY":"SHOP","TH_MINT":"SHOP","TH_LEMON":"SHOP","TH_PEACH":"SHOP","TH_LAVENDER":"Q_GRAD2"}'),
+  ('pup_photo_rule', '"ON"'),
+  ('pup_shoe_rule', '"OFF"'),
+  -- 단계 방마다 쓰는 자리와 받는 종류(앞에서부터 자동 진열). 손으로 놓을 때는 모든 단계의 합집합으로 검사
+  ('pup_room_spots', '{
+     "1":{"floor_l":["big","small","stand"],"floor_r":["big","small","stand"],"back":["small","stand"],"wall_1":["medal","hang","dual"],"wall_2":["medal","hang","dual"]},
+     "2":{"floor_l":["big","small","stand"],"floor_r":["big","small","stand"],"back":["small","stand"],"wall_1":["medal","hang","dual"],"wall_2":["medal","hang","dual"]},
+     "3":{"floor_l":["small","stand"],"floor_r":["big","small","stand"],"back":["small","stand"],"shelf_1":["medal","TTPLUSH"],"bowl_mat":["mat"]},
+     "4":{"floor_l":["big","small","stand"],"floor_r":["big","small","stand"],"back":["small","stand"],"wall_1":["medal","hang","dual"],"bowl_mat":["mat"]},
+     "5":{"floor_r":["big","small","stand"],"wall_1":["medal","hang","dual"],"shelf_1":["stand","medal","dual","TTPLUSH"],"shelf_2":["stand","medal","dual","TTPLUSH"],"bowl_mat":["mat"]},
+     "6":{"floor_l":["big","small","stand"],"floor_r":["big","small","stand"],"back":["small","stand"],"wall_1":["medal","hang","dual"],"wall_2":["medal","hang","dual"],"shelf_1":["stand","medal","dual","TTPLUSH"],"shelf_2":["stand","medal","dual","TTPLUSH"],"bowl_mat":["mat"]},
+     "7":{"floor_l":["big","small","stand"],"floor_r":["big","small","stand"],"wall_1":["medal","hang","dual"],"shelf_1":["stand","medal","dual","TTPLUSH"],"bowl_mat":["mat"]}}')
+on conflict (key) do nothing;
+
+do $$
+begin
+  if not exists (select 1 from public.economy_settings where key = 'pup_deco_0141') then
+    update public.economy_settings set value = '{"ROPE":40,"BOTTLE":50,"DISC":60,"ROUND_GLASSES":80,"TH_SKY":80,"TH_MINT":80,"TH_LEMON":80,"TH_PEACH":80,"SQUEAK":100,"GOGGLE":120,"DOG_SHOES":150}'::jsonb,
+           updated_at = now()
+     where key = 'pup_exchange';
+    update public.economy_settings set value = value || '[
+        {"code":"Q_RUN10","kind":"RUN","goal":10,"reward":"DECO:RUN_CAP"},
+        {"code":"Q_RUN30","kind":"RUN","goal":30,"reward":"DECO:RUN_BANDANA"},
+        {"code":"Q_WALK5","kind":"WALK","goal":5,"reward":"ROOM:PEDOMETER"},
+        {"code":"Q_WALK15","kind":"WALK","goal":15,"reward":"DECO:PAW_NECKLACE"},
+        {"code":"Q_WALK40","kind":"WALK","goal":40,"reward":"ROOM:PAW_MAT"},
+        {"code":"Q_TOGETHER3","kind":"TOGETHER","goal":3,"reward":"ROOM:LEASH_HOOK"},
+        {"code":"Q_TOGETHER30","kind":"TOGETHER","goal":30,"reward":"ROOM:BATON"},
+        {"code":"Q_REPAIR15","kind":"REPAIR","goal":15,"reward":"ROOM:SHOE_CARE"},
+        {"code":"Q_REPAIR30","kind":"REPAIR","goal":30,"reward":"DECO:TTP_HAT"},
+        {"code":"Q_WEEKFULL5","kind":"WEEKFULL","goal":5,"reward":"ROOM:TOY_BASKET"},
+        {"code":"Q_GRAD2","kind":"GRAD","goal":2,"reward":"THEME:TH_LAVENDER"},
+        {"code":"Q_DAYS100","kind":"DAYS","goal":100,"reward":"DECO:MINI_PACK","phase":"2"},
+        {"code":"Q_KM150","kind":"KM","goal":150,"reward":"DECO:RUN_VEST","phase":"2"}]'::jsonb, updated_at = now()
+     where key = 'pup_quests' and jsonb_typeof(value) = 'array';
+    update public.economy_settings set value = value || '[
+        {"code":"EV_WINTER2","from":"12-01","to":"02-28","kind":"RUN","goal":5,"reward":"DECO:EARMUFF","phase":"2"},
+        {"code":"EV_SPRING","from":"03-15","to":"04-30","kind":"WALK6K","goal":5,"reward":"DECO:SAKURA_PIN","phase":"2"},
+        {"code":"EV_RAIN","from":"06-15","to":"07-31","kind":"RUN","goal":5,"reward":"DECO:RAIN_HAT","phase":"2"}]'::jsonb, updated_at = now()
+     where key = 'pup_events' and jsonb_typeof(value) = 'array';
+    insert into public.economy_settings (key, value) values ('pup_deco_0141', to_jsonb(now()));
+  end if;
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  3. 고리 함수
+-- ════════════════════════════════════════════════════════════════════
+create or replace function economy.pup_kind_open(p_code text) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select coalesce((select k.enabled and k.phase <> '2' from economy.pup_deco_kinds k where k.code = p_code), false)
+$$;
+
+create or replace function economy.pup_spot_keys() returns text[]
+language sql immutable as $$ select array['floor_l', 'floor_r', 'back', 'wall_1', 'wall_2', 'shelf_1', 'shelf_2', 'bowl_mat'] $$;
+
+-- 자리가 받는가 — p_stage 가 null 이면 모든 단계의 합집합
+create or replace function economy.pup_spot_accepts(p_spot text, p_code text, p_place text, p_stage int) returns boolean
+language sql stable security definer set search_path = public, economy as $$
+  select exists (
+    select 1 from jsonb_each(coalesce(economy.setting('pup_room_spots'), '{}'::jsonb)) st(stage, spots),
+                  jsonb_array_elements_text(st.spots -> p_spot) a
+     where (p_stage is null or st.stage = p_stage::text) and (a = p_place or a = p_code))
+$$;
+
+create or replace function economy.pup_cur_stage(p_user uuid) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select greatest(economy.pup_stage_of(coalesce((select s.points from economy.pup_state s where s.user_id = p_user), 0),
+                                       economy.pup_stage_points()), 1)
+$$;
+
+-- 빈 자리에 놓기(놓인 것이 3개 미만일 때만) — {spot} 또는 null
+create or replace function economy.pup_place_auto(p_user uuid, p_item jsonb, p_code text, p_place text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_slots jsonb;
+  v_stage int := economy.pup_cur_stage(p_user);
+  k text;
+begin
+  if p_place is null then
+    return null;
+  end if;
+  select s.room_slots into v_slots from economy.pup_state s where s.user_id = p_user;
+  if (select count(*) from jsonb_each(coalesce(v_slots, '{}')) e where jsonb_typeof(e.value) = 'object') >= 3 then
+    return null;
+  end if;
+  foreach k in array economy.pup_spot_keys() loop
+    if jsonb_typeof(v_slots -> k) is distinct from 'object' and economy.pup_spot_accepts(k, p_code, p_place, v_stage) then
+      update economy.pup_state set room_slots = room_slots || jsonb_build_object(k, p_item), updated_at = now() where user_id = p_user;
+      if p_code is not null then
+        update economy.pup_deco_owned set placed = true where user_id = p_user and code = p_code;
+      end if;
+      return jsonb_build_object('spot', k);
+    end if;
+  end loop;
+  return null;
+end $$;
+
+create or replace function economy.pup_autoplace(p_user uuid, p_code text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_place text;
+begin
+  select k.place_kind into v_place from economy.pup_deco_kinds k where k.code = p_code;
+  return economy.pup_place_auto(p_user, jsonb_build_object('code', p_code, 'c', 1), p_code, v_place);
+end $$;
+
+-- 꾸미기 칸(pup_me · 친구 방 · 사진이 같이 쓴다)
+create or replace function economy.pup_deco_view(p_user uuid) returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v economy.pup_state;
+  v_start timestamptz;
+begin
+  select * into v from economy.pup_state s where s.user_id = p_user;
+  if not found then
+    return jsonb_build_object('color', 'BLUE', 'wear', jsonb_build_object('head', null, 'face', null, 'neck', null),
+                              'room_color', 'TH_BASE', 'room_slots', '{}'::jsonb, 'mem', '{}'::jsonb,
+                              'cal', jsonb_build_object('days', 0, 'fed', '[]'::jsonb));
+  end if;
+  select x.started_at into v_start from economy.pup_seasons x where x.user_id = p_user and x.season = v.season;
+  return jsonb_build_object(
+    'color', v.color,
+    'wear', jsonb_build_object('head', v.wear -> 'HEAD', 'face', v.wear -> 'FACE', 'neck', v.wear -> 'NECK'),
+    'room_color', v.room_color,
+    'room_slots', (select jsonb_object_agg(k, coalesce(v.room_slots -> k, 'null'::jsonb)) from unnest(economy.pup_spot_keys()) k),
+    'mem', coalesce((select jsonb_object_agg(substr(l.key, 5), l.n) from economy.pup_ledger l
+                      where l.user_id = p_user and l.key like 'MEM:%'), '{}'::jsonb),
+    'cal', jsonb_build_object(
+      'days', case when v_start is null then 0 else economy.game_day(now()) - economy.game_day(v_start) + 1 end,
+      'fed', coalesce((select jsonb_agg(f.day - economy.game_day(v_start) + 1 order by f.day) from economy.pup_feeds f
+                        where v_start is not null and f.user_id = p_user and f.season = v.season and f.kind = 'MEAL'), '[]'::jsonb)));
+end $$;
+
+create or replace function economy.pup_view_ext(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select economy.pup_deco_view(p_user) || jsonb_build_object('photos', jsonb_build_object(
+    'season', (select s.season from economy.pup_state s where s.user_id = p_user),
+    'stages', coalesce((select jsonb_agg(p.stage order by p.stage) from economy.pup_photos p join economy.pup_state s on s.user_id = p.user_id
+                         where p.user_id = p_user and p.season = s.season), '[]'::jsonb)))
+$$;
+
+-- 사진 · 졸업 스냅샷에 담는 상태(0142 가 넓힌다)
+create or replace function economy.pup_photo_state(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object('room_color', s.room_color, 'room_slots', s.room_slots, 'wear', s.wear, 'color', s.color, 'name', s.name)
+    from economy.pup_state s where s.user_id = p_user
+$$;
+
+create or replace function economy.pup_grad_snapshot_deco(p_user uuid, p_season int) returns void
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  update economy.pup_seasons x set deco_head = s.deco_head, deco_neck = s.deco_neck, wear = s.wear, color = s.color
+    from economy.pup_state s where s.user_id = p_user and x.user_id = p_user and x.season = p_season;
+  -- 졸업 액자 — 맞는 빈 자리에(놓인 것이 3개 미만일 때만)
+  perform economy.pup_place_auto(p_user, jsonb_build_object('frame', p_season), null, 'stand');
+end $$;
+
+create or replace function economy.pup_grad_snapshot(p_user uuid, p_season int) returns void
+language sql security definer set search_path = public, economy as $$
+  select economy.pup_grad_snapshot_deco(p_user, p_season)
+$$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  4. 공개 함수
+-- ════════════════════════════════════════════════════════════════════
+create or replace function public.pup_color_set(p_color text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_color is null or not (coalesce(economy.setting('pup_colors'), '[]'::jsonb) ? p_color) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_color');
+  end if;
+  update economy.pup_state set color = p_color, updated_at = now() where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pup_deco_wear(p_slot text, p_code text, p_color int default 1) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  k economy.pup_deco_kinds;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_slot is null or p_slot not in ('HEAD', 'FACE', 'NECK', 'BODY', 'FEET', 'BACK') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_slot');
+  end if;
+  if p_code is not null then
+    select * into k from economy.pup_deco_kinds x where x.code = p_code;
+    if k.code is not null and k.phase = '2' then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'phase2');
+    end if;
+    if k.code is null or not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = p_code) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+    end if;
+    if k.slot <> p_slot then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_slot');
+    end if;
+    if economy.pup_cur_stage(v_user) < k.stage_min then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'lv1');
+    end if;
+    if p_color is null or p_color < 1 or p_color > greatest(coalesce(array_length(k.colors, 1), 1), 1) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_color');
+    end if;
+  end if;
+  update economy.pup_state set
+    wear = case when p_code is null then wear - p_slot else wear || jsonb_build_object(p_slot, jsonb_build_object('code', p_code, 'c', p_color)) end,
+    deco_head = case when p_slot = 'HEAD' then p_code else deco_head end,
+    deco_neck = case when p_slot = 'NECK' then p_code else deco_neck end,
+    updated_at = now()
+   where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pup_room_color_set(p_color text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_color is distinct from 'TH_BASE'
+     and not exists (select 1 from economy.pup_deco_owned o join economy.pup_deco_kinds k on k.code = o.code
+                      where o.user_id = v_user and o.code = p_color and k.slot = 'THEME' and k.code like 'TH\_%') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+  end if;
+  update economy.pup_state set room_color = p_color, updated_at = now() where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+-- 자리 놓기 · 내리기(p_item null). 같은 소품 · 같은 액자는 한 자리에만(옮긴다)
+create or replace function public.pup_room_place(p_spot text, p_item jsonb) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_code text;
+  v_place text;
+  v_colors text[];
+  v_c int;
+  v_frame int;
+  v_item jsonb;
+  v_slots jsonb;
+  k text;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_spot is null or not (p_spot = any (economy.pup_spot_keys())) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_spot');
+  end if;
+  if p_item is null or jsonb_typeof(p_item) = 'null' then
+    select s.room_slots -> p_spot ->> 'code' into v_code from economy.pup_state s where s.user_id = v_user;
+    update economy.pup_state set room_slots = room_slots - p_spot, updated_at = now() where user_id = v_user;
+    update economy.pup_deco_owned set placed = false where user_id = v_user and code = v_code;
+    return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+  end if;
+  if p_item ? 'frame' then
+    v_frame := (p_item ->> 'frame')::int;
+    if not exists (select 1 from economy.pup_seasons x where x.user_id = v_user and x.season = v_frame and x.graduated_at is not null) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+    end if;
+    if not economy.pup_spot_accepts(p_spot, 'GRAD_FRAME', 'stand', null) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_kind');
+    end if;
+    v_item := jsonb_build_object('frame', v_frame);
+  elsif p_item ? 'code' then
+    v_code := p_item ->> 'code';
+    if not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = v_code) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+    end if;
+    select x.place_kind, x.colors into v_place, v_colors from economy.pup_deco_kinds x where x.code = v_code;
+    if v_place is null or not economy.pup_spot_accepts(p_spot, v_code, v_place, null) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_kind');
+    end if;
+    v_c := coalesce((p_item ->> 'c')::int, 1);
+    if v_c < 1 or v_c > greatest(coalesce(array_length(v_colors, 1), 1), 1) then
+      return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_color');
+    end if;
+    v_item := jsonb_build_object('code', v_code, 'c', v_c);
+  else
+    -- 신발장(2차) · 모르는 모양
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_kind');
+  end if;
+  select s.room_slots into v_slots from economy.pup_state s where s.user_id = v_user;
+  -- 다른 자리에 같은 것이 있으면 내린다(옮김) · 이 자리에 있던 것은 보관함으로
+  foreach k in array economy.pup_spot_keys() loop
+    if (v_code is not null and v_slots -> k ->> 'code' = v_code) or (v_frame is not null and (v_slots -> k ->> 'frame')::int = v_frame) then
+      v_slots := v_slots - k;
+    end if;
+  end loop;
+  if v_slots -> p_spot ->> 'code' is not null then
+    update economy.pup_deco_owned set placed = false where user_id = v_user and code = v_slots -> p_spot ->> 'code';
+  end if;
+  v_slots := coalesce(v_slots, '{}'::jsonb) || jsonb_build_object(p_spot, v_item);
+  update economy.pup_state set room_slots = v_slots, updated_at = now() where user_id = v_user;
+  if v_code is not null then
+    update economy.pup_deco_owned set placed = true where user_id = v_user and code = v_code;
+  end if;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+create or replace function public.pup_photo_save() returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_season int;
+  v_stage int;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if coalesce(economy.setting('pup_photo_rule') #>> '{}', 'OFF') <> 'ON' then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'off');
+  end if;
+  select s.season into v_season from economy.pup_state s where s.user_id = v_user;
+  v_stage := economy.pup_cur_stage(v_user);
+  insert into economy.pup_photos (user_id, season, stage, state) values (v_user, v_season, v_stage, economy.pup_photo_state(v_user))
+  on conflict (user_id, season, stage) do update set state = excluded.state, created_at = now();
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true, 'saved', jsonb_build_object('season', v_season, 'stage', v_stage));
+end $$;
+
+-- 모든 종류: 칸 · 놓는 종류 · 색 · 가짐 · 얻는 곳 · 진척 · 값 · 차수(2차는 보이지 않는다)
+create or replace function public.pup_deco_list() returns jsonb
+language plpgsql stable security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_q jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  v_q := economy.pup_quests_of(v_user);
+  return jsonb_build_object('on', true, 'economy', true, 'items', coalesce((
+    select jsonb_agg(jsonb_build_object(
+             'code', k.code, 'slot', k.slot, 'place_kind', k.place_kind, 'colors', to_jsonb(k.colors),
+             'owned', o.code is not null, 'source', o.source, 'placed', coalesce(o.placed, false),
+             'from', coalesce(
+                (select jsonb_build_object('code', q ->> 'code', 'n', (q ->> 'goal')::int) from jsonb_array_elements(v_q -> 'quests') q
+                  where split_part(q ->> 'reward', ':', 2) = k.code limit 1),
+                (select jsonb_build_object('code', q ->> 'code', 'n', (q ->> 'goal')::int) from jsonb_array_elements(v_q -> 'events') q
+                  where split_part(q ->> 'reward', ':', 2) = k.code limit 1),
+                (select jsonb_build_object('code', q ->> 'code', 'n', (q ->> 'goal')::int) from jsonb_array_elements(v_q -> 'mementos') q
+                  where q ->> 'code' = k.code limit 1),
+                case when economy.setting('pup_exchange') ? k.code then jsonb_build_object('code', 'SHOP', 'n', (economy.setting('pup_exchange') ->> k.code)::int) end,
+                case when economy.setting('pup_room_colors') ? k.code then jsonb_build_object('code', economy.setting('pup_room_colors') ->> k.code, 'n', null) end,
+                case when economy.setting('pup_gift_deco_order') ? k.code
+                       or exists (select 1 from jsonb_each(coalesce(economy.setting('pup_deco_sets'), '{}')) e where e.value ? k.code)
+                     then jsonb_build_object('code', 'GIFT', 'n', null) end),
+             'progress', coalesce(
+                (select (q ->> 'progress')::int from jsonb_array_elements(v_q -> 'quests') q where split_part(q ->> 'reward', ':', 2) = k.code limit 1),
+                (select (q ->> 'progress')::int from jsonb_array_elements(v_q -> 'events') q where split_part(q ->> 'reward', ':', 2) = k.code limit 1),
+                (select (q ->> 'progress')::int from jsonb_array_elements(v_q -> 'mementos') q where q ->> 'code' = k.code limit 1)),
+             'price', (economy.setting('pup_exchange') ->> k.code)::int,
+             'phase', k.phase) order by k.sort, k.code)
+      from economy.pup_deco_kinds k
+      left join economy.pup_deco_owned o on o.user_id = v_user and o.code = k.code
+     where economy.pup_kind_open(k.code)), '[]'::jsonb));
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  5. 권한
+-- ════════════════════════════════════════════════════════════════════
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'economy' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+  end loop;
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon', f.sig);
+    execute format('grant execute on function %s to authenticated', f.sig);
+  end loop;
+end $$;
+
+-- ══════════════════════════════════════════════════════════════════
+-- 0142_pup_theme.sql
+-- ══════════════════════════════════════════════════════════════════
+
+-- 0142 스댕이 테마 방 · 소품 행동 점수 · 성격 · 친구 방 구경(읽기만)
+--
+-- 0141 다음, 덧붙이기만. 기존 함수의 인자는 그대로다(pup_visit 포함). 고리 함수(pup_view_ext · pup_give_deco ·
+-- pup_grad_snapshot · pup_photo_state)를 다시 정의해 넓힌다. 0140 설정에 더하는 값(pup_exchange · pup_quests · pup_events)은
+-- 표시(pup_theme_0142)로 한 번만 합친다. 친구 방 구경은 pup_friend_view_rule("OFF")이 켜질 때만,
+-- 같이 놀기 · 하트는 2차라 표만 둔다.
+
+-- ════════════════════════════════════════════════════════════════════
+--  1. 표
+-- ════════════════════════════════════════════════════════════════════
+alter table economy.pup_state
+  add column if not exists room_theme text not null default 'RT_BASE',
+  add column if not exists persona text check (persona is null or persona in ('BRAVE', 'CALM', 'SHY', 'PLAYFUL')),
+  add column if not exists persona_at timestamptz;
+
+alter table economy.pup_seasons
+  add column if not exists persona text,
+  add column if not exists room_theme text,
+  add column if not exists fav_prop text;
+
+-- 소품 무리(성격이 좋아하는 무리 — 좋아하는 소품 동점 가르기)
+alter table economy.pup_deco_kinds
+  add column if not exists grp text check (grp is null or grp in ('REST', 'HIDE', 'PLAY', 'MOVE', 'CARE', 'RECORD', 'WEAR'));
+
+create table if not exists economy.pup_prop_uses (
+  user_id uuid not null references auth.users on delete cascade,
+  season int not null check (season >= 1),
+  code text not null references economy.pup_deco_kinds,
+  day date not null,
+  tap smallint not null default 0 check (tap between 0 and 2),
+  self smallint not null default 0 check (self between 0 and 6),
+  primary key (user_id, season, code, day)
+);
+alter table economy.pup_prop_uses enable row level security;
+revoke all on economy.pup_prop_uses from public, anon, authenticated;
+
+-- 2차 하트 — 표만
+create table if not exists economy.pup_hearts (
+  user_id uuid not null references auth.users on delete cascade,
+  friend_id uuid not null references auth.users on delete cascade,
+  day date not null,
+  created_at timestamptz not null default now(),
+  primary key (user_id, friend_id, day)
+);
+alter table economy.pup_hearts enable row level security;
+revoke all on economy.pup_hearts from public, anon, authenticated;
+
+insert into economy.pup_deco_kinds (code, slot, sort, place_kind, colors, stage_min, phase, enabled) values
+  ('RT_RIVER', 'THEME', 500, null, '{}', 1, '1b', true),
+  ('RT_FOREST', 'THEME', 501, null, '{}', 1, '1b', true),
+  ('RT_SNOW', 'THEME', 502, null, '{}', 1, '1b', true),
+  ('RT_BEACH', 'THEME', 503, null, '{}', 1, '1b', true),
+  ('RT_RACE', 'THEME', 504, null, '{}', 1, '1b', true),
+  ('RT_SAKURA', 'THEME', 505, null, '{}', 1, '2', false),
+  ('TENT', 'ROOM', 360, 'big', '{BLUE,MINT,YELLOW}', 1, '1b', true),
+  ('LEAF_PILE', 'ROOM', 361, 'big', '{YELLOW,PINK,MINT}', 1, '1b', true),
+  ('SLED', 'ROOM', 362, 'big', '{PINK,BLUE,MINT}', 1, '1b', true),
+  ('SWIM_RING', 'ROOM', 363, 'big', '{SKY,PINK,YELLOW}', 1, '1b', true),
+  ('WATER_TABLE', 'ROOM', 364, 'big', '{BLUE,MINT,PINK}', 1, '1b', true),
+  ('SAKURA_POT', 'ROOM', 365, 'big', '{PINK}', 1, '2', false)
+on conflict (code) do nothing;
+
+update economy.pup_deco_kinds k set grp = v.g
+  from (values ('RUG', 'REST'), ('TTPLUSH', 'REST'), ('SWIM_RING', 'REST'), ('SAKURA_POT', 'REST'),
+               ('DOGHOUSE', 'HIDE'), ('TENT', 'HIDE'), ('LEAF_PILE', 'HIDE'),
+               ('ROPE', 'PLAY'), ('SQUEAK', 'PLAY'), ('TOY_BASKET', 'PLAY'), ('SLED', 'PLAY'),
+               ('DISC', 'MOVE'), ('LEASH_HOOK', 'MOVE'), ('BATON', 'MOVE'),
+               ('SHOE_CARE', 'CARE'), ('PAW_MAT', 'CARE'), ('BANDAGE', 'CARE'), ('CHEER_FLAG', 'CARE'), ('BOTTLE', 'CARE'), ('WATER_TABLE', 'CARE'),
+               ('CAL', 'RECORD'), ('PEDOMETER', 'RECORD'), ('MEM_1K', 'RECORD'), ('MEM_5K', 'RECORD'), ('MEM_10K', 'RECORD'),
+               ('MEM_HALF', 'RECORD'), ('MEM_100K', 'RECORD'), ('GRAD_FRAME', 'RECORD')) v(code, g)
+ where k.code = v.code and k.grp is null;
+update economy.pup_deco_kinds set grp = 'WEAR' where grp is null and slot in ('HEAD', 'FACE', 'NECK', 'BODY', 'FEET', 'BACK');
+
+-- ════════════════════════════════════════════════════════════════════
+--  2. 설정
+-- ════════════════════════════════════════════════════════════════════
+insert into public.economy_settings (key, value) values
+  ('pup_room_themes', '{"RT_BASE":"START","RT_RIVER":"PICK3","RT_FOREST":"PICK3","RT_SNOW":"EV_WINTER3","RT_BEACH":"Q_WALK60","RT_RACE":"Q_RUN50"}'),
+  ('pup_room_theme_items', '{"RT_RIVER":"TENT","RT_FOREST":"LEAF_PILE","RT_BEACH":"SWIM_RING","RT_SNOW":"SLED","RT_RACE":"WATER_TABLE"}'),
+  ('pup_room_theme_wave', '{"1":["RT_RIVER","RT_FOREST","RT_SNOW"],"2":["RT_BEACH","RT_RACE"]}'),
+  ('pup_persona_rule', '{"on":true,"from_stage":2,"change":"free"}'),
+  ('pup_persona_likes', '{"BRAVE":["MOVE","RECORD"],"CALM":["REST","CARE"],"SHY":["HIDE","REST"],"PLAYFUL":["PLAY","MOVE"]}'),
+  ('pup_fav_rule', '{"tap":3,"self":1,"day_cap":6,"min":10}'),
+  ('pup_auto_rule', '{"on":true}'),
+  ('pup_friend_view_rule', '"OFF"'),
+  ('pup_heart_rule', '"OFF"')
+on conflict (key) do nothing;
+
+do $$
+begin
+  if not exists (select 1 from public.economy_settings where key = 'pup_theme_0142') then
+    update public.economy_settings set value = value || '{"RT_RIVER":150,"RT_FOREST":150}'::jsonb, updated_at = now()
+     where key = 'pup_exchange' and jsonb_typeof(value) = 'object';
+    update public.economy_settings set value = value || '[
+        {"code":"Q_WALK60","kind":"WALK","goal":60,"reward":"THEME:RT_BEACH"},
+        {"code":"Q_RUN50","kind":"RUN","goal":50,"reward":"THEME:RT_RACE"}]'::jsonb, updated_at = now()
+     where key = 'pup_quests' and jsonb_typeof(value) = 'array';
+    update public.economy_settings set value = value || '[
+        {"code":"EV_WINTER3","from":"12-01","to":"02-28","kind":"WALK6K","goal":10,"reward":"THEME:RT_SNOW"}]'::jsonb, updated_at = now()
+     where key = 'pup_events' and jsonb_typeof(value) = 'array';
+    insert into public.economy_settings (key, value) values ('pup_theme_0142', to_jsonb(now()));
+  end if;
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  3. 안쪽 함수
+-- ════════════════════════════════════════════════════════════════════
+-- 좋아하는 소품 — 시즌 합이 기준 이상인 것 가운데 가장 큰 것(같으면 성격이 좋아하는 무리 → 먼저 얻은 것)
+create or replace function economy.pup_fav_prop(p_user uuid, p_season int) returns text
+language sql stable security definer set search_path = public, economy as $$
+  with r as (select coalesce(economy.setting('pup_fav_rule'), '{}'::jsonb) as v),
+  pts as (
+    select u.code, sum(least(coalesce((r.v ->> 'day_cap')::int, 6),
+                             coalesce((r.v ->> 'tap')::int, 3) * u.tap + coalesce((r.v ->> 'self')::int, 1) * u.self)) as score
+      from economy.pup_prop_uses u, r
+     where u.user_id = p_user and u.season = p_season
+     group by u.code)
+  select p.code from pts p
+    join economy.pup_deco_kinds k on k.code = p.code
+    left join economy.pup_deco_owned o on o.user_id = p_user and o.code = p.code
+    left join economy.pup_state s on s.user_id = p_user, r
+   where p.score >= coalesce((r.v ->> 'min')::int, 10)
+   order by p.score desc,
+            (coalesce(economy.setting('pup_persona_likes') -> s.persona, '[]'::jsonb) ? coalesce(k.grp, '')) desc,
+            o.got_at nulls last, p.code
+   limit 1
+$$;
+
+-- 평생 다다른 가장 높은 단계
+create or replace function economy.pup_best_stage(p_user uuid) returns int
+language sql stable security definer set search_path = public, economy as $$
+  select case when exists (select 1 from economy.pup_seasons x where x.user_id = p_user and x.graduated_at is not null)
+                   or coalesce((select s.seasons_done from economy.pup_state s where s.user_id = p_user), 0) > 0
+              then array_length(economy.pup_stage_points(), 1)
+              else economy.pup_stage_of(coalesce((select s.points from economy.pup_state s where s.user_id = p_user), 0),
+                                        economy.pup_stage_points()) end
+$$;
+
+create or replace function economy.pup_theme_view(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object(
+    'room_theme', coalesce(s.room_theme, 'RT_BASE'),
+    'persona', s.persona,
+    'fav_prop', economy.pup_fav_prop(p_user, coalesce(s.season, 1)),
+    'last_persona', (select x.persona from economy.pup_seasons x where x.user_id = p_user and x.persona is not null
+                      order by x.season desc limit 1),
+    'theme_pick_ready', economy.pup_best_stage(p_user) >= 3
+                        and not exists (select 1 from economy.pup_ledger l where l.user_id = p_user and l.key = 'RTPICK'))
+    from (select 1) one left join economy.pup_state s on s.user_id = p_user
+$$;
+
+create or replace function economy.pup_view_ext(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select economy.pup_deco_view(p_user) || economy.pup_theme_view(p_user) || jsonb_build_object('photos', jsonb_build_object(
+    'season', (select s.season from economy.pup_state s where s.user_id = p_user),
+    'stages', coalesce((select jsonb_agg(p.stage order by p.stage) from economy.pup_photos p join economy.pup_state s on s.user_id = p.user_id
+                         where p.user_id = p_user and p.season = s.season), '[]'::jsonb)))
+$$;
+
+create or replace function economy.pup_photo_state(p_user uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object('room_color', s.room_color, 'room_slots', s.room_slots, 'wear', s.wear, 'color', s.color, 'name', s.name,
+                            'room_theme', s.room_theme, 'persona', s.persona)
+    from economy.pup_state s where s.user_id = p_user
+$$;
+
+create or replace function economy.pup_grad_snapshot(p_user uuid, p_season int) returns void
+language plpgsql security definer set search_path = public, economy as $$
+begin
+  perform economy.pup_grad_snapshot_deco(p_user, p_season);
+  update economy.pup_seasons x set persona = s.persona, room_theme = s.room_theme, fav_prop = economy.pup_fav_prop(p_user, p_season)
+    from economy.pup_state s where s.user_id = p_user and x.user_id = p_user and x.season = p_season;
+end $$;
+
+-- 꾸미기 주기 — RT_ 테마는 대표 소품도 같이(빈 큰 바닥 자리가 있고 놓인 것이 3개 미만이면 바로 놓는다)
+create or replace function economy.pup_give_deco(p_user uuid, p_code text, p_source text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_prop text;
+  v_placed jsonb;
+begin
+  if not economy.pup_kind_open(p_code) then
+    return jsonb_build_object('code', p_code, 'substituted', true, 'fallback', economy.pup_fallback(p_user));
+  end if;
+  insert into economy.pup_deco_owned (user_id, code, source) values (p_user, p_code, p_source) on conflict do nothing;
+  if not found then
+    return jsonb_build_object('code', p_code, 'substituted', true, 'fallback', economy.pup_fallback(p_user));
+  end if;
+  if p_code like 'RT\_%' then
+    v_prop := economy.setting('pup_room_theme_items') ->> p_code;
+    if v_prop is not null and economy.pup_kind_open(v_prop) then
+      insert into economy.pup_deco_owned (user_id, code, source) values (p_user, v_prop, p_source) on conflict do nothing;
+      if found then
+        v_placed := economy.pup_autoplace(p_user, v_prop);
+      end if;
+    end if;
+    return jsonb_build_object('code', p_code, 'substituted', false, 'prop', v_prop, 'placed', v_placed);
+  end if;
+  return jsonb_build_object('code', p_code, 'substituted', false, 'placed', economy.pup_autoplace(p_user, p_code));
+end $$;
+
+-- 같이 달린 사람(최근 며칠, 같은 방에서 함께 달림 · 서로 막지 않음 · 가입 24시간이 지난 사람)
+create or replace function economy.pup_friend_ids(p_user uuid) returns table (friend_id uuid)
+language sql stable security definer set search_path = public, economy as $$
+  select distinct o.user_id
+    from public.walk_sessions m
+    join public.walk_sessions o on o.party_id = m.party_id and o.user_id <> m.user_id
+    join public.profiles p on p.id = o.user_id
+   where m.user_id = p_user and m.party_id is not null
+     and coalesce(m.together_n, 0) >= 2 and coalesce(o.together_n, 0) >= 2
+     and m.verdict <> 'VOID' and o.verdict <> 'VOID'
+     and m.started_at >= now() - make_interval(days => greatest(coalesce(economy.setting_num('pup_friend_days'), 14), 1)::int)
+     and p.created_at <= now() - make_interval(hours => greatest(coalesce(economy.setting_num('pup_min_account_hours'), 24), 0)::int)
+     and not exists (select 1 from public.user_blocks b
+                      where (b.blocker_id = p_user and b.blocked_id = o.user_id) or (b.blocker_id = o.user_id and b.blocked_id = p_user))
+$$;
+
+-- 친구 방에 보이는 것 — 점수 · 재화 · 하트 수 · 러닝 기록(기념품 거리 포함)은 넣지 않는다
+create or replace function economy.pup_friend_card(p_friend uuid) returns jsonb
+language sql stable security definer set search_path = public, economy as $$
+  select jsonb_build_object(
+    'user_id', p_friend,
+    'name', (select p.display_name from public.profiles p where p.id = p_friend),
+    'pup_name', s.name,
+    'stage', economy.pup_cur_stage(p_friend),
+    'room_theme', coalesce(s.room_theme, 'RT_BASE'),
+    'persona', s.persona,
+    'fav_prop', economy.pup_fav_prop(p_friend, coalesce(s.season, 1)),
+    'gift', (select x.gift from economy.pup_seasons x where x.user_id = p_friend and x.season = s.season))
+    || (economy.pup_deco_view(p_friend) - 'cal' - 'mem')
+    -- 기념품은 가진 코드만(그리기용) — 달린 거리는 보내지 않는다
+    || jsonb_build_object('mem', coalesce((select jsonb_agg(substr(l.key, 5) order by l.key) from economy.pup_ledger l
+                                            where l.user_id = p_friend and l.key like 'MEM:%'), '[]'::jsonb))
+    from economy.pup_state s where s.user_id = p_friend
+$$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  4. 공개 함수
+-- ════════════════════════════════════════════════════════════════════
+create or replace function public.pup_room_theme_set(p_theme text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_theme is null or not (coalesce(economy.setting('pup_room_themes'), '{}'::jsonb) ? p_theme) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_theme');
+  end if;
+  if p_theme <> 'RT_BASE' and not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = p_theme) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'not_owned');
+  end if;
+  update economy.pup_state set room_theme = p_theme, updated_at = now() where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+-- 3단계 첫 고르기 — 고르는 줄(PICK3)의 테마 하나와 대표 소품, 평생 한 번
+create or replace function public.pup_room_theme_pick(p_theme text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+  v_g jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if p_theme is null or coalesce(economy.setting('pup_room_themes') ->> p_theme, '') <> 'PICK3' then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_theme');
+  end if;
+  if exists (select 1 from economy.pup_ledger l where l.user_id = v_user and l.key = 'RTPICK') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'done');
+  end if;
+  if economy.pup_best_stage(v_user) < 3 then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'stage');
+  end if;
+  insert into economy.pup_ledger (user_id, key, day) values (v_user, 'RTPICK', v_day);
+  v_g := economy.pup_give_deco(v_user, p_theme, 'RTPICK');
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true,
+    'got', jsonb_build_object('code', p_theme, 'kind', 'THEME', 'prop', v_g ->> 'prop', 'placed', v_g -> 'placed'));
+end $$;
+
+create or replace function public.pup_persona_set(p_persona text) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_gate jsonb;
+  v_rule jsonb := coalesce(economy.setting('pup_persona_rule'), '{}'::jsonb);
+  v_season int;
+  v_new boolean;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  perform economy.pup_lock(v_user);
+  if not coalesce((v_rule ->> 'on')::boolean, true) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'off');
+  end if;
+  if p_persona is null or p_persona not in ('BRAVE', 'CALM', 'SHY', 'PLAYFUL') then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'bad_persona');
+  end if;
+  select s.season into v_season from economy.pup_state s where s.user_id = v_user;
+  -- 새 시즌을 고르는 동안(지난 시즌 졸업 뒤)에는 미리 고를 수 있다
+  v_new := not exists (select 1 from economy.pup_seasons x where x.user_id = v_user and x.season = v_season and x.graduated_at is null)
+           and exists (select 1 from economy.pup_seasons x where x.user_id = v_user);
+  if not v_new and economy.pup_cur_stage(v_user) < coalesce((v_rule ->> 'from_stage')::int, 2) then
+    return economy.pup_out(v_user) || jsonb_build_object('ok', false, 'reason', 'lv1');
+  end if;
+  update economy.pup_state set persona = p_persona, persona_at = now(), updated_at = now() where user_id = v_user;
+  return economy.pup_out(v_user) || jsonb_build_object('ok', true);
+end $$;
+
+-- 소품 행동 점수 {code: {tap, self}} — 같은 날은 큰 값만, 상한, 가진 소품만, 모르는 코드는 버린다
+create or replace function public.pup_prop_log(p_day date, p_uses jsonb) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_today date := economy.game_day(now());
+  v_gate jsonb;
+  v_season int;
+  v_codes text[] := '{}';
+  k text;
+  u jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if p_day is null or p_day not in (v_today, v_today - 1) then
+    return jsonb_build_object('ok', false, 'reason', 'bad_day');
+  end if;
+  perform economy.pup_lock(v_user);
+  select s.season into v_season from economy.pup_state s where s.user_id = v_user;
+  if jsonb_typeof(p_uses) = 'object' then
+    for k, u in select * from jsonb_each(p_uses) loop
+      continue when jsonb_typeof(u) <> 'object';
+      continue when not exists (select 1 from economy.pup_deco_owned o where o.user_id = v_user and o.code = k);
+      insert into economy.pup_prop_uses (user_id, season, code, day, tap, self)
+      values (v_user, v_season, k, p_day,
+              least(greatest(coalesce((u ->> 'tap')::numeric, 0), 0), 2)::smallint,
+              least(greatest(coalesce((u ->> 'self')::numeric, 0), 0), 6)::smallint)
+      on conflict (user_id, season, code, day) do update
+        set tap = greatest(economy.pup_prop_uses.tap, excluded.tap), self = greatest(economy.pup_prop_uses.self, excluded.self);
+      v_codes := v_codes || k;
+    end loop;
+  end if;
+  return jsonb_build_object('ok', true, 'saved', coalesce((
+    select jsonb_agg(jsonb_build_object('code', x.code, 'tap', x.tap, 'self', x.self) order by x.code)
+      from economy.pup_prop_uses x
+     where x.user_id = v_user and x.season = v_season and x.day = p_day and x.code = any (v_codes)), '[]'::jsonb));
+end $$;
+
+-- 같이 달린 사람 목록(구경) — 점수 · 재화 · 하트 수 없음
+create or replace function public.pup_friends() returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if coalesce(economy.setting('pup_friend_view_rule') #>> '{}', 'OFF') <> 'ON' then
+    return jsonb_build_object('on', true, 'economy', true, 'ok', false, 'reason', 'off');
+  end if;
+  return jsonb_build_object('on', true, 'economy', true, 'ok', true, 'friends', coalesce((
+    select jsonb_agg((economy.pup_friend_card(f.friend_id) - 'wear' - 'color' - 'mem' - 'gift')
+                     || jsonb_build_object('visited_today', exists (select 1 from economy.pup_ledger l
+                                                                     where l.user_id = v_user and l.key = 'V:' || v_day || ':' || f.friend_id)))
+      from economy.pup_friend_ids(v_user) f
+     where exists (select 1 from economy.pup_state s where s.user_id = f.friend_id and s.econ)), '[]'::jsonb));
+end $$;
+
+create or replace function public.pup_friend_room(p_friend uuid) returns jsonb
+language plpgsql security definer set search_path = public, economy as $$
+declare
+  v_user uuid := auth.uid();
+  v_day date := economy.game_day(now());
+  v_gate jsonb;
+begin
+  if v_user is null then
+    raise exception '로그인이 필요합니다' using errcode = '28000';
+  end if;
+  v_gate := economy.pup_gate(v_user);
+  if v_gate is not null then
+    return v_gate;
+  end if;
+  if coalesce(economy.setting('pup_friend_view_rule') #>> '{}', 'OFF') <> 'ON' then
+    return jsonb_build_object('on', true, 'economy', true, 'ok', false, 'reason', 'off');
+  end if;
+  if p_friend is null
+     or not exists (select 1 from economy.pup_friend_ids(v_user) f where f.friend_id = p_friend)
+     or not exists (select 1 from economy.pup_state s where s.user_id = p_friend and s.econ) then
+    return jsonb_build_object('on', true, 'economy', true, 'ok', false, 'reason', 'not_friend');
+  end if;
+  insert into economy.pup_ledger (user_id, key, day) values (v_user, 'V:' || v_day || ':' || p_friend, v_day) on conflict do nothing;
+  return jsonb_build_object('on', true, 'economy', true, 'ok', true, 'room', economy.pup_friend_card(p_friend)
+    || jsonb_build_object('cal', economy.pup_deco_view(p_friend) -> 'cal'));
+end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+--  5. 권한
+-- ════════════════════════════════════════════════════════════════════
+do $$
+declare f record;
+begin
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'economy' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon, authenticated', f.sig);
+  end loop;
+  for f in select p.oid::regprocedure as sig from pg_proc p join pg_namespace n on n.oid = p.pronamespace
+            where n.nspname = 'public' and p.proname like 'pup\_%' loop
+    execute format('revoke all on function %s from public, anon', f.sig);
+    execute format('grant execute on function %s to authenticated', f.sig);
+  end loop;
+end $$;
+
 commit;
 
 -- ════════════════════════════════════════════════════════════════════

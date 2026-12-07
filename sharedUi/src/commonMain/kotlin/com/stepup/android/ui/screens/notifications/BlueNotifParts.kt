@@ -206,7 +206,8 @@ fun ButtonPair(
  * 꼬리표는 예전 설정 알림과 같은 "settings-toast"(검사가 같은 이름으로 찾는다).
  */
 @Composable
-fun BlueToast(message: String?, modifier: Modifier = Modifier, success: Boolean = true) {
+internal fun BlueToast(message: String?, modifier: Modifier = Modifier, success: Boolean = true) {
+    com.stepup.android.ui.experience.ToastCue(message)
     val t = runTone()
     val motion = LocalMotion.current
     AnimatedVisibility(

@@ -306,6 +306,15 @@ enum class ForgePrecious {
     companion object {
         fun of(code: String): ForgePrecious =
             entries.firstOrNull { it.name == code && it != NICKNAMED && it != OTHER } ?: OTHER
+
+        /**
+         * 서버 까닭 가운데 이 재료 · 대상에서 정말 아까운 것만 남긴다(2026-12-02 사용자 "모든 후보가 아까운 신발").
+         * 서버(0118 `forge_xp_precious`)는 도감에 하나뿐인 모델이면 등급과 상관없이 [LAST_MODEL] 을 붙이는데, 레어 모델이 스무 가지라
+         * 레어 재료는 거의 모두 하나뿐이다 — 대상보다 낮은 등급(늘 넣는 재료)이면 도감 칸 하나로는 묻지 않는다.
+         * 같은 등급 이상의 마지막 모델은 그대로 묻는다. 다른 까닭은 서버 그대로.
+         */
+        fun relevant(reasons: List<ForgePrecious>, material: Rarity, target: Rarity): List<ForgePrecious> =
+            if (material.ordinal < target.ordinal) reasons - LAST_MODEL else reasons
     }
 }
 

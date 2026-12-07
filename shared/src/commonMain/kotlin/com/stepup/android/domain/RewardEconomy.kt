@@ -62,9 +62,13 @@ object RewardEconomy {
     /** 걸음당 소모 칼로리(kcal) 추정치 */
     const val KCAL_PER_STEP = 0.04
 
-    /** 파티런 1명 추가당 보너스 비율 (본인 제외, 최대 5명까지 가산) */
-    const val PARTY_BONUS_RATE = 0.10
-    const val PARTY_BONUS_CAP = 5
+    /**
+     * 번개 인원 보너스(서버 0136 economy.flash_headcount_bonus) — 함께 달린 사람 수(나 포함) × [PARTY_BONUS_RATE],
+     * [PARTY_BONUS_TOP_FROM] 명부터는 [PARTY_BONUS_TOP] 로 끝(2명 2% · 5명 5% · 6명 이상 8%)
+     */
+    const val PARTY_BONUS_RATE = 0.01
+    const val PARTY_BONUS_TOP_FROM = 6
+    const val PARTY_BONUS_TOP = 0.08
 
     /** XP 부스터 배율 */
     const val XP_BOOST_MULTIPLIER = 2.0
@@ -117,8 +121,11 @@ object RewardEconomy {
     // ── 파티런 ───────────────────────────────────────────────
 
     /** partySize = 본인 포함 인원 */
-    fun partyMultiplier(partySize: Int): Double =
-        1.0 + PARTY_BONUS_RATE * (partySize - 1).coerceIn(0, PARTY_BONUS_CAP)
+    fun partyMultiplier(partySize: Int): Double = 1.0 + when {
+        partySize >= PARTY_BONUS_TOP_FROM -> PARTY_BONUS_TOP
+        partySize >= 2 -> PARTY_BONUS_RATE * partySize
+        else -> 0.0
+    }
 
     fun partyBonusPercent(partySize: Int): Int =
         ((partyMultiplier(partySize) - 1.0) * 100).roundToInt()
@@ -277,7 +284,13 @@ fun Sneaker.earningMultiplierWith(stats: StatRule): Double {
     return if (s.durabilityFactor <= 0.0 && stats.earnsWhenWorn) base * stats.wornRate else base * s.durabilityFactor
 }
 
-val Sneaker.wearPoints: Int get() = server?.takeIf { it.upgradable }?.points?.efficiency?.coerceAtLeast(0) ?: 0
+/**
+ * 닳는 속도 · 에너지 배수를 정하는 효율 포인트(0119). 5판(0130 · 0131) 신발은 효율에 부작용이 없다 — 서버 `wear_mult` · `energy_mult` 가 1
+ * 이므로 0(내구도 분 · 달리는 중 닳음 · 오늘 적립 걸음을 예전 배수로 줄여 보이지 않게)
+ */
+val Sneaker.wearPoints: Int get() =
+    if (StatV5Live.state.value?.shoe(id) != null) 0
+    else server?.takeIf { it.upgradable }?.points?.efficiency?.coerceAtLeast(0) ?: 0
 
 /** 이 신발이 닳는 속도의 배수(서버 `economy.wear_mult`) — 효율 포인트가 없으면 1 */
 fun ShoeRules.wearMultOf(shoe: Sneaker): Double = stats.wearMult(grade(shoe.rarity).pointRateBps, shoe.wearPoints)

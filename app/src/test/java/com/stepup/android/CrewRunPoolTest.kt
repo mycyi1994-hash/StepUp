@@ -25,10 +25,35 @@ import org.junit.Test
 class CrewRunPoolTest {
 
     @Test
-    fun `인원 보너스는 서버 표와 같다`() {
-        val expected = listOf(0.0, 0.05, 0.10, 0.15, 0.20, 0.50, 0.52, 0.54, 0.56, 0.58, 0.60, 0.62, 0.64, 0.66, 0.68, 0.70, 0.72, 0.74, 0.76, 1.50, 1.50)
-        expected.forEachIndexed { i, bonus -> assertEquals("${i + 1}명", bonus, CrewRunMath.headcountBonus(i + 1), 1e-9) }
+    fun `인원 보너스는 서버 표와 같다 — 랜선 · 만나서 (0136)`() {
+        val remote = listOf(0.0, 0.02, 0.04, 0.06, 0.08, 0.10, 0.1125, 0.125, 0.1375, 0.15, 0.16, 0.17, 0.18, 0.19, 0.20,
+            0.22, 0.24, 0.26, 0.28, 0.30, 0.30)
+        remote.forEachIndexed { i, bonus -> assertEquals("랜선 ${i + 1}명", bonus, CrewRunMath.headcountBonus(i + 1), 1e-9) }
+        val meet = listOf(0.0, 0.06, 0.12, 0.18, 0.24, 0.30, 0.3375, 0.375, 0.4125, 0.45, 0.48, 0.51, 0.54, 0.57, 0.60,
+            0.64, 0.68, 0.72, 0.76, 0.80, 0.80)
+        meet.forEachIndexed { i, bonus -> assertEquals("만나서 ${i + 1}명", bonus, CrewRunMath.headcountBonus(i + 1, inPerson = true), 1e-9) }
         assertEquals(0.0, CrewRunMath.headcountBonus(0), 0.0)
+        assertEquals("11.25", CrewRunMath.percent(0.1125))
+        assertEquals("7.5", CrewRunMath.percent(0.075))
+    }
+
+    @Test
+    fun `번개 인원 보너스 — 2명 2% 부터 6명 이상 8% (0136)`() {
+        val expected = listOf(0, 0, 2, 3, 4, 5, 8, 8, 8)
+        expected.forEachIndexed { n, pct -> assertEquals("${n}명", pct, com.stepup.android.domain.RewardEconomy.partyBonusPercent(n)) }
+        assertEquals(1.08, com.stepup.android.domain.RewardEconomy.partyMultiplier(20), 1e-9)
+    }
+
+    @Test
+    fun `랜선 크루는 레벨 보너스의 30% (0136)`() {
+        val rules = com.stepup.android.domain.CrewRunRules()
+        assertEquals(0.25, rules.levelRewardFor(20, inPerson = true), 1e-9)
+        assertEquals(0.075, rules.levelRewardFor(20, inPerson = false), 1e-9)
+        assertEquals(0.13, CrewRunMath.levelReward(14), 1e-9)
+        assertEquals(0.15, CrewRunMath.levelReward(15), 1e-9)
+        assertEquals(0.23, CrewRunMath.levelReward(19), 1e-9)
+        assertEquals(0.0, CrewRunMath.levelReward(1), 0.0)
+        assertEquals(0.01, CrewRunMath.levelStamina(1), 1e-9)
     }
 
     @Test
@@ -41,15 +66,15 @@ class CrewRunPoolTest {
         assertEquals(20, CrewRunMath.levelFor(10000.0))
         assertEquals(20, CrewRunMath.levelFor(1_000_000.0))
         assertEquals(20, CrewRunMath.levelTable().size)
-        assertEquals(0.0, CrewRunMath.levelStamina(null), 0.0)
-        assertEquals(1.14, CrewRunMath.levelStamina(20), 1e-9)
-        assertEquals(0.19, CrewRunMath.levelReward(20), 1e-9)
+        assertEquals(0.01, CrewRunMath.levelStamina(null), 1e-9)
+        assertEquals(0.20, CrewRunMath.levelStamina(20), 1e-9)
+        assertEquals(0.25, CrewRunMath.levelReward(20), 1e-9)
     }
 
     @Test
     fun `기여 · 보상 나눔 · 표시`() {
-        // 핸드오프 예: 최대 내구도 100 · Lv.7 → +136
-        assertEquals(136.0, CrewRunMath.contribution(100, 7), 1e-9)
+        // 최대 내구도 100 · Lv.7 → +107(0136 — 레벨 × 1%)
+        assertEquals(107.0, CrewRunMath.contribution(100, 7), 1e-9)
         // 48 × (1 + 50% + 6%) = 74.88 — 인원 · 레벨은 더한다(곱하지 않는다)
         val split = CrewRunMath.split(48.0, 0.50, 0.06)
         assertEquals(24.0, split.headcount, 1e-9)
@@ -59,6 +84,7 @@ class CrewRunPoolTest {
         assertEquals("0", CrewRunMath.amount(-3.0))
         assertEquals("15", CrewRunMath.percent(0.15))
         assertEquals("114", CrewRunMath.percent(1.14))
+        assertEquals("2", CrewRunMath.percent(0.02))
         assertEquals(0f, CrewRunMath.fraction(0.0, 0.0))
         assertTrue(CrewRunMath.low(326.4, 1632.0))
         assertFalse(CrewRunMath.low(0.0, 1632.0))

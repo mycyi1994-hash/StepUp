@@ -77,6 +77,7 @@ import com.stepup.android.ui.components.modalExit
 import com.stepup.android.ui.components.popOnChange
 import com.stepup.android.ui.components.rememberCurrentLocation
 import kotlin.time.Instant
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 번개러닝 상세 — UI 최종 통합안(2026-10-25) `flash_detail` · `joined`. 카드 어디를 눌러도 여기로 들어온다.
@@ -150,9 +151,9 @@ fun FlashRunDetailScreen(
                 FlashPoster(post, onBack = onBack, onShare = share, onMore = { more = true })
                 Spacer(Modifier.height(20.dp))
                 FlashStats(post, here)
+                // 남은 자리 · 참여 수는 위 숫자 줄과 아래 버튼이 이미 말한다 — 여기서는 연 사람만
                 Text(
-                    if (post.capacity > 0 && !post.isFull) stringResource(Res.string.flash_seats_left, post.capacity - post.joinedCount, post.author)
-                    else stringResource(Res.string.flash_seats_none, post.author),
+                    stringResource(Res.string.flash_hosted_by, post.author),
                     style = StepUpUi.type.rowSubtitle, color = c.secondaryLabel,
                     modifier = Modifier.padding(horizontal = 20.dp).padding(top = 16.dp).testTag("flash-seats"),
                 )
@@ -279,7 +280,7 @@ fun FlashPoster(post: Post, onBack: () -> Unit, onShare: () -> Unit, onMore: () 
             LiveCaption(
                 // 원격 뛰기(0076)는 모이는 곳 대신 방식을 적는다
                 listOf(status, if (post.remote) stringResource(Res.string.d26_mode_remote) else post.place.ifBlank { null })
-                    .filterNotNull().joinToString(" · "),
+                    .joinShown(),
                 // LIVE 는 곧 출발할 때(10분 안)만 — "1시간 뒤 출발"에 LIVE 가 붙으면 이미 달리는 모임처럼 읽혔다(2026-11-28 디자인 점검)
                 live = !post.isClosed && post.meetAt - com.stepup.android.domain.epochMillis() <= FLASH_LIVE_WINDOW_MS,
             )
@@ -301,12 +302,12 @@ fun FlashPoster(post: Post, onBack: () -> Unit, onShare: () -> Unit, onMore: () 
 fun FlashStats(post: Post, here: GeoPoint?) {
     val away = post.awayKmFrom(here)
     Box(Modifier.popOnChange(post.joinedCount)) {
+        // 나와의 거리는 알 때만 — 모르는 값을 "—" 로 세우지 않는다(원격 번개 · 위치 없음)
         StatRow(
-            listOf(
+            listOfNotNull(
                 StatItem(stringResource(Res.string.flash_est_distance), if (post.distanceKm > 0.0) "${com.stepup.android.domain.formatFixed((post.distanceKm).toDouble(), 1)}" else "—",
                     if (post.distanceKm > 0.0) "km" else null, tag = "flash-distance"),
-                StatItem(stringResource(Res.string.flash_from_me), away?.let { "${com.stepup.android.domain.formatFixed((it).toDouble(), 1)}" } ?: "—", if (away != null) "km" else null,
-                    tag = "flash-away"),
+                away?.let { StatItem(stringResource(Res.string.flash_from_me), "${com.stepup.android.domain.formatFixed((it).toDouble(), 1)}", "km", tag = "flash-away") },
                 StatItem(stringResource(Res.string.flash_count_label), "${post.joinedCount}/${post.capacity}", tag = "flash-count"),
             ),
             numberStyle = StepUpUi.type.numberStat.copy(fontSize = 40.sp),
@@ -382,7 +383,7 @@ fun FlashJoined(post: Post, onClose: () -> Unit, onInvite: () -> Unit, onChat: (
 
 /** 친구 부르기 · 공유(13차 S-419) — 보내는 글은 예전 그대로(제목 · 시각 · 장소, 아래 줄에 그 번개 링크 `/f/<글 번호>`) */
 @Composable
-private fun FlashInviteShareSheet(post: Post, onDismiss: () -> Unit) {
+internal fun FlashInviteShareSheet(post: Post, onDismiss: () -> Unit) {
     val where = if (post.remote) stringResource(Res.string.d26_room_remote_line) else post.place.ifBlank { "—" }
     val link = com.stepup.android.core.InviteLinks.flashLink(post.id)
     val text = stringResource(Res.string.flash_share_text, post.title, meetClock(post.meetAt), where) + "\n" + link

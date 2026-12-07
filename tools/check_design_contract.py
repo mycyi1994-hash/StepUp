@@ -104,7 +104,8 @@ for relative in ('community/RankingScreen.kt', 'profile/AchievementsScreen.kt',
                  'items/SneakerDetailScreen.kt', 'market/MarketModelScreen.kt',
                  'community/CrewBoardScreen.kt', 'items/ItemsScreen.kt'):
     detail = (UI/'screens'/relative).read_text(encoding='utf-8')
-    shared = 'DetailPage(' in detail or any(marker in detail for marker in UNIFIED_CHROME)
+    # 내 정보 3판(2026-12-01) — 업적은 설정 상세와 같은 공용 파란 상세 화면(BluePage — 머리 · 뒤로 포함)을 쓴다
+    shared = any(marker in detail for marker in ('DetailPage(', 'BluePage(') + UNIFIED_CHROME)
     if not shared or 'ArrowBack' in detail:
         errors.append(f'{relative}: use shared detail chrome')
 # 러닝 전체 리메이크(2026-10-02) — 코스 허브 · 크루 러닝 대기실 · 리더보드(2026-10-17)는 러닝 화면 공통 머리(RunTopBar · RunPage, 뒤로 · 공식 로고)를 쓴다.

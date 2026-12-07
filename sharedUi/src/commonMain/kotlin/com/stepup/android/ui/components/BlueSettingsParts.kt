@@ -619,6 +619,7 @@ fun BlueSheetDivider(modifier: Modifier = Modifier) {
  */
 @Composable
 fun BlueToast(message: String?, modifier: Modifier = Modifier, success: Boolean = true, tag: String = "settings-toast") {
+    com.stepup.android.ui.experience.ToastCue(message)
     val t = runTone()
     val c = blueListColors()
     val motion = LocalMotion.current

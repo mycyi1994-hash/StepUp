@@ -236,12 +236,13 @@ fun DrawSheetFrame(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
     subtitle: String? = null,
+    /** 위까지 올라온 넉넉한 시트(상자 받는 곳 · 기회 받는 방법) — 내용이 적어도 화면 위쪽까지 채운다 */
+    tall: Boolean = false,
     actions: (@Composable ColumnScope.() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
     if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
-    val t = runTone()
     val feedback = LocalFeedback.current
     LaunchedEffect(feedback) { feedback?.play(FeedbackCue.SheetOpen) }
     val dismiss = {
@@ -255,59 +256,75 @@ fun DrawSheetFrame(
         BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.BottomCenter) {
             // 뒤 화면 딤은 창이 깐다(설정 안내창과 같다) — 여기서는 바깥 누르기만 받는다
             Box(Modifier.matchParentSize().pointerInput(Unit) { detectTapGestures { dismiss() } })
-            val shape = RoundedCornerShape(topStart = RunSpec.SheetRadius, topEnd = RunSpec.SheetRadius)
-            Column(
-                modifier.widthIn(max = 600.dp).fillMaxWidth().statusBarsPadding().heightIn(max = maxHeight - 24.dp)
-                    .clip(shape).background(StopBrush.verticalGradient(listOf(t.sheetTop, t.sheet)))
-                    .border(1.dp, t.sheetEdge, shape)
-                    .pointerInput(Unit) { detectTapGestures { } }
-                    .navigationBarsPadding(),
-            ) {
-                Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
-                    Box(Modifier.size(width = 44.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(t.handle))
-                }
-                Row(
-                    Modifier.fillMaxWidth().padding(start = RunSpec.Gutter, end = 8.dp, top = 6.dp),
-                    verticalAlignment = Alignment.Top,
-                ) {
-                    Column(Modifier.weight(1f).padding(top = 12.dp)) {
-                        if (title != null) {
-                            Text(title, style = drawTitleStyle(26.sp, t.text), modifier = Modifier.semantics { heading() })
-                        }
-                        if (subtitle != null) {
-                            Text(
-                                subtitle, style = runTextStyle(15.sp, t.label, FontWeight.Medium, 1.45f),
-                                modifier = Modifier.padding(top = 6.dp),
-                            )
-                        }
-                    }
-                    val closeLabel = stringResource(Res.string.common_close)
-                    Box(
-                        Modifier.size(48.dp).clip(CircleShape)
-                            .feedbackClickable(cue = FeedbackCue.Back, onClick = dismiss)
-                            .semantics { contentDescription = closeLabel }
-                            .testTag("draw-sheet-x"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(Icons.Filled.Close, contentDescription = null, tint = t.text, modifier = Modifier.size(26.dp))
-                    }
-                }
-                Column(
-                    Modifier.weight(1f, fill = false).verticalScroll(rememberScrollState())
-                        .padding(horizontal = RunSpec.Gutter).padding(top = 12.dp, bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    content = content,
-                )
-                if (actions != null) {
-                    Column(
-                        Modifier.fillMaxWidth().padding(start = RunSpec.Gutter, end = RunSpec.Gutter, top = 14.dp, bottom = 14.dp),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                        content = actions,
+            DrawSheetPanel(
+                title = title, onClose = dismiss, maxHeight = maxHeight, modifier = modifier.statusBarsPadding(), subtitle = subtitle,
+                tall = tall, actions = actions, content = content,
+            )
+        }
+    }
+}
+
+/**
+ * 안내창의 면(창 없이) — 흰 판(어두운 테마는 카드 면) · 손잡이 · 왼쪽 굵은 제목 · 오른쪽 둥근 회색 ✕. 높이가 모자라면 본문만 넘기고
+ * 실행 버튼은 늘 보인다. 화면 확인(캡처)은 창 없이 이것을 그린다.
+ */
+@Composable
+internal fun DrawSheetPanel(
+    title: String?,
+    onClose: () -> Unit,
+    maxHeight: Dp,
+    modifier: Modifier = Modifier,
+    subtitle: String? = null,
+    tall: Boolean = false,
+    actions: (@Composable ColumnScope.() -> Unit)? = null,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp)
+    Column(
+        modifier.widthIn(max = 600.dp).fillMaxWidth().heightIn(max = maxHeight - 24.dp)
+            .then(if (tall) Modifier.heightIn(min = maxHeight * 0.86f) else Modifier)
+            .clip(shape).background(if (c.dark) c.card else Color.White)
+            .pointerInput(Unit) { detectTapGestures { } }
+            .navigationBarsPadding(),
+    ) {
+        Box(Modifier.fillMaxWidth().padding(top = 10.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(width = 40.dp, height = 5.dp).clip(RoundedCornerShape(3.dp)).background(c.handle))
+        }
+        Row(
+            Modifier.fillMaxWidth().padding(start = 22.dp, end = 12.dp, top = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                if (title != null) {
+                    Text(
+                        title, style = com.stepup.android.ui.components.StepUpUi.type.largeTitle.copy(fontSize = 26.sp, color = c.label),
+                        modifier = Modifier.semantics { heading() },
                     )
-                } else {
-                    Spacer(Modifier.height(20.dp))
+                }
+                if (subtitle != null) {
+                    Text(
+                        subtitle, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.Medium, 1.45f),
+                        modifier = Modifier.padding(top = 6.dp),
+                    )
                 }
             }
+            CloseCircle(onClose, "draw-sheet-x")
+        }
+        Column(
+            Modifier.weight(1f, fill = tall).verticalScroll(rememberScrollState())
+                .padding(horizontal = RunSpec.Gutter).padding(top = 14.dp, bottom = 4.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
+            content = content,
+        )
+        if (actions != null) {
+            Column(
+                Modifier.fillMaxWidth().padding(start = RunSpec.Gutter, end = RunSpec.Gutter, top = 14.dp, bottom = 14.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+                content = actions,
+            )
+        } else {
+            Spacer(Modifier.height(20.dp))
         }
     }
 }

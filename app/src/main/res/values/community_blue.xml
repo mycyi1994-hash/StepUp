@@ -66,14 +66,12 @@
     <string name="story_blue_summary_title">Run without a route</string>
     <string name="story_blue_summary_note">Only distance and time are shared.</string>
     <string name="story_blue_error_body">You can still write without a course.</string>
-    <string name="story_blue_never_body">You can write a story without a course.</string>
     <string name="story_blue_check_again">Check again</string>
     <string name="story_blue_window_info">Courses can be attached from today to 3 days ago.</string>
     <string name="story_blue_place_public">Place shown on your post</string>
-    <string name="story_blue_place_public_empty">Choose a place to show on your post.</string>
     <string name="story_blue_write_hint">Share a running story or a question.</string>
     <string name="story_blue_runs_title">Choose a run</string>
-    <string name="story_blue_runs_body">Today to 3 days ago · tap to attach</string>
+    <string name="story_blue_runs_body">Tap a run to attach it.</string>
     <string name="story_blue_runs_footer">Runs completed from %1$s to today</string>
     <string name="story_blue_runs_skip">Write without a run</string>
     <string name="story_blue_attach">Attach</string>

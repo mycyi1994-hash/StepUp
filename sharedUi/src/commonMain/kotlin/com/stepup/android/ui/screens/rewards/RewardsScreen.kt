@@ -2,6 +2,14 @@ package com.stepup.android.ui.screens.rewards
 
 import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.stepup.android.ui.screens.settings.StripeLabel
+import com.stepup.android.ui.screens.settings.StripedBlueCard
+import com.stepup.android.ui.screens.settings.V3Number
+import com.stepup.android.ui.screens.settings.v3Card
+import com.stepup.android.ui.screens.settings.v3Divider
+import com.stepup.android.ui.screens.settings.v3Edge
+import com.stepup.android.ui.screens.settings.v3Face
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -205,7 +213,12 @@ fun WalletContent(
                     if (history.rows.isEmpty()) {
                         item(key = "empty-${history.filter}") { EmptyHistory(history.filter, onShowAll = { onFilter(LedgerFilter.ALL) }) }
                     } else {
-                        items(history.rows, key = { it.id }) { entry -> LedgerRow(entry, zone, thisYear) { opened = entry } }
+                        itemsIndexed(history.rows, key = { _, it -> it.id }) { index, entry ->
+                            LedgerRow(
+                                entry, zone, thisYear, first = index == 0,
+                                last = index == history.rows.lastIndex && (history.pageFailed || !history.more),
+                            ) { opened = entry }
+                        }
                         if (history.pageFailed) {
                             item(key = "page-failed") {
                                 // 16 — 읽은 줄 · 자리는 그대로, 다음 쪽만 다시
@@ -256,80 +269,59 @@ fun WalletContent(
 }
 
 /**
- * 잔액 카드(v12 디자인 시제품 2026-11-26) — 남색 카드 · "보유" · 큰 숫자 SUP · 오른쪽 위 "SUP 안내 ›"(안내 시트).
- * 누적 적립 · 사용은 작은 한 줄로 남긴다. 읽기 전에는 자리만(0 으로 보이지 않는다)
+ * 잔액 카드 3판(2026-12-01 — docs/redesign/profile-2026-12-01 04) — 파란 빗금 카드 · "가진 SUP" · 큰 숫자 SUP · 아래 모은 SUP · 쓴 SUP,
+ * 오른쪽 위 "SUP 안내 ›"(안내 시트). 읽기 전에는 자리만(0 으로 보이지 않는다)
  */
 @Composable
 private fun BalanceCard(totals: TotalsLoad, onInfo: () -> Unit = {}) {
     val ready = (totals as? TotalsLoad.Ready)?.totals
     val balance = ready?.let { amountText(it.balance, signed = false) }
     val size: TextUnit = when {
-        balance == null -> 50.sp
-        balance.length > 10 -> 36.sp
-        balance.length > 7 -> 44.sp
-        else -> 50.sp
+        balance == null -> 64.sp
+        balance.length > 10 -> 44.sp
+        balance.length > 7 -> 54.sp
+        else -> 64.sp
     }
-    val shape = RoundedCornerShape(20.dp)
-    Column(
-        Modifier.padding(top = 8.dp).fillMaxWidth().clip(shape)
-            .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF13285A), Color(0xFF0B193C))))
-            .drawBehind { routeArt() }
-            .padding(horizontal = 22.dp, vertical = 18.dp).testTag("wl-balance-card"),
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.wl_balance), color = Color(0xFFB9C6E4), fontSize = 14.sp, modifier = Modifier.weight(1f))
-            Row(
-                Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onInfo).padding(horizontal = 4.dp, vertical = 4.dp)
-                    .testTag("wl-sup-info"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(stringResource(Res.string.v12_sup_info), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
+    StripedBlueCard(Modifier.padding(top = 8.dp).testTag("wl-balance-card")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.pv3_wallet_have), color = StripeLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f))
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onInfo).padding(horizontal = 4.dp, vertical = 4.dp)
+                        .testTag("wl-sup-info"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.v12_sup_info), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
+                }
+            }
+            if (balance != null) {
+                V3Number(
+                    balance, stringResource(Res.string.wl_unit), Color.White, Color.White, size, 24.sp,
+                    modifier = Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}.testTag("wl-balance"),
+                )
+            } else {
+                Box(Modifier.padding(top = 12.dp).size(width = 170.dp, height = 52.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x33FFFFFF)).testTag("wl-balance-loading"))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                TotalColumn(stringResource(Res.string.pv3_wallet_earned), ready?.let { amountText(it.earned, signed = false) }, "wl-earned", Modifier)
+                TotalColumn(stringResource(Res.string.pv3_wallet_spent), ready?.let { amountText(it.spent, signed = false) }, "wl-spent", Modifier)
             }
         }
-        if (balance != null) {
-            Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(top = 6.dp).semantics(mergeDescendants = true) {}.testTag("wl-balance")) {
-                Text(balance, color = Color.White, fontSize = size, fontWeight = FontWeight.ExtraBold, maxLines = 1,
-                    modifier = Modifier.alignByBaseline())
-                Spacer(Modifier.width(8.dp))
-                Text(stringResource(Res.string.wl_unit), color = Color(0xFFB9C6E4), fontSize = 20.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.alignByBaseline())
-            }
-        } else {
-            Box(Modifier.padding(top = 12.dp).size(width = 170.dp, height = 44.dp).clip(RoundedCornerShape(12.dp))
-                .background(Color(0x33A6BCDD)).testTag("wl-balance-loading"))
-        }
-        Row(Modifier.fillMaxWidth().padding(top = 10.dp)) {
-            TotalColumn(stringResource(Res.string.wl_earned), ready?.let { amountText(it.earned, signed = false) }, "wl-earned", Modifier.weight(1f))
-            TotalColumn(stringResource(Res.string.wl_spent), ready?.let { amountText(it.spent, signed = false) }, "wl-spent", Modifier.weight(1f))
-        }
     }
-}
-
-/** 잔액 카드 오른쪽의 경로 그림(13차 S-137) — 달린 길처럼 굽은 선과 출발 · 도착 점. 꾸밈일 뿐 실제 경로가 아니다 */
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.routeArt() {
-    val w = size.width
-    val h = size.height
-    val path = androidx.compose.ui.graphics.Path().apply {
-        moveTo(w * .80f, h * .34f)
-        cubicTo(w * .92f, h * .32f, w * .93f, h * .46f, w * .85f, h * .52f)
-        cubicTo(w * .77f, h * .58f, w * .76f, h * .66f, w * .86f, h * .70f)
-        cubicTo(w * .93f, h * .74f, w * .90f, h * .80f, w * .84f, h * .84f)
-    }
-    val line = Color(0x66D3E0FF)
-    drawPath(path, line, style = androidx.compose.ui.graphics.drawscope.Stroke(width = 2.dp.toPx(), cap = androidx.compose.ui.graphics.StrokeCap.Round))
-    drawCircle(Color(0xCCFFFFFF), radius = 3.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * .80f, h * .34f))
-    drawCircle(Color(0xCCFFFFFF), radius = 3.5.dp.toPx(), center = androidx.compose.ui.geometry.Offset(w * .84f, h * .84f))
 }
 
 @Composable
 private fun TotalColumn(label: String, value: String?, tag: String, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}.testTag(tag)) {
-        Text(label, color = RunningPathColors.title, fontSize = 13.sp)
+    Row(modifier.semantics(mergeDescendants = true) {}.testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = StripeLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
         if (value != null) {
-            Text(value, color = RunningPathColors.number, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+            Text(value, color = Color.White, style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 22.sp, lineHeight = 26.sp))
         } else {
-            Box(Modifier.padding(top = 8.dp).size(width = 72.dp, height = 12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x33A6BCDD)))
+            Box(Modifier.size(width = 64.dp, height = 14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x33FFFFFF)))
         }
     }
 }
@@ -339,10 +331,11 @@ private fun TotalColumn(label: String, value: String?, tag: String, modifier: Mo
 private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, linkOnly: Boolean = false) {
     val p = settingsPalette()
     val clickable = web3 == Web3State.NotLinked || web3 == Web3State.Linked
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).v3Card(v3Face(), v3Edge())) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp)
+            Modifier.fillMaxWidth().heightIn(min = 84.dp)
                 .then(if (clickable) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(horizontal = 18.dp)
                 .semantics(mergeDescendants = true) {}
                 .testTag("wl-web3"),
             verticalAlignment = Alignment.CenterVertically,
@@ -387,14 +380,13 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
         }
         if (web3 == Web3State.Unknown) {
             Box(
-                Modifier.padding(start = 44.dp).heightIn(min = 48.dp).feedbackClickable(role = Role.Button, onClick = onRetry)
+                Modifier.padding(start = 62.dp).heightIn(min = 48.dp).feedbackClickable(role = Role.Button, onClick = onRetry)
                     .testTag("wl-web3-retry"),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(stringResource(Res.string.wl_web3_retry), color = p.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 
@@ -402,9 +394,10 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
 @Composable
 private fun ChainLinkRow(onClick: () -> Unit) {
     val p = settingsPalette()
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).v3Card(v3Face(), v3Edge())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).feedbackClickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 18.dp)
                 .semantics(mergeDescendants = true) {}.testTag("wl-chain"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -416,7 +409,6 @@ private fun ChainLinkRow(onClick: () -> Unit) {
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.secondary)
         }
-        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 
@@ -426,7 +418,7 @@ private fun HistoryHead(filter: LedgerFilter, onFilter: (LedgerFilter) -> Unit) 
     val p = settingsPalette()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.wl_history), color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.wl_history), color = p.text, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             Text(stringResource(Res.string.wl_recent_first), color = p.secondary, fontSize = 13.sp)
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -459,38 +451,38 @@ private fun HistoryHead(filter: LedgerFilter, onFilter: (LedgerFilter) -> Unit) 
     }
 }
 
-/** 원장 한 줄 — 부호 표시 · 종류 · 일시(올해가 아니면 연도까지) · 금액(적립은 파랑, 사용은 밝은 중립). 줄 전체가 누르는 곳 */
+/** 원장 한 줄 — 종류 · 일시(올해가 아니면 연도까지) · 금액(적립은 파랑, 사용은 글자색). 줄들이 한 카드로 이어진다 */
 @Composable
-private fun LedgerRow(entry: RewardEntity, zone: kotlinx.datetime.TimeZone, thisYear: Int, onClick: () -> Unit) {
+private fun LedgerRow(entry: RewardEntity, zone: kotlinx.datetime.TimeZone, thisYear: Int, first: Boolean = false, last: Boolean = false, onClick: () -> Unit) {
     val p = settingsPalette()
+    val c = com.stepup.android.ui.components.StepUpUi.colors
     val title = stringResource(ledgerLabel(entry.type))
     val at = kotlin.time.Instant.fromEpochMilliseconds(entry.timestamp).toLocalDateTime(zone)
     val date = rememberWalletFormatter(if (at.year == thisYear) Res.string.wl_date_pattern else Res.string.wl_date_year_pattern).format(at)
     val amount = amountText(entry.amount, signed = true)
     val kind = stringResource(kindLabel(entry.amount))
     val spoken = stringResource(Res.string.wl_row_cd, title, date, "$kind ${amountText(kotlin.math.abs(entry.amount), signed = false)}")
+    val r = 24.dp
+    val shape = RoundedCornerShape(topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp,
+        bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp)
     Column(
-        Modifier.fillMaxWidth().feedbackClickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().padding(top = if (first) 6.dp else 0.dp).clip(shape).background(v3Face())
+            .feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .testTag("wl-row-${entry.id}"),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(signFace()), contentAlignment = Alignment.Center) {
-                Text(if (entry.amount > 0) "+" else if (entry.amount < 0) "−" else "·", color = if (entry.amount > 0) p.accent else p.text,
-                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.width(16.dp))
+        if (!first) Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(v3Divider()))
+        Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.3.em)
-                Text(date, color = p.secondary, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(title, color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 1.3.em)
+                Text(date, color = c.tertiaryLabel, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(amount, color = if (entry.amount > 0) p.accent else p.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.wl_unit), color = p.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-            }
+            Text(
+                amount, color = if (entry.amount > 0) c.accentText else p.text,
+                style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 24.sp, lineHeight = 28.sp),
+            )
         }
-        Box(Modifier.padding(start = 50.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 

@@ -177,11 +177,13 @@ fun StoryDetailScreen(
                         StoryAvatar(storyAuthor(current), size = 48.dp)
                         Spacer(Modifier.width(14.dp))
                         Column {
-                            Text(
-                                listOfNotNull(storyAuthor(current), if (current.mine) stringResource(Res.string.story_mine_tag) else null)
-                                    .joinToString(" · "),
-                                style = runTextStyle(17.sp, t.text, FontWeight.Bold),
-                            )
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(storyAuthor(current), style = runTextStyle(17.sp, t.text, FontWeight.Bold))
+                                if (current.mine) {
+                                    Spacer(Modifier.width(8.dp))
+                                    Text(stringResource(Res.string.story_mine_tag), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
+                                }
+                            }
                             Text(relativeTime(current.createdAt), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
                         }
                     }

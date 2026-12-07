@@ -91,13 +91,23 @@ data class CrewRunRulesRow(
     @SerialName("drain_per_min") val drainPerMin: Double = 5.0,
     val headcount: List<CrewHeadcountRow> = emptyList(),
     val levels: List<CrewLevelRuleRow> = emptyList(),
+    /** 0136 — V2(랜선 · 만나서 표) · OLD(예전 표 하나). 없으면 0136 전 서버 */
+    @SerialName("bonus_rule") val bonusRule: String? = null,
+    @SerialName("headcount_in_person") val headcountInPerson: List<CrewHeadcountRow>? = null,
+    @SerialName("level_remote_share") val levelRemoteShare: Double? = null,
 ) {
     fun toDomain(): CrewRunRules {
         val base = CrewRunRules()
+        val remote = headcount.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) } ?: base.headcount
+        // 서버가 표를 하나만 주면(0136 전 · 되돌린 OLD) 만나서도 그 표 · 레벨 보너스 전부
+        val split = bonusRule == "V2"
         return CrewRunRules(
             roomMax = roomMax, nearM = nearM, confirmSec = confirmSec, drainPerMin = drainPerMin,
-            headcount = headcount.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) } ?: base.headcount,
+            headcount = remote,
             levels = levels.takeIf { it.isNotEmpty() }?.map { CrewLevelStep(it.level, it.km, it.stamina, it.reward) } ?: base.levels,
+            headcountInPerson = if (split) headcountInPerson?.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) }
+                ?: base.headcountInPerson else remote,
+            levelRemoteShare = if (split) (levelRemoteShare ?: base.levelRemoteShare).coerceIn(0.0, 1.0) else 1.0,
         )
     }
 }

@@ -18,10 +18,10 @@
     <string name="boxes_steps_progress">%1$s / %2$s歩</string>
     <string name="boxes_streak">%1$d日連続で目標達成</string>
     <string name="boxes_streak_value">%1$d日ごとに1個</string>
-    <string name="boxes_levels">シューズが初めてLv5・10・15・20になったとき</string>
+    <string name="boxes_levels">シューズが初めてLv5、10、15、20になったとき</string>
     <string name="boxes_levels_value">1個ずつ</string>
     <string name="boxes_levels_got">受け取ったレベル %1$s</string>
-    <string name="boxes_buy_line">SUPで購入・%1$s SUP</string>
+    <string name="boxes_buy_line">%1$s SUPで購入</string>
     <string name="boxes_buy_today">今日 %1$d / %2$d個 購入</string>
     <string name="boxes_buy_week">今週 %1$d / %2$d個 購入</string>
     <string name="boxes_buy">購入</string>
@@ -33,7 +33,7 @@
     <string name="boxes_premium_have_note">持っている上級ボックスは上級ガチャですぐに開けられます。</string>
     <string name="boxes_count">%1$d個</string>
     <string name="boxes_balance">残高</string>
-    <string name="boxes_rules_note">ボックスは出席・ラン・週の歩数・シューズのレベル・SUPでももらえます。「ボックスのもらい方」で確認できます。</string>
+    <string name="boxes_rules_note">ボックスは出席、ラン、週の歩数、シューズのレベルでもらえ、SUPでも買えます。「ボックスのもらい方」で確認できます。</string>
     <string name="boxes_confirm_title_normal">通常ボックスを購入</string>
     <string name="boxes_confirm_title_premium">上級ボックスを購入</string>
     <string name="boxes_confirm_body_normal">%1$s SUPで通常ボックスを1個購入します。無料ガチャが1回増えます。</string>
@@ -52,16 +52,10 @@
     <string name="boxes_refused_sign_in">もう一度ログインすると購入できます</string>
     <string name="boxes_refused_other">リクエストを処理できませんでした。しばらくしてからもう一度お試しください。</string>
 
-    <string name="run_luck_good">運 %1$s・今日はついていました</string>
-    <string name="run_luck_even">運 %1$s・いつも通りでした</string>
-    <string name="run_luck_low">運 %1$s・今回は少し控えめでした</string>
-
     <string name="run_check_earn_minutes">このシューズは約%1$d分間報酬がたまります</string>
-    <string name="run_check_energy_empty">今日の報酬上限を使い切りました — このランは報酬がありません</string>
-    <string name="run_check_energy_minutes">今日は約%1$d分間報酬がたまります・その後はエネルギーを使い切り、明日まで報酬がたまりません</string>
+    <string name="run_check_energy_empty">今日の報酬上限を使い切ったため、このランは報酬がありません</string>
+    <string name="run_check_energy_minutes">今日は約%1$d分間報酬がたまります。その後はエネルギーがなくなり、明日まで報酬がたまりません。</string>
 
     <string name="items_boosts_paused">ブースターは現在販売していません。アイテムはイベントや報酬でもらえます。</string>
 
-    <string name="set_social_google">Google・%1$s</string>
-    <string name="set_social_google_only">Google</string>
 </resources>

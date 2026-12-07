@@ -79,6 +79,7 @@ import com.stepup.android.ui.screens.walk.CrewReadyCheckSheet
 import com.stepup.android.ui.screens.walk.CrewStartConfirmSheet
 import com.stepup.android.ui.screens.walk.RunCountdownStage
 import com.stepup.android.ui.screens.walk.initialsOf
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 크루 러닝 대기실(러닝 전체 리메이크 2026-10-02 · 시안 CR04 · CR05 · CR06 · CR07 · CR08 · CR15 · CR17 · CR20).
@@ -106,6 +107,10 @@ fun PartyLobbyScreen(
     onOpenChat: (String) -> Unit = {},
     /** 고른 방이 닫혔다 · 내보내졌다 · 찼다 · 출발했다 — 같은 크루의 열린 대기실 목록으로 */
     onOtherRooms: (String) -> Unit = {},
+    /** 크루 방의 출발을 놓쳤다(meet-16) — "혼자 달리기"(자유 러닝). null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — 그 크루의 홈. null 이면 같은 크루의 대기실 목록 */
+    onCrewHome: ((String) -> Unit)? = null,
     viewModel: PartyLobbyViewModel = viewModel(factory = PartyLobbyViewModel.Factory),
     community: CommunityViewModel = viewModel(factory = CommunityViewModel.Factory),
 ) {
@@ -215,7 +220,13 @@ fun PartyLobbyScreen(
         .collectAsStateWithLifecycle(initialValue = emptyList())
     var shoeFailed by remember { mutableStateOf(false) }
     val shoeScope = androidx.compose.runtime.rememberCoroutineScope()
-    val here = rememberCurrentLocation(enabled = party.phase == PartyPhase.COUNTDOWN && com.stepup.android.ui.StepPermissions.hasLocation())
+    // 번개러닝 대기실은 전국 지도에 내 자리를 그린다 — 대기실에서도 지금 자리를 받는다
+    val here = rememberCurrentLocation(
+        enabled = (party.phase == PartyPhase.COUNTDOWN || (flashPostId != null && party.phase == PartyPhase.LOBBY)) &&
+            com.stepup.android.ui.StepPermissions.hasLocation(),
+    )
+    var sharing by rememberSaveable { mutableStateOf(false) }
+    if (sharing && flashPost != null) FlashInviteShareSheet(flashPost, onDismiss = { sharing = false })
     val monogram = party.crewId?.let { AppServices.crewRepository.crewOf(it)?.monogram }.orEmpty()
     PartyLobbyContent(
         party = party, title = title, resultPoints = resultPoints, canNotify = canNotify, here = here, monogram = monogram,
@@ -277,6 +288,14 @@ fun PartyLobbyScreen(
         // 함께 달린 사람의 문턱(서버 0120) — 번개는 글의 거리가 목표(글을 못 읽었으면 한 줄을 두지 않는다)
         together = com.stepup.android.ui.screens.items.rememberShoeRules().together.let { if (crewRoom) it else it.forFlash() },
         flashGoalKm = flashPost?.distanceKm,
+        flashHost = flashPost?.author.orEmpty(),
+        flashPlanAt = flashPost?.meetAt ?: 0L,
+        onGoal = viewModel::setGoal,
+        onShareRoom = flashPost?.let { { sharing = true } },
+        // 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" — 대기실에서 나와 함께 뛰기 번개러닝 목록으로
+        onOtherFlashes = leave,
+        onSoloRun = onSoloRun,
+        onCrewHome = onCrewHome?.let { home -> party.crewId?.takeIf { it.isNotBlank() }?.let { id -> { home(id) } } },
     )
     if (readyCheck && party.phase == PartyPhase.LOBBY) {
         CrewReadyCheckSheet(
@@ -369,6 +388,20 @@ fun PartyLobbyContent(
     together: com.stepup.android.domain.TogetherRule? = null,
     /** 번개러닝 글의 거리(km) — 함께 달린 사람의 목표. 글을 아직 못 읽었으면 null(한 줄을 두지 않는다), 거리가 없는 글이면 0 */
     flashGoalKm: Double? = null,
+    /** 번개러닝을 연 사람 — 방 이름 "○○님의 방"(2026-12-01) */
+    flashHost: String = "",
+    /** 번개러닝 글의 출발 시각 — 방에 정한 시각이 아직 없을 때 */
+    flashPlanAt: Long = 0L,
+    /** 대기실에서 내가 달릴 거리를 고른다(3 · 5 · 7 · 10km) */
+    onGoal: (Int) -> Unit = {},
+    /** 번개러닝 공유 — 글을 아직 못 읽었으면 null(버튼을 두지 않는다) */
+    onShareRoom: (() -> Unit)? = null,
+    /** 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" */
+    onOtherFlashes: () -> Unit = onLeave,
+    /** 크루 방의 놓친 출발(meet-16) — "혼자 달리기". null 이면 그 버튼을 두지 않는다 */
+    onSoloRun: (() -> Unit)? = null,
+    /** 놓친 출발 · 취소된 방의 "크루 홈으로" — null 이면 같은 크루의 대기실 목록 */
+    onCrewHome: (() -> Unit)? = null,
 ) {
     val t = runTone()
     // 크루 대기실 · 동시 출발은 크루 달리기 v2 모습(2026-10-16). 번개러닝 대기실은 아래 예전 모습 그대로
@@ -380,6 +413,7 @@ fun PartyLobbyContent(
             onReconnect = onReconnect, crewToday = crewToday, room = room, shoes = shoes, onPickShoe = onPickShoe,
             shoeFailed = shoeFailed, onOtherRooms = onOtherRooms, onChangeCourse = onChangeCourse, courseFailed = courseFailed,
             onAcknowledgeCourse = onAcknowledgeCourse, overlay = overlay, together = together,
+            onSoloRun = onSoloRun, onCrewHome = onCrewHome,
         )
         return
     }
@@ -411,6 +445,26 @@ fun PartyLobbyContent(
                     style = runTextStyle(24.sp, t.text, FontWeight.ExtraBold), modifier = Modifier.testTag("party-countdown-together"),
                 )
             },
+        )
+        return
+    }
+    // 번개러닝 대기실(2026-12-01 flash-02) — 전국 지도 · 남은 시간 · 스댕이 트랙과 거리 배번 · 준비 완료. 결과 · 달리는 중은 아래 예전 모습
+    if (party.phase == PartyPhase.LOBBY || party.phase == PartyPhase.IDLE) {
+        FlashLobbyV3(
+            party = party,
+            hostName = flashHost.ifBlank { party.host?.name.orEmpty() },
+            planFallback = flashPlanAt,
+            here = here,
+            onBack = onBack,
+            onShare = onShareRoom,
+            onReady = onReady,
+            onCancelReady = onCancelReady,
+            onStart = onStart,
+            onGoal = onGoal,
+            onRetry = onRetry,
+            onReconnect = onReconnect,
+            onLeave = onLeave,
+            onOtherFlashes = onOtherFlashes,
         )
         return
     }
@@ -466,7 +520,7 @@ fun PartyLobbyContent(
                 }
             }
             Text(
-                plan.joinToString(" · "), style = runTextStyle(13.sp, t.label, FontWeight.SemiBold),
+                plan.joinShown(), style = runTextStyle(13.sp, t.label, FontWeight.SemiBold),
                 modifier = Modifier.padding(top = 8.dp).testTag("party-lobby-plan"),
             )
         }
@@ -618,12 +672,21 @@ private fun ShareRow(share: Boolean, onShare: (Boolean) -> Unit) {
  * 나를 빼고 출발한 번개는 "새 대기실 열기"를 눌러야만 새 방이 열린다(다시 시도가 말없이 새 방에 넣지 않는다 — 2026-11-18 점검).
  */
 @Composable
-private fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconnect: () -> Unit, onLeave: () -> Unit) {
+internal fun ProblemNotice(
+    problem: PartyProblem,
+    onRetry: () -> Unit,
+    onReconnect: () -> Unit,
+    onLeave: () -> Unit,
+    /** 나를 빼고 출발했을 때 "새 대기실 열기"를 둘까 — 바로 연 번개(저절로 출발)는 출발한 뒤 새 대기실을 열지 않는다(서버 0132) */
+    reopen: Boolean = true,
+) {
     val message = stringResource(
         when (problem) {
             PartyProblem.SIGN_IN -> Res.string.party_problem_sign_in
-            // 고른 방이 찼거나 출발한 것(0072)은 크루 대기실에서만 — 번개러닝 대기실은 빠진 것과 같다
-            PartyProblem.REMOVED, PartyProblem.FULL, PartyProblem.STARTED -> Res.string.party_problem_removed
+            // 고른 방이 찬 것(0072)은 크루 대기실에서만 — 번개러닝 대기실은 빠진 것과 같다
+            PartyProblem.REMOVED, PartyProblem.FULL -> Res.string.party_problem_removed
+            // 이미 출발한 번개(0132 — 바로 연 번개는 출발한 뒤 새 대기실을 열지 않는다)
+            PartyProblem.STARTED -> Res.string.crew5_started_title
             PartyProblem.NETWORK -> Res.string.party_problem_network
             PartyProblem.CLOSED -> Res.string.party_problem_closed
             PartyProblem.FAILED -> Res.string.party_problem_failed
@@ -641,11 +704,12 @@ private fun ProblemNotice(problem: PartyProblem, onRetry: () -> Unit, onReconnec
     val action = when (problem) {
         PartyProblem.CLOSED, PartyProblem.REMOVED -> stringResource(Res.string.crew_retry)
         PartyProblem.NETWORK -> stringResource(Res.string.run_crew_reconnect)
-        PartyProblem.LEFT_BEHIND -> stringResource(Res.string.tlf_open_new_lobby)
+        PartyProblem.LEFT_BEHIND -> stringResource(Res.string.tlf_open_new_lobby).takeIf { reopen }
         else -> null
     }
     val onAction = when (problem) {
-        PartyProblem.CLOSED, PartyProblem.REMOVED, PartyProblem.LEFT_BEHIND -> onRetry
+        PartyProblem.CLOSED, PartyProblem.REMOVED -> onRetry
+        PartyProblem.LEFT_BEHIND -> onRetry.takeIf { reopen }
         PartyProblem.NETWORK -> onReconnect
         else -> null
     }

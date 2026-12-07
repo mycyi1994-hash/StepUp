@@ -11,7 +11,7 @@
     <string name="shoe_info_comfort_v2">エネルギーの消費が減り、1日により多く稼げます</string>
     <string name="shoe_info_durability_v2">1足でより長く走れます。ポイントで増やしても満タン修理費は変わらないので、同じ修理費でより多く稼げます</string>
     <string name="shoe_info_point_efficiency">ポイント1 = 獲得 +%1$s%%</string>
-    <string name="shoe_info_point_comfort">ポイント1 = エネルギー −%1$s%%（%2$d%%節約まで）</string>
+    <string name="shoe_info_point_comfort">ポイント1 = エネルギー −%1$s%%、最大%2$d%%節約</string>
     <string name="shoe_info_point_durability">ポイント1 = +%1$s分</string>
     <string name="shoe_xp_next">次のレベルまで %1$s%%</string>
 </resources>

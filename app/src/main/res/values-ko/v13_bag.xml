@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="v13_bag_count">%1$d종 · %2$d개</string>
-    <string name="v13_bag_empty">아직 없음 · 이벤트 보상으로 받아요</string>
+    <string name="v13_bag_count">%1$d종 %2$d개</string>
+    <string name="v13_bag_empty">아직 없어요. 이벤트 보상으로 받아요.</string>
     <string name="v13_bag_section_run">러닝할 때 쓰는 아이템</string>
     <string name="v13_bag_have">보유</string>
     <string name="v13_bag_where">쓰는 곳</string>

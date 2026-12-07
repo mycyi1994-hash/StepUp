@@ -1,6 +1,29 @@
 package com.stepup.android.ui.screens.profile
 
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.platform.testTag
+import com.stepup.android.ui.components.runTextStyle
+import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.screens.settings.V3IconTile
+import com.stepup.android.ui.screens.settings.V3Number
+import com.stepup.android.ui.screens.settings.V3Tint
+import com.stepup.android.ui.screens.settings.v3Card
+import com.stepup.android.ui.screens.settings.v3Edge
+import com.stepup.android.ui.screens.settings.v3Face
+import kotlin.math.roundToInt
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -209,7 +232,17 @@ class AchievementsViewModel(
         combine(current, trusted, prefs.achievementBest(who).distinctUntilChanged()) { m, trust, best ->
             val raised = AchievementBook.raised(m, best, trust)
             if (raised.isNotEmpty()) prefs.raiseAchievementBest(who, raised)
-            AchievementBook.build(m, AchievementBook.mergeBest(best, raised))
+            val book = AchievementBook.build(m, AchievementBook.mergeBest(best, raised))
+            // 새로 열린 업적이 있으면 소리 한 번(sfx_achievement) — 이 폰에서 처음 세는 때(최고값이 비었다)는 울리지 않는다
+            val opened = raised.any { (id, value) ->
+                val before = best[id] ?: 0.0
+                com.stepup.android.domain.AchievementCategory.entries.firstOrNull { it.id == id }
+                    ?.tiers?.any { it > before && it <= value } == true
+            }
+            if (opened && best.isNotEmpty()) {
+                com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Achievement)
+            }
+            book
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
@@ -247,77 +280,112 @@ private data class EconomyCounts(
     val eventClaims: Int,
 )
 
+/** 업적 묶음(위 칩) — 전체 · 러닝 · 신발 · 크루 */
+internal enum class AchievementGroup(val categories: Set<AchievementCategory>?) {
+    ALL(null),
+    RUN(setOf(AchievementCategory.STEPS, AchievementCategory.DISTANCE, AchievementCategory.SESSIONS, AchievementCategory.STREAK,
+        AchievementCategory.SUP, AchievementCategory.EVENT)),
+    SHOES(setOf(AchievementCategory.MINT, AchievementCategory.COLLECTION, AchievementCategory.UPGRADE, AchievementCategory.LEVEL)),
+    CREW(setOf(AchievementCategory.PARTY, AchievementCategory.CREW, AchievementCategory.POST)),
+    ;
+
+    fun has(a: Achievement): Boolean = categories == null || a.category in categories
+}
+
 @Composable
 fun AchievementsScreen(
     onBack: () -> Unit = {},
     viewModel: AchievementsViewModel = viewModel(factory = AchievementsViewModel.Factory),
 ) {
     val achievements by viewModel.achievements.collectAsStateWithLifecycle()
-    val unlockedCount = achievements.count { it.unlocked }
-    var filter by rememberSaveable { mutableStateOf<String?>(null) }
+    var group by rememberSaveable { mutableStateOf(AchievementGroup.ALL) }
+    AchievementsContent(achievements, group, onGroup = { group = it }, onBack = onBack)
+}
 
-    val visible = if (filter == null) {
-        achievements
-    } else {
-        achievements.filter { it.grade.name == filter }
-    }
-
-    DetailPage(title = stringResource(Res.string.ach_all_title), onBack = onBack) {
-        // 전체 진행 바
-        item {
-            GlowCard(contentPadding = PaddingValues(16.dp), spacing = 9.dp) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = stringResource(Res.string.ach_total_progress),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = Silver,
-                    )
-                    Text(
-                        text = "$unlockedCount / ${achievements.size}",
-                        style = MaterialTheme.typography.bodyMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = Volt,
-                    )
-                }
-                BarMeter(
-                    fraction = if (achievements.isEmpty()) {
-                        0f
-                    } else {
-                        unlockedCount.toFloat() / achievements.size
-                    },
-                    height = 8.dp,
-                )
-            }
-        }
-
-        // 등급 필터
-        item {
-            LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                item {
-                    PillChip(
-                        text = stringResource(Res.string.post_cat_all),
-                        selected = filter == null,
-                        onClick = { filter = null },
-                    )
-                }
-                items(AchievementGrade.entries.size) { i ->
-                    val grade = AchievementGrade.entries[i]
-                    PillChip(
-                        text = grade.label(),
-                        selected = filter == grade.name,
-                        onClick = { filter = if (filter == grade.name) null else grade.name },
-                        badge = achievements.count { it.grade == grade && it.unlocked },
+/**
+ * 업적 3판(2026-12-01 — docs/redesign/profile-2026-12-01 05) — 모은 업적 카드(반원 게이지 · N / 전체), 묶음 칩, 업적 카드
+ * (아이콘 칸 · 목표 · 지금 / 목표 · 막대 — 이룬 것은 초록). 값은 [AchievementsViewModel] 이 센 실제 값이다.
+ */
+@Composable
+internal fun AchievementsContent(
+    achievements: List<Achievement>,
+    group: AchievementGroup,
+    onGroup: (AchievementGroup) -> Unit,
+    onBack: () -> Unit = {},
+) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val unlocked = achievements.count { it.unlocked }
+    val visible = achievements.filter { group.has(it) }
+    com.stepup.android.ui.components.BluePage(title = stringResource(Res.string.v12_achievements), onBack = onBack) {
+        item(key = "summary") {
+            Row(
+                Modifier.fillMaxWidth().v3Card(v3Face(), v3Edge(), 28.dp).padding(horizontal = 22.dp, vertical = 22.dp)
+                    .semantics(mergeDescendants = true) {}.testTag("ach-summary"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                val fraction = if (achievements.isEmpty()) 0f else unlocked.toFloat() / achievements.size
+                ArcGauge(fraction, Modifier.size(width = 110.dp, height = 72.dp))
+                Spacer(Modifier.width(22.dp))
+                Column {
+                    Text(stringResource(Res.string.pv3_ach_earned), style = runTextStyle(16.sp, c.secondaryLabel, FontWeight.SemiBold))
+                    V3Number(
+                        if (achievements.isEmpty()) "—" else unlocked.toString(),
+                        if (achievements.isEmpty()) null else "/ ${achievements.size}", c.label, c.tertiaryLabel, 44.sp, 24.sp,
                     )
                 }
             }
         }
-
-        items(visible.size) { index ->
+        item(key = "chips") {
+            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                AchievementGroup.entries.forEach { g ->
+                    val on = g == group
+                    Box(
+                        Modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(50))
+                            .background(if (on) c.label else v3Face())
+                            .border(1.dp, if (on) c.label else v3Edge(), RoundedCornerShape(50))
+                            .feedbackClickable(role = androidx.compose.ui.semantics.Role.Tab) { onGroup(g) }
+                            .padding(horizontal = 18.dp).testTag("ach-group-${g.name.lowercase()}"),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            stringResource(
+                                when (g) {
+                                    AchievementGroup.ALL -> Res.string.post_cat_all
+                                    AchievementGroup.RUN -> Res.string.pv3_ach_run
+                                    AchievementGroup.SHOES -> Res.string.pv3_ach_shoes
+                                    AchievementGroup.CREW -> Res.string.pv3_ach_crew
+                                },
+                            ),
+                            style = runTextStyle(16.sp, if (on) (if (c.dark) Color.Black else Color.White) else c.label, FontWeight.Bold),
+                        )
+                    }
+                }
+            }
+        }
+        items(visible.size, key = { visible[it].category.name + visible[it].tier }) { index ->
             AchievementTile(achievement = visible[index])
         }
+    }
+}
+
+/** 반원 게이지 — 회색 반원 위 파란 호, 가운데 "%" */
+@Composable
+private fun ArcGauge(fraction: Float, modifier: Modifier) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val track = c.fill
+    val bar = c.primary
+    Box(modifier, contentAlignment = Alignment.BottomCenter) {
+        Canvas(Modifier.fillMaxSize()) {
+            val stroke = 12.dp.toPx()
+            val d = minOf(size.width, size.height * 2f) - stroke
+            val topLeft = androidx.compose.ui.geometry.Offset((size.width - d) / 2f, stroke / 2f)
+            val arc = androidx.compose.ui.geometry.Size(d, d)
+            drawArc(track, 180f, 180f, false, topLeft, arc, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            if (fraction > 0f) {
+                drawArc(bar, 180f, 180f * fraction, false, topLeft, arc, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
+            }
+        }
+        V3Number((fraction * 100).roundToInt().toString(), "%", c.label, c.label, 26.sp, 15.sp)
     }
 }
 
@@ -399,64 +467,47 @@ private fun categoryIcon(category: AchievementCategory): ImageVector = when (cat
     AchievementCategory.LEVEL -> Icons.Filled.Shield
 }
 
-/** 업적 카드 — 등급색 헥사곤 배지 + "카테고리 로마숫자" + 목표 */
+/** 업적 카드 — 아이콘 칸(이룬 것은 초록) · 목표 · 지금 / 목표 · 막대(진행 파랑, 연속 보라, 이룸 초록) */
 @Composable
-private fun AchievementTile(
-    achievement: Achievement,
-    modifier: Modifier = Modifier,
-) {
-    val gradeColor = achievement.grade.tint()
-    GlowCard(modifier = modifier, contentPadding = PaddingValues(18.dp), spacing = 12.dp, accent = achievement.unlocked) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-            HexAchievementBadge(icon = categoryIcon(achievement.category), unlocked = achievement.unlocked,
-                color = gradeColor, badgeSize = 60.dp)
-            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
-                Text("${achievement.category.label()} ${AchievementBook.roman(achievement.tier)}",
-                    style = MaterialTheme.typography.titleMedium, color = Snow)
-                Text(achievement.goalText(), style = MaterialTheme.typography.bodyMedium, color = Silver)
-                Text(achievement.grade.label(), style = MaterialTheme.typography.labelLarge, color = Silver)
+private fun AchievementTile(achievement: Achievement, modifier: Modifier = Modifier) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val done = achievement.unlocked
+    val green = Color(0xFF14B88A)
+    val barColor = when {
+        done -> green
+        achievement.category == AchievementCategory.STREAK -> Color(0xFF7B5CFF)
+        else -> c.primary
+    }
+    Row(
+        modifier.fillMaxWidth().v3Card(v3Face(), v3Edge(), 26.dp).padding(horizontal = 18.dp, vertical = 16.dp)
+            .semantics(mergeDescendants = true) {}
+            .testTag("ach-${achievement.category.name.lowercase()}-${achievement.tier}"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        V3IconTile(
+            if (done) categoryIcon(achievement.category) else Icons.Filled.Lock,
+            if (done) V3Tint.Green else V3Tint.Gray, size = 52.dp,
+        )
+        Spacer(Modifier.width(16.dp))
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(achievement.goalText(), style = runTextStyle(18.sp, c.label, FontWeight.Bold), maxLines = 2,
+                    modifier = Modifier.weight(1f))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    "${progressNumber(minOf(achievement.current, achievement.threshold))} / ${progressNumber(achievement.threshold)}",
+                    style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 17.sp, lineHeight = 20.sp),
+                    color = c.secondaryLabel, maxLines = 1,
+                )
+            }
+            Spacer(Modifier.height(10.dp))
+            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.fill)) {
+                Box(Modifier.fillMaxWidth(achievement.progress).height(8.dp).clip(RoundedCornerShape(4.dp)).background(barColor))
             }
         }
-        BarMeter(fraction = achievement.progress, modifier = Modifier.fillMaxWidth(), height = 7.dp,
-            color = if (achievement.unlocked) Volt else gradeColor)
     }
 }
 
-/** 6각형 배지 — 등급색 스트로크, 잠금 시 Lock */
-@Composable
-private fun HexAchievementBadge(
-    icon: ImageVector,
-    unlocked: Boolean,
-    color: Color,
-    modifier: Modifier = Modifier,
-    badgeSize: Dp = 48.dp,
-) {
-    Box(modifier = modifier.size(badgeSize), contentAlignment = Alignment.Center) {
-        Canvas(Modifier.fillMaxSize()) {
-            val cx = size.width / 2f
-            val cy = size.height / 2f
-            val r = min(size.width, size.height) / 2f * 0.94f
-            val hex = Path().apply {
-                for (i in 0 until 6) {
-                    val angle = (-90f + i * 60f) * (PI / 180.0)
-                    val x = cx + r * cos(angle).toFloat()
-                    val y = cy + r * sin(angle).toFloat()
-                    if (i == 0) moveTo(x, y) else lineTo(x, y)
-                }
-                close()
-            }
-            drawPath(hex, color = if (unlocked) color.copy(alpha = 0.12f) else CarbonHigh)
-            drawPath(
-                path = hex,
-                color = if (unlocked) color else Edge,
-                style = Stroke(width = 1.6.dp.toPx()),
-            )
-        }
-        Icon(
-            imageVector = if (unlocked) icon else Icons.Filled.Lock,
-            contentDescription = null,
-            tint = if (unlocked) color else Slate,
-            modifier = Modifier.size(badgeSize * 0.38f),
-        )
-    }
-}
+/** 진행 숫자 — 정수면 쉼표, 아니면 소수 한 자리(거리) */
+private fun progressNumber(v: Double): String =
+    if (v == kotlin.math.floor(v)) "${com.stepup.android.domain.formatGrouped((v.toLong()).toLong())}" else "${com.stepup.android.domain.formatGrouped((v).toDouble(), 1)}"

@@ -6,5 +6,5 @@
     <string name="update_reward_spent">All premium draws used</string>
     <string name="update_reward_sheet_sub">Open your premium boxes right away with a premium draw.</string>
     <string name="update_reward_line">Premium boxes you have</string>
-    <string name="update_reward_rules_note">Premium boxes come from weekly steps, 7-day goal streaks, shoe levels, SUP and events.</string>
+    <string name="update_reward_rules_note">Premium boxes come from weekly steps, 7-day goal streaks, shoe levels and events, and you can buy them with SUP.</string>
 </resources>

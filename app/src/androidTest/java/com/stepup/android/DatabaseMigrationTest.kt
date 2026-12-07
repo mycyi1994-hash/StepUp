@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import com.stepup.android.data.local.AppDatabase
 import com.stepup.android.data.local.AppMigrations
 import com.stepup.android.data.local.WalkSessionEntity
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -61,6 +62,13 @@ class DatabaseMigrationTest {
                 assertTrue(it.moveToFirst())
                 assertTrue(it.isNull(0))
             }
+            // 판 24 — 옛 러닝은 모두 프로 러닝이다(라이트 번개 글 없음). 프로 화면 · 올리기가 그대로 읽고, 라이트는 물려받지 않는다
+            sql.query("SELECT edition, flashPostId FROM walk_sessions WHERE id=17").use {
+                assertTrue(it.moveToFirst())
+                assertEquals("PRO", it.getString(0))
+                assertEquals(0L, it.getLong(1))
+            }
+            assertEquals(1, db.walkSessionDao().countFor("account:runner-a"))
             assertEquals(62.82, db.rewardDao().balanceNow(), 0.001)
             assertEquals("pending-purchase", db.energyPurchaseDao().pending().single().id)
             assertNull(db.runSettlementDao().find("account:runner-a", 1000))
@@ -117,6 +125,40 @@ class DatabaseMigrationTest {
             assertEquals(listOf(4L), db.walkSessionDao().pendingUploads(1, "account:B").map { it.id })
             assertEquals(listOf(1L), db.walkSessionDao().pendingUploads(10, "legacy").map { it.id })
             assertEquals(listOf(2L), db.walkSessionDao().pendingUploads(10, "guest").map { it.id })
+        } finally { db.close(); context.deleteDatabase(name) }
+    }
+
+    @Test fun liteRunsStayOutOfProQueriesAndProRunsStayOutOfLite() = runBlocking {
+        // 라이트 / 프로(2026-12-01) — 같은 표에 적어도 프로 질의(내 기록 · 홈 · 순위 · 코칭 · record_session 대기열)는 라이트 줄을 보지 않고,
+        // 라이트 질의(lite_record_run 대기열 · 결과)는 프로 줄을 보지 않는다
+        val name = "lite-pro-isolation-test.db"
+        context.deleteDatabase(name)
+        val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
+            .addMigrations(*AppDatabase.MIGRATIONS).build()
+        try {
+            fun run(id: Long, edition: String, crew: String = "") = WalkSessionEntity(
+                id = id, startedAt = id + 1000L, endedAt = 10000, steps = 100, durationSec = 300,
+                distanceMeters = 1000.0, calories = 4.0, pointsEarned = 0.0, track = "retained-track",
+                recordingOwner = "account:A", edition = edition, crewId = crew,
+            )
+            val pro = db.walkSessionDao()
+            pro.insert(run(1, "PRO", crew = "crew-1"))
+            pro.insert(run(2, "LITE", crew = "crew-1"))
+            assertEquals(listOf(1L), pro.pendingUploads(10, "account:A").map { it.id })
+            assertEquals(1, pro.countFor("account:A"))
+            assertEquals(1000.0, pro.observeRunTotalsFor("account:A").first().meters, 0.0)
+            assertEquals(listOf(1L), pro.observeRecentFor("account:A", 10).first().map { it.id })
+            assertEquals(1, pro.crewDistances(0).single().runs)
+            assertNull(pro.observeRecord("account:A", 2).first())
+            assertEquals(1, pro.observePendingUploadCountFor("account:A").first())
+            assertNull(pro.idForStart("account:A", 1002L))
+            assertEquals("a lite run is not deleted through the pro records", 0, pro.deleteRecord("account:A", 2))
+
+            val lite = db.liteRunDao()
+            assertEquals(listOf(2L), lite.pendingUploads("account:A", 10).map { it.id })
+            assertEquals(2L, lite.observeRun("account:A", 1002L).first()?.id)
+            assertNull(lite.observeRun("account:A", 1001L).first())
+            assertEquals(listOf(2L), lite.observePending("account:A").first().map { it.id })
         } finally { db.close(); context.deleteDatabase(name) }
     }
 

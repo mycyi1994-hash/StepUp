@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Run together redesign (2026-12-01, docs/redesign/together-2026-12-01): tabs, flash run list and lobby, community feed. Keep the four languages in step -->
+<resources>
+    <!-- Top tabs -->
+    <string name="tv3_tab_flash">Flash runs</string>
+    <string name="tv3_tab_crew">Crew</string>
+    <string name="tv3_tab_community">Community</string>
+    <string name="tv3_tab_chat">Chat</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="one">%1$d unread message</item>
+        <item quantity="other">%1$d unread messages</item>
+    </plurals>
+    <string name="tv3_search">Search</string>
+    <string name="tv3_search_hint">Search by name or words</string>
+    <string name="tv3_search_close">Close search</string>
+
+    <!-- Flash run list -->
+    <string name="tv3_soon">Starting soon</string>
+    <!-- after a countdown or a minute count: 07:42 to go -->
+    <string name="tv3_to_go">to go</string>
+    <string name="tv3_min_unit">min</string>
+    <string name="tv3_started">Running</string>
+    <string name="tv3_people">%1$d/%2$d</string>
+    <string name="tv3_people_hero">%1$d/%2$d runners</string>
+    <string name="tv3_enter">Join</string>
+    <string name="tv3_open_flash">Open a flash run</string>
+    <string name="tv3_flash_full">%1$s\'s flash run is full</string>
+    <string name="tv3_flash_none">No flash runs open right now</string>
+    <string name="tv3_all_flashes">All flash runs</string>
+
+    <!-- Flash run lobby -->
+    <string name="tv3_flash_label">Flash run</string>
+    <string name="tv3_room_title">%1$s\'s room</string>
+    <string name="tv3_ready">Ready</string>
+    <string name="tv3_ready_count">%1$d/%2$d ready</string>
+    <string name="tv3_going">I\'ll run %1$d km</string>
+    <string name="tv3_pick_km">How far today?</string>
+    <string name="tv3_km">km</string>
+    <string name="tv3_me_km">Me %1$d km</string>
+    <string name="tv3_me">Me</string>
+    <string name="tv3_member_km">%1$s %2$d km</string>
+    <string name="tv3_starting_now">Starting now</string>
+    <string name="tv3_map_cd">Where everyone is running from</string>
+
+    <!-- Removed for not pressing Ready -->
+    <string name="tv3_kicked_title">You left the room</string>
+    <string name="tv3_kicked_body">Ready wasn\'t pressed within 3 minutes</string>
+    <string name="tv3_kicked_other">See other flash runs</string>
+
+    <!-- Community feed -->
+    <string name="tv3_latest">Latest</string>
+</resources>

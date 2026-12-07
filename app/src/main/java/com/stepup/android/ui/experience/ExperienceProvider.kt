@@ -63,6 +63,7 @@ fun ExperienceProvider(content: @Composable () -> Unit) {
     SideEffect {
         feedback.soundsEnabled = preferences?.sounds == true
         feedback.ambientEnabled = preferences?.ambience == true
+        feedback.tapSoundsEnabled = preferences?.tapSounds == true
         feedback.hapticsEnabled = preferences?.haptics == true
         if (!feedback.soundsEnabled) feedback.stop()
     }

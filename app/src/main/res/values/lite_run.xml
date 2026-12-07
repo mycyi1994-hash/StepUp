@@ -1,0 +1,103 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lite running and lite flash runs (2026-12-01 lite mockups 03 to 12, ui/lite/run). No SUP, shoe durability, items or luck -->
+<resources>
+    <string name="lite_run_solo">Solo run</string>
+    <plurals name="lite_run_flash_chip">
+        <item quantity="one">Flash run, %1$d runner</item>
+        <item quantity="other">Flash run, %1$d runners</item>
+    </plurals>
+    <string name="lite_run_distance">Distance</string>
+    <string name="lite_run_pace">Pace</string>
+    <string name="lite_run_steps">Steps</string>
+    <string name="lite_run_time">Time</string>
+    <string name="lite_run_goal">Goal</string>
+    <string name="lite_run_km">km</string>
+    <string name="lite_run_me">Me</string>
+    <string name="lite_run_pause">Pause</string>
+    <string name="lite_run_resume">Resume</string>
+    <string name="lite_run_end">End</string>
+    <string name="lite_run_hold_end">Hold to end</string>
+    <string name="lite_run_hold_tip">Press and hold to end the run</string>
+    <string name="lite_run_saving">Saving</string>
+    <string name="lite_run_save_failed">Couldn\'t save the run</string>
+    <string name="lite_run_save_retry">Save again</string>
+    <string name="lite_run_notice_location_off">Your phone\'s location is off</string>
+    <string name="lite_run_notice_precise">Turn on precise location to measure distance</string>
+    <string name="lite_run_notice_overspeed">Too fast, the run stops in %1$d s</string>
+    <string name="lite_run_notice_signal">Weak location signal</string>
+    <string name="lite_run_notice_still">Stopped for over 30 seconds</string>
+    <string name="lite_run_other_active">Another run is already in progress</string>
+    <string name="lite_run_recovery_title">You have a stopped run</string>
+    <string name="lite_run_recovery_body">Resume to keep recording from where it stopped</string>
+    <string name="lite_run_recovery_body_pro">This run started in Pro, so it\'s saved to your Pro records</string>
+    <string name="lite_run_recovery_resume">Resume run</string>
+    <string name="lite_run_recovery_finish">End here</string>
+    <string name="lite_run_result_title">Run complete</string>
+    <string name="lite_run_arrived">%1$s km reached</string>
+    <string name="lite_run_points_checking">Checking points</string>
+    <string name="lite_run_points_earned">+%1$d points</string>
+    <string name="lite_run_points_none">No points for this run</string>
+    <string name="lite_run_cap_reached">You\'ve earned all of today\'s points</string>
+    <string name="lite_run_void_check">This run couldn\'t be verified</string>
+    <string name="lite_run_void_mock">A fake location was detected on this run</string>
+    <string name="lite_run_level_up">Your shoe leveled up</string>
+    <string name="lite_run_level">Lv.%1$d</string>
+    <plurals name="lite_run_together">
+        <item quantity="one">%1$d runner ran together</item>
+        <item quantity="other">%1$d runners ran together</item>
+    </plurals>
+    <string name="lite_run_share">Share</string>
+    <string name="lite_run_done">Done</string>
+    <string name="lite_run_ad">Ad</string>
+
+    <string name="lite_flash">Flash run</string>
+    <plurals name="lite_flash_gathered">
+        <item quantity="one">%1$d runner is here now</item>
+        <item quantity="other">%1$d runners are here now</item>
+    </plurals>
+    <string name="lite_flash_none_open">No flash runs are open right now</string>
+    <string name="lite_flash_open_list">Open flash runs</string>
+    <plurals name="lite_flash_count">
+        <item quantity="one">%1$d open</item>
+        <item quantity="other">%1$d open</item>
+    </plurals>
+    <plurals name="lite_flash_people">
+        <item quantity="one">%1$d runner</item>
+        <item quantity="other">%1$d runners</item>
+    </plurals>
+    <string name="lite_flash_until_start">Starts in</string>
+    <string name="lite_flash_open">Open a flash run</string>
+    <string name="lite_flash_open_go">Open</string>
+    <string name="lite_flash_when">When do you want to start?</string>
+    <string name="lite_flash_after_minutes">In %1$d min</string>
+    <string name="lite_flash_unavailable">Flash runs can\'t be opened right now</string>
+    <string name="lite_flash_failed">Couldn\'t load, the connection was lost</string>
+    <string name="lite_flash_retry">Try again</string>
+    <string name="lite_flash_sign_in">Please sign in again</string>
+    <string name="lite_flash_my_distance">My distance</string>
+    <string name="lite_flash_goal_km">%1$d km</string>
+    <string name="lite_flash_ready">I\'m ready</string>
+    <string name="lite_flash_ready_done">Ready</string>
+    <string name="lite_flash_waiting">Waiting</string>
+    <string name="lite_flash_ready_cancel">Not ready yet</string>
+    <string name="lite_flash_ready_by">Tap I\'m ready within %1$s</string>
+    <string name="lite_flash_offline">Connection lost, reconnecting</string>
+    <string name="lite_flash_reconnect">Reconnect</string>
+    <string name="lite_flash_ready_timeout">You left the room because you didn\'t tap I\'m ready</string>
+    <string name="lite_flash_removed">The host removed you from the room</string>
+    <string name="lite_flash_closed">This room is closed</string>
+    <string name="lite_flash_left_behind">The room started without you</string>
+    <string name="lite_flash_start_blocked">This phone couldn\'t start the run</string>
+    <string name="lite_flash_full">This room is full</string>
+    <string name="lite_run_void_clock">The run\'s times don\'t match, so it couldn\'t be verified</string>
+    <string name="lite_run_void_long">Runs this long don\'t earn points</string>
+    <string name="lite_run_void_signup">This run started before you joined</string>
+    <string name="lite_run_void_steps">Too many steps for the time you ran</string>
+    <string name="lite_run_void_speed">The speed was faster than a person can run</string>
+    <string name="lite_run_void_overlap">Another run was already saved for the same time</string>
+    <string name="lite_flash_past">This flash run\'s start time has passed</string>
+    <string name="lite_flash_gone">This flash run is no longer available</string>
+    <string name="lite_flash_too_often">You\'ve opened flash runs too often. Try again in a little while.</string>
+    <string name="lite_flash_refused">You can\'t join right now</string>
+    <string name="lite_flash_back_to_list">Back to flash runs</string>
+</resources>

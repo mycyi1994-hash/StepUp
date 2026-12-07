@@ -29,7 +29,7 @@ import com.stepup.android.ui.MainScaffold
 import com.stepup.android.ui.Screen
 import com.stepup.android.ui.experience.ExperienceProvider
 import com.stepup.android.ui.screens.community.chat.ChatDeviceNotificationsForTest
-import com.stepup.android.ui.screens.community.chat.ChatPhotoPickerForTest
+import com.stepup.android.ui.screens.community.chat.ChatRecordPickerForTest
 import com.stepup.android.ui.theme.StepUpTheme
 import com.stepup.android.ui.theme.ThemeMode
 import java.io.File
@@ -59,7 +59,7 @@ import org.junit.Rule
 import org.junit.Test
 
 /**
- * 크루 채팅(2026-09-29) — 커뮤니티 세 번째 탭 · 대화 · 정보 · 공지 · 검색 · 사진 · 관리를 실제 앱 화면으로 찍는다.
+ * 크루 채팅(2026-09-29) — 함께 뛰기 위 탭 "채팅" · 대화 · 정보 · 공지 · 검색 · 사진 · 관리를 실제 앱 화면으로 찍는다.
  *
  * 저장소 · 뷰모델 · 화면은 실제 코드다. 서버만 흉내 낸다([FakeChatServer]) — crew_chat_* 함수와 crew_roster ·
  * crew_person · crew_member_remove 가 0048 과 같은 모양의 답을 준다. 이름 · 대화 · 인원은 시안 패키지의 예시(퇴근런 ·
@@ -92,8 +92,7 @@ class CrewChatDesignTest {
     private val server = FakeChatServer()
 
     @After fun restore() {
-        ChatPhotoPickerForTest.answer = null
-        ChatPhotoPickerForTest.unavailable = false
+        ChatRecordPickerForTest.rows = null
         ChatDeviceNotificationsForTest.enabled = null
         if (::originalCards.isInitialized) ServiceLocator.useCrewCardsForTest(originalCards)
         if (::originalChat.isInitialized) ServiceLocator.useCrewChatForTest(originalChat)
@@ -233,8 +232,11 @@ class CrewChatDesignTest {
             tapTag("chat-attach")
             awaitTag("chat-attach-sheet")
             shot("25-attachment")
-            ChatPhotoPickerForTest.answer = (asset("crew/afterwork.png", "chat-pick.png")).path
-            tapTag("chat-attach-pick")
+            // 사진은 내 러닝 기록 카드만(2026-12-01) — 폰 DB 없이 기록 하나를 넣어 고른다
+            ChatRecordPickerForTest.rows = listOf(com.stepup.android.data.local.RunRecordRow(
+                id = 1L, startedAt = System.currentTimeMillis() - 3_600_000L, endedAt = System.currentTimeMillis() - 1_800_000L,
+                durationSec = 1_800L, distanceMeters = 5_230.0, steps = 6_100, uploadState = "SIGNED", hasTrack = false))
+            tapTag("chat-record-1")
             awaitTag("chat-photo-preview")
             typeInto("chat-photo-caption", "크루 사진 이걸로 어때요?")
             closeKeyboard()
@@ -544,13 +546,8 @@ class CrewChatDesignTest {
         }
         compose.setContent { StepUpTheme(ThemeMode.DARK) { ExperienceProvider { MainScaffold(initialTab = Screen.Community) } } }
         awaitTag("community-tab-meetups")
-        // 함께 뛰기 머리의 크루 채팅 원 버튼은 가입한 크루가 있을 때만 보인다(2026-11-07). 이 검사의 흉내 서버는 크루 목록(crew_feed)을
-        // 주지 않으므로, 채팅 화면이 돌아올 때 쓰는 같은 길(ChatListFocus)로 채팅 목록을 연다
-        if (compose.onAllNodesWithTag("community-tab-chat", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()) {
-            tapTag("community-tab-chat")
-        } else {
-            compose.runOnIdle { com.stepup.android.ui.screens.community.chat.ChatListFocus.requested = true }
-        }
+        // 함께 뛰기 위 탭 넷째 "채팅"(2026-12-02) — 내 크루 대화 목록
+        tapTag("community-tab-chat")
         awaitTag("chat-list")
     }
 

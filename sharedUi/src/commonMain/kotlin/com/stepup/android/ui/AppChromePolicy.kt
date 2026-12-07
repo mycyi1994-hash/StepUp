@@ -61,8 +61,10 @@ object AppChromePolicy {
         Destination(Routes.SNEAKER_UPGRADE, Screen.Customize, Header.Detail),
         Destination(Routes.MARKET_MODEL, Screen.Customize, Header.Detail),
         Destination(Routes.MAP, Screen.Community, Header.Detail),
-        // 리더보드(2026-10-17) — 러닝 시작 메뉴에서 연다. 늘 남색 전면 화면이라 하단 탭 없이
-        Destination(Routes.RANKING, Screen.Run, Header.Focus),
+        // 크루 순위(2026-12-01 시안 ranking-01) — 러닝 시작 메뉴에서 연다. 자기 머리 · 하단 탭은 보인다
+        Destination(Routes.RANKING, Screen.Run, Header.Detail),
+        // 개인 순위(예전 리더보드 2026-10-17) — 늘 남색 전면 화면이라 하단 탭 없이
+        Destination(Routes.RANKING_PERSONAL, Screen.Run, Header.Focus),
         Destination(Routes.CREW_BOARD, Screen.Community, Header.Detail),
         // 크루 러닝 대기실(러닝 리메이크 CR04–CR08) — 러닝 화면 머리, 하단 탭 없이
         Destination(Routes.LOBBY, Screen.Community, Header.Focus),
@@ -96,6 +98,9 @@ object AppChromePolicy {
         Destination(Routes.ACHIEVEMENTS, Screen.Profile, Header.Detail),
         // 스댕이 키우기 미리보기 — 방 그림이 머리까지 덮는다(자기 머리 · 하단 탭 없이)
         Destination(Routes.PUP, Screen.Run, Header.Form),
+        // 스댕이 처음 시작 · 앨범(0140 확장판) — 방과 같이 자기 머리 · 하단 탭 없이
+        Destination(Routes.PUP_INTRO, Screen.Run, Header.Form),
+        Destination(Routes.PUP_ALBUM, Screen.Run, Header.Form),
         // 업데이트 내역 — 내 정보 탭 밑(하단 탭 그대로)
         Destination(Routes.UPDATE_HISTORY, Screen.Profile, Header.Detail),
         Destination(Routes.ANALYTICS, Screen.Profile, Header.Detail),
@@ -117,8 +122,6 @@ object AppChromePolicy {
         Destination(Routes.SETTINGS_LANGUAGE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_EXPERIENCE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_THEME, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_BODY, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_MODE, Screen.Profile, Header.Detail),
         Destination(Routes.INVITE, Screen.Profile, Header.Detail),
         Destination(Routes.BETA_CODES, Screen.Profile, Header.Detail),
         // 챌린지 기록은 챌린지 화면(러닝 탭 아래) 안에서 연다(2026-10-17 — 내 정보 줄을 뺐다)

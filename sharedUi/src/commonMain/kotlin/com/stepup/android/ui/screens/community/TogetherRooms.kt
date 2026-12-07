@@ -337,7 +337,7 @@ fun FlashRow(post: Post, onOpen: () -> Unit) {
                 label, style = StepUpUi.type.smallButton, color = c.label,
                 modifier = Modifier.heightIn(min = 40.dp).pressable(onClick = onOpen).clip(shape).border(1.dp, c.separator, shape)
                     .padding(horizontal = 16.dp, vertical = 10.dp)
-                    .semantics { contentDescription = "${post.title} · $label" }
+                    .semantics { contentDescription = "${post.title}, $label" }
                     .testTag("together-flash-open-${post.id}"),
             )
         }

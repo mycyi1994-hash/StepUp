@@ -31,6 +31,7 @@ import com.stepup.android.R
 import com.stepup.android.core.LocationEngine
 import com.stepup.android.core.LocationWarmup
 import com.stepup.android.core.ServiceLocator
+import com.stepup.android.data.local.UploadState
 import com.stepup.android.data.local.WalkSessionEntity
 import com.stepup.android.data.repo.toDomain
 import com.stepup.android.domain.Faction
@@ -53,6 +54,7 @@ import com.stepup.android.sync.SessionUploadWorker
 import com.stepup.android.core.Analytics
 import java.time.LocalDate
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.flow.catch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.CancellationException
@@ -276,7 +278,32 @@ data class WalkSessionState(
     val crewPoolRemaining: Double? = null,
     val crewPoolTotal: Double? = null,
     val crewPoolEmpty: Boolean = false,
+    /**
+     * 이 러닝을 적은 판(2026-12-01 라이트 / 프로) — 출발할 때 정하고 저장본에도 남긴다(판 6). 라이트 러닝은 프로의 일(SUP 정산 · 신발 닳음 ·
+     * 아이템 · 코스 · 크루 · 과속 패널티 신고 · 최고 속도)을 하나도 하지 않고, 폰 DB 에 edition = 'LITE' 로 적혀 lite_record_run 으로만 올라간다.
+     */
+    val edition: com.stepup.android.domain.RunEdition = com.stepup.android.domain.RunEdition.PRO,
+    /** 라이트 번개러닝이면 그 글 번호 — 올릴 때 lite_record_run(flash_post_id)으로 보낸다. 아니면 0. 저장본에 남긴다(판 6) */
+    val flashPostId: Long = 0,
+    /** 방금 끝난 러닝의 판 · 라이트 번개 글 — 결과 화면이 제 판의 결과만 그린다(라이트 결과를 프로 결과 화면이, 그 반대로 그리지 않게) */
+    val lastEdition: com.stepup.android.domain.RunEdition = com.stepup.android.domain.RunEdition.PRO,
+    val lastFlashPostId: Long = 0,
 ) {
+
+    /** 라이트 러닝인가(달리는 중) */
+    val lite: Boolean get() = edition == com.stepup.android.domain.RunEdition.LITE
+
+    /**
+     * 프로 러닝 화면이 볼 상태(2026-12-01 라이트 점검) — 라이트 러닝(달리는 중)과 방금 끝난 라이트 결과는 빈 상태로 본다. 프로 화면이
+     * 라이트 러닝을 이어 그리거나 라이트 결과를 프로 결과(SUP · 신발)로 그리지 않게. 프로 상태는 그대로다
+     */
+    fun proView(): WalkSessionState =
+        if (lite || (!isActive && lastEdition == com.stepup.android.domain.RunEdition.LITE)) PRO_IDLE else this
+
+    companion object {
+        /** 프로 화면이 보는 빈 상태 — [proView] */
+        val PRO_IDLE = WalkSessionState()
+    }
 
     /**
      * 신발 내구도를 다 썼다 — 이제부터 걸음은 일부만 적립된다(서버 0119 — 걸음은 그대로 센다. 그 전 규칙이면 보상이 없다).
@@ -499,7 +526,9 @@ class WalkSessionService : Service() {
         _state.update { if (it.isActive) it.copy(overspeedStopped = true) else it }
         scope.launch(Dispatchers.Main.immediate) {
             try {
-                runCatching {
+                // 라이트 러닝은 멈추기만 한다 — 프로의 패널티(10분 금지 · 프로 신발 내구도 절반 · report_overspeed_stop 신고)는 프로 계정의 일이다.
+                // 라이트 서버가 경로로 같은 과속을 다시 보고 그 러닝을 무효로 둔다(lite_record_run)
+                if (!session.lite) runCatching {
                     val prefs = ServiceLocator.userPrefs
                     prefs.raiseRunBanUntil(stoppedAt + RunOverspeed.BAN_MS)
                     // 출발 때 신은 신발 — 서버가 그 신발에 패널티를 준다(0110, 올릴 때 신은 신발이 아니라)
@@ -824,6 +853,34 @@ class WalkSessionService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
+    /** 1km · 경고 소리 — 화면이 꺼져 있어도 이 서비스가 낸다(배치표 2026-11-26, [RunSounds]) */
+    private var runSounds: RunSounds? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val sounds = RunSounds(this).also { runSounds = it }
+        // 설정 파일을 못 읽어도(지워짐 · 깨짐) 러닝 서비스는 죽지 않는다 — 소리만 켜 둔 값 그대로
+        scope.launch {
+            ServiceLocator.userPrefs.experience
+                .catch { if (it is kotlinx.coroutines.CancellationException) throw it }
+                .collect { sounds.enabled = it.sounds }
+        }
+        scope.launch {
+            var previous = _state.value
+            _state.collect { current ->
+                val cue = runCatching {
+                    RunSounds.cueOf(previous, current, wornAlerted = ShoeDurabilityAlerts.canAlert(this@WalkSessionService))
+                }.getOrNull()
+                previous = current
+                when (cue) {
+                    RunSound.LAP -> sounds.lap()
+                    RunSound.WARNING -> sounds.warning()
+                    null -> Unit
+                }
+            }
+        }
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         when (intent?.action) {
             ACTION_START -> startSession(
@@ -833,6 +890,8 @@ class WalkSessionService : Service() {
                     intent.getStringExtra(EXTRA_GROUP_CREW).orEmpty(),
                     intent.getStringExtra(EXTRA_GROUP_NAME).orEmpty(),
                 ),
+                com.stepup.android.domain.RunEdition.of(intent.getStringExtra(EXTRA_EDITION)),
+                intent.getLongExtra(EXTRA_FLASH_POST, 0L).coerceAtLeast(0L),
             )
             ACTION_PAUSE -> setPaused(true)
             ACTION_RESUME -> setPaused(false)
@@ -843,7 +902,12 @@ class WalkSessionService : Service() {
         return START_NOT_STICKY
     }
 
-    private fun startSession(partySize: Int, group: StartGroup) {
+    private fun startSession(
+        partySize: Int,
+        group: StartGroup,
+        edition: com.stepup.android.domain.RunEdition = com.stepup.android.domain.RunEdition.PRO,
+        flashPostId: Long = 0,
+    ) {
         if (_state.value.isActive || startJob?.isActive == true) return
         if (!enterForeground()) return
         startJob = scope.launch(Dispatchers.Main.immediate) {
@@ -876,9 +940,10 @@ class WalkSessionService : Service() {
                 stopSelf()
                 return@launch
             }
-            // 과속으로 멈춘 뒤 10분은 러닝 금지(2026-10-17 사용자 결정) — 모든 시작(자유 · 챌린지 · 코스 · 크루 · 번개)이 여기를 지난다.
-            // 서버도 그 사이에 시작한 러닝은 무효로 둔다(0065)
-            val banUntil = runCatching { ServiceLocator.userPrefs.runBanUntil.first() }.getOrDefault(0L)
+            // 과속으로 멈춘 뒤 10분은 러닝 금지(2026-10-17 사용자 결정) — 모든 프로 시작(자유 · 챌린지 · 코스 · 크루 · 번개)이 여기를 지난다.
+            // 서버도 그 사이에 시작한 러닝은 무효로 둔다(0065). 라이트는 따로인 계정이라 프로의 금지를 받지 않는다(라이트 서버가 따로 본다)
+            val banUntil = if (edition == com.stepup.android.domain.RunEdition.LITE) 0L
+            else runCatching { ServiceLocator.userPrefs.runBanUntil.first() }.getOrDefault(0L)
             val banLeft = RunOverspeed.banLeftMinutes(banUntil, System.currentTimeMillis())
             if (banLeft > 0) {
                 runCatching {
@@ -896,7 +961,7 @@ class WalkSessionService : Service() {
             // Begin tracking only after the recording account has been captured.
             // Finishing later must never read the replacement login account.
             val owner = ServiceLocator.sessionHolder.recordingOwner()
-            beginTracking(partySize, owner, group = group)
+            beginTracking(partySize, owner, group = group, edition = edition, flashPostId = flashPostId)
         }
     }
 
@@ -1012,6 +1077,8 @@ class WalkSessionService : Service() {
         owner: String,
         restored: WalkSessionState? = null,
         group: StartGroup = StartGroup.NONE,
+        edition: com.stepup.android.domain.RunEdition = com.stepup.android.domain.RunEdition.PRO,
+        flashPostId: Long = 0,
     ) {
         followupsAttempted = false
         resumedSettling = false
@@ -1020,23 +1087,31 @@ class WalkSessionService : Service() {
             startedAt = System.currentTimeMillis(),
             recordingOwner = owner,
             partySize = partySize,
-            partyCrewId = if (partySize > 1) ServiceLocator.crewRepository.currentPartyCrewId() else "",
+            partyCrewId = if (partySize > 1 && edition == com.stepup.android.domain.RunEdition.PRO) {
+                ServiceLocator.crewRepository.currentPartyCrewId()
+            } else {
+                ""
+            },
             group = group.group,
             groupCrewId = group.crewId,
             groupName = group.name,
+            edition = edition,
+            flashPostId = if (edition == com.stepup.android.domain.RunEdition.LITE) flashPostId else 0L,
         )
         activeMs = (restored?.elapsedSec ?: 0L) * 1000
         lastMoveElapsed = SystemClock.elapsedRealtime()
         // 신은 신발로 가득 적립하며 달릴 수 있는 시간 — 다 쓰면 화면 · 알림이 알린다(2026-10-19). 되살린 러닝도 다시 읽는다
         val runStartedAt = _state.value.startedAt
+        // 라이트 러닝 — 프로 신발(닳음 · 다 씀 안내 · 출발 신발 번호)과 아이템을 읽지도 묶지도 않는다(라이트 신발은 능력치가 없다)
+        val liteRun = _state.value.lite
         // 출발 전 점검에서 고른 아이템(0106)을 이 러닝에 묶는다 — 새 러닝만(되살린 러닝은 이미 묶였다). 대기실에서 출발하는
         // 크루 · 번개 러닝에는 점검(아이템 고르기)이 없다 — 앞서 고르다 만 것이 그 러닝에 쓰이지 않게 비우기만 한다.
         // 신호가 없으면 올리기 일꾼이 러닝보다 먼저 다시 보낸다
-        if (restored == null) {
+        if (restored == null && !liteRun) {
             val fromCheck = group == StartGroup.NONE
             scope.launch { runCatching { ServiceLocator.itemsRepository.startRun(runStartedAt, owner, fromCheck) } }
         }
-        scope.launch {
+        if (!liteRun) scope.launch {
             val equipped = runCatching { ServiceLocator.database.sneakerDao().equippedNow() }.getOrNull()
             val life = runCatching { equippedShoeLifeSec(equipped) }.getOrNull()
             val wear = runCatching { equippedShoeWear(equipped) }.getOrNull()
@@ -1212,6 +1287,11 @@ class WalkSessionService : Service() {
             // 표시를 못 남겼으면 저장하지 않는다: 저장 뒤에 죽으면 다음 실행이 이미 저장된 러닝을
             // "이어 달리기"로 되살려 버린다. 저장 실패로 두고 다시 시도하게 한다.
             check(saveCheckpoint(session, RunCheckpointPhase.SETTLING)) { "run checkpoint boundary not saved" }
+            // 라이트 러닝 — 프로의 정산 · 뒤 일을 하나도 하지 않는 따로 된 길(finishLiteRun)
+            if (session.lite) {
+                finishLiteRun(session)
+                return@launch
+            }
             // 이 러닝을 시작한 계정이 지금 로그인한 계정과 다르면(되살린 옛 러닝) 지금 계정의 신발 ·
             // 코스 · 크루를 이 러닝에 섞지 않는다
             val foreignOwner = session.recordingOwner != ServiceLocator.sessionHolder.recordingOwner()
@@ -1409,6 +1489,92 @@ class WalkSessionService : Service() {
     }
 
     /**
+     * 라이트 러닝(2026-12-01)을 저장한다 — 폰 DB 에 edition = 'LITE' 로 한 번만 적고(정산 영수증, 적립 · 에너지 0) 올리기 일꾼에게 맡긴다.
+     * 포인트는 서버(lite_record_run)가 정한다 — 폰은 셈하지 않는다. 프로 러닝의 뒤 일은 하나도 하지 않는다:
+     * 프로 적립 셈(calculateSessionReward · 에너지) · 프로 신발(부스트 · 종족 · 출발 신발) · 코스 완주 · 최고 속도 · 코스 만들기 재료 ·
+     * 크루 러닝 끝냄 · 크루 순위(크루 칸은 비운다). 올리기 일꾼은 이 줄을 record_session 이 아니라 lite_record_run 으로만 보낸다.
+     *
+     * 폰이 러닝으로 볼 수 없다고 본 것(가짜 위치 · 걸음 흉내 · 튄 구간)은 올리지 않고 바로 받지 못함(REJECTED · VOID)으로 적는다 —
+     * 라이트 서버는 가짜 위치 표시를 받지 않으므로 폰이 막는다.
+     * 오늘 걸음 기준점은 프로와 같이 올린다 — 이 러닝의 걸음을 프로 쪽 하루 걸음 적립이 다시 세지 않게.
+     */
+    private suspend fun finishLiteRun(session: WalkSessionState) {
+        val verdict = if (session.mockLocation || session.simulated) {
+            RunVerdict.VOID
+        } else {
+            RunIntegrity.verdict(
+                validSegments = session.validSegments,
+                flaggedSegments = session.flaggedSegments,
+                steps = session.steps,
+                elapsedSec = session.elapsedSec,
+            )
+        }
+        val creditedSteps = if (verdict.isRewardable) session.steps else 0
+        ServiceLocator.userPrefs.raiseAccountedTo(
+            LocalDate.now().toEpochDay(),
+            ServiceLocator.stepRepository.rawTodaySteps.value,
+        )
+        val localVoid = com.stepup.android.domain.LiteRunLocal.voidCode(session.mockLocation, session.simulated, verdict.isRewardable)
+        ServiceLocator.runSettlementRepository.settle(
+            WalkSessionEntity(
+                startedAt = session.startedAt,
+                recordingOwner = session.recordingOwner,
+                endedAt = maxOf(System.currentTimeMillis(), session.startedAt + session.elapsedSec * 1000),
+                steps = session.steps,
+                durationSec = session.elapsedSec,
+                distanceMeters = RunDistance.creditedMeters(session.gpsKm, creditedSteps),
+                calories = RewardEconomy.calories(creditedSteps),
+                pointsEarned = 0.0,
+                track = RunTrack.encode(session.track),
+                partySize = session.partySize,
+                mockLocation = session.mockLocation,
+                laps = if (creditedSteps > 0) {
+                    com.stepup.android.domain.coaching.LapCodec.encode(
+                        session.laps.map { com.stepup.android.domain.coaching.SavedLap(it.index, it.km, it.splitSec) },
+                    )
+                } else {
+                    ""
+                },
+                edition = com.stepup.android.domain.RunEdition.LITE.name,
+                flashPostId = session.flashPostId,
+                uploadState = if (localVoid == null) UploadState.PENDING.name else UploadState.REJECTED.name,
+                verdict = if (localVoid == null) "" else "VOID",
+                uploadError = localVoid.orEmpty(),
+            ),
+        ) { _ -> com.stepup.android.domain.SessionReward(rewardedSteps = 0, points = 0.0, energyUsed = 0.0) }
+        SessionUploadWorker.schedule(this@WalkSessionService)
+        _state.value = WalkSessionState(
+            track = session.track,
+            // 결과가 나왔다는 표시(적립액이 아니다 — 라이트 포인트는 서버가 확인한 뒤 결과 화면이 폰 DB 에서 읽는다)
+            lastRewardPoints = 0.0,
+            lastRewardedSteps = creditedSteps,
+            lastSessionSteps = session.steps,
+            lastPartySize = session.partySize,
+            lastGroup = session.group,
+            lastGroupName = session.groupName,
+            lastGroupSize = session.partySize,
+            lastSimulated = session.simulated,
+            lastOverspeedStopped = session.overspeedStopped,
+            lastVerdict = verdict,
+            lastTopSpeedKmh = session.topSpeedKmh,
+            lastGpsKm = session.gpsKm,
+            lastElapsedSec = session.elapsedSec,
+            lastStartedAt = session.startedAt,
+            lastEdition = com.stepup.android.domain.RunEdition.LITE,
+            lastFlashPostId = session.flashPostId,
+        )
+        // 라이트 번개러닝의 대기실 — 결과로 넘기고 방에서 나온다(진행자면 방을 닫는다). 방 · 출발은 프로와 같은 party_* 그대로다
+        if (session.group != RunGroup.NONE && ServiceLocator.crewRepository.party.value.isActive) {
+            ServiceLocator.crewRepository.finishParty(session.startedAt, creditedSteps)
+        }
+        runCatching { ServiceLocator.runCheckpoints.clear(session.startedAt, session.recordingOwner) }
+        settling = false
+        ShoeDurabilityAlerts.clear(this@WalkSessionService)
+        ServiceCompat.stopForeground(this@WalkSessionService, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /**
      * 저장 없이 끝내기(시안 R07) — 이번 러닝을 정산하지도, 기록하지도 않고 닫는다.
      * 혼자 뛰는 러닝만. 모임 러닝은 방 · 순위가 얽혀 있어 저장하고 마친다.
      * 이 러닝 동안 걸은 걸음은 평소 걸음처럼 오늘 걸음에 그대로 남는다(러닝 보상만 없다).
@@ -1449,6 +1615,8 @@ class WalkSessionService : Service() {
     override fun onDestroy() {
         stopLocation()
         scope.cancel()
+        runSounds?.close()
+        runSounds = null
         super.onDestroy()
     }
 
@@ -1537,6 +1705,8 @@ class WalkSessionService : Service() {
         const val EXTRA_GROUP = "com.stepup.android.extra.GROUP"
         const val EXTRA_GROUP_CREW = "com.stepup.android.extra.GROUP_CREW"
         const val EXTRA_GROUP_NAME = "com.stepup.android.extra.GROUP_NAME"
+        const val EXTRA_EDITION = "com.stepup.android.extra.EDITION"
+        const val EXTRA_FLASH_POST = "com.stepup.android.extra.FLASH_POST"
 
         const val ACTION_START = "com.stepup.android.action.SESSION_START"
         const val ACTION_PAUSE = "com.stepup.android.action.SESSION_PAUSE"
@@ -1584,13 +1754,23 @@ class WalkSessionService : Service() {
         /**
          * @param partySize 파티런 인원(본인 포함). 1이면 개인 러닝.
          * @param group 대기실에서 출발한 러닝이면 그 모임([StartGroup.of]) — 화면 표시용이고 정산에는 쓰지 않는다.
+         * @param edition 러닝을 적을 판 — 라이트 화면(ui/lite/run)만 [com.stepup.android.domain.RunEdition.LITE] 로 켠다
+         * @param flashPostId 라이트 번개러닝이면 그 글 번호(lite_record_run flash_post_id). 프로는 0
          */
-        fun start(context: Context, partySize: Int = 1, group: StartGroup = StartGroup.NONE) {
+        fun start(
+            context: Context,
+            partySize: Int = 1,
+            group: StartGroup = StartGroup.NONE,
+            edition: com.stepup.android.domain.RunEdition = com.stepup.android.domain.RunEdition.PRO,
+            flashPostId: Long = 0,
+        ) {
             val intent = intent(context, ACTION_START)
                 .putExtra(EXTRA_PARTY_SIZE, partySize.coerceAtLeast(1))
                 .putExtra(EXTRA_GROUP, group.group.name)
                 .putExtra(EXTRA_GROUP_CREW, group.crewId)
                 .putExtra(EXTRA_GROUP_NAME, group.name)
+                .putExtra(EXTRA_EDITION, edition.name)
+                .putExtra(EXTRA_FLASH_POST, flashPostId.coerceAtLeast(0L))
             // 앱이 뒤에 있으면 Android 12+ 가 전경 서비스 시작을 막는다 — 앱이 죽지 않게 받아 시작 거절로 알린다
             try {
                 ContextCompat.startForegroundService(context, intent)

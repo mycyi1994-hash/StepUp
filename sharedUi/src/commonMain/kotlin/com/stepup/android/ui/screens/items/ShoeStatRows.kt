@@ -59,6 +59,8 @@ fun ShoeStatRows(
     only: Set<BarStat> = BarStat.entries.toSet(),
     /** 5판의 행운 줄 — 내구도만 따로 그리는 곳은 끈다 */
     luck: Boolean = only.size > 1,
+    /** 러닝 홈 카드(2026-12-02 시안 C1) — 내구도 줄을 "신발 수명 94%"로(분 대신 남은 비율). 출발 전 점검 등 다른 곳은 분 그대로 */
+    durabilityAsLife: Boolean = false,
 ) {
     val c = StepUpUi.colors
     val bars = statBars(shoe, rules).filter { it.stat in only }
@@ -70,7 +72,7 @@ fun ShoeStatRows(
                 when (bar.stat) {
                     BarStat.EFFICIENCY -> Res.string.my_shoes_stat_efficiency
                     BarStat.COMFORT -> Res.string.sdv_stat_comfort
-                    BarStat.DURABILITY -> Res.string.sdv_stat_durability
+                    BarStat.DURABILITY -> if (durabilityAsLife) Res.string.hc1_shoe_life else Res.string.sdv_stat_durability
                 },
             )
             val isDurability = bar.stat == BarStat.DURABILITY
@@ -78,6 +80,7 @@ fun ShoeStatRows(
                 isDurability && v5?.damaged == true -> stringResource(Res.string.v5_damaged)
                 bar.stat == BarStat.COMFORT && v5 != null -> "+" + "${com.stepup.android.domain.formatFixed((v5.comfortPct).toDouble(), 1)}" + "%"
                 isDurability && durabilityWornOut(shoe) -> stringResource(Res.string.v13_shoe_worn)
+                isDurability && durabilityAsLife -> "${durabilityPercent(shoe)}%"
                 // 좁은 칸은 남은 분만("29분") — "29 / 29분"은 칸을 넘는다
                 isDurability && compact -> durabilityEarnMinutes(shoe, rules)?.let { stringResource(Res.string.v4s_minutes, it.toString()) }
                     ?: "${durabilityPercent(shoe)}%"

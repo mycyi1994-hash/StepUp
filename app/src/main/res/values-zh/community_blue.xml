@@ -66,14 +66,12 @@
     <string name="story_blue_summary_title">没有路线的跑步记录</string>
     <string name="story_blue_summary_note">只分享距离和时间。</string>
     <string name="story_blue_error_body">没有路线也可以照常写帖子。</string>
-    <string name="story_blue_never_body">没有路线也可以写故事。</string>
     <string name="story_blue_check_again">重新确认</string>
     <string name="story_blue_window_info">路线只能附上今天到3天前的记录。</string>
     <string name="story_blue_place_public">帖子公开的地点</string>
-    <string name="story_blue_place_public_empty">请选择帖子要公开的地点。</string>
     <string name="story_blue_write_hint">写下跑步故事或想问的问题。</string>
     <string name="story_blue_runs_title">选择跑步记录</string>
-    <string name="story_blue_runs_body">今天到3天前 · 点一下即可附上</string>
+    <string name="story_blue_runs_body">点一下即可附上。</string>
     <string name="story_blue_runs_footer">%1$s至今天完成的跑步</string>
     <string name="story_blue_runs_skip">不附记录直接写</string>
     <string name="story_blue_attach">附上</string>

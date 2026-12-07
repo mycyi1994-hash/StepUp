@@ -511,8 +511,11 @@ class ForgeRepository(
                 value = (m.points("value") ?: 0).coerceAtLeast(0),
                 tenths = ForgeXp.tenthsOf(m.dbl("pct")) ?: ForgeXp.tenths(m.points("value") ?: 0, target.bar.need) ?: 0,
                 block = ForgeMaterialBlock.of(m.str("block")),
-                precious = (m["precious"] as? JsonArray).orEmpty()
-                    .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(ForgePrecious::of) }.distinct(),
+                precious = ForgePrecious.relevant(
+                    (m["precious"] as? JsonArray).orEmpty()
+                        .mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.let(ForgePrecious::of) }.distinct(),
+                    material = itemRarity, target = rarity,
+                ),
             )
         }
         return ForgeLoad.XpReady(

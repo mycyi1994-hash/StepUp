@@ -12,7 +12,7 @@
     <string name="ers_points_help_comfort">消耗更少能量 · 每天赚得更多</string>
     <string name="ers_points_help_durability">跑得更久 · 满修费用不变</string>
     <string name="ers_points_note_final">分配后的点数不能马上收回。每升%1$d级可以重新分配一次。</string>
-    <string name="ers_points_note_respec">可重新分配 1 次 · 每升%1$d级获得一次。减少已分配的点数时会用掉。</string>
+    <string name="ers_points_note_respec">可重新分配 1 次。每升%1$d级获得一次，减少已分配的点数时会用掉。</string>
     <string name="ers_points_recommend">按推荐分配</string>
     <string name="ers_points_recommend_all">从头按推荐分配</string>
     <string name="ers_upg_respec">可以重新分配一次属性点</string>

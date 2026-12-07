@@ -3,10 +3,7 @@
 <resources>
     <string name="wl_title">ウォレット</string>
     <string name="wl_info_cd">SUPについて</string>
-    <string name="wl_balance">保有SUP</string>
     <string name="wl_unit">SUP</string>
-    <string name="wl_earned">累計獲得</string>
-    <string name="wl_spent">累計使用</string>
     <string name="wl_web3">WEB3ウォレット</string>
     <string name="wl_web3_unlinked">接続するとプレミアム抽選の特典</string>
     <string name="wl_web3_unlinked_plain">ウォレットアドレスをこのアカウントに連携します</string>
@@ -51,13 +48,13 @@
     <string name="wl_info_title">SUPについて</string>
     <string name="wl_info_head">アプリに記録されたSUPです</string>
     <string name="wl_info_body">獲得と使用の履歴を確認できます。</string>
-    <string name="wl_info_draw_head">プレミアム抽選の回数は別に管理されます。</string>
+    <string name="wl_info_draw_head">プレミアム抽選の回数はSUPとは別に数えます。</string>
     <string name="wl_info_draw_body">残りの回数はシューズ抽選で確認します。</string>
     <string name="wl_linked_title">WEB3ウォレット</string>
     <string name="wl_linked_head">ウォレットが接続されています</string>
     <string name="wl_linked_body">プレミアム抽選の回数はシューズで確認します。</string>
     <string name="wl_linked_plain_body">このSTEPUPアカウントにウォレットアドレスが連携されています。StepUpが秘密鍵を預かったり資産を移動したりすることはありません。</string>
-    <string name="wl_linked_gift">接続ギフトは付与が確認されてから反映されます。</string>
+    <string name="wl_linked_gift">接続ギフトは確認が終わると届きます。</string>
     <string name="wl_open_draw">シューズ抽選を見る</string>
     <string name="wl_benefit_title">プレミアム抽選を無料で受け取る</string>
     <string name="wl_benefit_sub">WEB3ウォレットを接続して始めましょう。</string>

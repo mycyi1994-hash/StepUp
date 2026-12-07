@@ -21,7 +21,7 @@
     <string name="ca_row_cd">%1$s, %2$s, %3$s</string>
     <string name="ca_kind_run">Run proof</string>
     <string name="ca_kind_course">Course finish proof</string>
-    <string name="ca_kind_badge">Badge · %1$s</string>
+    <string name="ca_kind_badge">%1$s badge</string>
     <string name="ca_kind_mint">Shoe NFT minted</string>
     <string name="ca_kind_sync">Shoe stats updated</string>
     <string name="ca_kind_other">Chain record</string>
@@ -47,7 +47,7 @@
     <string name="ca_badge_first_run">First run</string>
     <string name="ca_badge_distance">%1$d km total</string>
     <string name="ca_badge_streak">%1$d-day streak</string>
-    <string name="ca_run_detail">%1$s km · %2$d min</string>
+    <string name="ca_run_detail">%1$s km in %2$d min</string>
     <string name="ca_run_km">%1$s km</string>
     <string name="ca_sneaker">Shoe</string>
     <string name="ca_guide_title">What gets recorded on chain</string>

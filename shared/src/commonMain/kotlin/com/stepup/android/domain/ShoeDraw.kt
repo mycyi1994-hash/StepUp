@@ -10,7 +10,8 @@ enum class DrawKind { FREE, PREMIUM }
  * 뽑기 현황(서버 draw_status). 출처마다 **남은** 수다 — 처음 준 수나 평생 합과 섞지 않는다.
  *
  * 무료는 오늘 몫([dailyLeft], 자정에 새로 생기고 넘어가지 않는다)과 첫 가입 선물([signupLeft]).
- * 상급은 지갑 첫 연결 선물([giftLeft]) · 연결 뒤 러닝으로 받은 기회([runLeft]) · 운영자 · 앱 업데이트 선물([rewardLeft], 지갑 없이 쓴다).
+ * 상급은 선물([rewardLeft], 지갑 없이 쓴다 — 운영자 · 앱 업데이트 선물, 서버 0137 부터 지갑 첫 연결 선물 · 연결 뒤 러닝으로 받은 기회도) ·
+ * 예전 줄(지갑 첫 연결 선물 [giftLeft] · 러닝으로 받은 기회 [runLeft] — 0137 이 모두 선물로 옮겨 보통 0, 첫 뽑기 에픽 확정 [genesisLeft] 은 없앴다).
  * 수를 주고 줄이는 것은 모두 서버다 — 폰은 이 값을 비출 뿐이다.
  */
 data class DrawStatus(
@@ -40,6 +41,9 @@ data class DrawStatus(
 
     /** 지갑이 있어야 쓰는 상급 기회 — 첫 연결 선물 · 러닝으로 받은 것 */
     val walletPremiumLeft: Int get() = giftLeft.coerceAtLeast(0) + runLeft.coerceAtLeast(0)
+
+    /** 지갑 첫 연결 선물이 들어가는 칸 — 0137 전 서버는 [giftLeft], 0137 부터는 [rewardLeft](둘을 더해 어느 서버든 맞다) */
+    val linkGiftCount: Int get() = giftLeft.coerceAtLeast(0) + rewardLeft.coerceAtLeast(0)
 
     /** 남은 상급 뽑기 전부 — 서버가 어느 것을 쓰든 한 번 뽑으면 하나 준다(결과 확인이 이 수로 가른다) */
     val premiumLeft: Int get() = walletPremiumLeft + rewardLeft.coerceAtLeast(0)

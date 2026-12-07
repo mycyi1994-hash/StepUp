@@ -1,10 +1,10 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 러닝 홈 스댕이 배너 · 준비 중 팝업(2026-11-29 — ui/screens/pup/PupSoon.kt) -->
 <resources>
-    <string name="pup_banner_body">Run, check in every day,\nand watch Sdaengi grow!</string>
+    <string name="pup_banner_body">Run, check in every day,\nand raise Sdaengi.</string>
     <string name="pup_soon_chip">Coming soon</string>
-    <string name="pup_soon_title">Sdaengi is still growing up!</string>
-    <string name="pup_soon_body">Sdaengi is napping on a fluffy cushion, getting ready to meet you.\nSoon you can feed it, give it treats and raise it together 🐾</string>
-    <string name="pup_soon_ok">I\'ll wait!</string>
-    <string name="pup_banner_cd">Raise Sdaengi — coming soon</string>
+    <string name="pup_soon_title">Raising Sdaengi opens soon</string>
+    <string name="pup_soon_body">Once it opens, you can raise Sdaengi with meals and treats.</string>
+    <string name="pup_soon_ok">OK</string>
+    <string name="pup_banner_cd">Raise Sdaengi, coming soon</string>
 </resources>

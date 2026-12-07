@@ -221,7 +221,7 @@ class ShoeCareStore(
                 }
                 else -> RepairPhase.Blocked(CareBlock.OTHER)
             }
-            ExperienceEvents.emit(if (next is RepairPhase.Done) FeedbackCue.Success else FeedbackCue.Error)
+            ExperienceEvents.emit(if (next is RepairPhase.Done) FeedbackCue.RepairDone else FeedbackCue.Error)
             setRepair(id, next)
         }
     }

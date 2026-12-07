@@ -61,6 +61,7 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpFonts
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 달리기 v2 — 2026-10-16 전달본(stepup-crew-running.html, SHA-256 2b24898e…)이 함께 쓰는 부품.
@@ -367,7 +368,7 @@ fun CrewReadyDots(ready: Int, total: Int, modifier: Modifier = Modifier) {
 fun CrewGridCell(member: PartyMember, avatar: Dp, modifier: Modifier = Modifier) {
     val c = crewColors()
     val status = stringResource(if (member.ready) Res.string.run_cr_ready else Res.string.run_cr_not_ready)
-    val line = if (member.isHost) stringResource(Res.string.run_cr_host) + " · " + status else status
+    val line = if (member.isHost) joinShown(stringResource(Res.string.run_cr_host), status) else status
     val name = if (member.isMe) stringResource(Res.string.run_cr_me_only) else member.name
     Column(
         modifier.semantics(mergeDescendants = true) {}.testTag("party-member-${member.id}"),

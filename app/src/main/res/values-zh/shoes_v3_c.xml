@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sv3c_points_title">分配点数</string>
+    <string name="sv3c_points_day">这样分配，每天约</string>
+    <string name="sv3c_points_recommend">按推荐</string>
+    <string name="sv3c_points_save">保存</string>
+    <string name="sv3c_repair_free">免费修理</string>
+    <string name="sv3c_forge_next">距下一级</string>
+    <string name="sv3c_forge_materials">放入的跑鞋</string>
+    <string name="sv3c_bottle_have">拥有的经验值</string>
+    <string name="sv3c_bottle_pick">要倒入的跑鞋</string>
+    <string name="sv3c_bottle_pour">倒入 %1$s</string>
+    <string name="sv3c_market_title">跑鞋交易所</string>
+    <string name="sv3c_market_all">全部</string>
+    <string name="sv3c_market_last">最近成交</string>
+    <string name="sv3c_market_no_trade">暂无成交</string>
+    <string name="sv3c_market_reclaim">已上架的跑鞋和出价可在下方撤回</string>
+</resources>

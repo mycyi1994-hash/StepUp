@@ -14,7 +14,6 @@ import com.stepup.android.domain.ChatNoticeDraft
 import com.stepup.android.domain.ChatReportReason
 import com.stepup.android.domain.ChatRoomMeta
 import com.stepup.android.domain.ChatRoomSummary
-import com.stepup.android.domain.CrewMember
 import com.stepup.android.domain.CrewPerson
 import com.stepup.android.domain.CrewPersonRole
 import com.stepup.android.domain.RecordingOwner
@@ -320,12 +319,6 @@ class CrewChatRepository<Img : Any>(
     }
 
     // ── 크루원 ──────────────────────────────────────────────────
-
-    /** 06 크루원 — 크루장 먼저, 먼저 들어온 순(기존 crew_roster) */
-    suspend fun members(crewId: String): ChatOutcome<List<CrewMember>> =
-        crewApi.roster(crewId).chat().map { rows ->
-            rows.map { CrewMember(it.userId, it.name, it.role == "OWNER", it.joinedAt.isoToMillis(), it.weekKm, it.weekRuns) }
-        }
 
     /** 07 · 33 크루원 한 사람(기존 crew_person) — 지금 멤버가 아니면 NONE */
     suspend fun person(crewId: String, userId: String): ChatOutcome<CrewPerson> =

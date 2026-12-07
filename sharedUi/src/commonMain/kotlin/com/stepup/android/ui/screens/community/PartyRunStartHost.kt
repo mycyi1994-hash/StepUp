@@ -124,7 +124,11 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
         }
         if (!crewRoom) return@LaunchedEffect
         when (party.phase) {
-            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) CrewLaunch.begin(id, party.startsAtLocal)
+            PartyPhase.COUNTDOWN -> if (party.startsAtLocal > 0) {
+                // 연출의 로고 · 스댕이 그림을 뒤에서 미리 푼다
+                com.stepup.android.ui.components.prewarmRunStartWordmark(context)
+                CrewLaunch.begin(id, party.startsAtLocal)
+            }
             PartyPhase.LOBBY, PartyPhase.IDLE -> CrewLaunch.end(id)
             else -> Unit
         }
@@ -134,6 +138,8 @@ fun PartyRunStartHost(onLobby: Boolean, onRunStarted: () -> Unit) {
     LaunchedEffect(party.phase, party.partyId, onLobby) {
         val id = party.partyId ?: return@LaunchedEffect
         if (party.phase != PartyPhase.RUNNING || PartyRunStart.handled(id)) return@LaunchedEffect
+        // 라이트 번개의 방(2026-12-01) — 라이트 대기실이 스스로 라이트 러닝(edition = LITE)으로 켠다. 여기서 프로 러닝으로 켜지 않는다
+        if (com.stepup.android.data.repo.LiteFlashRooms.owns(party.flashPostId)) return@LaunchedEffect
         val run = com.stepup.android.core.AppServices.run.state.value
         when {
             // 이 모임의 러닝이 이미 돌고 있다(되살린 러닝 등) — 하나 더 켜지 않고 그 러닝으로 간다

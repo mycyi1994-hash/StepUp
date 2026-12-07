@@ -15,7 +15,7 @@
     <string name="share_daypart_evening">夕方</string>
     <string name="share_daypart_night">夜</string>
     <string name="share_run_title">%1$s %2$sのラン</string>
-    <string name="share_run_text">StepUpで %1$s km · %2$s 走りました</string>
+    <string name="share_run_text">StepUpで%2$sかけて%1$s km走りました</string>
     <string name="share_card_steps">歩数</string>
     <string name="share_card_shoe">シューズ</string>
     <string name="share_chip_map">地図</string>
@@ -29,5 +29,5 @@
     <string name="v13_rank_same">先週と同じ順位</string>
     <string name="v13_rank_members">人数</string>
     <string name="v13_rank_members_value">%1$d人</string>
-    <string name="v13_rank_share_text">StepUp 今週のクルー順位 · %1$s %2$d位</string>
+    <string name="v13_rank_share_text">StepUp 今週のクルー順位：%1$s %2$d位</string>
 </resources>

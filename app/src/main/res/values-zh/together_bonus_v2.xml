@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一起跑加成第 2 版(服务器 0136，2026-12-02)。四种语言一起改 -->
+<resources>
+    <string name="tb2_meet_note">出发时真正在身边的跑团成员按线下表获得加成，并获得全部等级加成。不在身边的人按线上表获得。</string>
+    <string name="tb2_remote_note">线上跑团跑按线上表获得加成，并获得等级加成的%1$s%%。</string>
+    <string name="tb2_flash_solo_soon">3 分钟后一个人也可以出发</string>
+    <string name="tb2_flash_early_soon">大家都准备好的话，3 分钟一到就出发</string>
+</resources>

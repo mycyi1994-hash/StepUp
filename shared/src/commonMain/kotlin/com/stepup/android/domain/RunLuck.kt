@@ -24,6 +24,9 @@ object RunLuck {
         else -> Tone.EVEN
     }
 
+    /** 소수 둘째 자리로 맞춘 운이 ×1.00 보다 크면 1, 작으면 -1, 같으면 0 — 결과 화면은 0 이면 줄을 두지 않는다 */
+    fun direction(luck: Double): Int = cents(luck).compareTo(100)
+
     /** "×1.12" — 소수 둘째 자리, 앱 언어와 상관없이 점 */
     fun factor(luck: Double): String = "×" + "${com.stepup.android.domain.formatFixed((cents(luck) / 100.0).toDouble(), 2)}"
 

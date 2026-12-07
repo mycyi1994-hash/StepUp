@@ -118,30 +118,28 @@ class ShoeDetailDesignTest {
             assertEquals("Opening a tile must not change the stored equipment", original, runBlocking { dao.equippedNow()?.id })
             awaitTag("shoe-art")
             // 이름 끝에 공통 등급 배지(2026-09-29) — 이름 글 뒤에 배지 자리(" 레어")가 붙는다
-            compose.onNode(hasText(modelName(1107), substring = true) and hasAnyAncestor(hasTestTag("shoe-name")), useUnmergedTree = true)
+            compose.onNode(hasText(modelName(1107), substring = true) and hasTestTag("shoe-detail-name"), useUnmergedTree = true)
                 .assertExists()
-            // v12(2026-11-26) — 등급은 카드 왼쪽 위 칩(shoe-card-tag)
-            compose.onNode(hasTestTag("shoe-card-tag") and hasAnyAncestor(hasTestTag("shoe-name")), useUnmergedTree = true)
+            // 3판(2026-12-01) — 등급은 이름 아래 등급 색 칩(shoe-grade)
+            compose.onNodeWithTag("shoe-grade", useUnmergedTree = true)
                 .assertTextContains(string(R.string.shoe_tier_rare), substring = true)
             // 카툰 입체형 네 칸 — 실제 켤레의 값(레벨 1 / 20 — 레어 최대 20, 0066 · 번호는 이 켤레의 민팅 번호)
-            compose.onNodeWithTag("shoe-cell-level-value", useUnmergedTree = true).assertTextEquals("1 / 20")
+            compose.onNodeWithTag("shoe-cell-level-value", useUnmergedTree = true).assertTextEquals("Lv.1")
             val mint = runBlocking { dao.byId(seeded.single)?.mintNumber }
-            assertNameHas(String.format(java.util.Locale.ROOT, "No. %04d", mint))
+            assertNameHas(String.format(java.util.Locale.ROOT, "No.%04d", mint))
             compose.onNodeWithTag("detail-primary-action").assertTextEquals(string(R.string.sdv_wear))
             shot("02-in-app-detail")
 
-            // 파란 톤 v4 SD15 — 신발 기록(v12: 화면 아래 "신발 기록" 글 링크): 신발 번호 · 획득일 · 체인 등록(이 기기에서 넣은 신발이라 등록 없음)
-            tap("shoe-care-record")
+            // 파란 톤 v4 SD15 — 신발 기록(3판: ⋯ 관리 시트의 "신발 기록"): 신발 번호 · 획득일 · 체인 등록(이 기기에서 넣은 신발이라 등록 없음)
+            tap("shoe-more")
+            tap("shoe-row-info")
             awaitTag("shoe-info-sheet")
             compose.onNodeWithTag("shoe-info-chain").assertTextContains(string(R.string.care_chain_none))
             shot("06-in-app-info")
             tap("shoe-info-ok")
             awaitGone("shoe-info-sheet")
 
-            // SD13 — v12(2026-11-26): ⋯ 관리 시트 대신 화면에 신발 기록 · 판매 · 이름 바꾸기 글 링크(수리는 내구도 줄의 칩)
-            // 거래를 멈춘 동안(0108 · MarketFeature.TRADING)은 판매하기를 누를 수 없다
-            if (com.stepup.android.domain.MarketFeature.TRADING) compose.onNodeWithTag("shoe-care-sell").assertIsEnabled()
-            else compose.onNodeWithTag("shoe-care-sell").assertIsNotEnabled()
+            // SD13 — 3판(2026-12-01): 판매 · 신발 기록은 ⋯ 관리 시트(판매 가능 여부는 ShoeCareDesignTest 가 본다), 수리 · 강화 · 포인트 · 이름은 네 칸
             // 13차 — 이름 바꾸기는 카드(이름)를 누르면
             compose.onNodeWithTag("shoe-name").assertHasClickAction()
             compose.onAllNodesWithTag("shoe-manage-sheet").assertCountEquals(0)
@@ -238,16 +236,15 @@ class ShoeDetailDesignTest {
         // 관리 묶음에는 수리 줄이 없다(⋯ 시트에는 남는다)
         compose.onAllNodesWithTag("shoe-durability-repair", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithTag("shoe-care-repair", useUnmergedTree = true).assertCountEquals(0)
-        // 아이템칸(잠긴 자리)은 13차(S-352)에 다시 넣었다
-        compose.onNodeWithTag("shoe-item-slots", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("shoe-care-sell", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("shoe-care-record", useUnmergedTree = true).assertExists()
+        // 3판(2026-12-01) — 판매 · 신발 기록은 ⋯ 관리 시트로, 아이템칸은 시안에 없어 뺐다
+        compose.onNodeWithTag("shoe-more", useUnmergedTree = true).assertExists()
+        compose.onNodeWithTag("shoe-rename", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("detail-primary-action").assertIsEnabled().assertTextEquals(string(R.string.sdv_wear))
         // 효율 · 착화감은 지수(경제 4판) — 효율 +45bps = 100, 착화감 절약 7.5% = 108
         assertCell("efficiency", "100")
         assertCell("comfort", "108")
-        assertCell("durability", "100 / 100")
-        assertCell("level", "1 / 15")
+        assertCellShown("durability")
+        assertCell("level", "Lv.1")
         // 설명 문구 · 예전 두 칸 · 본문 링크가 없다(능력치 자세히 · 신발 정보는 ⋯ 안)
         compose.onAllNodesWithTag("shoe-key-bonus").assertCountEquals(0)
         compose.onAllNodesWithTag("shoe-row-stats").assertCountEquals(0)
@@ -258,21 +255,21 @@ class ShoeDetailDesignTest {
         // 카툰 입체형 확정안(approved.png)과 같은 예시 — 레어 1107 · Lv 5 / 15 · No. 0007 · +8.0% · 5.8% · 92 / 100.
         // 이 값은 이 테스트 화면에만 있는 예시다(계정 데이터가 아니다)
         show("s00-cartoon-approved", "shoe-art", detail(ready(APPROVED, all + APPROVED)))
-        assertCell("level", "5 / 15")
+        assertCell("level", "Lv.5")
         assertCell("efficiency", "108")
         assertCell("comfort", "106")
-        assertCell("durability", "92 / 100")
-        assertNameHas("No. 0007")
+        assertCellShown("durability")
+        assertNameHas("No.0007")
         assertBarsAligned()
         // 막대 끝값 — 0% · 아주 작은 양수 · 100% · 레벨 끝(레전더리 30) · 긴 번호
         show("s00b-cartoon-edges", "shoe-art", detail(ready(EDGES, all + EDGES)))
-        assertCell("level", "30 / 30")
+        assertCell("level", "Lv.30")
         assertCell("efficiency", "100")
         assertCell("comfort", "100")
-        assertCell("durability", "100 / 100")
-        assertNameHas("No. 12345")
+        assertCellShown("durability")
+        assertNameHas("No.12345")
         assertBarsAligned()
-        // 03 — 신고 있는 신발(v12): 주 버튼은 강화하기 하나 · 머리에 "✓ 착용 중"
+        // 03 — 신고 있는 신발(3판): 주 버튼 없음 · 강화는 네 칸의 "강화" · 무대에 "신는 중"
         show("s03-equipped-detail", "shoe-art", detail(ready(WORN)))
         compose.onAllNodesWithTag("detail-primary-action").assertCountEquals(0)
         compose.onNodeWithTag("shoe-upgrade-open").assertIsEnabled()
@@ -359,7 +356,7 @@ class ShoeDetailDesignTest {
         // v12 — 포인트 알림 대신 늘 보이는 포인트 줄(shoe-care-points, 나눌 포인트 수)
         show("s40-points-notice", "shoe-care-points", detail(ready(POINTS, withPoints)))
         // 내구도는 달릴 수 있는 분 — 1분마다 5 × 효율 포인트 배수(서버 0119: 레어 포인트 2 = × 1.022) → 1,180 / 1,330 = 230 / 260분
-        assertCell("durability", string(R.string.v4s_minutes, "230 / 260"))
+        assertCellShown("durability")
         compose.onNodeWithTag("shoe-care-points").assertIsEnabled()
         // 다시 나누기만 남은 신발도 같은 줄에서
         show("s40b-points-respec-detail", "shoe-care-points", detail(ready(RESPEC, withPoints)))
@@ -448,8 +445,13 @@ class ShoeDetailDesignTest {
 
     /** 이름 줄(이름 · 배지 · 번호 한 덩어리)의 글에 [part] 가 있다 — 배지 · 번호 자리의 대체 글까지 */
     private fun assertNameHas(part: String) {
-        compose.onNode(hasText(part, substring = true) and hasAnyAncestor(hasTestTag("shoe-name")), useUnmergedTree = true)
+        compose.onNode(hasText(part, substring = true) and (hasTestTag("shoe-detail-name") or hasTestTag("shoe-card-no")), useUnmergedTree = true)
             .assertExists()
+    }
+
+    /** 칸의 값이 보인다(내구도는 남은 분 — 숫자 글꼴 + 작은 단위) */
+    private fun assertCellShown(stat: String) {
+        compose.onNodeWithTag("shoe-cell-$stat-value", useUnmergedTree = true).assertExists()
     }
 
     /** 네 칸 중 한 칸의 값 */

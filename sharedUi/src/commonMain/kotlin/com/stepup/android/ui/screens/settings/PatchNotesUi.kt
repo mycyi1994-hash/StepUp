@@ -100,7 +100,12 @@ fun UpdateNewsHost(allowed: Boolean, onOpenHistory: () -> Unit) {
         decided = true
     }
     if (!decided || !show || !allowed || release == null) return
-    LaunchedEffect(release.version) { runCatching { AppServices.userPrefs.setPatchNotesSeen(current) } }
+    val feedback = com.stepup.android.ui.experience.LocalFeedback.current
+    LaunchedEffect(release.version) {
+        // 창이 뜰 때 한 번(sfx_update_open)
+        feedback?.play(com.stepup.android.ui.experience.FeedbackCue.UpdateOpen)
+        runCatching { AppServices.userPrefs.setPatchNotesSeen(current) }
+    }
     UpdateNewsDialog(
         release, testBuild,
         onClose = { show = false },
@@ -232,35 +237,45 @@ fun UpdateHistoryScreen(onBack: () -> Unit) {
     SystemBackHandler(onBack = onBack)
     val c = StepUpUi.colors
     val current = com.stepup.android.core.AppBuild.VERSION_NAME
-    val face = if (c.dark) Color(0xFF10172A) else Color.White
-    val line = if (c.dark) Color(0x1FA0B9FF) else Color(0x1F3C3C43)
     Column(Modifier.fillMaxSize().testTag("update-history")) {
-        NavHeader(stringResource(Res.string.pn_history_title), onBack = onBack, backTag = "update-history-back")
+        com.stepup.android.ui.components.BluePageHeader(
+            stringResource(Res.string.pn_history_title), onBack, Modifier.padding(horizontal = 16.dp),
+        )
         LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 28.dp)) {
             items(PatchNotes.releases, key = { it.version }) { release ->
                 val notes = PatchNotes.visible(release, testBuild)
-                Column(Modifier.padding(bottom = 28.dp).testTag("update-history-${release.version}")) {
-                    Row(Modifier.fillMaxWidth().height(24.dp).padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(release.version, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.ExtraBold,
-                            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"))
-                        if (release.version == current) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(Res.string.pn_current), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+                val now = release.version == current
+                Column(
+                    Modifier.padding(bottom = 14.dp).fillMaxWidth()
+                        .v3Card(v3Face(), v3Edge()).padding(horizontal = 20.dp, vertical = 18.dp)
+                        .testTag("update-history-${release.version}"),
+                ) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            release.version, color = if (now) c.accentText else c.label,
+                            style = StepUpUi.type.numberStat.copy(fontSize = 26.sp, lineHeight = 30.sp),
+                        )
+                        Spacer(Modifier.width(12.dp))
+                        Text(release.date, color = c.tertiaryLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                            modifier = Modifier.weight(1f))
+                        if (now) {
+                            Box(
+                                Modifier.clip(RoundedCornerShape(50)).background(c.primary).padding(horizontal = 12.dp, vertical = 5.dp),
+                            ) {
+                                Text(stringResource(Res.string.pn_current), color = Color.White, fontSize = 14.sp, fontWeight = FontWeight.Bold)
+                            }
                         }
-                        Spacer(Modifier.weight(1f))
-                        Text(release.date, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
                     }
-                    Spacer(Modifier.height(12.dp))
-                    Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp)).background(face)) {
-                        notes.forEachIndexed { i, note ->
-                            if (i > 0) Box(Modifier.padding(horizontal = 18.dp).fillMaxWidth().height(1.dp).background(line))
-                            Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 18.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Text(stringResource(note.title), color = c.label, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                                    modifier = Modifier.weight(1f, fill = false))
-                                if (note.isNew) {
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(stringResource(Res.string.pn_new), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-                                }
+                    Spacer(Modifier.height(10.dp))
+                    notes.forEach { note ->
+                        Row(Modifier.fillMaxWidth().heightIn(min = 36.dp).padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Box(Modifier.size(8.dp).clip(RoundedCornerShape(50)).background(if (now) c.primary else c.tertiaryLabel))
+                            Spacer(Modifier.width(14.dp))
+                            Text(stringResource(note.title), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.SemiBold,
+                                modifier = Modifier.weight(1f, fill = false))
+                            if (note.isNew) {
+                                Spacer(Modifier.width(6.dp))
+                                Text(stringResource(Res.string.pn_new), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                             }
                         }
                     }

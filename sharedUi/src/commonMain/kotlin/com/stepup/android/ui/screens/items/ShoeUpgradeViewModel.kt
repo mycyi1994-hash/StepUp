@@ -391,6 +391,7 @@ class ShoeUpgradeViewModel(
         busy = true
         quoteJob?.cancel()
         val snapshot = xpMaterialsOf(quote.materialIds)
+        ExperienceEvents.emit(FeedbackCue.UpgradeCharge)
         _state.update { it.copy(sheet = UpgradeSheet.None, phase = UpgradePhase.Running, xpRunning = snapshot, xpQuote = quote, notice = null) }
         viewModelScope.launch {
             try {
@@ -478,6 +479,7 @@ class ShoeUpgradeViewModel(
         if (busy || runningNow) return
         busy = true
         val snapshot = materialsOf(quote.materialIds)
+        ExperienceEvents.emit(FeedbackCue.UpgradeCharge)
         _state.update { it.copy(sheet = UpgradeSheet.None, phase = UpgradePhase.Running, running = snapshot, quote = quote) }
         viewModelScope.launch {
             try {
@@ -525,7 +527,7 @@ class ShoeUpgradeViewModel(
                 reload()
             }
             is ForgeOutcome.Done -> {
-                ExperienceEvents.emit(if (outcome.result.success) FeedbackCue.Success else FeedbackCue.Error)
+                ExperienceEvents.emit(if (outcome.result.success) FeedbackCue.UpgradeSuccess else FeedbackCue.UpgradeFail)
                 val before = _state.value.quote?.before ?: _state.value.info?.stats
                 _state.update {
                     it.copy(
@@ -541,7 +543,14 @@ class ShoeUpgradeViewModel(
                 _state.update { it.copy(shoe = localShoe(it.targetId) ?: it.shoe) }
             }
             is ForgeOutcome.XpDone -> {
-                ExperienceEvents.emit(FeedbackCue.Success)
+                ExperienceEvents.emit(FeedbackCue.UpgradeSuccess)
+                // 레벨이 올랐으면 강화 소리 뒤에 신발 레벨업 소리(배치표 sfx_shoe_levelup — 겹치지 않게 조금 뒤)
+                if (outcome.result.levelAfter > outcome.result.levelBefore) {
+                    viewModelScope.launch {
+                        kotlinx.coroutines.delay(LEVEL_UP_CUE_DELAY_MS)
+                        ExperienceEvents.emit(FeedbackCue.ShoeLevelUp)
+                    }
+                }
                 val s = _state.value
                 val target = s.xp?.target?.takeIf { it.id == outcome.result.targetId }
                 val stats = targetStats(s.shoe, outcome.result.levelBefore, target?.maxLevel)
@@ -840,3 +849,6 @@ data class ShoeUpgradeState(
     /** 경험치 강화 — 고른 재료와 맞는 견적(없으면 null) */
     val liveXpQuote: XpQuote? get() = xpQuote?.takeIf { it.covers(xpSelection.ids) && !xpQuoteFailed }
 }
+
+/** 강화 소리(0.76초)가 거의 끝난 뒤에 레벨업 소리 */
+private const val LEVEL_UP_CUE_DELAY_MS = 650L

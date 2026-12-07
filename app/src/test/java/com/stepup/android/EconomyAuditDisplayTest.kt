@@ -134,10 +134,10 @@ class EconomyAuditDisplayTest {
         assertEquals(1.0, active.forFlash().uploadPartyMultiplier(4), 1e-12)
         // 규칙을 아직 못 받았어도(기본값 ACTIVE) 1 — 치르지 않을 수 있는 배수를 예상에 넣지 않는다
         assertEquals(1.0, TogetherRule.FALLBACK.forFlash().uploadPartyMultiplier(4), 1e-12)
-        // 예전 서버(0120 전) · 번개만 예전 규칙으로 되돌린 서버 — 함께 출발한 인원으로 +10%/명
-        assertEquals(1.3, TogetherRule.LEGACY.forFlash().uploadPartyMultiplier(4), 1e-12)
+        // 예전 서버(0120 전) · 번개만 예전 규칙으로 되돌린 서버 — 함께 출발한 인원으로 번개 표(0136 — 4명 4%)
+        assertEquals(1.04, TogetherRule.LEGACY.forFlash().uploadPartyMultiplier(4), 1e-12)
         val flashOld = active.copy(flashRule = "LEGACY")
-        assertEquals(1.3, flashOld.forFlash().uploadPartyMultiplier(4), 1e-12)
+        assertEquals(1.04, flashOld.forFlash().uploadPartyMultiplier(4), 1e-12)
         // 크루 규칙은 그대로 ACTIVE
         assertEquals(1.0, flashOld.uploadPartyMultiplier(4), 1e-12)
         // 혼자면 배수 없음

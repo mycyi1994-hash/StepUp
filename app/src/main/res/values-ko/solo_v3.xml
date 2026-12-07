@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 혼자 러닝 출발 전 확인 · 출발 확인 창 · 출발 연출(2026-12-01 docs/redesign/together-2026-12-01 "2차로 정한 것") -->
+<resources>
+    <string name="solo_change_shoe">신발 바꾸기</string>
+    <string name="solo_item_count">%1$d개</string>
+    <string name="solo_confirm_title">출발할까요?</string>
+    <string name="solo_confirm_items">적용 중인 아이템</string>
+    <string name="solo_confirm_go">출발</string>
+    <string name="solo_countdown_skip">누르면 바로 러닝 화면으로 가요</string>
+</resources>

@@ -73,6 +73,7 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
 import kotlinx.coroutines.delay
+import com.stepup.android.ui.components.joinShown
 
 /** 기준점 · 핀 · 코스가 모두 없을 때 지도에서 고르기를 여는 자리(서울 시청) — 거리를 재는 데 쓰지 않는다 */
 private val DEFAULT_MAP_CENTER = GeoPoint(37.5663, 126.9779)
@@ -394,7 +395,7 @@ private fun StoryPlaceCardRow(place: StoryPlace, distance: String, chosen: Boole
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(place.name, style = runTextStyle(17.sp, t.text, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            val sub = listOf(place.address, distance).filter { it.isNotBlank() }.joinToString(" · ")
+            val sub = listOf(place.address, distance).joinShown()
             if (sub.isNotEmpty()) Text(sub, style = runTextStyle(14.sp, t.label, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         if (chosen) {

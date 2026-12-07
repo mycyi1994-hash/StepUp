@@ -3,9 +3,9 @@
 <resources>
     <!-- 01 크루 홈 -->
     <string name="crew5_home_header">나의 크루</string>
-    <string name="crew5_home_sub_level">Lv.%1$d · %2$s</string>
+    <string name="crew5_home_sub_level">%2$s (Lv.%1$d)</string>
     <string name="crew5_home_sub_level_only">Lv.%1$d</string>
-    <string name="crew5_home_sub_new">새 크루 · 첫 크루 러닝을 기다려요</string>
+    <string name="crew5_home_sub_new">아직 크루 러닝을 하지 않은 새 크루예요</string>
     <string name="crew5_pool_title">오늘 크루 내구도</string>
     <string name="crew5_pool_today_n">오늘 %1$d명</string>
     <string name="crew5_pool_reset">한국 시간 자정에 초기화</string>
@@ -23,13 +23,13 @@
 
     <!-- 02 열린 대기실 -->
     <string name="crew5_rooms_header">크루 러닝</string>
-    <string name="crew5_rooms_title">오늘, 같이 달려요</string>
+    <string name="crew5_rooms_title">오늘 열린 대기실</string>
     <string name="crew5_rooms_sub">크루원 누구나 대기실을 열 수 있어요.</string>
     <string name="crew5_rooms_count">%1$d / %2$d명</string>
     <string name="crew5_rooms_full">가득 참</string>
     <string name="crew5_rooms_mine">내 대기실</string>
-    <string name="crew5_rooms_course">%1$s · %2$s km</string>
-    <string name="crew5_rooms_host">진행자 %1$s · %2$s 열림 · 준비 %3$d명</string>
+    <string name="crew5_rooms_course">%1$s %2$s km</string>
+    <string name="crew5_rooms_host">%1$s님이 %2$s에 열었고 %3$d명이 준비했어요</string>
     <string name="crew5_rooms_enter">대기실 들어가기</string>
     <string name="crew5_rooms_back">내 대기실로 돌아가기</string>
     <string name="crew5_rooms_empty_title">아직 열린 대기실이 없어요</string>
@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">대기실을 불러오지 못했어요</string>
     <string name="crew5_rooms_reload">다시 불러오기</string>
     <string name="crew5_rooms_new">새 대기실 만들기</string>
-    <string name="crew5_rooms_done_today">오늘 크루 러닝을 이미 했어요. 크루를 옮겨도 하루 한 번이라 새 대기실은 내일 00:00(한국 시간)부터 열 수 있어요.</string>
+    <string name="crew5_rooms_done_today">오늘 크루 러닝을 이미 했어요. 오늘 출발하는 러닝은 내일 00:00(한국 시간)부터 다시 할 수 있고, 다른 날 만나는 러닝은 지금 열 수 있어요.</string>
 
     <!-- 03 · 06 러닝 만들기 -->
     <string name="crew5_create_header">러닝 만들기</string>
@@ -56,7 +56,7 @@
     <string name="crew5_create_contribution_none">대기실에서 신발을 고르면 보여요</string>
     <string name="crew5_create_open">대기실 열기</string>
     <string name="crew5_create_failed_done">오늘 크루 러닝을 이미 해서 새 대기실을 열 수 없어요.</string>
-    <string name="crew5_create_failed_network">연결이 불안정해요. 입력은 그대로예요 — 다시 눌러 주세요.</string>
+    <string name="crew5_create_failed_network">연결이 불안정해요. 입력은 그대로니 다시 눌러 주세요.</string>
     <string name="crew5_create_failed">대기실을 열지 못했어요. %1$s</string>
     <string name="crew5_create_note">대기실을 연 것만으로는 오늘의 크루 러닝이 쓰이지 않아요. 진행자가 출발해야 시작돼요.</string>
 
@@ -64,20 +64,20 @@
     <string name="crew5_courses_header">코스 선택</string>
     <string name="crew5_courses_mine">내 코스</string>
     <string name="crew5_courses_shared">공유 코스</string>
-    <string name="crew5_courses_item">%1$s km · %2$s</string>
+    <string name="crew5_courses_item">%1$s km(%2$s)</string>
     <string name="crew5_courses_item_km">%1$s km</string>
     <string name="crew5_courses_current">지금 코스</string>
     <string name="crew5_courses_empty_title">저장한 코스가 없어요</string>
     <string name="crew5_courses_empty_body">공유 코스에서 고르거나, 러닝 탭의 추천 코스에서 코스를 만들 수 있어요.</string>
     <string name="crew5_courses_shared_failed">공유 코스를 불러오지 못했어요</string>
     <string name="crew5_courses_loading">공유 코스를 불러오는 중이에요</string>
-    <string name="crew5_course_detail_meta">%1$s km · 흰 점이 출발 위치예요</string>
+    <string name="crew5_course_detail_meta">%1$s km 코스예요. 흰 점이 출발 위치예요</string>
     <string name="crew5_course_pick">이 코스로 달리기</string>
     <string name="crew5_course_other">다른 코스 보기</string>
 
     <!-- 10 ~ 23 대기실 -->
     <string name="crew5_lobby_header">크루 대기실</string>
-    <string name="crew5_lobby_sub">%1$s · %2$s</string>
+    <string name="crew5_lobby_sub">%1$s에서 %2$s에 열었어요</string>
     <string name="crew5_lobby_members">함께 달릴 크루원</string>
     <string name="crew5_lobby_ready_chip">%1$d/%2$d 준비</string>
     <string name="crew5_lobby_more">+%1$d</string>
@@ -144,21 +144,21 @@
     <string name="crew5_stamina_reset">초기화</string>
     <string name="crew5_stamina_reset_value">매일 00:00 (한국 시간)</string>
     <string name="crew5_stamina_note">같은 크루의 모든 대기실이 함께 써요. 신발의 남은 내구도가 아니라 최대 내구도에 레벨 효과를 더해 넣어요. 개인 신발은 닳지 않아요.</string>
-    <string name="crew5_stamina_fresh">아직 오늘 출발한 크루원이 없어요 (0 / 0)</string>
-    <string name="crew5_goal_sheet_title">크루 목표 · 레벨</string>
+    <string name="crew5_stamina_fresh">아직 오늘 출발한 크루원이 없어요</string>
+    <string name="crew5_goal_sheet_title">크루 목표와 레벨</string>
     <string name="crew5_goal_sheet_level">지금 Lv.%1$d</string>
     <string name="crew5_goal_sheet_new">아직 크루 러닝 기록이 없어요</string>
     <string name="crew5_goal_sheet_total">누적 %1$s km</string>
     <string name="crew5_goal_sheet_next">Lv.%1$d까지 %2$s km</string>
-    <string name="crew5_goal_sheet_effects">크루 내구도 +%1$s%% · 크루 보상 +%2$s%%</string>
-    <string name="crew5_goal_sheet_note">크루원 각자의 유효한 크루 러닝 거리가 쌓여요. 대기실의 코스 거리와는 다른 목표예요. 레벨은 내려가지 않아요.</string>
+    <string name="crew5_goal_sheet_effects">크루 내구도 +%1$s%%, 크루 보상 +%2$s%%</string>
+    <string name="crew5_goal_sheet_note">크루원이 크루 러닝으로 달린 거리가 쌓여요. 레벨은 내려가지 않아요.</string>
     <string name="crew5_goal_sheet_all">전체 레벨 보기</string>
     <string name="crew5_levels_title">레벨 1 ~ 20</string>
     <string name="crew5_levels_level">레벨</string>
     <string name="crew5_levels_km">누적 거리</string>
     <string name="crew5_levels_stamina">내구도</string>
     <string name="crew5_levels_reward">보상</string>
-    <string name="crew5_levels_note">누적 거리는 그 레벨이 되는 크루 전체 거리예요(단계마다 더하는 거리가 아니에요).</string>
+    <string name="crew5_levels_note">누적 거리는 그 레벨이 되는 크루 전체 거리예요.</string>
     <string name="crew5_bonus_title">인원 보너스 표</string>
     <string name="crew5_bonus_people">인원</string>
     <string name="crew5_bonus_value">보너스</string>
@@ -170,7 +170,7 @@
     <string name="crew5_roster_member_title">함께 달릴 크루원</string>
     <string name="crew5_roster_ready">준비 완료</string>
     <string name="crew5_roster_waiting">대기 중</string>
-    <string name="crew5_roster_count">%1$d명 · 준비 %2$d명</string>
+    <string name="crew5_roster_count">%1$d명 중 %2$d명 준비</string>
     <string name="crew5_kick_title">%1$s님을 내보낼까요?</string>
     <string name="crew5_kick_body">이번 대기실에서만 빠져요. 크루에서는 나가지 않아요. 내보낸 사람은 이 대기실에 다시 들어오지 못해요.</string>
     <string name="crew5_kick_go">내보내기</string>
@@ -188,7 +188,7 @@
     <string name="crew5_start_people">출발 인원</string>
     <string name="crew5_start_people_n">%1$d명</string>
     <string name="crew5_start_bonus">예상 합산 보너스</string>
-    <string name="crew5_start_bonus_value">인원 +%1$s%% · Lv.%2$d +%3$s%% = +%4$s%%</string>
+    <string name="crew5_start_bonus_value">인원 +%1$s%%와 Lv.%2$d +%3$s%%를 더해 +%4$s%%</string>
     <string name="crew5_start_add">내가 더할 내구도</string>
     <string name="crew5_start_go">함께 출발</string>
     <string name="crew5_partial_title">준비된 %1$d명과 출발할까요?</string>
@@ -225,7 +225,7 @@
     <string name="crew5_courses_draw_body">지도를 눌러 지나갈 곳을 찍으면 내 코스가 돼요.</string>
     <string name="crew5_draw_header">코스 그리기</string>
     <string name="crew5_draw_hint">지도를 눌러 지나갈 곳을 차례로 찍어요. 끌면 지도가 움직여요.</string>
-    <string name="crew5_draw_summary">%1$s km · 점 %2$d개</string>
+    <string name="crew5_draw_summary">%1$s km, 점 %2$d개</string>
     <string name="crew5_draw_undo">되돌리기</string>
     <string name="crew5_draw_clear">처음부터</string>
     <string name="crew5_draw_loop">출발점으로 잇기</string>
@@ -233,5 +233,5 @@
     <string name="crew5_draw_too_long">코스는 %1$d km 까지 그릴 수 있어요.</string>
     <string name="crew5_draw_too_many">점은 %1$d개까지 찍을 수 있어요.</string>
     <string name="crew5_draw_name">내가 그린 코스</string>
-    <string name="crew5_home_manage_sub">가입 신청 · 멤버 · 크루 소개 · 해산</string>
+    <string name="crew5_home_manage_sub">가입 신청, 멤버, 크루 소개, 해산</string>
 </resources>

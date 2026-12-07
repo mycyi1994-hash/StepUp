@@ -12,7 +12,7 @@
     <string name="ers_points_help_comfort">에너지를 덜 써요 · 하루에 더 많이 벌어요</string>
     <string name="ers_points_help_durability">더 오래 달려요 · 가득 수리비는 그대로예요</string>
     <string name="ers_points_note_final">나눈 포인트는 바로 되돌릴 수 없어요. %1$d레벨마다 한 번 다시 나눌 수 있어요.</string>
-    <string name="ers_points_note_respec">다시 나누기 1번 · %1$d레벨마다 한 번 받아요. 나눈 포인트를 줄이면 써요.</string>
+    <string name="ers_points_note_respec">다시 나누기가 1번 있어요. %1$d레벨마다 한 번 받고, 나눈 포인트를 줄이면 써요.</string>
     <string name="ers_points_recommend">추천대로 나누기</string>
     <string name="ers_points_recommend_all">처음부터 추천대로</string>
     <string name="ers_upg_respec">포인트를 한 번 다시 나눌 수 있어요</string>

@@ -3,8 +3,6 @@ package com.stepup.android
 import android.content.res.Configuration
 import android.os.LocaleList
 import androidx.activity.ComponentActivity
-import androidx.activity.enableEdgeToEdge
-import androidx.activity.SystemBarStyle
 import androidx.activity.compose.LocalActivityResultRegistryOwner
 import androidx.activity.compose.LocalOnBackPressedDispatcherOwner
 import androidx.compose.foundation.background
@@ -23,7 +21,6 @@ import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.rule.GrantPermissionRule
 import com.stepup.android.core.ServiceLocator
-import com.stepup.android.domain.AvatarGender
 import com.stepup.android.domain.Comment
 import com.stepup.android.domain.CommentThread
 import com.stepup.android.data.repo.BoardSyncState
@@ -92,100 +89,6 @@ class ScreenGalleryTest {
     private val directory get() = File(compose.activity.getExternalFilesDir(null), "screen-gallery").apply { mkdirs() }
     private val failures = mutableListOf<String>()
 
-    /** Production shell at the device's actual size; no white fixed-size gallery frame. */
-    @Test fun wardrobeDesign() {
-        runBlocking {
-            ServiceLocator.userPrefs.setReducedMotion(true)
-            ServiceLocator.userPrefs.setSounds(false)
-            ServiceLocator.userPrefs.setHaptics(false)
-            ServiceLocator.userPrefs.setGuideSeen()
-            ServiceLocator.sneakerRepository.ensureStarter()
-            ServiceLocator.avatarRepository.setDemoMode(false)
-            ServiceLocator.avatarRepository.equipOutfit(com.stepup.android.domain.Outfits.DEFAULT)
-            ServiceLocator.avatarRepository.setGender(AvatarGender.FEMALE)
-        }
-        compose.activityRule.scenario.onActivity {
-            it.enableEdgeToEdge(
-                statusBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-                navigationBarStyle = SystemBarStyle.dark(android.graphics.Color.TRANSPARENT),
-            )
-        }
-        var largeType by mutableStateOf(false)
-        compose.setContent {
-            val density = LocalDensity.current
-            CompositionLocalProvider(LocalDensity provides Density(density.density, if (largeType) 1.3f else 1f)) {
-                StepUpTheme(ThemeMode.DARK) {
-                    ExperienceProvider { MainScaffold() }
-                }
-            }
-        }
-        compose.waitUntil(10_000) { compose.onNodeWithTag("home-start-run").isDisplayed() }
-        compose.onNodeWithText(compose.activity.getString(R.string.tab_customize)).performClick()
-        fun ready(gender: AvatarGender, outfitId: String = com.stepup.android.domain.Outfits.BASE_ID) {
-            compose.waitUntil(10_000) {
-                compose.onNodeWithTag("wardrobe-look-${gender.id}-$outfitId").isDisplayed()
-            }
-            compose.waitForIdle()
-        }
-        fun shot(name: String) {
-            compose.mainClock.advanceTimeBy(400)
-            compose.waitForIdle()
-            // Semantics can be ready before SurfaceFlinger presents that frame.
-            InstrumentationRegistry.getInstrumentation().waitForIdleSync()
-            // Let the native short equip toast finish before recording the inventory.
-            Thread.sleep(2400)
-            captureDisplay(File(directory, "$name.png"))
-        }
-        ready(AvatarGender.FEMALE)
-        shot("wardrobe-01-owned")
-        val initialBounds = compose.onNodeWithTag("wardrobe-look-${AvatarGender.FEMALE.id}-${com.stepup.android.domain.Outfits.BASE_ID}")
-            .fetchSemanticsNode().boundsInRoot
-        compose.onNodeWithTag("wardrobe-background").performClick()
-        compose.onNodeWithTag("wardrobe-scene-Wardrobe").assertDoesNotExist()
-        org.junit.Assert.assertEquals(initialBounds, compose.onNodeWithTag("wardrobe-look-${AvatarGender.FEMALE.id}-${com.stepup.android.domain.Outfits.BASE_ID}")
-            .fetchSemanticsNode().boundsInRoot)
-        shot("wardrobe-02-background")
-        compose.onNodeWithText(compose.activity.getString(R.string.customize_tab_shoes)).performClick().assertIsSelected()
-        shot("wardrobe-03-shoes")
-        compose.onNodeWithText(compose.activity.getString(R.string.customize_tab_outfit)).performClick()
-        runBlocking { ServiceLocator.avatarRepository.setDemoMode(true) }
-        compose.waitUntil(10_000) { compose.onAllNodesWithText(compose.activity.getString(R.string.customize_trial_badge)).fetchSemanticsNodes().isNotEmpty() }
-        shot("wardrobe-04-demo-grid")
-        compose.onNodeWithTag("wardrobe-options").performClick()
-        compose.onNodeWithText(compose.activity.getString(R.string.customize_open_market)).assertIsDisplayed()
-        shot("wardrobe-05-options")
-        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
-        compose.waitForIdle()
-        runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.MALE) }
-        ready(AvatarGender.MALE)
-        shot("wardrobe-06-runo")
-        compose.runOnIdle { largeType = true }
-        compose.onNodeWithTag("wardrobe-background").assertIsDisplayed()
-        shot("wardrobe-07-large-type")
-        compose.runOnIdle { largeType = false }
-        runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.FEMALE) }
-        ready(AvatarGender.FEMALE)
-        for (outfit in com.stepup.android.domain.Outfits.STUDIO) {
-            val label = com.stepup.android.ui.components.stringNow(com.stepup.android.ui.components.outfitNameRes(outfit))
-            compose.onNodeWithContentDescription(label, substring = true).performScrollTo().performClick()
-            compose.onNodeWithTag("wardrobe-equip").performClick()
-            ready(AvatarGender.FEMALE, outfit.id)
-            val baseLabel = compose.activity.getString(R.string.outfit_starter_hoodie)
-            compose.onNodeWithContentDescription(baseLabel, substring = true).performScrollTo()
-            shot("stage2-lumi-${outfit.id.lowercase()}")
-            if (outfit == com.stepup.android.domain.Outfits.SOFT_PINK) {
-                compose.onNodeWithTag("wardrobe-background").performClick()
-                shot("stage2-lumi-pink-background")
-            }
-            runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.MALE) }
-            ready(AvatarGender.MALE, outfit.id)
-            shot("stage2-runo-${outfit.id.lowercase()}")
-            runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.FEMALE) }
-            ready(AvatarGender.FEMALE, outfit.id)
-        }
-        runBlocking { ServiceLocator.avatarRepository.setDemoMode(false) }
-    }
-
     @Test fun allScreens() {
         // The full gallery decodes many large scenes. CI runs it in independent
         // parts so the emulator can release image memory between processes.
@@ -234,7 +137,6 @@ class ScreenGalleryTest {
         }
         fun reset(index: Int) {
             android.util.Log.i("ScreenGallery", "Opening scene $index")
-            runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.MALE) }
             WalkSessionService.showStateForTest(when (index) {
                 34 -> WalkSessionState(isActive = true, steps = 4200, elapsedSec = 1458,
                     startedAt = System.currentTimeMillis() - 1458000, gpsFix = true)
@@ -314,7 +216,7 @@ class ScreenGalleryTest {
             Triple(3, "items-filter", listOf(R.string.filter_button_detail)),
             Triple(5, "profile-settings", listOf(R.string.profile_tab_settings)),
             // 설정 v1: 프로필 수정은 러닝 패스의 "수정", 걸음 목표는 설정 첫 목록의 줄(아래 시트)
-            Triple(5, "profile-edit", listOf(R.string.me_path_edit)),
+            Triple(5, "profile-edit", listOf(R.string.profile_row_edit)),
             Triple(5, "profile-goal", listOf(R.string.profile_tab_settings, R.string.set_goal)),
             Triple(7, "courses-create", listOf(R.string.courses_make)),
             Triple(7, "courses-board", listOf(R.string.courses_board)),
@@ -352,10 +254,6 @@ class ScreenGalleryTest {
             }
         }
         if (galleryPart == "f" || galleryPart == "all") {
-            reset(28)
-            runBlocking { ServiceLocator.avatarRepository.setGender(AvatarGender.FEMALE) }
-            Thread.sleep(650)
-            capture("extra-customize-female")
             reset(37)
             capture("navigation-home")
             for ((id, name) in listOf(R.string.tab_customize to "customize",
@@ -513,7 +411,7 @@ class ScreenGalleryTest {
             21 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.crewBoard(crewId))
             22 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.flashDetail(101L))
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> MainScaffold(initialRoute = com.stepup.android.ui.Routes.SNEAKER_DEX)
             27 -> NewsScreen()

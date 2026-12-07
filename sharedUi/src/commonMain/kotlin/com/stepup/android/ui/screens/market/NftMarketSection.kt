@@ -41,6 +41,7 @@ import com.stepup.android.ui.theme.Silver
 import com.stepup.android.ui.theme.Slate
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.VoltText
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 마켓 탭 안의 NFT 마켓.
@@ -219,7 +220,7 @@ private fun HoldingAmount(value: Double?, color: androidx.compose.ui.graphics.Co
 @Composable
 private fun MyListingRow(row: MySneakerRow, own: com.stepup.android.domain.Sneaker?, onCancel: (Long) -> Unit) {
     GlowCard(contentPadding = PaddingValues(20.dp), spacing = 12.dp) {
-        HoldingSummary(ModelKey(row.faction, row.rarity, row.variant), stringResource(Res.string.market_level, row.level) + " · #${row.mintNumber}", row.level, own)
+        HoldingSummary(ModelKey(row.faction, row.rarity, row.variant), joinShown(stringResource(Res.string.market_level, row.level), "#${row.mintNumber}"), row.level, own)
         HoldingAmount(row.listingPrice)
         row.listingId?.let { id ->
             GhostButton(stringResource(Res.string.market_cancel_listing), onClick = { onCancel(id) }, modifier = Modifier.fillMaxWidth())

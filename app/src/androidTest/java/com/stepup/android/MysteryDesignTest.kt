@@ -10,6 +10,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithTag
@@ -93,13 +94,16 @@ class MysteryDesignTest {
         compose.waitUntil(5_000) {
             compose.onAllNodesWithTag("draw-home").fetchSemanticsNodes().isNotEmpty()
         }
-        // 뽑기 파란 톤(2026-10-03 v4) — 글자 탭 없이 무료 · 상급 두 패널을 한 화면에, 패널마다 실행 버튼 하나. 가격 · SUP 안내는 없다
-        compose.onAllNodesWithTag("draw-tab-free").assertCountEquals(0)
-        compose.onAllNodesWithTag("draw-tab-premium").assertCountEquals(0)
+        // 뽑기(2026-12-01 리디자인 03) — 큰 파란 무대 하나, 안에 무료 / 상급 탭. 가격 · SUP 안내는 없다
+        compose.onNodeWithTag("draw-tab-free").assertIsSelected()
         compose.onNodeWithTag("draw-free").assertIsDisplayed()
         compose.onNodeWithTag("draw-free-action").assertExists()
+        compose.onNodeWithTag("draw-tab-premium").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-premium").assertExists()
         compose.onNodeWithTag("draw-premium-action").assertExists()
+        compose.onNodeWithTag("draw-tab-free").performClick()
+        compose.waitForIdle()
         compose.onAllNodesWithText("500 SUP", substring = true).assertCountEquals(0)
         compose.onNodeWithText(compose.activity.getString(R.string.mystery_draw_outfit)).assertDoesNotExist()
         captureDisplay(File(out, "mystery-01-normal.png"))

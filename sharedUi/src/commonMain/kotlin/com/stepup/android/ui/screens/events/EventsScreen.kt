@@ -88,7 +88,6 @@ fun EventsScreen(
     val claimResult by viewModel.claimResult.collectAsStateWithLifecycle()
     val daily by viewModel.daily.collectAsStateWithLifecycle()
     val nightKm by viewModel.nightKm.collectAsStateWithLifecycle()
-    val look by viewModel.look.collectAsStateWithLifecycle()
     val claimingId by viewModel.claimingId.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableIntStateOf(0) }
 

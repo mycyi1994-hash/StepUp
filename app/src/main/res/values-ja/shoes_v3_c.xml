@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="sv3c_points_title">ポイントを振り分ける</string>
+    <string name="sv3c_points_day">この振り分けで1日あたり約</string>
+    <string name="sv3c_points_recommend">おすすめ通り</string>
+    <string name="sv3c_points_save">保存</string>
+    <string name="sv3c_repair_free">無料修理</string>
+    <string name="sv3c_forge_next">次のレベルまで</string>
+    <string name="sv3c_forge_materials">入れるシューズ</string>
+    <string name="sv3c_bottle_have">持っている経験値</string>
+    <string name="sv3c_bottle_pick">注ぐシューズ</string>
+    <string name="sv3c_bottle_pour">%1$s 注ぐ</string>
+    <string name="sv3c_market_title">シューズ取引所</string>
+    <string name="sv3c_market_all">すべて</string>
+    <string name="sv3c_market_last">最後の取引</string>
+    <string name="sv3c_market_no_trade">まだ取引なし</string>
+    <string name="sv3c_market_reclaim">出品と入札は下で取り下げられます</string>
+</resources>

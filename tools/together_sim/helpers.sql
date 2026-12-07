@@ -90,3 +90,8 @@ update public.economy_settings set value = '[1,1,1]' where key in ('reward_luck'
 
 -- 러너 레벨(0121)은 계정 에너지를 바꾼다(새 계정 Lv1 = 20분). 이 장면들은 그 전 규칙(하루 에너지 10)으로 맞춰 쓴 것이라 끄고 돌린다
 update public.economy_settings set value = '"OFF"' where key = 'runner_level_rule';
+
+-- 함께 달리기 보너스 2판(0136)은 인원 · 레벨 표와 번개 출발을 바꾼다. 이 장면들은 그 전 표(0003 · 0070)로 맞춰 쓴 것이라 예전 값으로 돌린다
+-- (2판은 서버 검사 "함께 달리기 보너스 2판(0136)" 절이 본다)
+update public.economy_settings set value = '"OLD"' where key = 'together_bonus_rule';
+update public.economy_settings set value = '0' where key = 'flash_early_start_sec';

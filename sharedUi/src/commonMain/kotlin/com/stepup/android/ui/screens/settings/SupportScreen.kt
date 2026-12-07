@@ -9,8 +9,9 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
+import androidx.compose.material.icons.filled.ExpandLess
+import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.outlined.Email
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -53,20 +54,26 @@ import kotlinx.coroutines.delay
  * 자주 묻는 질문 — 질문 · 답변 문자열 쌍(docs/redesign/settings-v1 의 FAQ 답변안). 적립률 · 출금 조건 · 확률을 새로
  * 약속하지 않는다. 뽑기는 무료 정책(0042) 그대로다.
  */
-private val faqEntries = listOf(
-    Res.string.set_faq_q_earn to Res.string.set_faq_a_earn,
-    Res.string.set_faq_q_stopped to Res.string.set_faq_a_stopped,
-    Res.string.set_faq_q_grade to Res.string.set_faq_a_grade,
-    Res.string.set_faq_q_withdraw to Res.string.set_faq_a_withdraw,
-    Res.string.set_faq_q_draw to Res.string.set_faq_a_draw,
-)
+private val faqEntries: List<Pair<Int, Int>> = buildList {
+    add(Res.string.set_faq_q_earn to Res.string.set_faq_a_earn)
+    add(Res.string.set_faq_q_stopped to Res.string.set_faq_a_stopped)
+    add(Res.string.set_faq_q_grade to Res.string.set_faq_a_grade)
+    add(Res.string.set_faq_q_draw to Res.string.set_faq_a_draw)
+    add(Res.string.pv3_faq_q_worn to Res.string.pv3_faq_a_worn)
+    // 꺼내기(출금)는 블록체인 기능이 있는 판에만(스토어 판 WEB3 = false)
+    if (com.stepup.android.core.AppBuild.WEB3) add(Res.string.set_faq_q_withdraw to Res.string.set_faq_a_withdraw)
+}
 
 /**
  * 도움말 · 문의(설정 v1 21~23 · 28 → 파란 톤 v4 SET21~23 · 28 · 40). 질문은 하나씩 펼친다. 앱 사용 안내는 한 장짜리 다시 보기(시작·로그인·첫 사용 v1 시안 20)를 연다.
  * 문의는 메일 앱 열기와 주소 복사뿐이다 — 자동으로 보내지 않고, 위치 · 계정 정보 · 기록을 붙이지 않는다.
  */
 @Composable
-fun SupportScreen(onBack: () -> Unit = {}, onOpenGuide: () -> Unit = {}) {
+fun SupportScreen(
+    onBack: () -> Unit = {},
+    /** 앱 사용 안내(PRO 첫 안내 다시 보기) — null 이면 그 줄을 두지 않는다(LITE) */
+    onOpenGuide: (() -> Unit)? = {},
+) {
     var expanded by rememberSaveable { mutableIntStateOf(-1) }
     var contactOpen by rememberSaveable { mutableStateOf(false) }
     SupportContent(
@@ -82,16 +89,16 @@ fun SupportContent(
     contactOpen: Boolean = false,
     contactFailed: Boolean = false,
     onBack: () -> Unit = {},
-    onOpenGuide: () -> Unit = {},
+    onOpenGuide: (() -> Unit)? = {},
     onToggle: (Int) -> Unit = {},
     onOpenContact: () -> Unit = {},
     onCloseContact: () -> Unit = {},
 ) {
     BluePage(title = stringResource(Res.string.set_support), onBack = onBack) {
         item {
-            BlueGroupLabel(stringResource(Res.string.set_faq))
+            V3GroupLabel(stringResource(Res.string.set_faq))
             // 질문은 하나만 펼친다
-            BlueGroup {
+            V3Group {
                 faqEntries.forEachIndexed { index, (question, answer) ->
                     FaqRow(stringResource(question), stringResource(answer), expanded == index, { onToggle(index) },
                         Modifier.testTag("faq-$index"))
@@ -99,17 +106,20 @@ fun SupportContent(
             }
         }
         item {
-            BlueGroupLabel(stringResource(Res.string.set_guide), Modifier.padding(top = 6.dp))
-            BlueGroup {
-                BlueNavRow(stringResource(Res.string.onb_guide_row_desc), onClick = onOpenGuide, modifier = Modifier.testTag("support-guide"))
+            V3Group(Modifier.padding(top = 4.dp)) {
+                V3NavRow(
+                    stringResource(Res.string.set_contact_mail), onOpenContact, icon = Icons.Outlined.Email, tint = V3Tint.Blue,
+                    description = stringResource(Res.string.pv3_mail_desc), modifier = Modifier.testTag("support-contact"),
+                )
+                if (onOpenGuide != null) {
+                    V3NavRow(
+                        stringResource(Res.string.onb_guide_row_desc), onOpenGuide, icon = Icons.Outlined.MenuBook, tint = V3Tint.Green,
+                        modifier = Modifier.testTag("support-guide"),
+                    )
+                }
             }
         }
-        item {
-            RunButton(
-                stringResource(Res.string.set_contact_mail), onOpenContact,
-                Modifier.padding(top = 14.dp).testTag("support-contact"),
-            )
-        }
+        item { PupSceneCard(Modifier.padding(top = 4.dp)) }
     }
     if (contactOpen) ContactSheet(onDismiss = onCloseContact, startFailed = contactFailed)
 }
@@ -117,11 +127,10 @@ fun SupportContent(
 /** 질문 한 줄 — 누르면 그 자리에서 답을 펼친다(+ / −). 줄 전체가 하나의 누름 대상이다 */
 @Composable
 private fun FaqRow(question: String, answer: String, open: Boolean, onToggle: () -> Unit, modifier: Modifier = Modifier) {
-    val t = runTone()
-    val c = blueListColors()
-    Column(modifier.fillMaxWidth().background(c.face)) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 62.dp)
+            Modifier.fillMaxWidth().heightIn(min = 64.dp)
                 .feedbackClickable(role = Role.Button, onClick = onToggle)
                 // 읽기 도구가 펼침 · 접힘을 알린다
                 .semantics { if (open) collapse { onToggle(); true } else expand { onToggle(); true } }
@@ -129,12 +138,12 @@ private fun FaqRow(question: String, answer: String, open: Boolean, onToggle: ()
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text(question, style = runTextStyle(18.sp, t.text, FontWeight.SemiBold, 1.35f), modifier = Modifier.weight(1f))
-            Icon(if (open) Icons.Filled.Remove else Icons.Filled.Add, contentDescription = null, tint = t.label,
-                modifier = Modifier.size(28.dp))
+            Text(question, style = runTextStyle(18.sp, c.label, FontWeight.Bold, 1.35f), modifier = Modifier.weight(1f))
+            Icon(if (open) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore, contentDescription = null, tint = c.tertiaryLabel,
+                modifier = Modifier.size(24.dp))
         }
         if (open) {
-            Text(answer, style = runTextStyle(15.sp, t.label, FontWeight.Medium, 1.6f),
+            Text(answer, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.Medium, 1.6f),
                 modifier = Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, bottom = 18.dp))
         }
     }

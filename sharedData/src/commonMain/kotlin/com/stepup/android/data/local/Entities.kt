@@ -123,6 +123,18 @@ data class WalkSessionEntity(
      * 판 22 전에 확인받은 러닝 · 무효 · 예전 서버(0116 전)는 모르므로 null 이다(운을 짓지 않는다).
      */
     val rewardLuck: Double? = null,
+    /**
+     * 이 러닝을 적은 판(2026-12-01 라이트 / 프로, [com.stepup.android.domain.RunEdition] 이름) — 판 24 전의 줄은 모두 프로다.
+     * 프로 화면 · 프로 올리기(record_session)는 PRO 줄만([WalkSessionDao]), 라이트 올리기(lite_record_run)는 LITE 줄만([LiteRunDao]) 읽는다 —
+     * 라이트 러닝이 SUP · 신발 · 크루 · 목표 · 러너 레벨 · 내 기록에 섞이지 않게.
+     */
+    @ColumnInfo(defaultValue = "'PRO'")
+    val edition: String = com.stepup.android.domain.RunEdition.PRO.name,
+    /**
+     * 라이트 번개러닝이었다면 그 번개 글 번호(lite_record_run flash_post_id). 혼자 러닝 · 프로 러닝은 0 — 프로는 서버가 출발 시각으로 방을 찾는다.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val flashPostId: Long = 0,
 )
 
 /**

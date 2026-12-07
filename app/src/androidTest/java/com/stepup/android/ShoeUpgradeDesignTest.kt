@@ -291,7 +291,7 @@ class ShoeUpgradeDesignTest {
         // 재료 줄은 목록(보이는 줄만 그린다)에 있다 — 그 줄까지 내려 본다
         val list = compose.onNode(androidx.compose.ui.test.hasScrollAction())
         list.performScrollToNode(androidx.compose.ui.test.hasTestTag("xp-row-${X1.id}"))
-        compose.onNodeWithTag("xp-gain-${X1.id}", useUnmergedTree = true).assertTextEquals("+33.3%")
+        compose.onNodeWithTag("xp-gain-${X1.id}", useUnmergedTree = true).assertTextEquals("+1,007")
         list.performScrollToNode(androidx.compose.ui.test.hasTestTag("xp-row-${X_TOP.id}"))
         compose.onNodeWithTag("xp-precious-${X_TOP.id}", useUnmergedTree = true).assertTextEquals(string(R.string.fxp_precious_tag))
         list.performScrollToNode(androidx.compose.ui.test.hasTestTag("xp-row-${X_EQUIPPED.id}"))

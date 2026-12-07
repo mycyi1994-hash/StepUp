@@ -22,8 +22,8 @@
     <string name="ui_crew_full">已满</string>
     <string name="ui_crew_open">查看跑团</string>
     <string name="ui_crew_count_joined">已加入 %d 个跑团</string>
-    <string name="ui_crew_meta_people">%1$s · %2$d人</string>
-    <string name="ui_crew_meta_approval">%1$s · %2$d人 · 审核制</string>
+    <string name="ui_crew_meta_people">%1$s，%2$d人</string>
+    <string name="ui_crew_meta_approval">%1$s，%2$d人，需审核</string>
     <string name="ui_today">今天</string>
     <string name="ui_tomorrow">明天</string>
     <string name="ui_open_chat">打开跑团聊天</string>
@@ -47,7 +47,6 @@
     <string name="profile_stat_time">运动时间</string>
     <string name="profile_stat_longest">最长距离</string>
     <string name="profile_row_edit">编辑资料</string>
-    <string name="profile_row_records">查看记录</string>
     <string name="run_lock">锁定屏幕</string>
     <string name="run_lock_title">屏幕已锁定</string>
     <string name="run_unlock_hold">长按解锁</string>
@@ -55,12 +54,11 @@
     <string name="run_hold_end">长按结束</string>
     <string name="run_hold_end_hint">长按即可结束</string>
     <string name="run_holding">请继续按住</string>
-    <string name="run_hold_tip">松开继续跑步 · 按住 1 秒结束</string>
+    <string name="run_hold_tip">按住 1 秒结束，松开继续跑步。</string>
     <string name="run_resume_short">继续</string>
     <string name="run_share_record">分享记录</string>
     <string name="run_discard_from_details">不保存并结束</string>
-    <string name="flash_seats_left">还剩 %1$d 个名额 · 发起人 %2$s</string>
-    <string name="flash_seats_none">名额已满 · 发起人 %1$s</string>
+    <string name="flash_hosted_by">由 %1$s 发起</string>
     <string name="flash_join_go">一起跑</string>
     <string name="flash_joined_done">已参加</string>
     <string name="flash_route">路线</string>
@@ -68,7 +66,7 @@
     <string name="flash_invite">邀请朋友</string>
     <string name="flash_chat_people">参加者 %1$d 人</string>
     <string name="flash_cancel_join">取消参加</string>
-    <string name="flash_share_text">%1$s · %2$s · %3$s — 在 StepUp 一起跑</string>
+    <string name="flash_share_text">%1$s\n%2$s 出发\n%3$s\n在 StepUp 一起跑</string>
     <string name="flash_count_label">参加</string>
     <string name="crew_joined_count">已加入 %1$d 个跑团</string>
     <string name="crew_poster_open">查看跑团</string>
@@ -104,9 +102,9 @@
     <string name="post_stepper_less">减少</string>
     <string name="post_stepper_more">增加</string>
     <string name="map_near_place">%1$s 附近</string>
-    <string name="map_territory_mine">近14天 · 我们跑团</string>
+    <string name="map_territory_mine">近14天我们跑团的地盘</string>
     <string name="map_unit_cells">格</string>
     <string name="map_cell_title">%1$s 的地盘</string>
-    <string name="map_cell_score">此格 · 近14天标记 %1$d</string>
+    <string name="map_cell_score">近14天此格标记 %1$d 个</string>
     <string name="map_recenter">回到我的位置</string>
 </resources>

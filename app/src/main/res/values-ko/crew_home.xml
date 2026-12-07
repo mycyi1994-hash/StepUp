@@ -4,12 +4,11 @@
     <!-- 00 홈 · 23 모임 없음 · 26 불러오기 실패 · 28 · 29 응답 뒤 -->
     <string name="crewhome_bar">내 크루</string>
     <string name="crewhome_chat">크루 채팅</string>
-    <string name="crewhome_chat_new">새 메시지가 있어요</string>
     <string name="crewhome_chat_quiet">크루원과 이야기해요</string>
     <string name="crewhome_next">다음 러닝</string>
     <string name="crewhome_today">오늘</string>
     <string name="crewhome_tomorrow">내일</string>
-    <string name="crewhome_place_km">%1$s · %2$skm</string>
+    <string name="crewhome_place_km">%1$s에서 %2$skm</string>
     <string name="crewhome_attendees">%1$d명 참석</string>
     <string name="crewhome_rsvp">참석 여부</string>
     <string name="crewhome_rsvp_yes">참석 예정</string>
@@ -60,11 +59,11 @@
     <!-- 04 크루원 · 27 이름 검색 -->
     <string name="crewhome_members_bar">크루원</string>
     <string name="crewhome_members_title">함께하는 %1$d명</string>
-    <string name="crewhome_members_sub">%1$s · 정원 %2$d명</string>
+    <string name="crewhome_members_sub">%1$s, 정원 %2$d명</string>
     <string name="crewhome_members_search">이름으로 찾기</string>
     <string name="crewhome_members_owner">크루장</string>
     <string name="crewhome_members_member">크루원</string>
-    <string name="crewhome_members_me">나 · %1$s</string>
+    <string name="crewhome_members_me">나(%1$s)</string>
     <string name="crewhome_members_found">검색 결과 %1$d명</string>
     <string name="crewhome_members_found_sub">%1$s %2$s</string>
     <string name="crewhome_members_none_title">찾는 크루원이 없어요</string>
@@ -80,7 +79,7 @@
     <string name="crewhome_person_runs">공개한 러닝 기록</string>
     <string name="crewhome_person_runs_none">공개한 러닝 기록이 없어요</string>
     <string name="crewhome_person_run">%1$s %2$skm</string>
-    <string name="crewhome_person_run_sub">%1$s · %2$s</string>
+    <string name="crewhome_person_run_sub">%2$s 달리고 %1$s에 마쳤어요</string>
     <string name="crewhome_person_error">프로필을 불러오지 못했어요</string>
     <string name="crewhome_person_gone">지금 이 크루의 크루원이 아니에요</string>
     <string name="crewhome_duration_min">%1$d분 %2$d초</string>
@@ -97,7 +96,7 @@
     <string name="crewhome_meeting_no">이번엔 어려워요</string>
     <string name="crewhome_meeting_saving">저장 중…</string>
     <string name="crewhome_meeting_change">참석 여부 변경</string>
-    <string name="crewhome_meeting_state_yes">참석 예정 ✓</string>
+    <string name="crewhome_meeting_state_yes">참석 예정</string>
     <string name="crewhome_meeting_state_no">불참 예정</string>
     <string name="crewhome_meeting_closed">참석 접수가 끝난 모임이에요</string>
     <string name="crewhome_meeting_full">모임 정원이 모두 찼어요</string>
@@ -110,12 +109,12 @@
     <string name="crewhome_meeting_cancelled_body">진행자가 모임을 지웠어요.\n크루 채팅에서 일정을 확인해 보세요.</string>
     <string name="crewhome_meeting_to_chat">크루 채팅</string>
     <string name="crewhome_meeting_when">%1$s %2$s</string>
-    <string name="crewhome_meeting_when_place">%1$s · %2$s</string>
+    <string name="crewhome_meeting_when_place">%1$s %2$s</string>
 
     <!-- 13 참석자 -->
     <string name="crewhome_attendees_bar">참석자</string>
     <string name="crewhome_attendees_title">함께 달릴 %1$d명</string>
-    <string name="crewhome_attendees_host_owner">크루장 · 모임 진행</string>
+    <string name="crewhome_attendees_host_owner">모임 진행(크루장)</string>
     <string name="crewhome_attendees_host">모임 진행</string>
     <string name="crewhome_attendees_going">참석 예정</string>
     <string name="crewhome_attendees_empty">아직 참석하기로 한 크루원이 없어요</string>
@@ -140,7 +139,7 @@
     <string name="crewhome_week_days">요일별 거리</string>
     <string name="crewhome_week_members">함께 달린 크루원</string>
     <string name="crewhome_week_members_note">기록은 크루에 공개한 내용만 보여요.</string>
-    <string name="crewhome_week_member_last">%1$s %2$skm · %3$s</string>
+    <string name="crewhome_week_member_last">%1$s %3$s에 %2$skm</string>
     <string name="crewhome_week_member_last_day">%1$s %2$skm</string>
     <string name="crewhome_week_all">참여 기록 모두 보기</string>
     <string name="crewhome_week_empty_body">이번 주 첫 러닝을 남겨보세요.\n러닝을 마치면 기록이 여기에 모여요.</string>
@@ -153,8 +152,8 @@
 
     <!-- 18 참여 기록 · 19 러닝 기록 -->
     <string name="crewhome_runs_bar">참여 기록</string>
-    <string name="crewhome_runs_sub">%1$s %2$skm · %3$s %4$skm</string>
-    <string name="crewhome_runs_week_sub">%1$s %2$skm · %3$d명 참여</string>
+    <string name="crewhome_runs_sub">%1$s %2$skm, %3$s %4$skm</string>
+    <string name="crewhome_runs_week_sub">%1$s %3$d명이 %2$skm</string>
     <string name="crewhome_runs_scope_week">%1$s 전체 기록</string>
     <string name="crewhome_runs_scope_day">%1$s 기록</string>
     <string name="crewhome_runs_scope_user">%1$s의 기록</string>
@@ -165,7 +164,7 @@
     <string name="crewhome_yesterday">어제</string>
     <string name="crewhome_week_of_date">%1$s 주</string>
     <string name="crewhome_run_bar">러닝 기록</string>
-    <string name="crewhome_run_done">%1$s · %2$s 완료</string>
+    <string name="crewhome_run_done">%1$s %2$s에 마침</string>
     <string name="crewhome_run_time">러닝 시간</string>
     <string name="crewhome_run_pace">평균 페이스 / km</string>
     <string name="crewhome_run_shared">크루에 공개한 기록이에요.</string>

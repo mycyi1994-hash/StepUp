@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝을 마친 뒤 보는 화면의 글(2026-12-01 — 가운뎃점 없이, 줄은 이름 | 값으로) -->
+<resources>
+    <string name="crew_reward_sheet_title">今回のランの報酬</string>
+    <string name="crew_reward_row_shoe">自分のシューズ</string>
+    <string name="crew_reward_row_together">一緒に走った%1$d人</string>
+    <string name="crew_reward_row_level">クルー Lv.%1$d</string>
+    <string name="crew_reward_more_coming">一緒に走った人が記録をアップすると増えます。</string>
+    <string name="crew_reward_pool_out">クルーの体力が尽きた後の歩数は報酬に入りませんでした。</string>
+    <string name="crew_reward_settle_later">精算が終わると金額が表示されます。</string>
+    <string name="run_void_sheet_title">報酬がない理由</string>
+    <string name="run_void_default">このランは走った記録として確認できませんでした。</string>
+    <string name="run_records_short">自分の記録</string>
+    <string name="run_crew_started_room_n">%1$s、%2$d人で一緒にスタート</string>
+    <string name="run_crew_started_room_solo">%1$s、ひとりでスタート</string>
+</resources>

@@ -29,6 +29,28 @@ class SessionUploadWorker(
     override suspend fun doWork(): Result {
         ServiceLocator.init(applicationContext)
 
+        // 라이트 러닝(2026-12-01)을 먼저 따로 올린다 — lite_record_run 으로만. 프로의 앞 일(과속 신고 · 아이템 묶기)이 막혀도 라이트는
+        // 기다리지 않고, 라이트가 막혀도 프로는 그대로 간다. 프로 올리기(ClaimRepository)는 라이트 줄을 읽지 않는다(PRO_RUNS)
+        var liteRetry = false
+        while (!isStopped) {
+            val lite = runCatching { com.stepup.android.data.repo.LiteRuns.uploads.uploadPending() }
+                .getOrElse { error ->
+                    Log.w(TAG, "라이트 러닝 올리기 중 예기치 못한 오류", error)
+                    com.stepup.android.data.repo.UploadRun(failed = 1, shouldRetry = true)
+                }
+            if (lite.signed + lite.rejected + lite.failed > 0) {
+                Log.i(TAG, "라이트 업로드 결과 — 확인 ${lite.signed} · 거절 ${lite.rejected} · 실패 ${lite.failed}")
+            }
+            // 로그인이 필요하다 · 서버 주소가 없다 — 다시 깨워도 같다(로그인하면 다시 예약된다)
+            if (lite.blockedBy != null) break
+            if (lite.shouldRetry) {
+                liteRetry = true
+                break
+            }
+            // 이번에 처리한 것이 없으면 라이트 대기열이 비었다 — 더 남았으면 이어서 올린다
+            if (lite.signed + lite.rejected == 0) break
+        }
+
         // 과속으로 멈춘 러닝의 패널티 신고를 러닝보다 먼저 보낸다 — 서버가 금지 시간을 알아야 그 사이 러닝을 무효로 둔다(0065).
         // 못 보냈으면 러닝도 올리지 않고 다시 시도한다(순서가 뒤바뀌지 않게)
         val reported = runCatching { ServiceLocator.overspeedReporter.flush() }
@@ -63,7 +85,7 @@ class SessionUploadWorker(
                 // 서버 주소가 없거나 로그인이 필요해서 아예 시도하지 못한 경우.
                 // 재시도해도 같으므로 물러난다. 앱을 다시 켜거나 로그인하면 다시 예약된다.
                 Log.i(TAG, "업로드를 건너뜁니다: $it")
-                return Result.success()
+                return if (liteRetry) Result.retry() else Result.success()
             }
 
             Log.i(TAG, "업로드 결과 — 서명 ${run.signed} · 거절 ${run.rejected} · 실패 ${run.failed}")
@@ -72,7 +94,7 @@ class SessionUploadWorker(
             // 재시도하면 배터리를 태우고, 지하철에서 나올 때까지 아무 소용이 없다.
             if (run.shouldRetry) return Result.retry()
             // 이번에 처리한 것이 없으면 대기열이 비었다.
-            if (run.signed + run.rejected == 0) return Result.success()
+            if (run.signed + run.rejected == 0) return if (liteRetry) Result.retry() else Result.success()
         }
         return Result.retry()
     }

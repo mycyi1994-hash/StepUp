@@ -94,6 +94,8 @@ import com.stepup.android.ui.experience.feedbackClickable
 import kotlin.time.Instant
 import kotlinx.datetime.LocalDate
 import com.stepup.android.ui.components.StopBrush
+import androidx.compose.ui.text.intl.Locale
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 러닝 이야기 글쓰기(코스 글쓰기 WRITE01~20 · 커뮤니티 기본 CM12~21, 2026-10-03 파란 톤)의 조각 — 기록 칸 · 장소 ·
@@ -168,12 +170,12 @@ class StoryWords(private val locale: Locale) {
         else -> s(Res.string.story_run_duration_s, sec.coerceAtLeast(0))
     }
 
-    /** "16분 48초 · 8′00″/km" */
-    fun detail(run: StoryRun): String = listOfNotNull(duration(run.durationSec), StoryComposeRules.pace(run.paceSecPerKm)).joinToString(" · ")
+    /** "16분 48초, 8′00″/km" */
+    fun detail(run: StoryRun): String = listOfNotNull(duration(run.durationSec), StoryComposeRules.pace(run.paceSecPerKm)).joinShown()
 
-    /** "오늘 · 3.24km · 24분 18초" — 코스 없이 붙인 기록 */
+    /** "오늘, 3.24km, 24분 18초" — 코스 없이 붙인 기록 */
     fun summary(run: StoryRun, days: Long): String =
-        listOf(shortDay(run, days), "${StoryComposeRules.km(run.distanceMeters)}km", duration(run.durationSec)).joinToString(" · ")
+        listOf(shortDay(run, days), "${StoryComposeRules.km(run.distanceMeters)}km", duration(run.durationSec)).joinShown()
 
     fun phraseLabel(phrase: StoryPhrase): String = s(
         when (phrase) {
@@ -442,7 +444,7 @@ fun StoryRecordCardView(card: StoryRecordCard, words: StoryWords, actions: Story
         StoryRecordCard.Never -> TextCard(
             icon = Icons.AutoMirrored.Outlined.Article,
             title = stringResource(Res.string.story_card_never_title),
-            sub = stringResource(Res.string.story_blue_never_body), modifier = base.testTag("story-record-never"),
+            sub = "", modifier = base.testTag("story-record-never"),
             side = { CardPillButton(stringResource(Res.string.story_card_first_run), actions.onStartRun, Modifier.testTag("story-record-start-run")) },
         )
         // 처음인지 오래 쉬었는지 단정할 근거가 없다(WRITE11) — 날짜를 지어내지 않는 중립 문구
@@ -495,9 +497,11 @@ private fun TextCard(
             Spacer(Modifier.width(14.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = runTextStyle(18.sp, ink.text, FontWeight.ExtraBold, 1.3f), modifier = Modifier.semantics { heading() })
-                Spacer(Modifier.height(2.dp))
-                Text(sub, style = runTextStyle(if (subStrong) 16.sp else 15.sp, if (subStrong) ink.accent else ink.secondary,
-                    if (subStrong) FontWeight.Bold else FontWeight.Medium, 1.4f))
+                if (sub.isNotEmpty()) {
+                    Spacer(Modifier.height(2.dp))
+                    Text(sub, style = runTextStyle(if (subStrong) 16.sp else 15.sp, if (subStrong) ink.accent else ink.secondary,
+                        if (subStrong) FontWeight.Bold else FontWeight.Medium, 1.4f))
+                }
             }
             if (side != null) {
                 Spacer(Modifier.width(10.dp))
@@ -650,10 +654,13 @@ fun StoryPlaceBlock(
                 style = runTextStyle(18.sp, ink.text, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.testTag("story-compose-place"),
             )
-            Text(
-                stringResource(if (place != null) Res.string.story_blue_place_public else Res.string.story_blue_place_public_empty),
-                style = runTextStyle(14.sp, ink.secondary, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
-            )
+            // 고르기 전에는 제목("장소를 골라주세요") 한 줄로 충분하다
+            if (place != null) {
+                Text(
+                    stringResource(Res.string.story_blue_place_public),
+                    style = runTextStyle(14.sp, ink.secondary, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
         Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = ink.secondary, modifier = Modifier.size(26.dp))
     }

@@ -101,6 +101,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.components.StopBrush
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 화면(둘러보기 · 가입 · 만들기 · 운영)이 함께 쓰는 부품 — 2026-10 파란 톤 전달본(v19 크루 95장).
@@ -708,7 +709,7 @@ fun CrewIdentityStrip(card: CrewCard, modifier: Modifier = Modifier, sub: String
 @Composable
 fun crewAreaLeader(card: CrewCard): String {
     val leader = stringResource(Res.string.crew_leader_named, card.leaderName)
-    return listOf(card.area.takeIf { it.isNotBlank() }, leader).filterNotNull().joinToString(" · ")
+    return listOf(card.area.takeIf { it.isNotBlank() }, leader).joinShown()
 }
 
 /** 큰 제목 · 설명(목록 · 명단 · 만들기 화면 위) */
@@ -861,7 +862,9 @@ fun CrewConfirmSheet(
         }
         Spacer(Modifier.height(28.dp))
         CrewButton(
-            confirm, onConfirm, Modifier.testTag("$tag-yes"),
+            // 빨간 확정(나가기 · 내보내기 · 삭제)은 삭제 소리(sfx_ui_delete)
+            confirm, { if (danger) com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Delete); onConfirm() },
+            Modifier.testTag("$tag-yes"),
             if (danger) CrewButtonKind.DANGER else CrewButtonKind.PRIMARY, busy = busy,
         )
         Spacer(Modifier.height(4.dp))

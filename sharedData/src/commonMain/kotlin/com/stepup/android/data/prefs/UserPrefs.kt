@@ -18,7 +18,10 @@ data class ExperiencePreferences(
     val sounds: Boolean = true,
     val haptics: Boolean = true,
     val reducedMotion: Boolean = false,
-    val ambience: Boolean = false,
+    /** 배경음(스댕이 방) — 기본 켬(배치표 2026-11-26) */
+    val ambience: Boolean = true,
+    /** 버튼 누름 소리 — 기본 끔(배치표 2026-11-26: 진동 대신 소리를 켠 사람만) */
+    val tapSounds: Boolean = false,
 )
 
 /**
@@ -46,6 +49,7 @@ class UserPrefs(
     private object Keys {
         val SOUNDS = booleanPreferencesKey("experience_sounds")
         val AMBIENCE = booleanPreferencesKey("experience_ambience")
+        val TAP_SOUNDS = booleanPreferencesKey("experience_tap_sounds")
         val HAPTICS = booleanPreferencesKey("experience_haptics")
         val REDUCED_MOTION = booleanPreferencesKey("experience_reduced_motion")
         val DAILY_GOAL = intPreferencesKey("daily_goal")
@@ -87,6 +91,10 @@ class UserPrefs(
         val AVATAR_ID = intPreferencesKey("avatar_id")
         val AVATAR_REV = intPreferencesKey("avatar_rev")
         val LOGIN_METHOD = stringPreferencesKey("login_method")
+        /** 이 폰이 보이는 판 — "PRO" · "LITE"(2026-12-01, domain/lite/Edition). 없으면 PRO */
+        val EDITION = stringPreferencesKey("edition")
+        /** 라이트 하루 러닝 목표(2026-12-01 라이트 점검) — 이 폰에만, 서버로 보내지 않는다(프로 목표와 따로) */
+        val LITE_DAILY_GOAL = intPreferencesKey("lite_daily_goal")
         val GUIDE_SEEN = intPreferencesKey("guide_seen")
         val RUN_PERMISSION_PRIMER_SEEN = booleanPreferencesKey("run_permission_primer_seen")
         // 시작·로그인·첫 사용 v1 — 권한 허용 여부가 아니라 "물어봤다 · 골랐다"만 적는다(허용은 늘 OS 에서 읽는다)
@@ -147,22 +155,12 @@ class UserPrefs(
         val FORGE_PENDING = stringPreferencesKey("forge_pending")
         val NEWS_FETCHED_AT = longPreferencesKey("news_fetched_at")
 
-        // ── 러너 캐릭터 ──
-        /** "M" / "F" — 기본 캐릭터 둘 중 무엇을 쓰는가 */
-        val AVATAR_GENDER = stringPreferencesKey("avatar_gender")
-        /** 입고 있는 의상 id. 실제로 가진 것만 들어간다. */
-        val AVATAR_OUTFIT = stringPreferencesKey("avatar_outfit")
-
         // ── 데모 모드 ──
-        //
-        // 운영 데이터와 **다른 열쇠**를 쓴다. 데모에서 입혀 본 의상이
-        // AVATAR_OUTFIT 에 섞이면, 데모를 끈 뒤에도 갖지 않은 옷을 입고 있게 된다.
         val DEMO_MODE = booleanPreferencesKey("demo_mode")
         val NOTIFY_PUSH = booleanPreferencesKey("notify_push")
         val NOTIFY_GOAL = booleanPreferencesKey("notify_goal_reminder")
         val NOTIFY_PARTY = booleanPreferencesKey("notify_party_invite")
         val NOTIFY_EVENT = booleanPreferencesKey("notify_event_news")
-        val DEMO_OUTFIT = stringPreferencesKey("demo_outfit")
 
         // ── 오늘의 보상(서버 0118, 2026-11-19) ──
         /** 목표 규칙 판 — 2 = 러닝 걸음 목표(4,000 ~ 20,000). 없으면 아직 옮기지 않았다 */
@@ -276,18 +274,19 @@ class UserPrefs(
         override suspend fun write(owner: String, seen: com.stepup.android.domain.RunnerSeen) = setRunnerSeen(owner, seen)
     }
 
-    // ── 러너 캐릭터 ──────────────────────────────────────────
+    // ── 스댕이 키우기 알림(기획서 17장 — 기기 알림, 계정마다 · 기본 꺼짐) ──
 
-    val avatarGender: Flow<String> = store.data.map { it[Keys.AVATAR_GENDER] ?: "" }
+    private fun pupNotifyKey(owner: String) = stringPreferencesKey("pup_notify:$owner")
 
-    suspend fun setAvatarGender(id: String) {
-        store.edit { it[Keys.AVATAR_GENDER] = id }
+    /** [owner] 의 스댕이 알림 — 켬 true · 끔 false · 아직 묻지 않았으면 null */
+    suspend fun pupNotify(owner: String): Boolean? = when (store.data.first()[pupNotifyKey(owner)]) {
+        "on" -> true
+        "off" -> false
+        else -> null
     }
 
-    val avatarOutfit: Flow<String> = store.data.map { it[Keys.AVATAR_OUTFIT] ?: "" }
-
-    suspend fun setAvatarOutfit(id: String) {
-        store.edit { it[Keys.AVATAR_OUTFIT] = id }
+    suspend fun setPupNotify(owner: String, on: Boolean) {
+        store.edit { it[pupNotifyKey(owner)] = if (on) "on" else "off" }
     }
 
     // ── 데모 모드 ────────────────────────────────────────────
@@ -301,22 +300,7 @@ class UserPrefs(
     val demoMode: Flow<Boolean> = store.data.map { it[Keys.DEMO_MODE] ?: false }
 
     suspend fun setDemoMode(on: Boolean) {
-        store.edit {
-            it[Keys.DEMO_MODE] = on
-            // 끄면 체험으로 입힌 옷도 벗긴다. 남겨 두면 다음에 켤 때 갑자기
-            // 입고 나타난다 — 그 사이에 무엇을 했는지 사용자는 기억하지 못한다.
-            if (!on) it.remove(Keys.DEMO_OUTFIT)
-        }
-    }
-
-    /** 데모에서 체험으로 입혀 본 의상. 데모가 꺼지면 비어 있다. */
-    val demoOutfit: Flow<String> = store.data.map { it[Keys.DEMO_OUTFIT] ?: "" }
-
-    suspend fun setDemoOutfit(id: String) {
-        store.edit {
-            // 데모가 꺼져 있으면 체험 착용을 받지 않는다
-            if (it[Keys.DEMO_MODE] == true) it[Keys.DEMO_OUTFIT] = id
-        }
+        store.edit { it[Keys.DEMO_MODE] = on }
     }
 
     val experience: Flow<ExperiencePreferences> = store.data.map {
@@ -324,12 +308,14 @@ class UserPrefs(
             sounds = it[Keys.SOUNDS] ?: true,
             haptics = it[Keys.HAPTICS] ?: true,
             reducedMotion = it[Keys.REDUCED_MOTION] ?: false,
-            ambience = it[Keys.AMBIENCE] ?: false,
+            ambience = it[Keys.AMBIENCE] ?: true,
+            tapSounds = it[Keys.TAP_SOUNDS] ?: false,
         )
     }
 
     suspend fun setSounds(enabled: Boolean) { store.edit { it[Keys.SOUNDS] = enabled } }
     suspend fun setAmbience(enabled: Boolean) { store.edit { it[Keys.AMBIENCE] = enabled } }
+    suspend fun setTapSounds(enabled: Boolean) { store.edit { it[Keys.TAP_SOUNDS] = enabled } }
     suspend fun setHaptics(enabled: Boolean) { store.edit { it[Keys.HAPTICS] = enabled } }
     suspend fun setReducedMotion(enabled: Boolean) { store.edit { it[Keys.REDUCED_MOTION] = enabled } }
 
@@ -586,6 +572,12 @@ class UserPrefs(
     /** 선택한 아바타 인덱스 (기본 0, [AVATAR_CUSTOM]이면 갤러리 사진) */
     val avatarId: Flow<Int> = store.data.map { it[Keys.AVATAR_ID] ?: 0 }
 
+    /**
+     * 고른 아바타 — 한 번도 고르지 않았으면(또는 로그아웃으로 지웠으면) null. 내 정보 머리는 null 일 때만 신은 신발을 그린다
+     * ([avatarId] 는 고르지 않아도 0(🏃)이라 "고른 0"과 가를 수 없다)
+     */
+    val avatarChoice: Flow<Int?> = store.data.map { it[Keys.AVATAR_ID] }
+
     /** 갤러리 사진이 바뀔 때마다 올라가는 리비전 — UI가 파일을 다시 읽는 신호 */
     val avatarRev: Flow<Int> = store.data.map { it[Keys.AVATAR_REV] ?: 0 }
 
@@ -665,6 +657,30 @@ class UserPrefs(
 
     suspend fun setLoginMethod(method: String) {
         store.edit { it[Keys.LOGIN_METHOD] = method }
+    }
+
+    /**
+     * 이 폰이 보이는 판(PRO · LITE). 계정마다가 아니라 폰에 하나 — 로그아웃해도 그대로라, 라이트에서 나가면 라이트 시작 화면이 뜬다.
+     * LITE 를 쓸 수 없는 빌드(스토어 판)는 적힌 값과 상관없이 늘 PRO.
+     */
+    val edition: Flow<com.stepup.android.domain.lite.Edition> =
+        store.data.map { com.stepup.android.domain.lite.Edition.of(it[Keys.EDITION]) }
+
+    suspend fun setEdition(edition: com.stepup.android.domain.lite.Edition) {
+        store.edit { it[Keys.EDITION] = edition.name }
+    }
+
+    /**
+     * 라이트 하루 러닝 목표 — 라이트 메인의 걸음 고리 · 라이트 설정 · 목표 알림이 본다. 이 폰에만 적고 서버로 보내지 않는다(프로 목표 ·
+     * 목표 보너스와 따로 — 라이트 설정에서 바꿔도 프로 서버 목표가 바뀌지 않게). 고른 적이 없으면 기본 6,000(4,000 ~ 20,000 · 500 단위)
+     */
+    val liteDailyGoal: Flow<Int> =
+        store.data.map { goalOf(it[Keys.LITE_DAILY_GOAL], legacyDefault = false, rule = com.stepup.android.domain.GoalRule.FALLBACK) }
+
+    suspend fun setLiteDailyGoal(goal: Int): Int {
+        val fitted = com.stepup.android.domain.GoalRule.FALLBACK.fit(goal)
+        store.edit { it[Keys.LITE_DAILY_GOAL] = fitted }
+        return fitted
     }
 
     /**
@@ -1164,6 +1180,9 @@ class UserPrefs(
      * 그동안 [energy] 는 폰 기본값(10)이라, 서버 경제에서는 화면이 그 숫자를 보이지 않는다(새 계정의 실제 값은 러너 레벨 Lv1 5.5 — 0121)
      */
     val serverEnergyKnown: Flow<Boolean> = store.data.map { it[Keys.SERVER_ENERGY_MAX] != null }
+
+    /** 서버가 준 하루 에너지 최대치 — 받기 전이면 null(아이템 탭의 "오늘 에너지 2.1 / 10" 줄, 2026-12-01) */
+    val serverEnergyMax: Flow<Double?> = store.data.map { it[Keys.SERVER_ENERGY_MAX] }
 
     /**
      * 에너지가 다시 차는 "오늘". 서버 경제에서는 서버의 하루(한국 시간 자정)를 따른다 —
