@@ -278,6 +278,20 @@
       "verification": "pending"
     },
     {
+      "id": "Routes.PUP_INTRO",
+      "parent": "Run",
+      "chrome": "Form",
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "Routes.PUP_ALBUM",
+      "parent": "Run",
+      "chrome": "Form",
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
       "id": "Routes.RECORDS",
       "parent": "Profile",
       "chrome": "Detail",
@@ -1579,9 +1593,100 @@
       "notes": "Settings tab unchanged; running-path card decoration is not a real route."
     },
     {
+      "id": "PupAlbumMoreScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt",
+      "line": 81,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupFriendsScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt",
+      "line": 58,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupFriendRoomScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt",
+      "line": 138,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupStatusScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt",
+      "line": 137,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupLoadingScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt",
+      "line": 170,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupBasketScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
+      "line": 138,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupNameScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
+      "line": 227,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupGiftScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
+      "line": 287,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupRoomScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupRoomScreen.kt",
+      "line": 81,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
       "id": "PupScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupScreen.kt",
-      "line": 149,
+      "line": 163,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupStageUpScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
+      "line": 87,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupGraduateScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
+      "line": 128,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupRenameScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
+      "line": 252,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
+      "id": "PupAlbumScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
+      "line": 284,
       "implementation": "pending",
       "verification": "pending"
     },

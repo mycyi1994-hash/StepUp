@@ -1,0 +1,5624 @@
+{
+ "version": 2,
+ "made": "2026-12-03",
+ "tool": "assets/pup/p14/room/_tools/room_place.py",
+ "coord": "앱 방 px(pup_room_{k}.webp · _d.webp, 720×465). nx = x / 720, ny = y / 465. 바닥 · 선반: (x, y) = 소품 그림 아래 가운데가 닿는 점. 벽: (x, y) = 소품 그림 위 가운데(못 위 끝).",
+ "wide_note": "넓은 원본: web(st/room{k}_web.jpg 1200²) 좌표 = crop.ox + x × crop.s, crop.oy + y × crop.s / 큰 원본(st/room{k}.jpg 2508²) = web × 2.09. 크기도 × crop.s (× 2.09). 각 자리의 wide 값은 1200² 기준을 미리 계산해 둔 것.",
+ "size_note": "place.<소품>.file = 그 자리에서 그릴 그림(벽 자리의 메달은 거는 판 items/<id>_hang.png, 선반 · 소파 위 메달은 items/<id>.png). w · h = 그 그림 전체 폭 · 높이(앱 px). wr = w / 720. scale = 그림 기준 폭(items.<그림>.base_w)에 곱하는 그 자리 배율. fit < 1 이면 자리 상자(max)에 맞춰 조금 줄인 것(집은 줄이지 않음).",
+ "z_note": "z = back: 스댕이보다 먼저(뒤), front: 스댕이 다음(앞). 같은 z 안에서는 y 가 작은(뒤쪽) 것부터 그림. 자리 하나에 소품 하나.",
+ "shadow": {
+  "file": "shadow.png",
+  "color": [
+   70,
+   45,
+   30
+  ],
+  "alpha": {
+   "floor": 0.22,
+   "shelf": 0.18
+  },
+  "note": "바닥 · 선반 소품만. 가운데 = (left + w × items.shadow.cx, y), 폭 = w × items.shadow.w, 높이 = 폭 × 0.17(5~20px, 구름 쿠션은 × 0.09). 방 그림 러그 가운데 그림자 · 화면 --shadow(rgba(70,45,30,.22))와 같은 색 · 진하기. 벽 소품은 그림자 없음."
+ },
+ "dark_note": "어둡게(_d 방): place.<소품>.dark 값을 그 소품 그림과 그림자에 적용. mode=flat → 색 = mul × 색 + add(R · G · B 모두, Android ColorMatrix setScale(mul,mul,mul,1) + 넷째 열 add). 방 가운데 띠(y 120~400)에 든 소품은 모두 이것(mul ≈ 0.69, add ≈ +2). mode=gradient → 더하기 없이 곱하기만, 곱 값이 그림 위 끝(y_top) mul_top 에서 아래 끝(y_bottom) mul_bottom 까지 세로로 바뀜. 구현: 소품을 그린 뒤 같은 상자에 SRC_ATOP 으로 검정 LinearGradient(0, y_top → 0, y_bottom, 알파 = 1 − mul_top → 1 − mul_bottom)를 덮음. 그림자는 색 × mul_bottom. 앱 _d 방의 위 · 아래 끝 띠(가로로는 같음)에 걸린 소품만 gradient(1 · 2 · 4단계 벽, 5단계 바닥 오른쪽 등). 스댕이는 어둡게 하지 않음. room.dark_profile = 행별 곱 값(밝은 화소 _d ÷ 밝게, 8px 간격) — 자리를 새로 잡을 때 이 값으로 다시 계산.",
+ "items": {
+  "house": {
+   "name": "강아지 집",
+   "src": "assets/pup/items/I3_3.png",
+   "file": "items/house.png",
+   "kind": "floor",
+   "base_w": 190,
+   "aspect": 0.7872,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.9
+   },
+   "png": [
+    752,
+    592
+   ],
+   "line": {
+    "t_src": 4.5,
+    "t_out": 3.0,
+    "gain": 0.67,
+    "inner_gain": 0.67,
+    "faces_kept": 0,
+    "color": [
+     5,
+     25,
+     70
+    ]
+   }
+  },
+  "cushion": {
+   "name": "구름 쿠션",
+   "src": "assets/pup/items/I3_2.png",
+   "file": "items/cushion.png",
+   "kind": "floor",
+   "base_w": 180,
+   "aspect": 0.5174,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.96
+   },
+   "png": [
+    717,
+    371
+   ],
+   "line": {
+    "t_src": 3.5,
+    "t_out": 3.0,
+    "gain": 0.86,
+    "inner_gain": 0.86,
+    "faces_kept": 0,
+    "color": [
+     5,
+     26,
+     71
+    ]
+   }
+  },
+  "tflag": {
+   "name": "영역 깃발",
+   "src": "assets/pup/items/I3_5.png",
+   "file": "items/tflag.png",
+   "kind": "floor",
+   "base_w": 88,
+   "aspect": 1.0568,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.3,
+    "w": 0.62
+   },
+   "png": [
+    352,
+    372
+   ],
+   "line": {
+    "t_src": 2.62,
+    "t_out": 3.0,
+    "gain": 1.14,
+    "inner_gain": 1.14,
+    "faces_kept": 0,
+    "color": [
+     5,
+     25,
+     68
+    ]
+   }
+  },
+  "cflag": {
+   "name": "발바닥 깃발",
+   "src": "assets/pup/items/I3_6.png",
+   "file": "items/cflag.png",
+   "kind": "floor",
+   "base_w": 90,
+   "aspect": 1.0194,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.08,
+    "w": 0.2
+   },
+   "png": [
+    361,
+    368
+   ],
+   "line": {
+    "t_src": 2.5,
+    "t_out": 3.0,
+    "gain": 1.2,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     6,
+     25,
+     69
+    ]
+   }
+  },
+  "pawframe": {
+   "name": "발바닥 액자",
+   "src": "assets/pup/items/I4_1.png",
+   "file": "items/pawframe.png",
+   "kind": "stand",
+   "base_w": 76,
+   "aspect": 0.9513,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.96
+   },
+   "png": [
+    308,
+    293
+   ],
+   "line": {
+    "t_src": 1.75,
+    "t_out": 3.0,
+    "gain": 1.71,
+    "inner_gain": 1.2,
+    "faces_kept": 1,
+    "color": [
+     15,
+     24,
+     59
+    ]
+   }
+  },
+  "drawframe": {
+   "name": "그림 액자",
+   "src": "assets/pup/items/I4_6.png",
+   "file": "items/drawframe.png",
+   "kind": "stand",
+   "base_w": 82,
+   "aspect": 0.8943,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.96
+   },
+   "png": [
+    331,
+    296
+   ],
+   "line": {
+    "t_src": 1.62,
+    "t_out": 2.84,
+    "gain": 1.75,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     20,
+     30,
+     65
+    ]
+   }
+  },
+  "trophy": {
+   "name": "트로피",
+   "src": "assets/pup/items/I4_4.png",
+   "file": "items/trophy.png",
+   "kind": "stand",
+   "base_w": 88,
+   "aspect": 0.9101,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.5
+   },
+   "png": [
+    356,
+    324
+   ],
+   "line": {
+    "t_src": 1.88,
+    "t_out": 3.0,
+    "gain": 1.6,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     11,
+     26,
+     67
+    ]
+   }
+  },
+  "medal5": {
+   "name": "별 메달",
+   "src": "assets/pup/items/I4_2.png",
+   "file": "items/medal5.png",
+   "kind": "medal",
+   "base_w": 46,
+   "aspect": 1.5851,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.6
+   },
+   "png": [
+    188,
+    298
+   ],
+   "line": {
+    "t_src": 1.75,
+    "t_out": 3.0,
+    "gain": 1.71,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     6,
+     21,
+     61
+    ]
+   }
+  },
+  "medal10": {
+   "name": "별 셋 메달",
+   "src": "assets/pup/items/I4_3.png",
+   "file": "items/medal10.png",
+   "kind": "medal",
+   "base_w": 46,
+   "aspect": 1.5968,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.6
+   },
+   "png": [
+    186,
+    297
+   ],
+   "line": {
+    "t_src": 1.75,
+    "t_out": 3.0,
+    "gain": 1.71,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     7,
+     21,
+     60
+    ]
+   }
+  },
+  "medal100": {
+   "name": "월계수 메달",
+   "src": "assets/pup/items/I4_5.png",
+   "file": "items/medal100.png",
+   "kind": "medal",
+   "base_w": 52,
+   "aspect": 1.3443,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.6
+   },
+   "png": [
+    212,
+    285
+   ],
+   "line": {
+    "t_src": 1.5,
+    "t_out": 2.62,
+    "gain": 1.75,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     11,
+     22,
+     53
+    ]
+   }
+  },
+  "ball": {
+   "name": "테니스공",
+   "src": "assets/pup/ix_ball.png",
+   "file": "items/ball.png",
+   "kind": "floor",
+   "base_w": 44,
+   "aspect": 1.0168,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.84
+   },
+   "png": [
+    179,
+    182
+   ],
+   "line": {
+    "t_src": 2.0,
+    "t_out": 3.0,
+    "gain": 1.5,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     10,
+     26,
+     66
+    ]
+   }
+  },
+  "bowl": {
+   "name": "밥그릇",
+   "src": "assets/pup/ix_bowl.png",
+   "file": "items/bowl.png",
+   "kind": "floor",
+   "base_w": 84,
+   "aspect": 0.7024,
+   "anchor": [
+    0.5,
+    1.0
+   ],
+   "shadow": {
+    "cx": 0.5,
+    "w": 0.94
+   },
+   "png": [
+    336,
+    236
+   ],
+   "line": {
+    "t_src": 2.5,
+    "t_out": 3.0,
+    "gain": 1.2,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     10,
+     27,
+     66
+    ]
+   }
+  },
+  "medal5_hang": {
+   "name": "별 메달(걸기)",
+   "src": "assets/pup/items/I4_2.png + assets/pup/st/room7.jpg(못)",
+   "file": "items/medal5_hang.png",
+   "kind": "hang",
+   "base_w": 45.5,
+   "aspect": 1.7043,
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "shadow": null,
+   "png": [
+    186,
+    317
+   ],
+   "line": {
+    "t_src": 1.75,
+    "t_out": 3.0,
+    "gain": 1.71,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     6,
+     21,
+     61
+    ]
+   },
+   "hang": {
+    "disc_d_frac": 0.968,
+    "pin_center": [
+     0.497,
+     0.09
+    ],
+    "strip_half_px4": 33.0,
+    "pin": {
+     "src_center": [
+      2296.0,
+      263.8
+     ],
+     "src_r_fill": 21.7,
+     "src_r_out": 33.5,
+     "ring_app_px": 3.41
+    }
+   },
+   "of": "medal5"
+  },
+  "medal10_hang": {
+   "name": "별 셋 메달(걸기)",
+   "src": "assets/pup/items/I4_3.png + assets/pup/st/room7.jpg(못)",
+   "file": "items/medal10_hang.png",
+   "kind": "hang",
+   "base_w": 45.5,
+   "aspect": 1.7174,
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "shadow": null,
+   "png": [
+    184,
+    316
+   ],
+   "line": {
+    "t_src": 1.75,
+    "t_out": 3.0,
+    "gain": 1.71,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     7,
+     21,
+     60
+    ]
+   },
+   "hang": {
+    "disc_d_frac": 0.974,
+    "pin_center": [
+     0.497,
+     0.09
+    ],
+    "strip_half_px4": 32.9,
+    "pin": {
+     "src_center": [
+      2296.0,
+      263.8
+     ],
+     "src_r_fill": 21.7,
+     "src_r_out": 33.5,
+     "ring_app_px": 3.41
+    }
+   },
+   "of": "medal10"
+  },
+  "medal100_hang": {
+   "name": "월계수 메달(걸기)",
+   "src": "assets/pup/items/I4_5.png + assets/pup/st/room7.jpg(못)",
+   "file": "items/medal100_hang.png",
+   "kind": "hang",
+   "base_w": 52.0,
+   "aspect": 1.7358,
+   "anchor": [
+    0.5,
+    0.0
+   ],
+   "shadow": null,
+   "png": [
+    212,
+    368
+   ],
+   "line": {
+    "t_src": 1.5,
+    "t_out": 2.62,
+    "gain": 1.75,
+    "inner_gain": 1.2,
+    "faces_kept": 0,
+    "color": [
+     11,
+     22,
+     53
+    ]
+   },
+   "hang": {
+    "disc_d_frac": 1.002,
+    "pin_center": [
+     0.497,
+     0.077
+    ],
+    "strip_half_px4": 44.8,
+    "pin": {
+     "src_center": [
+      2296.0,
+      263.8
+     ],
+     "src_r_fill": 21.7,
+     "src_r_out": 33.5,
+     "ring_app_px": 3.41
+    }
+   },
+   "of": "medal100"
+  }
+ },
+ "rooms": {
+  "1": {
+   "app": "assets/pup/app/pup_room_1.webp",
+   "app_dark": "assets/pup/app/pup_room_1_d.webp",
+   "wide": "assets/pup/st/room1.jpg",
+   "web": "assets/pup/st/room1_web.jpg",
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 400.4
+   },
+   "pup": {
+    "foot": [
+     352.8,
+     366.6
+    ],
+    "box": [
+     248.0,
+     250.4,
+     457.6,
+     366.6
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음 12/4: 뒤 바구니 테, 스툴 다리, 폼롤러, 문손잡이와 머리가 겹치지 않게 x +0, y +18 옮긴 값(화면 시안과 같음)"
+   },
+   "dark_mid": {
+    "mul": 0.689,
+    "add": 2.3
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.33,
+     0.345,
+     0.374,
+     0.403,
+     0.428,
+     0.456,
+     0.484,
+     0.509,
+     0.536,
+     0.563,
+     0.586,
+     0.614,
+     0.637,
+     0.662,
+     0.679,
+     0.693,
+     0.699,
+     0.699,
+     0.699,
+     0.698,
+     0.697,
+     0.697,
+     0.699,
+     0.699,
+     0.699,
+     0.7,
+     0.699,
+     0.7,
+     0.699,
+     0.7,
+     0.699,
+     0.698,
+     0.699,
+     0.699,
+     0.7,
+     0.7,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.701,
+     0.694,
+     0.662,
+     0.629,
+     0.56,
+     0.485,
+     0.395,
+     0.319,
+     0.261,
+     0.261
+    ]
+   },
+   "dark_fit_err": 2.27,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 128,
+     "y": 378,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       22
+      ]
+     },
+     "nx": 0.1778,
+     "ny": 0.8129,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 212.6,
+      "y": 1030.1,
+      "nx": 0.1772,
+      "ny": 0.8585,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 128,
+       "y": 400,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 33.0,
+       "top": 250.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 128,
+       "y": 378,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 38.0,
+       "top": 284.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 128,
+       "y": 378,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 84.0,
+       "top": 285.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 128,
+       "y": 378,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 83.0,
+       "top": 286.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 128,
+       "y": 378,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 90.0,
+       "top": 305.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 128,
+       "y": 378,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 87.0,
+       "top": 304.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 128,
+       "y": 378,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 84.0,
+       "top": 297.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 128,
+       "y": 378,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 106.0,
+       "top": 333.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 128,
+       "y": 378,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 86.0,
+       "top": 319.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 594,
+     "y": 374,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nx": 0.825,
+     "ny": 0.8043,
+     "wide": {
+      "x": 989.0,
+      "y": 1023.5,
+      "nx": 0.8242,
+      "ny": 0.8529,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 594,
+       "y": 374,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 499.0,
+       "top": 224.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 594,
+       "y": 374,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 504.0,
+       "top": 280.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 594,
+       "y": 374,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 550.0,
+       "top": 281.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 594,
+       "y": 374,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 549.0,
+       "top": 282.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 594,
+       "y": 374,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 556.0,
+       "top": 301.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 594,
+       "y": 374,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 553.0,
+       "top": 300.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 594,
+       "y": 374,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 550.0,
+       "top": 293.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 594,
+       "y": 374,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 572.0,
+       "top": 329.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 594,
+       "y": 374,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 552.0,
+       "top": 315.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(전등과 선반 사이)",
+     "kind": "floor",
+     "x": 522,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      96,
+      104
+     ],
+     "z": "back",
+     "nx": 0.725,
+     "ny": 0.5118,
+     "wide": {
+      "x": 869.1,
+      "y": 796.9,
+      "nx": 0.7242,
+      "ny": 0.6641,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 522,
+       "y": 238,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 484.2,
+       "top": 158.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 522,
+       "y": 238,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 483.3,
+       "top": 159.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 522,
+       "y": 238,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 489.3,
+       "top": 175.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 522,
+       "y": 238,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 486.7,
+       "top": 174.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 522,
+       "y": 238,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 484.2,
+       "top": 169.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 522,
+       "y": 238,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 503.1,
+       "top": 199.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 522,
+       "y": 238,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 485.9,
+       "top": 187.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(전등 위 오른쪽)",
+     "kind": "wall",
+     "x": 520,
+     "y": 56,
+     "scale": 0.92,
+     "max": [
+      64,
+      92
+     ],
+     "z": "back",
+     "nx": 0.7222,
+     "ny": 0.1204,
+     "wide": {
+      "x": 865.7,
+      "y": 493.7,
+      "nx": 0.7214,
+      "ny": 0.4114,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 520,
+       "y": 56,
+       "w": 41.9,
+       "h": 71.3,
+       "left": 499.1,
+       "top": 56,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.509,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 56,
+        "y_bottom": 127.3
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 520,
+       "y": 56,
+       "w": 41.9,
+       "h": 71.9,
+       "left": 499.1,
+       "top": 56,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.509,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 56,
+        "y_bottom": 127.9
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 520,
+       "y": 56,
+       "w": 47.8,
+       "h": 83.0,
+       "left": 496.1,
+       "top": 56,
+       "wr": 0.0664,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.509,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 56,
+        "y_bottom": 139.0
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 352.8,
+    "y": 364.8,
+    "w": 262.0,
+    "h": 135.5,
+    "left": 221.8,
+    "top": 229.3,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.689,
+     "add": 2.3
+    }
+   },
+   "example_multi": {
+    "floor_l": "cushion",
+    "floor_r": "house",
+    "back": "bowl",
+    "wall": "medal5"
+   }
+  },
+  "2": {
+   "app": "assets/pup/app/pup_room_2.webp",
+   "app_dark": "assets/pup/app/pup_room_2_d.webp",
+   "wide": "assets/pup/st/room2.jpg",
+   "web": "assets/pup/st/room2_web.jpg",
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 400.4
+   },
+   "pup": {
+    "foot": [
+     308.8,
+     342.5
+    ],
+    "box": [
+     231.6,
+     158.2,
+     389.5,
+     342.5
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음 12/4: 뒤 바구니 테, 스툴 다리, 폼롤러, 문손잡이와 머리가 겹치지 않게 x -44, y +0 옮긴 값(화면 시안과 같음)"
+   },
+   "dark_mid": {
+    "mul": 0.691,
+    "add": 1.9
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.357,
+     0.366,
+     0.395,
+     0.425,
+     0.453,
+     0.481,
+     0.507,
+     0.534,
+     0.555,
+     0.581,
+     0.602,
+     0.622,
+     0.643,
+     0.664,
+     0.68,
+     0.694,
+     0.7,
+     0.699,
+     0.7,
+     0.698,
+     0.697,
+     0.697,
+     0.697,
+     0.697,
+     0.698,
+     0.698,
+     0.698,
+     0.698,
+     0.698,
+     0.698,
+     0.698,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.699,
+     0.691,
+     0.661,
+     0.627,
+     0.562,
+     0.491,
+     0.401,
+     0.325,
+     0.265,
+     0.265
+    ]
+   },
+   "dark_fit_err": 1.88,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 130,
+     "y": 372,
+     "scale": 1.0,
+     "max": [
+      220,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       16
+      ]
+     },
+     "nx": 0.1806,
+     "ny": 0.8,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 216.0,
+      "y": 1020.2,
+      "nx": 0.18,
+      "ny": 0.8501,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 130,
+       "y": 388,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 35.0,
+       "top": 238.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 130,
+       "y": 372,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 40.0,
+       "top": 278.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 130,
+       "y": 372,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 86.0,
+       "top": 279.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 130,
+       "y": 372,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 85.0,
+       "top": 280.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 130,
+       "y": 372,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 92.0,
+       "top": 299.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 130,
+       "y": 372,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 89.0,
+       "top": 298.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 130,
+       "y": 372,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 86.0,
+       "top": 291.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 130,
+       "y": 372,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 108.0,
+       "top": 327.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 130,
+       "y": 372,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 88.0,
+       "top": 313.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 592,
+     "y": 370,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nx": 0.8222,
+     "ny": 0.7957,
+     "wide": {
+      "x": 985.7,
+      "y": 1016.8,
+      "nx": 0.8214,
+      "ny": 0.8473,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 592,
+       "y": 370,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 497.0,
+       "top": 220.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 592,
+       "y": 370,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 502.0,
+       "top": 276.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 592,
+       "y": 370,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 548.0,
+       "top": 277.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 592,
+       "y": 370,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 547.0,
+       "top": 278.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 592,
+       "y": 370,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 554.0,
+       "top": 297.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 592,
+       "y": 370,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 551.0,
+       "top": 296.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 592,
+       "y": 370,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 548.0,
+       "top": 289.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 592,
+       "y": 370,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 570.0,
+       "top": 325.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 592,
+       "y": 370,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 550.0,
+       "top": 311.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(선반 앞)",
+     "kind": "floor",
+     "x": 668,
+     "y": 234,
+     "scale": 0.86,
+     "max": [
+      90,
+      104
+     ],
+     "z": "back",
+     "nx": 0.9278,
+     "ny": 0.5032,
+     "wide": {
+      "x": 1112.3,
+      "y": 790.2,
+      "nx": 0.9269,
+      "ny": 0.6585,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 668,
+       "y": 234,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 630.2,
+       "top": 154.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 668,
+       "y": 234,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 629.3,
+       "top": 155.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 668,
+       "y": 234,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 635.3,
+       "top": 171.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 668,
+       "y": 234,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 632.7,
+       "top": 170.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 668,
+       "y": 234,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 630.2,
+       "top": 165.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 668,
+       "y": 234,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 649.1,
+       "top": 195.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 668,
+       "y": 234,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 631.9,
+       "top": 183.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(젖병 오른쪽)",
+     "kind": "wall",
+     "x": 536,
+     "y": 24,
+     "scale": 0.92,
+     "max": [
+      62,
+      76
+     ],
+     "z": "back",
+     "nx": 0.7444,
+     "ny": 0.0516,
+     "wide": {
+      "x": 892.4,
+      "y": 440.4,
+      "nx": 0.7436,
+      "ny": 0.367,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 536,
+       "y": 24,
+       "w": 41.9,
+       "h": 71.3,
+       "left": 515.1,
+       "top": 24,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.425,
+        "mul_bottom": 0.641,
+        "add": 0,
+        "y_top": 24,
+        "y_bottom": 95.3
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 536,
+       "y": 24,
+       "w": 41.9,
+       "h": 71.9,
+       "left": 515.1,
+       "top": 24,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.425,
+        "mul_bottom": 0.643,
+        "add": 0,
+        "y_top": 24,
+        "y_bottom": 95.9
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 536,
+       "y": 24,
+       "w": 43.8,
+       "h": 76.0,
+       "left": 514.1,
+       "top": 24,
+       "wr": 0.0608,
+       "fit": 0.915,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.425,
+        "mul_bottom": 0.654,
+        "add": 0,
+        "y_top": 24,
+        "y_bottom": 100.0
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 352.8,
+    "y": 368.3,
+    "w": 197.5,
+    "h": 102.2,
+    "left": 254.1,
+    "top": 266.1,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.691,
+     "add": 1.9
+    }
+   },
+   "example_multi": {
+    "floor_l": "tflag",
+    "floor_r": "house",
+    "back": "ball",
+    "wall": "medal10"
+   }
+  },
+  "3": {
+   "app": "assets/pup/app/pup_room_3.webp",
+   "app_dark": "assets/pup/app/pup_room_3_d.webp",
+   "wide": "assets/pup/st/room3.jpg",
+   "web": "assets/pup/st/room3_web.jpg",
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 412.4
+   },
+   "pup": {
+    "foot": [
+     352.8,
+     350.3
+    ],
+    "box": [
+     284.0,
+     168.8,
+     477.0,
+     350.3
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음"
+   },
+   "dark_mid": {
+    "mul": 0.696,
+    "add": 0.7
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.349,
+     0.362,
+     0.389,
+     0.419,
+     0.447,
+     0.47,
+     0.497,
+     0.523,
+     0.546,
+     0.573,
+     0.597,
+     0.62,
+     0.643,
+     0.665,
+     0.68,
+     0.692,
+     0.698,
+     0.698,
+     0.698,
+     0.698,
+     0.697,
+     0.696,
+     0.697,
+     0.697,
+     0.698,
+     0.696,
+     0.695,
+     0.697,
+     0.7,
+     0.699,
+     0.7,
+     0.7,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.699,
+     0.7,
+     0.701,
+     0.703,
+     0.702,
+     0.701,
+     0.702,
+     0.702,
+     0.699,
+     0.697,
+     0.666,
+     0.632,
+     0.567,
+     0.498,
+     0.41,
+     0.316,
+     0.241,
+     0.199,
+     0.199
+    ]
+   },
+   "dark_fit_err": 2.47,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(토끼 옆)",
+     "kind": "floor",
+     "x": 214,
+     "y": 398,
+     "scale": 0.9,
+     "max": [
+      88,
+      110
+     ],
+     "z": "front",
+     "nx": 0.2972,
+     "ny": 0.8559,
+     "wide": {
+      "x": 355.9,
+      "y": 1075.5,
+      "nx": 0.2966,
+      "ny": 0.8962,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 214,
+       "y": 398,
+       "w": 79.2,
+       "h": 83.7,
+       "left": 174.4,
+       "top": 314.3,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 214,
+       "y": 398,
+       "w": 81.0,
+       "h": 82.6,
+       "left": 173.5,
+       "top": 315.4,
+       "wr": 0.1125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 214,
+       "y": 398,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 179.8,
+       "top": 332.9,
+       "wr": 0.095,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 214,
+       "y": 398,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 177.1,
+       "top": 332.0,
+       "wr": 0.1025,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 214,
+       "y": 398,
+       "w": 79.2,
+       "h": 72.1,
+       "left": 174.4,
+       "top": 325.9,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 214,
+       "y": 398,
+       "w": 39.6,
+       "h": 40.3,
+       "left": 194.2,
+       "top": 357.7,
+       "wr": 0.055,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 214,
+       "y": 398,
+       "w": 75.6,
+       "h": 53.1,
+       "left": 176.2,
+       "top": 344.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(공 뒤)",
+     "kind": "floor",
+     "x": 602,
+     "y": 302,
+     "scale": 0.92,
+     "max": [
+      200,
+      170
+     ],
+     "z": "back",
+     "nudge": {
+      "ball": [
+       48,
+       -18
+      ],
+      "bowl": [
+       48,
+       -18
+      ],
+      "tflag": [
+       48,
+       -18
+      ],
+      "cflag": [
+       48,
+       -18
+      ],
+      "pawframe": [
+       48,
+       -18
+      ],
+      "drawframe": [
+       48,
+       -18
+      ],
+      "trophy": [
+       48,
+       -18
+      ]
+     },
+     "nx": 0.8361,
+     "ny": 0.6495,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 1002.3,
+      "y": 915.5,
+      "nx": 0.8353,
+      "ny": 0.7629,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 602,
+       "y": 302,
+       "w": 174.8,
+       "h": 137.6,
+       "left": 514.6,
+       "top": 164.4,
+       "wr": 0.2428,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 602,
+       "y": 302,
+       "w": 165.6,
+       "h": 85.7,
+       "left": 519.2,
+       "top": 216.3,
+       "wr": 0.23,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 650,
+       "y": 284,
+       "w": 81.0,
+       "h": 85.6,
+       "left": 609.5,
+       "top": 198.4,
+       "wr": 0.1124,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 650,
+       "y": 284,
+       "w": 82.8,
+       "h": 84.4,
+       "left": 608.6,
+       "top": 199.6,
+       "wr": 0.115,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 650,
+       "y": 284,
+       "w": 69.9,
+       "h": 66.5,
+       "left": 615.0,
+       "top": 217.5,
+       "wr": 0.0971,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 650,
+       "y": 284,
+       "w": 75.4,
+       "h": 67.5,
+       "left": 612.3,
+       "top": 216.5,
+       "wr": 0.1048,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 650,
+       "y": 284,
+       "w": 81.0,
+       "h": 73.7,
+       "left": 609.5,
+       "top": 210.3,
+       "wr": 0.1124,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 650,
+       "y": 284,
+       "w": 40.5,
+       "h": 41.2,
+       "left": 629.8,
+       "top": 242.8,
+       "wr": 0.0562,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 650,
+       "y": 284,
+       "w": 77.3,
+       "h": 54.3,
+       "left": 611.4,
+       "top": 229.7,
+       "wr": 0.1073,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(러그 왼쪽 위)",
+     "kind": "floor",
+     "x": 202,
+     "y": 274,
+     "scale": 0.9,
+     "max": [
+      110,
+      96
+     ],
+     "z": "back",
+     "nx": 0.2806,
+     "ny": 0.5892,
+     "wide": {
+      "x": 335.9,
+      "y": 868.9,
+      "nx": 0.2799,
+      "ny": 0.7241,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 202,
+       "y": 274,
+       "w": 79.2,
+       "h": 83.7,
+       "left": 162.4,
+       "top": 190.3,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 202,
+       "y": 274,
+       "w": 81.0,
+       "h": 82.6,
+       "left": 161.5,
+       "top": 191.4,
+       "wr": 0.1125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 202,
+       "y": 274,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 167.8,
+       "top": 208.9,
+       "wr": 0.095,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 202,
+       "y": 274,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 165.1,
+       "top": 208.0,
+       "wr": 0.1025,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 202,
+       "y": 274,
+       "w": 79.2,
+       "h": 72.1,
+       "left": 162.4,
+       "top": 201.9,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 202,
+       "y": 274,
+       "w": 39.6,
+       "h": 40.3,
+       "left": 182.2,
+       "top": 233.7,
+       "wr": 0.055,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 202,
+       "y": 274,
+       "w": 75.6,
+       "h": 53.1,
+       "left": 164.2,
+       "top": 220.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    {
+     "id": "shelf",
+     "label": "소파 방석 위(왼쪽 쿠션 앞)",
+     "kind": "shelf",
+     "x": 226,
+     "y": 146,
+     "scale": 0.86,
+     "max": [
+      62,
+      80
+     ],
+     "z": "back",
+     "only": [
+      "medal5",
+      "medal10",
+      "medal100",
+      "ball"
+     ],
+     "nx": 0.3139,
+     "ny": 0.314,
+     "wide": {
+      "x": 375.9,
+      "y": 655.6,
+      "nx": 0.3133,
+      "ny": 0.5464,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5.png",
+       "x": 226,
+       "y": 146,
+       "w": 39.6,
+       "h": 62.7,
+       "left": 206.2,
+       "top": 83.3,
+       "wr": 0.0549,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.607,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 83.3,
+        "y_bottom": 146.0
+       }
+      },
+      "medal10": {
+       "file": "items/medal10.png",
+       "x": 226,
+       "y": 146,
+       "w": 39.6,
+       "h": 63.2,
+       "left": 206.2,
+       "top": 82.8,
+       "wr": 0.0549,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.606,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 82.8,
+        "y_bottom": 146.0
+       }
+      },
+      "medal100": {
+       "file": "items/medal100.png",
+       "x": 226,
+       "y": 146,
+       "w": 44.7,
+       "h": 60.1,
+       "left": 203.6,
+       "top": 85.9,
+       "wr": 0.0621,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.614,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 85.9,
+        "y_bottom": 146.0
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 226,
+       "y": 146,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 207.1,
+       "top": 107.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.673,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 107.5,
+        "y_bottom": 146.0
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100",
+      "ball"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 352.8,
+    "y": 375.7,
+    "w": 241.2,
+    "h": 124.8,
+    "left": 232.2,
+    "top": 250.9,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.696,
+     "add": 0.7
+    }
+   },
+   "example_multi": {
+    "floor_l": "bowl",
+    "floor_r": "house",
+    "back": "cflag",
+    "shelf": "medal5"
+   }
+  },
+  "4": {
+   "app": "assets/pup/app/pup_room_4.webp",
+   "app_dark": "assets/pup/app/pup_room_4_d.webp",
+   "wide": "assets/pup/st/room4.jpg",
+   "web": "assets/pup/st/room4_web.jpg",
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 403.4
+   },
+   "pup": {
+    "foot": [
+     396.8,
+     354.3
+    ],
+    "box": [
+     311.2,
+     135.6,
+     489.3,
+     354.3
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음 12/4: 뒤 바구니 테, 스툴 다리, 폼롤러, 문손잡이와 머리가 겹치지 않게 x +44, y +0 옮긴 값(화면 시안과 같음)"
+   },
+   "dark_mid": {
+    "mul": 0.693,
+    "add": 1.7
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.347,
+     0.358,
+     0.385,
+     0.416,
+     0.447,
+     0.477,
+     0.505,
+     0.529,
+     0.554,
+     0.575,
+     0.599,
+     0.619,
+     0.64,
+     0.665,
+     0.681,
+     0.697,
+     0.702,
+     0.702,
+     0.703,
+     0.703,
+     0.701,
+     0.701,
+     0.703,
+     0.699,
+     0.698,
+     0.698,
+     0.697,
+     0.698,
+     0.7,
+     0.701,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.7,
+     0.687,
+     0.656,
+     0.61,
+     0.541,
+     0.469,
+     0.375,
+     0.293,
+     0.235,
+     0.235
+    ]
+   },
+   "dark_fit_err": 2.47,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 124,
+     "y": 376,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       16
+      ]
+     },
+     "nx": 0.1722,
+     "ny": 0.8086,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 206.0,
+      "y": 1029.8,
+      "nx": 0.1717,
+      "ny": 0.8582,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 124,
+       "y": 392,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 29.0,
+       "top": 242.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 124,
+       "y": 376,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 34.0,
+       "top": 282.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 124,
+       "y": 376,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 80.0,
+       "top": 283.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 124,
+       "y": 376,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 79.0,
+       "top": 284.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 124,
+       "y": 376,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 86.0,
+       "top": 303.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 124,
+       "y": 376,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 83.0,
+       "top": 302.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 124,
+       "y": 376,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 80.0,
+       "top": 295.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 124,
+       "y": 376,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 102.0,
+       "top": 331.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 124,
+       "y": 376,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 82.0,
+       "top": 317.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 624,
+     "y": 382,
+     "scale": 0.95,
+     "max": [
+      184,
+      170
+     ],
+     "z": "front",
+     "nx": 0.8667,
+     "ny": 0.8215,
+     "wide": {
+      "x": 1039.0,
+      "y": 1039.8,
+      "nx": 0.8658,
+      "ny": 0.8665,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 624,
+       "y": 382,
+       "w": 180.5,
+       "h": 142.1,
+       "left": 533.8,
+       "top": 239.9,
+       "wr": 0.2507,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 624,
+       "y": 382,
+       "w": 171.0,
+       "h": 88.5,
+       "left": 538.5,
+       "top": 293.5,
+       "wr": 0.2375,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 624,
+       "y": 382,
+       "w": 83.6,
+       "h": 88.3,
+       "left": 582.2,
+       "top": 293.7,
+       "wr": 0.1161,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 624,
+       "y": 382,
+       "w": 85.5,
+       "h": 87.2,
+       "left": 581.2,
+       "top": 294.8,
+       "wr": 0.1187,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 624,
+       "y": 382,
+       "w": 72.2,
+       "h": 68.7,
+       "left": 587.9,
+       "top": 313.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 624,
+       "y": 382,
+       "w": 77.9,
+       "h": 69.7,
+       "left": 585.0,
+       "top": 312.3,
+       "wr": 0.1082,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 624,
+       "y": 382,
+       "w": 83.6,
+       "h": 76.1,
+       "left": 582.2,
+       "top": 305.9,
+       "wr": 0.1161,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 624,
+       "y": 382,
+       "w": 41.8,
+       "h": 42.5,
+       "left": 603.1,
+       "top": 339.5,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 624,
+       "y": 382,
+       "w": 79.8,
+       "h": 56.1,
+       "left": 584.1,
+       "top": 325.9,
+       "wr": 0.1108,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(마당 문 앞)",
+     "kind": "floor",
+     "x": 530,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      84,
+      104
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.5118,
+     "wide": {
+      "x": 882.4,
+      "y": 799.9,
+      "nx": 0.7353,
+      "ny": 0.6666,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 238,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 492.2,
+       "top": 158.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 238,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 491.3,
+       "top": 159.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 238,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 497.3,
+       "top": 175.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 238,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 494.7,
+       "top": 174.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 238,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 492.2,
+       "top": 169.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 238,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 511.1,
+       "top": 199.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 238,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 493.9,
+       "top": 187.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(바구니 위)",
+     "kind": "wall",
+     "x": 256,
+     "y": 16,
+     "scale": 0.92,
+     "max": [
+      60,
+      76
+     ],
+     "z": "back",
+     "nx": 0.3556,
+     "ny": 0.0344,
+     "wide": {
+      "x": 425.9,
+      "y": 430.1,
+      "nx": 0.3549,
+      "ny": 0.3584,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 256,
+       "y": 16,
+       "w": 41.9,
+       "h": 71.3,
+       "left": 235.1,
+       "top": 16,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.385,
+        "mul_bottom": 0.617,
+        "add": 0,
+        "y_top": 16,
+        "y_bottom": 87.3
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 256,
+       "y": 16,
+       "w": 41.9,
+       "h": 71.9,
+       "left": 235.1,
+       "top": 16,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.385,
+        "mul_bottom": 0.619,
+        "add": 0,
+        "y_top": 16,
+        "y_bottom": 87.9
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 256,
+       "y": 16,
+       "w": 43.8,
+       "h": 76.0,
+       "left": 234.1,
+       "top": 16,
+       "wr": 0.0608,
+       "fit": 0.915,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.385,
+        "mul_bottom": 0.63,
+        "add": 0,
+        "y_top": 16,
+        "y_bottom": 92.0
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 352.8,
+    "y": 385.0,
+    "w": 222.6,
+    "h": 115.2,
+    "left": 241.5,
+    "top": 269.8,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.693,
+     "add": 1.7
+    }
+   },
+   "example_multi": {
+    "floor_l": "house",
+    "floor_r": "cflag",
+    "back": "trophy",
+    "wall": "medal100"
+   }
+  },
+  "5": {
+   "app": "assets/pup/app/pup_room_5.webp",
+   "app_dark": "assets/pup/app/pup_room_5_d.webp",
+   "wide": "assets/pup/st/room5.jpg",
+   "web": "assets/pup/st/room5_web.jpg",
+   "crop": {
+    "s": 1.534,
+    "ox": 45.6,
+    "oy": 340.6
+   },
+   "pup": {
+    "foot": [
+     347.9,
+     403.2
+    ],
+    "box": [
+     245.7,
+     124.2,
+     450.0,
+     403.2
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음 12/4: 뒤 바구니 테, 스툴 다리, 폼롤러, 문손잡이와 머리가 겹치지 않게 x -15, y +0 옮긴 값(화면 시안과 같음)"
+   },
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 1.2
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.371,
+     0.383,
+     0.409,
+     0.436,
+     0.463,
+     0.489,
+     0.516,
+     0.539,
+     0.562,
+     0.583,
+     0.607,
+     0.627,
+     0.649,
+     0.669,
+     0.683,
+     0.695,
+     0.7,
+     0.699,
+     0.699,
+     0.699,
+     0.698,
+     0.698,
+     0.698,
+     0.697,
+     0.698,
+     0.698,
+     0.699,
+     0.699,
+     0.697,
+     0.697,
+     0.698,
+     0.698,
+     0.697,
+     0.697,
+     0.698,
+     0.698,
+     0.697,
+     0.696,
+     0.696,
+     0.697,
+     0.697,
+     0.697,
+     0.696,
+     0.696,
+     0.697,
+     0.696,
+     0.697,
+     0.698,
+     0.698,
+     0.699,
+     0.7,
+     0.7,
+     0.697,
+     0.67,
+     0.643,
+     0.59,
+     0.52,
+     0.441,
+     0.384,
+     0.384
+    ]
+   },
+   "dark_fit_err": 2.61,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(수납장 앞)",
+     "kind": "floor",
+     "x": 196,
+     "y": 414,
+     "scale": 0.86,
+     "max": [
+      124,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.2722,
+     "ny": 0.8903,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 346.3,
+      "y": 975.7,
+      "nx": 0.2886,
+      "ny": 0.8131,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 196,
+       "y": 414,
+       "w": 124.0,
+       "h": 64.2,
+       "left": 134.0,
+       "top": 349.8,
+       "wr": 0.1722,
+       "fit": 0.801,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 196,
+       "y": 414,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 158.2,
+       "top": 334.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 196,
+       "y": 414,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 157.3,
+       "top": 335.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 196,
+       "y": 414,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 163.3,
+       "top": 351.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 196,
+       "y": 414,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 160.7,
+       "top": 350.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 196,
+       "y": 414,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 158.2,
+       "top": 345.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 196,
+       "y": 414,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 177.1,
+       "top": 375.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 196,
+       "y": 414,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 159.9,
+       "top": 363.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 1.2
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(신발장 앞)",
+     "kind": "floor",
+     "x": 612,
+     "y": 426,
+     "scale": 0.86,
+     "max": [
+      180,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.85,
+     "ny": 0.9161,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 984.4,
+      "y": 994.1,
+      "nx": 0.8203,
+      "ny": 0.8284,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 612,
+       "y": 426,
+       "w": 154.8,
+       "h": 80.1,
+       "left": 534.6,
+       "top": 345.9,
+       "wr": 0.215,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 345.9,
+        "y_bottom": 426.0
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 612,
+       "y": 426,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 574.2,
+       "top": 346.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 346.0,
+        "y_bottom": 426.0
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 612,
+       "y": 426,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 573.3,
+       "top": 347.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 347.1,
+        "y_bottom": 426.0
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 612,
+       "y": 426,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 579.3,
+       "top": 363.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 363.8,
+        "y_bottom": 426.0
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 612,
+       "y": 426,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 576.7,
+       "top": 362.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 362.9,
+        "y_bottom": 426.0
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 612,
+       "y": 426,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 574.2,
+       "top": 357.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.697,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 357.1,
+        "y_bottom": 426.0
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 612,
+       "y": 426,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 593.1,
+       "top": 387.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.699,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 387.5,
+        "y_bottom": 426.0
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 612,
+       "y": 426,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 575.9,
+       "top": 375.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 375.3,
+        "y_bottom": 426.0
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    },
+    {
+     "id": "shelf",
+     "label": "신발장 위",
+     "kind": "shelf",
+     "x": 592,
+     "y": 152,
+     "scale": 0.8,
+     "max": [
+      96,
+      100
+     ],
+     "z": "back",
+     "nx": 0.8222,
+     "ny": 0.3269,
+     "wide": {
+      "x": 953.7,
+      "y": 573.8,
+      "nx": 0.7948,
+      "ny": 0.4781,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 592,
+       "y": 152,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 561.6,
+       "top": 94.2,
+       "wr": 0.0844,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.644,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 94.2,
+        "y_bottom": 152.0
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 592,
+       "y": 152,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 559.2,
+       "top": 93.3,
+       "wr": 0.0911,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.642,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 93.3,
+        "y_bottom": 152.0
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 592,
+       "y": 152,
+       "w": 70.4,
+       "h": 64.1,
+       "left": 556.8,
+       "top": 87.9,
+       "wr": 0.0978,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.627,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 87.9,
+        "y_bottom": 152.0
+       }
+      },
+      "medal5": {
+       "file": "items/medal5.png",
+       "x": 592,
+       "y": 152,
+       "w": 36.8,
+       "h": 58.3,
+       "left": 573.6,
+       "top": 93.7,
+       "wr": 0.0511,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 93.7,
+        "y_bottom": 152.0
+       }
+      },
+      "medal10": {
+       "file": "items/medal10.png",
+       "x": 592,
+       "y": 152,
+       "w": 36.8,
+       "h": 58.8,
+       "left": 573.6,
+       "top": 93.2,
+       "wr": 0.0511,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.641,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 93.2,
+        "y_bottom": 152.0
+       }
+      },
+      "medal100": {
+       "file": "items/medal100.png",
+       "x": 592,
+       "y": 152,
+       "w": 41.6,
+       "h": 55.9,
+       "left": 571.2,
+       "top": 96.1,
+       "wr": 0.0578,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.649,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 96.1,
+        "y_bottom": 152.0
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 592,
+       "y": 152,
+       "w": 35.2,
+       "h": 35.8,
+       "left": 574.4,
+       "top": 116.2,
+       "wr": 0.0489,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      }
+     },
+     "accepts": [
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "medal5",
+      "medal10",
+      "medal100",
+      "ball"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(창틀 아래 · 문틀 왼쪽)",
+     "kind": "wall",
+     "x": 184,
+     "y": 110,
+     "scale": 0.82,
+     "max": [
+      44,
+      58
+     ],
+     "z": "back",
+     "min_fit": 0.75,
+     "nx": 0.2556,
+     "ny": 0.2366,
+     "wide": {
+      "x": 327.9,
+      "y": 509.3,
+      "nx": 0.2732,
+      "ny": 0.4245,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 184,
+       "y": 110,
+       "w": 34.0,
+       "h": 58.0,
+       "left": 167.0,
+       "top": 110,
+       "wr": 0.0473,
+       "fit": 0.912,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 184,
+       "y": 110,
+       "w": 33.8,
+       "h": 58.0,
+       "left": 167.1,
+       "top": 110,
+       "wr": 0.0469,
+       "fit": 0.905,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 184,
+       "y": 110,
+       "w": 33.4,
+       "h": 58.0,
+       "left": 167.3,
+       "top": 110,
+       "wr": 0.0464,
+       "fit": 0.784,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 362.9,
+    "y": 442.3,
+    "w": 255.4,
+    "h": 132.1,
+    "left": 235.2,
+    "top": 310.1,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "gradient",
+     "mul_top": 0.697,
+     "mul_bottom": 0.572,
+     "add": 0,
+     "y_top": 310.1,
+     "y_bottom": 442.2
+    }
+   },
+   "example_multi": {
+    "floor_l": "bowl",
+    "floor_r": "cushion",
+    "shelf": "trophy",
+    "wall": "medal5"
+   }
+  },
+  "6": {
+   "app": "assets/pup/app/pup_room_6.webp",
+   "app_dark": "assets/pup/app/pup_room_6_d.webp",
+   "wide": "assets/pup/st/room6.jpg",
+   "web": "assets/pup/st/room6_web.jpg",
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 377.4
+   },
+   "pup": {
+    "foot": [
+     335.7,
+     399.1
+    ],
+    "box": [
+     229.4,
+     144.3,
+     458.9,
+     399.1
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음 12/4: 뒤 바구니 테, 스툴 다리, 폼롤러, 문손잡이와 머리가 겹치지 않게 x -25, y +0 옮긴 값(화면 시안과 같음)"
+   },
+   "dark_mid": {
+    "mul": 0.688,
+    "add": 2.4
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.339,
+     0.359,
+     0.384,
+     0.415,
+     0.444,
+     0.472,
+     0.499,
+     0.526,
+     0.549,
+     0.577,
+     0.607,
+     0.627,
+     0.644,
+     0.667,
+     0.68,
+     0.693,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.699,
+     0.699,
+     0.699,
+     0.7,
+     0.7,
+     0.7,
+     0.7,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.701,
+     0.698,
+     0.699,
+     0.699,
+     0.698,
+     0.701,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.701,
+     0.701,
+     0.701,
+     0.7,
+     0.7,
+     0.7,
+     0.701,
+     0.702,
+     0.701,
+     0.7,
+     0.686,
+     0.655,
+     0.612,
+     0.549,
+     0.464,
+     0.405,
+     0.405
+    ]
+   },
+   "dark_fit_err": 2.96,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(침대 옆)",
+     "kind": "floor",
+     "x": 207,
+     "y": 338,
+     "scale": 0.84,
+     "max": [
+      90,
+      120
+     ],
+     "z": "back",
+     "no": [
+      "house"
+     ],
+     "nx": 0.2875,
+     "ny": 0.7269,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 344.3,
+      "y": 940.5,
+      "nx": 0.2869,
+      "ny": 0.7838,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 207,
+       "y": 338,
+       "w": 73.9,
+       "h": 78.1,
+       "left": 170.0,
+       "top": 259.9,
+       "wr": 0.1027,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 207,
+       "y": 338,
+       "w": 75.6,
+       "h": 77.1,
+       "left": 169.2,
+       "top": 260.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 207,
+       "y": 338,
+       "w": 63.8,
+       "h": 60.7,
+       "left": 175.1,
+       "top": 277.3,
+       "wr": 0.0887,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 207,
+       "y": 338,
+       "w": 68.9,
+       "h": 61.6,
+       "left": 172.6,
+       "top": 276.4,
+       "wr": 0.0957,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 207,
+       "y": 338,
+       "w": 73.9,
+       "h": 67.3,
+       "left": 170.0,
+       "top": 270.7,
+       "wr": 0.1027,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 207,
+       "y": 338,
+       "w": 37.0,
+       "h": 37.6,
+       "left": 188.5,
+       "top": 300.4,
+       "wr": 0.0513,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 207,
+       "y": 338,
+       "w": 70.6,
+       "h": 49.6,
+       "left": 171.7,
+       "top": 288.4,
+       "wr": 0.098,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(신발장 앞)",
+     "kind": "floor",
+     "x": 652,
+     "y": 404,
+     "scale": 0.86,
+     "max": [
+      132,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.9056,
+     "ny": 0.8688,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 1085.6,
+      "y": 1050.5,
+      "nx": 0.9047,
+      "ny": 0.8754,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 652,
+       "y": 404,
+       "w": 132.0,
+       "h": 68.3,
+       "left": 586.0,
+       "top": 335.7,
+       "wr": 0.1833,
+       "fit": 0.853,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 652,
+       "y": 404,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 614.2,
+       "top": 324.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 652,
+       "y": 404,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 613.3,
+       "top": 325.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 652,
+       "y": 404,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 619.3,
+       "top": 341.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 652,
+       "y": 404,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 616.7,
+       "top": 340.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 652,
+       "y": 404,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 614.2,
+       "top": 335.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 652,
+       "y": 404,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 633.1,
+       "top": 365.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 652,
+       "y": 404,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 615.9,
+       "top": 353.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(폼롤러 옆)",
+     "kind": "floor",
+     "x": 530,
+     "y": 340,
+     "scale": 0.8,
+     "max": [
+      70,
+      92
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.7312,
+     "wide": {
+      "x": 882.4,
+      "y": 943.8,
+      "nx": 0.7353,
+      "ny": 0.7865,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 74.0,
+       "left": 495.0,
+       "top": 266.0,
+       "wr": 0.0972,
+       "fit": 0.994,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 71.4,
+       "left": 495.0,
+       "top": 268.6,
+       "wr": 0.0972,
+       "fit": 0.972,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 340,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 499.6,
+       "top": 282.2,
+       "wr": 0.0844,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 340,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 497.2,
+       "top": 281.3,
+       "wr": 0.0911,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 63.7,
+       "left": 495.0,
+       "top": 276.3,
+       "wr": 0.0972,
+       "fit": 0.994,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 340,
+       "w": 35.2,
+       "h": 35.8,
+       "left": 512.4,
+       "top": 304.2,
+       "wr": 0.0489,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 340,
+       "w": 67.2,
+       "h": 47.2,
+       "left": 496.4,
+       "top": 292.8,
+       "wr": 0.0933,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(침대 머리 옆)",
+     "kind": "wall",
+     "x": 210,
+     "y": 116,
+     "scale": 0.86,
+     "max": [
+      60,
+      92
+     ],
+     "z": "back",
+     "nx": 0.2917,
+     "ny": 0.2495,
+     "wide": {
+      "x": 349.3,
+      "y": 570.7,
+      "nx": 0.291,
+      "ny": 0.4755,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 210,
+       "y": 116,
+       "w": 39.1,
+       "h": 66.7,
+       "left": 190.4,
+       "top": 116,
+       "wr": 0.0543,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 210,
+       "y": 116,
+       "w": 39.1,
+       "h": 67.2,
+       "left": 190.4,
+       "top": 116,
+       "wr": 0.0543,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 210,
+       "y": 116,
+       "w": 44.7,
+       "h": 77.6,
+       "left": 187.6,
+       "top": 116,
+       "wr": 0.0621,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 360.7,
+    "y": 434.7,
+    "w": 286.9,
+    "h": 148.4,
+    "left": 217.3,
+    "top": 286.3,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "gradient",
+     "mul_top": 0.7,
+     "mul_bottom": 0.643,
+     "add": 0,
+     "y_top": 286.3,
+     "y_bottom": 434.7
+    }
+   },
+   "example_multi": {
+    "floor_l": "pawframe",
+    "floor_r": "cushion",
+    "back": "ball",
+    "wall": "medal10"
+   }
+  },
+  "7": {
+   "app": "assets/pup/app/pup_room_7.webp",
+   "app_dark": "assets/pup/app/pup_room_7_d.webp",
+   "wide": "assets/pup/st/room7.jpg",
+   "web": "assets/pup/st/room7_web.jpg",
+   "crop": {
+    "s": 1.664,
+    "ox": 0.4,
+    "oy": 380.6
+   },
+   "pup": {
+    "foot": [
+     367.2,
+     383.4
+    ],
+    "box": [
+     258.6,
+     63.8,
+     475.8,
+     383.4
+    ],
+    "note": "스댕이 정지 그림 p{k}_1 상자(앱 px). 이 상자 안 · 러그 가운데는 소품 자리로 쓰지 않음"
+   },
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 2.2
+   },
+   "dark_profile": {
+    "step": 8,
+    "mul": [
+     0.364,
+     0.363,
+     0.383,
+     0.426,
+     0.453,
+     0.483,
+     0.51,
+     0.53,
+     0.554,
+     0.578,
+     0.602,
+     0.628,
+     0.647,
+     0.671,
+     0.682,
+     0.695,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.7,
+     0.699,
+     0.699,
+     0.698,
+     0.699,
+     0.701,
+     0.702,
+     0.704,
+     0.704,
+     0.702,
+     0.702,
+     0.702,
+     0.703,
+     0.704,
+     0.702,
+     0.702,
+     0.702,
+     0.702,
+     0.678,
+     0.65,
+     0.598,
+     0.53,
+     0.454,
+     0.389,
+     0.389
+    ]
+   },
+   "dark_fit_err": 2.86,
+   "slots": [
+    {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(선반 앞)",
+     "kind": "floor",
+     "x": 84,
+     "y": 394,
+     "scale": 0.86,
+     "max": [
+      150,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.1167,
+     "ny": 0.8473,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 140.2,
+      "y": 1036.2,
+      "nx": 0.1168,
+      "ny": 0.8635,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 84,
+       "y": 394,
+       "w": 150.0,
+       "h": 77.6,
+       "left": 9.0,
+       "top": 316.4,
+       "wr": 0.2083,
+       "fit": 0.969,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 84,
+       "y": 394,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 46.2,
+       "top": 314.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 84,
+       "y": 394,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 45.3,
+       "top": 315.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 84,
+       "y": 394,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 51.3,
+       "top": 331.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 84,
+       "y": 394,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 48.7,
+       "top": 330.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 84,
+       "y": 394,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 46.2,
+       "top": 325.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 84,
+       "y": 394,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 65.1,
+       "top": 355.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 84,
+       "y": 394,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 47.9,
+       "top": 343.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(화분 앞)",
+     "kind": "floor",
+     "x": 644,
+     "y": 412,
+     "scale": 0.86,
+     "max": [
+      140,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.8944,
+     "ny": 0.886,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 1072.0,
+      "y": 1066.2,
+      "nx": 0.8933,
+      "ny": 0.8885,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 644,
+       "y": 412,
+       "w": 140.0,
+       "h": 72.4,
+       "left": 574.0,
+       "top": 339.6,
+       "wr": 0.1944,
+       "fit": 0.904,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 644,
+       "y": 412,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 606.2,
+       "top": 332.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 644,
+       "y": 412,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 605.3,
+       "top": 333.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 644,
+       "y": 412,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 611.3,
+       "top": 349.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 644,
+       "y": 412,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 608.7,
+       "top": 348.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 644,
+       "y": 412,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 606.2,
+       "top": 343.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 644,
+       "y": 412,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 625.1,
+       "top": 373.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 644,
+       "y": 412,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 607.9,
+       "top": 361.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    {
+     "id": "back",
+     "label": "뒤 바닥(무대 뒤)",
+     "kind": "floor",
+     "x": 530,
+     "y": 326,
+     "scale": 0.8,
+     "max": [
+      80,
+      100
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.7011,
+     "wide": {
+      "x": 882.3,
+      "y": 923.1,
+      "nx": 0.7353,
+      "ny": 0.7692,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 326,
+       "w": 70.4,
+       "h": 74.4,
+       "left": 494.8,
+       "top": 251.6,
+       "wr": 0.0978,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 326,
+       "w": 72.0,
+       "h": 73.4,
+       "left": 494.0,
+       "top": 252.6,
+       "wr": 0.1,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 326,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 499.6,
+       "top": 268.2,
+       "wr": 0.0844,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 326,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 497.2,
+       "top": 267.3,
+       "wr": 0.0911,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 326,
+       "w": 70.4,
+       "h": 64.1,
+       "left": 494.8,
+       "top": 261.9,
+       "wr": 0.0978,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 326,
+       "w": 35.2,
+       "h": 35.8,
+       "left": 512.4,
+       "top": 290.2,
+       "wr": 0.0489,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 326,
+       "w": 67.2,
+       "h": 47.2,
+       "left": 496.4,
+       "top": 278.8,
+       "wr": 0.0933,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    {
+     "id": "wall",
+     "label": "벽(커튼과 화분 사이)",
+     "kind": "wall",
+     "x": 524,
+     "y": 136,
+     "scale": 0.86,
+     "max": [
+      60,
+      92
+     ],
+     "z": "back",
+     "nx": 0.7278,
+     "ny": 0.2925,
+     "wide": {
+      "x": 872.3,
+      "y": 606.9,
+      "nx": 0.7269,
+      "ny": 0.5058,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "medal5": {
+       "file": "items/medal5_hang.png",
+       "x": 524,
+       "y": 136,
+       "w": 39.1,
+       "h": 66.7,
+       "left": 504.4,
+       "top": 136,
+       "wr": 0.0543,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "medal10": {
+       "file": "items/medal10_hang.png",
+       "x": 524,
+       "y": 136,
+       "w": 39.1,
+       "h": 67.2,
+       "left": 504.4,
+       "top": 136,
+       "wr": 0.0543,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "medal100": {
+       "file": "items/medal100_hang.png",
+       "x": 524,
+       "y": 136,
+       "w": 44.7,
+       "h": 77.6,
+       "left": 501.6,
+       "top": 136,
+       "wr": 0.0621,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "medal5",
+      "medal10",
+      "medal100"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    }
+   ],
+   "under_pup": {
+    "item": "cushion",
+    "file": "items/cushion.png",
+    "x": 367.2,
+    "y": 428.2,
+    "w": 271.6,
+    "h": 140.5,
+    "left": 231.4,
+    "top": 287.6,
+    "z": "back(스댕이 밑)",
+    "note": "구름 쿠션만, 스댕이 바로 밑에 까는 경우(꾸미기 화면 시안과 같은 값). 4자리와 따로 셈",
+    "dark": {
+     "mode": "gradient",
+     "mul_top": 0.699,
+     "mul_bottom": 0.662,
+     "add": 0,
+     "y_top": 287.6,
+     "y_bottom": 428.1
+    }
+   },
+   "example_multi": {
+    "floor_l": "drawframe",
+    "floor_r": "trophy",
+    "back": "tflag",
+    "wall": "medal100"
+   }
+  }
+ }
+}

@@ -1,0 +1,7250 @@
+{
+ "version": 1,
+ "made": "2026-12-03",
+ "base": "assets/pup/p14/room/slots.json version 2(읽기만)",
+ "tool": "assets/pup/p14_ext/_tools/ext_slots.py",
+ "doc": "StepUp_스댕이키우기_상세기획_2026-12-03/01_상세기획서/꾸미기_확장안.md 14절, 15절",
+ "coord": "앱 방 px(720×465). 바닥, 선반: (x, y) = 그림 아래 가운데. 벽: (x, y) = 그림 위 가운데(못 위 끝). dp = px × 0.5722, 방 칸 위 끝 = 화면 영웅 칸 125.9dp",
+ "ui": {
+  "top": 92,
+  "name_chip": [
+   28,
+   0,
+   290,
+   97
+  ],
+  "timer": [
+   35,
+   0,
+   168,
+   127
+  ],
+  "fade_from": 400,
+  "bottom": 430,
+  "dp_per_px": 0.5722,
+  "y0_dp": 125.9
+ },
+ "cell_ids": [
+  "floor_l",
+  "floor_r",
+  "back",
+  "wall_1",
+  "wall_2",
+  "shelf_1",
+  "shelf_2"
+ ],
+ "accept": {
+  "floor": "big, small, stand(뒤 바닥은 small, stand만)",
+  "shelf": "stand, medal(기대 세움)",
+  "wall": "medal(거는 판), hang"
+ },
+ "shadow": {
+  "color": [
+   70,
+   45,
+   30
+  ],
+  "alpha": {
+   "floor": 0.22,
+   "shelf": 0.18
+  },
+  "wall": null,
+  "note": "가운데 = (left + w × cx, y), 폭 = w × 0.9(기존 그림은 items.json shadow 값), 높이 = 폭 × 0.17(5~20px, 구름 쿠션 × 0.09)"
+ },
+ "items": {
+  "RUG": {
+   "name": "구름 쿠션",
+   "type": "big",
+   "art": "cushion"
+  },
+  "DOGHOUSE": {
+   "name": "강아지 집",
+   "type": "big",
+   "art": "house"
+  },
+  "TOY_BASKET": {
+   "name": "장난감 바구니",
+   "type": "big",
+   "base_w": 120,
+   "aspect": 0.7,
+   "plan": true,
+   "was": "FINISH_TAPE 결승 테이프"
+  },
+  "PAW_MAT": {
+   "name": "발도장 매트",
+   "type": "big",
+   "base_w": 170,
+   "aspect": 0.42,
+   "plan": true
+  },
+  "TTPLUSH": {
+   "name": "텝텝이 인형",
+   "type": "small",
+   "base_w": 64,
+   "aspect": 0.835,
+   "src": "items/I1_6.png",
+   "shelf": true
+  },
+  "ROPE": {
+   "name": "터그 로프",
+   "type": "small",
+   "base_w": 80,
+   "aspect": 0.734,
+   "src": "i_rope.png"
+  },
+  "DISC": {
+   "name": "원반",
+   "type": "small",
+   "base_w": 70,
+   "aspect": 0.643,
+   "src": "items/I1_4.png"
+  },
+  "SQUEAK": {
+   "name": "삑삑이 뼈",
+   "type": "small",
+   "base_w": 70,
+   "aspect": 0.765,
+   "src": "items/I1_5.png"
+  },
+  "BANDAGE": {
+   "name": "텝텝이 반창고 통",
+   "type": "stand",
+   "base_w": 56,
+   "aspect": 0.85,
+   "plan": true,
+   "was": "I3_4 반창고 그림을 통 그림으로"
+  },
+  "CHEER_FLAG": {
+   "name": "러닝 수건",
+   "type": "stand",
+   "base_w": 66,
+   "aspect": 0.6,
+   "plan": true,
+   "was": "응원 깃발. 0140 코드 그대로, 이름과 그림만"
+  },
+  "SHOE_CARE": {
+   "name": "신발 손질 세트",
+   "type": "stand",
+   "base_w": 70,
+   "aspect": 0.75,
+   "plan": true
+  },
+  "BOTTLE": {
+   "name": "물병",
+   "type": "stand",
+   "base_w": 36,
+   "aspect": 1.9,
+   "plan": true
+  },
+  "PEDOMETER": {
+   "name": "만보기",
+   "type": "stand",
+   "base_w": 44,
+   "aspect": 1.1,
+   "plan": true
+  },
+  "BATON": {
+   "name": "바통",
+   "type": "stand",
+   "base_w": 64,
+   "aspect": 0.8,
+   "plan": true
+  },
+  "CAL": {
+   "name": "발도장 달력",
+   "type": "dual",
+   "art": "rec_calendar_desk",
+   "art_wall": "rec_calendar_wall",
+   "was": "따로 있던 달력 자리(cal)를 없애고 벽에는 걸이 그림, 선반에는 탁상 그림"
+  },
+  "GRAD_FRAME": {
+   "name": "졸업 액자",
+   "type": "stand",
+   "art": "drawframe",
+   "plan": true
+  },
+  "MEM_1K": {
+   "name": "첫 발도장 액자",
+   "type": "stand",
+   "art": "pawframe"
+  },
+  "MEM_HALF": {
+   "name": "하프 트로피",
+   "type": "stand",
+   "art": "rec_trophy_room"
+  },
+  "MEM_5K": {
+   "name": "5km 메달",
+   "type": "medal",
+   "art": "rec_medalshelf_5k",
+   "art_wall": "rec_medalwall_5k",
+   "art_seat": "rec_medallean_5k"
+  },
+  "MEM_10K": {
+   "name": "10km 메달",
+   "type": "medal",
+   "art": "rec_medalshelf_10k",
+   "art_wall": "rec_medalwall_10k",
+   "art_seat": "rec_medallean_10k"
+  },
+  "MEM_100K": {
+   "name": "누적 100km 메달",
+   "type": "medal",
+   "art": "rec_medalshelf_100k",
+   "art_wall": "rec_medalwall_100k",
+   "art_seat": "rec_medallean_100k"
+  },
+  "LEASH_HOOK": {
+   "name": "리드줄 걸이",
+   "type": "hang",
+   "base_w": 46,
+   "aspect": 1.7,
+   "plan": true,
+   "was": "TERR_FLAG 영역 깃발"
+  },
+  "SHOE": {
+   "name": "내 신발(2차)",
+   "type": "stand",
+   "art": "rec_shoe",
+   "plan": true,
+   "phase": "2",
+   "floor_only": true
+  }
+ },
+ "rooms": {
+  "1": {
+   "pup_box": [
+    248.0,
+    232.4,
+    457.6,
+    348.6
+   ],
+   "dark_mid": {
+    "mul": 0.689,
+    "add": 2.3
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 122,
+     "y": 378,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "house": true,
+     "nudge": {
+      "DOGHOUSE": [
+       0,
+       22
+      ]
+     },
+     "label": "바닥 왼쪽",
+     "where": "바구니 앞 러그 왼쪽",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 122,
+       "y": 378,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 32.0,
+       "top": 284.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "DOGHOUSE": {
+       "x": 122,
+       "y": 400,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 27.0,
+       "top": 250.4,
+       "fit": 1.0,
+       "file": "items/house.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "TOY_BASKET": {
+       "x": 122,
+       "y": 378,
+       "w": 120.0,
+       "h": 84.0,
+       "left": 62.0,
+       "top": 294.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "PAW_MAT": {
+       "x": 122,
+       "y": 378,
+       "w": 170.0,
+       "h": 71.4,
+       "left": 37.0,
+       "top": 306.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "TTPLUSH": {
+       "x": 122,
+       "y": 378,
+       "w": 64.0,
+       "h": 53.4,
+       "left": 90.0,
+       "top": 324.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ROPE": {
+       "x": 122,
+       "y": 378,
+       "w": 80.0,
+       "h": 58.7,
+       "left": 82.0,
+       "top": 319.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "DISC": {
+       "x": 122,
+       "y": 378,
+       "w": 70.0,
+       "h": 45.0,
+       "left": 87.0,
+       "top": 333.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SQUEAK": {
+       "x": 122,
+       "y": 378,
+       "w": 70.0,
+       "h": 53.6,
+       "left": 87.0,
+       "top": 324.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BANDAGE": {
+       "x": 122,
+       "y": 378,
+       "w": 56.0,
+       "h": 47.6,
+       "left": 94.0,
+       "top": 330.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 122,
+       "y": 378,
+       "w": 66.0,
+       "h": 39.6,
+       "left": 89.0,
+       "top": 338.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SHOE_CARE": {
+       "x": 122,
+       "y": 378,
+       "w": 70.0,
+       "h": 52.5,
+       "left": 87.0,
+       "top": 325.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BOTTLE": {
+       "x": 122,
+       "y": 378,
+       "w": 36.0,
+       "h": 68.4,
+       "left": 104.0,
+       "top": 309.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "PEDOMETER": {
+       "x": 122,
+       "y": 378,
+       "w": 44.0,
+       "h": 48.4,
+       "left": 100.0,
+       "top": 329.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BATON": {
+       "x": 122,
+       "y": 378,
+       "w": 64.0,
+       "h": 51.2,
+       "left": 90.0,
+       "top": 326.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 122,
+       "y": 378,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 81.0,
+       "top": 304.7,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_1K": {
+       "x": 122,
+       "y": 378,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 84.0,
+       "top": 305.7,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_HALF": {
+       "x": 122,
+       "y": 378,
+       "w": 86.0,
+       "h": 79.0,
+       "left": 79.0,
+       "top": 299.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "DOGHOUSE",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 594,
+     "y": 374,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 오른쪽",
+     "where": "칸 선반 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 594,
+       "y": 374,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 504.0,
+       "top": 280.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "TOY_BASKET": {
+       "x": 594,
+       "y": 374,
+       "w": 120.0,
+       "h": 84.0,
+       "left": 534.0,
+       "top": 290.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "PAW_MAT": {
+       "x": 594,
+       "y": 374,
+       "w": 170.0,
+       "h": 71.4,
+       "left": 509.0,
+       "top": 302.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "TTPLUSH": {
+       "x": 594,
+       "y": 374,
+       "w": 64.0,
+       "h": 53.4,
+       "left": 562.0,
+       "top": 320.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ROPE": {
+       "x": 594,
+       "y": 374,
+       "w": 80.0,
+       "h": 58.7,
+       "left": 554.0,
+       "top": 315.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "DISC": {
+       "x": 594,
+       "y": 374,
+       "w": 70.0,
+       "h": 45.0,
+       "left": 559.0,
+       "top": 329.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SQUEAK": {
+       "x": 594,
+       "y": 374,
+       "w": 70.0,
+       "h": 53.6,
+       "left": 559.0,
+       "top": 320.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BANDAGE": {
+       "x": 594,
+       "y": 374,
+       "w": 56.0,
+       "h": 47.6,
+       "left": 566.0,
+       "top": 326.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 594,
+       "y": 374,
+       "w": 66.0,
+       "h": 39.6,
+       "left": 561.0,
+       "top": 334.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SHOE_CARE": {
+       "x": 594,
+       "y": 374,
+       "w": 70.0,
+       "h": 52.5,
+       "left": 559.0,
+       "top": 321.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BOTTLE": {
+       "x": 594,
+       "y": 374,
+       "w": 36.0,
+       "h": 68.4,
+       "left": 576.0,
+       "top": 305.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "PEDOMETER": {
+       "x": 594,
+       "y": 374,
+       "w": 44.0,
+       "h": 48.4,
+       "left": 572.0,
+       "top": 325.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BATON": {
+       "x": 594,
+       "y": 374,
+       "w": 64.0,
+       "h": 51.2,
+       "left": 562.0,
+       "top": 322.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 594,
+       "y": 374,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 553.0,
+       "top": 300.7,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_1K": {
+       "x": 594,
+       "y": 374,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 556.0,
+       "top": 301.7,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_HALF": {
+       "x": 594,
+       "y": 374,
+       "w": 86.0,
+       "h": 79.0,
+       "left": 551.0,
+       "top": 295.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "back",
+     "kind": "floor",
+     "x": 522,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      96,
+      60
+     ],
+     "z": "back",
+     "label": "뒤 바닥",
+     "where": "버섯 전등과 칸 선반 사이",
+     "shadow": 0.22,
+     "place": {
+      "TTPLUSH": {
+       "x": 522,
+       "y": 238,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 494.5,
+       "top": 192.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ROPE": {
+       "x": 522,
+       "y": 238,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 487.6,
+       "top": 187.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "DISC": {
+       "x": 522,
+       "y": 238,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 491.9,
+       "top": 199.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SQUEAK": {
+       "x": 522,
+       "y": 238,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 491.9,
+       "top": 191.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BANDAGE": {
+       "x": 522,
+       "y": 238,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 497.9,
+       "top": 197.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 522,
+       "y": 238,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 493.6,
+       "top": 203.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "SHOE_CARE": {
+       "x": 522,
+       "y": 238,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 491.9,
+       "top": 192.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BOTTLE": {
+       "x": 522,
+       "y": 238,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 506.5,
+       "top": 179.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "PEDOMETER": {
+       "x": 522,
+       "y": 238,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 503.1,
+       "top": 196.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "BATON": {
+       "x": 522,
+       "y": 238,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 494.5,
+       "top": 194.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 522,
+       "y": 238,
+       "w": 67.1,
+       "h": 60.0,
+       "left": 488.5,
+       "top": 178.0,
+       "fit": 0.951,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_1K": {
+       "x": 522,
+       "y": 238,
+       "w": 63.1,
+       "h": 60.0,
+       "left": 490.5,
+       "top": 178.0,
+       "fit": 0.965,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "MEM_HALF": {
+       "x": 522,
+       "y": 238,
+       "w": 65.3,
+       "h": 60.0,
+       "left": 489.3,
+       "top": 178.0,
+       "fit": 0.883,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "wall_1",
+     "kind": "wall",
+     "x": 489,
+     "y": 98,
+     "scale": 0.92,
+     "max": [
+      44,
+      76
+     ],
+     "z": "back",
+     "label": "벽 1",
+     "where": "버섯 전등 오른쪽 위 벽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 489,
+       "y": 98,
+       "w": 44.0,
+       "h": 66.5,
+       "left": 467.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.697,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 164.5
+       }
+      },
+      "MEM_5K": {
+       "x": 489,
+       "y": 98,
+       "w": 44.0,
+       "h": 75.2,
+       "left": 467.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 173.2
+       }
+      },
+      "MEM_10K": {
+       "x": 489,
+       "y": 98,
+       "w": 44.0,
+       "h": 75.2,
+       "left": 467.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 173.2
+       }
+      },
+      "MEM_100K": {
+       "x": 489,
+       "y": 98,
+       "w": 44.0,
+       "h": 74.8,
+       "left": 467.0,
+       "top": 98,
+       "fit": 0.886,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 172.8
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 489,
+       "y": 98,
+       "w": 42.3,
+       "h": 71.9,
+       "left": 467.8,
+       "top": 98,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 169.9
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    },
+    {
+     "id": "wall_2",
+     "kind": "wall",
+     "x": 541,
+     "y": 98,
+     "scale": 0.92,
+     "max": [
+      44,
+      76
+     ],
+     "z": "back",
+     "label": "벽 2",
+     "where": "칸 선반 왼쪽 벽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 541,
+       "y": 98,
+       "w": 44.0,
+       "h": 66.5,
+       "left": 519.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.697,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 164.5
+       }
+      },
+      "MEM_5K": {
+       "x": 541,
+       "y": 98,
+       "w": 44.0,
+       "h": 75.2,
+       "left": 519.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 173.2
+       }
+      },
+      "MEM_10K": {
+       "x": 541,
+       "y": 98,
+       "w": 44.0,
+       "h": 75.2,
+       "left": 519.0,
+       "top": 98,
+       "fit": 0.996,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 173.2
+       }
+      },
+      "MEM_100K": {
+       "x": 541,
+       "y": 98,
+       "w": 44.0,
+       "h": 74.8,
+       "left": 519.0,
+       "top": 98,
+       "fit": 0.886,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 172.8
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 541,
+       "y": 98,
+       "w": 42.3,
+       "h": 71.9,
+       "left": 519.8,
+       "top": 98,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.643,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 98,
+        "y_bottom": 169.9
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "wall",
+     "x": 520,
+     "y": 56,
+     "why": "위 띠(y 92) 안. 알약 줄과 위 흐림에 가림 → 벽 1, 벽 2(y 98)로 내림"
+    },
+    {
+     "id": "floor_l",
+     "x": 128,
+     "y": 378,
+     "why": "x 122로 6px 옮김(젖병 자리 30px 확보)"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "items/I1_1.png",
+     "cx": 232,
+     "bottom": 352,
+     "w": 30,
+     "h": 50,
+     "what": "젖병"
+    },
+    "ball_1": {
+     "cx": 478,
+     "bottom": 354,
+     "w": 36
+    },
+    "ball_2": {
+     "cx": 456,
+     "bottom": 386,
+     "w": 36
+    }
+   },
+   "max_items": 5
+  },
+  "2": {
+   "pup_box": [
+    275.6,
+    158.2,
+    433.5,
+    342.5
+   ],
+   "dark_mid": {
+    "mul": 0.691,
+    "add": 1.9
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 130,
+     "y": 372,
+     "scale": 1.0,
+     "max": [
+      220,
+      180
+     ],
+     "z": "front",
+     "house": true,
+     "nudge": {
+      "DOGHOUSE": [
+       0,
+       16
+      ]
+     },
+     "label": "바닥 왼쪽",
+     "where": "콩주머니 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 130,
+       "y": 372,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 40.0,
+       "top": 278.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "DOGHOUSE": {
+       "x": 130,
+       "y": 388,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 35.0,
+       "top": 238.4,
+       "fit": 1.0,
+       "file": "items/house.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "TOY_BASKET": {
+       "x": 130,
+       "y": 372,
+       "w": 120.0,
+       "h": 84.0,
+       "left": 70.0,
+       "top": 288.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "PAW_MAT": {
+       "x": 130,
+       "y": 372,
+       "w": 170.0,
+       "h": 71.4,
+       "left": 45.0,
+       "top": 300.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "TTPLUSH": {
+       "x": 130,
+       "y": 372,
+       "w": 64.0,
+       "h": 53.4,
+       "left": 98.0,
+       "top": 318.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ROPE": {
+       "x": 130,
+       "y": 372,
+       "w": 80.0,
+       "h": 58.7,
+       "left": 90.0,
+       "top": 313.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "DISC": {
+       "x": 130,
+       "y": 372,
+       "w": 70.0,
+       "h": 45.0,
+       "left": 95.0,
+       "top": 327.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SQUEAK": {
+       "x": 130,
+       "y": 372,
+       "w": 70.0,
+       "h": 53.6,
+       "left": 95.0,
+       "top": 318.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BANDAGE": {
+       "x": 130,
+       "y": 372,
+       "w": 56.0,
+       "h": 47.6,
+       "left": 102.0,
+       "top": 324.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 130,
+       "y": 372,
+       "w": 66.0,
+       "h": 39.6,
+       "left": 97.0,
+       "top": 332.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SHOE_CARE": {
+       "x": 130,
+       "y": 372,
+       "w": 70.0,
+       "h": 52.5,
+       "left": 95.0,
+       "top": 319.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BOTTLE": {
+       "x": 130,
+       "y": 372,
+       "w": 36.0,
+       "h": 68.4,
+       "left": 112.0,
+       "top": 303.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "PEDOMETER": {
+       "x": 130,
+       "y": 372,
+       "w": 44.0,
+       "h": 48.4,
+       "left": 108.0,
+       "top": 323.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BATON": {
+       "x": 130,
+       "y": 372,
+       "w": 64.0,
+       "h": 51.2,
+       "left": 98.0,
+       "top": 320.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 130,
+       "y": 372,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 89.0,
+       "top": 298.7,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_1K": {
+       "x": 130,
+       "y": 372,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 92.0,
+       "top": 299.7,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_HALF": {
+       "x": 130,
+       "y": 372,
+       "w": 86.0,
+       "h": 79.0,
+       "left": 87.0,
+       "top": 293.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "DOGHOUSE",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 592,
+     "y": 370,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 오른쪽",
+     "where": "블록 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 592,
+       "y": 370,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 502.0,
+       "top": 276.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "TOY_BASKET": {
+       "x": 592,
+       "y": 370,
+       "w": 120.0,
+       "h": 84.0,
+       "left": 532.0,
+       "top": 286.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "PAW_MAT": {
+       "x": 592,
+       "y": 370,
+       "w": 170.0,
+       "h": 71.4,
+       "left": 507.0,
+       "top": 298.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "TTPLUSH": {
+       "x": 592,
+       "y": 370,
+       "w": 64.0,
+       "h": 53.4,
+       "left": 560.0,
+       "top": 316.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ROPE": {
+       "x": 592,
+       "y": 370,
+       "w": 80.0,
+       "h": 58.7,
+       "left": 552.0,
+       "top": 311.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "DISC": {
+       "x": 592,
+       "y": 370,
+       "w": 70.0,
+       "h": 45.0,
+       "left": 557.0,
+       "top": 325.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SQUEAK": {
+       "x": 592,
+       "y": 370,
+       "w": 70.0,
+       "h": 53.6,
+       "left": 557.0,
+       "top": 316.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BANDAGE": {
+       "x": 592,
+       "y": 370,
+       "w": 56.0,
+       "h": 47.6,
+       "left": 564.0,
+       "top": 322.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 592,
+       "y": 370,
+       "w": 66.0,
+       "h": 39.6,
+       "left": 559.0,
+       "top": 330.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SHOE_CARE": {
+       "x": 592,
+       "y": 370,
+       "w": 70.0,
+       "h": 52.5,
+       "left": 557.0,
+       "top": 317.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BOTTLE": {
+       "x": 592,
+       "y": 370,
+       "w": 36.0,
+       "h": 68.4,
+       "left": 574.0,
+       "top": 301.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "PEDOMETER": {
+       "x": 592,
+       "y": 370,
+       "w": 44.0,
+       "h": 48.4,
+       "left": 570.0,
+       "top": 321.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BATON": {
+       "x": 592,
+       "y": 370,
+       "w": 64.0,
+       "h": 51.2,
+       "left": 560.0,
+       "top": 318.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 592,
+       "y": 370,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 551.0,
+       "top": 296.7,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_1K": {
+       "x": 592,
+       "y": 370,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 554.0,
+       "top": 297.7,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_HALF": {
+       "x": 592,
+       "y": 370,
+       "w": 86.0,
+       "h": 79.0,
+       "left": 549.0,
+       "top": 291.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "back",
+     "kind": "floor",
+     "x": 668,
+     "y": 234,
+     "scale": 0.86,
+     "max": [
+      90,
+      104
+     ],
+     "z": "back",
+     "label": "뒤 바닥",
+     "where": "오른쪽 선반 앞",
+     "shadow": 0.22,
+     "place": {
+      "TTPLUSH": {
+       "x": 668,
+       "y": 234,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 640.5,
+       "top": 188.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ROPE": {
+       "x": 668,
+       "y": 234,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 633.6,
+       "top": 183.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "DISC": {
+       "x": 668,
+       "y": 234,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 637.9,
+       "top": 195.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SQUEAK": {
+       "x": 668,
+       "y": 234,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 637.9,
+       "top": 187.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BANDAGE": {
+       "x": 668,
+       "y": 234,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 643.9,
+       "top": 193.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 668,
+       "y": 234,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 639.6,
+       "top": 199.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "SHOE_CARE": {
+       "x": 668,
+       "y": 234,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 637.9,
+       "top": 188.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BOTTLE": {
+       "x": 668,
+       "y": 234,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 652.5,
+       "top": 175.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "PEDOMETER": {
+       "x": 668,
+       "y": 234,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 649.1,
+       "top": 192.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "BATON": {
+       "x": 668,
+       "y": 234,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 640.5,
+       "top": 190.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 668,
+       "y": 234,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 632.7,
+       "top": 170.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_1K": {
+       "x": 668,
+       "y": 234,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 635.3,
+       "top": 171.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "MEM_HALF": {
+       "x": 668,
+       "y": 234,
+       "w": 74.0,
+       "h": 67.9,
+       "left": 631.0,
+       "top": 166.1,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "wall",
+     "x": 536,
+     "y": 24,
+     "why": "위 띠 안. 벽 자리 없음"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "items/I1_1.png",
+     "cx": 252,
+     "bottom": 348,
+     "w": 38,
+     "h": 63,
+     "what": "젖병"
+    },
+    "ball_1": {
+     "cx": 458,
+     "bottom": 350,
+     "w": 36
+    },
+    "ball_2": {
+     "cx": 484,
+     "bottom": 342,
+     "w": 36
+    }
+   },
+   "max_items": 3
+  },
+  "3": {
+   "pup_box": [
+    284.0,
+    168.8,
+    477.0,
+    350.3
+   ],
+   "dark_mid": {
+    "mul": 0.696,
+    "add": 0.7
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 214,
+     "y": 398,
+     "scale": 0.9,
+     "max": [
+      88,
+      110
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 왼쪽",
+     "where": "토끼 인형 옆(작은 것만)",
+     "shadow": 0.22,
+     "place": {
+      "TOY_BASKET": {
+       "x": 214,
+       "y": 398,
+       "w": 88.0,
+       "h": 61.6,
+       "left": 170.0,
+       "top": 336.4,
+       "fit": 0.815,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "TTPLUSH": {
+       "x": 214,
+       "y": 398,
+       "w": 57.6,
+       "h": 48.1,
+       "left": 185.2,
+       "top": 349.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ROPE": {
+       "x": 214,
+       "y": 398,
+       "w": 72.0,
+       "h": 52.8,
+       "left": 178.0,
+       "top": 345.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "DISC": {
+       "x": 214,
+       "y": 398,
+       "w": 63.0,
+       "h": 40.5,
+       "left": 182.5,
+       "top": 357.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SQUEAK": {
+       "x": 214,
+       "y": 398,
+       "w": 63.0,
+       "h": 48.2,
+       "left": 182.5,
+       "top": 349.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BANDAGE": {
+       "x": 214,
+       "y": 398,
+       "w": 50.4,
+       "h": 42.8,
+       "left": 188.8,
+       "top": 355.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 214,
+       "y": 398,
+       "w": 59.4,
+       "h": 35.6,
+       "left": 184.3,
+       "top": 362.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 214,
+       "y": 398,
+       "w": 63.0,
+       "h": 47.2,
+       "left": 182.5,
+       "top": 350.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BOTTLE": {
+       "x": 214,
+       "y": 398,
+       "w": 32.4,
+       "h": 61.6,
+       "left": 197.8,
+       "top": 336.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 214,
+       "y": 398,
+       "w": 39.6,
+       "h": 43.6,
+       "left": 194.2,
+       "top": 354.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BATON": {
+       "x": 214,
+       "y": 398,
+       "w": 57.6,
+       "h": 46.1,
+       "left": 185.2,
+       "top": 351.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 214,
+       "y": 398,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 177.1,
+       "top": 332.0,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_1K": {
+       "x": 214,
+       "y": 398,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 179.8,
+       "top": 332.9,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 214,
+       "y": 398,
+       "w": 77.4,
+       "h": 71.1,
+       "left": 175.3,
+       "top": 326.9,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "TOY_BASKET",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 602,
+     "y": 302,
+     "scale": 0.92,
+     "max": [
+      200,
+      170
+     ],
+     "z": "back",
+     "house": true,
+     "label": "바닥 오른쪽",
+     "where": "그림 속 공 뒤",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 602,
+       "y": 302,
+       "w": 165.6,
+       "h": 85.7,
+       "left": 519.2,
+       "top": 216.3,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "DOGHOUSE": {
+       "x": 602,
+       "y": 302,
+       "w": 174.8,
+       "h": 137.6,
+       "left": 514.6,
+       "top": 164.4,
+       "fit": 1.0,
+       "file": "items/house.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "TOY_BASKET": {
+       "x": 602,
+       "y": 302,
+       "w": 110.4,
+       "h": 77.3,
+       "left": 546.8,
+       "top": 224.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "PAW_MAT": {
+       "x": 602,
+       "y": 302,
+       "w": 156.4,
+       "h": 65.7,
+       "left": 523.8,
+       "top": 236.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "TTPLUSH": {
+       "x": 602,
+       "y": 302,
+       "w": 58.9,
+       "h": 49.2,
+       "left": 572.6,
+       "top": 252.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ROPE": {
+       "x": 602,
+       "y": 302,
+       "w": 73.6,
+       "h": 54.0,
+       "left": 565.2,
+       "top": 248.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "DISC": {
+       "x": 602,
+       "y": 302,
+       "w": 64.4,
+       "h": 41.4,
+       "left": 569.8,
+       "top": 260.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SQUEAK": {
+       "x": 602,
+       "y": 302,
+       "w": 64.4,
+       "h": 49.3,
+       "left": 569.8,
+       "top": 252.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BANDAGE": {
+       "x": 602,
+       "y": 302,
+       "w": 51.5,
+       "h": 43.8,
+       "left": 576.2,
+       "top": 258.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 602,
+       "y": 302,
+       "w": 60.7,
+       "h": 36.4,
+       "left": 571.6,
+       "top": 265.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 602,
+       "y": 302,
+       "w": 64.4,
+       "h": 48.3,
+       "left": 569.8,
+       "top": 253.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BOTTLE": {
+       "x": 602,
+       "y": 302,
+       "w": 33.1,
+       "h": 62.9,
+       "left": 585.4,
+       "top": 239.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 602,
+       "y": 302,
+       "w": 40.5,
+       "h": 44.5,
+       "left": 581.8,
+       "top": 257.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BATON": {
+       "x": 602,
+       "y": 302,
+       "w": 58.9,
+       "h": 47.1,
+       "left": 572.6,
+       "top": 254.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 602,
+       "y": 302,
+       "w": 75.4,
+       "h": 67.5,
+       "left": 564.3,
+       "top": 234.5,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_1K": {
+       "x": 602,
+       "y": 302,
+       "w": 69.9,
+       "h": 66.5,
+       "left": 567.0,
+       "top": 235.5,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 602,
+       "y": 302,
+       "w": 79.1,
+       "h": 72.7,
+       "left": 562.4,
+       "top": 229.3,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "DOGHOUSE",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "back",
+     "kind": "floor",
+     "x": 202,
+     "y": 274,
+     "scale": 0.9,
+     "max": [
+      110,
+      96
+     ],
+     "z": "back",
+     "label": "뒤 바닥",
+     "where": "러그 왼쪽 위",
+     "shadow": 0.22,
+     "place": {
+      "TTPLUSH": {
+       "x": 202,
+       "y": 274,
+       "w": 57.6,
+       "h": 48.1,
+       "left": 173.2,
+       "top": 225.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ROPE": {
+       "x": 202,
+       "y": 274,
+       "w": 72.0,
+       "h": 52.8,
+       "left": 166.0,
+       "top": 221.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "DISC": {
+       "x": 202,
+       "y": 274,
+       "w": 63.0,
+       "h": 40.5,
+       "left": 170.5,
+       "top": 233.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SQUEAK": {
+       "x": 202,
+       "y": 274,
+       "w": 63.0,
+       "h": 48.2,
+       "left": 170.5,
+       "top": 225.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BANDAGE": {
+       "x": 202,
+       "y": 274,
+       "w": 50.4,
+       "h": 42.8,
+       "left": 176.8,
+       "top": 231.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 202,
+       "y": 274,
+       "w": 59.4,
+       "h": 35.6,
+       "left": 172.3,
+       "top": 238.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 202,
+       "y": 274,
+       "w": 63.0,
+       "h": 47.2,
+       "left": 170.5,
+       "top": 226.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BOTTLE": {
+       "x": 202,
+       "y": 274,
+       "w": 32.4,
+       "h": 61.6,
+       "left": 185.8,
+       "top": 212.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 202,
+       "y": 274,
+       "w": 39.6,
+       "h": 43.6,
+       "left": 182.2,
+       "top": 230.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "BATON": {
+       "x": 202,
+       "y": 274,
+       "w": 57.6,
+       "h": 46.1,
+       "left": 173.2,
+       "top": 227.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 202,
+       "y": 274,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 165.1,
+       "top": 208.0,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_1K": {
+       "x": 202,
+       "y": 274,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 167.8,
+       "top": 208.9,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 202,
+       "y": 274,
+       "w": 77.4,
+       "h": 71.1,
+       "left": 163.3,
+       "top": 202.9,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "shelf_1",
+     "kind": "shelf",
+     "x": 226,
+     "y": 146,
+     "scale": 0.78,
+     "max": [
+      62,
+      49
+     ],
+     "z": "back",
+     "only": [
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "TTPLUSH"
+     ],
+     "label": "선반 1",
+     "where": "소파 왼쪽 방석 위",
+     "shadow": 0.18,
+     "place": {
+      "TTPLUSH": {
+       "x": 226,
+       "y": 146,
+       "w": 49.9,
+       "h": 41.7,
+       "left": 201.0,
+       "top": 104.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.666,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 104.3,
+        "y_bottom": 146.0
+       }
+      },
+      "MEM_5K": {
+       "x": 226,
+       "y": 146,
+       "w": 62.0,
+       "h": 40.4,
+       "left": 195.0,
+       "top": 105.6,
+       "fit": 0.98,
+       "file": "../record/medallean_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 105.6,
+        "y_bottom": 146.0
+       }
+      },
+      "MEM_10K": {
+       "x": 226,
+       "y": 146,
+       "w": 62.0,
+       "h": 40.4,
+       "left": 195.0,
+       "top": 105.6,
+       "fit": 0.98,
+       "file": "../record/medallean_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 105.6,
+        "y_bottom": 146.0
+       }
+      },
+      "MEM_100K": {
+       "x": 226,
+       "y": 146,
+       "w": 62.0,
+       "h": 40.0,
+       "left": 195.0,
+       "top": 106.0,
+       "fit": 0.869,
+       "file": "../record/medallean_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.67,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 106.0,
+        "y_bottom": 146.0
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "shelf",
+     "x": 226,
+     "y": 146,
+     "why": "같은 점, 배율 0.86 → 0.78, 높이 한도 80 → 49(위 끝이 이름표 칩 아래 97에 닿지 않게)"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "i_bowl.png",
+     "cx": 513,
+     "bottom": 354,
+     "w": 60,
+     "h": 42,
+     "what": "밥그릇"
+    },
+    "ball_1": {
+     "cx": 572,
+     "bottom": 372,
+     "w": 36
+    },
+    "ball_2": {
+     "cx": 598,
+     "bottom": 364,
+     "w": 36
+    }
+   },
+   "max_items": 4
+  },
+  "4": {
+   "pup_box": [
+    267.2,
+    135.6,
+    445.3,
+    354.3
+   ],
+   "dark_mid": {
+    "mul": 0.693,
+    "add": 1.7
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 124,
+     "y": 376,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "house": true,
+     "nudge": {
+      "DOGHOUSE": [
+       0,
+       16
+      ]
+     },
+     "label": "바닥 왼쪽",
+     "where": "서랍장 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 124,
+       "y": 376,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 34.0,
+       "top": 282.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "DOGHOUSE": {
+       "x": 124,
+       "y": 392,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 29.0,
+       "top": 242.4,
+       "fit": 1.0,
+       "file": "items/house.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "TOY_BASKET": {
+       "x": 124,
+       "y": 376,
+       "w": 120.0,
+       "h": 84.0,
+       "left": 64.0,
+       "top": 292.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "PAW_MAT": {
+       "x": 124,
+       "y": 376,
+       "w": 170.0,
+       "h": 71.4,
+       "left": 39.0,
+       "top": 304.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "TTPLUSH": {
+       "x": 124,
+       "y": 376,
+       "w": 64.0,
+       "h": 53.4,
+       "left": 92.0,
+       "top": 322.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ROPE": {
+       "x": 124,
+       "y": 376,
+       "w": 80.0,
+       "h": 58.7,
+       "left": 84.0,
+       "top": 317.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "DISC": {
+       "x": 124,
+       "y": 376,
+       "w": 70.0,
+       "h": 45.0,
+       "left": 89.0,
+       "top": 331.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SQUEAK": {
+       "x": 124,
+       "y": 376,
+       "w": 70.0,
+       "h": 53.6,
+       "left": 89.0,
+       "top": 322.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BANDAGE": {
+       "x": 124,
+       "y": 376,
+       "w": 56.0,
+       "h": 47.6,
+       "left": 96.0,
+       "top": 328.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 124,
+       "y": 376,
+       "w": 66.0,
+       "h": 39.6,
+       "left": 91.0,
+       "top": 336.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 124,
+       "y": 376,
+       "w": 70.0,
+       "h": 52.5,
+       "left": 89.0,
+       "top": 323.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BOTTLE": {
+       "x": 124,
+       "y": 376,
+       "w": 36.0,
+       "h": 68.4,
+       "left": 106.0,
+       "top": 307.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 124,
+       "y": 376,
+       "w": 44.0,
+       "h": 48.4,
+       "left": 102.0,
+       "top": 327.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BATON": {
+       "x": 124,
+       "y": 376,
+       "w": 64.0,
+       "h": 51.2,
+       "left": 92.0,
+       "top": 324.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 124,
+       "y": 376,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 83.0,
+       "top": 302.7,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_1K": {
+       "x": 124,
+       "y": 376,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 86.0,
+       "top": 303.7,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 124,
+       "y": 376,
+       "w": 86.0,
+       "h": 79.0,
+       "left": 81.0,
+       "top": 297.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "DOGHOUSE",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 624,
+     "y": 382,
+     "scale": 0.95,
+     "max": [
+      184,
+      170
+     ],
+     "z": "front",
+     "house": true,
+     "label": "바닥 오른쪽",
+     "where": "마당 문 앞 오른쪽",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 624,
+       "y": 382,
+       "w": 171.0,
+       "h": 88.5,
+       "left": 538.5,
+       "top": 293.5,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "DOGHOUSE": {
+       "x": 624,
+       "y": 382,
+       "w": 180.5,
+       "h": 142.1,
+       "left": 533.8,
+       "top": 239.9,
+       "fit": 1.0,
+       "file": "items/house.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "TOY_BASKET": {
+       "x": 624,
+       "y": 382,
+       "w": 114.0,
+       "h": 79.8,
+       "left": 567.0,
+       "top": 302.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "PAW_MAT": {
+       "x": 624,
+       "y": 382,
+       "w": 161.5,
+       "h": 67.8,
+       "left": 543.2,
+       "top": 314.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "TTPLUSH": {
+       "x": 624,
+       "y": 382,
+       "w": 60.8,
+       "h": 50.8,
+       "left": 593.6,
+       "top": 331.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ROPE": {
+       "x": 624,
+       "y": 382,
+       "w": 76.0,
+       "h": 55.8,
+       "left": 586.0,
+       "top": 326.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "DISC": {
+       "x": 624,
+       "y": 382,
+       "w": 66.5,
+       "h": 42.8,
+       "left": 590.8,
+       "top": 339.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SQUEAK": {
+       "x": 624,
+       "y": 382,
+       "w": 66.5,
+       "h": 50.9,
+       "left": 590.8,
+       "top": 331.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BANDAGE": {
+       "x": 624,
+       "y": 382,
+       "w": 53.2,
+       "h": 45.2,
+       "left": 597.4,
+       "top": 336.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 624,
+       "y": 382,
+       "w": 62.7,
+       "h": 37.6,
+       "left": 592.6,
+       "top": 344.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 624,
+       "y": 382,
+       "w": 66.5,
+       "h": 49.9,
+       "left": 590.8,
+       "top": 332.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BOTTLE": {
+       "x": 624,
+       "y": 382,
+       "w": 34.2,
+       "h": 65.0,
+       "left": 606.9,
+       "top": 317.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 624,
+       "y": 382,
+       "w": 41.8,
+       "h": 46.0,
+       "left": 603.1,
+       "top": 336.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BATON": {
+       "x": 624,
+       "y": 382,
+       "w": 60.8,
+       "h": 48.6,
+       "left": 593.6,
+       "top": 333.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 624,
+       "y": 382,
+       "w": 77.9,
+       "h": 69.7,
+       "left": 585.0,
+       "top": 312.3,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_1K": {
+       "x": 624,
+       "y": 382,
+       "w": 72.2,
+       "h": 68.7,
+       "left": 587.9,
+       "top": 313.3,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 624,
+       "y": 382,
+       "w": 81.7,
+       "h": 75.0,
+       "left": 583.1,
+       "top": 307.0,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "DOGHOUSE",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "back",
+     "kind": "floor",
+     "x": 530,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      84,
+      104
+     ],
+     "z": "back",
+     "label": "뒤 바닥",
+     "where": "마당 문 앞",
+     "shadow": 0.22,
+     "place": {
+      "TTPLUSH": {
+       "x": 530,
+       "y": 238,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 502.5,
+       "top": 192.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ROPE": {
+       "x": 530,
+       "y": 238,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 495.6,
+       "top": 187.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "DISC": {
+       "x": 530,
+       "y": 238,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 499.9,
+       "top": 199.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SQUEAK": {
+       "x": 530,
+       "y": 238,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 499.9,
+       "top": 191.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BANDAGE": {
+       "x": 530,
+       "y": 238,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 505.9,
+       "top": 197.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 530,
+       "y": 238,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 501.6,
+       "top": 203.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "SHOE_CARE": {
+       "x": 530,
+       "y": 238,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 499.9,
+       "top": 192.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BOTTLE": {
+       "x": 530,
+       "y": 238,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 514.5,
+       "top": 179.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "PEDOMETER": {
+       "x": 530,
+       "y": 238,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 511.1,
+       "top": 196.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "BATON": {
+       "x": 530,
+       "y": 238,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 502.5,
+       "top": 194.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 530,
+       "y": 238,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 494.7,
+       "top": 174.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_1K": {
+       "x": 530,
+       "y": 238,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 497.3,
+       "top": 175.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "MEM_HALF": {
+       "x": 530,
+       "y": 238,
+       "w": 74.0,
+       "h": 67.9,
+       "left": 493.0,
+       "top": 170.1,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "wall",
+     "x": 256,
+     "y": 16,
+     "why": "위 띠 안. 벽 자리 없음"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "i_bowl.png",
+     "cx": 488,
+     "bottom": 358,
+     "w": 74,
+     "h": 52,
+     "what": "밥그릇"
+    },
+    "ball_1": {
+     "cx": 244,
+     "bottom": 360,
+     "w": 38
+    },
+    "ball_2": {
+     "cx": 262,
+     "bottom": 396,
+     "w": 38
+    }
+   },
+   "max_items": 3
+  },
+  "5": {
+   "pup_box": [
+    260.7,
+    124.2,
+    465.0,
+    403.2
+   ],
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 1.2
+   },
+   "cells": [
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 612,
+     "y": 426,
+     "scale": 0.86,
+     "max": [
+      180,
+      150
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 오른쪽",
+     "where": "신발장 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 612,
+       "y": 426,
+       "w": 154.8,
+       "h": 80.1,
+       "left": 534.6,
+       "top": 345.9,
+       "fit": 1.0,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 345.9,
+        "y_bottom": 426.0
+       }
+      },
+      "TOY_BASKET": {
+       "x": 612,
+       "y": 426,
+       "w": 103.2,
+       "h": 72.2,
+       "left": 560.4,
+       "top": 353.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.697,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 353.8,
+        "y_bottom": 426.0
+       }
+      },
+      "PAW_MAT": {
+       "x": 612,
+       "y": 426,
+       "w": 146.2,
+       "h": 61.4,
+       "left": 538.9,
+       "top": 364.6,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 364.6,
+        "y_bottom": 426.0
+       }
+      },
+      "TTPLUSH": {
+       "x": 612,
+       "y": 426,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 584.5,
+       "top": 380.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 380.0,
+        "y_bottom": 426.0
+       }
+      },
+      "ROPE": {
+       "x": 612,
+       "y": 426,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 577.6,
+       "top": 375.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 375.5,
+        "y_bottom": 426.0
+       }
+      },
+      "DISC": {
+       "x": 612,
+       "y": 426,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 581.9,
+       "top": 387.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.699,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 387.3,
+        "y_bottom": 426.0
+       }
+      },
+      "SQUEAK": {
+       "x": 612,
+       "y": 426,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 581.9,
+       "top": 379.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 379.9,
+        "y_bottom": 426.0
+       }
+      },
+      "BANDAGE": {
+       "x": 612,
+       "y": 426,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 587.9,
+       "top": 385.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.699,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 385.1,
+        "y_bottom": 426.0
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 612,
+       "y": 426,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 583.6,
+       "top": 391.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.699,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 391.9,
+        "y_bottom": 426.0
+       }
+      },
+      "SHOE_CARE": {
+       "x": 612,
+       "y": 426,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 581.9,
+       "top": 380.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 380.9,
+        "y_bottom": 426.0
+       }
+      },
+      "BOTTLE": {
+       "x": 612,
+       "y": 426,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 596.5,
+       "top": 367.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.697,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 367.2,
+        "y_bottom": 426.0
+       }
+      },
+      "PEDOMETER": {
+       "x": 612,
+       "y": 426,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 593.1,
+       "top": 384.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 384.4,
+        "y_bottom": 426.0
+       }
+      },
+      "BATON": {
+       "x": 612,
+       "y": 426,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 584.5,
+       "top": 382.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 382.0,
+        "y_bottom": 426.0
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 612,
+       "y": 426,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 576.7,
+       "top": 362.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 362.9,
+        "y_bottom": 426.0
+       }
+      },
+      "MEM_1K": {
+       "x": 612,
+       "y": 426,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 579.3,
+       "top": 363.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 363.8,
+        "y_bottom": 426.0
+       }
+      },
+      "MEM_HALF": {
+       "x": 612,
+       "y": 426,
+       "w": 79.1,
+       "h": 72.7,
+       "left": 572.4,
+       "top": 353.3,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.697,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 353.3,
+        "y_bottom": 426.0
+       }
+      },
+      "SHOE": {
+       "x": 612,
+       "y": 426,
+       "w": 101.0,
+       "h": 63.3,
+       "left": 561.5,
+       "top": 362.7,
+       "fit": 1.0,
+       "file": "../record/shoeshelf_k6_1203.png",
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 362.7,
+        "y_bottom": 426.0
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "SHOE"
+     ]
+    },
+    {
+     "id": "wall_1",
+     "kind": "wall",
+     "x": 186,
+     "y": 110,
+     "scale": 0.82,
+     "max": [
+      44,
+      58
+     ],
+     "z": "back",
+     "min_fit": 0.75,
+     "label": "벽 1",
+     "where": "창틀 아래, 문틀 왼쪽 벽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 186,
+       "y": 110,
+       "w": 38.4,
+       "h": 58.0,
+       "left": 166.8,
+       "top": 110,
+       "fit": 0.976,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "MEM_5K": {
+       "x": 186,
+       "y": 110,
+       "w": 34.0,
+       "h": 58.0,
+       "left": 169.0,
+       "top": 110,
+       "fit": 0.863,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "MEM_10K": {
+       "x": 186,
+       "y": 110,
+       "w": 34.0,
+       "h": 58.0,
+       "left": 169.0,
+       "top": 110,
+       "fit": 0.863,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "MEM_100K": {
+       "x": 186,
+       "y": 110,
+       "w": 34.1,
+       "h": 58.0,
+       "left": 168.9,
+       "top": 110,
+       "fit": 0.771,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 186,
+       "y": 110,
+       "w": 34.1,
+       "h": 58.0,
+       "left": 168.9,
+       "top": 110,
+       "fit": 0.904,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.68,
+        "mul_bottom": 0.698,
+        "add": 0,
+        "y_top": 110,
+        "y_bottom": 168.0
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    },
+    {
+     "id": "shelf_1",
+     "kind": "shelf",
+     "x": 563,
+     "y": 152,
+     "scale": 0.72,
+     "max": [
+      52,
+      54
+     ],
+     "z": "back",
+     "label": "선반 1",
+     "where": "신발장 윗판 왼쪽",
+     "shadow": 0.18,
+     "place": {
+      "BANDAGE": {
+       "x": 563,
+       "y": 152,
+       "w": 40.3,
+       "h": 34.3,
+       "left": 542.8,
+       "top": 117.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 563,
+       "y": 152,
+       "w": 47.5,
+       "h": 28.5,
+       "left": 539.2,
+       "top": 123.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "SHOE_CARE": {
+       "x": 563,
+       "y": 152,
+       "w": 50.4,
+       "h": 37.8,
+       "left": 537.8,
+       "top": 114.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "BOTTLE": {
+       "x": 563,
+       "y": 152,
+       "w": 25.9,
+       "h": 49.2,
+       "left": 550.0,
+       "top": 102.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.665,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 102.8,
+        "y_bottom": 152.0
+       }
+      },
+      "PEDOMETER": {
+       "x": 563,
+       "y": 152,
+       "w": 31.7,
+       "h": 34.8,
+       "left": 547.2,
+       "top": 117.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "BATON": {
+       "x": 563,
+       "y": 152,
+       "w": 46.1,
+       "h": 36.9,
+       "left": 540.0,
+       "top": 115.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "CAL": {
+       "x": 563,
+       "y": 152,
+       "w": 47.5,
+       "h": 45.7,
+       "left": 539.2,
+       "top": 106.3,
+       "fit": 1.0,
+       "file": "../record/calendar_desk.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.674,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 106.3,
+        "y_bottom": 152.0
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 563,
+       "y": 152,
+       "w": 52.0,
+       "h": 46.5,
+       "left": 537.0,
+       "top": 105.5,
+       "fit": 0.881,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.673,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 105.5,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_1K": {
+       "x": 563,
+       "y": 152,
+       "w": 52.0,
+       "h": 49.5,
+       "left": 537.0,
+       "top": 102.5,
+       "fit": 0.95,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.664,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 102.5,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_HALF": {
+       "x": 563,
+       "y": 152,
+       "w": 52.0,
+       "h": 47.8,
+       "left": 537.0,
+       "top": 104.2,
+       "fit": 0.84,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104.2,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_5K": {
+       "x": 563,
+       "y": 152,
+       "w": 40.3,
+       "h": 43.6,
+       "left": 542.8,
+       "top": 108.4,
+       "fit": 1.0,
+       "file": "../record/medalshelf_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.677,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 108.4,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_10K": {
+       "x": 563,
+       "y": 152,
+       "w": 40.3,
+       "h": 43.6,
+       "left": 542.8,
+       "top": 108.4,
+       "fit": 1.0,
+       "file": "../record/medalshelf_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.677,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 108.4,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_100K": {
+       "x": 563,
+       "y": 152,
+       "w": 44.6,
+       "h": 47.9,
+       "left": 540.7,
+       "top": 104.1,
+       "fit": 1.0,
+       "file": "../record/medalshelf_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104.1,
+        "y_bottom": 152.0
+       }
+      }
+     },
+     "accepts": [
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "CAL",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K"
+     ]
+    },
+    {
+     "id": "shelf_2",
+     "kind": "shelf",
+     "x": 617,
+     "y": 152,
+     "scale": 0.72,
+     "max": [
+      52,
+      54
+     ],
+     "z": "back",
+     "label": "선반 2",
+     "where": "신발장 윗판 가운데(화분 왼쪽)",
+     "shadow": 0.18,
+     "place": {
+      "BANDAGE": {
+       "x": 617,
+       "y": 152,
+       "w": 40.3,
+       "h": 34.3,
+       "left": 596.8,
+       "top": 117.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 617,
+       "y": 152,
+       "w": 47.5,
+       "h": 28.5,
+       "left": 593.2,
+       "top": 123.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "SHOE_CARE": {
+       "x": 617,
+       "y": 152,
+       "w": 50.4,
+       "h": 37.8,
+       "left": 591.8,
+       "top": 114.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "BOTTLE": {
+       "x": 617,
+       "y": 152,
+       "w": 25.9,
+       "h": 49.2,
+       "left": 604.0,
+       "top": 102.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.665,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 102.8,
+        "y_bottom": 152.0
+       }
+      },
+      "PEDOMETER": {
+       "x": 617,
+       "y": 152,
+       "w": 31.7,
+       "h": 34.8,
+       "left": 601.2,
+       "top": 117.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "BATON": {
+       "x": 617,
+       "y": 152,
+       "w": 46.1,
+       "h": 36.9,
+       "left": 594.0,
+       "top": 115.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "CAL": {
+       "x": 617,
+       "y": 152,
+       "w": 47.5,
+       "h": 45.7,
+       "left": 593.2,
+       "top": 106.3,
+       "fit": 1.0,
+       "file": "../record/calendar_desk.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.674,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 106.3,
+        "y_bottom": 152.0
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 617,
+       "y": 152,
+       "w": 52.0,
+       "h": 46.5,
+       "left": 591.0,
+       "top": 105.5,
+       "fit": 0.881,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.673,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 105.5,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_1K": {
+       "x": 617,
+       "y": 152,
+       "w": 52.0,
+       "h": 49.5,
+       "left": 591.0,
+       "top": 102.5,
+       "fit": 0.95,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.664,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 102.5,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_HALF": {
+       "x": 617,
+       "y": 152,
+       "w": 52.0,
+       "h": 47.8,
+       "left": 591.0,
+       "top": 104.2,
+       "fit": 0.84,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104.2,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_5K": {
+       "x": 617,
+       "y": 152,
+       "w": 40.3,
+       "h": 43.6,
+       "left": 596.8,
+       "top": 108.4,
+       "fit": 1.0,
+       "file": "../record/medalshelf_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.677,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 108.4,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_10K": {
+       "x": 617,
+       "y": 152,
+       "w": 40.3,
+       "h": 43.6,
+       "left": 596.8,
+       "top": 108.4,
+       "fit": 1.0,
+       "file": "../record/medalshelf_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.677,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 108.4,
+        "y_bottom": 152.0
+       }
+      },
+      "MEM_100K": {
+       "x": 617,
+       "y": 152,
+       "w": 44.6,
+       "h": 47.9,
+       "left": 594.7,
+       "top": 104.1,
+       "fit": 1.0,
+       "file": "../record/medalshelf_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.669,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104.1,
+        "y_bottom": 152.0
+       }
+      }
+     },
+     "accepts": [
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "CAL",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "floor_l",
+     "x": 196,
+     "y": 414,
+     "why": "밥그릇 자리로 씀(15절)"
+    },
+    {
+     "id": "shelf",
+     "x": 592,
+     "y": 152,
+     "why": "높이 100이면 위 끝 52로 위 띠 침범 → 두 칸(563, 617), 높이 54"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "i_bowl.png",
+     "cx": 196,
+     "bottom": 414,
+     "w": 92,
+     "h": 65,
+     "what": "밥그릇"
+    },
+    "ball_1": {
+     "cx": 490,
+     "bottom": 408,
+     "w": 40
+    },
+    "ball_2": {
+     "cx": 514,
+     "bottom": 400,
+     "w": 40
+    }
+   },
+   "max_items": 4
+  },
+  "6": {
+   "pup_box": [
+    254.4,
+    144.3,
+    483.9,
+    399.1
+   ],
+   "dark_mid": {
+    "mul": 0.688,
+    "add": 2.4
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 207,
+     "y": 338,
+     "scale": 0.84,
+     "max": [
+      90,
+      120
+     ],
+     "z": "back",
+     "house": false,
+     "label": "바닥 왼쪽",
+     "where": "침대 옆",
+     "shadow": 0.22,
+     "place": {
+      "TOY_BASKET": {
+       "x": 207,
+       "y": 338,
+       "w": 90.0,
+       "h": 63.0,
+       "left": 162.0,
+       "top": 275.0,
+       "fit": 0.893,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "TTPLUSH": {
+       "x": 207,
+       "y": 338,
+       "w": 53.8,
+       "h": 44.9,
+       "left": 180.1,
+       "top": 293.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ROPE": {
+       "x": 207,
+       "y": 338,
+       "w": 67.2,
+       "h": 49.3,
+       "left": 173.4,
+       "top": 288.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "DISC": {
+       "x": 207,
+       "y": 338,
+       "w": 58.8,
+       "h": 37.8,
+       "left": 177.6,
+       "top": 300.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SQUEAK": {
+       "x": 207,
+       "y": 338,
+       "w": 58.8,
+       "h": 45.0,
+       "left": 177.6,
+       "top": 293.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BANDAGE": {
+       "x": 207,
+       "y": 338,
+       "w": 47.0,
+       "h": 40.0,
+       "left": 183.5,
+       "top": 298.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 207,
+       "y": 338,
+       "w": 55.4,
+       "h": 33.3,
+       "left": 179.3,
+       "top": 304.7,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SHOE_CARE": {
+       "x": 207,
+       "y": 338,
+       "w": 58.8,
+       "h": 44.1,
+       "left": 177.6,
+       "top": 293.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BOTTLE": {
+       "x": 207,
+       "y": 338,
+       "w": 30.2,
+       "h": 57.5,
+       "left": 191.9,
+       "top": 280.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "PEDOMETER": {
+       "x": 207,
+       "y": 338,
+       "w": 37.0,
+       "h": 40.7,
+       "left": 188.5,
+       "top": 297.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BATON": {
+       "x": 207,
+       "y": 338,
+       "w": 53.8,
+       "h": 43.0,
+       "left": 180.1,
+       "top": 295.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 207,
+       "y": 338,
+       "w": 68.9,
+       "h": 61.6,
+       "left": 172.6,
+       "top": 276.4,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_1K": {
+       "x": 207,
+       "y": 338,
+       "w": 63.8,
+       "h": 60.7,
+       "left": 175.1,
+       "top": 277.3,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_HALF": {
+       "x": 207,
+       "y": 338,
+       "w": 72.2,
+       "h": 66.4,
+       "left": 170.9,
+       "top": 271.6,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SHOE": {
+       "x": 207,
+       "y": 338,
+       "w": 93.0,
+       "h": 58.2,
+       "left": 160.5,
+       "top": 279.8,
+       "fit": 1.0,
+       "file": "../record/shoeshelf_k6_1203.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "TOY_BASKET",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "SHOE"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 652,
+     "y": 404,
+     "scale": 0.86,
+     "max": [
+      132,
+      150
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 오른쪽",
+     "where": "신발장 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 652,
+       "y": 404,
+       "w": 132.0,
+       "h": 68.3,
+       "left": 586.0,
+       "top": 335.7,
+       "fit": 0.853,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "TOY_BASKET": {
+       "x": 652,
+       "y": 404,
+       "w": 103.2,
+       "h": 72.2,
+       "left": 600.4,
+       "top": 331.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "PAW_MAT": {
+       "x": 652,
+       "y": 404,
+       "w": 132.0,
+       "h": 55.4,
+       "left": 586.0,
+       "top": 348.6,
+       "fit": 0.903,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "TTPLUSH": {
+       "x": 652,
+       "y": 404,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 624.5,
+       "top": 358.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ROPE": {
+       "x": 652,
+       "y": 404,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 617.6,
+       "top": 353.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "DISC": {
+       "x": 652,
+       "y": 404,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 621.9,
+       "top": 365.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SQUEAK": {
+       "x": 652,
+       "y": 404,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 621.9,
+       "top": 357.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BANDAGE": {
+       "x": 652,
+       "y": 404,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 627.9,
+       "top": 363.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 652,
+       "y": 404,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 623.6,
+       "top": 369.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SHOE_CARE": {
+       "x": 652,
+       "y": 404,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 621.9,
+       "top": 358.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BOTTLE": {
+       "x": 652,
+       "y": 404,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 636.5,
+       "top": 345.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "PEDOMETER": {
+       "x": 652,
+       "y": 404,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 633.1,
+       "top": 362.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BATON": {
+       "x": 652,
+       "y": 404,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 624.5,
+       "top": 360.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 652,
+       "y": 404,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 616.7,
+       "top": 340.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_1K": {
+       "x": 652,
+       "y": 404,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 619.3,
+       "top": 341.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_HALF": {
+       "x": 652,
+       "y": 404,
+       "w": 74.0,
+       "h": 67.9,
+       "left": 615.0,
+       "top": 336.1,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "back",
+     "kind": "floor",
+     "x": 530,
+     "y": 340,
+     "scale": 0.8,
+     "max": [
+      70,
+      92
+     ],
+     "z": "back",
+     "label": "뒤 바닥",
+     "where": "폼롤러 옆",
+     "shadow": 0.22,
+     "place": {
+      "TTPLUSH": {
+       "x": 530,
+       "y": 340,
+       "w": 51.2,
+       "h": 42.8,
+       "left": 504.4,
+       "top": 297.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ROPE": {
+       "x": 530,
+       "y": 340,
+       "w": 64.0,
+       "h": 47.0,
+       "left": 498.0,
+       "top": 293.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "DISC": {
+       "x": 530,
+       "y": 340,
+       "w": 56.0,
+       "h": 36.0,
+       "left": 502.0,
+       "top": 304.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SQUEAK": {
+       "x": 530,
+       "y": 340,
+       "w": 56.0,
+       "h": 42.8,
+       "left": 502.0,
+       "top": 297.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BANDAGE": {
+       "x": 530,
+       "y": 340,
+       "w": 44.8,
+       "h": 38.1,
+       "left": 507.6,
+       "top": 301.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 530,
+       "y": 340,
+       "w": 52.8,
+       "h": 31.7,
+       "left": 503.6,
+       "top": 308.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "SHOE_CARE": {
+       "x": 530,
+       "y": 340,
+       "w": 56.0,
+       "h": 42.0,
+       "left": 502.0,
+       "top": 298.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BOTTLE": {
+       "x": 530,
+       "y": 340,
+       "w": 28.8,
+       "h": 54.7,
+       "left": 515.6,
+       "top": 285.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "PEDOMETER": {
+       "x": 530,
+       "y": 340,
+       "w": 35.2,
+       "h": 38.7,
+       "left": 512.4,
+       "top": 301.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "BATON": {
+       "x": 530,
+       "y": 340,
+       "w": 51.2,
+       "h": 41.0,
+       "left": 504.4,
+       "top": 299.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 530,
+       "y": 340,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 497.2,
+       "top": 281.3,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_1K": {
+       "x": 530,
+       "y": 340,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 499.6,
+       "top": 282.2,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "MEM_HALF": {
+       "x": 530,
+       "y": 340,
+       "w": 68.8,
+       "h": 63.2,
+       "left": 495.6,
+       "top": 276.8,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "wall_1",
+     "kind": "wall",
+     "x": 188,
+     "y": 104,
+     "scale": 0.8,
+     "max": [
+      40,
+      70
+     ],
+     "z": "back",
+     "label": "벽 1",
+     "where": "침대 머리 옆 벽 왼쪽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 188,
+       "y": 104,
+       "w": 38.4,
+       "h": 58.0,
+       "left": 168.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.7,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 162.0
+       }
+      },
+      "MEM_5K": {
+       "x": 188,
+       "y": 104,
+       "w": 38.4,
+       "h": 65.6,
+       "left": 168.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 169.6
+       }
+      },
+      "MEM_10K": {
+       "x": 188,
+       "y": 104,
+       "w": 38.4,
+       "h": 65.6,
+       "left": 168.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 169.6
+       }
+      },
+      "MEM_100K": {
+       "x": 188,
+       "y": 104,
+       "w": 40.0,
+       "h": 68.0,
+       "left": 168.0,
+       "top": 104,
+       "fit": 0.926,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 172.0
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 188,
+       "y": 104,
+       "w": 36.8,
+       "h": 62.6,
+       "left": 169.6,
+       "top": 104,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 166.6
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    },
+    {
+     "id": "wall_2",
+     "kind": "wall",
+     "x": 232,
+     "y": 104,
+     "scale": 0.8,
+     "max": [
+      40,
+      70
+     ],
+     "z": "back",
+     "label": "벽 2",
+     "where": "침대 머리 옆 벽 오른쪽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 232,
+       "y": 104,
+       "w": 38.4,
+       "h": 58.0,
+       "left": 212.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.7,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 162.0
+       }
+      },
+      "MEM_5K": {
+       "x": 232,
+       "y": 104,
+       "w": 38.4,
+       "h": 65.6,
+       "left": 212.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 169.6
+       }
+      },
+      "MEM_10K": {
+       "x": 232,
+       "y": 104,
+       "w": 38.4,
+       "h": 65.6,
+       "left": 212.8,
+       "top": 104,
+       "fit": 1.0,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 169.6
+       }
+      },
+      "MEM_100K": {
+       "x": 232,
+       "y": 104,
+       "w": 40.0,
+       "h": 68.0,
+       "left": 212.0,
+       "top": 104,
+       "fit": 0.926,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 172.0
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 232,
+       "y": 104,
+       "w": 36.8,
+       "h": 62.6,
+       "left": 213.6,
+       "top": 104,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.667,
+        "mul_bottom": 0.699,
+        "add": 0,
+        "y_top": 104,
+        "y_bottom": 166.6
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    }
+   ],
+   "dropped": [],
+   "live": {
+    "bowl": {
+     "art": "i_bowl.png",
+     "cx": 206,
+     "bottom": 403,
+     "w": 84,
+     "h": 59,
+     "what": "밥그릇"
+    },
+    "ball_1": {
+     "cx": 510,
+     "bottom": 404,
+     "w": 40
+    },
+    "ball_2": {
+     "cx": 536,
+     "bottom": 396,
+     "w": 40
+    }
+   },
+   "max_items": 5
+  },
+  "7": {
+   "pup_box": [
+    258.6,
+    63.8,
+    475.8,
+    383.4
+   ],
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 2.2
+   },
+   "cells": [
+    {
+     "id": "floor_l",
+     "kind": "floor",
+     "x": 80,
+     "y": 394,
+     "scale": 0.86,
+     "max": [
+      130,
+      150
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 왼쪽",
+     "where": "왼쪽 선반 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 80,
+       "y": 394,
+       "w": 130.0,
+       "h": 67.3,
+       "left": 15.0,
+       "top": 326.7,
+       "fit": 0.84,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "TOY_BASKET": {
+       "x": 80,
+       "y": 394,
+       "w": 103.2,
+       "h": 72.2,
+       "left": 28.4,
+       "top": 321.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "PAW_MAT": {
+       "x": 80,
+       "y": 394,
+       "w": 130.0,
+       "h": 54.6,
+       "left": 15.0,
+       "top": 339.4,
+       "fit": 0.889,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "TTPLUSH": {
+       "x": 80,
+       "y": 394,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 52.5,
+       "top": 348.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ROPE": {
+       "x": 80,
+       "y": 394,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 45.6,
+       "top": 343.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "DISC": {
+       "x": 80,
+       "y": 394,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 49.9,
+       "top": 355.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SQUEAK": {
+       "x": 80,
+       "y": 394,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 49.9,
+       "top": 347.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BANDAGE": {
+       "x": 80,
+       "y": 394,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 55.9,
+       "top": 353.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 80,
+       "y": 394,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 51.6,
+       "top": 359.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SHOE_CARE": {
+       "x": 80,
+       "y": 394,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 49.9,
+       "top": 348.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BOTTLE": {
+       "x": 80,
+       "y": 394,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 64.5,
+       "top": 335.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "PEDOMETER": {
+       "x": 80,
+       "y": 394,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 61.1,
+       "top": 352.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BATON": {
+       "x": 80,
+       "y": 394,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 52.5,
+       "top": 350.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 80,
+       "y": 394,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 44.7,
+       "top": 330.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_1K": {
+       "x": 80,
+       "y": 394,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 47.3,
+       "top": 331.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_HALF": {
+       "x": 80,
+       "y": 394,
+       "w": 74.0,
+       "h": 67.9,
+       "left": 43.0,
+       "top": 326.1,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SHOE": {
+       "x": 80,
+       "y": 394,
+       "w": 116.0,
+       "h": 72.7,
+       "left": 22.0,
+       "top": 321.3,
+       "fit": 1.0,
+       "file": "../record/shoeshelf_k6_1203.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "SHOE"
+     ]
+    },
+    {
+     "id": "floor_r",
+     "kind": "floor",
+     "x": 644,
+     "y": 412,
+     "scale": 0.86,
+     "max": [
+      140,
+      150
+     ],
+     "z": "front",
+     "house": false,
+     "label": "바닥 오른쪽",
+     "where": "화분 앞",
+     "shadow": 0.22,
+     "place": {
+      "RUG": {
+       "x": 644,
+       "y": 412,
+       "w": 140.0,
+       "h": 72.4,
+       "left": 574.0,
+       "top": 339.6,
+       "fit": 0.904,
+       "file": "items/cushion.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "TOY_BASKET": {
+       "x": 644,
+       "y": 412,
+       "w": 103.2,
+       "h": 72.2,
+       "left": 592.4,
+       "top": 339.8,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "PAW_MAT": {
+       "x": 644,
+       "y": 412,
+       "w": 140.0,
+       "h": 58.8,
+       "left": 574.0,
+       "top": 353.2,
+       "fit": 0.958,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "TTPLUSH": {
+       "x": 644,
+       "y": 412,
+       "w": 55.0,
+       "h": 46.0,
+       "left": 616.5,
+       "top": 366.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ROPE": {
+       "x": 644,
+       "y": 412,
+       "w": 68.8,
+       "h": 50.5,
+       "left": 609.6,
+       "top": 361.5,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "DISC": {
+       "x": 644,
+       "y": 412,
+       "w": 60.2,
+       "h": 38.7,
+       "left": 613.9,
+       "top": 373.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SQUEAK": {
+       "x": 644,
+       "y": 412,
+       "w": 60.2,
+       "h": 46.1,
+       "left": 613.9,
+       "top": 365.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BANDAGE": {
+       "x": 644,
+       "y": 412,
+       "w": 48.2,
+       "h": 40.9,
+       "left": 619.9,
+       "top": 371.1,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 644,
+       "y": 412,
+       "w": 56.8,
+       "h": 34.1,
+       "left": 615.6,
+       "top": 377.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SHOE_CARE": {
+       "x": 644,
+       "y": 412,
+       "w": 60.2,
+       "h": 45.1,
+       "left": 613.9,
+       "top": 366.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BOTTLE": {
+       "x": 644,
+       "y": 412,
+       "w": 31.0,
+       "h": 58.8,
+       "left": 628.5,
+       "top": 353.2,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "PEDOMETER": {
+       "x": 644,
+       "y": 412,
+       "w": 37.8,
+       "h": 41.6,
+       "left": 625.1,
+       "top": 370.4,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BATON": {
+       "x": 644,
+       "y": 412,
+       "w": 55.0,
+       "h": 44.0,
+       "left": 616.5,
+       "top": 368.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 644,
+       "y": 412,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 608.7,
+       "top": 348.9,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_1K": {
+       "x": 644,
+       "y": 412,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 611.3,
+       "top": 349.8,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_HALF": {
+       "x": 644,
+       "y": 412,
+       "w": 93.7,
+       "h": 86.1,
+       "left": 597.1,
+       "top": 325.9,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "RUG",
+      "TOY_BASKET",
+      "PAW_MAT",
+      "TTPLUSH",
+      "ROPE",
+      "DISC",
+      "SQUEAK",
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF"
+     ]
+    },
+    {
+     "id": "wall_1",
+     "kind": "wall",
+     "x": 524,
+     "y": 136,
+     "scale": 0.86,
+     "max": [
+      60,
+      92
+     ],
+     "z": "back",
+     "label": "벽 1",
+     "where": "커튼과 화분 사이 벽",
+     "shadow": null,
+     "place": {
+      "CAL": {
+       "x": 524,
+       "y": 136,
+       "w": 41.3,
+       "h": 62.3,
+       "left": 503.4,
+       "top": 136,
+       "fit": 1.0,
+       "file": "../record/calendar_wall.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_5K": {
+       "x": 524,
+       "y": 136,
+       "w": 41.3,
+       "h": 70.5,
+       "left": 503.4,
+       "top": 136,
+       "fit": 1.0,
+       "file": "../record/medalwall_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_10K": {
+       "x": 524,
+       "y": 136,
+       "w": 41.3,
+       "h": 70.5,
+       "left": 503.4,
+       "top": 136,
+       "fit": 1.0,
+       "file": "../record/medalwall_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_100K": {
+       "x": 524,
+       "y": 136,
+       "w": 46.4,
+       "h": 78.9,
+       "left": 500.8,
+       "top": 136,
+       "fit": 1.0,
+       "file": "../record/medalwall_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "LEASH_HOOK": {
+       "x": 524,
+       "y": 136,
+       "w": 39.6,
+       "h": 67.3,
+       "left": 504.2,
+       "top": 136,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "CAL",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K",
+      "LEASH_HOOK"
+     ]
+    },
+    {
+     "id": "shelf_1",
+     "kind": "shelf",
+     "x": 56,
+     "y": 213,
+     "scale": 0.8,
+     "max": [
+      90,
+      84
+     ],
+     "z": "back",
+     "label": "선반 1",
+     "where": "왼쪽 선반 가운데 칸(그림 속 액자를 지운 자리)",
+     "shadow": 0.18,
+     "place": {
+      "BANDAGE": {
+       "x": 56,
+       "y": 213,
+       "w": 44.8,
+       "h": 38.1,
+       "left": 33.6,
+       "top": 174.9,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "CHEER_FLAG": {
+       "x": 56,
+       "y": 213,
+       "w": 52.8,
+       "h": 31.7,
+       "left": 29.6,
+       "top": 181.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "SHOE_CARE": {
+       "x": 56,
+       "y": 213,
+       "w": 56.0,
+       "h": 42.0,
+       "left": 28.0,
+       "top": 171.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BOTTLE": {
+       "x": 56,
+       "y": 213,
+       "w": 28.8,
+       "h": 54.7,
+       "left": 41.6,
+       "top": 158.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "PEDOMETER": {
+       "x": 56,
+       "y": 213,
+       "w": 35.2,
+       "h": 38.7,
+       "left": 38.4,
+       "top": 174.3,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "BATON": {
+       "x": 56,
+       "y": 213,
+       "w": 51.2,
+       "h": 41.0,
+       "left": 30.4,
+       "top": 172.0,
+       "fit": 1.0,
+       "file": null,
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "CAL": {
+       "x": 56,
+       "y": 213,
+       "w": 52.8,
+       "h": 50.8,
+       "left": 29.6,
+       "top": 162.2,
+       "fit": 1.0,
+       "file": "../record/calendar_desk.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "GRAD_FRAME": {
+       "x": 56,
+       "y": 213,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 23.2,
+       "top": 154.3,
+       "fit": 1.0,
+       "file": "items/drawframe.png",
+       "plan": true,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_1K": {
+       "x": 56,
+       "y": 213,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 25.6,
+       "top": 155.2,
+       "fit": 1.0,
+       "file": "items/pawframe.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_HALF": {
+       "x": 56,
+       "y": 213,
+       "w": 68.8,
+       "h": 63.2,
+       "left": 21.6,
+       "top": 149.8,
+       "fit": 1.0,
+       "file": "../record/trophy_room.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_5K": {
+       "x": 56,
+       "y": 213,
+       "w": 44.8,
+       "h": 48.4,
+       "left": 33.6,
+       "top": 164.6,
+       "fit": 1.0,
+       "file": "../record/medalshelf_5k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_10K": {
+       "x": 56,
+       "y": 213,
+       "w": 44.8,
+       "h": 48.4,
+       "left": 33.6,
+       "top": 164.6,
+       "fit": 1.0,
+       "file": "../record/medalshelf_10k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "MEM_100K": {
+       "x": 56,
+       "y": 213,
+       "w": 49.6,
+       "h": 53.2,
+       "left": 31.2,
+       "top": 159.8,
+       "fit": 1.0,
+       "file": "../record/medalshelf_100k.png",
+       "plan": false,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "BANDAGE",
+      "CHEER_FLAG",
+      "SHOE_CARE",
+      "BOTTLE",
+      "PEDOMETER",
+      "BATON",
+      "CAL",
+      "GRAD_FRAME",
+      "MEM_1K",
+      "MEM_HALF",
+      "MEM_5K",
+      "MEM_10K",
+      "MEM_100K"
+     ]
+    }
+   ],
+   "dropped": [
+    {
+     "id": "back",
+     "x": 530,
+     "y": 326,
+     "why": "선물 상자 자리로 씀(gift 마지막 프레임 상자 470~570, 298~393)"
+    },
+    {
+     "id": "floor_l",
+     "x": 84,
+     "y": 394,
+     "why": "x 80, 폭 한도 130(밥그릇 자리 확보)"
+    }
+   ],
+   "live": {
+    "bowl": {
+     "art": "i_bowl.png",
+     "cx": 200,
+     "bottom": 387,
+     "w": 106,
+     "h": 75,
+     "what": "밥그릇"
+    },
+    "ball_1": {
+     "cx": 505,
+     "bottom": 404,
+     "w": 40
+    },
+    "ball_2": {
+     "cx": 531,
+     "bottom": 396,
+     "w": 40
+    },
+    "gift": {
+     "art": "ix_gift.png",
+     "cx": 520,
+     "bottom": 393,
+     "w": 99,
+     "h": 95,
+     "what": "선물 상자"
+    },
+    "ball_grown": {
+     "cx": 190,
+     "bottom": 387,
+     "dx2": 26,
+     "dy2": -8,
+     "w": 40,
+     "why": "선물을 기다리는 동안 밥그릇을 치우고 그 자리에 공"
+    }
+   },
+   "max_items": 4
+  }
+ }
+}

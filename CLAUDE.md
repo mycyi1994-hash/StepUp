@@ -1,5 +1,18 @@
 # StepUp — 작업 메모
 
+## 최신 — 스댕이 키우기 0140 확장판: 미션 · 사료/공 · 7단계 · 졸업 선물 · 꾸미기 · 테마 · 성격 (2026-12-07, 서버 0140 ~ 0142)
+
+대표가 납품받은 상세기획 최종본(12-04, 기획서 31장 · 화면 230상태 · 로티 · 소리 65 · 그림)을 사용자 "홈화면 건드리지 말고 나머지 적용"으로 넣었다. **기획서 원문 · 화면 PNG · 시연 영상은 저장소에 넣지 않는다**(운영 수치 — 납품 묶음은 사용자 Drive).
+범위는 기획서 28장 1-a · 1-b · 1-b+(친구 방 구경). 2차 · 3차(같이 놀기 · 하트 · 푸시 · LITE · 옷/발/등 · 신발장 …)는 안 했다. 29장 결정은 모두 추천안.
+- 서버: `pup_economy_rule` OFF(= 0129 그대로) · TEST(`economy.test_accounts`) · ON. 그 밖 스위치도 꺼진 채. 응답 모양은 `docs/pup-economy-contract-2026-12.md`.
+  예전 앱(`pup_new_app_version` 33 미만)의 `pup_feed` 는 경제 사용자면 출석 · 목표 키를 함께 쓰고 상한 안에서만 · 시즌을 넘기지 않는다(점검 고침). 운영자 페이지 "경제"에 새 설정 다섯.
+- 앱: `PupFeature.OPEN` false 그대로(스토어 판은 "준비 중"). 테스트 판은 서버가 economy 를 주면 새 화면(`PupHost` → `PupRoomScreen`), 0140 이 없거나 꺼지면 예전 `PupScreen`. 홈(`ui/screens/home/` · `PupBanner`)은 그대로.
+  데이터 `domain/PupEconomy.kt` · `PupLook.kt` · `PupMore.kt`, 화면 `ui/screens/pup/`(방 · 미션 · 단계 · 꾸미기 · 성격 · 테마 · 도장 · 도전 · 앨범 · 친구 방), 로티 · 그림 `ui/screens/pup/anim/`(`PupLottie` · `PupAssetStore`),
+  소리 · 진동 `ui/screens/pup/sound/`(기획서 31.19 코드 그대로 + `PupFxEngine`, 화면은 `PupFx` 이름만 — `PupFxBinding`). 방 배경음은 `PupBgm` 하나(`AmbientScene` 을 켜지 않는다).
+- 그림: APK 에는 1 · 2단계 · 효과 · 소리 · 방 소품(`assets/pup14/` — 납품 05_개발전달 상대 경로, 로티 그림은 webp 하나로 합침). 3 ~ 7단계 · 성격 · 테마는 내려받기 묶음(원본 `design/pup14/`,
+  `tools/pup_assets.py`, 올리기 `.github/workflows/pup-assets.yml` → Supabase Storage `pup-assets` — **아직 한 번도 올리지 않았다**). 검사 `tools/check_pup_assets.py`.
+- 기기 알림 `push/PupReminderWorker.kt`(기본 꺼짐, 설정 › 알림, 이름 없음). 소리 다섯 개(`bgm_lv*` · `bgm_room_common` · `sfx_pup_tap`)는 출시판으로 바뀌어 예전 0129 방 배경음도 새 곡.
+
 ## 최신 — Apple 로 로그인 들이기 (2026-12-02, 서버 0138) · iOS 앱은 `claude/ios-app` 브랜치(PR #234)
 
 사용자 "애플로그인허용" — App Store 는 구글 로그인을 주면 Apple 로그인도 요구한다(4.8). 0126 의 문지기 · 가입 훅 · 0127 의 이름 트리거가 구글만 들이던 것을

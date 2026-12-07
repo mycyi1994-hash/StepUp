@@ -1,0 +1,60 @@
+{
+ "view_day": "C:\\Users\\user\\Documents\\영상편집_작업실\\01_클라이언트\\스텝업\\stepup-design\\newbuild1124\\assets\\pup\\p14\\themeset\\RT_RIVER\\_parts\\rt_river_view_day.png",
+ "view_night": "C:\\Users\\user\\Documents\\영상편집_작업실\\01_클라이언트\\스텝업\\stepup-design\\newbuild1124\\assets\\pup\\p14\\themeset\\RT_RIVER\\_parts\\rt_river_view_night.png",
+ "wall": {
+  "size": 256,
+  "stripes": 11,
+  "period": 23.273,
+  "width": 2.4
+ },
+ "floor": {
+  "period_src": 104.0,
+  "scale": 0.6154,
+  "k": 0.262
+ },
+ "rug": {
+  "size": 512,
+  "cells": 12,
+  "cell": 42.667
+ },
+ "tent": {
+  "t_src": 2.25,
+  "t_out": 3.0,
+  "gain": 1.33,
+  "src": "tent2.png",
+  "size_x4": [
+   680,
+   429
+  ],
+  "size_x2": [
+   340,
+   214
+  ],
+  "aspect": 0.6309
+ },
+ "tent_colors": {
+  "c2": {
+   "name": "민트",
+   "hue": 160.0,
+   "chroma": 0.55
+  },
+  "c3": {
+   "name": "살구",
+   "hue": 50.0,
+   "chroma": 0.8
+  }
+ },
+ "view4_day": "C:\\Users\\user\\Documents\\영상편집_작업실\\01_클라이언트\\스텝업\\stepup-design\\newbuild1124\\assets\\pup\\p14\\themeset\\RT_RIVER\\_parts\\rt_river_view4_day.png",
+ "view4_night": "C:\\Users\\user\\Documents\\영상편집_작업실\\01_클라이언트\\스텝업\\stepup-design\\newbuild1124\\assets\\pup\\p14\\themeset\\RT_RIVER\\_parts\\rt_river_view4_night.png",
+ "view4_band": {
+  "src_rows": [
+   236,
+   990
+  ],
+  "size": [
+   1600,
+   785
+  ],
+  "note": "4단계 마당 문 전용. 0~699 행은 기본 판과 같은 그림, 700~784 행이 가까운 둑 풀밭"
+ }
+}

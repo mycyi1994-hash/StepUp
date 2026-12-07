@@ -1,0 +1,49 @@
+{
+ "day_changed_px": 72189,
+ "night_changed_px": 14619,
+ "borrowed_day_px": 967,
+ "borrowed_night_px": 310,
+ "gap_filled_px": 5507,
+ "ghost_px": 1984,
+ "night_navy": [
+  5.0,
+  19.0,
+  46.0
+ ],
+ "night_path": {
+  "path_px": 223792,
+  "edge_px": 1924,
+  "old": [
+   162.1,
+   158.4,
+   183.8
+  ],
+  "new": [
+   138,
+   124,
+   118
+  ],
+  "L_old": 66.2,
+  "L_new": 52.9
+ },
+ "moon": {
+  "src_center": [
+   806.7,
+   117.6
+  ],
+  "src_diam": 94.2,
+  "center": [
+   822.0,
+   160.0
+  ],
+  "diameter": 50.0,
+  "outline_px": 4.0,
+  "box": [
+   791,
+   129,
+   853,
+   191
+  ],
+  "shown": 0.858
+ }
+}

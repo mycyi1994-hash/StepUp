@@ -1,0 +1,298 @@
+{
+  "version": 2,
+  "note": "x, y = 부모 널 좌표(리그 파츠 캔버스 px, assets/pup/rig4/lv{k} 파츠 PNG와 같은 좌표). w = ratio(소품 공통) × head_w(단계별 머리 폭, head_base 그림의 가장 넓은 가로 px) → 단계마다 머리 대비 크기가 같음. 단계 값에 w를 직접 쓰면 그 값 우선. r = 회전(도, 시계방향 +). anchor = 소품 그림에서 x,y에 맞출 점(폭 · 높이 비율). cut.y = head_base 그림에서 이 선 위(정수리 털뭉치 · 리본 윗부분)를 마스크로 숨김(모자 챙 · 왕관 띠가 그 선을 덮음). 왕관은 띠가 리본 매듭 · 고리 · 꼬리 끝까지 덮게 머리 위에 「씌움」. 단계 값의 ratio = 그 단계만 다른 폭 비율. img = 그 단계만 다른 그림(scarf_short = 꼬리 없는 짧은 목도리). z.above = 이 층들 중 가장 위에 있는 층 바로 위에 넣음(모자 · 왕관은 얼굴 파츠보다 앞), z.below = 이 층들보다는 아래. 효과 층(하트 · 별 · Zzz · 밥그릇)은 항상 소품 앞. slot이 같은 소품은 동시에 못 씀.",
+  "parts": [
+    "mouth_smile",
+    "mouth_open",
+    "mouth_o",
+    "mouth_chew",
+    "mouth_sleep",
+    "eyes_open",
+    "eyes_closed",
+    "eyes_happy",
+    "eyes_wide",
+    "eyes_sleepy",
+    "nose",
+    "cheeks",
+    "ear_R",
+    "ear_L",
+    "head_base",
+    "body",
+    "tail",
+    "neck"
+  ],
+  "pack_note": "items.<이름>.pack_w · fix · variants는 tools/pupdress_pack.py가 그림을 묶을 때 쓴다(fix = 그림 손질, variants = 같은 크기의 변형 그림 이름: 만드는 법). 단계 값의 img는 variants에 있는 이름만 쓸 수 있고, pupdress.js가 확인한다.",
+  "items": {
+    "hat": {
+      "label": "모자",
+      "slot": "head",
+      "image": "ix_hat.png",
+      "pack_w": 440,
+      "ratio": 0.8874,
+      "ratio_note": "그림 폭 / 머리 폭. 챙 폭 = 머리 폭 × 0.78",
+      "anchor": [
+        0.445,
+        0.97
+      ],
+      "parent": [
+        "head_base_rig"
+      ],
+      "z": {
+        "above": [
+          "nose",
+          "cheeks",
+          "mouth_smile",
+          "mouth_open",
+          "mouth_o",
+          "mouth_chew",
+          "mouth_sleep",
+          "eyes_open",
+          "eyes_closed",
+          "eyes_happy",
+          "eyes_wide",
+          "eyes_sleepy",
+          "ear_R",
+          "ear_L",
+          "head_base",
+          "body"
+        ]
+      }
+    },
+    "crown": {
+      "label": "왕관",
+      "slot": "head",
+      "image": "ix_crown.png",
+      "pack_w": 400,
+      "ratio": 0.8,
+      "anchor": [
+        0.5,
+        0.975
+      ],
+      "parent": [
+        "head_base_rig"
+      ],
+      "z": {
+        "above": [
+          "nose",
+          "cheeks",
+          "mouth_smile",
+          "mouth_open",
+          "mouth_o",
+          "mouth_chew",
+          "mouth_sleep",
+          "eyes_open",
+          "eyes_closed",
+          "eyes_happy",
+          "eyes_wide",
+          "eyes_sleepy",
+          "ear_R",
+          "ear_L",
+          "head_base",
+          "body"
+        ]
+      }
+    },
+    "scarf": {
+      "label": "목도리",
+      "slot": "neck",
+      "image": "ix_scarf.png",
+      "pack_w": 440,
+      "ratio": 0.66,
+      "fix": [
+        "scarf_backflap"
+      ],
+      "variants": {
+        "scarf_short": "collar"
+      },
+      "anchor": [
+        0.5,
+        0.2
+      ],
+      "parent": [
+        "neck_rig",
+        "body_rig"
+      ],
+      "z": {
+        "above": [
+          "body"
+        ],
+        "below": [
+          "head_base"
+        ]
+      }
+    }
+  },
+  "levels": {
+    "1": {
+      "head_w": 1280,
+      "note": "Lv.1 머리는 body 그림 안. head_w = 눈 사이 455 × 2.8(Lv.2 비율)로 추정",
+      "hat": {
+        "x": 935,
+        "y": 510,
+        "r": -4
+      },
+      "crown": {
+        "x": 940,
+        "y": 520,
+        "r": 0
+      },
+      "scarf": {
+        "off": true,
+        "why": "엎드린 자세라 목이 안 보이고 목도리 끝이 바닥 아래로 내려감 → Lv.1은 목도리 없음",
+        "x": 960,
+        "y": 1135,
+        "r": 0
+      }
+    },
+    "2": {
+      "head_w": 1282,
+      "hat": {
+        "x": 1251,
+        "y": 1249,
+        "r": -4,
+        "cut": {
+          "y": 905
+        }
+      },
+      "crown": {
+        "x": 1251,
+        "y": 1244,
+        "r": 0,
+        "cut": {
+          "y": 908
+        }
+      },
+      "scarf": {
+        "x": 1241,
+        "y": 1725,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    },
+    "3": {
+      "head_w": 1137,
+      "hat": {
+        "x": 1222,
+        "y": 1315,
+        "r": -4,
+        "cut": {
+          "y": 993
+        }
+      },
+      "crown": {
+        "x": 1222,
+        "y": 1311,
+        "r": 0,
+        "cut": {
+          "y": 1013
+        }
+      },
+      "scarf": {
+        "x": 1218,
+        "y": 1737,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    },
+    "4": {
+      "head_w": 1075,
+      "hat": {
+        "x": 1284,
+        "y": 1282,
+        "r": -4,
+        "cut": {
+          "y": 955
+        }
+      },
+      "crown": {
+        "x": 1284,
+        "y": 1278,
+        "r": 0,
+        "cut": {
+          "y": 975
+        }
+      },
+      "scarf": {
+        "x": 1278,
+        "y": 1681,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    },
+    "5": {
+      "head_w": 1380,
+      "hat": {
+        "x": 1333,
+        "y": 1443,
+        "r": -4,
+        "cut": {
+          "y": 1113
+        }
+      },
+      "crown": {
+        "x": 1333,
+        "y": 1415,
+        "r": 0,
+        "cut": {
+          "y": 1053
+        }
+      },
+      "scarf": {
+        "x": 1326,
+        "y": 1913,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    },
+    "6": {
+      "head_w": 1272,
+      "hat": {
+        "x": 1317,
+        "y": 1373,
+        "r": -4,
+        "cut": {
+          "y": 1062
+        }
+      },
+      "crown": {
+        "x": 1317,
+        "y": 1378,
+        "r": 0,
+        "cut": {
+          "y": 1044
+        }
+      },
+      "scarf": {
+        "x": 1322,
+        "y": 1845,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    },
+    "7": {
+      "head_w": 1590,
+      "hat": {
+        "x": 1529,
+        "y": 1828,
+        "r": -4,
+        "cut": {
+          "y": 1425
+        }
+      },
+      "crown": {
+        "x": 1529,
+        "y": 1820,
+        "r": 0,
+        "cut": {
+          "y": 1403
+        }
+      },
+      "scarf": {
+        "x": 1524,
+        "y": 2417,
+        "r": 0,
+        "img": "scarf_short"
+      }
+    }
+  }
+}
