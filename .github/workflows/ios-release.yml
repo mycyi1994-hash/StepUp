@@ -156,7 +156,7 @@ jobs:
           xcodebuild -exportArchive \
             -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
             -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" | tail -20
+            -exportPath "$RUNNER_TEMP/export" 2>&1 | tail -40
           ls -la "$RUNNER_TEMP/export"
 
       - name: Keep .ipa

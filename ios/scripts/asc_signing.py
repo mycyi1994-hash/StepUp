@@ -89,7 +89,7 @@ def call(method: str, path: str, body=None):
             try:
                 errs = json.loads(detail).get("errors", [])
                 detail = " / ".join(f"{x.get('title')}: {x.get('detail')}" for x in errs) or detail
-            except ValueError:
+            except Exception:  # 애플의 오류 모양이 아니면 받은 글 그대로
                 pass
             last = AscError(method, path, e.code, detail[:600])
             # 애플 쪽 잠깐의 오류(5xx · 429)는 읽기 요청만 다시 — 만들기 요청을 다시 보내면 둘이 생길 수 있다
