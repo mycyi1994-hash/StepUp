@@ -96,6 +96,7 @@ jobs:
           # 이미 얻은 잠금을 실패할 때까지 붙잡으므로 다시 올리지 않는다.
           # 연결 문자열은 로그에 찍지 않는다(비밀번호가 들어 있다).
           # 2026-12-07: 체인 기록 일꾼이 밀린 기록을 몰아 쓰는 동안 deadlock 이 세 번 연달아 났다 — 여섯 번 · 45초로 늘렸다.
+          # 낮에 여섯 번 모두 같은 자리(crews)에서 엇갈려 새벽(한국 03시)에 다시 돌렸다 — 바쁜 낮 배포가 막히면 새벽에.
           for attempt in 1 2 3 4 5 6; do
             if PGCONNECT_TIMEOUT=20 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql 2> psql-error.txt; then
               echo "적용했습니다: $(git log -1 --format=%h -- supabase/setup.sql)"
