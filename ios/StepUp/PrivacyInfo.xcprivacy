@@ -4,9 +4,11 @@
   개인정보 매니페스트(뼈대). 기능을 더할 때 함께 고친다 — App Store Connect 의 개인정보 답 · web/privacy.html · docs/PLAY-STORE.md 의 데이터 보안과 맞춘다.
   추적 없음 · 광고 SDK 없음(스토어 판). 서버로 보내는 것: 계정(이메일 · 사용자 ID · 이름), 러닝 위치 경로, 걸음 수(피트니스),
   함께 뛰기의 글 · 채팅(사용자 콘텐츠), 앱을 연 날 · 앱 판(제품 상호작용), 푸시 주소(기기 ID). 프로필 사진은 이 폰에만 — 모으지 않는다.
-  필수 이유 API: UserDefaults(CA92.1 — 이 앱의 설정 · 접속 상태 · 리뷰 날짜 · 첫 실행 권한 표시)만 쓴다.
-  파일 시각 · 부팅 시각 · 디스크 공간 · 키보드 API 는 쓰지 않는다 — 쓰게 되면 여기에 이유와 함께 더한다.
-  SDK(Firebase · Supabase · GoogleSignIn · Lottie)는 각자 매니페스트를 담는다.
+  필수 이유 API: 앱 코드는 UserDefaults(CA92.1 — 이 앱의 설정 · 접속 상태 · 리뷰 날짜 · 첫 실행 권한 표시)만 쓴다.
+  부팅 시각 · 디스크 공간 · 키보드 API 는 쓰지 않는다 — 쓰게 되면 여기에 이유와 함께 더한다.
+  SDK(Firebase · Supabase · GoogleSignIn · Lottie)는 각자 매니페스트를 담는다. 다만 정적으로 묶인 SDK 의 코드는 앱 실행 파일 안에 있어
+  애플이 "앱의 코드"로 훑는다(ITMS-91053) — 그 종류는 여기에도 적는다: 파일 시각(C617.1 — GoogleUtilities 가 앱 폴더 안 임시 파일을
+  치울 때 만든 시각을 본다). CI(ios-release-check.yml 의 scripts/ci_privacy_scan.py)가 실행 파일이 부르는 종류와 이 목록을 맞대어 본다.
 -->
 <plist version="1.0">
 <dict>
@@ -126,6 +128,15 @@
 			<key>NSPrivacyAccessedAPITypeReasons</key>
 			<array>
 				<string>CA92.1</string>
+			</array>
+		</dict>
+		<dict>
+			<!-- 앱 폴더 안 파일의 시각(앱에 묶인 GoogleUtilities 의 임시 파일 정리) — 앱 코드는 쓰지 않는다 -->
+			<key>NSPrivacyAccessedAPIType</key>
+			<string>NSPrivacyAccessedAPICategoryFileTimestamp</string>
+			<key>NSPrivacyAccessedAPITypeReasons</key>
+			<array>
+				<string>C617.1</string>
 			</array>
 		</dict>
 	</array>

@@ -98,7 +98,8 @@ jobs:
             fi
           } > Config/Secrets.xcconfig
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          # 붙여 넣을 때 섞인 CR 은 뗀다(애플 도구는 키 파일의 줄 끝에 까다롭다)
+          printf '%s\n' "$P8" | tr -d '\r' > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
           if [ -n "$GPLIST" ]; then echo "$GPLIST" | base64 --decode > StepUp/GoogleService-Info.plist; fi
           # 배포 서명은 푸시 production(이 실행의 사본만 — 저장소의 파일은 개발용 그대로)
           plutil -replace aps-environment -string production StepUp/StepUp.entitlements
@@ -139,30 +140,9 @@ jobs:
         run: |
           set -euo pipefail
           APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
-          P_APP=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$RUNNER_TEMP/signing/signing.json" "$APP")
-          P_EXT=$(python3 -c 'import json,sys;print(json.load(open(sys.argv[1]))[sys.argv[2]])' "$RUNNER_TEMP/signing/signing.json" "$APP.liveactivity")
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>manual</string>
-            <key>signingCertificate</key><string>Apple Distribution</string>
-            <key>provisioningProfiles</key><dict>
-              <key>$APP</key><string>$P_APP</string>
-              <key>$APP.liveactivity</key><string>$P_EXT</string>
-            </dict>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" 2>&1 | tail -40
+          bash scripts/ci_export.sh "$RUNNER_TEMP/StepUp.xcarchive" "$RUNNER_TEMP/signing/signing.json" "$APP" "$TEAM"
           ls -la "$RUNNER_TEMP/export"
+          ls "$RUNNER_TEMP"/export/*.ipa > /dev/null
 
       - name: Keep .ipa
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
