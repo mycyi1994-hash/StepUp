@@ -225,8 +225,12 @@ def app_entitlement_keys():
     return list(plistlib.loads(ENTITLEMENTS.read_bytes()).keys())
 
 
-def enable_capabilities(bid: str, keys):
-    """앱 entitlements 가 바라는 기능을 App ID 에 켠다. 여기서 못 켜도 멈추지 않는다 — 프로필을 만든 뒤 실제로 담겼는지 본다."""
+def enable_capabilities(bid: str, keys) -> list:
+    """앱 entitlements 가 바라는 기능을 App ID 에 켠다. 여기서 못 켜도 멈추지 않는다 — 프로필을 만든 뒤 실제로 담겼는지 본다.
+
+    이번에 새로 켠 기능들을 돌려준다(막 켠 기능은 프로필에 조금 늦게 담길 수 있다 — make_profile 이 다시 만든다).
+    """
+    turned_on = []
     try:
         have = {c["attributes"]["capabilityType"] for c in all_pages(f"/bundleIds/{bid}/bundleIdCapabilities")}
     except AscError as e:
@@ -246,11 +250,13 @@ def enable_capabilities(bid: str, keys):
                     "attributes": {"capabilityType": kind, "settings": attempt},
                     "relationships": {"bundleId": {"data": {"type": "bundleIds", "id": bid}}}}})
                 say(f"기능 켬: {kind}")
+                turned_on.append(kind)
                 break
             except AscError as e:
                 if e.code == 409:  # 이미 켜져 있다
                     break
                 say(f"::warning::기능 {kind} 을 켜지 못함 — {e}")
+    return turned_on
 
 
 def profile_plist(content: bytes) -> dict:
@@ -269,26 +275,35 @@ def missing_entitlements(profile: dict, keys):
     return missing
 
 
-def make_profile(out: Path, label: str, bid: str, cert_id: str, tag: str, need_keys=()) -> str:
-    # 이름에는 글자 · 숫자 · 빈칸만(점 같은 기호를 피한다)
-    name = f"{PROFILE_PREFIX}{label} {tag}"
-    r = call("POST", "/profiles", {"data": {
-        "type": "profiles",
-        "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
-        "relationships": {
-            "bundleId": {"data": {"type": "bundleIds", "id": bid}},
-            "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}}})
-    attrs = r["data"]["attributes"]
-    content = base64.b64decode(attrs["profileContent"])
-    uuid = attrs.get("uuid")
-    try:
-        inner = profile_plist(content)
-        uuid = inner.get("UUID") or uuid
-        name = inner.get("Name") or name
-        missing = missing_entitlements(inner, need_keys)
-    except Exception as e:
-        say(f"::warning::프로필 내용을 읽지 못함({e}) — 권한 확인을 건너뜀")
-        missing = []
+def make_profile(out: Path, label: str, bid: str, cert_id: str, tag: str, need_keys=(), retries: int = 0) -> str:
+    """App Store 프로필을 만들어 OUT 에 둔다. 권한이 빠졌으면 retries 번까지 잠깐 기다렸다 다시 만든다(막 켠 기능이 늦게 담길 때)."""
+    wait = float(os.environ.get("ASC_RETRY_WAIT", "15"))
+    for attempt in range(retries + 1):
+        # 이름에는 글자 · 숫자 · 빈칸만(점 같은 기호를 피한다). 다시 만들 때는 이름을 달리한다(app → app2)
+        name = f"{PROFILE_PREFIX}{label}{attempt + 1 if attempt else ''} {tag}"
+        r = call("POST", "/profiles", {"data": {
+            "type": "profiles",
+            "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
+            "relationships": {
+                "bundleId": {"data": {"type": "bundleIds", "id": bid}},
+                "certificates": {"data": [{"type": "certificates", "id": cert_id}]}}}})
+        attrs = r["data"]["attributes"]
+        content = base64.b64decode(attrs["profileContent"])
+        uuid = attrs.get("uuid")
+        try:
+            inner = profile_plist(content)
+            uuid = inner.get("UUID") or uuid
+            name = inner.get("Name") or name
+            missing = missing_entitlements(inner, need_keys)
+        except Exception as e:
+            say(f"::warning::프로필 내용을 읽지 못함({e}) — 권한 확인을 건너뜀")
+            missing = []
+        if missing and attempt < retries:
+            say(f"프로필에 아직 권한이 담기지 않음({', '.join(missing)}) — {wait:.0f}초 뒤 다시 만든다")
+            delete_quietly(f"/profiles/{r['data']['id']}", "덜 된 프로필")
+            time.sleep(wait)
+            continue
+        break
     if not uuid:
         raise RuntimeError("프로필 UUID 를 알 수 없음")
     (out / f"{uuid}.mobileprovision").write_bytes(content)
@@ -333,11 +348,11 @@ def main():
     cert_id = make_certificate(out)
     try:
         app_bid = bundle_id(app, "StepUp")
-        enable_capabilities(app_bid, keys)
+        turned_on = enable_capabilities(app_bid, keys)
         ext = app + ".liveactivity"
         ext_bid = bundle_id(ext, "StepUp Live Activity")
         names = {
-            app: make_profile(out, "app", app_bid, cert_id, tag, keys),
+            app: make_profile(out, "app", app_bid, cert_id, tag, keys, retries=3 if turned_on else 0),
             ext: make_profile(out, "widget", ext_bid, cert_id, tag),
         }
     except BaseException as e:

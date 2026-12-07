@@ -78,6 +78,7 @@ class World:
         self.bundles = {"B_APP": APP, "B_LONG": APP + "x"}
         self.caps = {"B_APP": {"PUSH_NOTIFICATIONS"}}
         self.refuse_caps = False
+        self.cap_lag, self.fresh_caps = 0, set()  # 막 켠 기능이 이만큼의 프로필에는 아직 안 담긴다
         self.cert_limit = False
         self.posted_caps, self.deleted, self.seq = [], [], 0
         self.app_id = "A1"
@@ -186,6 +187,7 @@ def handler_for(world: World):
                 if kind in w.caps.setdefault(bid, set()):
                     return self.fail(409, "ENTITY_ERROR", "already enabled")
                 w.caps[bid].add(kind)
+                w.fresh_caps.add(kind)
                 return self.send(201, {"data": {"id": kind}})
             if method == "POST" and parts == ["profiles"]:
                 a, rel = body["attributes"], body["relationships"]
@@ -197,7 +199,10 @@ def handler_for(world: World):
                 w.profiles[pid] = (a["name"], certs)
                 uuid = f"0000-{pid}"
                 ent = {"application-identifier": "TEAM000000." + w.bundles[bid], "get-task-allow": False}
-                for cap in w.caps.get(bid, set()):
+                lagging = w.fresh_caps if w.cap_lag > 0 and bid == "B_APP" else set()
+                if lagging:
+                    w.cap_lag -= 1
+                for cap in w.caps.get(bid, set()) - lagging:
                     key, value = ENTITLEMENT_OF[cap]
                     ent[key] = value
                 inner = plistlib.dumps({"UUID": uuid, "Name": a["name"], "Entitlements": ent})
@@ -304,6 +309,27 @@ class AscTest(unittest.TestCase):
         self.assertFalse((self.tmp / "sign" / "signing.json").exists())
         self.assertFalse([c for c in self.world.certs if c.startswith("C_NEW")], "새 인증서가 남았다")
         self.assertFalse([n for n, _ in self.world.profiles.values() if n.endswith("run88")], "새 프로필이 남았다")
+
+    def test_fresh_capability_arrives_late(self):
+        # 막 켠 기능이 처음 두 프로필에는 아직 안 담긴다 — 덜 된 프로필을 지우고 다시 만들어 끝까지 간다
+        self.world.cap_lag = 2
+        self.env["ASC_RETRY_WAIT"] = "0"
+        out = self.tmp / "sign"
+        r = self.run_script("asc_signing.py", str(out), APP, "run78")
+        self.assertEqual(r.returncode, 0, r.stdout + r.stderr)
+        names = json.loads((out / "signing.json").read_text())
+        self.assertEqual(names, {APP: "StepUp CI app3 run78", EXT: "StepUp CI widget run78"})
+        left = sorted(n for n, _ in self.world.profiles.values() if n.startswith("StepUp CI"))
+        self.assertEqual(left, ["StepUp CI app3 run78", "StepUp CI widget run78"])  # 덜 된 둘은 지웠다
+        self.assertEqual(len(list(out.glob("*.mobileprovision"))), 2)
+
+    def test_capability_that_never_arrives_fails_clearly(self):
+        self.world.cap_lag = 99
+        self.env["ASC_RETRY_WAIT"] = "0"
+        r = self.run_script("asc_signing.py", str(self.tmp / "sign"), APP, "run79")
+        self.assertEqual(r.returncode, 1)
+        self.assertIn("권한이 빠졌습니다", r.stdout)
+        self.assertFalse([n for n, _ in self.world.profiles.values() if n.endswith(" run79")])  # 이번 것은 모두 거뒀다
 
     def test_certificate_limit_message(self):
         self.world.cert_limit = True
