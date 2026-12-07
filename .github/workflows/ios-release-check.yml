@@ -1,0 +1,188 @@
+# iOS release(ios-release.yml)의 예행 — 애플 키 없이 미리 볼 수 있는 것을 올릴 때마다 돌려 본다.
+#
+# 사람이 "Run workflow" 를 눌렀을 때 처음 드러나던 실패를 여기서 먼저 잡는다:
+#   · Release 설정 · 기기용 · 올리기와 같은 Xcode 로 아카이브가 되는가(서명만 빼고 같은 명령 — scripts/ci_archive.sh)
+#   · 아카이브 안의 앱이 App Store 가 보는 것을 갖췄는가(판 · 빌드 번호 · SDK · 아이콘 · 권한 글 · 위젯 확장)
+#   · 서명 스크립트(scripts/asc_signing.py · asc_upload_check.py)가 가짜 App Store Connect 서버에서 끝까지 도는가
+#   · 그 스크립트가 만든 .p12 가 이 맥의 키체인에 들어가고 codesign 이 쓸 수 있는가(자체 서명 인증서로 — scripts/ci_keychain.sh)
+#   · project.yml 을 수동 배포 서명으로 바꾼 설정이 Xcode 에 그대로 읽히는가
+# 비밀을 쓰지 않는다. 실제 인증서 · 프로필 만들기와 올리기는 ios-release.yml 만 한다.
+name: iOS release check
+
+on:
+  push:
+    branches:
+      - "claude/**"
+      - "main"
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-release.yml"
+      - ".github/workflows/ios-release-check.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-release-check-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  rehearse:
+    runs-on: macos-26
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Strings from Android
+        run: python3 tools/import_strings.py
+
+      # ios-release.yml 과 같은 Xcode
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Script tests
+        run: |
+          set -euo pipefail
+          python3 --version
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt==2.10.1 cryptography==44.0.2
+          "$RUNNER_TEMP/venv/bin/python" scripts/test_asc.py
+
+      # 올리기와 같은 모양의 설정(팀 · 빌드 번호는 자리 값) — 이 실행의 사본만
+      - name: Write config
+        run: |
+          set -euo pipefail
+          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 32\n' > Config/Secrets.xcconfig
+          plutil -replace aps-environment -string production StepUp/StepUp.entitlements
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Archive without signing
+        run: bash scripts/ci_archive.sh "$RUNNER_TEMP/StepUp.xcarchive" CODE_SIGNING_ALLOWED=NO
+
+      - name: Inspect archive
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/StepUp.xcarchive" <<'EOF'
+          import plistlib, sys
+          from pathlib import Path
+          archive = Path(sys.argv[1])
+          app = archive / "Products/Applications/StepUp.app"
+          ext = app / "PlugIns/StepUpLiveActivity.appex"
+          info = plistlib.loads((app / "Info.plist").read_bytes())
+          ext_info = plistlib.loads((ext / "Info.plist").read_bytes())
+          top = plistlib.loads((archive / "Info.plist").read_bytes())
+          print("archive:", {k: v for k, v in top.get("ApplicationProperties", {}).items() if k != "Team"})
+          for k in ("CFBundleIdentifier", "CFBundleShortVersionString", "CFBundleVersion", "DTXcode", "DTSDKName",
+                    "DTPlatformVersion", "MinimumOSVersion", "UIDeviceFamily", "CFBundleSupportedPlatforms"):
+              print(f"  {k}: app={info.get(k)!r} ext={ext_info.get(k)!r}")
+          bad = []
+          def need(ok, what):
+              if not ok: bad.append(what)
+          need(info.get("CFBundleIdentifier") == "com.stepup.ios", "앱 번들 ID")
+          need(ext_info.get("CFBundleIdentifier") == "com.stepup.ios.liveactivity", "위젯 확장 번들 ID")
+          need(info.get("CFBundleShortVersionString") == "1.23.0", "보이는 판")
+          need(info.get("CFBundleVersion") == "32", "빌드 번호")
+          for k in ("CFBundleShortVersionString", "CFBundleVersion"):
+              need(info.get(k) == ext_info.get(k), f"앱과 위젯 확장의 {k} 가 다르다")
+          need(str(info.get("DTSDKName", "")).startswith("iphoneos26"), "iOS 26 SDK 가 아니다(App Store 가 받지 않는다)")
+          icons = info.get("CFBundleIcons", {}).get("CFBundlePrimaryIcon", {})
+          need(icons.get("CFBundleIconName") == "AppIcon" or info.get("CFBundleIconName") == "AppIcon", "앱 아이콘 이름")
+          need((app / "Assets.car").is_file(), "Assets.car")
+          need((app / "PrivacyInfo.xcprivacy").is_file(), "개인정보 매니페스트")
+          need((app / "StepUp").is_file(), "앱 실행 파일")
+          for k in ("NSLocationWhenInUseUsageDescription", "NSLocationAlwaysAndWhenInUseUsageDescription",
+                    "NSMotionUsageDescription", "NSPhotoLibraryAddUsageDescription", "NSPhotoLibraryUsageDescription"):
+              need(bool(info.get(k)), f"권한 글 {k}")
+          need(info.get("ITSAppUsesNonExemptEncryption") is False, "암호화 답")
+          need(ext_info.get("NSExtension", {}).get("NSExtensionPointIdentifier") == "com.apple.widgetkit-extension", "위젯 확장 종류")
+          def texts(o):
+              if isinstance(o, str): yield o
+              elif isinstance(o, dict):
+                  for v in o.values(): yield from texts(v)
+              elif isinstance(o, list):
+                  for v in o: yield from texts(v)
+          need(not [t for t in texts(info) if "$(" in t], "Info.plist 에 안 풀린 $( ) 값")
+          frameworks = sorted(p.name for p in (app / "Frameworks").glob("*")) if (app / "Frameworks").is_dir() else []
+          print("  Frameworks:", frameworks)
+          print("  URL schemes:", [u.get("CFBundleURLSchemes") for u in info.get("CFBundleURLTypes", [])])
+          if bad:
+              for b in bad: print(f"::error::아카이브 확인 실패: {b}")
+              sys.exit(1)
+          print("아카이브 확인 통과")
+          EOF
+          lipo -archs "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app/StepUp"
+          du -sh "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app"
+
+      # 올리기와 같은 스크립트로 키체인을 만들고, 그 인증서로 아카이브한 앱을 서명해 본다(자체 서명이라 애플은 받지 않는다 — 길만 본다)
+      - name: Keychain rehearsal
+        run: |
+          set -euo pipefail
+          APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          SIGN="$RUNNER_TEMP/signing"
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py --rehearse "$SIGN" "$APP" rehearsal
+          bash scripts/ci_keychain.sh "$SIGN"
+          KC="$RUNNER_TEMP/signing.keychain-db"
+          security find-identity -p codesigning "$KC" | sed -E 's/[0-9A-F]{40}/<sha1>/'
+          ID=$(security find-identity "$KC" | awk '/Apple Distribution/ && !id {id=$2} END {print id}')
+          [ -n "$ID" ] || { echo "::error::키체인에 서명 인증서가 들어가지 않았다"; exit 1; }
+          cp -R "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" "$RUNNER_TEMP/signtest.app"
+          if codesign --force --deep --sign "$ID" --keychain "$KC" --entitlements StepUp/StepUp.entitlements "$RUNNER_TEMP/signtest.app" 2>&1 | tail -5; then
+            codesign -dv "$RUNNER_TEMP/signtest.app" 2>&1 | grep -E "Authority|TeamIdentifier|Signature" || true
+            echo "codesign: 키체인의 키를 묻지 않고 썼다"
+          else
+            echo "::warning::자체 서명 인증서로는 codesign 이 되지 않았다(신뢰 설정 때문일 수 있다) — 위 줄을 본다"
+          fi
+
+      - name: Manual signing settings
+        if: ${{ !cancelled() }}
+        run: |
+          set -euo pipefail
+          APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          python3 scripts/ci_manual_signing.py "$RUNNER_TEMP/signing/signing.json" "$APP"
+          xcodegen generate
+          for target in StepUp StepUpLiveActivity; do
+            xcodebuild -showBuildSettings -json -project StepUp.xcodeproj -target "$target" \
+              -configuration Release -sdk iphoneos > "$RUNNER_TEMP/settings-$target.json"
+          done
+          python3 - "$RUNNER_TEMP" "$APP" <<'EOF'
+          import json, sys
+          from pathlib import Path
+          temp, app = Path(sys.argv[1]), sys.argv[2]
+          names = json.loads((temp / "signing/signing.json").read_text())
+          bad = []
+          for target, bundle in (("StepUp", app), ("StepUpLiveActivity", app + ".liveactivity")):
+              raw = (temp / f"settings-{target}.json").read_text()
+              rows = json.loads(raw[raw.index("[\n"):] if not raw.lstrip().startswith("[") else raw)  # 앞에 패키지 풀이 글이 붙을 수 있다
+              s = [r for r in rows if r.get("target") == target][0]["buildSettings"]
+              want = {"CODE_SIGN_STYLE": "Manual", "CODE_SIGN_IDENTITY": "Apple Distribution",
+                      "PROVISIONING_PROFILE_SPECIFIER": names[bundle], "DEVELOPMENT_TEAM": "REHEARSAL0",
+                      "PRODUCT_BUNDLE_IDENTIFIER": bundle, "MARKETING_VERSION": "1.23.0", "CURRENT_PROJECT_VERSION": "32"}
+              if target == "StepUp":
+                  want["CODE_SIGN_ENTITLEMENTS"] = "StepUp/StepUp.entitlements"
+              for k, v in want.items():
+                  print(f"  {target} {k} = {s.get(k)!r}")
+                  if s.get(k) != v:
+                      bad.append(f"{target} {k}: {s.get(k)!r} ≠ {v!r}")
+          for b in bad: print(f"::error::서명 설정이 다르다 — {b}")
+          sys.exit(1 if bad else 0)
+          EOF
+
+      # 올리는 도구가 이 Xcode 에서 받는 것(ios-release.yml 의 올리기 단계가 쓰는 선택지) — 보기만
+      - name: Upload tools
+        if: ${{ !cancelled() }}
+        run: |
+          xcrun altool --help 2>&1 | grep -nE "upload-app|upload-package|validate-app|apiKey|apiIssuer|API_PRIVATE_KEYS_DIR|private_keys|DEPRECATED" | head -40 || true
+          xcodebuild -help 2>&1 | grep -nE "authenticationKey|allowProvisioningUpdates" | head -12 || true
+          ls "$HOME/Library/Developer/Xcode/UserData" 2>/dev/null | head || true
