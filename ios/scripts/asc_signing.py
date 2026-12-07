@@ -142,8 +142,9 @@ def enable_capabilities(bid: str):
         print(f"기능 켬: {kind}")
 
 
-def make_profile(out: Path, identifier: str, bid: str, cert_id: str, tag: str) -> str:
-    name = f"{PROFILE_PREFIX}{identifier} {tag}"
+def make_profile(out: Path, identifier: str, label: str, bid: str, cert_id: str, tag: str) -> str:
+    # 이름에는 글자 · 숫자 · 빈칸만(점 같은 기호를 피한다)
+    name = f"{PROFILE_PREFIX}{label} {tag}"
     r = call("POST", "/profiles", {"data": {
         "type": "profiles",
         "attributes": {"name": name, "profileType": "IOS_APP_STORE"},
@@ -166,8 +167,8 @@ def main():
         ext = app + ".liveactivity"
         ext_bid = bundle_id(ext, "StepUp Live Activity")
         names = {
-            app: make_profile(out, app, app_bid, cert_id, tag),
-            ext: make_profile(out, ext, ext_bid, cert_id, tag),
+            app: make_profile(out, app, "app", app_bid, cert_id, tag),
+            ext: make_profile(out, ext, "widget", ext_bid, cert_id, tag),
         }
     except BaseException:
         # 프로필까지 못 만들었으면 이번 인증서를 거둔다(다음 실행의 정리가 찾지 못하는 인증서가 남지 않게)
