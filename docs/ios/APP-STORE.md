@@ -59,7 +59,8 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - 카테고리: 건강 및 피트니스(기본) · 소셜 네트워킹(보조)
 - 가격: 무료 · 판매 국가: Play 와 같게
 - 개인정보처리방침 URL: `https://stepupcrew.com/privacy` · 지원 URL: `https://stepupcrew.com` · 마케팅 URL: `https://stepupcrew.com`
-- 저작권: `2026 StepUp`
+- 저작권: `2026 Grabit Corp.`(권리를 가진 회사 이름 — 홈페이지 바닥글과 같게. 꼭 채워야 하는 칸이다)
+- 개인정보처리방침 URL 은 언어마다 따로 넣는다(앱 개인정보 › 개인정보 처리방침 › 편집) — 영어 · 일본어 · 중국어는 `https://stepupcrew.com/privacy#en`
 
 ### 4-2. 연령 등급 (설문)
 
