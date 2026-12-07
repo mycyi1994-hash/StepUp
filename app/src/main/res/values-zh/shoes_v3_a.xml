@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 신발 탭 3판(2026-12-01 — docs/redesign/shoes-2026-12-01): 내 신발 · 상세 · 이름 · 행운 · 신발 바꾸기 · 도감. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="sv3a_tile_upgrade">强化</string>
+    <string name="sv3a_tile_points">属性点</string>
+    <string name="sv3a_tile_name">名称</string>
+    <string name="sv3a_luck_card">这双鞋的幸运</string>
+    <string name="sv3a_luck_start">出发幸运</string>
+    <string name="sv3a_luck_start_when">开始跑步时</string>
+    <string name="sv3a_luck_find">拾取</string>
+    <string name="sv3a_luck_find_when">跑步中每消耗 %1$d 能量</string>
+    <string name="sv3a_luck_reward">奖励幸运</string>
+    <string name="sv3a_luck_reward_when">跑步结束时</string>
+    <string name="sv3a_luck_crew">跑团幸运</string>
+    <string name="sv3a_luck_crew_when">跑团跑步时始终生效</string>
+    <string name="sv3a_pick_title">换鞋</string>
+    <string name="sv3a_pick_hint">长按要穿的跑鞋</string>
+    <string name="sv3a_dex_collected">已收集型号</string>
+    <string name="sv3a_dex_missing">尚未获得</string>
+</resources>

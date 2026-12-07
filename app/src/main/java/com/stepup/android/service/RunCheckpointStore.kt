@@ -72,6 +72,11 @@ class RunCheckpointStore(file: File) {
                     data.writeUTF(groupName.take(StartGroup.NAME_LENGTH_LIMIT))
                     // 판 4: 테스트 도구의 걸음 흉내 표시 — 빠지면 앱을 죽였다 되살린 러닝의 흉내 걸음이 그대로 올라간다
                     data.writeBoolean(simulated)
+                    // 판 5: 출발 때 신은 신발(서버 번호) — 되살린 러닝도 그 신발로 올린다(서버 0089)
+                    data.writeLong(startSneakerId)
+                    // 판 6: 러닝을 적은 판(라이트 / 프로)과 라이트 번개 글 — 되살린 라이트 러닝이 프로로 저장 · 정산되지 않게(2026-12-01)
+                    data.writeUTF(edition.name)
+                    data.writeLong(flashPostId)
                 }
                 data.flush()
                 storage.finishWrite(output)
@@ -156,7 +161,20 @@ class RunCheckpointStore(file: File) {
                 )
             }
             // 판 3 까지는 흉내 표시가 없었다 — 그때 저장된 러닝은 흉내 걸음을 쓴 적이 없다고 친다
-            val restored = if (version >= 4) state.copy(simulated = input.readBoolean()) else state
+            val simulatedRead = if (version >= 4) state.copy(simulated = input.readBoolean()) else state
+            // 판 4 까지는 출발 신발이 없었다 — 0(모름)이면 되살린 뒤 지금 신은 신발을 다시 읽는다
+            val withShoe = if (version >= 5) simulatedRead.copy(startSneakerId = input.readLong().coerceAtLeast(0)) else simulatedRead
+            // 판 5 까지는 라이트가 없었다 — 그때 저장된 러닝은 모두 프로다. 모르는 판 이름은 읽지 못한 저장본으로 본다(프로로 짓지 않는다)
+            val restored = if (version >= 6) {
+                val editionKey = input.readUTF()
+                withShoe.copy(
+                    edition = com.stepup.android.domain.RunEdition.entries.firstOrNull { it.name == editionKey }
+                        ?: throw IOException("Unknown run edition"),
+                    flashPostId = input.readLong().coerceAtLeast(0),
+                )
+            } else {
+                withShoe
+            }
             if (input.read() != -1) throw IOException("Unexpected checkpoint trailing data")
             RunCheckpoint(restored, goal, savedAt, phase)
         }
@@ -166,5 +184,5 @@ class RunCheckpointStore(file: File) {
         if (it !in 0..1_000_000) throw IOException("Invalid checkpoint collection length")
     }
 
-    private companion object { const val VERSION = 4 }
+    private companion object { const val VERSION = 6 }
 }

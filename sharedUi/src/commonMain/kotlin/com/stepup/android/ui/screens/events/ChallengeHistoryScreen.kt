@@ -35,6 +35,7 @@ import com.stepup.android.ui.theme.Slate
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.VoltText
 import kotlin.time.Instant
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 내 정보 › 챌린지 기록(사용 피드백 7) — 지금 하는 챌린지는 러닝 쪽에 있고, 여기는 끝낸 이력이다.
@@ -95,7 +96,7 @@ private fun HistoryRow(row: RewardEntity) {
                     color = Snow, style = MaterialTheme.typography.bodyLarge,
                 )
                 Text(
-                    "${date.year}.${date.month.number}.${date.day}" + if (row.description.isNotBlank()) " · ${row.description}" else "",
+                    joinShown("${date.year}.${date.month.number}.${date.day}", row.description),
                     color = Slate, style = MaterialTheme.typography.bodySmall, maxLines = 1,
                 )
             }

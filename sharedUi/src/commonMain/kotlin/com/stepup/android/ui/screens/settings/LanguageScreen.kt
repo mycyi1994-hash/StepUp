@@ -25,10 +25,10 @@ private data class LanguageOption(val tag: String, val nativeName: String?, val 
 
 private val OPTIONS = listOf(
     LanguageOption(AppLocale.SYSTEM, null, Res.string.set_theme_system),
-    LanguageOption("en", "English", null),
     LanguageOption("ko", "한국어", null),
-    LanguageOption("zh", "中文", Res.string.language_zh),
-    LanguageOption("ja", "日本語", Res.string.language_ja),
+    LanguageOption("en", "English", null),
+    LanguageOption("ja", "日本語", null),
+    LanguageOption("zh", "中文", null),
 )
 
 /**
@@ -57,18 +57,17 @@ fun LanguageContent(selected: String, onBack: () -> Unit = {}, restart: Boolean 
         item { BlueNote(stringResource(Res.string.set_language_intro), intro = true) }
         if (restart) item { BlueNote(stringResource(Res.string.ios_language_restart)) }
         item {
-            BlueGroup {
+            V3Group {
                 OPTIONS.forEach { option ->
                     val label = option.labelRes?.let { stringResource(it) } ?: option.nativeName.orEmpty()
-                    BlueChoiceRow(
+                    V3ChoiceRow(
                         label, selected = option.tag == selected, onClick = { onPick(option.tag) },
-                        description = option.nativeName?.takeIf { option.labelRes != null && it != label },
                         modifier = Modifier.testTag("language-${option.tag.ifEmpty { "system" }}"),
                     )
                 }
             }
         }
         // 사람이 쓴 글 · 이름은 번역하지 않는다
-        item { BlueNote(stringResource(Res.string.set_language_note)) }
+        item { BlueNote(stringResource(Res.string.set_language_note), Modifier.padding(top = 2.dp)) }
     }
 }

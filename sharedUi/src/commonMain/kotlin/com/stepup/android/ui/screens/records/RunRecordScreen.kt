@@ -17,6 +17,7 @@ import androidx.compose.material.icons.outlined.LocationOff
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -36,6 +37,7 @@ import com.stepup.ui.res.*
 import com.stepup.android.core.AppServices
 import com.stepup.android.data.local.WalkSessionEntity
 import com.stepup.android.domain.GeoPoint
+import com.stepup.android.domain.RunVerdictReason
 import com.stepup.android.domain.localDate
 import com.stepup.android.ui.components.LiveRouteMap
 import com.stepup.android.ui.components.RunButton
@@ -58,6 +60,8 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.screens.walk.challengeTitle
 import kotlin.time.Instant
 import kotlinx.datetime.TimeZone
+import com.stepup.android.ui.components.joinShown
+import com.stepup.android.ui.components.joinSentences
 
 /**
  * 지난 러닝 상세(시안 H11 · H13 · H14 · H16) — 목록에서 고른 그 러닝 하나(세션 id). 러닝 종류 · 날짜 · 시작 시각 ·
@@ -87,11 +91,25 @@ fun RunRecordScreen(
         session != null && session.crewId.isNotEmpty() -> stringResource(Res.string.run_rec_kind_crew)
         else -> null
     }
+    var sharing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
     RunRecordContent(
         record = record, route = route, delete = delete, onBack = onBack, onOpenMap = onOpenMap,
         onAskDelete = viewModel::askDelete, onCloseDelete = viewModel::closeDelete,
         onConfirmDelete = { viewModel.confirmDelete(onDeleted) }, kind = kind,
+        onShare = { sharing = true },
     )
+    // 13차(S-415 · S-416) — 지난 러닝도 같은 공유 시트(지도 · 기록 카드). 어느 신발로 달렸는지는 폰 기록에 없어 신발 카드는 없다
+    if (sharing && session != null) {
+        com.stepup.android.ui.screens.walk.RunShareSheet(
+            km = (session.distanceMeters / 1000.0).takeIf { it > 0 },
+            elapsedSec = session.durationSec,
+            startedAt = session.startedAt,
+            steps = session.steps,
+            track = route.orEmpty(),
+            shoe = null,
+            onDismiss = { sharing = false },
+        )
+    }
 }
 
 @Composable
@@ -107,6 +125,8 @@ fun RunRecordContent(
     zone: TimeZone = TimeZone.currentSystemDefault(),
     /** 러닝 종류(챌린지 이름 · 크루 러닝) — 모르면 null. 시간만 남은 러닝은 "시간 기록" */
     kind: String? = null,
+    /** 머리 오른쪽 공유(13차 S-415) — null 이면 두지 않는다 */
+    onShare: (() -> Unit)? = null,
 ) {
     val t = runTone()
     val session = (record as? RecordLookup.Found)?.session
@@ -115,10 +135,15 @@ fun RunRecordContent(
         onBack,
         trailing = if (session == null || failed) null else {
             {
-                RunHeaderAction(
-                    stringResource(Res.string.rec_delete), onAskDelete, Modifier.testTag("run-delete"),
-                    danger = true, enabled = delete != DeleteState.Deleting,
-                )
+                androidx.compose.foundation.layout.Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onShare != null) {
+                        RunHeaderAction(stringResource(Res.string.share_sheet_title), onShare, Modifier.testTag("run-record-share"))
+                    }
+                    RunHeaderAction(
+                        stringResource(Res.string.rec_delete), onAskDelete, Modifier.testTag("run-delete"),
+                        danger = true, enabled = delete != DeleteState.Deleting,
+                    )
+                }
             }
         },
     ) {
@@ -154,6 +179,8 @@ fun RunRecordContent(
                         style = runTextStyle(14.sp, t.label, FontWeight.Medium),
                         modifier = Modifier.padding(top = 2.dp).testTag("run-date"),
                     )
+                    RewardReasonLine(s)
+                    RunLuckV5Lines(s.startedAt, signed = s.uploadState == com.stepup.android.data.local.UploadState.SIGNED.name)
                     when (delete) {
                         DeleteState.Failed -> RunNotice(
                             stringResource(Res.string.run_rec_delete_failed_title), Modifier.padding(top = 12.dp),
@@ -193,6 +220,57 @@ fun RunRecordContent(
     if (session != null && (delete == DeleteState.Confirm || delete == DeleteState.Deleting)) {
         DeleteSheet(session, deleting = delete == DeleteState.Deleting, onCancel = onCloseDelete, onDelete = onConfirmDelete, zone = zone)
     }
+}
+
+/**
+ * 적립 0 · 줄어든 까닭 한 줄 — 서버가 답한 러닝(확인 · 거절)만, 서버가 적은 까닭 그대로(서버 0089 verdict_reason).
+ * 모르는 까닭은 짓지 않는다 — 적립 0 이면 "적립되지 않았어요"만, 적립된 러닝이면 줄을 두지 않는다.
+ */
+@Composable
+private fun RewardReasonLine(session: WalkSessionEntity) {
+    val t = runTone()
+    val note = RunVerdictReason.note(session.uploadState, session.pointsEarned, session.verdictReason, session.uploadError) ?: return
+    val reasons = joinSentences(stringResource(Res.string.cj_sentence_sep), note.kinds.map { stringResource(verdictReasonText(it)) })
+    val text = when {
+        reasons.isEmpty() -> stringResource(Res.string.run_reason_none)
+        note.zero -> stringResource(Res.string.run_reason_zero, reasons)
+        else -> reasons
+    }
+    androidx.compose.material3.Text(
+        text,
+        style = runTextStyle(14.sp, t.label, FontWeight.Medium),
+        modifier = Modifier.padding(top = 6.dp).testTag("run-reward-reason"),
+    )
+}
+
+
+/** 서버 까닭의 화면 글(4개 언어) — 기록 상세와 러닝 결과의 "보상이 없는 이유"가 함께 쓴다 */
+internal fun verdictReasonText(kind: RunVerdictReason.Kind): Int = when (kind) {
+    RunVerdictReason.Kind.MOCK -> Res.string.run_reason_mock
+    RunVerdictReason.Kind.BANNED -> Res.string.run_reason_banned
+    RunVerdictReason.Kind.CADENCE -> Res.string.run_reason_cadence
+    RunVerdictReason.Kind.SPEED -> Res.string.run_reason_speed
+    RunVerdictReason.Kind.TRACK_TIME -> Res.string.run_reason_track_time
+    RunVerdictReason.Kind.DUPLICATE_ROUTE -> Res.string.run_reason_duplicate_route
+    RunVerdictReason.Kind.OVERLAP -> Res.string.run_reason_overlap
+    RunVerdictReason.Kind.NO_STEPS -> Res.string.run_reason_no_steps
+    RunVerdictReason.Kind.STEPS_OVER_GPS -> Res.string.run_reason_steps_over_gps
+    RunVerdictReason.Kind.OVERSPEED_STOP -> Res.string.run_reason_overspeed_stop
+    RunVerdictReason.Kind.CREW_DONE -> Res.string.run_reason_crew_done
+    RunVerdictReason.Kind.DAILY_STEPS -> Res.string.run_reason_daily_steps
+    RunVerdictReason.Kind.HELD -> Res.string.run_reason_held
+    RunVerdictReason.Kind.CREW_EMPTY -> Res.string.run_reason_crew_empty
+    RunVerdictReason.Kind.CREW_AFTER -> Res.string.run_reason_crew_after
+    RunVerdictReason.Kind.WORN_AFTER -> Res.string.run_reason_worn_after
+    RunVerdictReason.Kind.ENERGY -> Res.string.run_reason_energy
+    RunVerdictReason.Kind.WORN -> Res.string.run_reason_worn
+    RunVerdictReason.Kind.DAILY_SUP -> Res.string.run_reason_daily_sup
+    RunVerdictReason.Kind.NO_GPS_CAP -> Res.string.run_reason_no_gps_cap
+    RunVerdictReason.Kind.UPLOAD_CAP -> Res.string.run_reason_upload_cap
+    RunVerdictReason.Kind.TOO_OLD -> Res.string.run_reason_too_old
+    RunVerdictReason.Kind.NO_ROUTE_REWARD -> Res.string.run_reason_no_route_reward
+    RunVerdictReason.Kind.WORN_PARTIAL -> Res.string.run_reason_worn_partial
+    RunVerdictReason.Kind.DAILY_MAX -> Res.string.run_reason_daily_max
 }
 
 @Composable
@@ -278,7 +356,7 @@ private fun DeleteSheet(session: WalkSessionEntity, deleting: Boolean, onCancel:
         day,
         if (session.distanceMeters > 0) "${km2(session.distanceMeters)}km" else null,
         durationText(session.durationSec),
-    ).joinToString(" · ")
+    ).joinShown()
     RunSheet(onDismiss = onCancel, modifier = Modifier.testTag("run-delete-sheet"), showClose = false, dismissible = !deleting) {
         RunSheetText(stringResource(Res.string.run_rec_delete_title))
         Spacer(Modifier.height(8.dp))

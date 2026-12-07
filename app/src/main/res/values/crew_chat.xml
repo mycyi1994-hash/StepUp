@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- Crew chat (2026-09-29 crew chat package) — third community text tab -->
 <resources>
-    <string name="chat_tab">Crew chat</string>
 
-    <string name="chat_list_title">My crew chats</string>
-    <string name="chat_list_sub">Talk with the members of your crews.</string>
-    <string name="chat_list_role_member">Member · %1$d</string>
-    <string name="chat_list_role_owner">Leader · %1$d</string>
     <string name="chat_list_new">New crew</string>
     <string name="chat_list_empty_line">No messages yet. Say hello first.</string>
-    <string name="chat_list_footer">Find a chat by the crew image and name.</string>
     <string name="chat_list_error">Couldn\'t load your chats</string>
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: Photo</string>
-    <string name="chat_none_title">Find a crew to run with</string>
-    <string name="chat_none_body">Join a crew to open its chat.\nPlan meetups and share your runs together.</string>
-    <string name="chat_none_find">Find crews</string>
-    <string name="chat_none_create">Create my crew</string>
+    <string name="chat_none_title">You haven\'t joined a crew yet</string>
+    <string name="chat_none_body">Join a crew to chat with its members here.</string>
+    <string name="chat_none_find">Find a crew</string>
 
     <string name="chat_members_count">%1$d members</string>
     <string name="chat_more">Chat info</string>
@@ -39,7 +32,7 @@
     <string name="chat_author_deleted">Deleted user</string>
     <string name="chat_input_hint">Message</string>
     <string name="chat_input_offline_hint">You can send once connected</string>
-    <string name="chat_attach">Attach photo</string>
+    <string name="chat_attach">Send a run record</string>
     <string name="chat_send">Send message</string>
     <string name="chat_reply_cancel">Cancel reply</string>
     <string name="chat_reconnecting">Reconnecting. What you typed is kept.</string>
@@ -89,32 +82,29 @@
     <string name="chat_report_sent_body">We\'ll review the message and reason.</string>
     <string name="chat_back_to_room">Back to chat</string>
 
-    <string name="chat_attach_title">Send a photo</string>
-    <string name="chat_attach_pick">Choose from photos</string>
-    <string name="chat_attach_camera">Take a photo</string>
-    <string name="chat_attach_note">You can check the photo before sending.</string>
-    <string name="chat_camera_missing">No camera app is available.</string>
+    <string name="chat_attach_title">Send my run record</string>
+    <string name="chat_attach_note">Pick a run and it is sent as a record card after you check it. Photos from your gallery or camera can\'t be sent.</string>
     <string name="chat_photo_broken_title">Couldn\'t read the photo</string>
     <string name="chat_photo_broken_body">Please choose another photo.\nYou can keep chatting with text.</string>
     <string name="chat_photo_denied_title">No access to photos</string>
     <string name="chat_photo_denied_body">Allow StepUp to access photos in device settings.\nYou can keep chatting with text.</string>
     <string name="chat_photo_settings">Open device settings</string>
     <string name="chat_photo_other">Choose another photo</string>
-    <string name="chat_preview_bar">Photo preview</string>
-    <string name="chat_preview_count">1 photo selected</string>
-    <string name="chat_preview_caption">Add a message · optional</string>
-    <string name="chat_preview_caption_hint">Message with the photo</string>
-    <string name="chat_preview_send">Send photo</string>
+    <string name="chat_preview_bar">Send a run</string>
+    <string name="chat_preview_count">1 run selected</string>
+    <string name="chat_preview_caption">Add a message (optional)</string>
+    <string name="chat_preview_caption_hint">Message with your run</string>
+    <string name="chat_preview_send">Send</string>
     <string name="chat_photo_error_title">Couldn\'t send the photo</string>
     <string name="chat_photo_error_body">Your photo and message are kept.\nCheck your connection and send again.</string>
     <string name="chat_photo_retry">Send photo again</string>
     <string name="chat_photo_back">Back to the selected photo</string>
     <string name="chat_viewer_bar">Photo</string>
-    <string name="chat_viewer_meta">%1$s · %2$s</string>
+    <string name="chat_viewer_meta">%1$s, %2$s</string>
     <string name="chat_viewer_gone">This photo isn\'t available now.</string>
 
     <string name="chat_info_bar">Chat info</string>
-    <string name="chat_info_sub">%1$d members · %2$s</string>
+    <string name="chat_info_sub">%1$d members, your role: %2$s</string>
     <string name="chat_role_member">Member</string>
     <string name="chat_role_owner">Leader</string>
     <string name="chat_info_notices">Notices</string>
@@ -141,13 +131,6 @@
     <string name="chat_os_settings">Open device settings</string>
     <string name="chat_os_later">Later</string>
 
-    <string name="chat_members_bar">Members</string>
-    <string name="chat_members_heading">%1$d people in this chat</string>
-    <string name="chat_members_sub">Only members of %1$s can join.</string>
-    <string name="chat_member_owner">Leader</string>
-    <string name="chat_member_me">Me</string>
-    <string name="chat_member_member">Running member</string>
-    <string name="chat_members_error">Couldn\'t load members</string>
     <string name="chat_profile_bar">Member profile</string>
     <string name="chat_profile_role">%1$s %2$s</string>
     <string name="chat_profile_since">With us since %1$s</string>
@@ -162,7 +145,7 @@
     <string name="chat_remove_confirm">Remove</string>
 
     <string name="chat_notice_bar">Notice</string>
-    <string name="chat_notice_meta">%1$s · %2$s</string>
+    <string name="chat_notice_meta">%1$s, %2$s</string>
     <string name="chat_notice_date_pattern">MMM d</string>
     <string name="chat_notices_bar">Crew notices</string>
     <string name="chat_notices_heading">Notices of %1$s</string>
@@ -205,4 +188,6 @@
 
     <string name="chat_open">Open crew chat</string>
     <string name="chat_row_crew_chat">Crew chat</string>
+    <string name="chat_record_empty">No runs to send yet.</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>

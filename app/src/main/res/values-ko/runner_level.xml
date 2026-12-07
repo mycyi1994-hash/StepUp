@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러너 레벨(서버 0121, 2026-11-21 — docs/runner-level-contract-2026-11-21.md): 러닝 걸음으로 오르는 계정 레벨 · 하루 에너지 · 상자 · 배지. 네 언어를 함께 고친다 -->
+<resources>
+    <!-- 내 정보 카드 -->
+    <string name="rl_card_to_next">다음 레벨까지 %1$s걸음</string>
+    <string name="rl_card_max">가장 높은 레벨이에요</string>
+    <!-- 크루 명단 · 대기실 이름 옆 -->
+    <string name="rl_name_mark">러너 Lv%1$d</string>
+    <!-- 설명 시트 -->
+    <string name="rl_info_title">러너 레벨</string>
+    <!-- 레벨이 올랐어요 -->
+    <string name="rl_up_title">러너 레벨이 올랐어요</string>
+    <string name="rl_up_levels">Lv %1$d → Lv %2$d</string>
+    <string name="rl_up_energy">하루 에너지 %1$d분 → %2$d분</string>
+    <string name="rl_up_boxes_both">일반 상자 %1$d개와 상급 상자 %2$d개를 받았어요</string>
+    <string name="rl_up_boxes_free">일반 상자 %1$d개를 받았어요</string>
+    <string name="rl_up_boxes_gift">상급 상자 %1$d개를 받았어요</string>
+    <string name="rl_up_badge">Lv%1$d 배지를 받았어요</string>
+    <!-- 처음 본 러너 레벨(지난 러닝으로 채운 레벨) -->
+    <string name="rl_welcome_title">러너 레벨이 생겼어요</string>
+    <string name="rl_welcome_both">지난 러닝으로 러너 Lv %1$d부터 시작하고, 일반 상자 %2$d개와 상급 상자 %3$d개를 받았어요</string>
+    <string name="rl_welcome_free">지난 러닝으로 러너 Lv %1$d부터 시작하고, 일반 상자 %2$d개를 받았어요</string>
+    <string name="rl_welcome_gift">지난 러닝으로 러너 Lv %1$d부터 시작하고, 상급 상자 %2$d개를 받았어요</string>
+    <string name="rl_welcome_none">지난 러닝으로 러너 Lv %1$d부터 시작해요</string>
+    <string name="rl_welcome_note">러닝으로 걸을수록 레벨이 오르고, 레벨마다 상자를 받아요. 내 정보에서 볼 수 있어요.</string>
+    <!-- 신발 강화 -->
+    <string name="rl_shoe_energy_note">하루 에너지는 신발 레벨이 아니라 러너 레벨(달린 걸음)로 늘어요</string>
+</resources>

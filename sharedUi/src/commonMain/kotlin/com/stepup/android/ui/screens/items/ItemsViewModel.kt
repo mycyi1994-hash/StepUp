@@ -182,6 +182,12 @@ class ItemsViewModel(
      */
     fun equip(id: Long) {
         if (equipping.value) return
+        // 달리는 중에는 신발을 바꾸지 않는다 — 서버는 러닝을 올릴 때 신은 신발을 닳게 한다. 보내지 않고 까닭만 말한다
+        if (com.stepup.android.data.repo.shoeChangeBlockedByRun()) {
+            equipResult.value = EquipResult.NotWorn(id, EquipFailure.RUNNING, keptId = null, confirmed = true)
+            ExperienceEvents.emit(FeedbackCue.Error)
+            return
+        }
         equipping.value = true
         equipResult.value = null
         viewModelScope.launch {
@@ -230,7 +236,7 @@ class ItemsViewModel(
                 return@savePurchase
             }
             val (outcome, result) = sneakerRepository.upgradeOnServer(id)
-            ExperienceEvents.emit(if (result != null) FeedbackCue.Success else FeedbackCue.Error)
+            ExperienceEvents.emit(if (result != null) FeedbackCue.ShoeLevelUp else FeedbackCue.Error)
             message.value = if (result != null) ItemsMessage.Upgraded(result) else outcome.toMessage()
         }
     }
@@ -240,7 +246,7 @@ class ItemsViewModel(
         savePurchase {
             val outcome = sneakerRepository.repairOnServer(id)
             val ok = outcome == com.stepup.android.data.repo.EconomyOutcome.Ok
-            ExperienceEvents.emit(if (ok) FeedbackCue.Success else FeedbackCue.Error)
+            ExperienceEvents.emit(if (ok) FeedbackCue.RepairDone else FeedbackCue.Error)
             message.value = if (ok) ItemsMessage.Repaired else outcome.toMessage()
         }
     }

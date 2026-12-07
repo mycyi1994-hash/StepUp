@@ -1,0 +1,50 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="hv3_solo">ひとりラン</string>
+    <string name="hv3_solo_sub">すぐスタート</string>
+    <string name="hv3_records">マイ記録</string>
+    <string name="hv3_crew_rank">クルーランキング</string>
+    <string name="hv3_flash_list">募集中のフラッシュラン</string>
+    <string name="hv3_count">%1$d件</string>
+    <string name="hv3_to_go">後にスタート</string>
+    <string name="hv3_join">参加する</string>
+    <string name="hv3_enter">入る</string>
+    <string name="hv3_starts_on">%1$sスタート</string>
+    <string name="hv3_faces_one">%1$s</string>
+    <string name="hv3_faces_one_more">%1$sほか%2$d人</string>
+    <string name="hv3_faces_two">%1$s、%2$s</string>
+    <string name="hv3_faces_more">%1$s、%2$sほか%3$d人</string>
+    <string name="hv3_no_room">予定されたクルーランはありません</string>
+    <string name="hv3_rooms_failed">クルーランを読み込めませんでした</string>
+    <string name="hv3_nearby_crew">近くのクルー</string>
+    <string name="hv3_find_title">一緒に走るクルーを探そう</string>
+    <string name="hv3_find_crew">クルーを探す</string>
+    <string name="hv3_flash_soon">まもなく始まるフラッシュラン</string>
+    <string name="hv3_flash_none">募集中のフラッシュランはありません</string>
+    <string name="hv3_people">%1$d/%2$d人</string>
+    <string name="hv3_scene_cd">クルーが一緒に走る絵</string>
+
+    <string name="hv3_rec_week">週</string>
+    <string name="hv3_rec_month">月</string>
+    <string name="hv3_rec_all">すべて</string>
+    <string name="hv3_rec_this_week">今週</string>
+    <string name="hv3_rec_this_month">今月</string>
+    <string name="hv3_rec_all_time">すべての記録</string>
+    <string name="hv3_rec_runs">ラン</string>
+    <string name="hv3_rec_time">時間</string>
+    <string name="hv3_rec_pace">平均ペース</string>
+    <string name="hv3_rec_runs_n">%1$d回</string>
+    <string name="hv3_rec_solo">ひとりラン</string>
+    <string name="hv3_rec_flash">フラッシュラン</string>
+    <string name="hv3_rec_crew">クルーラン</string>
+    <string name="hv3_rec_day_cd">%1$s曜日 %2$skm</string>
+
+    <string name="hv3_rank_title">クルーランキング</string>
+    <string name="hv3_rank_week">今週</string>
+    <string name="hv3_rank_first">%1$sが1位</string>
+    <string name="hv3_rank_mine">%1$d位、%2$d位まで%3$skm</string>
+    <string name="hv3_rank_mine_tied">%1$d位、%2$d位と同じ距離</string>
+    <string name="hv3_rank_none">今週のクルーラン記録はまだありません</string>
+    <string name="hv3_rank_personal">個人ランキング</string>
+    <string name="hv3_km">%1$skm</string>
+</resources>

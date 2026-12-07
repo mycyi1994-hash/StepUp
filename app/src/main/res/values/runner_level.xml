@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Runner level (server 0121, 2026-11-21): account level from running steps · daily energy · boxes · badges. Keep the four languages in step -->
+<resources>
+    <string name="rl_card_to_next">%1$s steps to the next level</string>
+    <string name="rl_card_max">You\'re at the top level</string>
+    <string name="rl_name_mark">Runner Lv%1$d</string>
+    <string name="rl_info_title">Runner level</string>
+    <string name="rl_up_title">Runner level up</string>
+    <string name="rl_up_levels">Lv %1$d → Lv %2$d</string>
+    <string name="rl_up_energy">Daily energy %1$d min → %2$d min</string>
+    <string name="rl_up_boxes_both">You got %1$d normal and %2$d premium boxes</string>
+    <string name="rl_up_boxes_free">You got normal box ×%1$d</string>
+    <string name="rl_up_boxes_gift">You got premium box ×%1$d</string>
+    <string name="rl_up_badge">You got the Lv%1$d badge</string>
+    <string name="rl_welcome_title">Meet your runner level</string>
+    <string name="rl_welcome_both">Your past runs start you at Runner Lv %1$d, with %2$d normal and %3$d premium boxes</string>
+    <string name="rl_welcome_free">Your past runs start you at Runner Lv %1$d, with %2$d normal boxes</string>
+    <string name="rl_welcome_gift">Your past runs start you at Runner Lv %1$d, with %2$d premium boxes</string>
+    <string name="rl_welcome_none">Your past runs start you at Runner Lv %1$d</string>
+    <string name="rl_welcome_note">The more you run, the higher your level, and every level gives you a box. See it in Me.</string>
+    <string name="rl_shoe_energy_note">Daily energy grows with your runner level (steps you run), not your shoe level</string>
+</resources>

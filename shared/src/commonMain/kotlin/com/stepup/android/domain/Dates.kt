@@ -38,3 +38,7 @@ fun LocalDate.isAfter(other: LocalDate): Boolean = this > other
 
 /** java.time 의 ChronoUnit.DAYS.between(from, to) */
 fun daysBetween(from: LocalDate, to: LocalDate): Long = from.daysUntil(to).toLong()
+
+/** 지금 폰 시간대의 시(0 ~ 23) — java.time.LocalTime.now().hour */
+fun todayHourNow(zone: TimeZone = TimeZone.currentSystemDefault()): Int =
+    kotlin.time.Instant.fromEpochMilliseconds(epochMillis()).toLocalDateTime(zone).hour

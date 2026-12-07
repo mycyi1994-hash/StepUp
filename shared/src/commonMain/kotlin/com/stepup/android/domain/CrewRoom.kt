@@ -72,13 +72,22 @@ data class CrewRoom(
     val mode: RoomMode = RoomMode.TOGETHER,
     /** 만나는 곳(같이 뛰기) */
     val meetPlace: String? = null,
-    /** 출발 예정 시각(이 폰 시각, 0 이면 없음) — 안내일 뿐이다 */
+    /** 출발 예정 시각(정해 둔 시각 그대로 — 폰 시계 차이로 고치지 않는다, 0 이면 없음) — 안내일 뿐이다 */
     val planAtMs: Long = 0L,
     /** 들어온 사람 이름 앞 넷 */
     val memberNames: List<String> = emptyList(),
+    /** 만나는 곳의 좌표(같이 뛰기, 연 사람이 지도에서 고른 자리) — 없으면 null */
+    val meetPoint: GeoPoint? = null,
 ) {
     val open: Boolean get() = status == "LOBBY"
     val full: Boolean get() = members >= capacity
+
+    /**
+     * 오늘(한국 날짜) 출발하는 방인가 — 정한 시각이 없으면 지금 출발하는 방이라 오늘이다. 크루 러닝은 하루 한 번이라
+     * "오늘 이미 했어요"는 이 방만 막는다(며칠 뒤 만나서 방은 들어갈 수 있다 — 서버 0132 도 출발하는 날로 본다)
+     */
+    fun startsToday(nowMs: Long = System.currentTimeMillis()): Boolean =
+        planAtMs <= 0L || CrewRunMath.gameDay(planAtMs) == CrewRunMath.gameDay(nowMs)
 }
 
 /**

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 함께 뛰기 리디자인(2026-12-01, docs/redesign/together-2026-12-01): 위 탭 · 번개러닝 목록과 대기실 · 커뮤니티 피드. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="tv3_tab_flash">번개러닝</string>
+    <string name="tv3_tab_crew">크루</string>
+    <string name="tv3_tab_community">커뮤니티</string>
+    <string name="tv3_tab_chat">채팅</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">읽지 않은 메시지 %1$d개</item>
+    </plurals>
+    <string name="tv3_search">찾기</string>
+    <string name="tv3_search_hint">이름이나 글로 찾기</string>
+    <string name="tv3_search_close">찾기 닫기</string>
+
+    <string name="tv3_soon">곧 출발</string>
+    <string name="tv3_to_go">뒤 출발</string>
+    <string name="tv3_min_unit">분</string>
+    <string name="tv3_started">달리는 중</string>
+    <string name="tv3_people">%1$d/%2$d</string>
+    <string name="tv3_people_hero">%1$d/%2$d명</string>
+    <string name="tv3_enter">들어가기</string>
+    <string name="tv3_open_flash">번개러닝 열기</string>
+    <string name="tv3_flash_full">%1$s님의 번개러닝은 다 찼어요</string>
+    <string name="tv3_flash_none">지금 열린 번개러닝이 없어요</string>
+    <string name="tv3_all_flashes">모든 번개러닝</string>
+
+    <string name="tv3_flash_label">번개러닝</string>
+    <string name="tv3_room_title">%1$s님의 방</string>
+    <string name="tv3_ready">준비 완료</string>
+    <string name="tv3_ready_count">%1$d/%2$d 준비 완료</string>
+    <string name="tv3_going">%1$dkm 갈게요</string>
+    <string name="tv3_pick_km">오늘은 몇 km?</string>
+    <string name="tv3_km">km</string>
+    <string name="tv3_me_km">나 %1$dkm</string>
+    <string name="tv3_me">나</string>
+    <string name="tv3_member_km">%1$s %2$dkm</string>
+    <string name="tv3_starting_now">지금 출발해요</string>
+    <string name="tv3_map_cd">모두가 달리는 곳</string>
+
+    <string name="tv3_kicked_title">방에서 나왔어요</string>
+    <string name="tv3_kicked_body">3분 안에 준비 완료를 누르지 않았어요</string>
+    <string name="tv3_kicked_other">다른 번개러닝 보기</string>
+
+    <string name="tv3_latest">최신</string>
+</resources>

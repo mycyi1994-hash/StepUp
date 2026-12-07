@@ -80,6 +80,8 @@ fun LoginContent(
     onSignIn: () -> Unit,
     /** iOS — Apple 로그인(App Store 심사 4.8: 구글 로그인을 두면 Apple 로그인도 같은 자리에). 안드로이드는 null(버튼 없음) */
     onApple: (() -> Unit)? = null,
+    /** 구글 버튼 아래 — 시험 계정 로그인(테스트 · 개발 빌드의 안드로이드에만) */
+    below: @Composable () -> Unit = {},
 ) {
     val t = runTone()
     val largeText = LocalDensity.current.fontScale > 1.2f
@@ -136,6 +138,7 @@ fun LoginContent(
                 Spacer(Modifier.height(12.dp))
             }
             GoogleSignInButton(phase, onClick = onSignIn)
+            below()
             Spacer(Modifier.height(18.dp))
         }
     }

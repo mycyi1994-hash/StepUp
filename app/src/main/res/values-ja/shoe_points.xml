@@ -11,7 +11,7 @@
     <string name="points_remove_cd">%1$sから1ポイント減らす</string>
     <string name="points_count_cd">%1$s %2$dポイント</string>
     <string name="points_note_final">振り分けたポイントは元に戻せません。</string>
-    <string name="points_note_respec">このシューズは一度だけ最初から振り直せます。以前レベルごとに上がっていた効率・履き心地をポイントとして振り分けてあります。</string>
+    <string name="points_note_respec">このシューズは一度だけ最初から振り直せます。以前レベルごとに上がっていた効率と履き心地をポイントとして振り分けてあります。</string>
     <string name="points_action">ポイントを振り分ける</string>
     <string name="points_confirm_title">この振り分けでよいですか？</string>
     <string name="points_confirm_body">振り分けたポイントは元に戻せません。</string>
@@ -29,6 +29,6 @@
     <string name="points_manage_free">残り%1$dポイント</string>
     <string name="points_manage_respec">一度だけ最初から振り直せます</string>
     <string name="points_manage_done">すべて振り分け済み · レベルが上がると4ずつ増えます</string>
-    <string name="upg_points_gain">成功するとステータスポイント +%1$d — 効率・履き心地・耐久度に自分で振り分けます</string>
-    <string name="upg_points_got">ステータスポイント +%1$d — シューズの詳細で振り分けます</string>
+    <string name="upg_points_gain">成功するとステータスポイントを%1$d個もらい、効率、履き心地、耐久度に自分で振り分けます</string>
+    <string name="upg_points_got">ステータスポイントを%1$d個もらいました。シューズの詳細で振り分けます。</string>
 </resources>

@@ -438,8 +438,6 @@ private fun NoRecords(actions: CoachingActions) {
         CoachPill(stringResource(Res.string.coach_no_records_pill))
         Spacer(Modifier.height(14.dp))
         Text(stringResource(Res.string.coach_no_records_title), style = runTextStyle(32.sp, t.text, FontWeight.ExtraBold, 1.25f))
-        Spacer(Modifier.height(10.dp))
-        Text(stringResource(Res.string.coach_no_records_body), style = runTextStyle(16.sp, t.label, FontWeight.Medium, 1.5f))
         Spacer(Modifier.height(26.dp))
         CoachSection(stringResource(Res.string.coach_no_records_later))
         Spacer(Modifier.height(6.dp))

@@ -5,7 +5,7 @@
     <string name="crew_run_can">You can do today\'s crew run</string>
     <string name="crew_run_done">Today\'s crew run is done</string>
     <string name="crew_run_reset">Available again at 00:00 tomorrow (Korea time)</string>
-    <string name="crew_run_level_bonus">Lv.%1$d bonus · crew stamina +%2$s%% · rewards +%3$s%%</string>
+    <string name="crew_run_level_bonus">Lv.%1$d bonus: crew stamina +%2$s%%, rewards +%3$s%%</string>
     <string name="crew_run_sheet_title">Crew run rules</string>
     <string name="crew_run_rule_room">A crew room holds up to %1$d runners.</string>
     <string name="crew_run_headcount_title">Headcount bonus</string>
@@ -17,14 +17,14 @@
 
     <string name="crewhome_level_rule">The level rises with the distance each runner covers in crew runs. The top level is 20.</string>
     <string name="crewhome_level_goal_km">%1$skm</string>
-    <string name="crewhome_level_progress">Crew runs %1$skm · %2$skm to next level</string>
+    <string name="crewhome_level_progress">%1$skm of crew runs, %2$skm to the next level</string>
     <string name="crewhome_level_max">Top level</string>
     <string name="crewhome_level_max_body">Your crew has run %1$skm together in crew runs.</string>
-    <string name="crewhome_level_bonus">Level bonus now — crew stamina +%1$s%% · rewards +%2$s%%</string>
+    <string name="crewhome_level_bonus">Current level bonus: crew stamina +%1$s%%, rewards +%2$s%%</string>
     <string name="crewhome_level_bonus_step">Each level adds crew stamina +%1$s%% and rewards +%2$s%%.</string>
     <string name="crewhome_level_first">Finish your first crew run to reach Lv.1.</string>
     <string name="crewhome_level_table">Levels</string>
-    <string name="crewhome_level_table_value">%1$skm · stamina +%2$s%% · rewards +%3$s%%</string>
+    <string name="crewhome_level_table_value">%1$skm, stamina +%2$s%%, rewards +%3$s%%</string>
 
     <string name="crew_lobby_shoe">Crew run shoe</string>
     <string name="crew_lobby_shoe_value">%1$s · max durability %2$d</string>
@@ -35,11 +35,9 @@
     <string name="crew_lobby_shoe_failed">Could not change the shoe. Please try again.</string>
     <string name="crew_lobby_done_today">You already did today\'s crew run. It opens again at 00:00 tomorrow (Korea time).</string>
 
-    <string name="run_notify_crew_pool_empty">Crew stamina used up · still recording</string>
+    <string name="run_notify_crew_pool_empty">Crew stamina used up. Still recording</string>
 
-    <string name="crew_result_pool_empty">You stopped earning after the crew stamina ran out.</string>
-    <string name="crew_result_level">Added %1$skm to your crew level.</string>
-    <string name="crew_result_level_up">Crew level %1$d reached!</string>
+    <string name="crew_result_level_up">Crew reached level %1$d</string>
 
-    <string name="crew_entry_done_today">Today\'s crew run is done · available again at 00:00 tomorrow (Korea time)</string>
+    <string name="crew_entry_done_today">Today\'s crew run is done. Available again at 00:00 tomorrow (Korea time)</string>
 </resources>

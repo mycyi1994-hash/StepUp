@@ -1,7 +1,17 @@
 package com.stepup.android.ui.screens.community.crew
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.ui.semantics.semantics
+
 import com.stepup.android.core.AppServices
 import com.stepup.android.ui.components.asImageBitmap
+import androidx.compose.ui.graphics.Color
+
+import androidx.compose.ui.semantics.liveRegion
+
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -104,9 +114,12 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
             op.op == CrewOp.REPORT && op.done -> { sheet = ""; viewModel.consumeOp(); actions.onReported() }
             op.op == CrewOp.APPLY && op.done -> {
                 viewModel.consumeOp()
+                val fromSheet = sheet == SHEET_JOIN
+                if (fromSheet) sheet = ""
                 when (val applied = op.applied()) {
                     CrewApplied.Member -> actions.onJoinedNow()
-                    is CrewApplied.Pending -> actions.onOpenApplication(applied.applicationId)
+                    // 시트에서 보낸 신청은 이 화면에 남는다 — 아래 버튼이 "크루장이 확인하고 있어요"(crew-04)
+                    is CrewApplied.Pending -> if (!fromSheet) actions.onOpenApplication(applied.applicationId)
                     is CrewApplied.Declined -> actions.onOpenResult(applied.applicationId)
                     CrewApplied.Canceled, null -> Unit
                 }
@@ -119,19 +132,66 @@ fun CrewDetailScreen(actions: CrewDetailActions, viewModel: CrewScreenViewModel)
         missing -> CrewMissingPage(actions.onBack, actions.onList)
         current == null && load is CrewLoad.Failed -> CrewDetailFailed(actions.onBack) { viewModel.reload() }
         current == null -> CrewDetailLoading(actions.onBack)
-        else -> CrewDetailContent(
+        // 2026-12-01 함께 뛰기 리디자인 — 크루 보기(crew-02) · 가입 신청 시트(crew-03) · 확인 기다림(crew-04)
+        else -> CrewDetailV3Content(
             card = current,
-            actions = actions,
-            busy = op.running,
-            joinFailed = op.op == CrewOp.APPLY && op.problem != null,
+            words = rememberCrewWords(),
+            onBack = actions.onBack,
+            // 크루 초대 공유(13차 S-410 — 리디자인에서 빠졌던 것을 되살림): 카드 미리보기 · 보낼 곳 · 링크 복사
+            onShare = { sheet = SHEET_SHARE },
             onMore = { sheet = if (current.role == CrewRole.OWNER) { actions.onSettings(); "" } else SHEET_MENU },
-            onLevel = { sheet = SHEET_LEVEL },
-            onJoinNow = { viewModel.apply() },
+            onMembers = actions.onOpenMembers,
+            banner = current.unseenResult?.let { result ->
+                {
+                    com.stepup.android.ui.screens.walk.CrewV3Card(
+                        Modifier.testTag("crew-detail-result"), onClick = { current.myApplicationId?.let(actions.onOpenResult) },
+                    ) {
+                        Text(
+                            stringResource(if (result == CrewApplicationStatus.APPROVED) Res.string.crew_result_banner_approved else Res.string.crew_result_banner_declined, current.name),
+                            style = com.stepup.android.ui.screens.walk.v3Text(16.sp, com.stepup.android.ui.screens.walk.crewV3Ink().label, FontWeight.Bold),
+                            modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
+                        )
+                    }
+                }
+            },
+            activity = if (current.role == CrewRole.MEMBER || current.role == CrewRole.OWNER) {
+                {
+                    com.stepup.android.ui.screens.walk.CrewV3Card {
+                        com.stepup.android.ui.screens.walk.CrewV3Rows(
+                            listOf(
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(Res.string.chat_row_crew_chat), "", onClick = actions.onOpenChat, tag = "crew-detail-chat"),
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(Res.string.crew_detail_lobby), "", onClick = actions.onOpenLobby, tag = "crew-detail-lobby"),
+                                com.stepup.android.ui.screens.walk.CrewV3Row(stringResource(Res.string.crew_detail_board), "", onClick = actions.onOpenBoard, tag = "crew-detail-board"),
+                            ),
+                        )
+                    }
+                }
+            } else null,
+            footer = {
+                CrewDetailFooterV3(
+                    current, busy = op.running,
+                    onApply = { sheet = SHEET_JOIN },
+                    onJoinNow = { viewModel.apply() },
+                    onPending = { current.myApplicationId?.let(actions.onOpenApplication) },
+                    onMembers = actions.onOpenMembers,
+                    onManage = actions.onManage,
+                )
+            },
+        )
+    }
+    if (sheet == SHEET_JOIN && current != null) {
+        val message by viewModel.message.collectAsStateWithLifecycle()
+        CrewJoinSheetV3(
+            crewName = current.name, message = message, onMessage = viewModel::setMessage,
+            busy = op.op == CrewOp.APPLY && op.running, failed = op.op == CrewOp.APPLY && op.problem != null,
+            onSend = { viewModel.apply() },
+            onDismiss = { if (!op.running) { sheet = ""; if (op.op == CrewOp.APPLY) viewModel.consumeOp() } },
         )
     }
 
     when (sheet) {
         SHEET_LEVEL -> current?.let { CrewLevelSheet(it) { sheet = "" } }
+        SHEET_SHARE -> current?.let { CrewInviteShareSheet(it, onDismiss = { sheet = "" }) }
         SHEET_MENU -> current?.let { crew ->
             if (crew.role == CrewRole.MEMBER) {
                 CrewMenuSheet(
@@ -182,6 +242,8 @@ private const val SHEET_LEVEL = "level"
 private const val SHEET_MENU = "menu"
 private const val SHEET_REPORT = "report"
 private const val SHEET_LEAVE = "leave"
+private const val SHEET_JOIN = "join"
+private const val SHEET_SHARE = "share"
 
 /**
  * 크루 상세 본문 — UI 최종 통합안 `crewdetail`. 위 사진 포스터(크루 사진, 없으면 활동 지역 사진 · 유리 원 버튼 ← · 공유 · ⋯) 아래쪽에
@@ -201,14 +263,17 @@ private fun CrewDetailContent(
     val ink = crewInk()
     val c = com.stepup.android.ui.components.StepUpUi.colors
     val words = rememberCrewWords()
+    // 13차 S-410 — 크루 초대는 공유 시트(카드 미리보기 · 보낼 곳 · 링크 복사)
+    var sharing by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(false) }
+    if (sharing) CrewInviteShareSheet(card, onDismiss = { sharing = false })
     CrewPage(Modifier.testTag("crew-detail")) {
         Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
             CrewPoster(card, onBack = actions.onBack, onImage = actions.onOpenImage, onMore = onMore,
-                onShare = { shareCrew(card) })
+                onShare = { sharing = true })
             card.unseenResult?.let { result ->
                 Row(
                     Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().heightIn(min = 52.dp)
-                        .clip(RoundedCornerShape(16.dp)).background(c.card)
+                        .clip(RoundedCornerShape(16.dp)).background(c.card).stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface)
                         .feedbackClickable(role = Role.Button) { card.myApplicationId?.let(actions.onOpenResult) }
                         .padding(horizontal = 16.dp, vertical = 10.dp).testTag("crew-detail-result"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -255,6 +320,7 @@ private fun CrewDetailContent(
             CrewRules.progress(card)?.let { progress ->
                 Column(
                     Modifier.padding(horizontal = 16.dp).padding(top = 16.dp).fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card)
+                        .stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface)
                         .feedbackClickable(role = Role.Button, onClick = actions.onOpenGoal)
                         .padding(horizontal = 18.dp, vertical = 18.dp).testTag("crew-detail-goal"),
                 ) {
@@ -331,10 +397,23 @@ private fun CrewPoster(card: CrewCard, onBack: () -> Unit, onImage: () -> Unit, 
     }
 }
 
-/** 크루 공유 — 이름 · 동네 · 한 줄 소개를 글로(앱 밖 공유 창) */
-private fun shareCrew(card: CrewCard) {
-    val text = listOf(card.name, card.area, card.tagline).filter { it.isNotBlank() }.joinToString(" · ")
-    runCatching { com.stepup.android.core.ExternalIntents.shareText(text) }
+/** 크루 초대 공유(13차 S-410) — 보내는 글은 예전 그대로(이름 · 초대 링크 — 링크를 누르면 앱이 이 크루를 연다) */
+@Composable
+private fun CrewInviteShareSheet(card: CrewCard, onDismiss: () -> Unit) {
+    val link = com.stepup.android.core.InviteLinks.crewLink(card.id)
+    val text = stringResource(Res.string.crew_invite_message, card.name, link)
+    val title = stringResource(Res.string.v13_crew_invite_title)
+    val members = card.capacity?.let { stringResource(Res.string.crew_members_of, card.memberCount, it) }
+        ?: stringResource(Res.string.v13_members_n, card.memberCount)
+    val lines = listOfNotNull(card.area.takeIf { it.isNotBlank() }, members)
+    com.stepup.android.ui.components.StepUpShareSheet(
+        options = listOf(
+            com.stepup.android.ui.components.ShareCardOption("crew", title) { ctx ->
+                com.stepup.android.ui.components.ShareCards.invite(ctx, title, card.name, lines, null)
+            },
+        ),
+        text = text, fileName = "StepUp-crew-${card.id.take(8)}", onDismiss = onDismiss, title = title, link = link,
+    )
 }
 
 @Composable
@@ -437,18 +516,33 @@ private fun CrewDetailLoading(onBack: () -> Unit) {
     }
 }
 
-/** 처음 읽기 실패(캐시 없음 · 일시 통신 실패) — 접근 불가(66)와 다르게 다시 읽기 */
+/**
+ * 처음 읽기 실패(캐시 없음 · 일시 통신 실패) — 접근 불가(66)와 다르게 다시 읽기. 13차 S-436: 위 사진 자리(남색 면 · 이름 자리 막대)와
+ * 그 아래 "불러오기 실패 · 다시 시도" 한 줄
+ */
 @Composable
 private fun CrewDetailFailed(onBack: () -> Unit, onRetry: () -> Unit) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
     CrewPage(Modifier.testTag("crew-detail-error")) {
-        CrewTopBar(stringResource(Res.string.crew_title), onBack)
-        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())) {
-            Spacer(Modifier.height(120.dp))
-            CrewEmptyState(
-                icon = { CrewStateIcon(Icons.Filled.Refresh) },
-                title = stringResource(Res.string.crew_detail_error_title),
-                body = stringResource(Res.string.crew_list_error_body),
-            ) { CrewButton(stringResource(Res.string.crew_list_reload), onRetry, Modifier.testTag("crew-detail-retry")) }
+        Box(
+            Modifier.fillMaxWidth().height(240.dp)
+                .background(com.stepup.android.ui.components.StopBrush.verticalGradient(listOf(Color(0xFF1B2C5C), Color(0xFF101A3A)))),
+        ) {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 6.dp, vertical = 4.dp)) {
+                com.stepup.android.ui.components.BackButton(onBack, onPhoto = true)
+            }
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 20.dp)) {
+                Box(Modifier.size(width = 180.dp, height = 22.dp).clip(RoundedCornerShape(8.dp)).background(Color.White.copy(alpha = .16f)))
+                Spacer(Modifier.height(8.dp))
+                Box(Modifier.size(width = 120.dp, height = 12.dp).clip(RoundedCornerShape(6.dp)).background(Color.White.copy(alpha = .12f)))
+            }
+        }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 18.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(stringResource(Res.string.v13_bag_load_failed), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f).semantics { liveRegion = androidx.compose.ui.semantics.LiveRegionMode.Polite })
+            Text(stringResource(Res.string.bag_retry), color = c.accentText, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(c.fill).feedbackClickable(role = Role.Button, onClick = onRetry)
+                    .padding(horizontal = 14.dp, vertical = 7.dp).testTag("crew-detail-retry"))
         }
     }
 }
@@ -483,6 +577,8 @@ fun crewProblemText(problem: CrewProblem): String = stringResource(
         CrewProblem.CREW_LIMIT -> Res.string.crew_problem_limit
         CrewProblem.CREW_MISSING -> Res.string.crew_missing_body
         CrewProblem.NOT_OWNER -> Res.string.crew_problem_not_owner
+        // 해산이 막혔다 — 달리는 중인 크루 러닝이 끝난 뒤에(서버 0117)
+        CrewProblem.CREW_RUNNING -> Res.string.tlf_crew_running
         else -> Res.string.crew_action_failed
     },
 )

@@ -120,6 +120,9 @@ class ProfileEditViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val avatarId: StateFlow<Int?> = prefs.avatarId.map<Int, Int?> { it }.catch { emit(0) }
         .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+    /** 고른 적이 있는 아바타(없으면 null) — 고르지 않은 채 기본값(0)과 같은 칸을 눌러도 저장한다 */
+    private val avatarChoice: StateFlow<Int?> = prefs.avatarChoice.catch { emit(null) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, null)
     val avatarRev: StateFlow<Int> = prefs.avatarRev.catch { emit(0) }.stateIn(viewModelScope, SharingStarted.Eagerly, 0)
 
     val photo: StateFlow<PhotoWork> = editor.photo
@@ -140,7 +143,7 @@ class ProfileEditViewModel(
         editor.savePhoto(path)
     }
 
-    fun saveDefaultImage(id: Int) = editor.saveDefaultImage(id, avatarId.value)
+    fun saveDefaultImage(id: Int) = editor.saveDefaultImage(id, avatarChoice.value)
     fun acknowledgeDefaultImage() = editor.acknowledgeDefaultImage()
 
     /** 기본 이미지를 저장했다 — "이번에 바꾼 사진"으로 적고 결과를 받는다(시트는 화면이 닫는다) */
@@ -321,10 +324,10 @@ fun ProfileEditContent(
             Spacer(Modifier.height(16.dp))
             val pill = RoundedCornerShape(50)
             val photoEnabled = !photoSaving && !nameSaving
+            val blue = com.stepup.android.ui.screens.settings.V3Tint.Blue
             Box(
                 Modifier.align(Alignment.CenterHorizontally).heightIn(min = 48.dp).widthIn(min = 150.dp)
-                    .clip(pill).background(t.secondaryFace, pill)
-                    .border(1.5.dp, if (photoEnabled) t.secondaryEdge else t.divider, pill)
+                    .clip(pill).background(blue.face(), pill)
                     .feedbackClickable(enabled = photoEnabled, role = Role.Button, onClick = onChangePhoto)
                     .padding(horizontal = 26.dp)
                     .testTag("pe-change-photo"),
@@ -332,21 +335,23 @@ fun ProfileEditContent(
             ) {
                 Text(
                     stringResource(if (photoSaving) Res.string.pe_photo_saving_chip else Res.string.pe_change_photo),
-                    style = runTextStyle(17.sp, if (photoEnabled) t.text else t.muted, FontWeight.Bold),
+                    style = runTextStyle(17.sp, if (photoEnabled) blue.tint() else t.muted, FontWeight.Bold),
                 )
             }
-            Text(
-                stringResource(
-                    when {
-                        photoSaving -> Res.string.pe_photo_saving
-                        ui.photoChanged && ui.photo == PhotoWork.Idle -> Res.string.pe_photo_saved
-                        else -> Res.string.pe_photo_note
-                    },
-                ),
-                style = runTextStyle(15.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center,
-                modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)
-                    .semantics { liveRegion = LiveRegionMode.Polite }.testTag("pe-photo-note"),
-            )
+            // 사진을 저장하는 중 · 저장한 뒤에만 한 줄(규칙 안내는 두지 않는다)
+            val photoNote = when {
+                photoSaving -> Res.string.pe_photo_saving
+                ui.photoChanged && ui.photo == PhotoWork.Idle -> Res.string.pe_photo_saved
+                else -> null
+            }
+            if (photoNote != null) {
+                Text(
+                    stringResource(photoNote),
+                    style = runTextStyle(15.sp, t.label, FontWeight.Medium), textAlign = TextAlign.Center,
+                    modifier = Modifier.align(Alignment.CenterHorizontally).padding(top = 12.dp)
+                        .semantics { liveRegion = LiveRegionMode.Polite }.testTag("pe-photo-note"),
+                )
+            }
             // PRO08 — 사진 오류는 사진 자리 바로 아래
             if (ui.photo == PhotoWork.Failed) {
                 EditErrorCard(
@@ -355,25 +360,17 @@ fun ProfileEditContent(
                 )
             }
             Spacer(Modifier.height(28.dp))
-            Text(stringResource(Res.string.pe_nickname), style = runTextStyle(17.sp, t.text, FontWeight.Bold))
-            Spacer(Modifier.height(12.dp))
+            Text(stringResource(Res.string.pe_nickname), style = runTextStyle(16.sp, t.label, FontWeight.SemiBold),
+                modifier = Modifier.padding(start = 4.dp))
+            Spacer(Modifier.height(10.dp))
             NicknameField(field, enabled = !nameSaving, max = max)
             val atLimit = text.length >= max
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, start = 2.dp, end = 2.dp), verticalAlignment = Alignment.Top) {
+            // 비었을 때 · 한도에 닿았을 때만 한 줄
+            if (text.isEmpty() || atLimit) {
                 Text(
-                    when {
-                        text.isEmpty() -> stringResource(Res.string.pe_nickname_empty)
-                        atLimit -> stringResource(Res.string.pe_nickname_limit, max)
-                        else -> stringResource(Res.string.pe_nickname_where)
-                    },
+                    if (text.isEmpty()) stringResource(Res.string.pe_nickname_empty) else stringResource(Res.string.pe_nickname_limit, max),
                     style = runTextStyle(14.sp, if (atLimit) t.cyan else t.label, FontWeight.Medium, 1.45f),
-                    modifier = Modifier.weight(1f).testTag("pe-hint"),
-                )
-                Spacer(Modifier.width(12.dp))
-                Text(
-                    stringResource(Res.string.pe_count, text.length, max),
-                    style = runTextStyle(15.sp, if (atLimit) t.cyan else t.label, FontWeight.Bold),
-                    modifier = Modifier.testTag("pe-count"),
+                    modifier = Modifier.padding(top = 10.dp, start = 4.dp).testTag("pe-hint"),
                 )
             }
             if (ui.name is NameWork.Failed) {
@@ -382,8 +379,8 @@ fun ProfileEditContent(
             }
             Spacer(Modifier.height(24.dp))
         }
-        BlueWideButton(
-            label = stringResource(
+        com.stepup.android.ui.components.PrimaryButton(
+            text = stringResource(
                 when {
                     nameSaving -> Res.string.pe_saving
                     ui.name is NameWork.Failed -> Res.string.pe_save_again
@@ -391,9 +388,12 @@ fun ProfileEditContent(
                 },
             ),
             onClick = onSave,
-            enabled = dirty && !nameSaving && !photoSaving,
-            busy = nameSaving,
-            modifier = Modifier.padding(horizontal = EditGutter).padding(top = 8.dp, bottom = 16.dp).testTag("pe-save"),
+            state = when {
+                nameSaving -> com.stepup.android.ui.components.ButtonState.Loading
+                !dirty || photoSaving -> com.stepup.android.ui.components.ButtonState.Disabled
+                else -> com.stepup.android.ui.components.ButtonState.Idle
+            },
+            modifier = Modifier.fillMaxWidth().padding(horizontal = EditGutter).padding(top = 8.dp, bottom = 16.dp).testTag("pe-save"),
         )
     }
 }
@@ -461,7 +461,7 @@ private fun NicknameField(field: TextFieldState, enabled: Boolean, max: Int) {
     val focus = LocalFocusManager.current
     val interaction = remember { MutableInteractionSource() }
     val focused by interaction.collectIsFocusedAsState()
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(24.dp)
     BasicTextField(
         state = field,
         enabled = enabled,
@@ -475,8 +475,9 @@ private fun NicknameField(field: TextFieldState, enabled: Boolean, max: Int) {
         modifier = Modifier.fillMaxWidth().testTag("pe-nickname"),
         decorator = { inner ->
             Row(
-                Modifier.fillMaxWidth().heightIn(min = 62.dp).clip(shape).background(c.face, shape)
-                    .border(if (focused) 2.dp else 1.5.dp, if (focused) t.cyan else if (enabled) c.edge else t.divider, shape)
+                Modifier.fillMaxWidth().heightIn(min = 66.dp).clip(shape).background(com.stepup.android.ui.screens.settings.v3Face(), shape)
+                    .border(2.dp, if (focused) com.stepup.android.ui.components.StepUpUi.colors.primary
+                        else if (enabled) com.stepup.android.ui.screens.settings.v3Edge() else t.divider, shape)
                     .padding(start = 20.dp, end = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -486,6 +487,12 @@ private fun NicknameField(field: TextFieldState, enabled: Boolean, max: Int) {
                     }
                     inner()
                 }
+                Text(
+                    stringResource(Res.string.pe_count, field.text.length, max),
+                    style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 17.sp, lineHeight = 20.sp),
+                    color = if (field.text.length >= max) t.cyan else t.label,
+                    modifier = Modifier.padding(start = 8.dp).testTag("pe-count"),
+                )
                 if (field.text.isNotEmpty()) {
                     IconButton(onClick = { field.clearText() }, enabled = enabled, modifier = Modifier.size(48.dp).testTag("pe-clear")) {
                         Icon(Icons.Filled.Close, stringResource(Res.string.pe_nickname_clear), tint = if (enabled) t.label else t.muted)

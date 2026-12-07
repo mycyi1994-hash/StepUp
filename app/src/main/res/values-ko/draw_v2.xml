@@ -27,7 +27,7 @@
     <!-- 03 무료 내역 -->
     <string name="dv2_free_sheet_title">무료 뽑기 기회</string>
     <string name="dv2_free_sheet_sub">한 번 뽑을 때 기회 1회를 사용해요.</string>
-    <string name="dv2_signup_gift">첫 가입 선물</string>
+    <string name="dv2_signup_gift">받아 둔 상자</string>
     <string name="dv2_daily">오늘 무료 기회</string>
     <string name="dv2_free_now">지금 사용할 수 있는 기회</string>
     <string name="dv2_close">닫기</string>
@@ -71,7 +71,7 @@
     <string name="dv2_run_until">다음 상급 뽑기까지</string>
     <string name="dv2_run_start">러닝 시작</string>
     <string name="dv2_km">%1$skm</string>
-    <string name="dv2_run_reward">러닝이 반영됐어요 · 상급 뽑기 +%1$d회</string>
+    <string name="dv2_run_reward">러닝으로 상급 뽑기 %1$d회를 받았어요</string>
 
     <!-- 10 결과 확인 중 · 11 상자 열기 -->
     <string name="dv2_wait">잠시만 기다려주세요.</string>

@@ -16,7 +16,6 @@ import com.stepup.android.ui.screens.walk.freePaceSec
 import com.stepup.android.ui.screens.walk.freeResultKm
 import com.stepup.android.ui.screens.walk.freeShareTextRes
 import com.stepup.android.ui.screens.walk.freeSpeedKmh
-import com.stepup.android.ui.screens.walk.freeTimeDistance
 import java.util.Locale
 import org.junit.After
 import org.junit.Assert.assertEquals
@@ -318,12 +317,6 @@ class FreeRunUiTest {
         assertNull(freeResultKm(0.0))
         assertNull(freeResultKm(-0.5))
         assertEquals(1.56, freeResultKm(1.56)!!, 0.0)
-    }
-
-    @Test
-    fun `시트의 한 줄은 시간 · 거리, 거리를 모르면 시간만`() {
-        assertEquals("24:18 · 3.24 km", freeTimeDistance("24:18", FreeDistance.Km(3.24)))
-        assertEquals("24:18", freeTimeDistance("24:18", FreeDistance.Unknown))
     }
 
     // ── 공유 글 ─────────────────────────────────────────────────

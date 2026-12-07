@@ -13,8 +13,21 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.material.icons.automirrored.outlined.DirectionsWalk
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.EmojiEvents
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.outlined.Route
+import androidx.compose.material.icons.outlined.TrackChanges
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.ui.semantics.text
+import androidx.compose.ui.draw.alpha
 import androidx.compose.material.icons.automirrored.filled.DirectionsRun
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ChevronRight
@@ -32,6 +45,14 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.stepup.android.ui.experience.feedbackClickable
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.layout.ColumnScope
+import com.stepup.android.ui.components.stepUpRim
+import com.stepup.android.ui.components.StepUpUi
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.testTag
@@ -63,14 +84,17 @@ import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import kotlin.time.Instant
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /**
- * 러닝 시작(시안 U01) — 홈의 "러닝 시작"과 첫 안내의 "러닝 시작"에서 연다. 자유 러닝 · 크루 달리기 · 러닝 챌린지 ·
- * 추천 코스 · 다이어트 모드 다섯 가지를 같은 크기의 가로 버튼으로, 아래에 내 러닝 기록 · AI 코칭(2026-10-16 사용자 결정 — 코칭의 입구) ·
- * 이번 주 순위(리더보드, 2026-10-17).
+ * 러닝 시작(2026-12-01 시안 start-01 ~ 04) — 홈의 "러닝 시작"과 첫 안내의 "러닝 시작"에서 연다. 크루를 앞에:
+ * 위 큰 카드(내 크루의 다음 러닝 · 예정 없음 · 근처 크루 · 처음 온 사람이면 곧 출발하는 번개러닝) → 열린 번개러닝 → 혼자 러닝 한 줄 →
+ * 내 기록 · 크루 순위. 데이터는 함께 뛰기 탭과 같은 저장소(크루 목록 · 크루 방 · 번개 글)에서 읽는다.
  *
- * 자유 러닝을 누르면 그 뜻을 한 번 기억하고 필요한 권한 안내를 이 화면 위에 차례로 보인다 — 홈을 보는 것만으로는
- * 묻지 않는다. 안내를 닫으면 아무것도 시작하지 않고 이 메뉴에 남는다. 준비가 끝나야 한 번만 [onFreeRun](3-2-1)으로 간다.
+ * 혼자 러닝을 누르면 그 뜻을 한 번 기억하고 필요한 권한 안내를 이 화면 위에 차례로 보인다 — 홈을 보는 것만으로는
+ * 묻지 않는다. 안내를 닫으면 아무것도 시작하지 않고 이 메뉴에 남는다. 준비가 끝나야 한 번만 [onFreeRun](출발 전 확인)으로 간다.
+ *
+ * 러닝 챌린지 · 추천 코스 · 다이어트 · AI 코칭(모두 "준비 중" — [RunMenuLocks])은 이 화면에 자리가 없어 뺐다. 길과 화면은 그대로 있다.
  */
 @Composable
 fun RunStartMenuScreen(
@@ -84,29 +108,165 @@ fun RunStartMenuScreen(
     onCourse: (() -> Unit)? = null,
     onRecords: () -> Unit = {},
     onOpenWallet: (() -> Unit)? = null,
-    /** AI 코칭(오늘 · 분석 · 변화) — 없으면 줄을 두지 않는다 */
+    /** AI 코칭(오늘 · 분석 · 변화) — 지금은 이 화면에 두지 않는다(RunMenuLocks.COACHING) */
     onCoaching: (() -> Unit)? = null,
-    /** 리더보드(크루 · 개인 · 주간 포인트) — 없으면 줄을 두지 않는다 */
+    /** 크루 순위 */
     onLeaderboard: (() -> Unit)? = null,
+    /** 크루 방 — 만나서 방에 아직 들어가지 않았으면 방 화면(preview), 아니면 대기실 */
+    onOpenCrewRoom: (crewId: String, partyId: Long, preview: Boolean) -> Unit = { _, _, _ -> onCrew?.invoke() },
+    /** 크루 달리기 열기(그 크루의 새 대기실) */
+    onOpenCrewRun: (crewId: String) -> Unit = { onCrew?.invoke() },
+    /** 크루 찾기 — 함께 뛰기 › 크루 */
+    onFindCrew: () -> Unit = { onCrew?.invoke() },
+    /** 크루 보기(가입 전이면 크루 소개) */
+    onOpenCrew: (crewId: String) -> Unit = { onFindCrew() },
+    /** 번개러닝 대기실 */
+    onOpenFlashLobby: (postId: Long) -> Unit = {},
+    /** 번개러닝 열기를 서버가 아직 모를 때 — 예전 번개 글쓰기 */
+    onComposeFlash: () -> Unit = {},
 ) {
-    // 한 번 고른 자유 러닝 — 권한 안내를 지나는 동안(회전 · 설정 다녀오기 포함) 이 값 하나로 잇는다
+    // 한 번 고른 혼자 러닝 — 권한 안내를 지나는 동안(회전 · 설정 다녀오기 포함) 이 값 하나로 잇는다
     var freeRunPending by rememberSaveable { mutableStateOf(false) }
     val balance by AppServices.rewardRepository.balance.collectAsState(initial = null)
-    RunStartMenuContent(
-        onBack = onBack,
-        onFreeRun = { if (!freeRunPending) freeRunPending = true },
-        onGoals = onGoals,
-        onDiet = onDiet,
-        onCrew = onCrew,
-        onCourse = onCourse,
-        onRecords = onRecords,
-        balance = balance,
-        onOpenWallet = onOpenWallet,
-        onCoaching = onCoaching,
-        onLeaderboard = onLeaderboard,
-    )
+
+    // 크루 — 함께 뛰기 › 크루와 같은 목록 · 같은 방 읽기(보이는 동안 10초마다)
+    val crewList: com.stepup.android.ui.screens.community.crew.CrewListViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = com.stepup.android.ui.screens.community.crew.CrewListViewModel.Factory)
+    val cards by crewList.cards.collectAsState()
+    val visible by crewList.visible.collectAsState()
+    val sync by crewList.sync.collectAsState()
+    val here = com.stepup.android.ui.components.rememberCurrentLocation()
+    LaunchedEffect(here) { crewList.setHere(here) }
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        crewList.refreshOnResume()
+        onPauseOrDispose {}
+    }
+    val mine = cards.filter { it.role == com.stepup.android.domain.CrewRole.MEMBER || it.role == com.stepup.android.domain.CrewRole.OWNER }
+    val myCrew = mine.firstOrNull()
+    var rooms by remember(myCrew?.id) { mutableStateOf<com.stepup.android.domain.CrewRooms?>(null) }
+    var roomsFailed by remember(myCrew?.id) { mutableStateOf(false) }
+    val lifecycle = androidx.lifecycle.compose.LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(myCrew?.id) {
+        val id = myCrew?.id ?: return@LaunchedEffect
+        lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) {
+            while (true) {
+                when (val result = AppServices.crewRepository.rooms(id)) {
+                    is com.stepup.android.data.remote.ServerResult.Ok -> { rooms = result.value; roomsFailed = false }
+                    else -> if (rooms == null) roomsFailed = true
+                }
+                kotlinx.coroutines.delay(10_000)
+            }
+        }
+    }
+
+    // 번개러닝 — 함께 뛰기 › 번개러닝과 같은 글(가까운 시각 먼저)
+    val community: com.stepup.android.ui.screens.community.CommunityViewModel =
+        androidx.lifecycle.viewmodel.compose.viewModel(factory = com.stepup.android.ui.screens.community.CommunityViewModel.Factory)
+    val posts by community.boardPosts.collectAsState()
+    val now by androidx.compose.runtime.produceState(com.stepup.android.domain.epochMillis()) {
+        while (true) { value = com.stepup.android.domain.epochMillis(); kotlinx.coroutines.delay(1_000) }
+    }
+    val flashes = remember(posts, now / 30_000) { com.stepup.android.ui.screens.community.TogetherList.flashes(posts, com.stepup.android.domain.epochMillis()) }
+
+    // 처음 온 사람 — 이 계정의 러닝 기록이 하나도 없다(읽기 전엔 모른다)
+    val hasRuns by androidx.compose.runtime.produceState<Boolean?>(null) {
+        AppServices.stepRepository.observeLatestSession().collect { value = it != null }
+    }
+
+    val crewLoading = cards.isEmpty() && (sync == com.stepup.android.data.repo.CrewSyncState.Loading || sync == com.stepup.android.data.repo.CrewSyncState.Idle)
+    val nearby = visible.filter {
+        (it.role == com.stepup.android.domain.CrewRole.VISITOR || it.role == com.stepup.android.domain.CrewRole.PENDING) && it.recruiting && !it.full
+    }
+    val state: StartCrew = when {
+        myCrew != null -> {
+            val r = rooms
+            val next = r?.let { upcomingRooms(it.rooms).firstOrNull() }
+            when {
+                next != null -> StartCrew.Next(myCrew, next)
+                r != null -> StartCrew.NoRoom(myCrew, doneToday = r.doneToday)
+                roomsFailed -> StartCrew.NoRoom(myCrew, failed = true)
+                else -> StartCrew.Loading
+            }
+        }
+        crewLoading || hasRuns == null -> StartCrew.Loading
+        hasRuns == false -> StartCrew.FirstTime(flashes.firstOrNull { it.meetAt > now } ?: flashes.firstOrNull(), nearby.firstOrNull())
+        else -> StartCrew.NoCrew(nearby.take(3))
+    }
+
+    // 번개 들어가기 · 열기 — 함께 뛰기 › 번개러닝과 같은 길(참가한 뒤 대기실, 찬 방이면 한 줄 알림)
+    var entering by remember { mutableStateOf<Long?>(null) }
+    var fullOf by remember { mutableStateOf<String?>(null) }
+    var opening by remember { mutableStateOf(false) }
+    var request by rememberSaveable { mutableStateOf(com.stepup.android.domain.randomUuid()) }
+    // 바로 여는 번개의 제목 — 이 폰의 언어로 된 기본 제목 가운데 하나(서버가 한국어로 짓지 않게)
+    val flashTitles = androidx.compose.ui.res.stringArrayResource(Res.array.flash_title_templates)
+    val enterFlash: (com.stepup.android.domain.Post) -> Unit = { post ->
+        if (entering == null) {
+            if (post.isFull && !post.joined && !post.mine) {
+                fullOf = post.author
+            } else {
+                entering = post.id
+                community.enterFlash(post.id) { result ->
+                    entering = null
+                    when (result) {
+                        com.stepup.android.ui.screens.community.FlashEnter.ENTER -> onOpenFlashLobby(post.id)
+                        com.stepup.android.ui.screens.community.FlashEnter.FULL -> fullOf = post.author
+                        com.stepup.android.ui.screens.community.FlashEnter.FAILED -> Unit
+                    }
+                }
+            }
+        }
+    }
+    val openFlash = {
+        if (!opening) {
+            opening = true
+            community.openFlashQuick(
+                request,
+                flashTitles.randomOrNull(),
+                onOpened = { postId ->
+                    opening = false
+                    request = com.stepup.android.domain.randomUuid()
+                    onOpenFlashLobby(postId)
+                },
+                onFallback = { opening = false; onComposeFlash() },
+                onFailed = { opening = false },
+            )
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        RunStartMenuContent(
+            onBack = onBack,
+            onFreeRun = { if (!freeRunPending) freeRunPending = true },
+            onGoals = onGoals,
+            onDiet = onDiet,
+            onRecords = onRecords,
+            balance = balance,
+            onOpenWallet = onOpenWallet,
+            onLeaderboard = onLeaderboard,
+            crew = state,
+            flashes = flashes,
+            now = now,
+            entering = entering,
+            opening = opening,
+            actions = RunStartActions(
+                onSolo = { if (!freeRunPending) freeRunPending = true },
+                onRecords = onRecords,
+                onRanking = { onLeaderboard?.invoke() },
+                onOpenRoom = onOpenCrewRoom,
+                onOpenCrewRun = onOpenCrewRun,
+                onFindCrew = onFindCrew,
+                onEnterFlash = enterFlash,
+                onOpenFlash = openFlash,
+                onOpenCrew = onOpenCrew,
+            ),
+        )
+        com.stepup.android.ui.screens.community.FlashFullToast(
+            fullOf, { fullOf = null }, Modifier.align(Alignment.BottomCenter).padding(bottom = 24.dp),
+        )
+    }
     if (freeRunPending) {
-        // 자유 러닝 카드에서만 오는 권한 안내 — 자유 러닝의 짧은 카드(2026-10-14 v2)
+        // 혼자 러닝 줄에서만 오는 권한 안내 — 자유 러닝의 짧은 카드(2026-10-14 v2)
         RunPermissionFlow(
             minimal = true,
             onReady = {
@@ -123,13 +283,14 @@ fun RunStartMenuScreen(
 }
 
 /** 러닝 시작 화면 — 상태 없이 그린다(시안 검사가 권한 안내를 이 위에 얹어 찍는다) */
+@Suppress("UNUSED_PARAMETER")
 @Composable
 fun RunStartMenuContent(
     onBack: () -> Unit,
     onFreeRun: () -> Unit,
     onGoals: () -> Unit,
     onDiet: (() -> Unit)?,
-    /** 크루 달리기(CR) · 추천 코스(U04) — 없으면(연결 전) 누를 수 없게 "곧" 표시 */
+    /** 예전 칸(크루 달리기 · 추천 코스 · AI 코칭)의 길 — 지금 화면은 [actions] 로 잇는다 */
     onCrew: (() -> Unit)? = null,
     onCourse: (() -> Unit)? = null,
     onRecords: () -> Unit = {},
@@ -137,68 +298,31 @@ fun RunStartMenuContent(
     onOpenWallet: (() -> Unit)? = null,
     onCoaching: (() -> Unit)? = null,
     onLeaderboard: (() -> Unit)? = null,
+    lastRun: String? = null,
+    crewRank: String? = null,
+    /** 위 큰 카드 */
+    crew: StartCrew = StartCrew.Loading,
+    /** 열린 번개러닝(가까운 시각 먼저) */
+    flashes: List<com.stepup.android.domain.Post> = emptyList(),
+    now: Long = com.stepup.android.domain.epochMillis(),
+    entering: Long? = null,
+    opening: Boolean = false,
+    actions: RunStartActions = RunStartActions(
+        onSolo = onFreeRun, onRecords = onRecords, onRanking = { onLeaderboard?.invoke() },
+        onFindCrew = { onCrew?.invoke() },
+    ),
 ) {
-    val soon = stringResource(Res.string.runflow_soon_toast)
     RunPage(
         onBack = onBack,
         modifier = Modifier.testTag("run-menu"),
-        title = stringResource(Res.string.runflow_menu_title),
-        subtitle = stringResource(Res.string.run_menu_sub),
-        display = true,
-        // SUP 잔액은 홈과 이 화면에만(시안)
+        crumb = stringResource(Res.string.runflow_menu_title),
         trailing = { SupPill(balance, onOpenWallet) },
+        scroll = false,
     ) {
-        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            RunModeCard(
-                stringResource(Res.string.runflow_free), stringResource(Res.string.run_mode_free_sub),
-                Icons.AutoMirrored.Filled.DirectionsRun, onFreeRun, modifier = Modifier.testTag("run-menu-free"),
-            )
-            RunModeCard(
-                stringResource(Res.string.run_mode_crew), stringResource(Res.string.run_mode_crew_sub),
-                Icons.Filled.Groups, onCrew ?: { showToast(soon) },
-                enabled = onCrew != null, badge = if (onCrew == null) stringResource(Res.string.runflow_soon) else null,
-                modifier = Modifier.testTag("run-menu-crew"),
-            )
-            // 러닝 챌린지 · 추천 코스 · 다이어트 · 코칭은 아직 열지 않는다(2026-10-27 사용자 "크루 · 혼자 러닝 빼면 비활성화 ·
-            // 준비 중 · 자물쇠") — 누르면 곧 열린다는 안내만. 다시 열려면 RunMenuLocks 의 값을 끈다
-            val locked = { showToast(soon) }
-            val soonBadge = stringResource(Res.string.runflow_soon)
-            RunModeCard(
-                stringResource(Res.string.runflow_goal), stringResource(Res.string.run_mode_challenge_sub),
-                Icons.Filled.EmojiEvents, if (RunMenuLocks.CHALLENGE) locked else onGoals,
-                enabled = !RunMenuLocks.CHALLENGE, locked = RunMenuLocks.CHALLENGE,
-                badge = soonBadge.takeIf { RunMenuLocks.CHALLENGE }, modifier = Modifier.testTag("run-menu-goals"),
-            )
-            val courseOpen = onCourse != null && !RunMenuLocks.COURSE
-            RunModeCard(
-                stringResource(Res.string.runflow_course), stringResource(Res.string.run_mode_course_sub),
-                Icons.Filled.Route, onCourse.takeIf { courseOpen } ?: locked,
-                enabled = courseOpen, locked = !courseOpen, badge = soonBadge.takeIf { !courseOpen },
-                modifier = Modifier.testTag("run-menu-course"),
-            )
-            val dietOpen = onDiet != null && !RunMenuLocks.DIET
-            RunModeCard(
-                stringResource(Res.string.runflow_diet), stringResource(Res.string.run_mode_diet_sub),
-                vectorResource(Res.drawable.ic_tab_shoes),
-                onDiet.takeIf { dietOpen } ?: locked,
-                enabled = dietOpen, locked = !dietOpen, badge = soonBadge.takeIf { !dietOpen },
-                modifier = Modifier.testTag("run-menu-diet"),
-            )
-            Spacer(Modifier.height(4.dp))
-            RunDivider()
-            Spacer(Modifier.height(4.dp))
-            RunLinkRow(stringResource(Res.string.run_menu_records), onRecords, Modifier.testTag("run-menu-records"))
-            if (onCoaching != null) {
-                RunLinkRow(
-                    stringResource(Res.string.coach_menu_entry), if (RunMenuLocks.COACHING) locked else onCoaching,
-                    Modifier.testTag("run-menu-coaching"), trailing = soonBadge.takeIf { RunMenuLocks.COACHING },
-                    locked = RunMenuLocks.COACHING,
-                )
-            }
-            if (onLeaderboard != null) {
-                RunLinkRow(stringResource(Res.string.lb_menu_entry), onLeaderboard, Modifier.testTag("run-menu-leaderboard"))
-            }
-        }
+        RunStartV3Body(
+            crew = crew, flashes = flashes, now = now, actions = actions, entering = entering, opening = opening,
+            modifier = Modifier.weight(1f),
+        )
     }
 }
 
@@ -337,7 +461,7 @@ private fun GoalAttemptRow(attempt: GoalAttempt, expanded: Boolean, onOpen: () -
             Column(Modifier.weight(1f)) {
                 Text(goalName(attempt.goal), style = runTextStyle(19.sp, t.text, FontWeight.ExtraBold))
                 Text(
-                    dayLabel + "  |  " + "${com.stepup.android.domain.formatFixed((attempt.distanceKm).toDouble(), 2)} km",
+                    joinShown(dayLabel, "${com.stepup.android.domain.formatFixed((attempt.distanceKm).toDouble(), 2)} km"),
                     style = runTextStyle(14.sp, t.label, FontWeight.Medium),
                 )
             }

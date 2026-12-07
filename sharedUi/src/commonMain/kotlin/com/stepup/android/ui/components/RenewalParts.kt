@@ -1,5 +1,6 @@
 package com.stepup.android.ui.components
 
+import com.stepup.android.core.AppServices
 import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.theme.StepUpDesign
 import androidx.compose.ui.platform.testTag
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -58,6 +60,7 @@ import com.stepup.android.ui.theme.CarbonHigh
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.Cyan
 import com.stepup.android.ui.theme.Edge
+import com.stepup.android.ui.theme.Hairline
 import com.stepup.android.ui.theme.OnVolt
 import com.stepup.android.ui.theme.Silver
 import com.stepup.android.ui.theme.Slate
@@ -81,7 +84,15 @@ import com.stepup.android.ui.theme.VoltText
 @Composable
 fun SupPill(balance: Double?, onClick: (() -> Unit)?, modifier: Modifier = Modifier) {
     val ui = StepUpUi.colors
-    val amount = balance?.let { formatSupDown(it, 2) } ?: "—"
+    // 로그인 전에는 잔액을 모른다 — 폰 장부의 0 을 "0.00 SUP" 로 보이면 실제 잔액처럼 읽힌다(2026-11-28 디자인 점검).
+    // 서버 경제를 쓰지 않는 판(폰 장부가 곧 잔액)은 그대로 보인다
+    val signedOut by androidx.compose.runtime.produceState(initialValue = false) {
+        value = runCatching {
+            AppServices.serverEconomyOn &&
+                !AppServices.sessionHolder.isSignedIn()
+        }.getOrDefault(false)
+    }
+    val amount = balance?.takeUnless { signedOut }?.let { formatSupDown(it, 2) } ?: "—"
     val label = stringResource(Res.string.cd_sup_balance, amount)
     Box(
         modifier = modifier
@@ -143,12 +154,10 @@ fun FocusHeader(title: String, onBack: () -> Unit, action: (@Composable () -> Un
         Modifier.fillMaxWidth().heightIn(min = StepUpDesign.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DarkIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onBack,
-            cue = FeedbackCue.Back)
+        RunBackButton(onBack, tint = Snow)
         Text(
-            title, modifier = Modifier.weight(1f).padding(horizontal = 8.dp),
-            fontSize = StepUpDesign.PrimaryLabel, fontWeight = FontWeight.SemiBold,
-            textAlign = TextAlign.Center, color = Snow,
+            title, modifier = Modifier.weight(1f).padding(horizontal = 4.dp),
+            fontSize = 20.sp, fontWeight = FontWeight.ExtraBold, color = Snow,
         )
         if (action != null) action() else Spacer(Modifier.size(StepUpDesign.TouchTarget))
     }
@@ -218,16 +227,17 @@ fun MainHeader(
         Wordmark(modifier = Modifier.height(20.dp).width(115.dp))
         Spacer(Modifier.weight(1f))
         if (showBalance) SupPill(balance = balance, onClick = onOpenWallet, modifier = balanceModifier)
+        // 내 정보(2026-12-01 3판)는 종 · 톱니 둘 — 새 알림 점은 빨강
+        if (onOpenNotifications != null) NotificationBell(unread, onOpenNotifications, red = trailing != null)
         if (trailing != null) trailing()
-        else if (onOpenNotifications != null) NotificationBell(unread, onOpenNotifications)
     }
 }
 
 /** 머리글의 알림 종 — 회색 원 36(터치 48), 읽지 않은 알림이 있으면 오른쪽 위 작은 파란 점(수는 알림함에서) */
 @Composable
-private fun NotificationBell(unread: Int, onClick: () -> Unit) {
+private fun NotificationBell(unread: Int, onClick: () -> Unit, red: Boolean = false) {
     val label = stringResource(Res.string.cd_notifications) +
-        if (unread > 0) " · " + stringResource(Res.string.cd_notifications_unread, unread) else ""
+        if (unread > 0) ", " + stringResource(Res.string.cd_notifications_unread, unread) else ""
     Box(
         Modifier.size(StepUpDesign.TouchTarget).clip(CircleShape)
             .feedbackClickable(onClick = onClick)
@@ -241,7 +251,7 @@ private fun NotificationBell(unread: Int, onClick: () -> Unit) {
         if (unread > 0) {
             Box(
                 Modifier.align(Alignment.Center).offset(x = 9.dp, y = (-10).dp).size(8.dp).clip(CircleShape)
-                    .background(StepUpUi.colors.primary).testTag("header-notifications-dot"),
+                    .background(if (red) Color(0xFFE5484D) else StepUpUi.colors.primary).testTag("header-notifications-dot"),
             )
         }
     }
@@ -271,13 +281,13 @@ fun SecondaryHeader(
             .heightIn(min = com.stepup.android.ui.theme.StepUpDesign.HeaderHeight),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        DarkIconButton(Icons.AutoMirrored.Filled.ArrowBack, stringResource(Res.string.cd_back), onClick = onBack,
-            cue = FeedbackCue.Back)
-        Box(Modifier.weight(1f), contentAlignment = if (titleContent != null) Alignment.CenterStart else Alignment.Center) {
+        // v12 시제품(2026-11-26) — 곧은 화살표(원 없음) · 제목은 화살표 옆 왼쪽(로고만 가운데)
+        RunBackButton(onBack, tint = Snow)
+        Box(Modifier.weight(1f), contentAlignment = if (titleContent != null || title != null) Alignment.CenterStart else Alignment.Center) {
             when {
                 titleContent != null -> titleContent()
                 title == null -> Wordmark()
-                else -> Text(title, color = Snow, fontSize = 18.sp, fontWeight = FontWeight.SemiBold,
+                else -> Text(title, color = Snow, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
                     maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
         }
@@ -492,7 +502,7 @@ fun TwoWaySwitch(
                 }
             }
         }
-        Box(Modifier.fillMaxWidth().height(1.dp).background(Edge.copy(alpha = 0.6f)))
+        Box(Modifier.fillMaxWidth().height(1.dp).background(Hairline.copy(alpha = 0.6f)))
     }
 }
 

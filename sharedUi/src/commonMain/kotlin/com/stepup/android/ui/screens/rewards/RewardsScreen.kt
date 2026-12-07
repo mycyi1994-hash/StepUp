@@ -2,6 +2,14 @@ package com.stepup.android.ui.screens.rewards
 
 import kotlinx.datetime.toLocalDateTime
 import androidx.compose.foundation.background
+import androidx.compose.foundation.lazy.itemsIndexed
+import com.stepup.android.ui.screens.settings.StripeLabel
+import com.stepup.android.ui.screens.settings.StripedBlueCard
+import com.stepup.android.ui.screens.settings.V3Number
+import com.stepup.android.ui.screens.settings.v3Card
+import com.stepup.android.ui.screens.settings.v3Divider
+import com.stepup.android.ui.screens.settings.v3Edge
+import com.stepup.android.ui.screens.settings.v3Face
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -43,7 +51,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.foundation.clickable
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import com.stepup.android.domain.WalletApp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.testTag
 import org.jetbrains.compose.resources.stringResource
@@ -78,6 +89,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpDesign
 import kotlin.time.Instant
+import com.stepup.android.ui.components.StopBrush
 
 private enum class WalletSheet { None, Info, Linked, Benefit }
 
@@ -152,11 +164,7 @@ fun WalletContent(
         SecondaryHeader(
             onBack = onBack, balance = null, onOpenWallet = null, title = stringResource(Res.string.wl_title),
             modifier = Modifier.padding(horizontal = StepUpDesign.Gutter),
-            trailing = {
-                IconButton(onClick = { sheet = WalletSheet.Info }, modifier = Modifier.size(48.dp).testTag("wl-info")) {
-                    Icon(Icons.Outlined.Info, stringResource(Res.string.wl_info_cd), tint = p.text)
-                }
-            },
+            // 13차 S-137 — 머리의 ⓘ 는 뺐다(잔액 카드의 "SUP 안내 ›"가 같은 시트)
         )
         if (totals == TotalsLoad.Failed) {
             // 10 — 확인한 잔액이 없다. 0 으로 보이지 않고 다시 불러오게
@@ -172,7 +180,7 @@ fun WalletContent(
             modifier = Modifier.weight(1f).fillMaxWidth().testTag("wl-list"),
             contentPadding = PaddingValues(start = StepUpDesign.Gutter, end = StepUpDesign.Gutter, top = 4.dp, bottom = 28.dp),
         ) {
-            item(key = "balance") { BalanceCard(totals) }
+            item(key = "balance") { BalanceCard(totals, onInfo = { sheet = WalletSheet.Info }) }
             if (web3Enabled || linkOnly) item(key = "web3") {
                 Web3Row(
                     web3,
@@ -205,7 +213,12 @@ fun WalletContent(
                     if (history.rows.isEmpty()) {
                         item(key = "empty-${history.filter}") { EmptyHistory(history.filter, onShowAll = { onFilter(LedgerFilter.ALL) }) }
                     } else {
-                        items(history.rows, key = { it.id }) { entry -> LedgerRow(entry, zone, thisYear) { opened = entry } }
+                        itemsIndexed(history.rows, key = { _, it -> it.id }) { index, entry ->
+                            LedgerRow(
+                                entry, zone, thisYear, first = index == 0,
+                                last = index == history.rows.lastIndex && (history.pageFailed || !history.more),
+                            ) { opened = entry }
+                        }
                         if (history.pageFailed) {
                             item(key = "page-failed") {
                                 // 16 — 읽은 줄 · 자리는 그대로, 다음 쪽만 다시
@@ -231,7 +244,7 @@ fun WalletContent(
     }
     opened?.let { entry -> EntrySheet(entry, zone, onClose = { opened = null }) }
     when (sheet) {
-        WalletSheet.Info -> InfoSheet(onClose = { sheet = WalletSheet.None })
+        WalletSheet.Info -> InfoSheet(showDraw = web3Enabled, onClose = { sheet = WalletSheet.None })
         WalletSheet.Linked -> if (linkOnly) LinkedPlainSheet(onClose = { sheet = WalletSheet.None }) else LinkedSheet(
             onOpenDraw = {
                 sheet = WalletSheet.None
@@ -255,37 +268,46 @@ fun WalletContent(
     }
 }
 
-/** 잔액 카드 — 러닝 패스 카드의 면과 장식. 읽기 전에는 자리만(0 으로 보이지 않는다) */
+/**
+ * 잔액 카드 3판(2026-12-01 — docs/redesign/profile-2026-12-01 04) — 파란 빗금 카드 · "가진 SUP" · 큰 숫자 SUP · 아래 모은 SUP · 쓴 SUP,
+ * 오른쪽 위 "SUP 안내 ›"(안내 시트). 읽기 전에는 자리만(0 으로 보이지 않는다)
+ */
 @Composable
-private fun BalanceCard(totals: TotalsLoad) {
+private fun BalanceCard(totals: TotalsLoad, onInfo: () -> Unit = {}) {
     val ready = (totals as? TotalsLoad.Ready)?.totals
     val balance = ready?.let { amountText(it.balance, signed = false) }
     val size: TextUnit = when {
-        balance == null -> 55.sp
-        balance.length > 10 -> 38.sp
-        balance.length > 7 -> 46.sp
-        else -> 55.sp
+        balance == null -> 64.sp
+        balance.length > 10 -> 44.sp
+        balance.length > 7 -> 54.sp
+        else -> 64.sp
     }
-    RunningPathCard(Modifier.padding(top = 8.dp).testTag("wl-balance-card"), textEnd = 230.dp, minHeight = 176.dp) {
-        Column(Modifier.padding(start = 22.dp, end = 18.dp)) {
-            Text(stringResource(Res.string.wl_balance), color = RunningPathColors.title, fontSize = 15.sp,
-                modifier = Modifier.paddingFromBaseline(top = 36.dp))
-            if (balance != null) {
-                Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.semantics(mergeDescendants = true) {}.testTag("wl-balance")) {
-                    Text(balance, color = RunningPathColors.number, fontSize = size, fontWeight = FontWeight.SemiBold, maxLines = 1,
-                        modifier = Modifier.alignByBaseline().paddingFromBaseline(top = 62.dp))
-                    Spacer(Modifier.width(12.dp))
-                    Text(stringResource(Res.string.wl_unit), color = RunningPathColors.unit, fontSize = 19.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.alignByBaseline())
+    StripedBlueCard(Modifier.padding(top = 8.dp).testTag("wl-balance-card")) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 22.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(Res.string.pv3_wallet_have), color = StripeLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.weight(1f))
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp)).clickable(onClick = onInfo).padding(horizontal = 4.dp, vertical = 4.dp)
+                        .testTag("wl-sup-info"),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(stringResource(Res.string.v12_sup_info), color = Color.White, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = Color.White, modifier = Modifier.size(16.dp))
                 }
-            } else {
-                Box(Modifier.padding(top = 18.dp).size(width = 170.dp, height = 44.dp).clip(RoundedCornerShape(12.dp))
-                    .background(Color(0x33A6BCDD)).testTag("wl-balance-loading"))
             }
-            Box(Modifier.padding(top = 16.dp).fillMaxWidth().height(1.dp).background(Color(0x33A6BCDD)))
-            Row(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 16.dp)) {
-                TotalColumn(stringResource(Res.string.wl_earned), ready?.let { amountText(it.earned, signed = false) }, "wl-earned", Modifier.weight(1f))
-                TotalColumn(stringResource(Res.string.wl_spent), ready?.let { amountText(it.spent, signed = false) }, "wl-spent", Modifier.weight(1f))
+            if (balance != null) {
+                V3Number(
+                    balance, stringResource(Res.string.wl_unit), Color.White, Color.White, size, 24.sp,
+                    modifier = Modifier.padding(top = 4.dp).semantics(mergeDescendants = true) {}.testTag("wl-balance"),
+                )
+            } else {
+                Box(Modifier.padding(top = 12.dp).size(width = 170.dp, height = 52.dp).clip(RoundedCornerShape(12.dp))
+                    .background(Color(0x33FFFFFF)).testTag("wl-balance-loading"))
+            }
+            Row(Modifier.fillMaxWidth().padding(top = 12.dp), horizontalArrangement = Arrangement.spacedBy(24.dp)) {
+                TotalColumn(stringResource(Res.string.pv3_wallet_earned), ready?.let { amountText(it.earned, signed = false) }, "wl-earned", Modifier)
+                TotalColumn(stringResource(Res.string.pv3_wallet_spent), ready?.let { amountText(it.spent, signed = false) }, "wl-spent", Modifier)
             }
         }
     }
@@ -293,12 +315,13 @@ private fun BalanceCard(totals: TotalsLoad) {
 
 @Composable
 private fun TotalColumn(label: String, value: String?, tag: String, modifier: Modifier) {
-    Column(modifier.semantics(mergeDescendants = true) {}.testTag(tag)) {
-        Text(label, color = RunningPathColors.title, fontSize = 13.sp)
+    Row(modifier.semantics(mergeDescendants = true) {}.testTag(tag), verticalAlignment = Alignment.CenterVertically) {
+        Text(label, color = StripeLabel, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+        Spacer(Modifier.width(8.dp))
         if (value != null) {
-            Text(value, color = RunningPathColors.number, fontSize = 19.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.padding(top = 4.dp))
+            Text(value, color = Color.White, style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 22.sp, lineHeight = 26.sp))
         } else {
-            Box(Modifier.padding(top = 8.dp).size(width = 72.dp, height = 12.dp).clip(RoundedCornerShape(6.dp)).background(Color(0x33A6BCDD)))
+            Box(Modifier.size(width = 64.dp, height = 14.dp).clip(RoundedCornerShape(7.dp)).background(Color(0x33FFFFFF)))
         }
     }
 }
@@ -308,10 +331,11 @@ private fun TotalColumn(label: String, value: String?, tag: String, modifier: Mo
 private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, linkOnly: Boolean = false) {
     val p = settingsPalette()
     val clickable = web3 == Web3State.NotLinked || web3 == Web3State.Linked
-    Column(Modifier.fillMaxWidth().padding(top = 14.dp)) {
+    Column(Modifier.fillMaxWidth().padding(top = 14.dp).v3Card(v3Face(), v3Edge())) {
         Row(
-            Modifier.fillMaxWidth().heightIn(min = 76.dp)
+            Modifier.fillMaxWidth().heightIn(min = 84.dp)
                 .then(if (clickable) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier)
+                .padding(horizontal = 18.dp)
                 .semantics(mergeDescendants = true) {}
                 .testTag("wl-web3"),
             verticalAlignment = Alignment.CenterVertically,
@@ -341,6 +365,14 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
                     )
                 }
             }
+            // 13차 — 연결할 수 있는 지갑 로고 셋(겹쳐서)
+            if (web3 != Web3State.Unavailable) {
+                Box(Modifier.padding(end = 6.dp).size(width = 52.dp, height = 22.dp)) {
+                    listOf(WalletApp.METAMASK, WalletApp.OKX, WalletApp.RABBY).forEachIndexed { i, app ->
+                        WalletLogo(app, 22.dp, Modifier.padding(start = (i * 15).dp))
+                    }
+                }
+            }
             when {
                 web3 == Web3State.Unavailable -> Text(stringResource(Res.string.wl_web3_soon), color = p.secondary, fontSize = 13.sp)
                 clickable -> Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.secondary)
@@ -348,14 +380,13 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
         }
         if (web3 == Web3State.Unknown) {
             Box(
-                Modifier.padding(start = 44.dp).heightIn(min = 48.dp).feedbackClickable(role = Role.Button, onClick = onRetry)
+                Modifier.padding(start = 62.dp).heightIn(min = 48.dp).feedbackClickable(role = Role.Button, onClick = onRetry)
                     .testTag("wl-web3-retry"),
                 contentAlignment = Alignment.CenterStart,
             ) {
                 Text(stringResource(Res.string.wl_web3_retry), color = p.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
-        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 
@@ -363,9 +394,10 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
 @Composable
 private fun ChainLinkRow(onClick: () -> Unit) {
     val p = settingsPalette()
-    Column(Modifier.fillMaxWidth()) {
+    Column(Modifier.fillMaxWidth().padding(top = 12.dp).v3Card(v3Face(), v3Edge())) {
         Row(
             Modifier.fillMaxWidth().heightIn(min = 72.dp).feedbackClickable(role = Role.Button, onClick = onClick)
+                .padding(horizontal = 18.dp)
                 .semantics(mergeDescendants = true) {}.testTag("wl-chain"),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -373,11 +405,10 @@ private fun ChainLinkRow(onClick: () -> Unit) {
             Spacer(Modifier.width(18.dp))
             Column(Modifier.weight(1f)) {
                 Text(stringResource(Res.string.wl_chain_row), color = p.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.wl_chain_row_sub), color = p.secondary, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp))
+                // 13차 — 가스비 같은 기술 설명 한 줄은 뺐다
             }
             Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = p.secondary)
         }
-        Box(Modifier.padding(top = 4.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 
@@ -387,7 +418,7 @@ private fun HistoryHead(filter: LedgerFilter, onFilter: (LedgerFilter) -> Unit) 
     val p = settingsPalette()
     Column(Modifier.fillMaxWidth().padding(top = 24.dp, bottom = 6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(stringResource(Res.string.wl_history), color = p.text, fontSize = 18.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(stringResource(Res.string.wl_history), color = p.text, fontSize = 23.sp, fontWeight = FontWeight.ExtraBold, modifier = Modifier.weight(1f))
             Text(stringResource(Res.string.wl_recent_first), color = p.secondary, fontSize = 13.sp)
         }
         Row(Modifier.padding(top = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -420,38 +451,38 @@ private fun HistoryHead(filter: LedgerFilter, onFilter: (LedgerFilter) -> Unit) 
     }
 }
 
-/** 원장 한 줄 — 부호 표시 · 종류 · 일시(올해가 아니면 연도까지) · 금액(적립은 파랑, 사용은 밝은 중립). 줄 전체가 누르는 곳 */
+/** 원장 한 줄 — 종류 · 일시(올해가 아니면 연도까지) · 금액(적립은 파랑, 사용은 글자색). 줄들이 한 카드로 이어진다 */
 @Composable
-private fun LedgerRow(entry: RewardEntity, zone: kotlinx.datetime.TimeZone, thisYear: Int, onClick: () -> Unit) {
+private fun LedgerRow(entry: RewardEntity, zone: kotlinx.datetime.TimeZone, thisYear: Int, first: Boolean = false, last: Boolean = false, onClick: () -> Unit) {
     val p = settingsPalette()
+    val c = com.stepup.android.ui.components.StepUpUi.colors
     val title = stringResource(ledgerLabel(entry.type))
     val at = kotlin.time.Instant.fromEpochMilliseconds(entry.timestamp).toLocalDateTime(zone)
     val date = rememberWalletFormatter(if (at.year == thisYear) Res.string.wl_date_pattern else Res.string.wl_date_year_pattern).format(at)
     val amount = amountText(entry.amount, signed = true)
     val kind = stringResource(kindLabel(entry.amount))
     val spoken = stringResource(Res.string.wl_row_cd, title, date, "$kind ${amountText(kotlin.math.abs(entry.amount), signed = false)}")
+    val r = 24.dp
+    val shape = RoundedCornerShape(topStart = if (first) r else 0.dp, topEnd = if (first) r else 0.dp,
+        bottomStart = if (last) r else 0.dp, bottomEnd = if (last) r else 0.dp)
     Column(
-        Modifier.fillMaxWidth().feedbackClickable(role = Role.Button, onClick = onClick)
+        Modifier.fillMaxWidth().padding(top = if (first) 6.dp else 0.dp).clip(shape).background(v3Face())
+            .feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .testTag("wl-row-${entry.id}"),
     ) {
-        Row(Modifier.fillMaxWidth().heightIn(min = 80.dp).padding(vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(signFace()), contentAlignment = Alignment.Center) {
-                Text(if (entry.amount > 0) "+" else if (entry.amount < 0) "−" else "·", color = if (entry.amount > 0) p.accent else p.text,
-                    fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-            }
-            Spacer(Modifier.width(16.dp))
+        if (!first) Box(Modifier.padding(horizontal = 20.dp).fillMaxWidth().height(1.dp).background(v3Divider()))
+        Row(Modifier.fillMaxWidth().heightIn(min = 84.dp).padding(horizontal = 20.dp, vertical = 14.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(title, color = p.text, fontSize = 16.sp, fontWeight = FontWeight.SemiBold, lineHeight = 1.3.em)
-                Text(date, color = p.secondary, fontSize = 12.5.sp, modifier = Modifier.padding(top = 4.dp))
+                Text(title, color = p.text, fontSize = 18.sp, fontWeight = FontWeight.Bold, lineHeight = 1.3.em)
+                Text(date, color = c.tertiaryLabel, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.padding(top = 4.dp))
             }
             Spacer(Modifier.width(12.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(amount, color = if (entry.amount > 0) p.accent else p.text, fontSize = 19.sp, fontWeight = FontWeight.SemiBold)
-                Text(stringResource(Res.string.wl_unit), color = p.secondary, fontSize = 12.sp, modifier = Modifier.padding(top = 2.dp))
-            }
+            Text(
+                amount, color = if (entry.amount > 0) c.accentText else p.text,
+                style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 24.sp, lineHeight = 28.sp),
+            )
         }
-        Box(Modifier.padding(start = 50.dp).fillMaxWidth().height(1.dp).background(p.divider))
     }
 }
 
@@ -571,7 +602,7 @@ private fun DetailLine(label: String, value: String, bold: Boolean = false) {
 
 /** SUP 안내(13) — SUP 와 뽑기 기회를 가른다 */
 @Composable
-private fun InfoSheet(onClose: () -> Unit) {
+private fun InfoSheet(showDraw: Boolean, onClose: () -> Unit) {
     val p = settingsPalette()
     SettingsSheet(
         title = stringResource(Res.string.wl_info_title), onDismiss = onClose, modifier = Modifier.testTag("wl-info-sheet"),
@@ -579,9 +610,12 @@ private fun InfoSheet(onClose: () -> Unit) {
     ) {
         Text(stringResource(Res.string.wl_info_head), color = p.text, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
         Text(stringResource(Res.string.wl_info_body), color = p.secondary, fontSize = 15.sp)
-        Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(p.divider))
-        Text(stringResource(Res.string.wl_info_draw_head), color = p.text, fontSize = 16.sp)
-        Text(stringResource(Res.string.wl_info_draw_body), color = p.secondary, fontSize = 15.sp)
+        // 상급 뽑기 기회 안내는 블록체인 판에만 — 스토어 판(지갑 주소 연결만 · WEB3 = false)에는 상급 뽑기가 없다
+        if (showDraw) {
+            Box(Modifier.fillMaxWidth().padding(vertical = 6.dp).height(1.dp).background(p.divider))
+            Text(stringResource(Res.string.wl_info_draw_head), color = p.text, fontSize = 16.sp)
+            Text(stringResource(Res.string.wl_info_draw_body), color = p.secondary, fontSize = 15.sp)
+        }
     }
 }
 

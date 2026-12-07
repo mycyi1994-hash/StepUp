@@ -1,7 +1,12 @@
 package com.stepup.android.ui.screens.community.crew
 
-import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.ui.components.asImageBitmap
+import androidx.compose.material.icons.outlined.AddPhotoAlternate
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
+import android.app.TimePickerDialog
+import android.text.format.DateFormat
 import com.stepup.android.ui.components.SystemBackHandler
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
@@ -81,6 +86,7 @@ import com.stepup.android.domain.CrewSchedule
 import com.stepup.android.ui.components.RunSpinner
 import com.stepup.android.ui.experience.feedbackClickable
 import kotlin.math.min
+import com.stepup.android.ui.components.joinShown
 
 // ─────────────────────────────────────────────────────────────
 // 25 모집할 크루 선택
@@ -144,7 +150,7 @@ private fun CrewOwnedRow(crew: CrewCard, onClick: () -> Unit) {
             val members = if (crew.capacity != null) stringResource(Res.string.crew_members_of, crew.memberCount, crew.capacity!!)
             else stringResource(Res.string.crew_members_only, crew.memberCount)
             val status = stringResource(if (crew.recruiting) Res.string.crew_recruit_open else Res.string.crew_recruit_paused)
-            Text("$members · $status", color = ink.text.copy(alpha = 0.86f), fontSize = 16.sp, maxLines = 1)
+            Text(joinShown(members, status), color = ink.text.copy(alpha = 0.86f), fontSize = 16.sp, maxLines = 1)
         }
         Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = ink.link, modifier = Modifier.size(24.dp))
     }
@@ -211,22 +217,6 @@ fun CrewDraftScreen(viewModel: CrewDraftViewModel, actions: CrewDraftActions) {
     val page = draft.page()
     val problem = (save as? CrewSave.Failed)?.problem
     val scroll = rememberScrollState()
-
-    val picker = com.stepup.android.ui.components.rememberPhotoPicker { path ->
-        // 고르지 않고 돌아오면 이미지는 그대로
-        if (path != null) viewModel.loadPhoto(path)
-    }
-    val pickPhoto = {
-        sheet = ""
-        val staged = CrewPhotoPickerForTest.answer
-        when {
-            CrewPhotoPickerForTest.unavailable -> viewModel.photoUnavailable()
-            staged != null -> viewModel.loadPhoto(staged)
-            else -> runCatching { picker() }
-                .onFailure { viewModel.photoUnavailable() }
-        }
-        Unit
-    }
 
     LaunchedEffect(save) {
         when (val s = save) {
@@ -379,7 +369,6 @@ fun CrewDraftScreen(viewModel: CrewDraftViewModel, actions: CrewDraftActions) {
     when (sheet) {
         SHEET_IMAGE -> CrewImageMethodSheet(
             hasPhoto = draft.image is CrewImageChoice.Photo || (draft.image == CrewImageChoice.Server && card?.hasImage == true),
-            onPhoto = pickPhoto,
             onNamed = { sheet = ""; named = true },
             onRemove = {
                 sheet = ""
@@ -414,35 +403,12 @@ fun CrewDraftScreen(viewModel: CrewDraftViewModel, actions: CrewDraftActions) {
             onDismiss = { sheet = "" },
         )
     }
-    when (photo) {
-        CrewPhotoStep.Broken -> CrewPhotoProblemSheet(
-            denied = false,
-            onPrimary = { viewModel.closePhoto(); pickPhoto() },
-            onNamed = { viewModel.closePhoto(); named = true },
-            onDismiss = viewModel::closePhoto,
-        )
-        CrewPhotoStep.Denied -> CrewPhotoProblemSheet(
-            denied = true,
-            onPrimary = {
-                viewModel.closePhoto()
-                runCatching { com.stepup.android.core.ExternalIntents.openAppSettings() }
-            },
-            onNamed = { viewModel.closePhoto(); named = true },
-            onDismiss = viewModel::closePhoto,
-        )
-        else -> Unit
-    }
 }
 
 /**
  * 기기 검사 — OS 사진 선택기(다른 앱 화면이라 검사가 누를 수 없다) 대신 고른 사진([answer])이나 사진 접근 불가([unavailable]).
  * 앱에서는 늘 비어 있다.
  */
-object CrewPhotoPickerForTest {
-    /** 고른 사진 파일 경로 */
-    @kotlin.concurrent.Volatile var answer: String? = null
-    @kotlin.concurrent.Volatile var unavailable: Boolean = false
-}
 
 /** 이름 이미지의 바탕 — 고른 것, 없으면 크루의 것, 그것도 없으면 요청 키로 */
 private fun draftBg(draft: CrewDraft, card: CrewCard?): Int =
@@ -499,11 +465,22 @@ private fun CrewIdentityForm(draft: CrewDraft, card: CrewCard?, problem: CrewPro
     // 대표 사진 줄(UI 최종 통합안 create) — 카드 면 · 사진 60 · 이름 · 설명 · 작은 "바꾸기"
     val c = com.stepup.android.ui.components.StepUpUi.colors
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).padding(horizontal = 16.dp, vertical = 12.dp),
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(c.card).stepUpRim(RoundedCornerShape(16.dp), RimKind.Surface)
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(Modifier.size(60.dp).clip(RoundedCornerShape(14.dp)).feedbackClickable(role = Role.Button, onClick = onImage).testTag("crew-draft-image")) {
-            CrewDraftImage(draft, 60.dp, 14.dp, card = card)
+            // 이름도 사진도 아직 없으면 이름 첫 글자 대신 사진 아이콘 — 빈 이름의 점 하나만 보였다(2026-11-28 디자인 점검)
+            if (draft.name.isBlank() && card == null && draft.image !is CrewImageChoice.Photo) {
+                Box(Modifier.matchParentSize().background(c.fill), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Outlined.AddPhotoAlternate, null,
+                        tint = c.secondaryLabel, modifier = Modifier.size(28.dp),
+                    )
+                }
+            } else {
+                CrewDraftImage(draft, 60.dp, 14.dp, card = card)
+            }
         }
         Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
             Text(stringResource(Res.string.crew_image_row_title), style = com.stepup.android.ui.components.StepUpUi.type.rowTitle, color = c.label)
@@ -771,7 +748,7 @@ private fun CrewPreview(draft: CrewDraft, words: CrewWords) {
     Spacer(Modifier.height(28.dp))
     val lines = listOfNotNull(
         stringResource(Res.string.crew_preview_leader, me),
-        card.moods.joinToString(" · ") { words.moodLong(it) }.ifEmpty { null },
+        card.moods.joinShown { words.moodLong(it) }.ifEmpty { null },
         stringResource(if (card.recruiting) Res.string.crew_preview_approval else Res.string.crew_preview_paused),
     )
     lines.forEach { line ->
@@ -782,38 +759,17 @@ private fun CrewPreview(draft: CrewDraft, words: CrewWords) {
 // ── 27 대표 이미지 바꾸기 · 29 이미지 처리 실패 · 69 사진 접근 불가 ─────────
 
 @Composable
-private fun CrewImageMethodSheet(hasPhoto: Boolean, onPhoto: () -> Unit, onNamed: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
+private fun CrewImageMethodSheet(hasPhoto: Boolean, onNamed: () -> Unit, onRemove: () -> Unit, onDismiss: () -> Unit) {
     val ink = crewInk()
     CrewSheet(stringResource(Res.string.crew_image_sheet_title), onDismiss, Modifier.testTag("crew-image-sheet")) {
         Spacer(Modifier.height(10.dp))
-        CrewRow(stringResource(Res.string.crew_image_from_photos), onPhoto, Modifier.testTag("crew-image-photos"))
+        // 대표 이미지는 기본 이미지만(2026-12-01 — 갤러리 사진은 받지 않는다). 예전에 올린 사진은 지울 수 있다
         CrewRow(stringResource(Res.string.crew_image_named_start), onNamed, Modifier.testTag("crew-image-named"), divider = hasPhoto)
         if (hasPhoto) CrewRow(stringResource(Res.string.crew_image_remove), onRemove, Modifier.testTag("crew-image-remove"), titleColor = ink.warn, divider = false)
         Spacer(Modifier.height(24.dp))
     }
 }
 
-@Composable
-private fun CrewPhotoProblemSheet(denied: Boolean, onPrimary: () -> Unit, onNamed: () -> Unit, onDismiss: () -> Unit) {
-    val ink = crewInk()
-    CrewSheet(
-        stringResource(if (denied) Res.string.crew_photo_denied_title else Res.string.crew_photo_broken_title), onDismiss,
-        Modifier.testTag(if (denied) "crew-photo-denied" else "crew-photo-broken"),
-    ) {
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(if (denied) Res.string.crew_photo_denied_body else Res.string.crew_photo_broken_body),
-            color = ink.text, fontSize = 16.sp, lineHeight = 25.sp,
-        )
-        Spacer(Modifier.height(26.dp))
-        CrewButton(
-            stringResource(if (denied) Res.string.crew_photo_settings else Res.string.crew_photo_other),
-            onPrimary, Modifier.testTag("crew-photo-primary"),
-        )
-        Spacer(Modifier.height(8.dp))
-        CrewButton(stringResource(Res.string.crew_photo_named), onNamed, Modifier.testTag("crew-photo-named"), CrewButtonKind.SECONDARY)
-    }
-}
 
 // ── 28 이미지 맞추기 ─────────────────────────────────────────
 
@@ -982,13 +938,14 @@ private fun CrewScheduleSheet(initial: CrewSchedule, words: CrewWords, onApply: 
         Spacer(Modifier.height(22.dp))
         CrewFieldLabel(stringResource(Res.string.crew_schedule_time))
         Spacer(Modifier.height(12.dp))
+        val pickSchedule = com.stepup.android.ui.components.rememberTimePicker { hour, minute -> minutes = hour * 60 + minute }
         CrewPickerField(
             if (days != 0) minutes?.let(words::timeLong).orEmpty() else "",
             stringResource(if (days != 0) Res.string.crew_schedule_time_hint else Res.string.crew_schedule_time_days_first),
             {
-                val start = minutes ?: kotlin.time.Instant.fromEpochMilliseconds(com.stepup.android.domain.epochMillis())
-                    .toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault()).hour * 60
-                pickTime(start / 60, start % 60)
+                val start = minutes ?: com.stepup.android.domain.todayHourNow() * 60
+                // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                pickSchedule(start / 60, start % 60)
             },
             Modifier.testTag("crew-schedule-time"),
             enabled = days != 0,

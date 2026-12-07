@@ -27,7 +27,7 @@
     <!-- 03 Free chances -->
     <string name="dv2_free_sheet_title">Free draw chances</string>
     <string name="dv2_free_sheet_sub">Each draw uses one chance.</string>
-    <string name="dv2_signup_gift">Sign-up gift</string>
+    <string name="dv2_signup_gift">Saved boxes</string>
     <string name="dv2_daily">Free today</string>
     <string name="dv2_free_now">Chances you can use now</string>
     <string name="dv2_close">Close</string>
@@ -71,7 +71,7 @@
     <string name="dv2_run_until">Until the next premium draw</string>
     <string name="dv2_run_start">Start running</string>
     <string name="dv2_km">%1$s km</string>
-    <string name="dv2_run_reward">Run counted · premium draws +%1$d</string>
+    <string name="dv2_run_reward">Your run earned %1$d premium draws</string>
 
     <!-- 10 Checking · 11 Opening -->
     <string name="dv2_wait">Just a moment.</string>

@@ -42,6 +42,7 @@ import com.stepup.android.ui.components.MapControlLabels
 import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
+import com.stepup.android.ui.components.joinShown
 
 /** 목록 → 지도로 넘어갈 때 먼저 고를 장소(썸네일 · 상세의 장소 카드를 눌렀을 때). 한 번 읽으면 비운다 */
 object StoryMapSeed {
@@ -98,7 +99,6 @@ fun StoryMapScreen(
                         selectedKey = chosen?.key,
                         interactive = true,
                         rangeMeters = range.meters,
-                        dotSeparator = true,
                         onPin = { selected = it.place },
                         controlLabels = MapControlLabels(
                             zoomIn = stringResource(Res.string.rec_zoom_in),
@@ -129,7 +129,7 @@ fun StoryMapScreen(
                                 stringResource(Res.string.story_blue_nearby_title), style = runTextStyle(23.sp, t.text, FontWeight.ExtraBold),
                                 modifier = Modifier.weight(1f).semantics { heading() },
                             )
-                            Text(stringResource(Res.string.story_blue_latest), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
+                            // "최신순"은 뺐다 — 고를 수 있는 정렬이 없는데(서버에 없음) 누르는 글자처럼 보였다(2026-11-28 디자인 점검)
                         }
                     }
                     val sub = if (chosen != null) {
@@ -146,7 +146,7 @@ fun StoryMapScreen(
                                     if (from.manual) Res.string.story_range_from_region else Res.string.story_range_from_me,
                                     rangeLabel(range),
                                 ),
-                            ).joinToString(" · ")
+                            ).joinShown()
                         }
                     }
                     if (sub.isNotEmpty()) {

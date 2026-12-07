@@ -210,7 +210,8 @@ async function verifyOne({ explorer, name, contract, buildInfo }) {
 
   const artifact = await hre.artifacts.readArtifact(`${sourceName}:${name}`);
   const ctor = artifact.abi.find((f) => f.type === "constructor");
-  const types = (ctor?.inputs ?? []).map((i) => i.type);
+  // 타입 글자("tuple")가 아니라 ABI 조각째로 넘긴다 — 생성자가 구조체를 받는 컨트랙트(V3)도 인코딩되게
+  const types = (ctor?.inputs ?? []).map((i) => hre.ethers.ParamType.from(i));
   const constructorArgs = types.length
     ? hre.ethers.AbiCoder.defaultAbiCoder().encode(types, contract.args).slice(2)
     : "";

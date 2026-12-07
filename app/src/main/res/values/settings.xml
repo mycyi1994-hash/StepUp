@@ -3,12 +3,7 @@
 <resources>
     <!-- 문의 주소 — 앱의 계정 삭제 안내에 이미 쓰던 주소. 수신 운영 여부는 서비스가 확인한다 -->
     <string name="support_email" translatable="false">stepupofficial@stepupcrew.com</string>
-    <string name="set_group_running">Running &amp; notifications</string>
-    <string name="set_group_app">Using the app</string>
-    <string name="set_group_account">Account &amp; help</string>
-    <string name="set_group_more">More</string>
-    <string name="set_group_about">About</string>
-    <string name="set_goal">Daily step goal</string>
+    <string name="set_goal">Daily run goal</string>
     <string name="set_goal_value">%1$s steps</string>
     <string name="set_notifications">Notifications</string>
     <string name="set_privacy">Privacy &amp; permissions</string>
@@ -25,10 +20,7 @@
     <string name="set_saved_on_phone">Saved on this phone</string>
     <string name="set_save_failed">Couldn\'t save the setting</string>
     <string name="set_save_failed_body">Your previous setting was kept. Please try again.</string>
-    <string name="set_saves_right_away">Changes are saved right away.</string>
-    <string name="set_notif_intro">Choose the notifications you want.</string>
-    <string name="set_notif_push">Push notifications</string>
-    <string name="set_notif_push_desc">Run summaries and earnings</string>
+    <string name="set_notif_push">All push notifications</string>
     <string name="set_notif_goal">Goal reminders</string>
     <string name="set_notif_goal_desc">When your daily goal is still open</string>
     <string name="set_notif_invite">Run invites</string>
@@ -39,7 +31,7 @@
     <string name="set_notif_blocked_body">To get the notifications below, allow them in your phone settings.</string>
     <string name="set_open_phone_settings">Open phone settings</string>
     <string name="set_sync_pending">Saved on this phone</string>
-    <string name="set_sync_pending_body">Not saved yet. Your previous notification settings may still apply.</string>
+    <string name="set_sync_pending_body">Not applied to your account yet. Notifications may still follow your previous settings.</string>
     <string name="set_sync_retry">Sync again</string>
     <string name="set_sync_sending">Syncing…</string>
     <string name="set_stored_info">What we store</string>
@@ -56,7 +48,6 @@
     <string name="set_perm_approximate">Approximate</string>
     <string name="set_perm_denied">Not allowed</string>
     <string name="set_clear_history">Clear notification history</string>
-    <string name="set_clear_history_desc">Tidies up general notifications.</string>
     <string name="set_stored_heading">How your records are kept</string>
     <string name="set_stored_body">When you\'re signed in, your runs and GPS routes, step totals, SUP history and posts are kept on the StepUp server.</string>
     <string name="set_stored_delete_note">You can delete your account in Connected accounts.</string>
@@ -74,18 +65,13 @@
     <string name="set_clear_failed">Couldn\'t clear notification history</string>
     <string name="set_clear_failed_body">You can try again or close this.</string>
     <string name="set_clear_again">Try again</string>
-    <string name="set_connected_intro">Your sign-in and connected services.</string>
-    <string name="set_group_login">Sign-in</string>
     <string name="set_social_account">Social account</string>
-    <string name="set_signed_in">Signed in</string>
     <string name="set_not_connected">Not connected</string>
     <string name="set_checking">Checking</string>
-    <string name="set_group_external">External services</string>
     <string name="set_web3_wallet">WEB3 wallet</string>
     <string name="set_wallet_linked">Connected</string>
     <string name="set_wallet_connect">Connect</string>
     <string name="set_wallet_unknown">Couldn\'t check</string>
-    <string name="set_external_note">We\'ll let you know when more connections are ready.</string>
     <string name="set_delete_account">Delete account</string>
     <string name="set_logout">Sign out</string>
     <string name="set_logout_title">Sign out?</string>
@@ -93,8 +79,8 @@
     <string name="set_delete_title">Delete your account?</string>
     <string name="set_delete_heading">This deletes the following from the server:</string>
     <string name="set_delete_item_runs">Runs and GPS routes</string>
-    <string name="set_delete_item_sup">SUP history · posts and comments</string>
-    <string name="set_delete_item_places">Courses · place marks</string>
+    <string name="set_delete_item_sup">SUP history, posts and comments</string>
+    <string name="set_delete_item_places">Courses and place marks</string>
     <string name="set_delete_cannot_undo">Deleted information can\'t be restored.</string>
     <string name="set_delete_crew_leader">If you lead a crew, its longest-standing member becomes the leader.</string>
     <string name="set_delete_crew_chat">Messages and notices you left in crew chats stay, shown as from a deleted user.</string>
@@ -108,27 +94,24 @@
     <string name="set_contact_options">How to contact us</string>
     <string name="set_close">Close</string>
     <string name="set_theme_preview">Preview</string>
-    <string name="set_theme_preview_label">Distance so far</string>
     <string name="set_theme_system">Follow device</string>
     <string name="set_theme_system_desc">Uses your phone\'s theme.</string>
     <string name="set_theme_dark">Dark</string>
-    <string name="set_theme_dark_desc">Deep navy background.</string>
+    <string name="set_theme_dark_desc">Dark background.</string>
     <string name="set_theme_light">Light</string>
     <string name="set_theme_light_desc">Light background.</string>
-    <string name="set_theme_note">Changes apply right away and stay next time.</string>
-    <string name="set_language_intro">Changes apply immediately.</string>
     <string name="set_language_note">Posts and names stay in their original language.</string>
     <string name="set_faq">FAQ</string>
     <string name="set_faq_q_earn">How do I earn SUP?</string>
     <string name="set_faq_a_earn">You earn SUP by walking and running. See the results in your wallet history.</string>
     <string name="set_faq_q_stopped">Why did earning stop?</string>
-    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and wallet history. If you met the conditions but see nothing, contact us.</string>
+    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and wallet history. If you ran enough to earn but see nothing, contact us.</string>
     <string name="set_faq_q_grade">How are shoe grades decided?</string>
     <string name="set_faq_a_grade">Every shoe has a set grade. Tap one of your shoes to see its grade and stats.</string>
     <string name="set_faq_q_withdraw">Can I withdraw from my wallet?</string>
     <string name="set_faq_a_withdraw">For now you can see your SUP balance and history. Sending to an external wallet isn\'t supported yet.</string>
-    <string name="set_faq_q_draw">How do free draws work?</string>
-    <string name="set_faq_a_draw">New members get 10 free draws, plus 3 free draws every day.\n\nConnect a WEB3 wallet to get 10 more premium draws. While connected, every 1 km you run earns 1 premium draw.</string>
+    <string name="set_faq_q_draw">How do I get free draws?</string>
+    <string name="set_faq_a_draw">New members get 10 free draws.\n\nAfter that, draws come from boxes. You get a normal box for opening the app, for the steps of your runs and for reaching 6,000 steps in a day. Premium boxes come from running through the week, a 7-day goal streak and shoe levels. You can also buy boxes with SUP.</string>
     <string name="set_guide">App guide</string>
     <string name="set_guide_desc">See the app tour again.</string>
     <string name="set_contact_mail">Contact us by email</string>
@@ -141,15 +124,9 @@
     <string name="set_mail_open_failed_body">Copy the address and paste it into the email you use.</string>
     <string name="set_mail_subject">StepUp support</string>
     <string name="set_goal_steps">steps</string>
-    <string name="set_goal_minus">− 500</string>
-    <string name="set_goal_plus">+ 500</string>
-    <string name="set_goal_range">%1$s–%2$s steps · in steps of 500</string>
-    <string name="set_goal_distance">Estimated distance</string>
-    <string name="set_goal_distance_value">about %1$s km</string>
-    <string name="set_goal_bonus">Base goal bonus</string>
     <string name="set_goal_bonus_value">%1$s SUP</string>
     <string name="set_goal_note">Your goal is saved as soon as you change it.</string>
     <string name="set_goal_save_failed">Couldn\'t save your goal. Showing your saved goal.</string>
-    <string name="set_goal_decrease">Decrease goal by 500 steps</string>
-    <string name="set_goal_increase">Increase goal by 500 steps</string>
+    <string name="set_goal_decrease">Decrease goal by %1$s steps</string>
+    <string name="set_goal_increase">Increase goal by %1$s steps</string>
 </resources>

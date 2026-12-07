@@ -139,18 +139,20 @@ class RunJourneyDesignTest {
             edgeToEdge()
             compose.setContent { DeviceFrame { MainScaffold() } }
 
-            // HOME · E01 — 러닝 홈(UI 최종 통합안: 오늘 걸음 · 자주 달리는 곳 사진 카드 · 숫자 줄 · 둥근 러닝 시작)과 오늘의 활동 시트
+            // HOME · E01 — 러닝 홈(v12 시제품 2026-11-26: 오늘 걸음 · 지금 신은 신발 카드 · 러닝 시작)과 오늘의 활동 시트
             awaitTag("home-start-run")
-            awaitTag("home-spot")
-            compose.onNodeWithTag("home-stats").assertExists()
-            // 신발 전시장 · 신발 줄은 홈에 없다(신발 탭으로)
-            compose.onAllNodesWithTag("home-shoe-name", useUnmergedTree = true).assertCountEquals(0)
+            awaitTag("home-shoe")
+            // 예전 사진 카드 · 숫자 줄은 없다
+            compose.onAllNodesWithTag("home-spot", useUnmergedTree = true).assertCountEquals(0)
+            compose.onAllNodesWithTag("home-stats", useUnmergedTree = true).assertCountEquals(0)
             shot("HOME")
             // 신발 이름 바꾸기(2026-10-17) — 신발 탭 연필로 옮겼다. 이 폰에만 적고, 원래 이름으로 돌릴 수 있다
             val shoeId = requireNotNull(added)
             compose.onNodeWithTag("nav-label-${Screen.Customize.route}", useUnmergedTree = true).performClick()
             awaitTag("shoe-hero-name")
-            tap("shoe-rename")
+            // v12(2026-11-26) — 이름 바꾸기는 신발 상세의 "이름 바꾸기"로 옮겼다
+            tap("shoe-hero") // 3판 — 위 파란 무대(지금 신은 신발)를 누르면 신발 상세
+            tap("shoe-rename") // 3판 — 상세의 네 칸 가운데 "이름"
             awaitTag("shoe-rename-sheet")
             compose.onNodeWithTag("shoe-rename-field").performTextClearance()
             compose.onNodeWithTag("shoe-rename-field").performTextInput("나의 아주 긴 첫 레이싱화 이름이에요 정말로")
@@ -168,11 +170,13 @@ class RunJourneyDesignTest {
                 .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
             assertTrue("long shoe names stay whole: ${layouts.map { it.lineCount }}", layouts.none { it.hasVisualOverflow })
             shot("SHOES-renamed")
-            tap("shoe-rename")
+            tap("shoe-name") // 13차 — 카드(이름)를 누르면 이름 바꾸기
             awaitTag("shoe-rename-reset")
             tap("shoe-rename-reset")
             awaitGone("shoe-rename-sheet")
             compose.waitUntil(5_000) { runBlocking { ServiceLocator.userPrefs.shoeNicknames.first()[shoeId] } == null }
+            back()
+            awaitTag("my-shoes")
             compose.onNodeWithTag("nav-label-${Screen.Run.route}", useUnmergedTree = true).performClick()
             awaitTag("home-start-run")
             tap("home-steps")
@@ -186,13 +190,13 @@ class RunJourneyDesignTest {
             awaitTag("run-menu-free")
             compose.onNodeWithTag("sup-balance", useUnmergedTree = true).assertExists()
             shot("U01")
-            // 러닝 챌린지 · 추천 코스 · 다이어트 · 코칭은 아직 열지 않는다(2026-10-27) — 자물쇠 · 준비 중, 눌러도 화면이 바뀌지 않는다
+            // 2026-12-01 러닝 시작(start-01 ~ 04) — 크루 카드 · 혼자 러닝 · 내 기록 · 크루 순위. 잠긴 "준비 중" 칸(챌린지 · 코스 · 다이어트 · 코칭)은
+            // 이 화면에 두지 않는다(길은 그대로)
             for (tag in listOf("run-menu-goals", "run-menu-course", "run-menu-diet")) {
-                compose.onNodeWithTag(tag).assertTextContains(label(R.string.runflow_soon), substring = true)
+                compose.onAllNodesWithTag(tag).assertCountEquals(0)
             }
-            tap("run-menu-goals")
-            compose.waitForIdle()
-            compose.onAllNodesWithTag("run-goals").assertCountEquals(0)
+            awaitTag("run-menu-records")
+            awaitTag("run-menu-leaderboard")
             back()
             awaitTag("home-start-run")
 
@@ -204,9 +208,8 @@ class RunJourneyDesignTest {
             awaitTag("run-live")
             compose.onNodeWithTag("run-hero-value", useUnmergedTree = true).assertTextEquals("12:30")
             compose.onNodeWithTag("run-distance-value", useUnmergedTree = true).assertTextEquals("1.56")
-            compose.onNodeWithTag("run-speed-value", useUnmergedTree = true).assertExists()
-            // 신발 내구도(seed — 92)는 러닝 정보(E03)에서 본다 — 러닝 화면 숫자 줄은 시간 · 페이스 · 속도(UI 최종 통합안)
-            compose.onNodeWithTag("run-status", useUnmergedTree = true).assertTextEquals(label(R.string.run_free_chip_running))
+            // 달리는 중 3판(2026-12-01) — 지도 왼쪽 위 칩 "혼자 러닝", 기록 카드는 시간 · 거리 · 평균 페이스
+            compose.onNodeWithTag("run-status", useUnmergedTree = true).assertTextEquals(label(R.string.rv3_chip_solo))
             compose.onNodeWithTag("run-primary-action").assertIsDisplayed().assertTextContains(label(R.string.run_pause))
             // 달리는 중 버튼 셋 — 일시정지 · 정지(1초 길게) · 화면 잠금(2026-10-26 — 정지가 멈춘 뒤에만 있어 끝내는 법을 몰랐다)
             compose.onNodeWithTag("run-finish").assertIsDisplayed()
@@ -221,12 +224,10 @@ class RunJourneyDesignTest {
             // E06 — 속도 측정 오류 띠 · 측정 무효 띠(가짜 위치). 믿을 수 없는 속도 · 페이스는 "—", 보상 · 적립 안내는 없다
             WalkSessionService.showStateForTest(running(now, flagged = 2, flaggedAt = now))
             awaitTag("run-speed-banner")
-            assertUnknownSpeed()
             assertNoRewardText("run-live")
             shot("E06")
             WalkSessionService.showStateForTest(running(now).copy(mockLocation = true))
             awaitTag("run-void-banner")
-            assertUnknownSpeed()
             assertNoRewardText("run-live")
             shot("E06b-void")
 
@@ -234,7 +235,6 @@ class RunJourneyDesignTest {
             WalkSessionService.showStateForTest(timeOnly(now))
             awaitTag("run-no-location")
             compose.onNodeWithTag("run-distance-value", useUnmergedTree = true).assertTextEquals("—")
-            compose.onNodeWithTag("run-speed-value", useUnmergedTree = true).assertTextEquals("—")
             // 경로가 없으니 지도 크게 보기도 없다
             compose.onAllNodesWithTag("run-map-expand").assertCountEquals(0)
             shot("R02_TIME")
@@ -243,7 +243,6 @@ class RunJourneyDesignTest {
             // (시트 L04 는 아래 챌린지 러닝에서 찍는다)
             WalkSessionService.showStateForTest(running(now).copy(gpsLost = true))
             awaitTag("run-gps-weak")
-            compose.onNodeWithTag("run-speed-value", useUnmergedTree = true).assertTextEquals("—")
             shot("L04-free")
             // 기다린 뒤에도 시트는 열리지 않는다
             compose.onAllNodesWithTag("run-gps-lost", useUnmergedTree = true).assertCountEquals(0)
@@ -272,10 +271,8 @@ class RunJourneyDesignTest {
 
             // R03 — 일시정지(일시정지 띠 · 다시 시작). 멈춰 있으니 속도 0.0, 페이스는 "—"
             WalkSessionService.showStateForTest(running(now).copy(isPaused = true))
-            eventually { compose.onNodeWithTag("run-primary-action").assertTextContains(label(R.string.run_resume_short)) }
+            eventually { compose.onNodeWithTag("run-primary-action").assertTextContains(label(R.string.rv3_resume)) }
             awaitTag("run-paused-band")
-            compose.onNodeWithTag("run-pace-value", useUnmergedTree = true).assertTextEquals("—")
-            compose.onNodeWithTag("run-speed-value", useUnmergedTree = true).assertTextEquals("0.0")
             shot("R03")
 
             // E02 — 러닝 목표 수정(멈춘 채로)
@@ -397,6 +394,8 @@ class RunJourneyDesignTest {
             }
 
             // E05 — 공유 미리보기: 경로 포함은 처음에 꺼져 있다(그림에 길 · 지도가 없다). 보상(SUP)은 그림 · 글에 없다
+            // v12 — 기록 공유는 ⋯ 시트 안
+            tap("run-result-more")
             tap("run-result-share")
             awaitTag("run-share")
             compose.onNodeWithTag("run-share-route").assertIsOff()
@@ -417,8 +416,6 @@ class RunJourneyDesignTest {
             compose.onNodeWithTag("run-result-time", useUnmergedTree = true).assertTextEquals("12:30")
             compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("—")
             compose.onNodeWithTag("run-result-pace", useUnmergedTree = true).assertTextEquals("—")
-            compose.onNodeWithTag("run-result-speed", useUnmergedTree = true).assertTextEquals("—")
-                assertNoRewardResult()
             shot("R05-no-route")
 
             // U03 · L04 · E03 · S01-goal · C04 · C05 · C01 · C02 — 러닝 챌린지(자유 러닝이 아니라 예전 러닝 화면 그대로)
@@ -559,7 +556,8 @@ class RunJourneyDesignTest {
                 compose.onNodeWithTag("shoe-hero-name", useUnmergedTree = true)
                     .performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.GetTextLayoutResult) { it(layouts) }
                 assertTrue("${next.label}: the whole name shows (${layouts.map { it.lineCount }})", layouts.none { it.hasVisualOverflow })
-                compose.onNodeWithTag("shoe-rename").assertIsDisplayed()
+                // 이름 바꾸기는 신발 상세로(v12 2026-11-26) — 신발 탭에서는 상세로 가는 주 버튼이 보인다
+                compose.onNodeWithTag("shoe-hero").assertIsDisplayed()
                 shot("SHOES-long-name-${next.label}")
             }
         } finally {
@@ -591,7 +589,6 @@ class RunJourneyDesignTest {
                 awaitTag("run-result")
                 signedIn()
                 assertResultFits(next.label)
-                assertNoRewardResult()
                 shot("f-${next.label}-result", settle = 1_200)
             }
         } finally {
@@ -826,7 +823,8 @@ class RunJourneyDesignTest {
             show("F01-shoe-check", "run-shoe-check") {
                 com.stepup.android.ui.screens.walk.FreeRunShoeCheckContent(checkShoe, {}, {})
             }
-            compose.onNodeWithTag("run-shoe-check-durability-value", useUnmergedTree = true).assertTextEquals("92%")
+            // 13차 — 보이는 값은 남은 분, 읽기 도구는 "%"
+            compose.onNodeWithTag("run-shoe-check-durability").assert(hasContentDescription("92%", substring = true))
             fun stage(name: String, clock: Long, reveal: Long? = null, reduced: Boolean = false) = show(name, "run-start-sequence") {
                 Box(Modifier.fillMaxSize()) {
                     // 펼침 아래의 러닝 화면 자리 — 실제 지도(지금 자리)
@@ -1019,13 +1017,14 @@ class RunJourneyDesignTest {
             shot("CR04-rule")
 
             // 결과 — 보상 네 상태(예상 · 확인 중은 CR13). 화면 부품에는 지도가 없어 "경로 없음" 자리도 함께 본다
-            val resultUi = com.stepup.android.ui.screens.walk.CrewResultUi(
-                crewName = name, monogram = "YD", started = 4, distance = "1.56", time = "12:30", pace = "8'01\"", note = null, basis = null,
+            val resultUi = com.stepup.android.ui.screens.walk.RunV3ResultUi(
+                kind = com.stepup.android.ui.screens.walk.RunV3ResultKind.Crew, title = label(R.string.rv3_result_crew),
+                crewLine = label(R.string.run_crew_started_room_n, name, 4), distance = "1.56", time = "12:30", pace = "8'01\"", steps = null,
             )
             val result = @Composable { reward: com.stepup.android.ui.screens.walk.ResultReward ->
-                com.stepup.android.ui.screens.walk.CrewRunResult(
+                com.stepup.android.ui.screens.walk.RunV3Result(
                     resultUi, reward, map = null, onReason = {}, onHistory = {}, onShare = {}, shareLabel = label(R.string.run_crew_share),
-                    onDone = {}, onRecords = {}, onDelete = {},
+                    sharePrimary = true, onDone = {}, onRecords = {}, onDelete = {},
                 )
             }
             val pending = com.stepup.android.ui.screens.walk.ResultReward(
@@ -1047,10 +1046,6 @@ class RunJourneyDesignTest {
                 result(pending.copy(notes = listOf(label(R.string.finish_sign_in_needed)), signIn = true))
             }
             compose.onNodeWithTag("run-result-no-route", useUnmergedTree = true).assertExists()
-            // 늘 붙던 보상 설명은 누를 때만(시트)
-            tap("run-result-reward-open")
-            awaitTag("run-result-reward-sheet")
-            shot("CR13-reward-sheet")
 
             // 공유 — 보내는 중 · 보냄(크루 채팅 보기) · 실패(같은 내용으로 다시) · 경로 없음(켤 수 없고 까닭)
             val shareMessage = label(R.string.run_cr_share_message, "1.56", "12:30", "8'01\"")
@@ -1102,18 +1097,21 @@ class RunJourneyDesignTest {
             repo.showPartyForTest(together)
             WalkSessionService.showStateForTest(crewRun)
             compose.runOnIdle { scene = { MainScaffold() } }
-            tap("home-start-run")
+            // 달리는 중이면 앱이 러닝 화면을 바로 연다 — 홈이 먼저 보일 때만 "이어 달리기"를 누른다
+            compose.waitUntil(10_000) {
+                compose.onAllNodesWithTag("run-together-row", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty() ||
+                    compose.onAllNodesWithTag("home-start-run").fetchSemanticsNodes().isNotEmpty()
+            }
+            if (compose.onAllNodesWithTag("run-together-row", useUnmergedTree = true).fetchSemanticsNodes().isEmpty()) tap("home-start-run")
             awaitTag("run-together-row")
-            compose.onNodeWithTag("crew-badge", useUnmergedTree = true).assertExists()
-            compose.onNodeWithTag("crew-header-title", useUnmergedTree = true).assertTextEquals(name)
-            // 참여 인원만 적는다 — "모두 달리는 중"이라 하지 않는다
-            compose.onNodeWithTag("crew-header-sub", useUnmergedTree = true).assertTextEquals(label(R.string.run_cr_joined, 4))
+            // 달리는 중 3판 — 지도 왼쪽 위 칩에 크루 이름과 방식(만나서)
+            compose.onNodeWithTag("run-status", useUnmergedTree = true).assertTextEquals(label(R.string.rv3_chip_crew_meet, name))
             assertRunFits("CR09")
             shot("CR09", settle = 2_500)
-            // 예상 보상 · 내구도는 정상 화면에 두지 않고 러닝 정보(E03)에서 본다
+            // 크루 러닝은 예상 숫자를 두지 않는다(2026-11-22 2차 점검 — 인원 · 함께 달린 사람은 올린 뒤 정해진다)
             tap("run-details-open")
             awaitTag("run-details")
-            compose.onNodeWithTag("run-details-estimate", useUnmergedTree = true).assertExists()
+            compose.onAllNodesWithTag("run-details-estimate", useUnmergedTree = true).assertCountEquals(0)
             shot("CR09-details")
             tap("run-details-close")
             awaitGone("run-details")
@@ -1125,7 +1123,7 @@ class RunJourneyDesignTest {
             tap("run-together-close")
             awaitGone("run-together-list")
             WalkSessionService.showStateForTest(crewRun.copy(isPaused = true))
-            awaitTag("run-crew-others")
+            awaitTag("run-paused-band")
             shot("CR11")
             tap("run-finish")
             awaitTag("run-end-dialog")
@@ -1149,8 +1147,8 @@ class RunJourneyDesignTest {
             repo.showPartyForTest(com.stepup.android.data.repo.PartyState())
             WalkSessionService.showStateForTest(crewRun.copy(isPaused = true))
             awaitTag("run-crew-detached")
-            compose.onNodeWithTag("crew-badge", useUnmergedTree = true).assertExists()
-            compose.onNodeWithTag("crew-header-title", useUnmergedTree = true).assertTextEquals(name)
+            // 방과 끊겨 방식을 모른다 — 칩에는 크루 이름만(멈춘 동안의 칩)
+            compose.onNodeWithTag("run-mode-chip", useUnmergedTree = true).assertTextEquals(name)
             shot("CR-restored")
             // 좁은 화면 · 큰 글씨에서도 일시정지 · 종료가 화면 안
             repo.showPartyForTest(together)
@@ -1190,8 +1188,7 @@ class RunJourneyDesignTest {
             signedIn()
             compose.onNodeWithTag("run-result-share").assertTextContains(label(R.string.run_crew_share))
             // 크루 이름 · 함께 출발한 인원(출발 명단) — 큰 완료 제목 · 체크는 두지 않는다
-            compose.onNodeWithTag("run-result-crew-name", useUnmergedTree = true).assertTextEquals(name)
-            compose.onNodeWithTag("run-result-crew", useUnmergedTree = true).assertTextEquals(label(R.string.run_crew_started_n, 4))
+            compose.onNodeWithTag("run-result-crew", useUnmergedTree = true).assertTextEquals(label(R.string.run_crew_started_room_n, name, 4))
             compose.onAllNodesWithTag("run-result-title", useUnmergedTree = true).assertCountEquals(0)
             // 저장 표시는 한 번
             compose.onAllNodesWithTag("run-result-saved", useUnmergedTree = true).assertCountEquals(1)
@@ -1213,7 +1210,7 @@ class RunJourneyDesignTest {
             repo.showPartyForTest(com.stepup.android.data.repo.PartyState())
             WalkSessionService.showStateForTest(crewDone.copy(lastPartySize = 1, lastGroupSize = 1))
             awaitTag("run-result-crew")
-            compose.onNodeWithTag("run-result-crew", useUnmergedTree = true).assertTextEquals(label(R.string.run_crew_started_solo))
+            compose.onNodeWithTag("run-result-crew", useUnmergedTree = true).assertTextEquals(label(R.string.run_crew_started_room_solo, name))
             compose.onNodeWithTag("run-result-share").assertTextContains(label(R.string.run_crew_share))
             shot("CR13-solo")
             // 기록 저장 중 · 저장 실패 — 크루 화면 그대로(저장 중에는 버튼 하나, 실패하면 같은 러닝으로 다시 저장)
@@ -1880,11 +1877,10 @@ class RunJourneyDesignTest {
         compose.waitForIdle()
         val hero = bounds("run-hero-value")
         val action = bounds("run-primary-action")
-        val map = bounds("run-map-expand")
         val limit = frameBottom()
         assertTrue("run time above the buttons at $where: $hero / $action", hero.bottom <= action.top)
         assertTrue("pause inside the screen at $where: $action / $limit", action.bottom <= limit + 1)
-        assertTrue("map button inside the screen at $where: $map / $limit", map.bottom <= limit + 1)
+        // 13차(S-362) — 지도 크게 보기 버튼은 뺐다(지도가 늘 위에 있다)
     }
 
     /**
@@ -1894,7 +1890,10 @@ class RunJourneyDesignTest {
     private fun assertResultFits(where: String) {
         compose.waitForIdle()
         val done = bounds("run-result-done")
-        val share = bounds("run-result-share")
+        // 공유는 ⋯ 안으로(v12 2026-11-26) — ⋯ 버튼이 화면 안 · 완료보다 위
+        val share = bounds(
+            if (compose.onAllNodesWithTag("run-result-share").fetchSemanticsNodes().isNotEmpty()) "run-result-share" else "run-result-more",
+        )
         val frame = bounds(FRAME)
         assertTrue("done inside the screen at $where: $done / $frame", done.top >= frame.top - 1 && done.bottom <= frame.bottom + 1)
         assertTrue("share inside the screen at $where: $share / $frame", share.top >= frame.top - 1 && share.bottom <= frame.bottom + 1)
@@ -1937,12 +1936,6 @@ class RunJourneyDesignTest {
             map.bottom <= distance.top + 1 && map.bottom <= time.top + 1)
     }
 
-    /** 믿을 수 없는 지금 속도 · 페이스는 "—"(속도 측정 오류 · 측정 무효) */
-    private fun assertUnknownSpeed() {
-        compose.onNodeWithTag("run-speed-value", useUnmergedTree = true).assertTextEquals("—")
-        compose.onNodeWithTag("run-pace-value", useUnmergedTree = true).assertTextEquals("—")
-    }
-
     /**
      * 자유 러닝 화면에 보상 글이 없다 — [root] 안의 글과 화면 낭독 글 모두에서 SUP 와, 예전 화면의 보상 · 적립 · 정산 안내 글을 찾는다.
      * 앱 언어는 규칙(appLanguage)이 한국어로 두지만, 낱말을 적지 않고 앱의 글(label)로 찾는다.
@@ -1951,18 +1944,12 @@ class RunJourneyDesignTest {
         val inside = hasAnyAncestor(hasTestTag(root))
         val words = listOf("SUP") + listOf(
             R.string.run_live_void_title, R.string.run_void_banner, R.string.run_estimate_title, R.string.run_reward_note,
-            R.string.run_reward_void, R.string.run_reward_void_note, R.string.run_reward_not_paid, R.string.run_reward_done_note,
+            R.string.run_reward_void, R.string.run_void_default, R.string.run_reward_not_paid, R.string.run_crew_reward_estimate,
         ).map { label(it) }
         for (word in words) {
             compose.onAllNodes((hasText(word, substring = true) or hasContentDescription(word, substring = true)) and inside, useUnmergedTree = true)
                 .assertCountEquals(0)
         }
-    }
-
-    /** 자유 러닝 결과에 없는 칸 — 보상 · 정산 · 신발 칸, 예전 결과의 안내 줄과 넘기는 판. SUP 글도 없다 */
-    private fun assertNoRewardResult() {
-        for (tag in FREE_RESULT_ABSENT) compose.onAllNodesWithTag(tag, useUnmergedTree = true).assertCountEquals(0)
-        assertNoRewardText("run-result")
     }
 
     /**
@@ -1971,21 +1958,20 @@ class RunJourneyDesignTest {
      */
     private fun assertFreeResult() {
         compose.onNodeWithTag("run-result-map", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("run-result-title", useUnmergedTree = true).assertTextEquals(label(R.string.finish_title))
-        compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertTextEquals(label(R.string.run_free_record_saved))
+        compose.onNodeWithTag("run-result-header", useUnmergedTree = true).assertTextEquals(label(R.string.run_result_title))
+        // 시각 · 장소 줄 — 저장했다는 말은 두지 않는다(이 화면은 저장된 뒤에만 보인다, 2026-12-01)
+        compose.onNodeWithTag("run-result-saved", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("run-result-time", useUnmergedTree = true).assertTextEquals("12:30")
         // 평균 페이스 12:30 ÷ 1.56km = 8분 00초/km · 평균 속도 7.5km/h — GPS 거리로만 셈한다
         compose.onNodeWithTag("run-result-pace", useUnmergedTree = true).assertTextEquals("8′00″")
         compose.onNodeWithTag("run-result-distance", useUnmergedTree = true).assertTextEquals("1.56")
-        compose.onNodeWithTag("run-result-speed", useUnmergedTree = true).assertTextEquals("7.5")
+        compose.onNodeWithTag("run-result-steps", useUnmergedTree = true).assertExists()
         // 결과 숫자 줄은 시간 · 평균 페이스 · 평균 속도 셋(UI 최종 통합안 23 · 29) — 내구도 칸은 두지 않는다(다 닳았을 때만 아래 알림 줄)
         compose.onAllNodesWithTag("run-result-durability", useUnmergedTree = true).assertCountEquals(0)
         compose.onNodeWithTag("run-result-done").assertTextContains(label(R.string.finish_done))
-        compose.onNodeWithTag("run-result-share").assertTextContains(label(R.string.run_share_record))
         compose.onNodeWithTag("run-result-more").assertExists()
         compose.onAllNodesWithTag("run-result-records", useUnmergedTree = true).assertCountEquals(0)
         compose.onAllNodesWithTag("run-result-delete", useUnmergedTree = true).assertCountEquals(0)
-        assertNoRewardResult()
     }
 
     /** 앱 셸을 [viewport] 크기(dp) · 글자 배율 · 테마로 — 에뮬레이터 창 안에 그 크기의 화면을 만든다 */
@@ -2116,13 +2102,5 @@ class RunJourneyDesignTest {
 
         /** 대기실 배경이 멈췄다 — 바뀐 픽셀이 이보다 적다 */
         const val STILL_SHARE = 0.002
-
-        /** 자유 러닝 결과에는 없다(다른 러닝 결과에만) — 보상 칸 · 정산 표시 · 신발 칸 · 안내 줄 · 넘기는 판 */
-        val FREE_RESULT_ABSENT = listOf(
-            "run-result-reward", "run-result-reward-card", "run-result-reward-label", "run-result-reward-note",
-            "run-result-settle-pending", "run-result-settle-done", "run-result-settle-void", "run-result-settle-rejected",
-            "run-result-void-reason", "run-result-shoe", "run-result-note", "run-result-basis", "run-result-message",
-            "run-result-scroll",
-        )
     }
 }

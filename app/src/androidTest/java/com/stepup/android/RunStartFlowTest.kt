@@ -11,6 +11,9 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assert
+import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -62,12 +65,13 @@ class RunStartFlowTest {
         RunPermissionSheet.NotificationRationale to "perm-sheet-notification",
     )
 
-    @Test fun countdownStartsExactlyOnceAndTapSkipsAhead() {
-        var starts = 0
+    /** 챌린지 · 코스 · 다이어트의 3-2-1(2026-12-01) — 기록은 이미 켜져 있고 이 화면은 보이기만 한다. 누르면 바로 러닝 화면, 끝은 한 번 */
+    @Test fun countdownShowsOverTheRunAndTapSkipsAhead() {
+        var done = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
             StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
-                RunCountdown(courseName = null, locationAllowed = true, onGo = { starts++ }, onCancel = {})
+                RunCountdown(courseName = null, locationAllowed = true, onDone = { done++ })
             } }
         }
         compose.mainClock.advanceTimeByFrame()
@@ -76,25 +80,23 @@ class RunStartFlowTest {
         compose.onNodeWithText("2").assertIsDisplayed()
         compose.onNodeWithTag("run-countdown").performClick()
         compose.mainClock.advanceTimeBy(5_000)
-        assertEquals("tap starts once and the timer does not start again", 1, starts)
+        assertEquals("tap ends once and the timer does not end again", 1, done)
     }
 
-    @Test fun cancelledCountdownNeverStarts() {
-        var starts = 0
-        var shown by mutableStateOf(true)
+    /** 이미 달리는 중이라 시작 취소는 없다 — 뒤로 가기는 러닝 화면으로(끝 한 번) */
+    @Test fun countdownHasNoCancelAndBackGoesToTheRun() {
+        var done = 0
         compose.mainClock.autoAdvance = false
         compose.setContent {
             StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
-                if (shown) {
-                    RunCountdown(courseName = "Hangang 5K", locationAllowed = false,
-                        onGo = { starts++ }, onCancel = { shown = false })
-                }
+                RunCountdown(courseName = "Hangang 5K", locationAllowed = false, onDone = { done++ })
             } }
         }
         compose.mainClock.advanceTimeByFrame()
-        compose.onNodeWithTag("run-countdown-cancel").performClick()
+        compose.onAllNodesWithTag("run-countdown-cancel").assertCountEquals(0)
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
         compose.mainClock.advanceTimeBy(5_000)
-        assertEquals(0, starts)
+        assertEquals(1, done)
     }
 
     /** 멈춘 시계로는 화면이 그려지지 않아 캡처가 비었다 — 캡처는 보통 시계로 따로 찍는다 */
@@ -107,10 +109,10 @@ class RunStartFlowTest {
     private fun countdownCapture(located: Boolean, name: String) {
         compose.setContent {
             StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
-                RunCountdown(courseName = if (located) null else "Hangang 5K", locationAllowed = located, onGo = {}, onCancel = {})
+                RunCountdown(courseName = if (located) null else "Hangang 5K", locationAllowed = located, onDone = {})
             } }
         }
-        compose.onNodeWithTag("run-countdown-cancel").assertIsDisplayed()
+        compose.onNodeWithTag("run-countdown").assertIsDisplayed()
         if (located) {
             compose.onNodeWithText(compose.activity.getString(R.string.run_countdown_gps_on)).assertIsDisplayed()
         } else {
@@ -210,10 +212,10 @@ class RunStartFlowTest {
     }
 
     /**
-     * 자유러닝 시작(2026-10-17 전달본) — 3·2·1·0 → StepUP! → 지도 펼침. 러닝 기록은 펼침에 들어갈 때(3,760ms) 한 번만 시작하고,
-     * 러닝이 실제로 켜진 것을 본 뒤에 펼친다. 프레임이 쌓이고 다시 그려져도 시작은 한 번이다.
+     * 자유러닝 시작 — 누른 순간 러닝 기록을 한 번 시작하고(2026-11-26 테스터 "누르자마자 측정되게"), 연출은 그 위에 3 · 2 · 1 · 0 →
+     * StepUP! → 지도 펼침을 다 보인다(2026-12-01). 러닝이 실제로 켜진 것을 본 뒤에 펼친다. 프레임이 쌓이고 다시 그려져도 시작은 한 번이다.
      */
-    @Test fun freeStartSequenceStartsOnceAtReveal() {
+    @Test fun freeStartSequenceStartsOnceImmediately() {
         var starts = 0
         var finished = 0
         var failed = 0
@@ -234,47 +236,69 @@ class RunStartFlowTest {
             } }
         }
         compose.mainClock.advanceTimeByFrame()
-        // 숫자와 원호만 — 제목 · 안내 · 취소 버튼이 없다
+        assertEquals("누른 순간 기록을 시작한다", 1, starts)
+        // 연출은 3 부터 — 기록은 이미 돈다. 시작 취소는 없다
         compose.onNodeWithTag("run-countdown-digit", useUnmergedTree = true).assertTextEquals("3")
         compose.onAllNodesWithTag("run-countdown-cancel").assertCountEquals(0)
-        compose.onAllNodesWithTag("run-countdown-kicker", useUnmergedTree = true).assertCountEquals(0)
-        compose.mainClock.advanceTimeBy(1_050)
-        compose.onNodeWithTag("run-countdown-digit", useUnmergedTree = true).assertTextEquals("2")
         compose.mainClock.advanceTimeBy(2_000)
-        compose.onNodeWithTag("run-countdown-digit", useUnmergedTree = true).assertTextEquals("0")
-        compose.mainClock.advanceTimeBy(600)
-        assertEquals("StepUP! 까지는 기록을 시작하지 않는다", 0, starts)
-        compose.mainClock.advanceTimeBy(200)
-        assertEquals("펼침에 들어가며 한 번 시작한다", 1, starts)
-        compose.mainClock.advanceTimeBy(2_000)
+        assertEquals("연출 도중에는 끝나지 않는다", 0, finished)
+        compose.mainClock.advanceTimeBy(3_000)
         assertEquals("다시 그려져도 시작은 한 번", 1, starts)
         assertEquals(1, finished)
         assertEquals(0, failed)
     }
 
-    /** 기록 전 뒤로 가기 — 시작 취소. 아무것도 시작하지 않는다 */
-    @Test fun freeStartBackBeforeRevealNeverStarts() {
+    /** 시작한 뒤 뒤로 가기 — 기록은 이미 시작했다(취소하지 않는다). 시작은 한 번 */
+    @Test fun freeStartBackAfterTapKeepsTheRun() {
         var starts = 0
         var cancels = 0
+        compose.mainClock.autoAdvance = false
+        compose.setContent {
+            StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
+                FreeRunStartSequence(
+                    sessionActive = false, startRefusals = 0,
+                    onStartSession = { starts++; true }, onFinished = {}, onFailed = {},
+                    onCancel = { cancels++ },
+                )
+            } }
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
+        compose.mainClock.advanceTimeBy(500)
+        assertEquals(0, cancels)
+        assertEquals(1, starts)
+    }
+
+    /**
+     * 기록이 켜진 뒤 연출 중 뒤로 가기 — 아래 러닝을 멈추지 않고(이 겹이 받는다) 3·2·1 을 건너뛰어 바로 펼친다(2026-12-01 점검:
+     * 예전엔 러닝 화면의 뒤로 가기가 러닝을 멈춰 "StepUP!" 뒤에 멈춘 러닝이 드러났다)
+     */
+    @Test fun freeStartBackWhileCountingSkipsToTheRun() {
+        var finished = 0
+        var cancels = 0
+        var active by mutableStateOf(false)
         var shown by mutableStateOf(true)
         compose.mainClock.autoAdvance = false
         compose.setContent {
             StepUpTheme(ThemeMode.DARK) { ExperienceProvider {
                 if (shown) {
                     FreeRunStartSequence(
-                        sessionActive = false, startRefusals = 0,
-                        onStartSession = { starts++; true }, onFinished = {}, onFailed = {},
-                        onCancel = { cancels++; shown = false },
+                        sessionActive = active, startRefusals = 0,
+                        onStartSession = { active = true; true },
+                        onFinished = { finished++; shown = false },
+                        onFailed = {},
+                        onCancel = { cancels++ },
                     )
                 }
             } }
         }
-        compose.mainClock.advanceTimeBy(2_000)
+        compose.mainClock.advanceTimeByFrame()
+        compose.mainClock.advanceTimeBy(300)
         compose.runOnUiThread { compose.activity.onBackPressedDispatcher.onBackPressed() }
-        compose.mainClock.advanceTimeBy(5_000)
-        compose.onNodeWithTag("run-start-sequence").assertDoesNotExist()
-        assertEquals(1, cancels)
-        assertEquals("취소한 카운트다운은 시작하지 않는다", 0, starts)
+        // 펼침(650ms)만 남는다 — 숫자를 끝까지 세지 않는다
+        compose.mainClock.advanceTimeBy(1_200)
+        assertEquals(1, finished)
+        assertEquals(0, cancels)
     }
 
     /** 시작이 거절됐다(끝나지 않은 러닝 · 저장 공간) — 지도를 펼치지 않고 거둔다. 실패한 러닝을 시작한 것처럼 보이지 않는다 */
@@ -333,13 +357,25 @@ class RunStartFlowTest {
             R.string.run_free_check_grade_level, compose.activity.getString(tierLabel(shoe.tier)), shoe.level,
         )
         compose.onNodeWithTag("run-shoe-check-grade", useUnmergedTree = true).assertTextEquals(grade)
-        compose.onNodeWithTag("run-shoe-check-durability-value", useUnmergedTree = true).assertTextEquals("68%")
-        compose.onNodeWithTag("run-shoe-check-back").performClick()
-        compose.onNodeWithTag("run-shoe-check-close").performClick()
-        assertEquals(2, cancels)
-        assertEquals("돌아가기 · 닫기는 시작하지 않는다", 0, starts)
+        // 13차 — 보이는 값은 남은 분, 읽기 도구는 "%"
+        compose.onNodeWithTag("run-shoe-check-durability").assert(hasContentDescription("68%", substring = true))
+        // 13차 S-398 — 아래 시트: 닫기(✕)는 시트(RunSheet)에만 있다 — 본문에는 돌아가기 버튼이 없다
+        compose.onAllNodesWithTag("run-shoe-check-back").assertCountEquals(0)
+        assertEquals(0, cancels)
+        assertEquals(0, starts)
+        // "이 신발로 출발"은 출발 확인 창을 띄울 뿐 — 기록은 창의 "출발"에서(2026-12-01)
         compose.onNodeWithTag("run-shoe-check-go").performClick()
+        compose.onNodeWithTag("run-start-confirm").assertIsDisplayed()
+        assertEquals(0, starts)
+        // 취소는 시트로 돌아온다
+        compose.onNodeWithTag("run-start-confirm-cancel").performClick()
+        compose.onAllNodesWithTag("run-start-confirm").assertCountEquals(0)
+        assertEquals(0, starts)
         compose.onNodeWithTag("run-shoe-check-go").performClick()
+        compose.onNodeWithTag("run-start-confirm-go").performClick()
+        compose.onAllNodesWithTag("run-start-confirm").assertCountEquals(0)
+        compose.onNodeWithTag("run-shoe-check-go").performClick()
+        compose.onAllNodesWithTag("run-start-confirm").assertCountEquals(0)
         assertEquals("출발 연타는 한 번", 1, starts)
     }
 
@@ -360,12 +396,13 @@ class RunStartFlowTest {
         }
         compose.onNodeWithTag("run-shoe-check-change").assertIsDisplayed().performClick()
         compose.onNodeWithTag("run-shoe-pick-title").assertIsDisplayed()
+        // 3판(2026-12-01 12-shoe-pick) — 짧게 누르면 바뀌지 않고, 1초 꾹(길게 누름) 눌러야 그 신발을 신는다
         compose.onNodeWithTag("run-shoe-pick-${other.id}").performClick()
         compose.waitForIdle()
-        assertEquals("짧게 누르면 바뀌지 않는다", 0, worn.size)
-        compose.onNodeWithTag("run-shoe-pick-hint").assertTextEquals(compose.activity.getString(R.string.run_shoe_pick_hint))
+        assertEquals("짧게 누르기만으로는 바뀌지 않는다", 0, worn.size)
         capture("run-shoe-pick.png")
-        compose.onNodeWithTag("run-shoe-pick-${other.id}").performTouchInput { longClick(durationMillis = 1_300) }
+        compose.onNodeWithTag("run-shoe-pick-${other.id}")
+            .performTouchInput { longClick(durationMillis = 1_300) }
         compose.waitUntil(3_000) { worn.isNotEmpty() }
         assertEquals(listOf(other.id), worn)
         // 착용이 확인되면 점검으로 돌아온다
@@ -384,6 +421,7 @@ class RunStartFlowTest {
         compose.onNodeWithTag("run-shoe-check-none").assertIsDisplayed()
         compose.onAllNodesWithTag("run-shoe-check-durability").assertCountEquals(0)
         compose.onNodeWithTag("run-shoe-check-go").performClick()
+        compose.onNodeWithTag("run-start-confirm-go").performClick()
         assertEquals(1, starts)
     }
 

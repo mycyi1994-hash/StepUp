@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 베타 초대 코드 한도 — 하루 · 지난 7일(서버 0113) -->
+<resources>
+    <string name="beta_codes_next_format">M月d日 HH:mm</string>
+    <string name="beta_codes_week_limit">7日間で作れるコードはすべて作りました。</string>
+</resources>

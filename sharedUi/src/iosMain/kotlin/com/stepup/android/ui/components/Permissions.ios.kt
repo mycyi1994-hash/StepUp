@@ -56,3 +56,21 @@ actual fun rememberNotificationPermissionLauncher(onResult: (Boolean) -> Unit): 
 /** iOS 에는 "설명을 권함"이 없다 — 한 번 거절하면 설정에서만 바꾼다 */
 @Composable
 actual fun rememberActivityRationale(): () -> Boolean = remember { { false } }
+
+/** 모임 러닝 출발 순간 — 걸음(동작 및 피트니스)을 묻고 이어서 위치를 묻는다. 둘 다 답하면 [onResult] */
+@Composable
+actual fun rememberRunStartPermissionRequest(onResult: () -> Unit): () -> Unit {
+    val callback = rememberUpdatedState(onResult)
+    val location = rememberLocationPermissionRequest { callback.value() }
+    val activity = rememberActivityPermissionLauncher { location() }
+    return remember { { activity() } }
+}
+
+/** 켜져 있는 동안 화면이 꺼지지 않게(UIApplication.idleTimerDisabled) */
+@Composable
+actual fun KeepScreenOn(on: Boolean) {
+    androidx.compose.runtime.DisposableEffect(on) {
+        if (on) platform.UIKit.UIApplication.sharedApplication.idleTimerDisabled = true
+        onDispose { if (on) platform.UIKit.UIApplication.sharedApplication.idleTimerDisabled = false }
+    }
+}

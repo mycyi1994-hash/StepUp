@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>걸음 인증하기 · 11.11 워킹데이 | StepUp</title>
+<meta name="description" content="11/7~11/11 하루 1,111걸음만 걸어도, 아무 걷기 앱 캡처로 인증하고 응모권 받기">
+<meta name="theme-color" content="#241006">
+<link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+<style>
+:root{--choc:#241006;--ink:#2A1206;--milk:#7E4D2B;--wcho:#F6E6CB;--cream:#F8EBD3;--biscuit:#EDCC99;--blue:#1760D6;--red:#BE2316;--gold:#FFD76E}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--wcho);color:var(--ink);font-family:"Pretendard",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;line-height:1.5;word-break:keep-all}
+header{background:var(--choc);color:var(--cream);padding:18px 16px 26px;border-radius:0 0 22px 22px}
+.top{display:flex;align-items:center;justify-content:space-between;max-width:520px;margin:0 auto}
+.top a{color:var(--biscuit);text-decoration:none;font-size:15px;font-weight:600;padding:6px 0}
+.top img{height:22px;display:block}
+header h1{max-width:520px;margin:18px auto 6px;font-size:28px;line-height:1.25;letter-spacing:-.02em}
+header p{max-width:520px;margin:0 auto;color:var(--biscuit);font-size:15px}
+main{max-width:520px;margin:0 auto;padding:20px 16px 48px}
+.card{background:var(--cream);border-radius:16px;padding:18px 16px;margin-bottom:14px;box-shadow:0 1px 0 rgba(36,16,6,.06)}
+label.t,.t{display:block;font-weight:700;font-size:16px;margin:0 0 8px}
+.hint{font-size:13px;color:var(--milk);margin:6px 0 0}
+input[type=email],input[type=number],input[type=text],input[type=tel]{width:100%;height:52px;border:2px solid #E2CBA6;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:17px;padding:0 14px;outline:none}
+input:focus{border-color:var(--milk)}
+.days{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
+.days label{position:relative}
+.days input{position:absolute;opacity:0;pointer-events:none}
+.days span{display:flex;flex-direction:column;align-items:center;justify-content:center;height:58px;border:2px solid #E2CBA6;border-radius:12px;background:#fff;font-weight:700;font-size:16px;cursor:pointer}
+.days span small{font-size:11px;font-weight:600;color:var(--milk)}
+.days input:checked+span{background:var(--choc);border-color:var(--choc);color:var(--cream)}
+.days input:checked+span small{color:var(--biscuit)}
+.days input:disabled+span{opacity:.35;cursor:default}
+.days input:focus-visible+span{outline:3px solid var(--blue);outline-offset:2px}
+.days .gold span{border-color:#E9B949}
+.pick{display:flex;align-items:center;justify-content:center;gap:8px;height:120px;border:2px dashed #CFAE7E;border-radius:14px;background:#fff;color:var(--milk);font-weight:700;cursor:pointer;text-align:center;padding:0 12px}
+.pick.has{height:auto;padding:10px;border-style:solid}
+.pick img{max-width:100%;max-height:320px;border-radius:8px;display:block}
+#file{position:absolute;width:1px;height:1px;opacity:0}
+.consent{display:flex;gap:10px;align-items:flex-start;font-size:14px}
+.consent input{width:22px;height:22px;margin:1px 0 0;flex:none;accent-color:var(--choc)}
+.btn{display:flex;align-items:center;justify-content:center;width:100%;height:58px;border:0;border-radius:14px;background:var(--blue);color:#fff;font:inherit;font-size:18px;font-weight:700;box-shadow:0 4px 0 #0D3F99;cursor:pointer;text-decoration:none}
+.btn:disabled{opacity:.6;cursor:default}
+.btn.ghost{background:var(--cream);color:var(--ink);box-shadow:none;border:2px solid #E2CBA6}
+.msg{margin:12px 0 0;font-size:15px;font-weight:600;min-height:1em}
+.msg.err{color:var(--red)}
+.msg a{color:var(--blue)}
+.err-f{color:var(--red);font-size:13px;margin:6px 0 0;min-height:0}
+.rules{font-size:13px;color:var(--milk);margin:16px 4px 0;padding-left:18px}
+.rules li{margin:2px 0}
+.done{text-align:center;padding:28px 16px}
+.done h2{font-size:24px;margin:8px 0}
+.done p{margin:0 0 18px;color:var(--milk)}
+.done .btn+.btn{margin-top:10px}
+.notice{background:var(--choc);color:var(--cream);border-radius:14px;padding:14px 16px;margin-bottom:14px;font-weight:600}
+.trap{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.seg{display:grid;grid-template-columns:1fr 1fr 1fr;gap:4px;background:#EAD5B4;border-radius:14px;padding:4px;margin:0 0 14px}
+.seg button{height:46px;border:0;border-radius:11px;background:none;font:inherit;font-size:15px;letter-spacing:-.02em;font-weight:700;color:var(--milk);cursor:pointer}
+.seg button[aria-selected=true]{background:var(--choc);color:var(--cream)}
+.seg button:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+input[type=url]{width:100%;height:52px;border:2px solid #E2CBA6;border-radius:12px;background:#fff;color:var(--ink);font:inherit;font-size:16px;padding:0 14px;outline:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 0}
+.chips span{font-size:13px;font-weight:700;background:#fff;border:1.5px solid #E2CBA6;border-radius:999px;padding:3px 10px}
+.check{margin:0;padding-left:18px;font-size:14px}
+.check li{margin:3px 0}
+.invrank{margin:12px 0 0;padding:11px 12px;border-radius:12px;background:#FFF3D6;color:#2A1206;font-size:15px;font-weight:800;line-height:1.4;text-align:center;word-break:keep-all}
+.invrank[hidden]{display:none}
+.warnf{color:var(--red);font-size:14px;font-weight:700;margin:8px 0 0}
+.goal{background:var(--choc);color:var(--cream);border-radius:14px;padding:12px 14px;margin:0 0 14px;font-size:15px;font-weight:600}
+.goal b{color:var(--gold)}
+.link{display:block;width:100%;background:#fff;border:2px solid #E2CBA6;border-radius:12px;padding:12px 14px;font-size:15px;word-break:break-all;color:var(--ink);user-select:all}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.row2 .btn{height:52px;font-size:16px}
+.stat{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+.stat div{background:#fff;border-radius:12px;padding:10px 12px;text-align:center}
+.stat b{display:block;font-size:26px;line-height:1.2}
+.stat span{font-size:13px;color:var(--milk)}
+.invp ul{margin:0;padding:0;list-style:none}
+.invp li{display:flex;gap:12px;padding:8px 0;border-top:1px solid rgba(36,16,6,.1);font-size:15px;font-weight:700}
+.invp li b{flex:none;width:58px}
+.invp small{display:block;font-size:13px;font-weight:500;color:var(--milk)}
+.invp .race{margin:8px 0 0;padding:10px 12px;border-radius:10px;background:#2A1206;color:#FFD76E;font-size:14px;font-weight:800;text-align:center;word-break:keep-all}
+.invp .race[hidden]{display:none}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<header>
+  <div class="top"><a href="/11events/" id="back">← 이벤트 안내</a><img src="/11events/assets/logo.webp" alt="StepUp"></div>
+  <h1 id="h1">걸음 인증하기</h1>
+  <p id="lede">11/7~11/11 하루 1,111걸음 이상. 아무 걷기 앱 캡처면 돼요.</p>
+</header>
+<main>
+  <div class="seg" role="tablist" aria-label="제출 종류">
+    <button type="button" role="tab" id="tabSteps" aria-selected="true" aria-controls="stepsPane">걸음 인증</button>
+    <button type="button" role="tab" id="tabSns" aria-selected="false" aria-controls="snsPane">SNS 게시물</button>
+    <button type="button" role="tab" id="tabInv" aria-selected="false" aria-controls="invPane">친구 초대</button>
+  </div>
+  <div class="notice" id="state" hidden></div>
+  <div id="stepsPane">
+  <p class="goal">하루 <b>1,111걸음만 걸어도</b> 응모권이 나와요. 11,111걸음 안 채워도 돼요.</p>
+  <form id="form" novalidate>
+    <div class="card">
+      <label class="t" for="email">사전 등록한 이메일</label>
+      <input id="email" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+      <p class="err-f" id="emailErr"></p>
+      <p class="hint" id="emailHint">사전 등록 전이면 <a id="joinLink" href="/?utm_source=walkingday&amp;utm_medium=web&amp;utm_campaign=2611-11111steps#join">먼저 등록</a>해 주세요.</p>
+    </div>
+    <div class="card">
+      <label class="t" for="phone">휴대폰 번호</label>
+      <input id="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" maxlength="20" required>
+      <p class="err-f" id="phoneErr"></p>
+      <p class="hint">당첨되면 경품(기프티콘 · 배송)을 받을 번호예요.</p>
+    </div>
+    <div class="card">
+      <span class="t" id="dayLabel">걸은 날</span>
+      <div class="days" role="radiogroup" aria-labelledby="dayLabel" id="days"></div>
+      <p class="hint">지난 날짜는 낼 수 없어요. 오늘 걸음만 올려 주세요.</p>
+      <p class="err-f" id="dayErr"></p>
+      <p class="hint">11/11 15시 전까지 달성·인증하면 응모권 3장을 더 받아요.</p>
+      <p class="hint">11/7~11/11 다섯 날 모두 1,111걸음 이상 인증하면(5일 개근) 응모권 전부 1.5배(소수점 올림).</p>
+    </div>
+    <div class="card">
+      <label class="t" for="steps">걸음 수</label>
+      <input id="steps" type="number" inputmode="numeric" min="1" max="100000" placeholder="1111" required>
+      <p class="err-f" id="stepsErr"></p>
+      <p class="warnf" id="stepsLow" hidden>1,111걸음보다 적어요. 이 날은 응모권이 나오지 않아요(다 같이 걸은 걸음에는 더해져요).</p>
+      <p class="hint">캡처에 보이는 숫자 그대로 적어 주세요. 1,111걸음 이상이면 응모권이 나와요.</p>
+      <p class="hint">러닝 앱처럼 거리(km)만 나오면 <b>1km = 1,000걸음</b>으로 바꿔 적어 주세요. 예: 3.2km → 3200</p>
+    </div>
+    <div class="card">
+      <span class="t">걸음 캡처</span>
+      <label class="pick" id="pick" for="file"><span id="pickText">날짜와 걸음 수(또는 거리)가 보이는 화면 캡처 고르기</span></label>
+      <input id="file" type="file" accept="image/*">
+      <p class="err-f" id="fileErr"></p>
+      <p class="hint">삼성헬스 · 애플 건강 · 캐시워크 · 러닝 앱 등 아무 앱이나 괜찮아요.</p>
+    </div>
+    <div class="card">
+      <label class="consent"><input id="consent" type="checkbox"><span>인증 확인과 당첨 안내 · 경품 발송을 위해 이메일 · 휴대폰 번호 · 걸음 수 · 캡처를 받는 데 동의합니다. 캡처와 번호는 발표 뒤 30일 안에 지웁니다.</span></label>
+      <p class="err-f" id="consentErr"></p>
+    </div>
+    <div class="trap" aria-hidden="true"><label>Website <input id="trap" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn" id="submit" type="submit">인증 제출하기</button>
+    <p class="msg" id="msg" role="status" aria-live="polite"></p>
+    <ul class="rules">
+      <li>인증은 매일 할 수 있어요. 같은 날을 다시 내면 새것으로 바뀌어요(담당자가 이미 확인한 날 빼고).</li>
+      <li>내면 바로 응모권에 반영돼요. 합성 · 중복 캡처는 확인해서 빼고, 뺀 날은 다시 내도 담당자가 봐요.</li>
+      <li>다중 계정은 전체 제외. 마감 11/11(수) 15:00, 발표 11/11(수) 18:00.</li>
+    </ul>
+  </form>
+  <div class="card done" id="done" hidden>
+    <h2>제출했어요</h2>
+    <p id="doneText">응모권에 반영됐어요.</p>
+    <button class="btn" id="again" type="button">다른 날 인증하기</button>
+    <a class="btn ghost" href="/11events/">이벤트 안내로</a>
+  </div>
+  </div>
+  <div id="snsPane" hidden>
+  <form id="snsForm" novalidate>
+    <div class="card">
+      <span class="t">올리기 전에 확인</span>
+      <ul class="check">
+        <li>X · 인스타 · 스레드에 해시태그 4개 모두</li>
+        <li>계정은 전체 공개</li>
+      </ul>
+      <div class="chips"><span>#스텝업</span><span>#스텝업챌린지</span><span>#StepUp</span><span>#StepUpChallenge</span></div>
+    </div>
+    <div class="card">
+      <label class="t" for="snsEmail">이메일</label>
+      <input id="snsEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+      <p class="err-f" id="snsEmailErr"></p>
+      <p class="hint">당첨 안내를 받을 이메일. 사전 등록한 이메일이면 걸음 응모권과 합쳐져요.</p>
+    </div>
+    <div class="card">
+      <label class="t" for="snsPhone">휴대폰 번호</label>
+      <input id="snsPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" maxlength="20" required>
+      <p class="err-f" id="snsPhoneErr"></p>
+      <p class="hint">당첨되면 경품(기프티콘 · 배송)을 받을 번호예요.</p>
+    </div>
+    <div class="card">
+      <label class="t" for="snsUrl">게시물 링크</label>
+      <input id="snsUrl" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://x.com/…/status/…" required>
+      <p class="err-f" id="snsUrlErr"></p>
+      <p class="hint">게시물의 공유 → 링크 복사로 받은 주소를 붙여 넣어 주세요.</p>
+    </div>
+    <div class="card" id="acctCard" hidden>
+      <label class="t" for="snsAcct">내 계정 아이디</label>
+      <input id="snsAcct" type="text" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="stepup_runner">
+      <p class="err-f" id="snsAcctErr"></p>
+      <p class="hint">이 링크에는 아이디가 없어서 따로 적어 주세요(@ 없이).</p>
+    </div>
+    <div class="card">
+      <label class="consent"><input id="snsConsent" type="checkbox"><span>게시물 확인과 당첨 안내 · 경품 발송을 위해 이메일 · 휴대폰 번호 · 게시물 링크 · 계정 아이디를 받는 데 동의합니다. 발표 뒤 30일 안에 지웁니다.</span></label>
+      <p class="err-f" id="snsConsentErr"></p>
+    </div>
+    <div class="trap" aria-hidden="true"><label>Website <input id="snsTrap" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn" id="snsSubmit" type="submit">게시물 제출하기</button>
+    <p class="msg" id="snsMsg" role="status" aria-live="polite"></p>
+    <ul class="rules">
+      <li>게시물 1개에 응모권 1장 · 하루 3장 · 한 사람 15장까지. 걷지 않아도 돼요.</li>
+      <li>내면 바로 응모권에 반영돼요. 해시태그 · 전체 공개가 아니면 나중에 확인해서 빼요. 같은 게시물은 한 번만.</li>
+      <li>마감 11/11(수) 15:00, 발표 11/11(수) 18:00.</li>
+    </ul>
+  </form>
+  <div class="card done" id="snsDone" hidden>
+    <h2>제출했어요</h2>
+    <p id="snsDoneText">응모권에 반영됐어요.</p>
+    <button class="btn" id="snsAgain" type="button">게시물 하나 더 내기</button>
+    <a class="btn ghost" href="/11events/">이벤트 안내로</a>
+  </div>
+  </div>
+  <div id="invPane" hidden>
+  <div class="card invp">
+    <span class="t">초대 순위 경품 11명</span>
+    <ul>
+      <li><b>1위</b><span>요가매트 세트<small>매트 + 운동양말 + 빼빼로</small></span></li>
+      <li><b>2~4위</b><span>폼롤러</span></li>
+      <li><b>5~11위</b><span>운동양말</span></li>
+    </ul>
+    <p class="race" data-race hidden></p>
+  </div>
+  <form id="invForm" novalidate>
+    <div class="card">
+      <span class="t">이렇게 인정돼요</span>
+      <ul class="check">
+        <li>친구가 내 링크로 들어와 사전 등록</li>
+        <li>그 친구가 하루라도 1,111걸음 이상 인증</li>
+        <li>친구 1명마다 나도 2장 · 친구도 2장, 인원 제한 없음</li>
+      </ul>
+    </div>
+    <div class="card">
+      <label class="t" for="invEmail">사전 등록한 이메일</label>
+      <input id="invEmail" type="email" inputmode="email" autocomplete="email" placeholder="you@example.com" required>
+      <p class="err-f" id="invEmailErr"></p>
+      <p class="hint">사전 등록 전이면 <a id="invJoin" href="/?utm_source=walkingday&amp;utm_medium=web&amp;utm_campaign=2611-11111steps#join">먼저 등록</a>해 주세요. 등록하면 바로 내 링크가 나와요.</p>
+    </div>
+    <div class="card">
+      <label class="t" for="invPhone">휴대폰 번호</label>
+      <input id="invPhone" type="tel" inputmode="tel" autocomplete="tel" placeholder="010-1234-5678" maxlength="20" required>
+      <p class="err-f" id="invPhoneErr"></p>
+      <p class="hint">초대 순위 경품에 당첨되면 받을 번호예요.</p>
+    </div>
+    <div class="card">
+      <label class="consent"><input id="invConsent" type="checkbox"><span>당첨 안내 · 경품 발송을 위해 이메일 · 휴대폰 번호를 받는 데 동의합니다. 번호는 발표 뒤 30일 안에 지웁니다.</span></label>
+      <p class="err-f" id="invConsentErr"></p>
+    </div>
+    <div class="trap" aria-hidden="true"><label>Website <input id="invTrap" type="text" tabindex="-1" autocomplete="off"></label></div>
+    <button class="btn" id="invSubmit" type="submit">내 초대 링크 보기</button>
+    <p class="msg" id="invMsg" role="status" aria-live="polite"></p>
+  </form>
+  <div class="card" id="invDone" hidden>
+    <span class="t">내 초대 링크</span>
+    <p class="link" id="invLink"></p>
+    <div class="row2">
+      <button class="btn" id="invCopy" type="button">문구랑 링크 복사</button>
+      <button class="btn ghost" id="invShare" type="button">공유하기</button>
+    </div>
+    <p class="msg" id="invFb" role="status" aria-live="polite"></p>
+    <div class="stat">
+      <div><b id="invN">0</b><span>내 링크로 등록한 친구</span></div>
+      <div><b id="invOk">0</b><span>걸음 인증된 친구</span></div>
+    </div>
+    <p class="invrank" id="invRank" hidden></p>
+    <p class="hint">인증된 친구 수가 응모권과 초대 순위에 들어가요. 친구가 인증하면 바로 반영돼요.</p>
+    <button class="btn ghost" id="invOther" type="button" style="margin-top:12px">다른 이메일로 보기</button>
+  </div>
+  </div>
+</main>
+<script src="/11events/assets/config.js?v=1107d"></script>
+<script src="/11events/ga.js?v=1107d"></script>
+<script src="/11events/proof.js?v=1109e"></script>
+</body>
+</html>

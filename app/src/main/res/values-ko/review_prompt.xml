@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 리뷰 요청 팝업(2026-11-29 — ui/screens/review/ReviewPromptDialog.kt, 규칙 domain/ReviewPrompt.kt) -->
+<resources>
+    <string name="review_chip">Play 스토어</string>
+    <string name="review_title_run">StepUp 은 어떠세요?</string>
+    <string name="review_body_run">별점과 짧은 리뷰를 남겨 주시면 앱을 고치는 데 참고할게요.</string>
+    <string name="review_title_home">StepUp 은 어떠세요?</string>
+    <string name="review_body_home">별점과 짧은 리뷰를 남겨 주시면 앱을 고치는 데 참고할게요.</string>
+    <string name="review_go">별점 남기러 가기</string>
+    <string name="review_later">다음에 할게요</string>
+    <string name="review_settings_row">StepUp 평가하기</string>
+</resources>

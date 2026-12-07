@@ -22,12 +22,12 @@
     <string name="ui_crew_full">締切</string>
     <string name="ui_crew_open">クルーを見る</string>
     <string name="ui_crew_count_joined">加入したクルー %d件</string>
-    <string name="ui_crew_meta_people">%1$s · %2$d人</string>
-    <string name="ui_crew_meta_approval">%1$s · %2$d人 · 承認制</string>
+    <string name="ui_crew_meta_people">%1$s、%2$d人</string>
+    <string name="ui_crew_meta_approval">%1$s、%2$d人、承認制</string>
     <string name="ui_today">今日</string>
     <string name="ui_tomorrow">明日</string>
     <string name="ui_open_chat">クルーチャットを開く</string>
-    <string name="home_steps_today">今日の歩数</string>
+    <string name="home_steps_today">今日のラン歩数</string>
     <string name="home_goal_slash">/ %1$s</string>
     <string name="home_spot_frequent">よく走る場所</string>
     <string name="home_spot_suggest">走りやすい場所</string>
@@ -47,7 +47,6 @@
     <string name="profile_stat_time">運動時間</string>
     <string name="profile_stat_longest">最長距離</string>
     <string name="profile_row_edit">プロフィール編集</string>
-    <string name="profile_row_records">記録を見る</string>
     <string name="run_lock">画面ロック</string>
     <string name="run_lock_title">画面がロックされています</string>
     <string name="run_unlock_hold">長押しで解除</string>
@@ -55,12 +54,11 @@
     <string name="run_hold_end">長押しで終了</string>
     <string name="run_hold_end_hint">長押しで終了します</string>
     <string name="run_holding">そのまま押し続けて</string>
-    <string name="run_hold_tip">離すとランを続けます · 1秒で終了</string>
+    <string name="run_hold_tip">1秒押すと終了します。離すとランを続けます。</string>
     <string name="run_resume_short">再開</string>
     <string name="run_share_record">記録を共有</string>
     <string name="run_discard_from_details">保存せずに終了</string>
-    <string name="flash_seats_left">残り%1$d枠 · ホスト %2$s</string>
-    <string name="flash_seats_none">満員 · ホスト %1$s</string>
+    <string name="flash_hosted_by">%1$sさんが募集しています</string>
     <string name="flash_join_go">一緒に走る</string>
     <string name="flash_joined_done">参加完了</string>
     <string name="flash_route">経路</string>
@@ -68,7 +66,7 @@
     <string name="flash_invite">友達を呼ぶ</string>
     <string name="flash_chat_people">参加者 %1$d人</string>
     <string name="flash_cancel_join">参加をキャンセル</string>
-    <string name="flash_share_text">%1$s · %2$s · %3$s — StepUpで一緒に走ろう</string>
+    <string name="flash_share_text">%1$s\n%2$s 出発\n%3$s\nStepUpで一緒に走ろう</string>
     <string name="flash_count_label">参加</string>
     <string name="crew_joined_count">参加中のクルー %1$d</string>
     <string name="crew_poster_open">クルーを見る</string>
@@ -104,9 +102,9 @@
     <string name="post_stepper_less">減らす</string>
     <string name="post_stepper_more">増やす</string>
     <string name="map_near_place">%1$s周辺</string>
-    <string name="map_territory_mine">直近14日 · うちのクルー</string>
+    <string name="map_territory_mine">直近14日のうちのクルーの陣地</string>
     <string name="map_unit_cells">マス</string>
     <string name="map_cell_title">%1$sの陣地</string>
-    <string name="map_cell_score">このマス · 直近14日 %1$d</string>
+    <string name="map_cell_score">直近14日でこのマスの印 %1$d個</string>
     <string name="map_recenter">現在地へ</string>
 </resources>

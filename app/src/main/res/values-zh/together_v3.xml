@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一起跑改版(2026-12-01)。四种语言一起改 -->
+<resources>
+    <string name="tv3_tab_flash">闪约跑</string>
+    <string name="tv3_tab_crew">跑团</string>
+    <string name="tv3_tab_community">社区</string>
+    <string name="tv3_tab_chat">聊天</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">%1$d 条未读消息</item>
+    </plurals>
+    <string name="tv3_search">搜索</string>
+    <string name="tv3_search_hint">按名字或内容搜索</string>
+    <string name="tv3_search_close">关闭搜索</string>
+
+    <string name="tv3_soon">即将出发</string>
+    <string name="tv3_to_go">后出发</string>
+    <string name="tv3_min_unit">分钟</string>
+    <string name="tv3_started">跑步中</string>
+    <string name="tv3_people">%1$d/%2$d</string>
+    <string name="tv3_people_hero">%1$d/%2$d人</string>
+    <string name="tv3_enter">进入</string>
+    <string name="tv3_open_flash">发起闪约跑</string>
+    <string name="tv3_flash_full">%1$s的闪约跑已满员</string>
+    <string name="tv3_flash_none">现在没有开放的闪约跑</string>
+    <string name="tv3_all_flashes">全部闪约跑</string>
+
+    <string name="tv3_flash_label">闪约跑</string>
+    <string name="tv3_room_title">%1$s的房间</string>
+    <string name="tv3_ready">准备好了</string>
+    <string name="tv3_ready_count">%1$d/%2$d 准备好了</string>
+    <string name="tv3_going">我跑%1$d公里</string>
+    <string name="tv3_pick_km">今天跑几公里?</string>
+    <string name="tv3_km">km</string>
+    <string name="tv3_me_km">我 %1$dkm</string>
+    <string name="tv3_me">我</string>
+    <string name="tv3_member_km">%1$s %2$dkm</string>
+    <string name="tv3_starting_now">现在出发</string>
+    <string name="tv3_map_cd">大家跑步的地方</string>
+
+    <string name="tv3_kicked_title">已离开房间</string>
+    <string name="tv3_kicked_body">3分钟内没有点准备好了</string>
+    <string name="tv3_kicked_other">看看其他闪约跑</string>
+
+    <string name="tv3_latest">最新</string>
+</resources>

@@ -89,6 +89,8 @@ import com.stepup.android.ui.experience.FeedbackCue
 import com.stepup.android.ui.experience.LocalMotion
 import com.stepup.android.ui.experience.feedbackClickable
 import kotlinx.datetime.TimeZone
+import java.time.format.TextStyle as JavaTextStyle
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 리더보드(2026-10-17 전달본) — 크루 순위 · 개인 러닝 순위 · 주간 포인트 세 판. 늘 딥 네이비 한 벌이다.
@@ -126,6 +128,8 @@ fun LeaderboardScreen(
     val points by viewModel.points.collectAsStateWithLifecycle()
     val scope by viewModel.scope.collectAsStateWithLifecycle()
     val more by viewModel.more.collectAsStateWithLifecycle()
+    val myCrew = (crew as? LeaderLoad.Ready)?.value?.mine
+    var sharing by rememberSaveable { mutableStateOf(false) }
 
     val reduced = LocalMotion.current.reduced
     // 시계 하나 — 판을 바꾸거나 목록이 새로 와도 처음부터 다시 돌지 않는다. 시트를 읽는 동안 · 모션 감소면 멈춘다
@@ -141,7 +145,15 @@ fun LeaderboardScreen(
             RunTopBar(
                 onBack = onBack,
                 onNavy = true,
-                trailing = { LbIconButton(LbIcons.Info, stringResource(Res.string.lb_rules_open), "lb-info") { sheet = LbSheet.RULES } },
+                trailing = {
+                    Row {
+                        // 13차(S-417) — 우리 크루 순위가 있으면 공유(순위 카드)
+                        if (myCrew?.rank != null) {
+                            LbIconButton(LbIcons.Share, stringResource(Res.string.share_sheet_title), "lb-share") { sharing = true }
+                        }
+                        LbIconButton(LbIcons.Info, stringResource(Res.string.lb_rules_open), "lb-info") { sheet = LbSheet.RULES }
+                    }
+                },
             )
             LbUnderlineTabs(
                 labels = boards.map {
@@ -184,6 +196,7 @@ fun LeaderboardScreen(
         }
     }
 
+    myCrew?.takeIf { sharing && it.rank != null }?.let { mine -> RankShareSheet(mine, onDismiss = { sharing = false }) }
     // 시트는 그 내용이 있을 때만(되살린 화면에서 아직 불러오는 중이면 열지 않는다)
     val openSheet = sheet?.takeIf { open ->
         when (open) {
@@ -394,7 +407,7 @@ private fun CrewWinner(entry: LeaderEntry, compact: Boolean, clock: () -> Long, 
                     drawContent()
                 }
             }
-            .semantics(mergeDescendants = true) { contentDescription = "$first · ${entry.name} · $km$unit" }
+            .semantics(mergeDescendants = true) { contentDescription = "$first, ${entry.name}, $km$unit" }
             .testTag("lb-crew-winner"),
     ) {
         // 배경 숫자 1 — 이름 · 기록보다 뒤(먼저 그린다), 오른쪽 아래. 카드 높이를 정하지 않는다(넘치는 곳은 카드가 자른다)
@@ -526,7 +539,7 @@ private fun CrewNearbySheet(board: CrewBoard) {
         LbRow(
             entry, points = false, crew = true, minHeight = 61.dp, stackedUnit = true, sheet = true,
             sub = if (entry.isMe) {
-                "${stringResource(Res.string.lb_crew_mine)} · ${stringResource(Res.string.lb_crew_runners, entry.participants ?: 0)}"
+                joinShown(stringResource(Res.string.lb_crew_mine), stringResource(Res.string.lb_crew_runners, entry.participants ?: 0))
             } else {
                 stringResource(Res.string.lb_crew_runners, entry.participants ?: 0)
             },
@@ -643,7 +656,7 @@ private fun PersonalHero(board: RunnerBoard, me: LeaderEntry, compact: Boolean) 
     val rankText = stringResource(Res.string.lb_rank_text, rank)
     Row(
         Modifier.fillMaxWidth().padding(top = 14.dp).heightIn(min = 152.dp).padding(top = 8.dp, bottom = 10.dp)
-            .semantics(mergeDescendants = true) { contentDescription = "$label · $rankText" }
+            .semantics(mergeDescendants = true) { contentDescription = "$label, $rankText" }
             .testTag("lb-personal-hero"),
         verticalAlignment = Alignment.Bottom,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -1042,6 +1055,8 @@ private fun RulesSheet(board: LeaderBoardKind, pointsReady: Boolean) {
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun LbSheetHost(title: String, tag: String, onDismiss: () -> Unit, content: @Composable () -> Unit) {
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
+    if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
     val state = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
@@ -1102,6 +1117,7 @@ object LbIcons {
     val Minus = icon("minus", "M5 12h14")
     val Info = icon("info", "M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12z", "M12 16v-4", "M12 8h.01")
     val Close = icon("x", "M18 6 6 18", "m6 6 12 12")
+    val Share = icon("share", "M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8", "M16 6l-4-4-4 4", "M12 2v13")
 
     private fun icon(name: String, vararg paths: String): ImageVector =
         ImageVector.Builder(name = "lb-$name", defaultWidth = 24.dp, defaultHeight = 24.dp, viewportWidth = 24f, viewportHeight = 24f)
@@ -1114,4 +1130,38 @@ object LbIcons {
                 }
             }
             .build()
+}
+
+/** 순위 공유(13차 S-418) — "이번 주 크루 순위 7위 · 지난주보다 1계단 위 · 크루 이름 · 거리 · 인원" 카드 하나 */
+@Composable
+private fun RankShareSheet(mine: com.stepup.android.domain.LeaderEntry, onDismiss: () -> Unit) {
+    val rank = mine.rank ?: return
+    val title = stringResource(Res.string.v13_rank_share_title)
+    val rankText = stringResource(Res.string.v13_rank_value, rank)
+    val change = mine.previousRank?.let { prev ->
+        when {
+            prev > rank -> stringResource(Res.string.v13_rank_up, prev - rank)
+            prev < rank -> stringResource(Res.string.v13_rank_down, rank - prev)
+            else -> stringResource(Res.string.v13_rank_same)
+        }
+    }
+    val distLabel = stringResource(Res.string.share_card_distance)
+    val membersLabel = stringResource(Res.string.v13_rank_members)
+    val dist = "${com.stepup.android.domain.formatFixed((mine.metric).toDouble(), 1)} km"
+    val members = mine.participants?.let { stringResource(Res.string.v13_rank_members_value, it) }
+    val text = stringResource(Res.string.v13_rank_share_text, mine.name, rank)
+    com.stepup.android.ui.components.StepUpShareSheet(
+        options = listOf(
+            com.stepup.android.ui.components.ShareCardOption("rank", title) { ctx ->
+                com.stepup.android.ui.components.ShareCards.ranking(
+                    ctx, title, rankText, change, mine.name,
+                    listOfNotNull(
+                        com.stepup.android.ui.components.ShareCards.Stat(distLabel, dist),
+                        members?.let { com.stepup.android.ui.components.ShareCards.Stat(membersLabel, it) },
+                    ),
+                )
+            },
+        ),
+        text = text, fileName = "StepUp-rank-$rank", onDismiss = onDismiss,
+    )
 }

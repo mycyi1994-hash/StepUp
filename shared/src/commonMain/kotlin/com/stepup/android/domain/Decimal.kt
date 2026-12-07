@@ -32,6 +32,20 @@ class Decimal private constructor(val unscaled: Long, val scale: Int) : Comparab
 
     fun signum(): Int = unscaled.compareTo(0L)
 
+    /** BigDecimal.toLong — 소수는 버린다(0 쪽으로) */
+    fun toLong(): Long = unscaled / pow10(scale)
+
+    fun toInt(): Int = toLong().toInt()
+
+    /** BigDecimal.divide(other, 0, RoundingMode.DOWN).toLong() — 몫(0 쪽으로 버림) */
+    fun divideDown(other: Decimal): Long {
+        require(other.unscaled != 0L) { "divide by zero" }
+        val s = maxOf(scale, other.scale)
+        val a = Math2.multiplyExact(unscaled, pow10(s - scale))
+        val b = Math2.multiplyExact(other.unscaled, pow10(s - other.scale))
+        return a / b
+    }
+
     override fun compareTo(other: Decimal): Int {
         val s = maxOf(scale, other.scale)
         return setScale(s).unscaled.compareTo(other.setScale(s).unscaled)

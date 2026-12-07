@@ -17,10 +17,10 @@ fun runFeedbackCue(
     current.isActive && current.isPaused != previous.isPaused ->
         if (current.isPaused) FeedbackCue.Pause else FeedbackCue.Resume
     current.lastRewardPoints != null && previous.lastRewardPoints == null ->
-        if (current.lastVerdict == com.stepup.android.domain.RunVerdict.VOID) FeedbackCue.Error else FeedbackCue.Finish
-    current.isActive && current.laps.size > previous.laps.size -> FeedbackCue.Lap
+        if (current.lastVerdict == RunVerdict.VOID) FeedbackCue.Error else FeedbackCue.Finish
     else -> null
 }
+// 1km(랩) · 경고는 화면이 꺼져 있어도 울리도록 러닝 서비스가 낸다(com.stepup.android.service.RunSounds) — 여기서는 내지 않는다
 
 /** 러닝 상태가 실제로 바뀐 것을 보고 소리를 낸다(누른 뜻이 아니라 — 안드로이드와 같다) */
 @androidx.compose.runtime.Composable
@@ -35,4 +35,11 @@ fun RunFeedback() {
             if (cue != null) feedback?.play(cue)
         }
     }
+}
+
+/** 한 줄 알림(토스트)이 나타날 때 소리 한 번(sfx_ui_toast) — 같은 글이 떠 있는 동안은 다시 울리지 않는다 */
+@Composable
+fun ToastCue(message: Any?) {
+    val feedback = LocalFeedback.current
+    LaunchedEffect(message) { if (message != null) feedback?.play(FeedbackCue.Toast) }
 }

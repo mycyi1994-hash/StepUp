@@ -1,20 +1,30 @@
-# StepUp implementation rules
+# StepUp — rules for coding agents
 
-## Latest direction — S2 handoff, 2026-09-26
+`CLAUDE.md` is the working memo for this repository. Its newest section is at the top
+and is the current direction; it wins over anything older, including older sections of
+the same file. Read it first, then the document it links for the area you are touching.
 
-Read `docs/redesign/s2/README.md` first, then its linked decisions, plan, status and assets. The user selected Figma S2 and asked to proceed with the images already obtained. S2 Android implementation is in progress — see `docs/redesign/s2/STATUS.md`. Navigation is five tabs (Running / Shoes / Draw / Community / Profile) with Draw as the independent center tab; the Shoes tab's top tabs are My shoes / Shoe vault (user decision, 2026-09-28 — `docs/redesign/shoes-ui-2026-09-28`; supersedes the 2026-09-26 four-tab decision). The comparison HTML is a proposal, not an approved pixel specification or an APK capture. Old character/wardrobe visual directions below are historical. Preserve existing functions/data and do not restart blocked Figma exports. Reading this handoff does not independently authorize implementation, committing, pushing or deployment; follow the user's current task.
+## Always
 
-## Current handoff / user priority
+- Stay inside what the user asked for. In design work, behaviour must not change.
+- `strideup.db` and `strideup_prefs` keep their names — renaming them wipes installed
+  users' data. Never swap account, database or preference identities to make a test pass.
+- No Supabase service-role / `sb_secret_*` key, Google `GOCSPX-*` secret, wallet private
+  key or seed phrase in code, bundles, logs or commits.
+- This repository is public. Do not write operational numbers, access codes, passwords
+  or unpatched attack details into files, logs, issues or artifacts.
+- Never show "credited" before the server confirms. Never invent rewards, ownership,
+  events, wallet success or a completed integration. Demo data only in demo mode, labelled.
+- Shared chrome (header, bottom bar, primary button) comes from the shared components.
+  A new route needs an explicit entry in the route policy.
+- Never mark an unverified item as done. Keep external blockers separate from work
+  that can continue.
 
-Read `docs/redesign/HANDOFF.md` after the S2 handoff when continuing this work. The user explicitly corrected the previous agent for prioritizing internal storage/tests over visual redesign and raised credit concerns. Prioritize reference-faithful visual completion and reviewable actual captures when implementation is requested. Preserve the pending local changes described there; do not automatically restart the previous long-running goal merely to read this handoff.
+## Before you deliver
 
-Read `PRODUCT.md`, `DESIGN.md`, `CLAUDE.md` and `docs/redesign/PROGRESS.md` before changing UI. User decisions in this task are authoritative over older aesthetic notes.
-
-- Keep the full redesign objective and all existing flows in scope. Never mark an unverified item completed.
-- All shared chrome comes from the design-system components. Do not render logo assets directly in screens, pass literal logo sizes, duplicate a header or define another bottom bar.
-- Route visibility/parent selection is owned by one policy. New routes must have an explicit policy entry and inventory entry.
-- Art is imagery; labels, numbers, tabs and buttons are native interactive Compose elements.
-- Never swap or remove account, database or preference identities to make tests pass.
-- Never invent actual rewards, ownership, events, wallet success or completed integration.
-- Update the inventory and progress log with implementation and validation evidence. Keep external blockers separate from local work that can continue.
-- Run the design-contract check, string/resource checks and relevant tests before delivering a checkpoint. Compile and capture from the same revision.
+- `python3 scripts/check-strings.py` · `python3 scripts/check-copy.py` ·
+  `python3 tools/check_design_contract.py`
+- App: `./gradlew :app:testDebugUnitTest` · Server: `supabase/tests/run.sh` ·
+  Workers and web: `npm test` in `attester/`, `contracts/`, `web/`, `coach-worker/`
+- Economy numbers changed: `python3 tools/economy_sim/check.py` and
+  `python3 scripts/check-economy-twin.py`

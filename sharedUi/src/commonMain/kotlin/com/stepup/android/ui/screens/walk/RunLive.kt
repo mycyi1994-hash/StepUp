@@ -593,7 +593,7 @@ private fun StepButton(label: String, description: String, onClick: () -> Unit, 
     val shape = RoundedCornerShape(14.dp)
     Box(
         modifier.size(64.dp).clip(shape).background(t.secondaryFace, shape).border(1.5.dp, t.secondaryEdge, shape)
-            .feedbackClickable(onClick = onClick).semantics { contentDescription = description },
+            .feedbackClickable(cue = com.stepup.android.ui.experience.FeedbackCue.Stepper, onClick = onClick).semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
         Text(label, style = runTextStyle(32.sp, t.text, FontWeight.Bold, 1.0f))
@@ -793,8 +793,6 @@ fun RunSavingContent(
                 Spacer(Modifier.height(18.dp))
                 RunSpinner(Modifier.size(64.dp).align(Alignment.CenterHorizontally))
                 Spacer(Modifier.height(14.dp))
-                Text(stringResource(Res.string.run_saving_body), style = runTextStyle(17.sp, t.text, FontWeight.SemiBold),
-                    textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth())
                 Text(stringResource(Res.string.run_saving_wait), style = runTextStyle(14.sp, t.label), textAlign = TextAlign.Center,
                     modifier = Modifier.fillMaxWidth())
                 Spacer(Modifier.height(16.dp))
@@ -853,7 +851,6 @@ fun ResultRewardCard(reward: ResultReward, onReason: () -> Unit, onHistory: () -
                         RunNumber(reward.amount, unit = "SUP", size = 26.sp, unitSize = 16.sp, color = t.cyan, unitColor = t.cyan,
                             modifier = Modifier.testTag("run-result-reward"))
                     }
-                    Text(stringResource(Res.string.run_reward_done_note), style = runTextStyle(12.sp, t.label))
                 }
                 RunChip(stringResource(Res.string.run_reward_done), outlined = true, accent = t.cyan,
                     modifier = Modifier.testTag("run-result-settle-done"))
@@ -868,7 +865,9 @@ fun ResultRewardCard(reward: ResultReward, onReason: () -> Unit, onHistory: () -
                 }
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(Res.string.run_reward_void_note), style = runTextStyle(13.sp, t.label), modifier = Modifier.weight(1f))
+                    // 까닭 한 줄 — "보상이 없는 이유" 시트와 같은 글
+                    Text(reward.reason ?: stringResource(Res.string.run_void_default), style = runTextStyle(13.sp, t.label),
+                        modifier = Modifier.weight(1f).testTag("run-result-void-note"))
                     Row(
                         Modifier.clip(RoundedCornerShape(8.dp)).feedbackClickable(onClick = onReason).padding(4.dp)
                             .testTag("run-result-void-reason"),
@@ -1052,7 +1051,8 @@ fun RunResultContent(
                     if (onShare != null) {
                         RunTileButton(shareLabel, Icons.Outlined.IosShare, onShare, Modifier.weight(1f).testTag("run-result-share"))
                     }
-                    RunTileButton(stringResource(Res.string.run_open_records), Icons.Outlined.BarChart, onRecords,
+                    // 한 줄에 들게 짧게 — "내 기록"(393dp 에서 "내 러닝 기록 보기"는 두 줄이 됐다)
+                    RunTileButton(stringResource(Res.string.run_records_short), Icons.Outlined.BarChart, onRecords,
                         Modifier.weight(1f).testTag("run-result-records"))
                 }
                 RunButton(stringResource(Res.string.run_go_home), onHome, italic = true, modifier = Modifier.testTag("run-result-done"))
@@ -1061,7 +1061,7 @@ fun RunResultContent(
     }
 }
 
-/** 결과 아래 크루 칸(CR13) — 함께 출발한 인원과 내 기록 저장 */
+/** 결과 아래 크루 칸(CR13) — 함께 출발한 인원(저장은 위 알약이 이미 말한다) */
 @Composable
 fun CrewResultCard(started: Int?) {
     val t = runTone()
@@ -1073,8 +1073,6 @@ fun CrewResultCard(started: Int?) {
                 Text(stringResource(Res.string.run_crew_together), style = runTextStyle(13.sp, t.label))
                 RunNumber(started?.let { stringResource(Res.string.run_crew_people, it) } ?: "—", size = 22.sp)
             }
-            Box(Modifier.padding(horizontal = 12.dp).width(1.dp).height(40.dp).background(t.divider))
-            Text(stringResource(Res.string.run_crew_my_saved), style = runTextStyle(15.sp, t.text, FontWeight.SemiBold), modifier = Modifier.weight(1.2f))
         }
     }
 }

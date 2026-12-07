@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 대격변 마저(서버 0131) — 확률 표 · 효과 · 경험치 병 · 크루 행운 미리보기 · 러닝 성장 -->
+<resources>
+    <string name="v5_odds_title">Luck odds</string>
+    <string name="v5_odds_open">See luck odds</string>
+    <string name="v5_odds_failed">Couldn\'t load luck odds. Try again later.</string>
+    <string name="v5_odds_luck">Luck now %1$s</string>
+    <string name="v5_odds_start">Start luck %1$s</string>
+    <string name="v5_odds_find">Finds every %1$d energy: %2$s</string>
+    <string name="v5_odds_reward">Reward luck %1$s</string>
+    <string name="v5_odds_tiers">Find size: small %1$s, medium %2$s, large %3$s</string>
+    <string name="v5_odds_damage">Damage chance when starting at 0%%: ×%1$s</string>
+    <string name="v5_odds_daily">Up to %1$d finds a day</string>
+    <string name="v5_odds_loot_head">What you can find</string>
+    <string name="v5_odds_effects_head">Special effects of this pair</string>
+    <string name="v5_eff_crit">Upgrade critical %1$s: XP ×%2$s</string>
+    <string name="v5_eff_xp_run">XP run %1$s: this run\'s XP ×%2$s</string>
+    <string name="v5_eff_bonus">Bonus points %1$s: +%2$s on level up</string>
+    <string name="v5_eff_awaken">Hidden awakening %1$s: lowest stat +%2$s every 5 levels</string>
+    <string name="v5_eff_limit">Limit break %1$s: +1 point as you run after max level, now %2$d/%3$d</string>
+    <string name="v5_loot_xp">%1$s XP</string>
+    <string name="v5_loot_shard1">1 box shard</string>
+    <string name="v5_loot_shard2">2 box shards</string>
+    <string name="v5_loot_box">Common box</string>
+    <string name="v5_tier_s">small</string>
+    <string name="v5_tier_m">medium</string>
+    <string name="v5_tier_l">large</string>
+    <string name="v5_bonus_line">Bonus points + %1$d</string>
+    <string name="v5_limit_line">Limit break %1$d / %2$d</string>
+    <string name="v5_run_xp">Shoe XP + %1$s</string>
+    <string name="v5_run_xp_mult">XP run ×%1$d</string>
+    <string name="v5_run_levels">Level + %1$d</string>
+    <string name="v5_run_bottle">XP bottle + %1$s</string>
+    <string name="v5_run_limit">Limit break points + %1$d</string>
+    <string name="v5_bottle_title">XP bottle</string>
+    <string name="v5_bottle_body">Your max-level shoes found %1$s XP. Pour it into another pair.</string>
+    <string name="v5_bottle_pour">Pour</string>
+    <string name="v5_bottle_pick">Which pair should get it?</string>
+    <string name="v5_bottle_done">Poured %1$s XP</string>
+    <string name="v5_bottle_failed">Couldn\'t pour. Please try again</string>
+    <string name="v5_bottle_none">No pair can take it. Max-level pairs can\'t.</string>
+    <string name="v5_crew_luck">Crew luck gives all %1$d runners +%2$s%% efficiency and up to %3$s SUP after the run</string>
+</resources>

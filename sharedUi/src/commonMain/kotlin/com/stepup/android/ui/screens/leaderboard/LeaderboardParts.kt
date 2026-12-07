@@ -171,7 +171,7 @@ fun LbRow(
             .then(if (divider && !me) Modifier.lbDivider(Lb.RowLine) else Modifier)
             .padding(horizontal = inset)
             .semantics(mergeDescendants = true) {
-                if (me) contentDescription = "$meLabel · ${entry.rank ?: "—"} · ${entry.name}"
+                if (me) contentDescription = "$meLabel, ${entry.rank ?: "—"}, ${entry.name}"
             }
             .testTag(if (me) "lb-row-me" else "lb-row-${entry.rank ?: "x"}"),
         verticalAlignment = Alignment.CenterVertically,

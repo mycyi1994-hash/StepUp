@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 능력치 대격변(경제 5판, 서버 0130 — domain/StatV5.kt · ui/screens/items/ShoePointsSheetV5.kt) -->
+<resources>
+    <string name="v5_stat_luck">Luck</string>
+    <string name="v5_damaged">Damaged</string>
+    <string name="v5_damaged_line" formatted="false">This pair is damaged. Repair it to 100% to run with it again.</string>
+    <string name="v5_worn_warn" formatted="false">Starting at 0% can damage this pair after the run</string>
+    <string name="v5_hint_efficiency">SUP per step</string>
+    <string name="v5_hint_comfort">Bonus SUP on each run while the pair is in good shape</string>
+    <string name="v5_hint_durability">Lasts longer and gets more steps per energy</string>
+    <string name="v5_hint_luck">Finds and reward luck</string>
+    <string name="v5_points_curve">The more points one stat has, the less each new point adds</string>
+    <string name="v5_run_luck_title">Luck on this run</string>
+    <string name="v5_run_luck_comfort">Comfort +%1$s SUP</string>
+    <string name="v5_run_luck_reward">Luck +%1$s SUP</string>
+    <string name="v5_run_luck_crew">Crew luck +%1$s SUP</string>
+    <string name="v5_run_luck_finds">Found %1$d</string>
+    <string name="v5_run_luck_boxes">Boxes %1$d</string>
+    <string name="v5_run_luck_damaged" formatted="false">Your shoes were damaged. No rewards until you repair them to 100%.</string>
+    <string name="v5_run_luck_damaged_shoe">This pair was damaged, so it earned nothing</string>
+    <string name="v5_buff_energy" formatted="false">Light step (energy −30%)</string>
+    <string name="v5_buff_wear" formatted="false">Sturdy laces (wear −50%)</string>
+    <string name="v5_buff_luck">Good feeling</string>
+</resources>

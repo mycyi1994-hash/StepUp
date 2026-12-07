@@ -13,6 +13,8 @@ import androidx.core.app.NotificationCompat
 import com.stepup.android.LockRunActivity
 import com.stepup.android.R
 import com.stepup.android.domain.RunNotificationText
+import com.stepup.android.domain.wornPercent
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 중 알림(2026-10-18 사용자 "백그라운드에서 재생할 때 잠금화면에 우리 거 나오게").
@@ -55,7 +57,7 @@ internal object RunNotification {
     }
 
     /** 상태 한 줄 — 알림과 잠금화면 러닝 현황([com.stepup.android.ui.screens.walk.LockRunHost])이 같은 글을 쓴다 */
-    fun status(context: Context, state: WalkSessionState): String {
+    fun status(context: Context, state: WalkSessionState, withShoe: Boolean = true): String {
         val crewLeft = state.crewPoolRemaining
         val crewTotal = state.crewPoolTotal
         return when {
@@ -68,9 +70,16 @@ internal object RunNotification {
                     R.string.run_notify_crew_pool,
                     com.stepup.android.domain.CrewRunMath.amount(crewLeft), com.stepup.android.domain.CrewRunMath.amount(crewTotal),
                 )
-            // 신발 내구도를 다 썼다 — 잠금화면에서도 보이게(2026-10-19 "내구도 다 소모하면 따로 안내")
-            state.shoeWornOut -> context.getString(R.string.notification_run_shoe_worn)
-            else -> context.getString(R.string.notification_steps, state.steps)
+            // 신발 내구도를 다 썼다 — 잠금화면에서도 보이게(2026-10-19 "내구도 다 소모하면 따로 안내"). 닳은 뒤에도 적립하는 규칙
+            // (서버 0119)이면 "N%만 적립돼요 · 걸음은 그대로 세요", 아니면 예전 글("보상이 없어요")
+            state.shoeWornOut -> {
+                val stats = com.stepup.android.data.repo.shoeRulesNow().stats
+                if (stats.earnsWhenWorn) context.getString(R.string.roots_notification_shoe_worn, stats.wornPercent)
+                else context.getString(R.string.notification_run_shoe_worn)
+            }
+            // 신은 신발의 남은 %도 함께(2026-11-26 — 잠금화면에서 내구도를 보게)
+            else -> state.shoePercent?.takeIf { withShoe }?.let { context.getString(R.string.notification_steps_shoe, state.steps, it) }
+                ?: context.getString(R.string.notification_steps, state.steps)
         }
     }
 
@@ -82,6 +91,12 @@ internal object RunNotification {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
         val paused = state.isPaused
+        // 달리는 중 제목 — 모임 러닝이면 그 모드로(after-04 "번개러닝 중"), 멈추면 늘 멈춤 제목
+        val runTitle = when (state.group) {
+            RunGroup.FLASH -> R.string.rv3_notif_flash
+            RunGroup.CREW -> R.string.rv3_notif_crew
+            else -> R.string.run_notif_title
+        }
         val toggle = PendingIntent.getService(
             context, if (paused) 2 else 1,
             Intent(context, WalkSessionService::class.java).setAction(
@@ -89,7 +104,8 @@ internal object RunNotification {
             ),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
         )
-        val km = state.gpsKm
+        // 러닝 화면과 같은 거리 — 자유 러닝은 GPS 거리, 다른 러닝은 경로 100m 전엔 걸음 거리(RunDistance.liveKm)
+        val km = RunNotificationText.km(state.startedAt, state.gpsKm, state.steps, state.group != RunGroup.NONE)
         val distance = context.getString(R.string.run_notif_distance, RunNotificationText.distance(km))
         val pace = RunNotificationText.pace(state.elapsedSec, km)
         val status = status(context, state)
@@ -110,13 +126,13 @@ internal object RunNotification {
         val startedAtWall = System.currentTimeMillis() - state.elapsedSec * 1000
         if (Build.VERSION.SDK_INT >= LIVE_UPDATES_SDK) {
             builder
-                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
+                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else runTitle))
                 .setContentText(
-                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinToString(" · "),
+                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown(),
                 )
                 .setSubText(status)
                 .setStyle(NotificationCompat.BigTextStyle().bigText(
-                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }, status).joinToString(" · "),
+                    listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }, status).joinShown(),
                 ))
                 .setShowWhen(true)
                 .setWhen(startedAtWall)
@@ -140,8 +156,8 @@ internal object RunNotification {
             }
             builder
                 // 글로 읽는 곳(접근성 · 웨어러블)을 위한 같은 내용
-                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else R.string.run_notif_title))
-                .setContentText(listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinToString(" · "))
+                .setContentTitle(context.getString(if (paused) R.string.run_notif_title_paused else runTitle))
+                .setContentText(listOfNotNull(distance, pace?.let { context.getString(R.string.run_notif_pace, it) }).joinShown())
                 .setStyle(NotificationCompat.DecoratedCustomViewStyle())
                 .setCustomContentView(small)
                 .setCustomBigContentView(big)

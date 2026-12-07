@@ -25,7 +25,15 @@ import kotlinx.serialization.json.JsonNull
  * 크루 러닝(서버 0071) — 오늘 크루 러닝(crew_run_today) · 대기실(crew_run_room) · 달리는 동안 상태 알림(crew_run_beat) ·
  * 결과(crew_run_result) · 대기실 신발 고르기(party_pick_shoe). 값은 서버가 센 그대로다.
  */
-class CrewRunApi(private val server: StepUpServer) {
+class CrewRunApi(
+    private val server: StepUpServer,
+    /**
+     * 크루 러닝 물음을 보내는 쪽 — 방 물음([PartyApi])과 같이 오래 기다리지 않는다. 앱 기본(연결 20초 + 읽기 20초)을 기다리면 달리는 중
+     * 걸린 물음 하나가 상태 알림을 40초까지 막아, 서버는 30초 넘게 소식이 없는 사람으로 봤고 일시정지 · 다시 달리기도 늦게 닿았다(2026-11-18).
+     * 서버에 흉내 낸 연결을 넣은 검사는 그것을 그대로 쓴다.
+     */
+    private val http: HttpPoster = server.http.let { if (it is DefaultHttpPoster) defaultHttpPoster(timeoutMillis = PartyApi.TIMEOUT_MS) else it },
+) {
 
     suspend fun today(crewId: String): ServerResult<CrewRunTodayRow> =
         rpc("crew_run_today", jsonBody { put("p_crew", crewId) }) { serverJson.decodeFromString<CrewRunTodayRow>(it) }
@@ -61,7 +69,7 @@ class CrewRunApi(private val server: StepUpServer) {
 
     private suspend fun <T> rpc(name: String, body: String, parse: (String) -> T?): ServerResult<T> =
         server.authed { token ->
-            server.http.post("${server.restUrl}/rpc/$name", body, server.headers(token))
+            http.post("${server.restUrl}/rpc/$name", body, server.headers(token))
         }.mapBody(parse)
 }
 
@@ -83,13 +91,23 @@ data class CrewRunRulesRow(
     @SerialName("drain_per_min") val drainPerMin: Double = 5.0,
     val headcount: List<CrewHeadcountRow> = emptyList(),
     val levels: List<CrewLevelRuleRow> = emptyList(),
+    /** 0136 — V2(랜선 · 만나서 표) · OLD(예전 표 하나). 없으면 0136 전 서버 */
+    @SerialName("bonus_rule") val bonusRule: String? = null,
+    @SerialName("headcount_in_person") val headcountInPerson: List<CrewHeadcountRow>? = null,
+    @SerialName("level_remote_share") val levelRemoteShare: Double? = null,
 ) {
     fun toDomain(): CrewRunRules {
         val base = CrewRunRules()
+        val remote = headcount.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) } ?: base.headcount
+        // 서버가 표를 하나만 주면(0136 전 · 되돌린 OLD) 만나서도 그 표 · 레벨 보너스 전부
+        val split = bonusRule == "V2"
         return CrewRunRules(
             roomMax = roomMax, nearM = nearM, confirmSec = confirmSec, drainPerMin = drainPerMin,
-            headcount = headcount.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) } ?: base.headcount,
+            headcount = remote,
             levels = levels.takeIf { it.isNotEmpty() }?.map { CrewLevelStep(it.level, it.km, it.stamina, it.reward) } ?: base.levels,
+            headcountInPerson = if (split) headcountInPerson?.takeIf { it.isNotEmpty() }?.map { CrewHeadcountStep(it.n, it.bonus) }
+                ?: base.headcountInPerson else remote,
+            levelRemoteShare = if (split) (levelRemoteShare ?: base.levelRemoteShare).coerceIn(0.0, 1.0) else 1.0,
         )
     }
 }
@@ -262,6 +280,9 @@ data class CrewRunLiveRow(
     val bonus: CrewBonusRow = CrewBonusRow(),
     val level: CrewLevelPctRow = CrewLevelPctRow(),
     @SerialName("earning_state") val earningState: String? = null,
+    /** 이 참여가 끝난 때 · 여기까지만 적립(끝난 때 + 60초) — 서버 0117. 달리는 중 · 예전 서버면 없다 */
+    @SerialName("ended_at") val endedAt: String? = null,
+    @SerialName("reward_until") val rewardUntil: String? = null,
 ) {
     /** 크루 러닝이 아니면(서버가 이 방의 참여를 모른다) null */
     fun toDomain(): CrewRunLive? {
@@ -274,6 +295,7 @@ data class CrewRunLiveRow(
             participants = participants, notEnded = notEnded, roomActiveRunners = roomActiveRunners,
             bonus = bonus.toDomain(), crewLevel = level.level, levelPct = level.pct, earning = CrewEarning.of(earningState),
             serverNowMs = serverNow.ms() ?: now,
+            endedAtMs = endedAt.ms(), rewardUntilMs = rewardUntil.ms(),
         )
     }
 }

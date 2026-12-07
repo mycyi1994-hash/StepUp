@@ -16,6 +16,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.test.onAllNodesWithTag
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.unit.Density
@@ -95,16 +97,16 @@ class ProfileRunningPathTest {
             compose.waitUntil(10_000) {
                 runCatching { compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals(km) }.isSuccess
             }
-            // 파란 톤 v4 러닝 패스(PF01) — 총 러닝은 큰 수 하나와 "회" 단위
-            compose.onNodeWithTag("profile-runs", useUnmergedTree = true)
-                .assertTextEquals(String.format(Locale.ROOT, "%,d", runs))
+            // v12 시제품(2026-11-26) — 기록한 러닝 · 운동 시간 · 최장 거리 줄은 뺐다(내 러닝 기록에 있다)
+            // 내 정보 3판(2026-12-01) — 카드 안 러닝 수 · 이번 주 거리
+            compose.onNodeWithTag("profile-runs", useUnmergedTree = true).assertExists()
             if (before.runs == 0) {
                 // 앞선 기록이 없으면 시안과 같은 값이다
                 compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals("34.2")
-                compose.onNodeWithTag("profile-runs", useUnmergedTree = true).assertTextEquals("8")
             }
             // 순서(UI 최종 통합안 me): 프로필 → 기록 카드 → 지갑 · 프로필 수정 · 내 러닝 기록 · 설정(챌린지 줄은 2026-10-17 뺐다)
-            val order = listOf("profile-name", "profile-record-card", "profile-wallet", "profile-edit", "profile-records", "profile-settings")
+            // 내 정보 3판(2026-12-01): 이름 · 연필 → 기록 카드 → 지갑 · 업적 → 최근 러닝(전체 보기). 설정은 머리의 톱니
+            val order = listOf("profile-edit", "profile-record-card", "profile-wallet", "profile-records")
                 .map { compose.onNodeWithTag(it).fetchSemanticsNode().positionInRoot.y }
             assertTrue("running-path order $order", order == order.sorted())
             shot("01-profile")
@@ -132,15 +134,15 @@ class ProfileRunningPathTest {
             awaitTag("wl-list")
             shot("05-wallet")
             pressBack()
-            awaitTag("profile-settings")
+            awaitTag("header-settings")
 
-            tapTag("profile-settings")
+            tapTag("header-settings")
             awaitText(context.getString(R.string.set_experience), scroll = true)
             compose.onAllNodesWithTag("profile-record-card").assertCountEquals(0)
             shot("06-settings")
             pressBack()
             awaitTag("profile-record-card")
-            compose.onNodeWithTag("profile-settings").assertIsDisplayed()
+            compose.onNodeWithTag("header-settings").assertIsDisplayed()
         } finally {
             ServiceLocator.database.openHelper.writableDatabase
                 .execSQL("DELETE FROM walk_sessions WHERE startedAt >= $MARKER")
@@ -169,7 +171,7 @@ class ProfileRunningPathTest {
                                 item {
                                     ProfileHome(
                                         state = profile, records = records, onRetryRecords = {}, onEditProfile = {},
-                                        onOpenRecords = {}, onOpenWallet = {}, onOpenSettings = {},
+                                        onOpenRecords = {}, onOpenWallet = {}, recent = emptyList(),
                                     )
                                 }
                             }
@@ -185,15 +187,13 @@ class ProfileRunningPathTest {
         }
         state("11-empty") {
             compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals("0.0")
-            // PF04 — 실제 0건은 0.0 km · 0 회와 첫 러닝 안내(레벨 · 잔액은 그대로)
-            compose.onNodeWithTag("profile-runs", useUnmergedTree = true).assertTextEquals("0")
+            // PF04 — 실제 0건은 0.0 km 와 첫 러닝 안내(레벨 · 잔액은 그대로)
             compose.onNodeWithTag("profile-first-run", useUnmergedTree = true).assertIsDisplayed()
         }
         compose.runOnIdle { records = RunRecordState.Loading }
         state("12-loading") {
             // 읽기 전에는 0 을 보이지 않는다
             compose.onNodeWithTag("profile-distance", useUnmergedTree = true).assertTextEquals("—")
-            compose.onNodeWithTag("profile-runs", useUnmergedTree = true).assertTextEquals("—")
             compose.onNodeWithTag("profile-record-loading", useUnmergedTree = true).assertIsDisplayed()
         }
         compose.runOnIdle { records = RunRecordState.Failed }

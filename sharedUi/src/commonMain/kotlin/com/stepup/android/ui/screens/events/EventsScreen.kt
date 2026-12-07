@@ -88,7 +88,6 @@ fun EventsScreen(
     val claimResult by viewModel.claimResult.collectAsStateWithLifecycle()
     val daily by viewModel.daily.collectAsStateWithLifecycle()
     val nightKm by viewModel.nightKm.collectAsStateWithLifecycle()
-    val look by viewModel.look.collectAsStateWithLifecycle()
     val claimingId by viewModel.claimingId.collectAsStateWithLifecycle()
     var selected by rememberSaveable { mutableIntStateOf(0) }
 
@@ -173,7 +172,7 @@ fun EventsScreen(
                     tag = stringResource(Res.string.challenge_tag_daily),
                     title = stringResource(Res.string.challenge_daily_title),
                     current = d?.takeIf { it.known }?.steps?.toDouble(), target = d?.goal?.toDouble(),
-                    reward = if (d != null && d.paidToday > 0) d.paidToday else RewardEconomy.goalBaseBonus(d?.goal ?: 0),
+                    reward = if (d != null && d.paidToday > 0) d.paidToday else d?.bonus ?: RewardEconomy.goalBaseBonus(d?.goal ?: 0),
                     km = false,
                 )
                 1 -> ChallengeHero(
@@ -200,8 +199,9 @@ fun EventsScreen(
                 icon = Icons.AutoMirrored.Filled.DirectionsWalk,
                 title = stringResource(Res.string.challenge_daily_title),
                 desc = stringResource(Res.string.challenge_daily_desc),
-                reward = if (d != null && d.paidToday > 0) d.paidToday else RewardEconomy.goalBaseBonus(d?.goal ?: 0),
-                rewardNote = if (d != null && d.paidToday > 0) null else stringResource(Res.string.challenge_daily_streak_note),
+                reward = if (d != null && d.paidToday > 0) d.paidToday else d?.bonus ?: RewardEconomy.goalBaseBonus(d?.goal ?: 0),
+                // 서버가 연속까지 넣은 금액을 주면(0118 goal_bonus) "연속 달성 시 더"를 붙이지 않는다
+                rewardNote = if (d != null && (d.paidToday > 0 || d.bonus != null)) null else stringResource(Res.string.challenge_daily_streak_note),
                 fraction = d?.takeIf { it.known }?.fraction,
                 progressText = if (d == null || !d.known) "—" else "${com.stepup.android.domain.formatGrouped((d.steps).toLong())} / ${com.stepup.android.domain.formatGrouped((d.goal).toLong())}",
                 state = when {

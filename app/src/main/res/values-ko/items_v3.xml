@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 아이템 탭 3판(2026-12-01 함께 뛰기 리디자인 2차) — 네 언어를 함께 고친다 -->
+<resources>
+    <string name="iv3_have">가진 아이템</string>
+    <string name="iv3_unit">개</string>
+    <string name="iv3_filter_all">전체</string>
+    <string name="iv3_filter_run">러닝</string>
+    <string name="iv3_filter_now">바로</string>
+    <string name="iv3_filter_box">상자</string>
+    <string name="iv3_eff_energy_half">에너지 절반</string>
+    <string name="iv3_eff_energy_pct">에너지 %1$d%%</string>
+    <string name="iv3_eff_durability">내구도 가득</string>
+    <string name="iv3_eff_energy_full">에너지 가득</string>
+    <string name="iv3_open">열기</string>
+    <string name="iv3_desc_reward">다음 개인 러닝에서 얻는 SUP 를 %1$s배로 늘려 줍니다.</string>
+    <string name="iv3_desc_drink_half">다음 개인 러닝에서 에너지를 절반만 씁니다.</string>
+    <string name="iv3_desc_drink_pct">다음 개인 러닝에서 에너지를 %1$d%%만 씁니다.</string>
+    <string name="iv3_desc_durability">지금 신은 신발의 내구도를 가득 채워 줍니다.</string>
+    <string name="iv3_desc_energy">오늘 쓴 에너지를 다시 가득 채워 줍니다.</string>
+    <string name="iv3_row_run">쓰는 러닝</string>
+    <string name="iv3_row_run_value">개인 러닝</string>
+    <string name="iv3_row_where">고르는 곳</string>
+    <string name="iv3_row_where_value">출발 전 확인</string>
+    <string name="iv3_row_have">가진 수</string>
+    <string name="iv3_row_energy">오늘 에너지</string>
+    <string name="iv3_none">가진 것이 없어요</string>
+    <string name="iv3_use_title">%1$s 쓰기</string>
+    <string name="iv3_worn">지금 신은 신발</string>
+    <string name="iv3_durability">내구도</string>
+    <string name="iv3_used_durability">내구도가 가득 찼어요</string>
+    <string name="iv3_used_energy">에너지가 가득 찼어요</string>
+    <string name="iv3_tap_open">눌러서 열기</string>
+    <string name="iv3_box_of">%1$s %2$d개 가운데 1개</string>
+    <string name="iv3_open_more">하나 더 열기</string>
+</resources>

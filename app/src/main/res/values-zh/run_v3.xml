@@ -1,0 +1,46 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 달리는 중 3판, 도착, 결과(2026-12-01 함께 뛰기 리디자인 run-01 ~ after-15) -->
+<resources>
+    <string name="rv3_chip_solo">独自跑步</string>
+    <string name="rv3_chip_crew_meet">%1$s，线下</string>
+    <string name="rv3_chip_crew_remote">%1$s，线上</string>
+    <string name="rv3_meet">线下</string>
+    <string name="rv3_remote">线上</string>
+    <string name="rv3_resume">继续跑</string>
+    <string name="rv3_stopping">正在结束</string>
+    <string name="rv3_crew_pool">跑团体力</string>
+    <string name="rv3_me">我</string>
+    <string name="rv3_runner_goal">%1$s %2$s/%3$s公里</string>
+    <string name="rv3_runner_km">%1$s %2$s公里</string>
+    <string name="rv3_pack">%1$d人一起 %2$s公里</string>
+    <string name="rv3_track_end_flash">终点</string>
+    <string name="rv3_km">%1$s公里</string>
+    <string name="rv3_km_sign">%1$d公里</string>
+    <string name="rv3_track_end_course">%1$s公里路线</string>
+    <string name="rv3_goal_km">目标 %1$s公里</string>
+    <string name="rv3_show_result">查看结果</string>
+    <string name="rv3_together_live">一起跑的人</string>
+    <string name="rv3_together_ran">一起跑过的人</string>
+    <string name="rv3_saved">记录已保存</string>
+    <string name="rv3_of_goal">%1$s公里中 %2$s公里</string>
+    <string name="rv3_arrived">到达</string>
+    <string name="rv3_running">跑步中</string>
+    <string name="rv3_received">获得的SUP</string>
+    <string name="rv3_result_flash">闪电跑结果</string>
+    <string name="rv3_result_crew">跑团跑步结果</string>
+    <string name="rv3_overspeed_title">速度太快了</string>
+    <string name="rv3_overspeed_left">%1$d秒后跑步将停止</string>
+    <string name="rv3_worn_title">鞋子已经磨损完了</string>
+    <string name="rv3_worn_body_some">接下来的步数只累积%1$d%%</string>
+    <string name="rv3_worn_body_none">接下来的步数不再累积</string>
+    <string name="rv3_gps_weak_title">定位信号较弱</string>
+    <string name="rv3_gps_weak_body">信号恢复后继续计算距离</string>
+    <string name="rv3_pool_empty_title">跑团体力已用完</string>
+    <string name="rv3_pool_empty_body">记录继续，累积暂停</string>
+    <string name="rv3_alone_title">跑团成员都已结束</string>
+    <string name="rv3_alone_left">%1$s后跑步结束</string>
+    <string name="rv3_arrived_title">%1$s公里到达</string>
+    <string name="rv3_notif_flash">闪电跑进行中</string>
+    <string name="rv3_notif_crew">跑团跑步进行中</string>
+    <string name="rv3_course_done">跑完了整条路线</string>
+</resources>

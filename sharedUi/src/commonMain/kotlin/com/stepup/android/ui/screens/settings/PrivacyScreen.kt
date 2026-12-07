@@ -130,19 +130,10 @@ fun PrivacyContent(
     Box(Modifier.fillMaxSize()) {
         BluePage(title = stringResource(Res.string.set_privacy), onBack = onBack) {
             item {
-                BlueGroupLabel(stringResource(Res.string.set_stored_info))
-                BlueGroup {
-                    BlueNavRow(
-                        stringResource(Res.string.set_stored_info_desc), onClick = onOpenStored,
-                        modifier = Modifier.testTag("privacy-stored"),
-                    )
-                }
-            }
-            item {
-                BlueGroupLabel(stringResource(Res.string.set_group_permissions))
+                V3GroupLabel(stringResource(Res.string.set_group_permissions))
                 // 권한은 휴대폰의 실제 상태를 글자로만 — 앱 안의 스위치가 아니다
-                BlueGroup {
-                    BlueStatusRow(
+                V3Group {
+                    V3StatusRow(
                         stringResource(Res.string.set_perm_activity), stringResource(Res.string.set_perm_activity_desc),
                         stringResource(if (permissions.activity) Res.string.set_perm_allowed else Res.string.set_perm_denied),
                         Modifier.testTag("perm-activity"), strong = permissions.activity,
@@ -152,13 +143,13 @@ fun PrivacyContent(
                         permissions.approximateLocation -> Res.string.set_perm_approximate
                         else -> Res.string.set_perm_denied
                     }
-                    BlueStatusRow(
+                    V3StatusRow(
                         stringResource(Res.string.set_perm_location), stringResource(Res.string.set_perm_location_desc),
                         stringResource(location), Modifier.testTag("perm-location"),
                         // 대략적인 위치는 허용이지만 정확한 위치와 구분한다
                         strong = permissions.preciseLocation,
                     )
-                    BlueStatusRow(
+                    V3StatusRow(
                         stringResource(Res.string.set_perm_notifications), stringResource(Res.string.set_perm_notifications_desc),
                         stringResource(if (permissions.notifications) Res.string.set_perm_allowed else Res.string.set_perm_denied),
                         Modifier.testTag("perm-notifications"), strong = permissions.notifications,
@@ -166,17 +157,31 @@ fun PrivacyContent(
                 }
             }
             item {
-                RunButton(
+                V3OutlinedButton(
                     stringResource(Res.string.set_open_phone_settings), onOpenPhoneSettings,
-                    Modifier.padding(top = 10.dp).testTag("privacy-open-settings"),
+                    Modifier.padding(top = 2.dp).testTag("privacy-open-settings"),
                 )
             }
             item {
-                BlueGroup(Modifier.padding(top = 6.dp)) {
-                    BlueNavRow(
+                V3GroupLabel(stringResource(Res.string.pv3_group_records))
+                V3Group {
+                    V3NavRow(
+                        stringResource(Res.string.set_stored_info_desc), onClick = onOpenStored,
+                        modifier = Modifier.testTag("privacy-stored"),
+                    )
+                    V3NavRow(
                         stringResource(Res.string.set_clear_history), onClick = onAskClear,
-                        description = stringResource(Res.string.set_clear_history_desc),
                         modifier = Modifier.testTag("privacy-clear"),
+                    )
+                    // 개인정보처리방침 · 이용약관 — 홈페이지의 문서(브라우저로 연다)
+                    val context = androidx.compose.ui.platform.LocalContext.current
+                    V3NavRow(
+                        stringResource(Res.string.pv3_privacy_policy), onClick = { openWebPage(context, PRIVACY_URL) },
+                        modifier = Modifier.testTag("privacy-policy"),
+                    )
+                    V3NavRow(
+                        stringResource(Res.string.pv3_terms), onClick = { openWebPage(context, TERMS_URL) },
+                        modifier = Modifier.testTag("privacy-terms"),
                     )
                 }
             }
@@ -243,4 +248,18 @@ private fun ClearHistorySheet(step: ClearStep, onClear: () -> Unit, onDismiss: (
 /** 지금 권한(걸음 · 정확한 위치 · 대략 위치 · 알림) — 기기마다 읽는다(core/Permissions) */
 fun readPermissions(): PermissionSnapshot = com.stepup.android.core.readPermissionSnapshot().let {
     PermissionSnapshot(it.activity, it.preciseLocation, it.approximateLocation, it.notifications)
+}
+
+/** 개인정보처리방침 · 이용약관 — 홈페이지(web/privacy.html · web/terms.html) */
+internal const val PRIVACY_URL = "https://stepupcrew.com/privacy.html"
+internal const val TERMS_URL = "https://stepupcrew.com/terms.html"
+
+/** 브라우저로 연다 — 열 곳이 없으면 아무것도 하지 않는다 */
+internal fun openWebPage(context: android.content.Context, url: String) {
+    runCatching {
+        context.startActivity(
+            android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(url))
+                .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
+        )
+    }
 }

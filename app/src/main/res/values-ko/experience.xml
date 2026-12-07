@@ -1,14 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="experience_intro">나에게 편한 방식으로 바꿔보세요.</string>
     <string name="experience_sound">효과음</string>
-    <string name="experience_sound_desc">버튼과 러닝 상태를 소리로 알려줘요.</string>
-    <string name="experience_ambience">배경 환경음</string>
-    <string name="experience_ambience_desc">지원하는 장면에서 배경 소리를 재생해요.</string>
+    <string name="experience_sound_desc">러닝 · 신발 · 뽑기 · 보상을 짧은 소리로 알려줘요.</string>
+    <string name="experience_ambience">배경음</string>
+    <string name="experience_ambience_desc">스댕이 방에서 배경음을 틀어요.</string>
     <string name="experience_haptic">터치 진동</string>
     <string name="experience_haptic_desc">버튼을 누르면 가볍게 진동해요.</string>
     <string name="experience_motion">동작 줄이기</string>
     <string name="experience_motion_desc">화면 전환과 장식 움직임을 줄여요.</string>
     <string name="experience_preview">효과 미리 듣기</string>
-    <string name="experience_system_note">무음·방해금지와 휴대폰 설정도 함께 적용돼요. 음악을 듣는 동안에는 효과음을 내지 않아요.</string>
+    <string name="experience_tap_sound">버튼 누름 소리</string>
+    <string name="experience_tap_sound_desc">버튼을 누를 때도 짧은 소리를 내요.</string>
 </resources>

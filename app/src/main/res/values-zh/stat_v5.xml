@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 능력치 대격변(경제 5판, 서버 0130 — domain/StatV5.kt · ui/screens/items/ShoePointsSheetV5.kt) -->
+<resources>
+    <string name="v5_stat_luck">幸运</string>
+    <string name="v5_damaged">损坏</string>
+    <string name="v5_damaged_line" formatted="false">这双鞋已损坏。修理到 100% 后才能再跑。</string>
+    <string name="v5_worn_warn" formatted="false">以 0% 出发，跑完后鞋子可能会损坏</string>
+    <string name="v5_hint_efficiency">每步 SUP</string>
+    <string name="v5_hint_comfort">鞋况良好时每次跑步额外 SUP</string>
+    <string name="v5_hint_durability">更耐用，每点能量走更多步</string>
+    <string name="v5_hint_luck">拾取和奖励幸运</string>
+    <string name="v5_points_curve">同一属性加得越多，每一点的效果越小</string>
+    <string name="v5_run_luck_title">本次跑步的幸运</string>
+    <string name="v5_run_luck_comfort">舒适度 +%1$s SUP</string>
+    <string name="v5_run_luck_reward">幸运 +%1$s SUP</string>
+    <string name="v5_run_luck_crew">跑团幸运 +%1$s SUP</string>
+    <string name="v5_run_luck_finds">拾取 %1$d 个</string>
+    <string name="v5_run_luck_boxes">宝箱 %1$d 个</string>
+    <string name="v5_run_luck_damaged" formatted="false">鞋子已损坏。修理到 100% 之前没有奖励。</string>
+    <string name="v5_run_luck_damaged_shoe">鞋子已损坏，本次没有奖励</string>
+    <string name="v5_buff_energy" formatted="false">轻快步伐(能量 −30%)</string>
+    <string name="v5_buff_wear" formatted="false">结实鞋带(磨损 −50%)</string>
+    <string name="v5_buff_luck">好预感</string>
+</resources>

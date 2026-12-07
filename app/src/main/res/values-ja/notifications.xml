@@ -3,12 +3,9 @@
 <resources>
     <string name="inbox_tab_mine">マイ通知</string>
     <string name="inbox_tab_notices">お知らせ</string>
-    <string name="inbox_settings">設定</string>
     <string name="inbox_group_today">今日</string>
     <string name="inbox_group_yesterday">昨日</string>
     <string name="inbox_group_earlier">それ以前</string>
-    <string name="inbox_new_count">新着%1$d件</string>
-    <string name="inbox_all_read">すべて既読です</string>
     <string name="inbox_mark_all_read">すべて既読</string>
     <string name="inbox_unread">未読</string>
     <string name="inbox_marked_all">すべて既読にしました。</string>
@@ -61,7 +58,7 @@
     <string name="invite_answered_title">返答済みの招待です</string>
     <string name="invite_answered_body">加入状況はクルーで確認できます。</string>
     <string name="invite_failed_title">招待を受けられませんでした。</string>
-    <string name="invite_failed_body">処理されていません。もう一度試せます。</string>
+    <string name="invite_failed_body">もう一度試せます。</string>
     <string name="invite_retry_accept">もう一度受ける</string>
     <string name="invite_unknown_title">返答の状態を確認できませんでした。</string>
     <string name="invite_unknown_body">処理されたか分かりません。先に加入状況を確認してください。</string>
@@ -93,7 +90,7 @@
     <string name="invite_party_failed">処理できませんでした。もう一度お試しください。</string>
     <string name="reward_prev_title">以前の報酬のお知らせ</string>
     <string name="reward_check_title">報酬の確認が必要です</string>
-    <string name="reward_check_body">この通知だけでは支給されたか分かりません。</string>
+    <string name="reward_check_body">この通知だけでは報酬を受け取ったか分かりません。</string>
     <string name="reward_check_where">受け取れる報酬はチャレンジで確認できます。</string>
     <string name="reward_open_challenges">チャレンジを見る</string>
     <string name="missing_title">投稿を開けません</string>

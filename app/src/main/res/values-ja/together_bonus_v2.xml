@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一緒に走るボーナス 2版(サーバー 0136、2026-12-02)。4言語をそろえて直す -->
+<resources>
+    <string name="tb2_meet_note">スタートのとき実際にそばにいたクルーのメンバーは、対面の表とレベルボーナスをすべて受け取ります。そばにいなかった人はオンラインの表で受け取ります。</string>
+    <string name="tb2_remote_note">オンラインのクルーランはオンラインの表とレベルボーナスの%1$s%%を受け取ります。</string>
+    <string name="tb2_flash_solo_soon">3分たてば一人でもスタートできます</string>
+    <string name="tb2_flash_early_soon">全員が準備できていれば、3分たつとすぐスタートします</string>
+</resources>

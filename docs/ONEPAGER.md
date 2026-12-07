@@ -11,7 +11,7 @@ Walk or run in the real world → earn SUP → collect and upgrade sneaker NFTs.
 
 [English](#1-what-it-is) · [한국어 ↓](#한국어)
 
-**[⬇️ Install the APK](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [Repository](https://github.com/mycyi1994-hash/GIWASTEPN) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md) · [Pitch Deck](PITCH.md)
+**[⬇️ Install the APK](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [Repository](https://github.com/mycyi1994-hash/StepUp) · [Architecture](ARCHITECTURE.md) · [Tokenomics](TOKENOMICS.md) · [Pitch Deck](PITCH.md)
 
 </div>
 
@@ -149,7 +149,7 @@ live in the app.
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>
 
@@ -167,7 +167,7 @@ live in the app.
 
 `v1.12.1` · 안드로이드 · Kotlin + Jetpack Compose · **지금 설치 가능한 APK**
 
-**[⬇️ APK 설치](https://github.com/mycyi1994-hash/GIWASTEPN/raw/apk-dist/StepUp-debug.apk)** · [저장소](https://github.com/mycyi1994-hash/GIWASTEPN) · [기술 아키텍처](ARCHITECTURE.md) · [토크노믹스](TOKENOMICS.md) · [피치덱](PITCH.md)
+**[⬇️ APK 설치](https://github.com/mycyi1994-hash/StepUp/releases/download/test-apk/StepUp-test.apk)** · [저장소](https://github.com/mycyi1994-hash/StepUp) · [기술 아키텍처](ARCHITECTURE.md) · [토크노믹스](TOKENOMICS.md) · [피치덱](PITCH.md)
 
 ---
 
@@ -274,13 +274,17 @@ EIP-712 청구 흐름, 신뢰 모델은 **[ARCHITECTURE.md](ARCHITECTURE.md)**�
 
 ## 8. 로드맵
 
-| 마일스톤 | 범위 |
-|---|---|
-| **M1 — 완료** | 전체 클라이언트: 러닝 측정, 코스, NFT, 커뮤니티, 다국어, CI, 설치 가능한 APK |
-| **M2 — 진행 중** | 컨트랙트 작성 + 테스트 43개 통과. 다음: **GIWA Sepolia**(체인 91342)에 배포·소스 검증 |
-| **M3** | 앱 내 지갑 연결 + 온체인 청구. 케이던스·GPS 타당성 검사를 갖춘 어테스터 서비스 |
-| **M4** | 커뮤니티·랭킹·코스 공유 백엔드 (현재는 로컬 + 시드 데이터) |
-| **M5** | NFT 마켓(거래/임대), Health Connect, 어테스테이션 탈중앙화 |
+자세한 판(범위 · 완료 기준 · 사용자 결정): **[ROADMAP.md](ROADMAP.md)** (2026-11-29). 목표 시기는 제안이고, 각 단계는 완료 기준을 넘었을 때 끝납니다.
+
+| 마일스톤 | 범위 | 시기 |
+|---|---|---|
+| **M1 ~ M6 — 완료** | 완결된 클라이언트 · 테스트넷 컨트랙트(v2 · v3) · 구글 로그인과 서버 판정 정산 · 반부정 · 크루와 함께 달리기 · 경제 4판 · 운영자 페이지 · EAS 활동 기록 15종 · 스토어 판 분리 · 접속 코드 베타 | 2026-07 ~ 11 |
+| **M7 — 다음** | 스토어 1.22 · 베타 안정화 — 크래시 없는 세션 99.5% · 무효 오탐 2% 미만 · 1시간 러닝 배터리 10% 미만 | 2026-12 |
+| **M8** | 오픈 베타 · 정식 공개 — 법률 의견서 · 위치정보 신고 · 접속 코드 해제 · Play 프로덕션 | 2027-01 ~ 02 |
+| **M9** | 경제 5판 · 기기 증명(Play Integrity) | 2027-Q1 |
+| **M10** | 남게 만드는 것 — 음성 코치 · AI 코칭 · 크루 시즌 · Health Connect · 거래소 재개 | 2027-Q1 ~ Q2 |
+| **M11** | 온체인 v2 — 신발 컨트랙트 v4 · 외부 감사 · 멀티시그 · 허용 지역 출금 · **GIWA 메인넷** | 2027-Q2 ~ Q3 |
+| **M12** | 다중 어테스터 · 해외 출시 · 대회 · 파트너 | 2027-H2 |
 
 ## 9. 왜 GIWA인가
 
@@ -299,6 +303,6 @@ GIWA 위에 올리고, 컨트랙트를 공개·검증하고, 청구 흐름을 �
 
 <div align="center">
 
-**StepUp** · [github.com/mycyi1994-hash/GIWASTEPN](https://github.com/mycyi1994-hash/GIWASTEPN)
+**StepUp** · [github.com/mycyi1994-hash/StepUp](https://github.com/mycyi1994-hash/StepUp)
 
 </div>

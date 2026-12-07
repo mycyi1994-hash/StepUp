@@ -5,6 +5,7 @@ import com.stepup.android.data.remote.SessionHolder
 import com.stepup.android.data.remote.StepUpServer
 import com.stepup.android.data.remote.SupabaseAuth
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import platform.Foundation.NSBundle
@@ -82,7 +83,7 @@ object IosApp {
         com.stepup.android.data.repo.StepRepository(
             stepDao = db.stepDao(), walkSessionDao = db.walkSessionDao(), prefs = prefs, tracker = IosStepSource,
             rewardRepository = rewards,
-            pushGoal = { goal -> economyApi.setDailyGoal(goal) },
+            pushGoal = { goal -> (economyApi.setDailyGoal(goal) as? com.stepup.android.data.remote.ServerResult.Ok)?.value },
             // 안드로이드 ServiceLocator.recordingOwnerFlow 와 같다
             owner = prefs.loginMethod.map { sessions.recordingOwner() }.distinctUntilChanged(),
             runActive = { IosRunSession.active },
@@ -211,6 +212,62 @@ object IosApp {
             pendingStore = com.stepup.android.data.repo.PrefsForgePendingStore(prefs),
             resync = { economySync.refresh() },
         )
+        // 경제 4판 규칙 · 오늘의 보상 · 러너 레벨 · 스댕이 · 5판 능력치 · 아이템 · 하루 걸음(안드로이드 ServiceLocator 와 같은 인자)
+        val dailyRewardsApi = com.stepup.android.data.remote.DailyRewardsApi(server)
+        val shoeRules = com.stepup.android.data.repo.ShoeRulesRepository(
+            fetchRules = { economyApi.shoeRules() },
+            fetchBoxes = { economyApi.boxStatus() },
+            fetchBoxesRaw = { dailyRewardsApi.boxStatusRaw() },
+            store = prefs.dailyRewardsStore,
+            owner = { sessions.recordingOwner() },
+            claimGoalDay = { day -> economyApi.goalClaimDay(day) is com.stepup.android.data.remote.ServerResult.Ok },
+            onGoalPaid = { s.refreshEconomyInBackground() },
+        )
+        s.shoeRules = shoeRules
+        com.stepup.android.data.repo.RepoHooks.shoeRules = shoeRules
+        com.stepup.android.data.repo.RepoHooks.runActive = { IosRunSession.active }
+        prefs.goalRule = { shoeRules.now.goal }
+        kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Default).launch {
+            runCatching { prefs.migrateGoalRule() }
+            runCatching { shoeRules.restore() }
+        }
+        val runnerLevelApi = com.stepup.android.data.remote.RunnerLevelApi(server)
+        s.runnerLevel = com.stepup.android.data.repo.RunnerLevelRepository(
+            fetchMe = { runnerLevelApi.me() },
+            fetchBadges = { ids -> runnerLevelApi.badges(ids) },
+            store = prefs.runnerSeenStore,
+            owner = { sessions.recordingOwner() },
+        )
+        val pupApi = com.stepup.android.data.remote.PupApi(server)
+        s.pup = com.stepup.android.data.repo.PupRepository(fetch = { pupApi.me() }, send = { pupApi.feed() })
+        val statV5Api = com.stepup.android.data.remote.StatV5Api(server)
+        s.statV5 = com.stepup.android.data.repo.StatV5Repository(
+            fetch = { statV5Api.me() },
+            fetchRun = { startedAt -> statV5Api.runLuck(startedAt) },
+            localIdOf = { serverId -> db.sneakerDao().byServerId(serverId)?.id ?: serverId },
+            serverIdOf = { localId -> db.sneakerDao().byId(localId)?.serverId?.takeIf { it != 0L } ?: localId },
+            fetchOdds = { serverId -> statV5Api.luckOdds(serverId) },
+            pour = { serverId -> statV5Api.pourBottle(serverId) },
+            fetchCrew = { partyId -> statV5Api.crewLuckPreview(partyId) },
+        )
+        val stepsApi = com.stepup.android.data.remote.EventApi(server)
+        s.dailyStepsUploader = com.stepup.android.data.repo.DailyStepsUploader(
+            readDay = { day -> db.stepDao().byDay(day)?.let { it.steps to it.goal } },
+            send = { days -> stepsApi.syncSteps(days) },
+            account = { runCatching { sessions.recordingOwner() }.getOrNull() },
+        )
+        s.stepBoxClaim = { stepsApi.stepBoxClaim() }
+        val itemsApi = com.stepup.android.data.remote.ItemsApi(server)
+        s.itemsRepository = com.stepup.android.data.repo.ItemsRepository(
+            bagCall = { itemsApi.bag() },
+            useCall = { kind, request, sneaker -> itemsApi.use(kind, request, sneaker) },
+            bindCall = { startedAt, kinds, userId -> itemsApi.bindToRun(startedAt, kinds, userId) },
+            addPending = { row -> prefs.addPendingRunItems(row) },
+            readPending = { prefs.pendingRunItems() },
+            takePending = { startedAt -> prefs.takePendingRunItems(startedAt) },
+            configured = { server.isConfigured },
+            onChanged = { economySync.refresh() },
+        )
         s.sessionHolder = sessions
         s.server = server
         s.economyApi = economyApi
@@ -229,6 +286,7 @@ object IosApp {
         s.onReturnToSignIn = onReturnToSignIn
         s.onSignedOut = onSignedOut
         com.stepup.android.core.AppBuild.VERSION_NAME = plist("CFBundleShortVersionString")
+        com.stepup.android.data.remote.AppVersionHeader.versionCode = plist("CFBundleVersion").toIntOrNull() ?: 0
     }
 }
 

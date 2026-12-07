@@ -52,6 +52,7 @@ import com.stepup.android.ui.theme.Slate
 import com.stepup.android.ui.theme.Snow
 import com.stepup.android.ui.theme.Volt
 import kotlinx.datetime.LocalDate
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 이벤트·뉴스 화면이 함께 쓰는 조각들.
@@ -167,7 +168,10 @@ fun FeedSearchField(
     filterCount: Int = 0,
 ) {
     Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        FormField(label = hint, value = value, onValueChange = onValueChange, modifier = Modifier.weight(1f))
+        // 돋보기 · 안쪽 안내 글(이야기 · 지역 검색과 같은 칸) — 예전 입력 칸은 안내가 위에 붙고 칸이 높았다(2026-11-28 디자인 점검)
+        com.stepup.android.ui.screens.community.stories.StorySearchField(
+            value = value, onValueChange = onValueChange, placeholder = hint, modifier = Modifier.weight(1f), tag = "feed-search",
+        )
         if (onFilter != null) {
             val label = stringResource(Res.string.filter_button)
             Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -292,7 +296,7 @@ fun EventCard(row: EventRow, onOpen: () -> Unit, onToggleSave: () -> Unit, modif
             Text(row.title, style = MaterialTheme.typography.titleLarge, color = Snow, modifier = Modifier.weight(1f).quietClickable(onOpen))
             FeedSaveButton(row.saved, onToggleSave)
         }
-        Text(listOf(row.region, row.venue).filter { it.isNotBlank() }.joinToString(" · ").ifBlank { stringResource(Res.string.feed_place_unknown) }, style = MaterialTheme.typography.bodyMedium, color = Silver)
+        Text(listOf(row.region, row.venue).joinShown().ifBlank { stringResource(Res.string.feed_place_unknown) }, style = MaterialTheme.typography.bodyMedium, color = Silver)
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             row.disciplineNames.forEach { FeedTag(it) }
         }
@@ -338,7 +342,7 @@ fun NewsCard(row: NewsRow, onOpen: () -> Unit, onToggleSave: () -> Unit, modifie
             if (isDemo(row.id)) FeedTag(stringResource(Res.string.demo_example_news), accent = true)
             FeedTag(stringResource(categoryRes(row.category)), accent = true)
         }
-        Text(listOfNotNull(row.publisherName.ifBlank { row.publisherDomain }, parseDay(row.publishedAt)?.format(DAY_SHORT)).joinToString(" · "), style = MaterialTheme.typography.bodyMedium, color = Silver)
+        Text(listOfNotNull(row.publisherName.ifBlank { row.publisherDomain }, parseDay(row.publishedAt)?.format(DAY_SHORT)).joinShown(), style = MaterialTheme.typography.bodyMedium, color = Silver)
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Top, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(row.title, style = MaterialTheme.typography.titleLarge, color = Snow, modifier = Modifier.weight(1f).quietClickable(onOpen))
             FeedSaveButton(row.saved, onToggleSave)

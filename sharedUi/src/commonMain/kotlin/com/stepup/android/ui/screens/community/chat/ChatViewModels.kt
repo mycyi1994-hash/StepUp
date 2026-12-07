@@ -23,7 +23,6 @@ import com.stepup.android.domain.ChatNoticeMeeting
 import com.stepup.android.domain.ChatReportReason
 import com.stepup.android.domain.ChatRoomMeta
 import com.stepup.android.domain.ChatRules
-import com.stepup.android.domain.CrewMember
 import com.stepup.android.domain.CrewPerson
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -70,11 +69,6 @@ class ChatListViewModel(
 ) : ViewModel() {
     val rooms: StateFlow<ChatRoomsState> = repo.rooms
 
-    /** 31 "내 크루 만들기" — 남겨 둔 만들기 초안이 있으면 이어 쓸지 먼저 묻는다(크루 모집과 같은 시트) */
-    val createDraft: StateFlow<com.stepup.android.domain.CrewDraft?> =
-        crewCards.draft(com.stepup.android.domain.CrewDraft.KEY_CREATE)
-            .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.Eagerly, null)
-
     private var poll: Job? = null
 
     /** 목록이 보이는 동안만 다시 읽는다(미확인 수 · 마지막 메시지) */
@@ -95,7 +89,7 @@ class ChatListViewModel(
 
     companion object {
         val Factory: ViewModelProvider.Factory = viewModelFactory {
-            initializer { ChatListViewModel(AppServices.crewChat, AppServices.crewCards) }
+            initializer { ChatListViewModel(AppServices.crewChat) }
         }
     }
 }
@@ -238,6 +232,14 @@ class ChatRoomViewModel(
         // (지웠거나 숨겨 rev 가 오른 것 · 그 답장)는 받아 둔 것만 바꾼다
         val oldest = if (sync.reset) ChatRules.oldestSeq(sync.messages) else _ui.value.oldestSeq
         val merged = if (sync.reset) ChatRules.replace(current, sync.messages) else ChatRules.merge(current, sync.messages, oldest)
+        // 열려 있는 방에 남이 보낸 새 메시지가 오면 소리 한 번(sfx_chat_in) — 처음 불러올 때 · 내가 보낸 것은 울리지 않는다
+        if (!sync.reset && _ui.value.load == ChatRoomLoad.READY) {
+            val lastSeq = current.mapNotNull { it.seq }.maxOrNull() ?: Long.MAX_VALUE
+            val mine = current.mapNotNull { it.clientId }.toSet()
+            if (sync.messages.any { (it.seq ?: 0L) > lastSeq && it.clientId !in mine && it.state == com.stepup.android.domain.ChatState.VISIBLE }) {
+                com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.ChatIn)
+            }
+        }
         lastRev = sync.lastRev
         readSent = maxOf(readSent, sync.meta.myReadSeq)
         // 크루장 권한만 사라졌다 — 크루원 화면으로 돌아가고 한 번 알린다(소속은 그대로)
@@ -673,7 +675,7 @@ class ChatInfoViewModel(
 }
 
 // ─────────────────────────────────────────────────────────────
-// 06 크루원 · 07 · 33 크루원 프로필 · 34 내보내기
+// 07 · 33 크루원 프로필 · 34 내보내기
 // ─────────────────────────────────────────────────────────────
 
 class ChatPeopleViewModel(
@@ -683,7 +685,6 @@ class ChatPeopleViewModel(
     val crewId: String = saved.get<String>("crewId").orEmpty()
     val userId: String = saved.get<String>("userId").orEmpty()
 
-    val members = MutableStateFlow<ChatLoad<List<CrewMember>>>(ChatLoad.Loading)
     val person = MutableStateFlow<ChatLoad<CrewPerson>>(ChatLoad.Loading)
     val meta = MutableStateFlow(repo.snapshot(crewId)?.meta)
     val me = MutableStateFlow("")
@@ -697,17 +698,6 @@ class ChatPeopleViewModel(
 
     init {
         viewModelScope.launch { me.value = repo.me() }
-    }
-
-    fun loadMembers() {
-        viewModelScope.launch {
-            refreshMeta()
-            members.value = when (val outcome = repo.members(crewId)) {
-                is ChatOutcome.Ok -> ChatLoad.Ready(outcome.value)
-                is ChatOutcome.Ended -> ChatLoad.Ended.also { _ended.value = true }
-                else -> ChatLoad.Failed
-            }
-        }
     }
 
     fun loadPerson() {

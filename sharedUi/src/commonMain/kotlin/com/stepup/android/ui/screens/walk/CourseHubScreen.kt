@@ -103,6 +103,7 @@ import com.stepup.android.ui.components.RunTextField
 import com.stepup.android.ui.components.runTextStyle
 import com.stepup.android.ui.components.runTone
 import com.stepup.android.ui.experience.feedbackClickable
+import com.stepup.android.ui.components.joinShown
 
 /**
  * 러닝 코스 허브(시안 K09 · K10 · K11 · K12~K18) — 코스 선택 · 코스 만들기(마지막 GPS 트랙 등록) · 코스 게시판.
@@ -189,10 +190,16 @@ fun CourseHubScreen(
         RunBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize().safeDrawingPadding()) {
             // 머리 — ← · "러닝 코스"(시안 courses) → 세그먼트 선택 · 만들기 · 게시판
-            Box(Modifier.fillMaxWidth().height(44.dp).padding(horizontal = 12.dp)) {
-                BackButton(onBack, modifier = Modifier.align(Alignment.CenterStart).testTag("kit-back"))
-                Text(stringResource(Res.string.courses_hub_title), style = StepUpUi.type.navTitle, color = StepUpUi.colors.label,
-                    modifier = Modifier.align(Alignment.Center).semantics { heading() }.testTag("courses-title"))
+            // v12 "← 제목"(왼쪽 정렬, 2026-11-28 디자인 점검 — 예전 원 뒤로 · 가운데 제목)
+            androidx.compose.foundation.layout.Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.stepup.android.ui.components.RunBackButton(onBack, tag = "kit-back", tint = StepUpUi.colors.label)
+                Text(stringResource(Res.string.courses_hub_title),
+                    style = StepUpUi.type.navTitle.copy(fontSize = 20.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.ExtraBold),
+                    color = StepUpUi.colors.label,
+                    modifier = Modifier.semantics { heading() }.testTag("courses-title"))
             }
             RunTabs(
                 labels = listOf(
@@ -227,14 +234,14 @@ fun CourseHubScreen(
                                         horizontalArrangement = Arrangement.spacedBy(10.dp),
                                     ) {
                                         SecondaryButton(stringResource(Res.string.courses_rank_button), onClick = { openRanking(hero) },
-                                            icon = Icons.Outlined.EmojiEvents, modifier = Modifier.weight(.36f).testTag("course-rank-${hero.id}"))
+                                            icon = Icons.Outlined.EmojiEvents, modifier = Modifier.weight(.45f).testTag("course-rank-${hero.id}"))
                                         if (heroSelected && onRunCourse != null) {
                                             PrimaryButton(stringResource(Res.string.run_course_run_this), onClick = onRunCourse,
-                                                modifier = Modifier.weight(.64f).testTag("courses-run"))
+                                                modifier = Modifier.weight(.55f).testTag("courses-run"))
                                         } else {
                                             PrimaryButton(
                                                 stringResource(if (heroSelected) Res.string.run_course_clear_do else Res.string.courses_pick_this),
-                                                onClick = { pendingId = hero.id }, modifier = Modifier.weight(.64f).testTag("course-pick-hero"),
+                                                onClick = { pendingId = hero.id }, modifier = Modifier.weight(.55f).testTag("course-pick-hero"),
                                             )
                                         }
                                     }
@@ -439,13 +446,13 @@ private fun CourseHero(course: RunCourse, selected: Boolean, onOpen: () -> Unit,
     }
 }
 
-/** "동네 · 공유 중 · 최대 보상" — 코스 한 줄 설명(있는 값만) */
+/** "동네, 공유됨, 최대 보상" — 코스 한 줄 설명(있는 값만) */
 @Composable
 private fun courseMeta(course: RunCourse): String = listOfNotNull(
     course.area.takeIf { it.isNotBlank() },
     if (course.mine && course.shared) stringResource(Res.string.course_shared_badge) else null,
     if (course.serverReward > 0) stringResource(Res.string.course_reward_upto, "${com.stepup.android.domain.formatFixed((course.serverReward).toDouble(), 0)}") else null,
-).joinToString(" · ").ifBlank { stringResource(Res.string.course_runs, course.runCount) }
+).joinShown().ifBlank { stringResource(Res.string.course_runs, course.runCount) }
 
 /** 다른 코스 한 줄(시안 courses 아래) — 장소 사진 · 이름 · 동네 · 거리. 누르면 고르기 확인 */
 @Composable
@@ -472,7 +479,7 @@ private fun BoardRow(course: RunCourse, rank: Int, selected: Boolean, onOpen: ()
         TitleSubtitle(
             course.name,
             listOfNotNull(course.area.takeIf { it.isNotBlank() }, "${com.stepup.android.domain.formatFixed((course.distanceKm).toDouble(), 2)}km", if (selected) stringResource(Res.string.course_selected_badge) else null)
-                .joinToString(" · "),
+                .joinShown(),
             Modifier.weight(1f),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -784,7 +791,7 @@ private fun CourseRankingSheet(state: CourseRankingState, course: RunCourse?, on
         Text(stringResource(Res.string.course_rank_title), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label,
             modifier = Modifier.fillMaxWidth())
         Text(
-            listOfNotNull(state.courseName, course?.let { "${com.stepup.android.domain.formatFixed((it.distanceKm).toDouble(), 2)}km" }).joinToString(" · "),
+            listOfNotNull(state.courseName, course?.let { "${com.stepup.android.domain.formatFixed((it.distanceKm).toDouble(), 2)}km" }).joinShown(),
             style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.secondaryLabel, modifier = Modifier.padding(top = 3.dp),
         )
         Spacer(Modifier.height(16.dp))

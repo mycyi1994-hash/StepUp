@@ -78,6 +78,12 @@ fun Faction.tint(): Color = when (this) {
     Faction.WIND -> Color(0xFF4FA318)
 }
 
+/**
+ * 신발 번호 줄의 글자. 블록체인 판(WEB3)은 "민팅 #0001", 스토어 판은 "No. 0001" — 스토어 판에는 민팅 · NFT 말을 두지 않는다.
+ */
+fun sneakerNoRes(): org.jetbrains.compose.resources.StringResource =
+    if (com.stepup.android.core.AppBuild.WEB3) Res.string.sneaker_mint_no else Res.string.sneaker_serial_no
+
 @Composable
 fun Faction.label(): String = stringResource(factionNameRes(this))
 
@@ -270,8 +276,8 @@ fun SneakerCollectionCard(
         )
         if (sneaker.equipped) Text(stringResource(Res.string.items_equipped), style = MaterialTheme.typography.bodyMedium, color = com.stepup.android.ui.theme.VoltText)
         if (count > 1) Text("×$count", style = MaterialTheme.typography.bodyMedium, color = Snow)
-        Text(stringResource(Res.string.level_chip, sneaker.level) + " · +" + com.stepup.android.domain.formatFixed(sneaker.boostPercent, 1) + "%", style = MaterialTheme.typography.bodyMedium, color = Snow)
-        Text(stringResource(Res.string.sneaker_mint_no, sneaker.mintNumber), style = MaterialTheme.typography.bodyMedium, color = Silver)
+        Text(joinShown(stringResource(Res.string.level_chip, sneaker.level), "+${com.stepup.android.domain.formatFixed((sneaker.boostPercent).toDouble(), 1)}%"), style = MaterialTheme.typography.bodyMedium, color = Snow)
+        Text(stringResource(sneakerNoRes(), sneaker.mintNumber), style = MaterialTheme.typography.bodyMedium, color = Silver)
     }
 }
 
@@ -361,8 +367,7 @@ fun EquippedSneakerCard(
             modifier = Modifier.fillMaxWidth(),
         )
         androidx.compose.foundation.layout.Spacer(Modifier.height(8.dp))
-        S2Subtitle(stringResource(Res.string.sneaker_mint_no, sneaker.mintNumber) + " · " +
-            stringResource(Res.string.level_chip, sneaker.level))
+        S2Subtitle(joinShown(stringResource(sneakerNoRes(), sneaker.mintNumber), stringResource(Res.string.level_chip, sneaker.level)))
         androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))
         S2ShoeStage(sneaker, Modifier.fillMaxWidth(0.86f))
         androidx.compose.foundation.layout.Spacer(Modifier.height(14.dp))

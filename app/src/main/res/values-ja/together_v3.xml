@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 一緒に走るのリデザイン(2026-12-01)。4言語をそろえる -->
+<resources>
+    <string name="tv3_tab_flash">フラッシュラン</string>
+    <string name="tv3_tab_crew">クルー</string>
+    <string name="tv3_tab_community">コミュニティ</string>
+    <string name="tv3_tab_chat">チャット</string>
+    <plurals name="tv3_tab_chat_unread">
+        <item quantity="other">未読メッセージ%1$d件</item>
+    </plurals>
+    <string name="tv3_search">検索</string>
+    <string name="tv3_search_hint">名前や文章で検索</string>
+    <string name="tv3_search_close">検索を閉じる</string>
+
+    <string name="tv3_soon">まもなく出発</string>
+    <string name="tv3_to_go">後に出発</string>
+    <string name="tv3_min_unit">分</string>
+    <string name="tv3_started">ラン中</string>
+    <string name="tv3_people">%1$d/%2$d</string>
+    <string name="tv3_people_hero">%1$d/%2$d人</string>
+    <string name="tv3_enter">入る</string>
+    <string name="tv3_open_flash">フラッシュランを開く</string>
+    <string name="tv3_flash_full">%1$sさんのフラッシュランは満員です</string>
+    <string name="tv3_flash_none">いま開いているフラッシュランはありません</string>
+    <string name="tv3_all_flashes">すべてのフラッシュラン</string>
+
+    <string name="tv3_flash_label">フラッシュラン</string>
+    <string name="tv3_room_title">%1$sさんのルーム</string>
+    <string name="tv3_ready">準備完了</string>
+    <string name="tv3_ready_count">%1$d/%2$d 準備完了</string>
+    <string name="tv3_going">%1$dkm走ります</string>
+    <string name="tv3_pick_km">今日は何km?</string>
+    <string name="tv3_km">km</string>
+    <string name="tv3_me_km">自分 %1$dkm</string>
+    <string name="tv3_me">自分</string>
+    <string name="tv3_member_km">%1$s %2$dkm</string>
+    <string name="tv3_starting_now">いま出発します</string>
+    <string name="tv3_map_cd">みんなが走る場所</string>
+
+    <string name="tv3_kicked_title">ルームから退出しました</string>
+    <string name="tv3_kicked_body">3分以内に準備完了を押しませんでした</string>
+    <string name="tv3_kicked_other">ほかのフラッシュランを見る</string>
+
+    <string name="tv3_latest">新着</string>
+</resources>

@@ -2,6 +2,9 @@ package com.stepup.android.ui.screens.community.crew
 
 import com.stepup.android.ui.components.asImageBitmap
 import kotlinx.coroutines.IO
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
 import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.DangerButton
 import com.stepup.android.ui.components.SecondaryBusyButton
@@ -98,6 +101,7 @@ import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 import com.stepup.android.ui.theme.StepUpFonts
 import com.stepup.android.ui.components.StopBrush
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 화면(둘러보기 · 가입 · 만들기 · 운영)이 함께 쓰는 부품 — 2026-10 파란 톤 전달본(v19 크루 95장).
@@ -523,7 +527,7 @@ fun CrewChoiceRow(content: @Composable RowScope.() -> Unit) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
     Row(
         Modifier.fillMaxWidth().padding(vertical = 3.dp).clip(RoundedCornerShape(11.dp)).background(c.card)
-            .border(1.dp, c.separator, RoundedCornerShape(11.dp)).padding(1.dp),
+            .stepUpRim(RoundedCornerShape(11.dp), RimKind.Surface).padding(1.dp),
         verticalAlignment = Alignment.CenterVertically, content = content,
     )
 }
@@ -540,7 +544,7 @@ fun CrewTopBar(title: String, onBack: () -> Unit, modifier: Modifier = Modifier,
     ) {
         com.stepup.android.ui.components.RunBackButton(onBack, Modifier, tint = ink.text)
         Text(
-            title, color = ink.text, fontSize = 19.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center,
+            title, color = ink.text, fontSize = 20.sp, fontWeight = FontWeight.ExtraBold,
             maxLines = 1, overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f).padding(horizontal = 4.dp).semantics { heading() },
         )
@@ -636,6 +640,8 @@ fun CrewPersonRow(
     subColor: Color? = null,
     /** 이름 옆 작은 파란 표시("크루장") */
     badge: String? = null,
+    /** 이름 옆 작은 글자(러너 레벨 배지 "러너 Lv10" — 서버 0121) — 색 면 없이 흐린 글자 */
+    mark: String? = null,
 ) {
     val ink = crewInk()
     Row(
@@ -654,6 +660,13 @@ fun CrewPersonRow(
                         if (badge != null) {
                             Spacer(Modifier.width(8.dp))
                             CrewBadge(badge)
+                        }
+                        if (mark != null) {
+                            Spacer(Modifier.width(8.dp))
+                            Text(
+                                mark, color = ink.secondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1,
+                                modifier = Modifier.testTag("crew-runner-mark"),
+                            )
                         }
                     }
                     Spacer(Modifier.height(4.dp))
@@ -696,7 +709,7 @@ fun CrewIdentityStrip(card: CrewCard, modifier: Modifier = Modifier, sub: String
 @Composable
 fun crewAreaLeader(card: CrewCard): String {
     val leader = stringResource(Res.string.crew_leader_named, card.leaderName)
-    return listOf(card.area.takeIf { it.isNotBlank() }, leader).filterNotNull().joinToString(" · ")
+    return listOf(card.area.takeIf { it.isNotBlank() }, leader).joinShown()
 }
 
 /** 큰 제목 · 설명(목록 · 명단 · 만들기 화면 위) */
@@ -740,6 +753,8 @@ fun CrewSheet(
     eyebrow: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
+    // 잠금 화면 덮개가 덮고 있으면 창을 띄우지 않는다(LockCover)
+    if (com.stepup.android.ui.components.LockCover.hidesWindows()) return
     val ink = crewInk()
     // confirmValueChange 는 시트 상태를 기억하는 열쇠다 — 보내는 중(dismissible)이 바뀔 때 새 상태로 다시 떠오르지 않게 한 번만 만든다
     val canDismiss by rememberUpdatedState(dismissible)
@@ -847,7 +862,9 @@ fun CrewConfirmSheet(
         }
         Spacer(Modifier.height(28.dp))
         CrewButton(
-            confirm, onConfirm, Modifier.testTag("$tag-yes"),
+            // 빨간 확정(나가기 · 내보내기 · 삭제)은 삭제 소리(sfx_ui_delete)
+            confirm, { if (danger) com.stepup.android.ui.experience.ExperienceEvents.emit(com.stepup.android.ui.experience.FeedbackCue.Delete); onConfirm() },
+            Modifier.testTag("$tag-yes"),
             if (danger) CrewButtonKind.DANGER else CrewButtonKind.PRIMARY, busy = busy,
         )
         Spacer(Modifier.height(4.dp))
@@ -1035,7 +1052,7 @@ fun CrewTextField(
         decorationBox = { inner ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = minHeight).clip(shape).background(c.card, shape)
-                    .then(if (focused || error) Modifier.border(2.dp, if (error) c.live else c.primary, shape) else Modifier)
+                    .then(if (focused || error) Modifier.border(2.dp, if (error) c.live else c.primary, shape) else Modifier.stepUpRim(shape, RimKind.Surface))
                     .padding(horizontal = 16.dp, vertical = 15.dp),
                 verticalAlignment = if (singleLine) Alignment.CenterVertically else Alignment.Top,
             ) {
@@ -1059,7 +1076,7 @@ fun CrewPickerField(text: String, placeholder: String, onClick: () -> Unit, modi
     val c = com.stepup.android.ui.components.StepUpUi.colors
     val shape = RoundedCornerShape(14.dp)
     Row(
-        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(c.card, shape)
+        modifier.fillMaxWidth().heightIn(min = 56.dp).clip(shape).background(c.card, shape).stepUpRim(shape, RimKind.Surface, enabled = enabled)
             .feedbackClickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

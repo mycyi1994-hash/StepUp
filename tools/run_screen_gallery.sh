@@ -3,7 +3,7 @@ set -uo pipefail
 status=0
 suite="${1:-all}"
 case "$suite" in
-  all|interaction|gallery|large-font|permissions|wardrobe|mystery|redesign|secondary|records|explore|community) ;;
+  all|interaction|gallery|large-font|permissions|mystery|redesign|secondary|records|explore|community) ;;
   *) echo "Unknown capture suite: $suite" >&2; exit 2 ;;
 esac
 original_font_scale=""
@@ -349,10 +349,6 @@ if [[ "$suite" == "community" ]]; then
   mkdir -p screen-gallery/leaderboard-results
   cp -R app/build/outputs/androidTest-results/. screen-gallery/leaderboard-results/ || true
   pull_captures /sdcard/Android/data/com.stepup.android/files/leaderboard/. screen-gallery/leaderboard/ || status=1
-fi
-if [[ "$suite" == "wardrobe" ]]; then
-  run_instrumentation wardrobe "com.stepup.android.ScreenGalleryTest#wardrobeDesign"
-  pull_captures /sdcard/Android/data/com.stepup.android/files/screen-gallery/. screen-gallery/ || status=1
 fi
 if [[ "$suite" == "mystery" ]]; then
   run_instrumentation mystery "com.stepup.android.MysteryDesignTest"

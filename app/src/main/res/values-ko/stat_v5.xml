@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 능력치 대격변(경제 5판, 서버 0130 — domain/StatV5.kt · ui/screens/items/ShoePointsSheetV5.kt) -->
+<resources>
+    <string name="v5_stat_luck">행운</string>
+    <string name="v5_damaged">손상</string>
+    <string name="v5_damaged_line" formatted="false">손상된 신발이에요. 100% 수리하면 다시 달릴 수 있어요.</string>
+    <string name="v5_worn_warn" formatted="false">0%로 출발하면 끝난 뒤 신발이 손상될 수 있어요</string>
+    <string name="v5_hint_efficiency">걸음마다 SUP</string>
+    <string name="v5_hint_comfort">신발 상태가 좋을 때 러닝마다 SUP 더</string>
+    <string name="v5_hint_durability">오래 달리고 에너지 하나로 더 걸어요</string>
+    <string name="v5_hint_luck">줍기와 보상 행운</string>
+    <string name="v5_points_curve">한 능력치에 많이 넣을수록 포인트 하나의 효과가 줄어요</string>
+    <string name="v5_run_luck_title">이번 러닝의 행운</string>
+    <string name="v5_run_luck_comfort">착화감 +%1$s SUP</string>
+    <string name="v5_run_luck_reward">행운 +%1$s SUP</string>
+    <string name="v5_run_luck_crew">크루 행운 +%1$s SUP</string>
+    <string name="v5_run_luck_finds">주운 것 %1$d개</string>
+    <string name="v5_run_luck_boxes">상자 %1$d개</string>
+    <string name="v5_run_luck_damaged" formatted="false">신발이 손상됐어요. 100% 수리하기 전까지 적립이 없어요.</string>
+    <string name="v5_run_luck_damaged_shoe">손상된 신발이라 적립이 없었어요</string>
+    <string name="v5_buff_energy" formatted="false">가벼운 발걸음(에너지 −30%)</string>
+    <string name="v5_buff_wear" formatted="false">튼튼한 끈(닳음 −50%)</string>
+    <string name="v5_buff_luck">좋은 예감</string>
+</resources>

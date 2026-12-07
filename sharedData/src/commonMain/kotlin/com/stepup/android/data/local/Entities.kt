@@ -106,6 +106,35 @@ data class WalkSessionEntity(
      */
     @ColumnInfo(defaultValue = "''")
     val laps: String = "",
+    /**
+     * 출발 때 신은 신발의 서버 번호(market_sneakers.id) — 서버가 이 러닝을 그 신발로 닳게 한다(0089 p_sneaker).
+     * 0 이면 모른다(판 20 전의 러닝 · 폰에만 있던 신발) — 서버가 예전처럼 올릴 때 신은 신발을 쓴다.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val sneakerServerId: Long = 0,
+    /**
+     * 서버가 적은 판정 까닭(record_session verdict_reason, 0089) — 적립이 0 이거나 줄어든 까닭을 기록 상세가 보인다.
+     * 서버가 답한 그대로이고 폰이 짓지 않는다. 판 20 전에 확인받은 러닝 · 까닭이 없는 러닝은 빈 글자다.
+     */
+    @ColumnInfo(defaultValue = "''")
+    val verdictReason: String = "",
+    /**
+     * 이 러닝 보상의 운(경제 4판, record_session reward_luck — 0.7 ~ 1.3, 평균 1). 서버가 답한 그대로 — 결과 · 기록 상세가 한 줄로 보인다.
+     * 판 22 전에 확인받은 러닝 · 무효 · 예전 서버(0116 전)는 모르므로 null 이다(운을 짓지 않는다).
+     */
+    val rewardLuck: Double? = null,
+    /**
+     * 이 러닝을 적은 판(2026-12-01 라이트 / 프로, [com.stepup.android.domain.RunEdition] 이름) — 판 24 전의 줄은 모두 프로다.
+     * 프로 화면 · 프로 올리기(record_session)는 PRO 줄만([WalkSessionDao]), 라이트 올리기(lite_record_run)는 LITE 줄만([LiteRunDao]) 읽는다 —
+     * 라이트 러닝이 SUP · 신발 · 크루 · 목표 · 러너 레벨 · 내 기록에 섞이지 않게.
+     */
+    @ColumnInfo(defaultValue = "'PRO'")
+    val edition: String = com.stepup.android.domain.RunEdition.PRO.name,
+    /**
+     * 라이트 번개러닝이었다면 그 번개 글 번호(lite_record_run flash_post_id). 혼자 러닝 · 프로 러닝은 0 — 프로는 서버가 출발 시각으로 방을 찾는다.
+     */
+    @ColumnInfo(defaultValue = "0")
+    val flashPostId: Long = 0,
 )
 
 /**
@@ -225,6 +254,15 @@ data class SneakerEntity(
     @ColumnInfo(defaultValue = "0") val pointsRespec: Boolean = false,
     /** 내구도 1(10m) 고치는 값 */
     @ColumnInfo(defaultValue = "0") val repairCostPerUnit: Double = 0.0,
+    /** 이 신발로 달린 거리(km)와 팔 수 있게 되는 거리(km) — 무료 뽑기 신발은 잠금 거리를 달려야 판다(서버 can_withdraw, 판 21) */
+    @ColumnInfo(defaultValue = "0") val kmRun: Double = 0.0,
+    @ColumnInfo(defaultValue = "0") val lockKm: Double = 0.0,
+    /**
+     * 강화 경험치 통(서버 0118 my_shoe_xp, 판 23) — 통에 든 점수 · 이 레벨의 통 크기(1켤레값 = 1,000점). 모르면(서버에 0118 전 ·
+     * 아직 받지 못함) null, 만렙이면 통 크기가 null. 화면은 둘을 다 알 때만 "다음 레벨까지 N%"를 보인다
+     */
+    val forgeXp: Int? = null,
+    val forgeNeed: Int? = null,
 )
 
 /**

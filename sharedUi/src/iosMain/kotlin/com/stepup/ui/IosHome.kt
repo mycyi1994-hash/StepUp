@@ -37,6 +37,9 @@ object IosSteps {
 object IosStepSource : com.stepup.android.data.repo.DailyStepSource {
     private val _today = kotlinx.coroutines.flow.MutableStateFlow(0)
     override val todaySteps: kotlinx.coroutines.flow.StateFlow<Int> = _today
+    private val _reading = kotlinx.coroutines.flow.MutableStateFlow(com.stepup.android.data.repo.StepReading(com.stepup.android.domain.todayIn().toEpochDays().toLong(), 0))
+    /** Core Motion 은 오늘 자정부터 센다 — 읽은 날을 함께 적는다 */
+    override val reading: kotlinx.coroutines.flow.StateFlow<com.stepup.android.data.repo.StepReading> = _reading
     override val isAvailable: Boolean get() = CMPedometer.isStepCountingAvailable()
     private var started = false
     private val scope = kotlinx.coroutines.CoroutineScope(kotlinx.coroutines.SupervisorJob() + kotlinx.coroutines.Dispatchers.Main)
@@ -46,7 +49,10 @@ object IosStepSource : com.stepup.android.data.repo.DailyStepSource {
         started = true
         scope.launch {
             while (true) {
-                IosSteps.today()?.let { _today.value = it }
+                IosSteps.today()?.let {
+                    _today.value = it
+                    _reading.value = com.stepup.android.data.repo.StepReading(com.stepup.android.domain.todayIn().toEpochDays().toLong(), it)
+                }
                 delay(5_000)
             }
         }
@@ -54,5 +60,6 @@ object IosStepSource : com.stepup.android.data.repo.DailyStepSource {
 
     override fun simulateSteps(count: Int) {
         _today.value += count
+        _reading.value = com.stepup.android.data.repo.StepReading(com.stepup.android.domain.todayIn().toEpochDays().toLong(), _today.value)
     }
 }

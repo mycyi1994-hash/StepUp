@@ -2,6 +2,12 @@ package com.stepup.android.ui.screens.settings
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.ui.semantics.Role
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -99,15 +105,12 @@ fun ThemeContent(
     onPick: (ThemeMode) -> Unit = {},
 ) {
     BluePage(title = stringResource(Res.string.set_theme), onBack = onBack) {
-        item { ThemePreview(distanceMeters) }
-        item {
-            BlueGroup(Modifier.padding(top = 6.dp)) {
-                OPTIONS.forEach { option ->
-                    BlueChoiceRow(
-                        stringResource(option.label), selected = option.mode == selected, onClick = { onPick(option.mode) },
-                        description = stringResource(option.note), modifier = Modifier.testTag("theme-${option.mode.name.lowercase()}"),
-                    )
-                }
+        OPTIONS.forEach { option ->
+            item(key = option.mode.name) {
+                ThemeOptionCard(
+                    option, selected = option.mode == selected, onClick = { onPick(option.mode) },
+                    modifier = Modifier.testTag("theme-${option.mode.name.lowercase()}"),
+                )
             }
         }
         if (saveFailed) {
@@ -116,42 +119,48 @@ fun ThemeContent(
                 BlueInlineError(stringResource(Res.string.set_save_failed), stringResource(Res.string.set_save_failed_body),
                     Modifier.testTag("theme-save-failed"))
             }
-        } else {
-            item { BlueNote(stringResource(Res.string.set_theme_note)) }
         }
     }
 }
 
-/** 화면 미리보기(SET16 · 17) — 고른 테마의 면 · 글자 · 강조색. 거리는 이 계정의 실제 누적 러닝 거리(읽기 전엔 "—") */
+/** 테마 하나 — 왼쪽 작은 화면 그림(밝게 · 어둡게 · 반반), 이름(기기 설정은 한 줄 설명), 오른쪽 고름 동그라미. 고른 카드는 파란 테두리 */
 @Composable
-private fun ThemePreview(distanceMeters: Double?) {
-    val t = runTone()
-    val c = blueListColors()
+private fun ThemeOptionCard(option: ThemeOption, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val shape = RoundedCornerShape(V3Radius)
+    Row(
+        modifier.fillMaxWidth().clip(shape).background(v3Face(), shape)
+            .border(if (selected) 2.dp else 1.dp, if (selected) c.primary else v3Edge(), shape)
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = 16.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ThemeSwatch(option.mode)
+        Spacer(Modifier.width(18.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(option.label), style = runTextStyle(19.sp, c.label, FontWeight.Bold))
+            if (option.mode == ThemeMode.SYSTEM) {
+                Text(stringResource(Res.string.pv3_theme_system_desc), style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.Medium),
+                    modifier = Modifier.padding(top = 2.dp))
+            }
+        }
+        V3Check(selected)
+    }
+}
+
+/** 작은 화면 그림 — 밝은 면 · 어두운 면 · 반반(장식) */
+@Composable
+private fun ThemeSwatch(mode: ThemeMode) {
+    val light = Color(0xFFF2F2F7)
+    val dark = Color(0xFF0E1424)
     val shape = RoundedCornerShape(16.dp)
     Box(
-        Modifier.fillMaxWidth().clip(shape).background(c.face, shape).border(1.dp, c.edge, shape)
-            .padding(horizontal = 24.dp, vertical = 24.dp).semantics(mergeDescendants = true) {}
-            .testTag("theme-preview"),
+        Modifier.size(width = 72.dp, height = 102.dp).clip(shape)
+            .background(if (mode == ThemeMode.DARK) dark else light)
+            .border(1.dp, Color(0x1A10192C), shape),
     ) {
-        Column(Modifier.fillMaxWidth(0.55f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text(stringResource(Res.string.set_theme_preview_label), style = runTextStyle(15.sp, t.label, FontWeight.Medium))
-            RunNumber(
-                distanceMeters?.let { "${com.stepup.android.domain.formatGrouped((it / 1000).toDouble(), 1)}" } ?: "—",
-                unit = if (distanceMeters != null) "km" else null, size = 44.sp, unitSize = 20.sp,
-                unitColor = t.label, italicUnit = false, modifier = Modifier.fillMaxWidth(),
-            )
-        }
-        // 달린 길 한 가닥 — 장식(실제 경로가 아니다)
-        Canvas(Modifier.size(width = 120.dp, height = 70.dp).align(Alignment.CenterEnd)) {
-            val path = Path().apply {
-                moveTo(size.width * 0.04f, size.height * 0.92f)
-                cubicTo(size.width * 0.25f, size.height * 0.9f, size.width * 0.3f, size.height * 0.45f, size.width * 0.5f, size.height * 0.55f)
-                cubicTo(size.width * 0.7f, size.height * 0.68f, size.width * 0.72f, size.height * 0.45f, size.width * 0.78f, size.height * 0.3f)
-                cubicTo(size.width * 0.82f, size.height * 0.2f, size.width * 0.9f, size.height * 0.2f, size.width * 0.95f, size.height * 0.08f)
-            }
-            drawPath(path, StopBrush.horizontalGradient(listOf(t.cobalt, t.cyan)), style = Stroke(width = 3.5.dp.toPx(), cap = StrokeCap.Round))
-            drawCircle(t.cyan, radius = 5.dp.toPx(), center = Offset(size.width * 0.04f, size.height * 0.92f))
-            drawCircle(t.cyan, radius = 6.dp.toPx(), center = Offset(size.width * 0.95f, size.height * 0.08f), style = Stroke(2.5.dp.toPx()))
+        if (mode == ThemeMode.SYSTEM) {
+            Box(Modifier.fillMaxHeight().width(36.dp).align(Alignment.CenterEnd).background(dark))
         }
     }
 }

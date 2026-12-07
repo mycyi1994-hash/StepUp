@@ -21,6 +21,8 @@ BANNED = {
 
 # 이 이름들은 그대로 둔다 — 까닭은 줄 끝에
 ALLOW = {
+    # 러닝 홈 스댕이 배너 · 팝업의 "준비 중" — 사용자 결정(2026-11-29 "누르면 팝업창 뜨면서 준비중")
+    "pup_soon_chip", "pup_banner_cd",
     # 개인정보 · 계정 삭제 안내: 어디에 보관되는지 사실대로 적어야 한다
     "set_stored_body", "set_delete_heading", "privacy_data_body",
     # 데모 모드 안에서만 보인다(설정의 데모 줄은 이미 켠 사람에게만 보인다)
@@ -28,8 +30,11 @@ ALLOW = {
     "market_demo_note", "market_demo_toast", "customize_trial_on",
     # 디버그 · 테스트 빌드 전용(TEST_TOOLS · SELF_UPDATE)
     "run_simulate", "finish_simulated", "test_update_body", "test_update_row", "test_update_failed_signature",
+    "test_login_link", "test_login_title",
     # 블록체인 판 전용(스토어 판 WEB3 = false 에서는 숨는다)
-    "ca_guide_intro", "about_network_value", "wl_web3_unavailable", "wl_web3_soon", "wc_soon",
+    "ca_guide_intro", "about_network_value", "wl_web3_unavailable", "wl_web3_soon",
+    # 지갑 고르기의 "준비 중"(GIWA) — 스토어 판은 준비 안 된 지갑 줄을 빼고 보인다(WalletApp.shown(WEB3 = false))
+    "wc_soon",
     # 예전 화면(캐릭터 · 옛 상점 · 옛 소식 · 옛 시작 메뉴 배지 — 지금 길에서는 열리지 않는다)
     "store_soon", "feed_soon", "journey_soon", "market_outfit_soon", "feed_deal_store_title", "avatar_art_base_look", "customize_preview_missing_badge",
     "customize_equipped_art_pending", "avatar_art_base_shoes", "avatar_art_base_outfit",

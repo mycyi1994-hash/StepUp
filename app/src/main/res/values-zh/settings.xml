@@ -1,12 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 설정 v1(2026-09-28 전달본, docs/redesign/settings-v1) — 설정 첫 목록 · 알림 · 개인정보 · 계정 · 테마 · 언어 · 도움말 · 목표 -->
 <resources>
-    <string name="set_group_running">跑步与通知</string>
-    <string name="set_group_app">应用使用</string>
-    <string name="set_group_account">账号与帮助</string>
-    <string name="set_group_more">更多</string>
-    <string name="set_group_about">关于应用</string>
-    <string name="set_goal">每日步数目标</string>
+    <string name="set_goal">每日跑步目标</string>
     <string name="set_goal_value">%1$s步</string>
     <string name="set_notifications">通知</string>
     <string name="set_privacy">隐私与权限</string>
@@ -23,10 +18,7 @@
     <string name="set_saved_on_phone">已保存在这部手机上</string>
     <string name="set_save_failed">无法保存设置</string>
     <string name="set_save_failed_body">已保留之前的设置。请再试一次。</string>
-    <string name="set_saves_right_away">更改后会立即保存。</string>
-    <string name="set_notif_intro">请选择想接收的通知。</string>
-    <string name="set_notif_push">推送通知</string>
-    <string name="set_notif_push_desc">跑步总结和获得消息</string>
+    <string name="set_notif_push">所有推送通知</string>
     <string name="set_notif_goal">目标提醒</string>
     <string name="set_notif_goal_desc">每日目标未完成时提醒</string>
     <string name="set_notif_invite">跑步邀请</string>
@@ -37,7 +29,7 @@
     <string name="set_notif_blocked_body">要接收下面选择的通知，请在手机设置中允许。</string>
     <string name="set_open_phone_settings">打开手机设置</string>
     <string name="set_sync_pending">已保存在手机上</string>
-    <string name="set_sync_pending_body">尚未保存。可能仍会按之前的通知设置发送。</string>
+    <string name="set_sync_pending_body">尚未同步到账号。通知可能仍按之前的设置发送。</string>
     <string name="set_sync_retry">重新同步</string>
     <string name="set_sync_sending">正在同步…</string>
     <string name="set_stored_info">保存的信息</string>
@@ -54,9 +46,8 @@
     <string name="set_perm_approximate">大致位置</string>
     <string name="set_perm_denied">未允许</string>
     <string name="set_clear_history">清除通知记录</string>
-    <string name="set_clear_history_desc">整理一般通知记录。</string>
     <string name="set_stored_heading">记录的保存方式</string>
-    <string name="set_stored_body">登录后，跑步记录和GPS路线、步数合计、SUP记录、发布的内容等会保存在StepUp服务器上。</string>
+    <string name="set_stored_body">登录后，跑步记录、GPS路线、步数合计、SUP记录、发布的内容等会保存在StepUp服务器上。</string>
     <string name="set_stored_delete_note">可以在“已连接的账号”中删除账号。</string>
     <string name="set_stored_clear_note">清除通知记录会保留需要回应的通知，只清除一般通知。</string>
     <string name="set_ok">确定</string>
@@ -72,18 +63,13 @@
     <string name="set_clear_failed">无法清除通知记录</string>
     <string name="set_clear_failed_body">可以重试或关闭此窗口。</string>
     <string name="set_clear_again">再次清除</string>
-    <string name="set_connected_intro">登录与外部服务的连接状态。</string>
-    <string name="set_group_login">登录</string>
     <string name="set_social_account">社交账号</string>
-    <string name="set_signed_in">已登录</string>
     <string name="set_not_connected">未连接</string>
     <string name="set_checking">正在确认</string>
-    <string name="set_group_external">外部服务</string>
     <string name="set_web3_wallet">WEB3钱包</string>
     <string name="set_wallet_linked">已连接</string>
     <string name="set_wallet_connect">去连接</string>
     <string name="set_wallet_unknown">无法确认</string>
-    <string name="set_external_note">可用的连接功能准备好后会通知你。</string>
     <string name="set_delete_account">删除账号</string>
     <string name="set_logout">退出登录</string>
     <string name="set_logout_title">要退出登录吗？</string>
@@ -91,8 +77,8 @@
     <string name="set_delete_title">要删除账号吗？</string>
     <string name="set_delete_heading">将删除服务器上保存的以下信息。</string>
     <string name="set_delete_item_runs">跑步记录和GPS路线</string>
-    <string name="set_delete_item_sup">SUP记录 · 发布的帖子和评论</string>
-    <string name="set_delete_item_places">路线 · 地点标记</string>
+    <string name="set_delete_item_sup">SUP记录、发布的帖子和评论</string>
+    <string name="set_delete_item_places">路线和地点标记</string>
     <string name="set_delete_cannot_undo">删除的信息无法恢复。</string>
     <string name="set_delete_crew_leader">如果你是跑团团长，最早加入的成员会成为团长。</string>
     <string name="set_delete_crew_chat">你在跑团聊天中留下的消息和公告会保留，发送者显示为“已注销用户”。</string>
@@ -106,27 +92,24 @@
     <string name="set_contact_options">查看联系方式</string>
     <string name="set_close">关闭</string>
     <string name="set_theme_preview">画面预览</string>
-    <string name="set_theme_preview_label">至今跑步距离</string>
     <string name="set_theme_system">跟随设备</string>
     <string name="set_theme_system_desc">跟随手机的主题。</string>
     <string name="set_theme_dark">深色</string>
-    <string name="set_theme_dark_desc">以深蓝色背景显示。</string>
+    <string name="set_theme_dark_desc">以深色背景显示。</string>
     <string name="set_theme_light">浅色</string>
     <string name="set_theme_light_desc">以浅色背景显示。</string>
-    <string name="set_theme_note">选择后立即生效，下次也会保留。</string>
-    <string name="set_language_intro">选择后立即切换。</string>
     <string name="set_language_note">帖子和名字保持原文。</string>
     <string name="set_faq">常见问题</string>
     <string name="set_faq_q_earn">如何获得SUP？</string>
     <string name="set_faq_a_earn">走路和跑步都可以获得SUP。可在钱包的记录中查看结果。</string>
     <string name="set_faq_q_stopped">为什么停止获得了？</string>
-    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和钱包记录。如果满足条件却没有记录，请联系我们。</string>
+    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和钱包记录。如果跑够了却没有获得记录，请联系我们。</string>
     <string name="set_faq_q_grade">跑鞋等级是怎么决定的？</string>
     <string name="set_faq_a_grade">每双跑鞋都有固定的等级。点按拥有的跑鞋即可查看等级和属性。</string>
     <string name="set_faq_q_withdraw">可以从钱包提现吗？</string>
     <string name="set_faq_a_withdraw">目前可以查看SUP余额和记录。暂不支持发送到外部钱包。</string>
-    <string name="set_faq_q_draw">免费抽取怎么用？</string>
-    <string name="set_faq_a_draw">首次注册可获得10次免费抽取，每天还有3次免费抽取机会。\n\n连接WEB3钱包后可额外获得10次高级抽取。连接状态下每跑1公里可获得1次高级抽取机会。</string>
+    <string name="set_faq_q_draw">怎样获得免费抽取？</string>
+    <string name="set_faq_a_draw">首次注册可获得10次免费抽取。\n\n之后通过打开宝箱获得抽取机会。普通宝箱来自每日签到、跑步步数和每天走满6,000步，高级宝箱来自一周跑步、连续7天达成目标和鞋子等级。也可以用SUP购买宝箱。</string>
     <string name="set_guide">使用指南</string>
     <string name="set_guide_desc">可以再次查看应用导览。</string>
     <string name="set_contact_mail">通过邮件联系</string>
@@ -139,15 +122,9 @@
     <string name="set_mail_open_failed_body">请复制地址并粘贴到你使用的邮箱中。</string>
     <string name="set_mail_subject">StepUp咨询</string>
     <string name="set_goal_steps">步</string>
-    <string name="set_goal_minus">− 500</string>
-    <string name="set_goal_plus">+ 500</string>
-    <string name="set_goal_range">%1$s–%2$s步 · 每次调整500步</string>
-    <string name="set_goal_distance">预计距离</string>
-    <string name="set_goal_distance_value">约%1$s公里</string>
-    <string name="set_goal_bonus">目标基础奖励</string>
     <string name="set_goal_bonus_value">%1$s SUP</string>
     <string name="set_goal_note">更改目标后会立即保存。</string>
     <string name="set_goal_save_failed">无法保存目标。显示已保存的目标。</string>
-    <string name="set_goal_decrease">目标减少500步</string>
-    <string name="set_goal_increase">目标增加500步</string>
+    <string name="set_goal_decrease">目标减少%1$s步</string>
+    <string name="set_goal_increase">目标增加%1$s步</string>
 </resources>

@@ -13,6 +13,9 @@ enum class NotificationSyncState { Idle, Sending, Synced, Pending }
 interface PushPreferences {
     val preferenceSync: StateFlow<NotificationSyncState>
     fun syncPrefsInBackground()
+
+    /** 이 폰의 푸시 주소를 지금 계정에서 뗀다(로그아웃 · 계정 지우기 — 잠깐만 기다린다) */
+    suspend fun unregister() {}
 }
 
 object NoPush : PushPreferences {

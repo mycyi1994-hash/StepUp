@@ -1,5 +1,6 @@
 package com.stepup.android.sensor
 
+
 import android.content.Context
 import android.hardware.Sensor
 import android.hardware.SensorEvent
@@ -45,6 +46,15 @@ class StepTracker(
     private val _todaySteps = MutableStateFlow(0)
     override val todaySteps: StateFlow<Int> = _todaySteps
 
+    private val _reading = MutableStateFlow(StepReading(LocalDate.now().toEpochDay(), 0))
+
+    /**
+     * [todaySteps] 와 같은 값에 그 값이 어느 날의 것인지를 붙인 것 — 화면용(점검 2026-11-17 #24). 자정이 지나도 다음 센서
+     * 이벤트 전까지 [todaySteps] 는 어제 값이라, 화면은 날짜가 다르면 오늘 걸음을 0 으로 보인다(StepReading.shownOn).
+     * 걸음을 세는 방법(기준점 · 재부팅 · 넘겨받기)은 바꾸지 않는다.
+     */
+    override val reading: StateFlow<StepReading> = _reading
+
     /** 디버그 시뮬레이션으로 더한 걸음 (센서 미지원 환경용) */
     private var simulatedSteps = 0
 
@@ -89,6 +99,7 @@ class StepTracker(
         hasReading = true
         simulatedSteps += count.coerceAtLeast(0)
         _todaySteps.value = _todaySteps.value + count.coerceAtLeast(0)
+        _reading.value = StepReading(LocalDate.now().toEpochDay(), _todaySteps.value)
     }
 
     override fun onSensorChanged(event: SensorEvent) {
@@ -141,9 +152,48 @@ class StepTracker(
                 savedBaseline
             }
         }
-        val sensorSteps = (cumulative - baseline).toInt().coerceAtLeast(0)
+        // 오늘 이미 적힌 걸음(앱이 꺼진 동안 구글 Play 서비스가 기록해 둔 것을 걸음 일꾼이 채운 값 — StepHistory)보다 작게 세지 않는다.
+        // 기준점을 내려 센서가 그 값부터 이어 세게 한다(예전엔 작은 값은 버려져 앱을 연 뒤 걸음이 그 값을 넘을 때까지 멈춰 보였다)
+        lastCumulative = cumulative
+        val floor = floorOf(today) - simulatedSteps
+        val base = if (floor > 0 && cumulative - baseline < floor) {
+            val lowered = cumulative - floor
+            prefs.setBaseline(today, lowered, boot)
+            lowered
+        } else {
+            baseline
+        }
+        val sensorSteps = (cumulative - base).toInt().coerceAtLeast(0)
         _todaySteps.value = sensorSteps + simulatedSteps
+        _reading.value = StepReading(today, _todaySteps.value)
         hasReading = true
+    }
+
+    /** 마지막 센서 누적값 — 바닥이 오르면 다시 센다. 아직 못 받았으면 -1 */
+    @Volatile private var lastCumulative = -1L
+    @Volatile private var floorDay = Long.MIN_VALUE
+    @Volatile private var floorSteps = 0
+
+    /** 오늘 걸음의 바닥 — 이 프로세스에서 처음 볼 때 폰 기록에서 읽고, [raiseFloor] 가 올린다 */
+    private suspend fun floorOf(today: Long): Int {
+        if (floorDay != today) {
+            floorSteps = todayPersistedSteps(today).coerceAtLeast(0)
+            floorDay = today
+        }
+        return floorSteps
+    }
+
+    /**
+     * 오늘([day]) 걸음이 적어도 [steps] 라고 알린다(앱이 꺼진 동안의 기록 — [StepHistory]). 지금 센 값보다 크면 센서가 그 값부터 이어 센다.
+     * 오늘이 아니면 무시한다.
+     */
+    override fun raiseFloor(day: Long, steps: Int) {
+        if (day != LocalDate.now().toEpochDay() || steps <= 0) return
+        if (floorDay == day && steps <= floorSteps) return
+        floorSteps = if (floorDay == day) maxOf(floorSteps, steps) else steps
+        floorDay = day
+        val last = lastCumulative
+        if (last >= 0) events.trySend(last)
     }
 
     /**
@@ -169,3 +219,6 @@ class StepTracker(
         const val CARRY_OVER_CAP = 12_000L
     }
 }
+
+/** 예전 이름(검사 · 앱 코드) — 값은 공용 [com.stepup.android.data.repo.StepReading] */
+typealias StepReading = com.stepup.android.data.repo.StepReading

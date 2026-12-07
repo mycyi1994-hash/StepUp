@@ -1,6 +1,22 @@
 package com.stepup.android.ui.screens.settings
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material3.Icon
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import com.stepup.android.ui.experience.feedbackClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -65,10 +81,23 @@ enum class DeleteStep { Closed, Confirm, Deleting, Failed, Unknown }
  * 보냈는데 응답을 못 받았으면 결과를 단정하지 않는다 — 자동으로 다시 보내지 않고 문의 길을 준다.
  */
 @Composable
-fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit = {}) {
+fun ConnectedAccountsScreen(
+    onBack: () -> Unit = {},
+    onConnectWallet: () -> Unit = {},
+    /** 지갑 주소 연결 줄 — LITE(블록체인 없음)는 끈다 */
+    showWallet: Boolean = com.stepup.android.core.AppBuild.WALLET_LINK,
+    /**
+     * LITE 설정에서 열었다(2026-12-01 라이트 점검) — 아래 삭제는 라이트 계정만 지운다(lite_account_delete — 라이트 기록 · 포인트 · 신발).
+     * 프로 계정 · 로그인은 그대로다. 프로의 계정 삭제(모두 지움)는 프로 설정에만 있다. 지운 뒤 [onLiteDeleted]
+     */
+    lite: Boolean = false,
+    onLiteDeleted: () -> Unit = {},
+) {
     val scope = rememberCoroutineScope()
     var reads by remember { mutableIntStateOf(0) }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
+    // 이은 소셜 계정 — 이 폰의 로그인에 적힌 사용자(구글 로그인의 이메일). 본인 화면이라 가리지 않는다
+    var account by remember { mutableStateOf<String?>(null) }
     var wallet by remember { mutableStateOf(WalletLink.Checking) }
     // 지갑 앱에서 연결하고 돌아오면(2026-10-18 지갑 고르기) 연결 상태를 다시 읽는다
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
@@ -78,6 +107,10 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     LaunchedEffect(reads) {
         val now = AppServices.sessionHolder.isSignedIn()
         signedIn = now
+        account = if (now) socialAccountOf(runCatching { AppServices.sessionHolder.currentUser() }.getOrNull())?.let { linked ->
+            // 카드 이름이 "Google" — 아래 줄은 이은 이메일(모르면 "로그인됨")
+            linked.email ?: com.stepup.android.ui.components.stringNow(Res.string.pv3_google_signed_in)
+        } else null
         wallet = when {
             !now -> WalletLink.SignedOut
             else -> when (val status = runCatching { AppServices.economyApi.drawStatus() }.getOrNull()) {
@@ -108,6 +141,25 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
             return
         }
         step = DeleteStep.Deleting
+        if (lite) {
+            // 라이트 계정만 — 여러 번 해도 같은 일이라, 답을 못 받았으면 지우지 못한 것으로 보이고 다시 누르게 한다
+            scope.launch {
+                val outcome = try {
+                    com.stepup.android.data.repo.LiteRepository.shared.deleteAccount()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    com.stepup.android.data.repo.LiteDeletion.Failed
+                }
+                if (outcome == com.stepup.android.data.repo.LiteDeletion.Deleted) {
+                    step = DeleteStep.Closed
+                    onLiteDeleted()
+                } else {
+                    step = DeleteStep.Failed
+                }
+            }
+            return
+        }
         scope.launch {
             val outcome = try {
                 AppServices.deleteAccount()
@@ -132,7 +184,7 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
     }
 
     ConnectedAccountsContent(
-        signedIn = signedIn, wallet = wallet, step = step, contactOpen = contactOpen,
+        signedIn = signedIn, account = account, wallet = wallet, step = step, contactOpen = contactOpen,
         onBack = onBack, onConnectWallet = onConnectWallet,
         onAskDelete = { step = DeleteStep.Confirm }, onDelete = ::delete,
         logoutOpen = logoutOpen, loggingOut = loggingOut,
@@ -147,13 +199,29 @@ fun ConnectedAccountsScreen(onBack: () -> Unit = {}, onConnectWallet: () -> Unit
             }
         },
         onOpenContact = { contactOpen = true }, onCloseContact = { contactOpen = false },
+        showWallet = showWallet,
+        lite = lite,
     )
+}
+
+/** 이은 소셜 계정 — 로그인은 구글뿐이다(SupabaseAuth 의 provider google). [email] 을 모르면 null("Google"만) */
+data class SocialAccount(val email: String?)
+
+/**
+ * 이 폰의 로그인 사용자 → 이은 소셜 계정("Google · user@email"). 익명 계정(구글을 붙이기 전) · 사용자를 모르면 null(설명 줄을 두지 않는다).
+ * 본인 화면이라 이메일을 가리지 않는다.
+ */
+fun socialAccountOf(user: com.stepup.android.data.remote.AuthUser?): SocialAccount? {
+    if (user == null || user.isAnonymous) return null
+    return SocialAccount(user.email?.trim()?.takeIf { it.isNotEmpty() })
 }
 
 @Composable
 fun ConnectedAccountsContent(
     signedIn: Boolean?,
     wallet: WalletLink,
+    /** 이은 소셜 계정("Google · user@email") — 모르면 null */
+    account: String? = null,
     step: DeleteStep = DeleteStep.Closed,
     contactOpen: Boolean = false,
     onBack: () -> Unit = {},
@@ -168,65 +236,66 @@ fun ConnectedAccountsContent(
     onAskLogout: () -> Unit = {},
     onLogout: () -> Unit = {},
     onCloseLogout: () -> Unit = {},
+    showWallet: Boolean = com.stepup.android.core.AppBuild.WALLET_LINK,
+    /** LITE — 삭제 줄 · 확인 창이 라이트 계정만 지우는 것으로 바뀐다 */
+    lite: Boolean = false,
 ) {
-    BluePage(title = stringResource(Res.string.set_connected), onBack = onBack, subtitle = stringResource(Res.string.set_connected_intro)) {
-        item {
-            BlueGroupLabel(stringResource(Res.string.set_group_login))
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Column(Modifier.fillMaxSize().padding(horizontal = com.stepup.android.ui.components.RunSpec.Gutter)) {
+        com.stepup.android.ui.components.BluePageHeader(stringResource(Res.string.set_connected), onBack)
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(top = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
             // 소셜 계정은 읽기 전용 — 이 휴대폰의 로그인 상태만
-            BlueGroup {
-                BlueStatusRow(
-                    stringResource(Res.string.set_social_account), null,
-                    stringResource(
-                        when (signedIn) {
-                            null -> Res.string.set_checking
-                            true -> Res.string.set_signed_in
-                            false -> Res.string.set_not_connected
+            AccountCard(
+                leading = { GoogleMark() },
+                title = if (signedIn == true && account != null) "Google" else stringResource(Res.string.set_social_account),
+                subtitle = account?.takeIf { signedIn == true },
+                modifier = Modifier.semantics(mergeDescendants = true) {}.testTag("connected-social"),
+                trailing = {
+                    when (signedIn) {
+                        true -> V3Chip(stringResource(Res.string.set_wallet_linked), V3Tint.Green)
+                        null -> V3Chip(stringResource(Res.string.set_checking), V3Tint.Gray)
+                        false -> V3Chip(stringResource(Res.string.set_not_connected), V3Tint.Amber)
+                    }
+                },
+            )
+            // 지갑 주소 연결은 모든 판에(WALLET_LINK, 2026-10-29) — 스토어 판도 서명으로 계정에 잇기만 한다
+            if (showWallet) {
+                val canConnect = wallet == WalletLink.NotLinked || wallet == WalletLink.Unknown
+                AccountCard(
+                    leading = { V3IconTile(Icons.Outlined.AccountBalanceWallet, V3Tint.Amber, size = 56.dp) },
+                    title = stringResource(Res.string.set_web3_wallet),
+                    subtitle = if (wallet == WalletLink.Linked) null else stringResource(
+                        when (wallet) {
+                            WalletLink.Linked -> Res.string.set_wallet_linked
+                            WalletLink.Checking -> Res.string.set_checking
+                            WalletLink.NotLinked -> Res.string.set_wallet_connect
+                            WalletLink.Unknown -> Res.string.set_wallet_unknown
+                            WalletLink.SignedOut -> Res.string.set_not_connected
                         },
                     ),
-                    Modifier.testTag("connected-social"), strong = false,
+                    // SET33 · SET34 — 연결 전이거나 서버에서 읽지 못했으면 지갑 고르기로(탭만으로 연결됨을 보이지 않는다)
+                    onClick = if (canConnect) onConnectWallet else null,
+                    modifier = Modifier.testTag("connected-wallet"),
+                    trailing = if (wallet == WalletLink.Linked) ({ V3Chip(stringResource(Res.string.set_wallet_linked), V3Tint.Green) }) else null,
                 )
             }
+            // 건강 앱 연결은 아직 없다 — 쓸 수 없는 줄("준비 중")을 두지 않는다(2026-10-26)
         }
-        item {
-            BlueGroupLabel(stringResource(Res.string.set_group_external))
-            BlueGroup {
-                // 지갑 주소 연결은 모든 판에(WALLET_LINK, 2026-10-29) — 스토어 판도 서명으로 계정에 잇기만 한다
-                if (com.stepup.android.core.AppBuild.WALLET_LINK) when (wallet) {
-                    // SET33 · SET34 — 연결 전이거나 서버에서 읽지 못했으면 웹 지갑 페이지에서 확인 · 연결한다(탭만으로 연결됨을 보이지 않는다)
-                    WalletLink.NotLinked, WalletLink.Unknown -> BlueNavRow(
-                        stringResource(Res.string.set_web3_wallet), onClick = onConnectWallet,
-                        value = stringResource(if (wallet == WalletLink.NotLinked) Res.string.set_wallet_connect else Res.string.set_wallet_unknown),
-                        valueAccent = wallet == WalletLink.NotLinked,
-                        modifier = Modifier.testTag("connected-wallet"),
-                    )
-                    else -> BlueStatusRow(
-                        stringResource(Res.string.set_web3_wallet), null,
-                        stringResource(
-                            when (wallet) {
-                                WalletLink.Linked -> Res.string.set_wallet_linked
-                                WalletLink.Checking -> Res.string.set_checking
-                                else -> Res.string.set_not_connected
-                            },
-                        ),
-                        Modifier.testTag("connected-wallet"), strong = wallet == WalletLink.Linked,
-                    )
-                }
-                // 건강 앱 연결은 아직 없다 — 쓸 수 없는 줄("준비 중")을 두지 않는다(2026-10-26)
-            }
-        }
-        item { BlueNote(stringResource(Res.string.set_external_note), Modifier.padding(top = 2.dp)) }
         // 로그인이 확인된 사람에게만 — 확인 중이거나 로그인 전이면 숨긴다
         if (signedIn == true) {
-            item {
-                Column(Modifier.fillMaxWidth().padding(top = 18.dp)) {
-                    Box(Modifier.fillMaxWidth().height(1.dp).background(runTone().divider))
-                    BlueNavRow(
-                        stringResource(Res.string.set_logout), onClick = onAskLogout, plain = true,
-                        modifier = Modifier.padding(top = 4.dp).testTag("connected-logout"),
-                    )
-                    BlueNavRow(
-                        stringResource(Res.string.set_delete_account), onClick = onAskDelete, danger = true, plain = true,
-                        modifier = Modifier.padding(top = 4.dp).testTag("connected-delete"),
+            Column(Modifier.fillMaxWidth().padding(top = 12.dp, bottom = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                V3OutlinedButton(stringResource(Res.string.set_logout), onAskLogout, Modifier.testTag("connected-logout"))
+                Box(
+                    Modifier.padding(top = 6.dp).heightIn(min = 48.dp).fillMaxWidth()
+                        .feedbackClickable(role = Role.Button, onClick = onAskDelete).testTag("connected-delete"),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Text(
+                        stringResource(if (lite) Res.string.lsh_delete_row else Res.string.set_delete_account),
+                        style = runTextStyle(17.sp, Color(0xFFE5484D), FontWeight.Bold),
                     )
                 }
             }
@@ -234,7 +303,8 @@ fun ConnectedAccountsContent(
     }
 
     when (step) {
-        DeleteStep.Confirm, DeleteStep.Deleting, DeleteStep.Failed -> DeleteAccountSheet(step, onDelete, onCloseDelete)
+        DeleteStep.Confirm, DeleteStep.Deleting, DeleteStep.Failed ->
+            if (lite) LiteDeleteSheet(step, onDelete, onCloseDelete) else DeleteAccountSheet(step, onDelete, onCloseDelete)
         DeleteStep.Unknown -> DeleteUnknownSheet(onContact = onOpenContact, onClose = onCloseDelete)
         DeleteStep.Closed -> Unit
     }
@@ -305,6 +375,39 @@ private fun DeleteAccountSheet(step: DeleteStep, onDelete: () -> Unit, onDismiss
     }
 }
 
+/**
+ * LITE 계정만 지우기 확인(2026-12-01 라이트 점검) — 라이트 기록 · 포인트 · 신발이 지워지고 PRO 계정은 그대로라는 한 문장.
+ * 지우기는 여러 번 해도 같은 일이라 결과를 모르는 창(SET15)은 두지 않는다 — 못 받았으면 실패로 알리고 다시 누르게 한다
+ */
+@Composable
+private fun LiteDeleteSheet(step: DeleteStep, onDelete: () -> Unit, onDismiss: () -> Unit) {
+    val t = runTone()
+    val deleting = step == DeleteStep.Deleting
+    BlueSheet(
+        title = stringResource(Res.string.lsh_delete_title), onDismiss = onDismiss,
+        dismissible = !deleting, showClose = !deleting, modifier = Modifier.testTag("lite-delete-sheet"),
+        actions = {
+            if (deleting) {
+                RunButton(stringResource(Res.string.set_deleting), {}, Modifier.testTag("delete-busy"), busy = true)
+            } else {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    RunButton(stringResource(Res.string.set_cancel), onDismiss, Modifier.weight(1f), kind = RunButtonKind.Secondary)
+                    RunButton(stringResource(Res.string.lsh_delete_action), onDelete, Modifier.weight(1f).testTag("lite-delete-confirm"),
+                        kind = RunButtonKind.Danger)
+                }
+            }
+        },
+    ) {
+        Text(stringResource(Res.string.lsh_delete_body), style = runTextStyle(17.sp, t.label, FontWeight.Medium, 1.5f))
+        if (step == DeleteStep.Failed) {
+            Text(
+                stringResource(Res.string.lsh_delete_failed), style = runTextStyle(16.sp, t.dangerText, FontWeight.Bold, 1.45f),
+                modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite }.testTag("lite-delete-failed"),
+            )
+        }
+    }
+}
+
 /** 삭제 결과 미확인(SET15) — 완료나 실패로 단정하지 않고, 같은 요청을 자동으로 다시 보내지 않는다 */
 @Composable
 private fun DeleteUnknownSheet(onContact: () -> Unit, onClose: () -> Unit) {
@@ -331,11 +434,20 @@ private fun DeleteUnknownSheet(onContact: () -> Unit, onClose: () -> Unit) {
  * 서버 기록은 건드리지 않는다(로그아웃은 같은 계정으로 다시 들어오면 그대로다).
  */
 suspend fun forgetAccountOnPhone() {
-    // 달리는 중이면 먼저 끝낸다 · 앱 파일(크루 초안 · 채팅 사본) — 앱마다 다른 일(AppServices.onForgetAccount)
+    // 달리는 중이면 먼저 끝낸다 · 앱 파일(크루 초안 · 채팅 사본 · 프로필 사진 파일) — 앱마다 다른 일(AppServices.onForgetAccount)
     AppServices.onForgetAccount()
+    // 이 폰의 푸시 주소를 이 계정에서 뗀다 — 로그인이 남아 있을 때(서버가 누구의 주소인지 안다). 잠깐만 기다리고 실패해도 넘어간다
+    runCatching { AppServices.pushRegistrar.unregister() }
     AppServices.sessionHolder.signOut()
     // 앞 계정의 잔고 · 신발 사본도 이 폰에서 지운다
     AppServices.economySync.clearLocal()
+    // 앞 계정의 가방(아이템 개수) · 출발 전에 고르다 만 아이템도 — 다음 계정의 아이템 탭에 앞 계정 것이 보이지 않게
+    runCatching { AppServices.itemsRepository.clear() }
+    // 이 폰의 하루 걸음을 다음 계정에도 처음부터 다시 올리게
+    runCatching { AppServices.dailyStepsUploader.forget() }
+    runCatching { AppServices.shoeRules.forgetAccount() }
+    // 러너 레벨 · 알릴 것도 — 다음 계정의 내 정보에 앞 계정의 레벨이 보이지 않게
+    runCatching { AppServices.runnerLevel.forgetAccount() }
     // 쓰다 둔 동네 이야기와 숨긴 글 목록도 지운다
     AppServices.userPrefs.clearStoryData()
     // 쓰다 둔 크루 만들기 초안 · 크루 채팅의 쓰다 만 공지도 지운다
@@ -344,6 +456,11 @@ suspend fun forgetAccountOnPhone() {
     AppServices.userPrefs.setBodyProfile(com.stepup.android.domain.BodyProfile())
     AppServices.userPrefs.clearGoalAttempts()
     AppServices.userPrefs.clearShoeNicknames()
+    // 프로필 이름도 — 다음 계정의 서버 이름으로 올라가지 않게(서버의 이 계정 이름은 그대로)
+    AppServices.userPrefs.setNickname("")
+    AppServices.userPrefs.setNicknameSynced(null)
+    // 프로필 사진도 — 다음 계정에 앞 계정의 사진이 보이지 않게(사진 파일은 onForgetAccount 가 지운다)
+    AppServices.userPrefs.clearAvatar()
     // 업적 최고값(계정마다)도 이 폰에서 지운다
     AppServices.userPrefs.clearAchievementBest()
     AppServices.userPrefs.setRunExperience(null)
@@ -354,3 +471,53 @@ suspend fun forgetAccountOnPhone() {
     AppServices.onSignedOut()
 }
 
+private fun hasNetwork(context: Context): Boolean {
+    val manager = context.getSystemService(ConnectivityManager::class.java) ?: return true
+    val capabilities = manager.getNetworkCapabilities(manager.activeNetwork) ?: return false
+    return capabilities.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+}
+
+/** 계정 카드 — 왼쪽 표시 · 이름 · 한 줄 · 오른쪽 칩(또는 누를 수 있으면 ">") */
+@Composable
+private fun AccountCard(
+    leading: @Composable () -> Unit,
+    title: String,
+    subtitle: String?,
+    modifier: Modifier = Modifier,
+    onClick: (() -> Unit)? = null,
+    trailing: (@Composable () -> Unit)? = null,
+) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Row(
+        modifier.fillMaxWidth().v3Card(v3Face(), v3Edge())
+            .then(if (onClick != null) Modifier.feedbackClickable(role = Role.Button, onClick = onClick) else Modifier)
+            .heightIn(min = 96.dp).padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(16.dp),
+    ) {
+        leading()
+        Column(Modifier.weight(1f)) {
+            Text(title, style = runTextStyle(20.sp, c.label, FontWeight.Bold), maxLines = 1)
+            if (subtitle != null) {
+                Text(subtitle, style = runTextStyle(15.sp, c.secondaryLabel, FontWeight.Medium), maxLines = 2,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+            }
+        }
+        when {
+            trailing != null -> trailing()
+            onClick != null -> Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = c.tertiaryLabel, modifier = Modifier.size(24.dp))
+        }
+    }
+}
+
+/** 구글 표시 — 흰 원 안 파란 G(글자 그림 — 로고 파일이 없다) */
+@Composable
+private fun GoogleMark() {
+    Box(
+        Modifier.size(56.dp).clip(androidx.compose.foundation.shape.CircleShape).background(Color.White)
+            .border(1.dp, Color(0xFFE3E6EC), androidx.compose.foundation.shape.CircleShape),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text("G", style = runTextStyle(26.sp, Color(0xFF4285F4), FontWeight.ExtraBold))
+    }
+}

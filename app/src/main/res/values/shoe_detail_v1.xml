@@ -2,7 +2,7 @@
 <!-- 보유 신발 상세 v1(2026-09-28 전달본, docs/redesign/shoe-detail-v1) — 신발 탭 목록 · 상세 · 능력치 · 신발 정보 · 착용 결말 -->
 <resources>
     <!-- 신발 탭(01 · 12 · 18) -->
-    <string name="sdv_level_no">Lv. %1$d · #%2$04d</string>
+    <string name="sdv_level_no">Lv. %1$d #%2$04d</string>
     <string name="sdv_level_no_cd">Level %1$d, shoe number %2$04d</string>
     <plurals name="sdv_pairs">
         <item quantity="one">%d pair</item>

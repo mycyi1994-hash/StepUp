@@ -1,22 +1,15 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- 跑团聊天(2026-09-29) — 社区的第三个文字标签 -->
 <resources>
-    <string name="chat_tab">跑团聊天</string>
 
-    <string name="chat_list_title">我的跑团聊天</string>
-    <string name="chat_list_sub">和已加入跑团的成员聊聊吧。</string>
-    <string name="chat_list_role_member">成员 · %1$d人</string>
-    <string name="chat_list_role_owner">团长 · %1$d人</string>
     <string name="chat_list_new">新跑团</string>
     <string name="chat_list_empty_line">还没有聊天。先打个招呼吧。</string>
-    <string name="chat_list_footer">通过跑团的头像和名称找到聊天室。</string>
     <string name="chat_list_error">无法加载聊天列表</string>
     <string name="chat_preview_text">%1$s: %2$s</string>
     <string name="chat_preview_photo">%1$s: 照片</string>
-    <string name="chat_none_title">找一个一起跑的跑团吧</string>
-    <string name="chat_none_body">加入跑团后即可打开跑团聊天。\n约定集合，分享跑步故事。</string>
+    <string name="chat_none_title">你还没有加入跑团</string>
+    <string name="chat_none_body">加入跑团后，就能在这里和团员聊天</string>
     <string name="chat_none_find">寻找跑团</string>
-    <string name="chat_none_create">创建我的跑团</string>
 
     <string name="chat_members_count">成员%1$d人</string>
     <string name="chat_more">聊天室信息</string>
@@ -39,7 +32,7 @@
     <string name="chat_author_deleted">已注销用户</string>
     <string name="chat_input_hint">输入消息</string>
     <string name="chat_input_offline_hint">连接后即可发送</string>
-    <string name="chat_attach">添加照片</string>
+    <string name="chat_attach">发送记录</string>
     <string name="chat_send">发送消息</string>
     <string name="chat_reply_cancel">取消回复</string>
     <string name="chat_reconnecting">正在重新连接。已输入的内容会保留。</string>
@@ -89,32 +82,29 @@
     <string name="chat_report_sent_body">我们会核实所选消息和理由。</string>
     <string name="chat_back_to_room">返回聊天</string>
 
-    <string name="chat_attach_title">发送照片</string>
-    <string name="chat_attach_pick">从相册选择</string>
-    <string name="chat_attach_camera">拍照</string>
-    <string name="chat_attach_note">确认所选照片后即可发送。</string>
-    <string name="chat_camera_missing">没有可以拍照的应用。</string>
+    <string name="chat_attach_title">发送我的跑步记录</string>
+    <string name="chat_attach_note">选择记录后会生成记录卡片，确认后即可发送。无法发送相册或相机中的照片。</string>
     <string name="chat_photo_broken_title">无法读取照片</string>
     <string name="chat_photo_broken_body">请选择其他照片。\n文字聊天仍可继续。</string>
     <string name="chat_photo_denied_title">无法访问照片</string>
     <string name="chat_photo_denied_body">请在设备设置中允许 StepUp 访问照片。\n文字聊天仍可继续。</string>
     <string name="chat_photo_settings">打开设备设置</string>
     <string name="chat_photo_other">选择其他照片</string>
-    <string name="chat_preview_bar">照片预览</string>
-    <string name="chat_preview_count">已选择1张照片</string>
-    <string name="chat_preview_caption">随照片发送的话 · 可选</string>
-    <string name="chat_preview_caption_hint">随照片发送的话</string>
-    <string name="chat_preview_send">发送照片</string>
+    <string name="chat_preview_bar">发送记录</string>
+    <string name="chat_preview_count">已选择1条记录</string>
+    <string name="chat_preview_caption">随记录发送的话（可选）</string>
+    <string name="chat_preview_caption_hint">随记录发送的话</string>
+    <string name="chat_preview_send">发送</string>
     <string name="chat_photo_error_title">照片未能发送</string>
     <string name="chat_photo_error_body">所选照片和输入的说明已保留。\n请检查网络后重新发送。</string>
     <string name="chat_photo_retry">重新发送照片</string>
     <string name="chat_photo_back">返回所选照片</string>
     <string name="chat_viewer_bar">照片</string>
-    <string name="chat_viewer_meta">%1$s · %2$s</string>
+    <string name="chat_viewer_meta">%1$s，%2$s</string>
     <string name="chat_viewer_gone">这张照片现在无法查看。</string>
 
     <string name="chat_info_bar">聊天室信息</string>
-    <string name="chat_info_sub">成员%1$d人 · %2$s</string>
+    <string name="chat_info_sub">成员%1$d人，我是%2$s</string>
     <string name="chat_role_member">成员</string>
     <string name="chat_role_owner">团长</string>
     <string name="chat_info_notices">公告</string>
@@ -141,13 +131,6 @@
     <string name="chat_os_settings">打开设备设置</string>
     <string name="chat_os_later">以后再说</string>
 
-    <string name="chat_members_bar">成员</string>
-    <string name="chat_members_heading">一起聊天的%1$d人</string>
-    <string name="chat_members_sub">只有%1$s的成员可以参与。</string>
-    <string name="chat_member_owner">团长</string>
-    <string name="chat_member_me">我</string>
-    <string name="chat_member_member">一起跑步的成员</string>
-    <string name="chat_members_error">无法加载成员</string>
     <string name="chat_profile_bar">成员资料</string>
     <string name="chat_profile_role">%1$s %2$s</string>
     <string name="chat_profile_since">从%1$s开始一起跑</string>
@@ -162,7 +145,7 @@
     <string name="chat_remove_confirm">移出</string>
 
     <string name="chat_notice_bar">公告</string>
-    <string name="chat_notice_meta">%1$s · %2$s</string>
+    <string name="chat_notice_meta">%1$s，%2$s</string>
     <string name="chat_notice_date_pattern">M月d日</string>
     <string name="chat_notices_bar">跑团公告</string>
     <string name="chat_notices_heading">%1$s的公告</string>
@@ -205,4 +188,6 @@
 
     <string name="chat_open">打开跑团聊天</string>
     <string name="chat_row_crew_chat">跑团聊天</string>
+    <string name="chat_record_empty">还没有可以发送的跑步记录。</string>
+    <string name="chat_record_line">%1$s km · %2$s</string>
 </resources>

@@ -1,5 +1,7 @@
 package com.stepup.android.ui.screens.walk
 
+import com.stepup.android.ui.components.showToast
+
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.plusDaysKx
@@ -86,6 +88,7 @@ import com.stepup.android.ui.theme.StepUpFonts
 import kotlin.time.Instant
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import com.stepup.android.ui.components.joinShown
 
 /*
  * 크루 러닝 — 열린 대기실(02) · 러닝 만들기(03 · 06) · 코스 고르기(04 · 09) · 코스 상세(05). 2026-10-24 핸드오프, 서버 0072.
@@ -136,13 +139,41 @@ fun CrewRoomsScreen(
             }
         }
     }
+    // "오늘 이미 했어요"인데 올린 러닝이 없다 — 출발만 하고 이 폰이 달리지 못한 방이면(앱을 껐다 켜 놓친 출발을 정리하지 못했다)
+    // 달리지 않은 오늘 크루 러닝을 돌려받고 목록을 다시 읽는다. 달린 러닝은 건드리지 않는다(2026-11-18 점검)
+    val done = (ui as? RoomsUi.Ready)?.rooms?.doneToday == true
+    val givenBack = stringResource(Res.string.tlf_unrun_given_back)
+    LaunchedEffect(crewId, done) {
+        if (!done) return@LaunchedEffect
+        val today = AppServices.crewRun.loadToday(crewId) ?: return@LaunchedEffect
+        val mine = today.mine
+        if (mine.usedToday && repo.recoverUnrunToday(mine.partyId, mine.sessionId, mine.startedAtMs, today.serverNowMs) == true) {
+            showToast(givenBack, long = true)
+            reload++
+        }
+    }
     val crewName = repo.crewOf(crewId)?.name.orEmpty()
-    CrewRoomsContent(
-        ui = ui, crewName = crewName, onBack = onBack, onOpenRoom = onOpenRoom, onCreate = onCreate,
+    // 2026-12-01 함께 뛰기 리디자인 — 예정 러닝(meet-19 모양) · 만나서 방은 들어가기 전에 방 화면(meet-08)
+    val crewPoint = AppServices.crewCards.cardNow(crewId)?.point
+    var preview by rememberSaveable { mutableStateOf<Long?>(null) }
+    val ready = ui as? RoomsUi.Ready
+    val picked = preview?.let { id -> ready?.rooms?.rooms?.firstOrNull { it.id == id } }
+    if (picked != null) {
+        SystemBackHandler { preview = null }
+        CrewRoomPreviewContent(
+            picked, crewName, crewPoint, rememberNow(), ready?.rooms?.doneToday == true,
+            onBack = { preview = null },
+            onJoin = { preview = null; onOpenRoom(picked.id) },
+        )
+        return
+    }
+    CrewRoomsV3Content(
+        ui = ui, crewName = crewName, crewPoint = crewPoint, onBack = onBack, onCreate = onCreate,
         onRetry = {
             ui = RoomsUi.Loading
             reload++
         },
+        onOpen = { room -> if (room.needsPreview()) preview = room.id else onOpenRoom(room.id) },
     )
 }
 
@@ -169,7 +200,17 @@ fun CrewRoomsContent(
         ),
         bottom = {
             when (ui) {
-                is RoomsUi.Failed -> FreeRunButton(stringResource(Res.string.crew5_rooms_reload), onRetry, Modifier.fillMaxWidth().testTag("crew-rooms-retry"))
+                // 로그인이 필요하면 다시 불러와도 소용없다 — 다시 로그인(2026-11-28 디자인 점검)
+                is RoomsUi.Failed -> if (ui.signIn) {
+                    val scope = rememberCoroutineScope()
+                    FreeRunButton(
+                        stringResource(Res.string.session_sign_in_again),
+                        { scope.launch { runCatching { com.stepup.android.ui.components.returnToSignIn() } } },
+                        Modifier.fillMaxWidth().testTag("crew-rooms-sign-in"),
+                    )
+                } else {
+                    FreeRunButton(stringResource(Res.string.crew5_rooms_reload), onRetry, Modifier.fillMaxWidth().testTag("crew-rooms-retry"))
+                }
                 // 주 행동 하나 — 새 대기실. 오늘 이미 했으면 막는다(이유는 위 안내)
                 else -> FreeRunButton(
                     stringResource(Res.string.crew5_rooms_new), onCreate, Modifier.fillMaxWidth().testTag("crew-rooms-new"),
@@ -271,7 +312,7 @@ private fun RoomCard(room: CrewRoom, crewName: String, onOpen: () -> Unit) {
     DualRailFrame(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(20.dp))
             .then(if (canOpen) Modifier.feedbackClickable(role = Role.Button, onClick = onOpen) else Modifier.semantics { disabled() })
-            .semantics { contentDescription = "${room.name} · $enter" }
+            .semantics { contentDescription = "${room.name}, $enter" }
             .testTag("crew-room-${room.id}"),
     ) {
         Column(Modifier.fillMaxWidth()) {
@@ -302,7 +343,7 @@ private fun RoomCard(room: CrewRoom, crewName: String, onOpen: () -> Unit) {
                     Icon(Icons.Outlined.Route, contentDescription = null, tint = LobbyInk.Ice, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        stringResource(Res.string.crew5_course_free) + " · " + stringResource(Res.string.crew5_course_free_sub),
+                        joinShown(stringResource(Res.string.crew5_course_free), stringResource(Res.string.crew5_course_free_sub)),
                         style = navyText(14.sp, LobbyInk.Sub, FontWeight.Medium), maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
@@ -354,6 +395,12 @@ sealed interface CreateProblem {
     data object Network : CreateProblem
     /** 출발 시각 · 정원 · 만나는 곳을 서버가 받지 않았다(0074 room_options_invalid) */
     data object Options : CreateProblem
+
+    /**
+     * 이 폰에 달리고 있는(멈춰 둔) 러닝이 있다 — 대기실을 만들지 않는다. 만들면 대기실 화면이 그 러닝으로 돌려보내, 아무도 보지 않는
+     * 진행자만 있는 방이 목록에 남았다(2026-11-18 점검)
+     */
+    data object Running : CreateProblem
     data class Rejected(val reason: String) : CreateProblem
 }
 
@@ -392,7 +439,24 @@ fun planAtFor(hour: Int, minute: Int, nowMs: Long = com.stepup.android.domain.ep
  * 같은 입력으로 다시 누르면 같은 요청 번호 — 답을 잃었어도 방은 하나다. 출발 시각은 안내일 뿐, 출발은 진행자가 누른다.
  */
 @Composable
-fun CrewRoomCreateScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -> Unit) {
+fun CrewRoomCreateScreen(
+    crewId: String,
+    onBack: () -> Unit,
+    onCreated: (Long) -> Unit,
+    /** 크루를 바꿔 열었을 때 그 크루 · 방 번호로 간다 — 없으면 [onCreated](방 번호만) */
+    onCreatedIn: ((crewId: String, partyId: Long) -> Unit)? = null,
+) {
+    // 2026-12-01 함께 뛰기 리디자인 — 크루 달리기 열기 두 단계(만나서 / 랜선, CrewOpenV3.kt)
+    CrewOpenFlow(
+        crewId = crewId, onBack = onBack,
+        onCreated = { crew, party -> if (onCreatedIn != null) onCreatedIn(crew, party) else onCreated(party) },
+    )
+}
+
+/** 예전 러닝 만들기(2026-10-26 시안 create-*) — 기기 검사가 그대로 그린다 */
+@Composable
+@Suppress("unused")
+internal fun CrewRoomCreateLegacyScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -> Unit) {
     val repo = AppServices.crewRepository
     var name by rememberSaveable { mutableStateOf("") }
     var course by rememberSaveable(stateSaver = RoomCourseSaver) { mutableStateOf<RoomCourse?>(null) }
@@ -438,6 +502,10 @@ fun CrewRoomCreateScreen(crewId: String, onBack: () -> Unit, onCreated: (Long) -
         busy = busy, problem = problem, onBack = onBack,
         onOpen = {
             if (busy || !CrewRoomRules.nameValid(name) || (courseChoice == CourseChoice.SET && course == null)) return@CrewRoomCreateContent
+            if (com.stepup.android.core.AppServices.runActive().value) {
+                problem = CreateProblem.Running
+                return@CrewRoomCreateContent
+            }
             busy = true
             problem = null
             scope.launch {
@@ -634,11 +702,13 @@ fun CrewRoomCreateContent(
                 Spacer(Modifier.height(8.dp))
                 val at = kotlin.time.Instant.fromEpochMilliseconds(planAt).toLocalDateTime(kotlinx.datetime.TimeZone.currentSystemDefault())
                 val is24 = com.stepup.android.ui.components.is24HourClock()
+                val pickPlan = com.stepup.android.ui.components.rememberTimePicker { h, m -> onPlanAt(planAtFor(h, m)) }
                 val timeText = com.stepup.android.domain.PatternFormatter(if (is24) "HH:mm" else "a hh:mm", androidx.compose.ui.text.intl.Locale.current.language).format(at)
                 Row(
                     Modifier.fillMaxWidth().heightIn(min = 56.dp).clip(cardShape).background(c.card, cardShape).border(1.dp, c.separator, cardShape)
                         .feedbackClickable(role = Role.Button) {
-                            pickTime(at.hour, at.minute)
+                            // 잠금 화면 덮개가 덮이면 그리지 않는다(LockCover)
+                            pickPlan(at.hour, at.minute)
                         }
                         .padding(horizontal = 16.dp).testTag("crew-create-time"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -662,7 +732,8 @@ fun CrewRoomCreateContent(
                             color = c.label, modifier = Modifier.weight(1f))
                         Icon(Icons.Outlined.ExpandMore, contentDescription = null, tint = c.label, modifier = Modifier.size(20.dp))
                     }
-                    androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
+                    // 잠금 화면 덮개가 덮고 있으면 펼침 메뉴(따로 된 창)를 그리지 않는다(LockCover)
+                    if (!com.stepup.android.ui.components.LockCover.hidesWindows()) androidx.compose.material3.DropdownMenu(open, onDismissRequest = { open = false }, modifier = Modifier.heightIn(max = 320.dp)) {
                         (CrewRoomRules.CAPACITY_MIN..CrewRunMath.ROOM_MAX).forEach { n ->
                             androidx.compose.material3.DropdownMenuItem(
                                 text = { Text(stringResource(Res.string.d26_create_capacity_value, n)) },
@@ -686,6 +757,7 @@ fun CrewRoomCreateContent(
             CreateProblem.DoneToday -> CrewError(stringResource(Res.string.crew5_create_failed_done), tag = "crew-create-done-today")
             CreateProblem.Network -> CrewError(stringResource(Res.string.crew5_create_failed_network), tag = "crew-create-network")
             CreateProblem.Options -> CrewError(stringResource(Res.string.d26_create_invalid), tag = "crew-create-options")
+            CreateProblem.Running -> CrewError(stringResource(Res.string.tlf_create_running), tag = "crew-create-running")
             is CreateProblem.Rejected -> CrewError(stringResource(Res.string.crew5_create_failed, problem.reason), tag = "crew-create-failed")
         }
         Spacer(Modifier.height(12.dp))
@@ -896,7 +968,7 @@ fun CrewCourseDetailSheet(
         CrewSheetTitle(title)
         Spacer(Modifier.height(6.dp))
         Text(
-            listOfNotNull(stringResource(Res.string.crew5_course_detail_meta, courseKm(course.km)), area?.takeIf { it.isNotBlank() }).joinToString(" · "),
+            listOfNotNull(stringResource(Res.string.crew5_course_detail_meta, courseKm(course.km)), area?.takeIf { it.isNotBlank() }).joinShown(),
             style = runTextStyle(13.sp, c.label, FontWeight.Medium),
         )
         if (title != course.name) {

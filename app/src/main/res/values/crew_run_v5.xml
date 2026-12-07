@@ -3,9 +3,9 @@
 <resources>
     <!-- 01 crew home -->
     <string name="crew5_home_header">My crew</string>
-    <string name="crew5_home_sub_level">Lv.%1$d · %2$s</string>
+    <string name="crew5_home_sub_level">%2$s (Lv.%1$d)</string>
     <string name="crew5_home_sub_level_only">Lv.%1$d</string>
-    <string name="crew5_home_sub_new">New crew · waiting for the first crew run</string>
+    <string name="crew5_home_sub_new">A new crew with no crew runs yet</string>
     <string name="crew5_pool_title">Today\'s crew stamina</string>
     <string name="crew5_pool_today_n">%1$d today</string>
     <string name="crew5_pool_reset">Resets at midnight (Korea time)</string>
@@ -23,13 +23,13 @@
 
     <!-- 02 open lobbies -->
     <string name="crew5_rooms_header">Crew run</string>
-    <string name="crew5_rooms_title">Run together today</string>
+    <string name="crew5_rooms_title">Open lobbies today</string>
     <string name="crew5_rooms_sub">Any crew member can open a lobby.</string>
     <string name="crew5_rooms_count">%1$d / %2$d</string>
     <string name="crew5_rooms_full">Full</string>
     <string name="crew5_rooms_mine">My lobby</string>
-    <string name="crew5_rooms_course">%1$s · %2$s km</string>
-    <string name="crew5_rooms_host">Host %1$s · opened %2$s · %3$d ready</string>
+    <string name="crew5_rooms_course">%1$s %2$s km</string>
+    <string name="crew5_rooms_host">Opened by %1$s at %2$s, %3$d ready</string>
     <string name="crew5_rooms_enter">Enter lobby</string>
     <string name="crew5_rooms_back">Back to my lobby</string>
     <string name="crew5_rooms_empty_title">No open lobbies yet</string>
@@ -37,7 +37,7 @@
     <string name="crew5_rooms_failed">Couldn\'t load the lobbies</string>
     <string name="crew5_rooms_reload">Reload</string>
     <string name="crew5_rooms_new">Open a new lobby</string>
-    <string name="crew5_rooms_done_today">You already ran with a crew today. It\'s once a day even if you switch crews, so you can open a new lobby from 00:00 tomorrow (Korea time).</string>
+    <string name="crew5_rooms_done_today">You already ran with a crew today. Runs starting today open again from 00:00 tomorrow (Korea time), and you can still open a run for another day.</string>
 
     <!-- 03 · 06 create run -->
     <string name="crew5_create_header">Create a run</string>
@@ -56,7 +56,7 @@
     <string name="crew5_create_contribution_none">Shown after you pick a shoe in the lobby</string>
     <string name="crew5_create_open">Open lobby</string>
     <string name="crew5_create_failed_done">You already ran with a crew today, so you can\'t open a new lobby.</string>
-    <string name="crew5_create_failed_network">The connection is unstable. Your input is kept — tap again.</string>
+    <string name="crew5_create_failed_network">The connection is unstable. Your input is kept, so tap again.</string>
     <string name="crew5_create_failed">Couldn\'t open the lobby. %1$s</string>
     <string name="crew5_create_note">Opening a lobby doesn\'t use today\'s crew run. It starts only when the host starts.</string>
 
@@ -64,20 +64,20 @@
     <string name="crew5_courses_header">Choose a course</string>
     <string name="crew5_courses_mine">My courses</string>
     <string name="crew5_courses_shared">Shared courses</string>
-    <string name="crew5_courses_item">%1$s km · %2$s</string>
+    <string name="crew5_courses_item">%1$s km (%2$s)</string>
     <string name="crew5_courses_item_km">%1$s km</string>
     <string name="crew5_courses_current">Current course</string>
     <string name="crew5_courses_empty_title">No saved courses</string>
     <string name="crew5_courses_empty_body">Pick a shared course, or make one from Recommended courses on the Run tab.</string>
     <string name="crew5_courses_shared_failed">Couldn\'t load shared courses</string>
     <string name="crew5_courses_loading">Loading shared courses</string>
-    <string name="crew5_course_detail_meta">%1$s km · the white dot is the start</string>
+    <string name="crew5_course_detail_meta">%1$s km course. The white dot is the start</string>
     <string name="crew5_course_pick">Run this course</string>
     <string name="crew5_course_other">See other courses</string>
 
     <!-- 10 ~ 23 lobby -->
     <string name="crew5_lobby_header">Crew lobby</string>
-    <string name="crew5_lobby_sub">%1$s · %2$s</string>
+    <string name="crew5_lobby_sub">Opened by %1$s at %2$s</string>
     <string name="crew5_lobby_members">Running together</string>
     <string name="crew5_lobby_ready_chip">%1$d/%2$d ready</string>
     <string name="crew5_lobby_more">+%1$d</string>
@@ -144,21 +144,21 @@
     <string name="crew5_stamina_reset">Reset</string>
     <string name="crew5_stamina_reset_value">Every day 00:00 (Korea time)</string>
     <string name="crew5_stamina_note">All lobbies in the crew share it. Your shoe adds its max durability plus the level effect, not what\'s left. Your own shoe doesn\'t wear.</string>
-    <string name="crew5_stamina_fresh">No one in the crew has started today yet (0 / 0)</string>
-    <string name="crew5_goal_sheet_title">Crew goal · level</string>
+    <string name="crew5_stamina_fresh">No one in the crew has started today yet</string>
+    <string name="crew5_goal_sheet_title">Crew goal and level</string>
     <string name="crew5_goal_sheet_level">Now Lv.%1$d</string>
     <string name="crew5_goal_sheet_new">No crew runs yet</string>
     <string name="crew5_goal_sheet_total">%1$s km in total</string>
     <string name="crew5_goal_sheet_next">%2$s km to Lv.%1$d</string>
-    <string name="crew5_goal_sheet_effects">Crew stamina +%1$s%% · crew reward +%2$s%%</string>
-    <string name="crew5_goal_sheet_note">Each member\'s valid crew run distance adds up. It\'s different from the lobby\'s course distance. Levels never go down.</string>
+    <string name="crew5_goal_sheet_effects">Crew stamina +%1$s%%, crew reward +%2$s%%</string>
+    <string name="crew5_goal_sheet_note">Distance members run in crew runs adds up. Levels never go down.</string>
     <string name="crew5_goal_sheet_all">See all levels</string>
     <string name="crew5_levels_title">Levels 1 – 20</string>
     <string name="crew5_levels_level">Level</string>
     <string name="crew5_levels_km">Total distance</string>
     <string name="crew5_levels_stamina">Stamina</string>
     <string name="crew5_levels_reward">Reward</string>
-    <string name="crew5_levels_note">Total distance is the whole crew\'s distance to reach that level (not extra distance per step).</string>
+    <string name="crew5_levels_note">Total distance is the whole crew\'s distance to reach that level.</string>
     <string name="crew5_bonus_title">Headcount bonus table</string>
     <string name="crew5_bonus_people">Runners</string>
     <string name="crew5_bonus_value">Bonus</string>
@@ -170,7 +170,7 @@
     <string name="crew5_roster_member_title">Running together</string>
     <string name="crew5_roster_ready">Ready</string>
     <string name="crew5_roster_waiting">Waiting</string>
-    <string name="crew5_roster_count">%1$d runners · %2$d ready</string>
+    <string name="crew5_roster_count">%2$d of %1$d ready</string>
     <string name="crew5_kick_title">Remove %1$s?</string>
     <string name="crew5_kick_body">They leave this lobby only, not the crew. Removed runners can\'t rejoin this lobby.</string>
     <string name="crew5_kick_go">Remove</string>
@@ -188,7 +188,7 @@
     <string name="crew5_start_people">Starting runners</string>
     <string name="crew5_start_people_n">%1$d</string>
     <string name="crew5_start_bonus">Expected total bonus</string>
-    <string name="crew5_start_bonus_value">Headcount +%1$s%% · Lv.%2$d +%3$s%% = +%4$s%%</string>
+    <string name="crew5_start_bonus_value">Headcount +%1$s%% and Lv.%2$d +%3$s%% make +%4$s%%</string>
     <string name="crew5_start_add">You add</string>
     <string name="crew5_start_go">Start together</string>
     <string name="crew5_partial_title">Start with the %1$d ready?</string>
@@ -225,7 +225,7 @@
     <string name="crew5_courses_draw_body">Tap the places you\'ll pass and they become your course.</string>
     <string name="crew5_draw_header">Draw a course</string>
     <string name="crew5_draw_hint">Tap the map to add the places you\'ll pass, in order. Drag to move the map.</string>
-    <string name="crew5_draw_summary">%1$s km · %2$d points</string>
+    <string name="crew5_draw_summary">%1$s km, %2$d points</string>
     <string name="crew5_draw_undo">Undo</string>
     <string name="crew5_draw_clear">Start over</string>
     <string name="crew5_draw_loop">Back to start</string>
@@ -233,5 +233,5 @@
     <string name="crew5_draw_too_long">Courses can be up to %1$d km.</string>
     <string name="crew5_draw_too_many">You can add up to %1$d points.</string>
     <string name="crew5_draw_name">My drawn course</string>
-    <string name="crew5_home_manage_sub">Requests · members · profile · dissolve</string>
+    <string name="crew5_home_manage_sub">Requests, members, profile, dissolve</string>
 </resources>

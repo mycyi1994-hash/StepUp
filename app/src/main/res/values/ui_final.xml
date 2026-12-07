@@ -22,12 +22,12 @@
     <string name="ui_crew_full">Full</string>
     <string name="ui_crew_open">View crew</string>
     <string name="ui_crew_count_joined">Joined %d crews</string>
-    <string name="ui_crew_meta_people">%1$s · %2$d members</string>
-    <string name="ui_crew_meta_approval">%1$s · %2$d members · approval</string>
+    <string name="ui_crew_meta_people">%1$s, %2$d members</string>
+    <string name="ui_crew_meta_approval">%1$s, %2$d members, approval needed</string>
     <string name="ui_today">Today</string>
     <string name="ui_tomorrow">Tomorrow</string>
     <string name="ui_open_chat">Crew chat</string>
-    <string name="home_steps_today">Today\'s steps</string>
+    <string name="home_steps_today">Today\'s run steps</string>
     <string name="home_goal_slash">/ %1$s</string>
     <string name="home_spot_frequent">Where you run most</string>
     <string name="home_spot_suggest">A good place to run</string>
@@ -47,7 +47,6 @@
     <string name="profile_stat_time">Workout time</string>
     <string name="profile_stat_longest">Longest run</string>
     <string name="profile_row_edit">Edit profile</string>
-    <string name="profile_row_records">View records</string>
     <string name="run_lock">Lock screen</string>
     <string name="run_lock_title">Screen locked</string>
     <string name="run_unlock_hold">Hold to unlock</string>
@@ -55,12 +54,11 @@
     <string name="run_hold_end">Hold to finish</string>
     <string name="run_hold_end_hint">Hold to finish your run</string>
     <string name="run_holding">Keep holding</string>
-    <string name="run_hold_tip">Let go to keep running · 1 second to finish</string>
+    <string name="run_hold_tip">Hold for 1 second to finish. Let go to keep running.</string>
     <string name="run_resume_short">Resume</string>
     <string name="run_share_record">Share</string>
     <string name="run_discard_from_details">End without saving</string>
-    <string name="flash_seats_left">%1$d spots left · Host %2$s</string>
-    <string name="flash_seats_none">Full · Host %1$s</string>
+    <string name="flash_hosted_by">Hosted by %1$s</string>
     <string name="flash_join_go">Run together</string>
     <string name="flash_joined_done">Joined</string>
     <string name="flash_route">Directions</string>
@@ -68,7 +66,7 @@
     <string name="flash_invite">Invite friends</string>
     <string name="flash_chat_people">%1$d joined</string>
     <string name="flash_cancel_join">Cancel joining</string>
-    <string name="flash_share_text">%1$s · %2$s · %3$s — run with me on StepUp</string>
+    <string name="flash_share_text">%1$s\nStarts %2$s\n%3$s\nRun with me on StepUp</string>
     <string name="flash_count_label">Joined</string>
     <string name="crew_joined_count">Crews joined: %1$d</string>
     <string name="crew_poster_open">View crew</string>
@@ -104,9 +102,9 @@
     <string name="post_stepper_less">Less</string>
     <string name="post_stepper_more">More</string>
     <string name="map_near_place">Near %1$s</string>
-    <string name="map_territory_mine">Last 14 days · our crew</string>
+    <string name="map_territory_mine">Our crew\'s cells, last 14 days</string>
     <string name="map_unit_cells">cells</string>
     <string name="map_cell_title">%1$s territory</string>
-    <string name="map_cell_score">This cell · %1$d marks in 14 days</string>
+    <string name="map_cell_score">%1$d marks on this cell in 14 days</string>
     <string name="map_recenter">My location</string>
 </resources>

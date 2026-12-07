@@ -22,12 +22,12 @@
     <string name="ui_crew_full">마감</string>
     <string name="ui_crew_open">크루 보기</string>
     <string name="ui_crew_count_joined">가입한 크루 %d곳</string>
-    <string name="ui_crew_meta_people">%1$s · %2$d명</string>
-    <string name="ui_crew_meta_approval">%1$s · %2$d명 · 승인제</string>
+    <string name="ui_crew_meta_people">%1$s, %2$d명</string>
+    <string name="ui_crew_meta_approval">%1$s, %2$d명, 승인 후 가입</string>
     <string name="ui_today">오늘</string>
     <string name="ui_tomorrow">내일</string>
     <string name="ui_open_chat">크루 채팅 열기</string>
-    <string name="home_steps_today">오늘 걸음</string>
+    <string name="home_steps_today">오늘 러닝 걸음</string>
     <string name="home_goal_slash">/ %1$s</string>
     <string name="home_spot_frequent">자주 달리는 곳</string>
     <string name="home_spot_suggest">달리기 좋은 곳</string>
@@ -47,7 +47,6 @@
     <string name="profile_stat_time">운동 시간</string>
     <string name="profile_stat_longest">최장 거리</string>
     <string name="profile_row_edit">프로필 편집</string>
-    <string name="profile_row_records">기록 보기</string>
     <string name="run_lock">화면 잠금</string>
     <string name="run_lock_title">화면이 잠겼어요</string>
     <string name="run_unlock_hold">길게 눌러 풀기</string>
@@ -55,12 +54,11 @@
     <string name="run_hold_end">길게 눌러 종료</string>
     <string name="run_hold_end_hint">길게 눌러 종료해요</string>
     <string name="run_holding">계속 누르고 있어요</string>
-    <string name="run_hold_tip">손을 떼면 계속 달려요 · 1초면 종료</string>
+    <string name="run_hold_tip">1초 동안 누르면 종료돼요. 손을 떼면 계속 달려요.</string>
     <string name="run_resume_short">재개</string>
     <string name="run_share_record">기록 공유</string>
     <string name="run_discard_from_details">저장하지 않고 종료</string>
-    <string name="flash_seats_left">%1$d자리 남았어요 · 호스트 %2$s</string>
-    <string name="flash_seats_none">자리가 다 찼어요 · 호스트 %1$s</string>
+    <string name="flash_hosted_by">%1$s 님이 열었어요</string>
     <string name="flash_join_go">같이 달리기</string>
     <string name="flash_joined_done">참여 완료</string>
     <string name="flash_route">길찾기</string>
@@ -68,7 +66,7 @@
     <string name="flash_invite">친구 부르기</string>
     <string name="flash_chat_people">참여자 %1$d명</string>
     <string name="flash_cancel_join">참여 취소</string>
-    <string name="flash_share_text">%1$s · %2$s · %3$s — StepUp 에서 같이 달려요</string>
+    <string name="flash_share_text">%1$s\n%2$s 출발\n%3$s\nStepUp 에서 같이 달려요</string>
     <string name="flash_count_label">참여</string>
     <string name="crew_joined_count">가입한 크루 %1$d곳</string>
     <string name="crew_poster_open">크루 보기</string>
@@ -104,9 +102,9 @@
     <string name="post_stepper_less">줄이기</string>
     <string name="post_stepper_more">늘리기</string>
     <string name="map_near_place">%1$s 근처</string>
-    <string name="map_territory_mine">최근 14일 · 우리 크루 땅</string>
+    <string name="map_territory_mine">최근 14일 동안 우리 크루 땅</string>
     <string name="map_unit_cells">칸</string>
     <string name="map_cell_title">%1$s 땅</string>
-    <string name="map_cell_score">이 칸 · 최근 14일 표시 %1$d</string>
+    <string name="map_cell_score">최근 14일 동안 이 칸에 남은 표시 %1$d개</string>
     <string name="map_recenter">내 위치로</string>
 </resources>

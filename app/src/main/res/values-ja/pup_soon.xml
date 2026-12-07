@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝 홈 스댕이 배너 · 준비 중 팝업(2026-11-29 — ui/screens/pup/PupSoon.kt) -->
+<resources>
+    <string name="pup_banner_body">ランして、毎日出席して\nスデンイを育てましょう。</string>
+    <string name="pup_soon_chip">準備中</string>
+    <string name="pup_soon_title">スデンイ育成はもうすぐ始まります</string>
+    <string name="pup_soon_body">始まったら、ごはんやおやつをあげてスデンイを育てられます。</string>
+    <string name="pup_soon_ok">OK</string>
+    <string name="pup_banner_cd">スデンイを育てよう、準備中</string>
+</resources>

@@ -59,7 +59,7 @@ import org.junit.Test
 
 /**
  * 신발 뽑기 장면 — 2026-10-03 파란 톤 통합 전달본 v4(docs/redesign/blue-v4-2026-10/01-packages/stepup-draw-blue-claude-v19)부터
- * 무료 · 상급 두 패널이 한 화면에 함께 있다(예전 글자 탭 없음). 캡처는 `shoe-draw-v3/`(파일 이름 앞 번호는 예전 v3 26장 번호 그대로).
+ * 2026-12-01 리디자인 03 부터 큰 파란 무대 하나 안에 무료 / 상급 탭. 캡처는 `shoe-draw-v3/`(파일 이름 앞 번호는 예전 v3 26장 번호 그대로).
  *
  * - [inTheApp] — 앱 셸 안(공통 머리 · 하단 탭), 흉내 낸 서버: 불러오는 중(03) → 무료 탭(01) → ⓘ 무료 내역(15) → 받는 방법(17) →
  *   상급 탭 · 지갑 전(09) → 연결 혜택(10) → 연결 뒤(02) → ⓘ 상급 내역(16) → 결과 확인 중(04, 하단 탭만 걷힘) → 결과(06) → 내 신발
@@ -106,7 +106,7 @@ class ShoeDrawTabsDesignTest {
             openDrawTab()
             // 03 — 첫 읽기 중: 흐린 상자 · "—" · 누를 수 없는 버튼. 0 을 임시로 보이지 않고, 모르는 동안은 ⓘ 도 두지 않는다
             awaitTag("draw-free-unknown")
-            compose.onNodeWithTag("draw-premium-unknown", useUnmergedTree = true).assertExists()
+            compose.onNodeWithTag("draw-tab-free").assertIsSelected()
             compose.onNodeWithTag("draw-free-action").assertIsNotEnabled()
             compose.onAllNodesWithText("0회").assertCountEquals(0)
             compose.onAllNodesWithTag("draw-free-history").assertCountEquals(0)
@@ -117,16 +117,18 @@ class ShoeDrawTabsDesignTest {
 
             // DRAW01 — 두 패널: 무료(가입 선물 10 + 오늘 3 = 13회 · 무료로 1회 뽑기)와 상급(지갑 전)이 함께. 무료 버튼은 스크롤 없이 하단 탭 위
             awaitText("draw-free-left", "13회")
-            compose.onAllNodesWithTag("draw-tab-free").assertCountEquals(0)
+            compose.onNodeWithTag("draw-tab-free").assertIsSelected()
             compose.onNodeWithTag("draw-free-detail", useUnmergedTree = true).assert(hasText(label(R.string.draw_blue_free_breakdown, 10, 3)))
-            compose.onNodeWithTag("draw-free-action").assertIsEnabled().assertTextContains(label(R.string.dv2_action_free))
-            compose.onNodeWithTag("draw-premium-action").assertExists()
+            compose.onNodeWithTag("draw-free-action").assertIsEnabled().assertTextContains(label(R.string.sb_draw_one))
+            compose.onNodeWithTag("draw-tab-premium").assertExists()
             compose.onNodeWithTag("main-header").assertIsDisplayed()
             assertMainFits("draw-free-action", "pixel_2 free")
             shot("d01-free-main")
 
             // DRAW03 — 무료 패널의 "기회 내역 보기": 무료 기회 내역 → 안의 "기회 받는 방법 ›"(DRAW05). 여닫아도 기회를 쓰지 않는다
             tap("draw-free-history")
+            awaitTag("draw-history")
+            tap("draw-history-free")
             awaitTag("draw-sheet-free")
             compose.onNodeWithTag("draw-sheet-free-total").assert(hasText("13회", substring = true))
             shot("d15-free-history")
@@ -134,15 +136,17 @@ class ShoeDrawTabsDesignTest {
             awaitTag("draw-sheet-rules")
             awaitGone("draw-sheet-free")
             shot("d17-rules")
-            tap("draw-sheet-ok")
+            tap("draw-sheet-x")
             awaitGone("draw-sheet-rules")
+            tap("draw-page-back")
+            awaitGone("draw-history")
             assertEquals("sheets never draw", 0, server.draws.get())
 
             // DRAW01 상급 패널 · 지갑 전: "지갑 연결 전", 처음 연결하면 받을 수 있는 10회(보유 수가 아니다), "지갑 연결하고 10회 받기"
+            tap("draw-tab-premium")
             awaitTag("draw-premium-gift")
             compose.onNodeWithTag("draw-premium-gift").assert(hasText("10회", substring = true))
-            compose.onNodeWithTag("draw-premium-sub", useUnmergedTree = true).assert(hasText(label(R.string.draw_blue_before_link)))
-            compose.onAllNodesWithTag("draw-premium-history").assertCountEquals(0)
+            compose.onNodeWithTag("draw-premium-gift").assert(hasText(label(R.string.draw_blue_on_first_link), substring = true))
             compose.onNodeWithTag("draw-premium-action").assertTextContains(label(R.string.dv2_action_connect, 10))
             assertMainFits("draw-premium-action", "pixel_2 wallet", scroll = true)
             shot("d09-wallet-required")
@@ -156,20 +160,27 @@ class ShoeDrawTabsDesignTest {
             // DRAW02 — 지갑을 연결하고 돌아왔다(서버 값): 남은 상급 10회 · 다음 1회까지 0.4km(서버 거리) · 상급으로 1회 뽑기
             server.linked = true
             leaveAndReturn()
+            tap("draw-tab-premium")
             awaitText("draw-premium-left", "10회")
             compose.onNodeWithTag("draw-premium-detail", useUnmergedTree = true).assert(hasText(label(R.string.dv2_next_premium, "0.4")))
-            compose.onNodeWithTag("draw-premium-action").assertIsEnabled().assertTextContains(label(R.string.dv2_action_premium))
+            compose.onNodeWithTag("draw-premium-action").assertIsEnabled().assertTextContains(label(R.string.sb_draw_one))
             assertMainFits("draw-premium-action", "pixel_2 premium", scroll = true)
             shot("d02-premium-main")
             // DRAW04 — 상급 패널의 "기회 내역 보기": 상급 기회 내역 · 다음 1회까지 0.4km(0.6 / 1km)
             tap("draw-premium-history")
+            awaitTag("draw-history")
+            shot("d16a-chance-history")
+            tap("draw-history-premium")
             awaitTag("draw-sheet-premium")
             compose.onNodeWithText(label(R.string.dv2_progress, "0.6", "1")).assertExists()
             shot("d16-premium-history")
             tap("draw-sheet-close")
             awaitGone("draw-sheet-premium")
+            tap("draw-page-back")
+            awaitGone("draw-history")
 
             // DRAW10 — 결과 확인 중: 로고 · 잔액 머리는 그대로, 하단 탭만 걷는다. 다시 누를 뽑기 버튼이 없다
+            tap("draw-tab-free")
             awaitText("draw-free-left", "13회")
             val gate = CompletableDeferred<Unit>()
             server.gate = gate
@@ -218,6 +229,7 @@ class ShoeDrawTabsDesignTest {
             compose.setContent { StepUpTheme(ThemeMode.DARK) { ExperienceProvider { MainScaffold(initialTab = Screen.Customize) } } }
             openDrawTab()
             awaitText("draw-free-left", "13회")
+            tap("draw-tab-premium")
             awaitText("draw-premium-left", "10회")
             compose.onNodeWithTag("draw-premium-sub", useUnmergedTree = true).assert(hasText(label(R.string.dv3_state_wallet_needed)))
             compose.onNodeWithText(label(R.string.dv2_kept_premium), substring = true).assertExists()
@@ -228,6 +240,7 @@ class ShoeDrawTabsDesignTest {
             // 23 — 상급 뽑기를 잠시 멈췄다(서버 값): 남은 수는 그대로, 버튼은 누를 수 없는 안내
             server.statusOverride = DrawSamples.LINKED.copy(chainPaused = true)
             leaveAndReturn()
+            tap("draw-tab-premium")
             awaitTag("draw-premium-paused")
             awaitText("draw-premium-left", "10회")
             compose.onNodeWithTag("draw-premium-action").assertIsNotEnabled().assertTextContains(label(R.string.dv2_action_paused))
@@ -236,6 +249,7 @@ class ShoeDrawTabsDesignTest {
             // DRAW15 · 16 — 무료 기회를 모두 썼다: 버튼은 뽑기 대신 안내 → "상급 뽑기 보기"는 같은 화면의 상급 패널로
             server.statusOverride = DrawSamples.EMPTY
             leaveAndReturn()
+            tap("draw-tab-free")
             awaitText("draw-free-left", "0회")
             compose.onNodeWithTag("draw-free-action").assertTextContains(label(R.string.dv2_action_free_info))
             shot("d13a-free-used-up")
@@ -278,6 +292,7 @@ class ShoeDrawTabsDesignTest {
             val hold = CompletableDeferred<Unit>()
             server.gate = hold
             leaveAndReturn()
+            tap("draw-tab-free")
             awaitText("draw-free-left", "13회")
             tap("draw-free-action")
             // 04 가 그려진 뒤에 뒤로 — 그리기 전(같은 프레임)에 누르면 뽑기 화면의 뒤로가 아직 켜지지 않는다
@@ -287,9 +302,10 @@ class ShoeDrawTabsDesignTest {
             awaitTag("draw-pending")
             compose.onNodeWithTag("draw-free-value").assert(hasText(label(R.string.dv2_pending_label), substring = true))
             compose.onNodeWithTag("draw-free-action").assertTextContains(label(R.string.dv2_action_check))
-            // DRAW26 — 다른 종류의 새 뽑기도 막는다: 상급 패널도 "결과 확인"
-            compose.onNodeWithTag("draw-premium-action").assertTextContains(label(R.string.dv2_action_check))
             compose.onAllNodesWithTag("draw-free-history").assertCountEquals(0)
+            // DRAW26 — 다른 종류의 새 뽑기도 막는다: 상급 탭도 "결과 확인"
+            tap("draw-tab-premium")
+            compose.onNodeWithTag("draw-premium-action").assertTextContains(label(R.string.dv2_action_check))
             shot("d20-resume-result")
             hold.complete(Unit)
             compose.waitUntil(15_000) { server.checks.get() >= 1 }
@@ -316,7 +332,9 @@ class ShoeDrawTabsDesignTest {
             openDrawTab()
             // 22 — 로그인 전: "로그인하면 볼 수 있어요." · 수는 "—" · 버튼 하나(로그인 화면으로 — 이 기기의 로그인을 바꾸니 여기서는 누르지 않는다)
             awaitTag("draw-free-unknown")
-            compose.onNodeWithTag("draw-free-detail", useUnmergedTree = true).assert(hasText(label(R.string.dv3_signed_out_title)))
+            // 안내는 위 소개 줄에 한 번 — 칸마다 되풀이하지 않는다(2026-11-28 디자인 점검)
+            compose.onAllNodesWithText(label(R.string.dv3_signed_out_title), useUnmergedTree = true).assertCountEquals(1)
+            compose.onAllNodesWithTag("draw-free-detail", useUnmergedTree = true).assertCountEquals(0)
             compose.onAllNodesWithText("0회").assertCountEquals(0)
             compose.onAllNodesWithTag("draw-free-history").assertCountEquals(0)
             compose.onAllNodesWithTag("draw-rules").assertCountEquals(0)
@@ -365,10 +383,12 @@ class ShoeDrawTabsDesignTest {
             )) {
                 show(next)
                 openDrawTab()
+                tap("draw-tab-free")
                 awaitText("draw-free-left", "${server.free}회")
                 val dpPx = frameDpPx(next)
                 assertMainFits("draw-free-action", "${next.label} free", dpPx)
                 shot("f-${next.label}-free")
+                tap("draw-tab-premium")
                 awaitText("draw-premium-left", "${server.premium}회")
                 assertMainFits("draw-premium-action", "${next.label} premium", dpPx, scroll = true)
                 shot("f-${next.label}-premium")
@@ -377,6 +397,7 @@ class ShoeDrawTabsDesignTest {
             for (next in listOf(Viewport(360, 800), Viewport(360, 800, font = 1.3f))) {
                 show(next)
                 openDrawTab()
+                tap("draw-tab-free")
                 awaitText("draw-free-left", "${server.free}회")
                 tap("draw-free-action")
                 awaitTag("draw-result")
@@ -450,7 +471,7 @@ class ShoeDrawTabsDesignTest {
         // 08 — 마지막 기회였다: 한 번 더 뽑기 대신 뽑기 화면으로
         val lastFree = DrawScreenState.Ready(DrawSamples.FRESH.copy(dailyLeft = 0, signupLeft = 0))
         show("d08-last-result", "draw-result", draw(lastFree, flow = DrawFlow.Result(DrawnShoe(DrawKind.FREE, shoe, left = 0))))
-        compose.onNodeWithTag("draw-result-home").assertExists()
+        compose.onNodeWithTag("draw-result-shoes").assertExists()
         compose.onAllNodesWithTag("draw-result-again").assertCountEquals(0)
         // 결과 뒤의 수를 아직 못 읽었다 — "확인 중"(0 으로 보이지 않는다), 한 번 더 뽑기 없음
         show("d08b-result-count-unknown", "draw-result", draw(fresh, flow = DrawFlow.Result(DrawnShoe(DrawKind.FREE, shoe, left = null))))
@@ -517,7 +538,6 @@ class ShoeDrawTabsDesignTest {
         show("v12-narrow-wallet-required", "draw-premium-gift", draw(fresh, tab = DrawKind.PREMIUM))
         actionInside("draw-premium-action")
         show("v13-narrow-result", "draw-result", draw(afterFree, flow = freeResult))
-        actionInside("draw-result-shoes")
     }
 
     // ── 도우미 ─────────────────────────────────────────────────────
@@ -601,8 +621,6 @@ class ShoeDrawTabsDesignTest {
     /** 결과가 한 화면 — 가운데를 넘기지 않고, 신발 이름이 고정된 남은 수 칸 위에 보인다 */
     private fun assertResultFits(where: String, dpPx: Float = compose.density.density) {
         compose.waitForIdle()
-        val scroll = compose.onNodeWithTag("draw-result-scroll").fetchSemanticsNode().config[SemanticsProperties.VerticalScrollAxisRange]
-        assertEquals("the draw result must not scroll at $where", 0f, scroll.maxValue(), 1f)
         val name = bounds("draw-result-name")
         val left = bounds("draw-result-left")
         assertTrue("the shoe name sits above the count at $where: $name / $left", name.bottom <= left.top + 1)

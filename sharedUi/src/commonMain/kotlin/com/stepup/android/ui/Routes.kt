@@ -10,6 +10,9 @@ object Routes {
 
     /** 꾸미기 안의 신발 보관함 · 거래소 · 스토어 */
     const val ITEMS = "items"
+
+    /** 하단 아이템 탭 — 가방(0106). 운영자 지급 푸시(ITEM_GRANTED)가 이 길로 연다 */
+    const val BAG = "bag"
     const val MYSTERY_BOX = "mystery-box"
 
     /** 꾸미기 안의 러너 마켓 — 의상 / 신발 */
@@ -43,6 +46,16 @@ object Routes {
     /** 앱 공지 상세(알림·공지 v1) — 알림 화면의 "공지"에서. 바깥 소식(NEWS)과 다른 것이다 */
     const val NOTICE = "notice/{id}"
     const val ACHIEVEMENTS = "achievements"
+
+    /** 업데이트 내역(2026-11-26 v12 S-339) — 설정 맨 아래 줄 · 업데이트 소식 창 「전체 보기」 */
+    const val UPDATE_HISTORY = "settings/updates"
+
+    /** 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, 테스트 판에만) — 러닝 홈 · 내 정보의 한 줄에서 */
+    const val PUP = "pup"
+    /** 스댕이 첫 만남 · 이름 · 선물 고르기 · 새 시즌(기획서 0140, P-03 ~ P-06 · P-23) */
+    const val PUP_INTRO = "pup/intro"
+    /** 스댕이 앨범(P-21) */
+    const val PUP_ALBUM = "pup/album"
     /** 예전 기록 · 분석(걸음 통계 · 기록 지도) — 러닝 통계의 "걸음 통계와 기록 지도"에서 */
     const val ANALYTICS = "analytics"
 
@@ -69,15 +82,16 @@ object Routes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_EXPERIENCE = "settings/experience"
     const val SETTINGS_THEME = "settings/theme"
-    const val SETTINGS_BODY = "settings/body"
-    const val SETTINGS_MODE = "settings/mode"
     const val INVITE = "invite"
     const val BETA_CODES = "beta_codes"
     const val CHALLENGE_HISTORY = "challenge-history"
     const val SNEAKER = "sneaker/{id}"
 
-    /** 신발 강화(파란 톤 v4 강화 · 재료 신발 3개, 0054) — 상세의 강화하기 · 강화 결과 확인이 같은 화면으로. 뒤로는 상세로 */
-    const val SNEAKER_UPGRADE = "sneaker/{id}/upgrade"
+    /**
+     * 신발 강화(0118 경험치 강화 — 서버에 없으면 예전 재료 3개 강화) — 상세의 강화하기 · 강화 결과 확인이 같은 화면으로. 뒤로는 상세로.
+     * material 은 뽑기 결과의 "재료로 쓰면" 줄에서 왔을 때 골라 둘 신발(0 이면 없음)
+     */
+    const val SNEAKER_UPGRADE = "sneaker/{id}/upgrade?material={material}"
     /** 크루 대기실 — party 는 목록에서 고른(또는 방금 연) 방 번호(0072). 없으면(-1) 예전처럼 크루의 열린 방 하나에 */
     const val LOBBY = "lobby/{crewId}?party={party}"
 
@@ -85,6 +99,9 @@ object Routes {
     const val CREW_ROOMS = "crew-rooms/{crewId}"
     const val CREW_ROOM_NEW = "crew-rooms/{crewId}/new"
     const val RANKING = "ranking"
+
+    /** 개인 러닝 순위(예전 리더보드 화면 — 크루 순위의 "개인 순위") */
+    const val RANKING_PERSONAL = "ranking/personal"
     const val CREW_CREATE = "crew/create"
     const val CREW_BOARD = "crew/board/{crewId}"
     /** 글쓰기 — flash 면 번개러닝 모집으로 열린다(함께 뛰기 만들기 → 누구나) */
@@ -107,13 +124,15 @@ object Routes {
      * 들고 오면 판매 등록 창이 그 켤레를 고른 채로 열린다. 등록은 값을 적고
      * 확정해야 끝난다 — 번호를 들고 왔다고 저절로 올라가지 않는다.
      */
-    const val MARKET_MODEL = "market/{faction}/{rarity}/{variant}?sell={sell}"
+    const val MARKET_MODEL = "market/{faction}/{rarity}/{variant}?sell={sell}&model={model}"
 
     fun sneaker(id: Long) = "sneaker/$id"
-    fun sneakerUpgrade(id: Long) = "sneaker/$id/upgrade"
+    fun sneakerUpgrade(id: Long, material: Long = 0) =
+        if (material > 0) "sneaker/$id/upgrade?material=$material" else "sneaker/$id/upgrade"
 
-    fun marketModel(faction: String, rarity: String, variant: Int, sell: Long = 0) =
-        "market/$faction/$rarity/$variant?sell=$sell"
+    /** 거래소의 한 장 — 도감 모델이 있으면 모델 번호로(0107, 같은 등급의 다른 모델과 섞이지 않는다) */
+    fun marketModel(key: com.stepup.android.data.remote.ModelKey, sell: Long = 0) =
+        "market/${key.faction}/${key.rarity}/${key.variant}?sell=$sell&model=${key.modelId ?: 0}"
     fun lobby(crewId: String) = "lobby/$crewId"
 
     /** 고른 크루 대기실 */
@@ -126,9 +145,12 @@ object Routes {
      * 들어가는 것은 목록에서 방을 고를 때뿐이다(예전처럼 저절로 아무 방에 넣지 않는다).
      */
     fun crewRun(crewId: String): String {
-        // 안드로이드: ServiceLocator.crewRepository.party — 공용에서는 앱이 채운 AppServices.openCrewRoom(크루 대기실 · 카운트다운 중인 방 번호)
-        val id = com.stepup.android.core.AppServices.openCrewRoom(crewId)
-        return if (id != null) room(crewId, id) else crewRooms(crewId)
+        val party = com.stepup.android.core.AppServices.crewRepository.party.value
+        val id = party.partyId
+        // 방을 더 묻지 않게 된 방(내보냄 · 닫힘 · 로그인 필요)은 "들어가 있던 대기실"이 아니다 — 목록으로 간다(2026-11-18 점검)
+        val inRoom = party.crewId == crewId && party.flashPostId == null && id != null && party.inRoom &&
+            (party.phase == com.stepup.android.data.repo.PartyPhase.LOBBY || party.phase == com.stepup.android.data.repo.PartyPhase.COUNTDOWN)
+        return if (inRoom && id != null) room(crewId, id) else crewRooms(crewId)
     }
     fun notice(id: Long) = "notice/$id"
     fun recordStats(month: kotlinx.datetime.YearMonth) = "records/stats?month=$month"

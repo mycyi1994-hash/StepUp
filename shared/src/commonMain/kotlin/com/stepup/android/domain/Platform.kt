@@ -212,3 +212,38 @@ fun uriEncode(text: String): String = buildString {
         else { append('%'); append("0123456789ABCDEF"[c shr 4]); append("0123456789ABCDEF"[c and 0xf]) }
     }
 }
+
+/**
+ * 화면 글자 틀에 값 채우기(java String.format 의 %s · %d · %1$s · %% 만 — 리소스 글자 틀에 쓴다). 숫자 꼴(%.1f 등)은 [formatFixed] 로.
+ */
+fun fillPattern(pattern: String, vararg args: Any?): String {
+    val out = StringBuilder()
+    var next = 0
+    var i = 0
+    while (i < pattern.length) {
+        val ch = pattern[i]
+        if (ch != '%' || i + 1 >= pattern.length) { out.append(ch); i++; continue }
+        if (pattern[i + 1] == '%') { out.append('%'); i += 2; continue }
+        var j = i + 1
+        var index = -1
+        val digits = StringBuilder()
+        while (j < pattern.length && pattern[j].isDigit()) { digits.append(pattern[j]); j++ }
+        if (digits.isNotEmpty() && j < pattern.length && pattern[j] == '$') { index = digits.toString().toInt() - 1; j++ }
+        else j = i + 1
+        if (j < pattern.length && (pattern[j] == 's' || pattern[j] == 'd')) {
+            val arg = if (index >= 0) args.getOrNull(index) else args.getOrNull(next++)
+            out.append(arg?.toString() ?: "null")
+            i = j + 1
+        } else {
+            out.append(ch); i++
+        }
+    }
+    return out.toString()
+}
+
+/** BigDecimal.valueOf(v).setScale(2, HALF_UP).stripTrailingZeros().toPlainString() — "3.5" · "10" · "0" */
+fun plainHalfUp2(value: Double): String {
+    val text = exactHalfUp(value, 2)
+    val trimmed = if ('.' in text) text.trimEnd('0').trimEnd('.') else text
+    return if (trimmed == "-0") "0" else trimmed
+}

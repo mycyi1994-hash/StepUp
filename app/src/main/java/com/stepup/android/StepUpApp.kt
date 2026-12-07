@@ -32,12 +32,16 @@ class StepUpApp : Application() {
         // 푸시 주소를 서버에 적어 둔다. 로그인 전이면 서버가 받지 않고, 로그인하면
         // 로그인 화면이 다시 부른다. 네트워크를 쓰므로 첫 화면을 기다리게 하지 않는다.
         PushService.createChannel(this)
+        // 크루 러닝이 출발했는데 앱이 뒤에 있으면 알린다 — 뒤에서는 러닝 서비스를 켤 수 없어, 눌러 앱을 열면 출발 2분 안에 켠다
+        runCatching { com.stepup.android.service.CrewStartAlert.attach(this, ServiceLocator.crewRepository) }
         ServiceLocator.pushRegistrar.syncInBackground()
         // 잔고 · 신발 · 에너지는 서버가 정본이다 — 켤 때마다 한 번 맞춘다
         ServiceLocator.refreshEconomyInBackground()
         // 목표 알림 — 매일 저녁 한 번. 켜고 끄는 것은 일꾼이 알림 설정을 읽어 정한다.
         GoalReminderWorker.createChannel(this)
         runCatching { GoalReminderWorker.schedule(this) }
+        // 걸음 일꾼 — 앱을 켜지 않아도 한 시간마다 하루 걸음을 채우고 올린다(구글 Play 서비스의 걸음 기록, 2026-11-26)
+        runCatching { com.stepup.android.sensor.DailyStepsWorker.schedule(this) }
         // 올리지 못한 러닝이 남아 있으면 다시 올린다. 로그아웃 중이었거나 끝난 직후
         // 앱이 죽었으면, 다음 러닝을 끝낼 때까지 아무도 이 일을 예약하지 않는다.
         runCatching { SessionUploadWorker.schedule(this) }

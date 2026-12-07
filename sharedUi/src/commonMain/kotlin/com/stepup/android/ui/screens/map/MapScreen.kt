@@ -2,6 +2,10 @@ package com.stepup.android.ui.screens.map
 
 import kotlinx.datetime.toLocalDateTime
 import com.stepup.android.domain.formatPattern
+import com.stepup.android.ui.components.RimKind
+import com.stepup.android.ui.components.stepUpRim
+
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -55,6 +59,7 @@ import com.stepup.android.ui.components.TilePlan
 import com.stepup.android.ui.components.rememberCurrentLocation
 import com.stepup.android.ui.theme.Volt
 import kotlin.math.round
+import com.stepup.android.ui.components.joinShown
 
 /** 지도 위에 꽂힌 것 하나 — 번개 또는 코스 출발점 */
 private sealed interface Pin {
@@ -127,6 +132,8 @@ fun MapScreen(
             focus = focus,
             modifier = Modifier.fillMaxSize(),
             interactive = true,
+            // ± 는 위의 ← · "지도" 알약 아래로 — 예전엔 "+" 가 알약에 덮여 "−" 만 보였다(2026-11-28 디자인 점검)
+            controlsTop = 52.dp,
             onViewport = viewModel::onViewport,
             onTap = { at, plan ->
                 if (mode == MapMode.NEARBY) {
@@ -177,6 +184,7 @@ fun MapScreen(
         Box(
             Modifier.align(Alignment.BottomCenter).padding(horizontal = 10.dp).padding(bottom = 10.dp)
                 .heightIn(max = 380.dp).clip(RoundedCornerShape(24.dp)).background(c.card)
+                .stepUpRim(RoundedCornerShape(24.dp), RimKind.Surface)
                 .verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 16.dp),
         ) {
             Column {
@@ -344,7 +352,7 @@ private fun NearbyCard(
                                 post.place.ifBlank { null },
                                 away?.let { stringResource(Res.string.map_away_km, formatKm(it)) },
                                 stringResource(Res.string.map_flash_people, post.joinedCount, post.capacity),
-                            ).joinToString(" · "),
+                            ).joinShown(),
                             style = type.rowSubtitle, color = c.secondaryLabel, maxLines = 1,
                         )
                     }

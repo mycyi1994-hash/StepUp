@@ -84,6 +84,9 @@ sealed interface CrewRequestsState {
     data object Failed : CrewRequestsState
 }
 
+/** 번개러닝 목록에서 "들어가기"를 누른 결말 — 대기실로 · 정원이 찼다 · 그 밖(알림은 게시판 알림이 맡는다) */
+enum class FlashEnter { ENTER, FULL, FAILED }
+
 /** 커뮤니티 최상단 세그먼트 */
 enum class CommunityTab { BOARD, CREW }
 
@@ -163,6 +166,21 @@ class CommunityViewModel(
 
     fun refreshBoard() {
         viewModelScope.launch { communityRepository.refresh() }
+    }
+
+    /** 게시판 · 크루를 마지막으로 다시 받은 때(기기 부팅 뒤 시간) — 처음 만들 때 받은 것도 친다 */
+    private var togetherRefreshedAt = com.stepup.android.domain.monotonicMillis()
+
+    /**
+     * 함께 뛰기로 돌아왔다 — 뷰모델은 탭을 오가도 남아 처음 한 번만 받으므로, 30초가 지났으면 게시판(번개) · 크루를 다시 받는다
+     * (CrewListViewModel.refreshOnResume 과 같은 간격). 방금 받았으면 묻지 않는다.
+     */
+    fun refreshTogetherOnResume() {
+        val now = com.stepup.android.domain.monotonicMillis()
+        if (now - togetherRefreshedAt <= TOGETHER_RESUME_REFRESH_MS) return
+        togetherRefreshedAt = now
+        refreshBoard()
+        refreshCrews()
     }
 
     val boardPosts: StateFlow<List<Post>> = communityRepository.boardPosts
@@ -474,7 +492,12 @@ class CommunityViewModel(
         _crewNotice.value = when (result) {
             is CrewActionResult.Failed -> if (result.signIn) CrewNotice.SIGN_IN else CrewNotice.FAILED
             else -> {
-                ExperienceEvents.emit(FeedbackCue.Success)
+                // 배치표(2026-11-26): 가입됨 · 신청 수락 = sfx_crew_join, 나가기 = sfx_ui_delete, 그 밖은 저장 · 신청 보냄 = sfx_ui_success
+                ExperienceEvents.emit(when (success) {
+                    CrewNotice.JOINED, CrewNotice.APPROVED -> FeedbackCue.CrewJoin
+                    CrewNotice.LEFT -> FeedbackCue.Delete
+                    else -> FeedbackCue.Success
+                })
                 success
             }
         }
@@ -484,8 +507,72 @@ class CommunityViewModel(
         viewModelScope.launch { noticeFailure(communityRepository.toggleLike(postId)) }
     }
 
+    /** 목록에 없는 글(예전 번개 · 알림으로 연 글)을 그 글만 받아 둔다(점검 2026-11-17 #19) */
+    fun ensurePost(postId: Long) {
+        viewModelScope.launch { communityRepository.ensurePost(postId) }
+    }
+
     fun toggleJoinFlash(postId: Long) {
         viewModelScope.launch { noticeFailure(communityRepository.toggleJoinFlash(postId)) }
+    }
+
+    /**
+     * 번개러닝 목록의 "들어가기"(2026-12-01) — 참가하지 않았으면 먼저 참가한 뒤 그 번개의 대기실로.
+     * 정원이 찼으면 들어가지 않고 [FlashEnter.FULL](화면은 한 줄 알림), 그 밖의 거절 · 끊김은 게시판 알림 그대로.
+     */
+    fun enterFlash(postId: Long, onResult: (FlashEnter) -> Unit) {
+        viewModelScope.launch {
+            val post = communityRepository.posts.value.firstOrNull { it.id == postId }
+            when {
+                post == null -> onResult(FlashEnter.FAILED)
+                post.joined || post.mine -> onResult(FlashEnter.ENTER)
+                post.isFull -> onResult(FlashEnter.FULL)
+                else -> when (val result = communityRepository.toggleJoinFlash(postId)) {
+                    is BoardResult.Ok -> onResult(FlashEnter.ENTER)
+                    is BoardResult.Failed -> {
+                        val now = communityRepository.posts.value.firstOrNull { it.id == postId }
+                        if (result.reason.contains("정원") || now?.isFull == true) {
+                            onResult(FlashEnter.FULL)
+                        } else {
+                            noticeFailure(result)
+                            onResult(FlashEnter.FAILED)
+                        }
+                    }
+                    else -> onResult(FlashEnter.FAILED)
+                }
+            }
+        }
+    }
+
+    /**
+     * "번개러닝 열기"(2026-12-01) — 입력 없이 방을 연다(서버 0132 flash_open_quick). 열리면 글을 다시 받아 두고 [onOpened] 에 글 번호.
+     * 서버에 아직 그 함수가 없으면 [onFallback](예전 번개 글쓰기), 끊겼거나 거절되면 게시판 알림 + [onFailed].
+     * [request] 는 누를 때마다 만든 요청 번호 — 답을 잃고 다시 눌러도 방은 하나다(부르는 쪽이 같은 번호를 다시 넘긴다).
+     * [title] 은 번개 글의 제목 — 이 폰의 언어로 고른 기본 제목(flash_title_templates, 서버가 한국어로 짓지 않게)
+     */
+    fun openFlashQuick(request: String, title: String?, onOpened: (Long) -> Unit, onFallback: () -> Unit, onFailed: () -> Unit) {
+        viewModelScope.launch {
+            when (val result = crewRepository.openFlashQuick(request, title)) {
+                is ServerResult.Ok -> {
+                    communityRepository.refresh()
+                    onOpened(result.value.postId)
+                }
+                is ServerResult.Rejected -> if (result.reason.contains("flash_open_quick") || result.reason.contains("PGRST202")) {
+                    onFallback()
+                } else {
+                    _boardNotice.value = BoardNotice.Rejected(result.reason)
+                    onFailed()
+                }
+                is ServerResult.SignInRequired -> {
+                    _boardNotice.value = BoardNotice.SignIn
+                    onFailed()
+                }
+                is ServerResult.Retry -> {
+                    _boardNotice.value = BoardNotice.Failed
+                    onFailed()
+                }
+            }
+        }
     }
 
     fun deletePost(postId: Long) {
@@ -507,7 +594,8 @@ class CommunityViewModel(
         crewId: String,
         place: String,
         distanceKm: Double,
-        meetInMinutes: Int,
+        /** 번개러닝의 출발 시각(epoch ms) — 고른 시각 그대로(#4). 번개가 아니면 0 */
+        meetAtMillis: Long,
         capacity: Int,
         lat: Double?,
         lng: Double?,
@@ -526,7 +614,7 @@ class CommunityViewModel(
                 crewId = crewId,
                 place = place,
                 distanceKm = distanceKm,
-                meetInMinutes = meetInMinutes,
+                meetAtMillis = meetAtMillis,
                 capacity = capacity,
                 lat = lat,
                 lng = lng,
@@ -583,6 +671,9 @@ class CommunityViewModel(
     }
 
     companion object {
+        /** 함께 뛰기로 돌아왔을 때 다시 받는 간격 */
+        private const val TOGETHER_RESUME_REFRESH_MS = 30_000L
+
         val Factory = viewModelFactory {
             initializer {
                 CommunityViewModel(

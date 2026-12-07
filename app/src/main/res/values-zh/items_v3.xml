@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 道具页 v3(2026-12-01)。四种语言一起修改 -->
+<resources>
+    <string name="iv3_have">拥有的道具</string>
+    <string name="iv3_unit">个</string>
+    <string name="iv3_filter_all">全部</string>
+    <string name="iv3_filter_run">跑步</string>
+    <string name="iv3_filter_now">即用</string>
+    <string name="iv3_filter_box">宝箱</string>
+    <string name="iv3_eff_energy_half">能量减半</string>
+    <string name="iv3_eff_energy_pct">能量 %1$d%%</string>
+    <string name="iv3_eff_durability">耐久度回满</string>
+    <string name="iv3_eff_energy_full">能量回满</string>
+    <string name="iv3_open">打开</string>
+    <string name="iv3_desc_reward">下一次个人跑步获得的 SUP 变为 %1$s 倍。</string>
+    <string name="iv3_desc_drink_half">下一次个人跑步只消耗一半能量。</string>
+    <string name="iv3_desc_drink_pct">下一次个人跑步只消耗 %1$d%% 的能量。</string>
+    <string name="iv3_desc_durability">把正在穿的鞋子的耐久度回满。</string>
+    <string name="iv3_desc_energy">把今天用掉的能量重新回满。</string>
+    <string name="iv3_row_run">适用跑步</string>
+    <string name="iv3_row_run_value">个人跑步</string>
+    <string name="iv3_row_where">选择位置</string>
+    <string name="iv3_row_where_value">出发前确认</string>
+    <string name="iv3_row_have">拥有数量</string>
+    <string name="iv3_row_energy">今日能量</string>
+    <string name="iv3_none">还没有</string>
+    <string name="iv3_use_title">使用%1$s</string>
+    <string name="iv3_worn">正在穿的鞋子</string>
+    <string name="iv3_durability">耐久度</string>
+    <string name="iv3_used_durability">耐久度已回满</string>
+    <string name="iv3_used_energy">能量已回满</string>
+    <string name="iv3_tap_open">点击打开</string>
+    <string name="iv3_box_of">%2$d个%1$s中的1个</string>
+    <string name="iv3_open_more">再开一个</string>
+</resources>

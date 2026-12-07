@@ -25,7 +25,9 @@ if [ "$(id -u)" = "0" ]; then
   cp "$ROOT/supabase/tests/schema_test.sql" "$RUNDIR/schema_test.sql"
   cp "$ROOT/supabase/tests/stub_auth.sql" "$RUNDIR/stub_auth.sql"
   cp "$ROOT/supabase/tests/coaching_test.sql" "$RUNDIR/coaching_test.sql"
-  chown postgres "$RUNDIR"/*.sql
+  cp "$ROOT/supabase/tests/pup_test.sql" "$RUNDIR/pup_test.sql"
+  cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
+  chown postgres "$RUNDIR"/*.sql "$RUNDIR"/*.txt
   exec su postgres -c "RUNDIR='$RUNDIR' PGPORT='$PORT' PGBIN='$PGBIN' STANDALONE=1 bash '$ROOT/supabase/tests/run.sh'"
 fi
 
@@ -35,14 +37,30 @@ if [ "${STANDALONE:-0}" != "1" ]; then
   cp "$ROOT/supabase/tests/schema_test.sql" "$RUNDIR/schema_test.sql"
   cp "$ROOT/supabase/tests/stub_auth.sql" "$RUNDIR/stub_auth.sql"
   cp "$ROOT/supabase/tests/coaching_test.sql" "$RUNDIR/coaching_test.sql"
+  cp "$ROOT/supabase/tests/pup_test.sql" "$RUNDIR/pup_test.sql"
+  cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
 fi
 
 if [ ! -s "$RUNDIR/data/PG_VERSION" ]; then
   initdb -D "$RUNDIR/data" -U postgres --auth=trust >/dev/null
 fi
 
+# 한국 시각 0 ~ 6시에는 검사용 Postgres 시계를 8시간 앞당겨 띄운다(libfaketime) — 검사들이 "몇 시간 전 러닝"을 오늘로 잡는데
+# 그 시각엔 어제가 되어 실패했다(2026-11-24). 검사용 서버에만 — 운영 DB 와 배포는 건드리지 않는다. 라이브러리가 없으면 그대로 띄운다
+stepup_pg_start() {
+  local hour lib
+  hour=$(TZ=Asia/Seoul date +%H)
+  lib=$(ls /usr/lib/*/faketime/libfaketime.so.1 2>/dev/null | head -1 || true)
+  if [ "$((10#$hour))" -lt 6 ] && [ -n "$lib" ]; then
+    echo "── 한국 시각 ${hour}시 — 검사용 Postgres 시계를 8시간 앞당겨 띄운다(libfaketime)" >&2
+    LD_PRELOAD="$lib" FAKETIME="-8h" "$@"
+  else
+    if [ "$((10#$hour))" -lt 6 ]; then echo "── 한국 시각 ${hour}시 — libfaketime 이 없어 시계 그대로(0116 · 0118 절이 실패할 수 있다)" >&2; fi
+    "$@"
+  fi
+}
 if ! pg_isready -h "$RUNDIR" -p "$PORT" >/dev/null 2>&1; then
-  pg_ctl -D "$RUNDIR/data" -l "$RUNDIR/pg.log" \
+  stepup_pg_start pg_ctl -D "$RUNDIR/data" -l "$RUNDIR/pg.log" \
     -o "-k $RUNDIR -h '' -p $PORT" -w start >/dev/null
 fi
 
@@ -57,9 +75,11 @@ run -f "$RUNDIR/setup.sql" >/dev/null
 echo "── setup.sql 재적용 (다시 붙여넣어도 안전한가) ──────────────────"
 run -f "$RUNDIR/setup.sql" >/dev/null
 echo "OK"
-run -f "$RUNDIR/schema_test.sql"
+run -v rundir="$RUNDIR" -f "$RUNDIR/schema_test.sql"
 # AI 코칭(0060) — 동의 · 소유권 · 큐 · 한도 · 출력 검사(모의 공급자만)
 run -f "$RUNDIR/coaching_test.sql"
+# 스댕이 키우기(0140 ~ 0142) — 경제 · 미션 · 졸업 · 꾸미기 · 테마 방 · 친구 방
+run -f "$RUNDIR/pup_test.sql"
 # 코칭 워커 한 바퀴를 이 데이터베이스의 서버 함수에 붙여 본다(모의 공급자). node 가 없으면 못 본 것이라고 적는다
 echo "── AI 코칭 워커 ↔ 서버 함수 ─────────────────────────────────────"
 if command -v node >/dev/null 2>&1; then
@@ -261,6 +281,24 @@ end \$\$;
 SQL
 run -c "delete from public.crews where id in ('$POOL_C1', '$POOL_C2')" \
     -c "delete from auth.users where id in ('$POOL_H1', '$POOL_H2', '$POOL_U')"
+
+# ── 스댕이 놀아주기 동시에 둘(0140) — 공 하나는 한 번만 쓴다 ──
+PUP_W=5a000000-0000-0000-0000-000000000012
+run -c "update public.economy_settings set value = '\"TEST\"' where key = 'pup_economy_rule'"
+race "$PUP_W" "select public.pup_play(1, gen_random_uuid())" "$PUP_W" "select public.pup_play(1, gen_random_uuid())" >/dev/null
+run <<SQL
+do \$\$
+declare v_rows int; v_ball int;
+begin
+  select count(*) into v_rows from economy.pup_ledger where user_id = '$PUP_W' and key like 'PLAY:%';
+  select ball into v_ball from economy.pup_state where user_id = '$PUP_W';
+  if v_rows <> 1 or v_ball <> 0 then
+    raise exception 'FAIL  스댕이 놀아주기 동시에 둘 — 쓴 줄 %개 · 남은 공 %', v_rows, v_ball;
+  end if;
+  raise notice '  OK   %', '스댕이 놀아주기를 동시에 두 번 불러도 공 하나는 한 번만 쓴다';
+end \$\$;
+SQL
+run -c "update public.economy_settings set value = '\"OFF\"' where key = 'pup_economy_rule'"
 
 # ── 크루 러닝 거리 채우기(0069) — 다시 붙여넣어도 이미 센 크루는 그대로, 아직 안 센 크루만 지금까지의 크루 러닝으로 ──
 # 위 검사가 크루 러닝으로 쌓은 크루(체력 크루)는 그대로여야 하고, 거리가 0 인 크루는 크루에 묶인 2명 이상 러닝

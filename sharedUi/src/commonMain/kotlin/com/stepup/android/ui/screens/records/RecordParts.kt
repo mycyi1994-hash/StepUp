@@ -80,12 +80,14 @@ fun RecordsFrame(
     onBack: () -> Unit,
     modifier: Modifier = Modifier,
     trailing: (@Composable () -> Unit)? = null,
+    /** 뒤로 옆 제목(내 기록 — 2026-12-01 시안 records-01) */
+    crumb: String? = null,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Box(modifier.fillMaxSize()) {
         RunBackdrop(Modifier.fillMaxSize())
         Column(Modifier.fillMaxSize()) {
-            RunTopBar(onBack = onBack, trailing = trailing)
+            RunTopBar(onBack = onBack, trailing = trailing, crumb = crumb)
             content()
         }
     }

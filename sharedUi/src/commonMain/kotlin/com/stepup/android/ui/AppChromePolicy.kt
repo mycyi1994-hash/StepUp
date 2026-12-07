@@ -15,9 +15,10 @@ object AppChromePolicy {
     /**
      * 하단 탭 넷 — 러닝 / 함께 뛰기 / 신발 / 내 정보. 러닝은 혼자 달리기, 함께 뛰기는 크루 러닝 · 번개러닝 · 크루 · 이야기
      * (2026-10-26 사용자 "한 탭에서 다 해결" — 예전 커뮤니티 탭 자리를 둘째로 옮겼다. 길 이름 "community" 는 그대로).
-     * 뽑기는 신발 탭 안의 글자 탭이다
+     * 뽑기는 신발 탭 안의 글자 탭이다. 2026-11-17 아이템 탭(가방 — 서버 0106)을 신발과 내 정보 사이에 더해 다섯이다
+     * (사용자 "아이템 탭만 추가").
      */
-    val tabs: List<Screen> = listOf(Screen.Run, Screen.Community, Screen.Customize, Screen.Profile)
+    val tabs: List<Screen> = listOf(Screen.Run, Screen.Community, Screen.Customize, Screen.Bag, Screen.Profile)
 
     /**
      * 화면이 잠깐 하단 탭을 걷는 중 — 뽑기 탭의 결과 확인 중 · 상자 열기 · 결과 · 지연 확인(신발 뽑기 디자인 04–08 · 19,
@@ -33,11 +34,12 @@ object AppChromePolicy {
         Destination(Screen.Run.route, Screen.Run, Header.Main),
         Destination(Screen.Community.route, Screen.Community, Header.Main),
         Destination(Screen.Customize.route, Screen.Customize, Header.Main),
+        Destination(Screen.Bag.route, Screen.Bag, Header.Main),
         Destination(Screen.Profile.route, Screen.Profile, Header.Main),
         // 신발 뽑기 — 신발 탭의 뽑기 글자 탭(2026-10-26). 결과 확인 · 상자 열기 · 결과 동안은 [immersive] 로 하단 탭을 걷는다
         Destination(Routes.MYSTERY_BOX, Screen.Customize, Header.Main),
         Destination(Routes.RUN_ROUTE, Screen.Run, Header.Focus),
-        Destination(Routes.RUN_MENU, Screen.Run, Header.Focus),
+        Destination(Routes.RUN_MENU, Screen.Run, Header.Detail),
         Destination(Routes.RUN_GOALS, Screen.Run, Header.Focus),
         Destination(Routes.RUN_GOAL_HISTORY, Screen.Run, Header.Focus),
         Destination(Routes.RUN_COURSE, Screen.Run, Header.Focus),
@@ -59,8 +61,10 @@ object AppChromePolicy {
         Destination(Routes.SNEAKER_UPGRADE, Screen.Customize, Header.Detail),
         Destination(Routes.MARKET_MODEL, Screen.Customize, Header.Detail),
         Destination(Routes.MAP, Screen.Community, Header.Detail),
-        // 리더보드(2026-10-17) — 러닝 시작 메뉴에서 연다. 늘 남색 전면 화면이라 하단 탭 없이
-        Destination(Routes.RANKING, Screen.Run, Header.Focus),
+        // 크루 순위(2026-12-01 시안 ranking-01) — 러닝 시작 메뉴에서 연다. 자기 머리 · 하단 탭은 보인다
+        Destination(Routes.RANKING, Screen.Run, Header.Detail),
+        // 개인 순위(예전 리더보드 2026-10-17) — 늘 남색 전면 화면이라 하단 탭 없이
+        Destination(Routes.RANKING_PERSONAL, Screen.Run, Header.Focus),
         Destination(Routes.CREW_BOARD, Screen.Community, Header.Detail),
         // 크루 러닝 대기실(러닝 리메이크 CR04–CR08) — 러닝 화면 머리, 하단 탭 없이
         Destination(Routes.LOBBY, Screen.Community, Header.Focus),
@@ -92,6 +96,13 @@ object AppChromePolicy {
         Destination(Routes.NOTIFICATIONS, Screen.Profile, Header.Detail),
         Destination(Routes.NOTICE, Screen.Profile, Header.Detail),
         Destination(Routes.ACHIEVEMENTS, Screen.Profile, Header.Detail),
+        // 스댕이 키우기 미리보기 — 방 그림이 머리까지 덮는다(자기 머리 · 하단 탭 없이)
+        Destination(Routes.PUP, Screen.Run, Header.Form),
+        // 스댕이 처음 시작 · 앨범(0140 확장판) — 방과 같이 자기 머리 · 하단 탭 없이
+        Destination(Routes.PUP_INTRO, Screen.Run, Header.Form),
+        Destination(Routes.PUP_ALBUM, Screen.Run, Header.Form),
+        // 업데이트 내역 — 내 정보 탭 밑(하단 탭 그대로)
+        Destination(Routes.UPDATE_HISTORY, Screen.Profile, Header.Detail),
         Destination(Routes.ANALYTICS, Screen.Profile, Header.Detail),
         // 프로필 수정 — 하단 탭 없이 자기 머리(뒤로 가면 내 정보)
         Destination(Routes.PROFILE_EDIT, Screen.Profile, Header.Form),
@@ -111,8 +122,6 @@ object AppChromePolicy {
         Destination(Routes.SETTINGS_LANGUAGE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_EXPERIENCE, Screen.Profile, Header.Detail),
         Destination(Routes.SETTINGS_THEME, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_BODY, Screen.Profile, Header.Detail),
-        Destination(Routes.SETTINGS_MODE, Screen.Profile, Header.Detail),
         Destination(Routes.INVITE, Screen.Profile, Header.Detail),
         Destination(Routes.BETA_CODES, Screen.Profile, Header.Detail),
         // 챌린지 기록은 챌린지 화면(러닝 탭 아래) 안에서 연다(2026-10-17 — 내 정보 줄을 뺐다)

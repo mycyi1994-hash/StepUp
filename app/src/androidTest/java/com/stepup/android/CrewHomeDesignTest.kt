@@ -113,7 +113,7 @@ class CrewHomeDesignTest {
         launch(DOYUN)
         guard {
             openHome()
-            awaitText("공덕역 2번 출구 · 3km")
+            awaitText("공덕역 2번 출구에서 3km")
             awaitText("8명 참석")
             awaitTag("chat-unread")
             shot("00-home", settle = 1_500)
@@ -139,7 +139,7 @@ class CrewHomeDesignTest {
             // 03 레벨 — 승급 기준을 받지 못했다(계산하지 않는다). 글자는 2026-10-26 화면 글자 정리(#129)에서 바뀌었다
             tapTag("home-level")
             awaitTag("home-level-page")
-            awaitText("승급 기준을 불러오지 못했어요")
+            awaitText(compose.activity.getString(R.string.crewhome_level_pending))
             awaitText("126km")
             shot("03-level")
             pressBack()
@@ -147,7 +147,7 @@ class CrewHomeDesignTest {
             // 04 크루원 → 27 이름 검색 → 06 크루원(지연) · 05 크루장
             tapTag("home-members")
             awaitTag("home-member-$JIYEON")
-            awaitText("나 · 크루원")
+            awaitText("나(크루원)")
             shot("04-members")
             typeInto("home-members-search", "지연")
             awaitTag("home-members-found")
@@ -206,7 +206,7 @@ class CrewHomeDesignTest {
 
             pressBack()
             awaitText("9명 참석")
-            awaitText("참석 예정 ✓")
+            awaitText("참석 예정")
             shot("28-home-yes", settle = 1_200)
 
             // 10 참석 여부 변경 → 25 저장 실패(9명 · 참석 그대로) → 12 불참(8명) → 29 홈

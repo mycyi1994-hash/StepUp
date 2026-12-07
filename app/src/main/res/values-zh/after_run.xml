@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝을 마친 뒤 보는 화면의 글(2026-12-01 — 가운뎃점 없이, 줄은 이름 | 값으로) -->
+<resources>
+    <string name="crew_reward_sheet_title">本次跑步奖励</string>
+    <string name="crew_reward_row_shoe">我的跑鞋</string>
+    <string name="crew_reward_row_together">一起跑的 %1$d 人</string>
+    <string name="crew_reward_row_level">跑团 Lv.%1$d</string>
+    <string name="crew_reward_more_coming">一起跑的人上传记录后还会增加。</string>
+    <string name="crew_reward_pool_out">跑团体力用完后的步数没有计入奖励。</string>
+    <string name="crew_reward_settle_later">结算完成后会显示金额。</string>
+    <string name="run_void_sheet_title">没有奖励的原因</string>
+    <string name="run_void_default">这次未能确认为跑步记录。</string>
+    <string name="run_records_short">我的记录</string>
+    <string name="run_crew_started_room_n">%1$s，%2$d人一起出发</string>
+    <string name="run_crew_started_room_solo">%1$s，独自出发</string>
+</resources>

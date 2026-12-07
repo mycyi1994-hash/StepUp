@@ -170,8 +170,8 @@ fun FilterSummaryRow(
     val rest = parts.size - shown.size
     val text = when {
         parts.isEmpty() -> stringResource(Res.string.filter_summary_none)
-        rest > 0 -> shown.joinToString(" · ") + " " + stringResource(Res.string.filter_summary_more, rest)
-        else -> shown.joinToString(" · ")
+        rest > 0 -> shown.joinShown() + " " + stringResource(Res.string.filter_summary_more, rest)
+        else -> shown.joinShown()
     }
     Column(
         modifier = modifier.fillMaxWidth(),

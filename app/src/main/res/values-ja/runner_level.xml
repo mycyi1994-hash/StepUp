@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- ランナーレベル(サーバー 0121, 2026-11-21): ランニングの歩数で上がるアカウントレベル・1日のエネルギー・ボックス・バッジ。4言語を一緒に直す -->
+<resources>
+    <string name="rl_card_to_next">次のレベルまで %1$s歩</string>
+    <string name="rl_card_max">最高レベルです</string>
+    <string name="rl_name_mark">ランナー Lv%1$d</string>
+    <string name="rl_info_title">ランナーレベル</string>
+    <string name="rl_up_title">ランナーレベルが上がりました</string>
+    <string name="rl_up_levels">Lv %1$d → Lv %2$d</string>
+    <string name="rl_up_energy">1日のエネルギー %1$d分 → %2$d分</string>
+    <string name="rl_up_boxes_both">通常ボックス%1$d個と上級ボックス%2$d個を受け取りました</string>
+    <string name="rl_up_boxes_free">通常ボックス %1$d個を受け取りました</string>
+    <string name="rl_up_boxes_gift">上級ボックス %1$d個を受け取りました</string>
+    <string name="rl_up_badge">Lv%1$d バッジを受け取りました</string>
+    <string name="rl_welcome_title">ランナーレベルができました</string>
+    <string name="rl_welcome_both">これまでのランでランナー Lv %1$dから始まり、通常ボックス %2$d個と上級ボックス %3$d個を受け取りました</string>
+    <string name="rl_welcome_free">これまでのランでランナー Lv %1$dから始まり、通常ボックス %2$d個を受け取りました</string>
+    <string name="rl_welcome_gift">これまでのランでランナー Lv %1$dから始まり、上級ボックス %2$d個を受け取りました</string>
+    <string name="rl_welcome_none">これまでのランでランナー Lv %1$dからスタートします</string>
+    <string name="rl_welcome_note">走るほどレベルが上がり、レベルごとにボックスがもらえます。「マイ」で確認できます。</string>
+    <string name="rl_shoe_energy_note">1日のエネルギーはシューズのレベルではなく、ランナーレベル(走った歩数)で増えます</string>
+</resources>

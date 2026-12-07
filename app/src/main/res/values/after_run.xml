@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 러닝을 마친 뒤 보는 화면의 글(2026-12-01 — 가운뎃점 없이, 줄은 이름 | 값으로) -->
+<resources>
+    <string name="crew_reward_sheet_title">Reward for this run</string>
+    <string name="crew_reward_row_shoe">My shoes</string>
+    <string name="crew_reward_row_together">%1$d ran together</string>
+    <string name="crew_reward_row_level">Crew Lv.%1$d</string>
+    <string name="crew_reward_more_coming">This grows when the people you ran with upload their runs.</string>
+    <string name="crew_reward_pool_out">Steps after the crew stamina ran out weren\'t rewarded.</string>
+    <string name="crew_reward_settle_later">The amount shows once it\'s settled.</string>
+    <string name="run_void_sheet_title">Why there\'s no reward</string>
+    <string name="run_void_default">This couldn\'t be confirmed as a run.</string>
+    <string name="run_records_short">My runs</string>
+    <string name="run_crew_started_room_n">%1$s, %2$d runners started together</string>
+    <string name="run_crew_started_room_solo">%1$s, started solo</string>
+</resources>

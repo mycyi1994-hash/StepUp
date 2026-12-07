@@ -4,7 +4,7 @@
     <string name="run_free_chip_running">跑步中</string>
     <string name="run_free_resume">继续</string>
     <string name="run_free_stop">结束</string>
-    <string name="run_free_gps_weak">GPS信号弱 · 正在重新连接</string>
+    <string name="run_free_gps_weak">GPS信号弱，正在重新连接</string>
     <string name="run_free_location_off">定位已关闭</string>
     <string name="run_free_settings">设置</string>
     <string name="run_free_measure_invalid">无法确认测量值</string>
@@ -17,7 +17,6 @@
     <string name="run_free_save_failed">未能保存记录</string>
     <string name="run_free_save_stay">留在此页面</string>
     <string name="run_free_save_kept">记录仍保留在此页面。</string>
-    <string name="run_free_record_saved">记录已保存</string>
     <string name="run_free_no_route_body">仅显示已测量的记录</string>
     <string name="run_free_delete_failed">未能删除记录</string>
     <string name="run_free_try_again">请重试</string>

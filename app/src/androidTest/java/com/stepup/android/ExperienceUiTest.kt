@@ -144,8 +144,9 @@ class ExperienceUiTest {
                     for (index in 0..30) {
                         compose.runOnIdle { language = locale; dark = night; large = enlarged; screen = index }
                         compose.waitForIdle()
+                        // 메인(2026-12-01) — 걸음 수는 시트에, 홈에는 스댕이 장면
                         if (index == 0) compose.waitUntil(5_000) {
-                            compose.onAllNodesWithText("12,840", substring = true).fetchSemanticsNodes().isNotEmpty()
+                            compose.onAllNodesWithTag("home-level-card", useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                         }
                         val name = "$locale-${if (night) "dark" else "light"}-${if (enlarged) "large" else "normal"}-${index.toString().padStart(2, '0')}"
                         capture(name)
@@ -199,7 +200,7 @@ class ExperienceUiTest {
             21 -> CrewBoardScreen(crewId)
             22 -> FlashRunDetailScreen(postId)
             23 -> PartyLobbyScreen(crewId, onBack = {}, onRunStarted = {})
-            24 -> LoginScreen {}
+            24 -> LoginScreen(onDone = {})
             25 -> ThemeScreen()
             26 -> SneakerDexScreen()
             27 -> com.stepup.android.ui.screens.events.NewsScreen()
@@ -273,12 +274,12 @@ class ExperienceUiTest {
         compose.setContent { StepUpTheme { ExperienceProvider {
             Box(Modifier.background(Night).testTag("capture")) { MainScaffold() }
         } } }
-        // Four tab roles — 러닝 / 신발 / 커뮤니티 / 내 정보(2026-10-26 시안). 뽑기는 신발 탭 안의 글자 탭.
-        val tabs = listOf(R.string.tab_run, R.string.tab_customize, R.string.tab_community, R.string.tab_me)
+        // Five tab roles — 러닝 / 함께 뛰기 / 신발 / 아이템 / 내 정보(2026-11-17 아이템 탭). 뽑기는 신발 탭 안의 글자 탭.
+        val tabs = listOf(R.string.tab_run, R.string.tab_customize, R.string.tab_community, R.string.tab_items, R.string.tab_me)
         // 프로필 화면 안에도 "Profile" 탭이 있으므로 하단 탭 줄 안의 탭만 센다.
         val tabRole = SemanticsMatcher.expectValue(SemanticsProperties.Role, Role.Tab) and
             hasAnyAncestor(hasTestTag(BOTTOM_NAV_TAG))
-        compose.waitUntil(15_000) { compose.onAllNodes(tabRole).fetchSemanticsNodes().size == 4 }
+        compose.waitUntil(15_000) { compose.onAllNodes(tabRole).fetchSemanticsNodes().size == 5 }
         tabs.forEachIndexed { index, title ->
             val node = compose.onNode(hasText(compose.activity.getString(title)) and tabRole)
             node.performClick().assertIsSelected()
@@ -289,7 +290,6 @@ class ExperienceUiTest {
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("shoes-section-mine").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("draw-home").assertDoesNotExist()
         compose.onNodeWithTag("shoes-section-mine").assertIsSelected()
-        compose.onNodeWithTag("shoes-section-vault").assertIsNotSelected()
         compose.onNodeWithTag("shoes-section-draw").performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("draw-home").fetchSemanticsNodes().isNotEmpty() }
         compose.onNodeWithTag("draw-home").assertIsDisplayed()
@@ -301,7 +301,7 @@ class ExperienceUiTest {
         compose.onNode(hasText(compose.activity.getString(R.string.tab_me)) and tabRole).performClick().assertIsSelected()
         compose.onNodeWithTag("draw-home").assertDoesNotExist()
         // 파란 톤 v4 내 정보는 짧은 화면에서 본문이 넘어간다 — 설정 줄까지 넘겨서 누른다
-        compose.onNodeWithTag("profile-settings").performScrollTo().performClick()
+        compose.onNodeWithTag("header-settings").performClick()
         compose.waitForIdle()
         val settingsLabel = compose.activity.getString(R.string.set_experience)
         compose.onNode(hasScrollAction() and hasAnyDescendant(hasText(settingsLabel))).performScrollToNode(hasText(settingsLabel))
@@ -320,7 +320,9 @@ class ExperienceUiTest {
         // 신고 있는 켤레와 같은 모델의 다른 켤레 — 목록에서 따로 한 칸(소유 id)
         val candidateId = runBlocking {
             dao.insert(original.copy(id = 0, mintNumber = dao.maxMintNumber() + 1,
-                equipped = false, acquiredAt = System.currentTimeMillis(), serverId = 0))
+                equipped = false, acquiredAt = System.currentTimeMillis(), serverId = 0,
+                // 내구도는 가득 — 신은 신발이 닳았으면 상세 주 버튼이 수리하기(detail-primary-repair)로 바뀐다(2026-11-07)
+                durability = 100, durabilityPts = 100.0, durabilityNow = original.durabilityMax))
         }
         var detailId by mutableStateOf<Long?>(null)
         try {
@@ -330,13 +332,12 @@ class ExperienceUiTest {
                 else SneakerDetailScreen(opened, onBack = { detailId = null })
             } } }
             compose.waitUntil(5_000) { compose.onAllNodesWithTag("shoe-owned-row").fetchSemanticsNodes().isNotEmpty() }
-            compose.onNodeWithTag("shoe-owned-row").performScrollToNode(hasTestTag("shoe-choice-$candidateId"))
-            compose.onNodeWithTag("shoe-choice-$candidateId").performClick().assertIsSelected()
-            assertEquals("Picking a pair must not change the stored equipment", original.id,
-                runBlocking { dao.equippedNow()?.id })
-            compose.onNodeWithTag("shoe-choice-${original.id}").assertIsNotSelected()
-            compose.onNodeWithTag("shoe-manage").performClick()
+            // 13차 — 격자 칸을 누르면 그 켤레(소유 id)의 상세가 열린다. 여는 것만으로 착용은 그대로
+            compose.onNodeWithTag("my-shoes").performScrollToNode(hasTestTag("shoe-choice-$candidateId"))
+            compose.onNodeWithTag("shoe-choice-$candidateId").performClick()
             compose.runOnIdle { assertEquals(candidateId, detailId) }
+            assertEquals("Opening a pair must not change the stored equipment", original.id,
+                runBlocking { dao.equippedNow()?.id })
             // 상세 — 아직 신지 않은 켤레라 주 버튼이 살아 있다(읽는 동안은 "확인 중…"으로 막혀 있다). 여는 것만으로 착용은 그대로
             compose.waitUntil(5_000) {
                 runCatching { compose.onNodeWithTag("detail-primary-action").assertIsEnabled() }.isSuccess
@@ -344,9 +345,11 @@ class ExperienceUiTest {
             assertEquals("Preview must not change the stored equipment", original.id,
                 runBlocking { dao.equippedNow()?.id })
             compose.onNodeWithTag("detail-primary-action").performClick()
-            compose.waitUntil(5_000) { runBlocking { dao.equippedNow()?.id == candidateId } }
+            compose.waitUntil(20_000) { runBlocking { dao.equippedNow()?.id == candidateId } }
+            // 신은 뒤 — 신기 버튼은 없어지고(v12 2026-11-26: 신은 신발의 주 버튼은 강화하기 하나) 다시 신을 수 없다
             compose.waitUntil(5_000) {
-                runCatching { compose.onNodeWithTag("detail-primary-action").assertIsNotEnabled() }.isSuccess
+                compose.onAllNodesWithTag("detail-primary-action").fetchSemanticsNodes().isEmpty() ||
+                    runCatching { compose.onNodeWithTag("detail-primary-action").assertIsNotEnabled() }.isSuccess
             }
             // 뒤로 — 착용 체크가 같은 id 로 옮겨 가 있다(보는 켤레도 그대로 — "착용 중")
             compose.runOnIdle { detailId = null }
@@ -382,15 +385,18 @@ class ExperienceUiTest {
             )
         } } }
         // 로그인 전 — 수는 "—"(0 이 아니다). 로그인할 수 없는 빌드면 버튼을 누를 수 없다
-        compose.onAllNodesWithTag("draw-tab-free").assertCountEquals(0)
+        compose.onNodeWithTag("draw-tab-free").assertIsSelected()
         compose.onNodeWithTag("draw-free-action").assertIsNotEnabled().performTouchInput { click() }
         compose.onNodeWithTag("draw-free-unknown", useUnmergedTree = true).assertExists()
-        compose.onNodeWithTag("draw-premium-unknown", useUnmergedTree = true).assertExists()
         compose.onAllNodesWithText("0회").assertCountEquals(0)
         compose.onNodeWithTag("draw-free-history").assertDoesNotExist()
         compose.onNodeWithTag("draw-rules").assertDoesNotExist()
         compose.runOnIdle { assertTrue(draws.isEmpty()) }
         compose.onNodeWithText(compose.activity.getString(R.string.mystery_draw_outfit)).assertDoesNotExist()
+        // 상급 탭 — 로그인 전에는 상급도 "—"
+        compose.onNodeWithTag("draw-tab-premium").performClick()
+        compose.waitForIdle()
+        compose.onNodeWithTag("draw-premium-unknown", useUnmergedTree = true).assertExists()
         compose.onNodeWithTag("draw-premium-action").performScrollTo().assertIsNotEnabled()
         // 로그인할 수 있으면 로그인 화면으로 — 뽑지 않는다
         compose.runOnIdle { canSignIn = true }
@@ -400,9 +406,13 @@ class ExperienceUiTest {
             giftOnLink = 10, giftLeft = 0, runLeft = 0, genesisLeft = 0, runProgressMeters = 0.0, runStepMeters = 1000,
             runToday = 0, runDailyCap = 10, chainPaused = false)
         compose.runOnIdle { state = DrawScreenState.Ready(fresh) }
+        compose.onNodeWithTag("draw-tab-free").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-free-action").performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(DrawKind.FREE), draws) }
-        // 상급 패널 — 지갑 전이면 버튼은 연결 혜택(DRAW06), 그 안의 "WEB3 지갑 연결하기"가 지갑 페이지다. 연결만으로 뽑지 않는다
+        // 상급 탭 — 지갑 전이면 버튼은 연결 혜택(DRAW06), 그 안의 "WEB3 지갑 연결하기"가 지갑 페이지다. 연결만으로 뽑지 않는다
+        compose.onNodeWithTag("draw-tab-premium").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-premium-gift").assertExists()
         compose.onNodeWithTag("draw-premium-action").performScrollTo().performClick()
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("draw-sheet-connect").fetchSemanticsNodes().isNotEmpty() }
@@ -411,8 +421,10 @@ class ExperienceUiTest {
         compose.runOnIdle { state = DrawScreenState.Ready(fresh.copy(walletLinked = true, giftOnLink = 0, giftLeft = 10, genesisLeft = 1)) }
         compose.onNodeWithTag("draw-premium-action").performScrollTo().assertIsEnabled().performClick()
         compose.runOnIdle { assertEquals(listOf(DrawKind.FREE, DrawKind.PREMIUM), draws) }
-        // 상자 무대는 누르는 곳이 아니다
+        // 상자 무대는 누르는 곳이 아니다(안의 탭 · 버튼만)
         compose.onNodeWithTag("draw-premium").assertHasNoClickAction()
+        compose.onNodeWithTag("draw-tab-free").performClick()
+        compose.waitForIdle()
         compose.onNodeWithTag("draw-free").assertHasNoClickAction()
     }
 

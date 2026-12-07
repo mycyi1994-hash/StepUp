@@ -1,11 +1,11 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- WEB3 지갑 고르기 · 연결(2026-10-18) -->
 <resources>
-    <string name="wc_title">Connect a Web3 wallet</string>
-    <string name="wc_body">Pick your wallet. It opens inside the wallet app — sign once and you’re connected. Signing isn’t a transaction and costs nothing.</string>
+    <string name="wc_title">Connect a wallet</string>
+    <string name="wc_body">Pick your wallet and it opens inside the wallet app. Sign once and you’re connected. Signing isn’t a transaction and costs nothing.</string>
     <string name="wc_note">One wallet links to one STEPUP account. The request is valid for 10 minutes.</string>
     <string name="wc_sub_open">Opens in the wallet app</string>
-    <string name="wc_sub_paste">Copies the link — paste it in Rabby’s browser</string>
+    <string name="wc_sub_paste">Copy the link and paste it in Rabby’s browser</string>
     <string name="wc_soon">Coming soon</string>
     <string name="wc_giwa">GIWA Wallet</string>
     <string name="wc_metamask">MetaMask</string>
@@ -19,6 +19,7 @@
     <string name="wc_other_wallet">Choose another wallet</string>
     <string name="wc_linked_title">Wallet connected</string>
     <string name="wc_linked_body">Your wallet is linked to this STEPUP account.</string>
+    <string name="wc_linked_address">Linked address: %1$s. Make sure this is your wallet.</string>
     <string name="wc_done">Done</string>
     <string name="wc_error_title">Couldn’t start</string>
     <string name="wc_error_sign_in">Please sign in to STEPUP first.</string>

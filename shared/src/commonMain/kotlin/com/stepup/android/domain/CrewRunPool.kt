@@ -36,11 +36,25 @@ data class CrewRunRules(
     val nearM: Int = CrewRunMath.NEAR_M,
     val confirmSec: Int = CrewRunMath.CONFIRM_SEC,
     val drainPerMin: Double = CrewRunMath.DRAIN_PER_MIN,
+    /** 랜선 표(서버 `headcount` — 예전 서버면 하나뿐인 표) */
     val headcount: List<CrewHeadcountStep> = CrewRunMath.headcountTable(),
     val levels: List<CrewLevelStep> = CrewRunMath.levelTable(),
+    /** 만나서 표(0136 — 곁에 있던 함께 달린 크루원 수). 예전 서버면 [headcount] 와 같다 */
+    val headcountInPerson: List<CrewHeadcountStep> = CrewRunMath.headcountTable(inPerson = true),
+    /** 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫(0136 — 0.3). 예전 서버면 1 */
+    val levelRemoteShare: Double = CrewRunMath.LEVEL_REMOTE_SHARE,
 ) {
     fun headcountBonus(n: Int): Double =
         headcount.firstOrNull { it.n == n }?.bonus ?: CrewRunMath.headcountBonus(n)
+
+    /** 그 방에서 보일 인원 보너스 표 — 만나서 방은 만나서 표(곁에 없으면 랜선 표로 받는다) */
+    fun headcountFor(inPerson: Boolean): List<CrewHeadcountStep> = if (inPerson) headcountInPerson else headcount
+
+    /** 그 방에서 받는 레벨 SUP 보너스 — 랜선이면 [levelRemoteShare] 만큼 */
+    fun levelRewardFor(level: Int?, inPerson: Boolean): Double {
+        val full = levels.firstOrNull { it.level == (level ?: 1) }?.reward ?: CrewRunMath.levelReward(level)
+        return if (inPerson) full else full * levelRemoteShare
+    }
 }
 
 /** 오늘 공용 체력 — 서버가 정산한 값. 남은 양 · 총량(분모 — 기여 합) · 기여한 사람 · 지금 쓰는 사람(크루 전체) */
@@ -200,9 +214,88 @@ data class CrewRunLive(
     val levelPct: Double,
     val earning: CrewEarning,
     val serverNowMs: Long,
+    /** 이 참여가 끝난 때(서버 0117) — 달리는 중이거나 예전 서버면 null */
+    val endedAtMs: Long? = null,
+    /**
+     * 여기까지 달린 걸음만 적립한다(서버 0117 — 끝난 때 + 60초, 내가 끝냈거나 마지막 한 사람으로 끝났을 때). 그 뒤 걸음은 보상이 없다.
+     * 달리는 중이거나 예전 서버면 null
+     */
+    val rewardUntilMs: Long? = null,
 ) {
     /** 다른 참가자가 모두 끝내 서버가 나를 끝냈다 */
     val endedAlone: Boolean get() = state == CrewRunState.ENDED && terminal == CrewTerminal.LAST_PARTICIPANT_END
+
+    /**
+     * 지금 공용 체력으로는 적립이 없는가 — 서버가 다 썼다고 했거나(POOL_EMPTY), 총량이 0 이거나(기여 없이 출발),
+     * 받은 뒤 [sinceMs] 동안 지금 쓰는 사람 수만큼 흘려 보면 남은 양이 0 이하일 때. 서버에 닿지 못하는 동안에도 0 을 지나면 그렇게 본다
+     * (서버도 보지 못한 달린 시간을 올릴 때 공용 체력에서 뺀다, 0117). 풀을 모르면 아니다.
+     */
+    fun poolEmptyAfter(sinceMs: Long): Boolean {
+        if (earning == CrewEarning.POOL_EMPTY) return true
+        val p = pool ?: return false
+        return p.exhausted || p.total <= 0.0 || p.remainingAt(p.asOfMs + max(sinceMs, 0L)) <= 0.0
+    }
+}
+
+/**
+ * 마지막 한 사람 — 함께 달린 사람이 모두 마쳐 서버가 내 크루 러닝을 끝냈다(R06). 폰은 바로 멈추지 않고 크게 알린 뒤
+ * [stopAtElapsedMs](부팅 기준 시계)까지 기록하고 멈춘다 — 화면을 보지 않고 달리는 사람이 모르는 채 기록이 끊기지 않게(2026-11-18).
+ */
+data class CrewAloneGrace(val startedAt: Long, val stopAtElapsedMs: Long) {
+    /** 멈출 때까지 남은 초(올림) — 지났으면 0 */
+    fun leftSec(nowElapsedMs: Long): Int = CrewAlone.seconds(stopAtElapsedMs - nowElapsedMs)
+}
+
+object CrewAlone {
+    /** 서버가 끝낸 뒤에도 적립하는 시간 — 서버(0117 reward_until)와 같다 */
+    const val GRACE_MS = 60_000L
+
+    /**
+     * 처음 안 때부터 러닝을 멈출 때까지(ms) — 서버가 알려 준 "여기까지 적립"과 서버 시각의 차(폰 시계와 상관없다), 0 ~ 60초.
+     * 이미 지났으면 0(바로 멈춘다). 서버가 알려 주지 않으면(예전 서버) 처음 안 때부터 60초.
+     */
+    fun leftMs(rewardUntilMs: Long?, serverNowMs: Long): Long =
+        if (rewardUntilMs == null) GRACE_MS else (rewardUntilMs - serverNowMs).coerceIn(0L, GRACE_MS)
+
+    /** ms → 초(올림), 0 아래는 0 */
+    fun seconds(ms: Long): Int = ((ms + 999L) / 1000L).coerceAtLeast(0L).toInt()
+}
+
+/**
+ * 공용 체력이 0 이던 동안의 걸음 — 러닝(시작 시각)마다. 예상 보상은 [earningSteps] 만 센다(서버도 빈 구간만 뺀다, 다시 채워지면 그 뒤는 센다).
+ * 화면이 아니라 크루 러닝 상태 알림(CrewRunRepository)이 들고 있어 화면이 꺼져 있어도 · 화면을 오가도 잃지 않는다(2026-11-18).
+ *
+ * @param excluded 이미 지난 빈 구간들의 걸음 합
+ * @param emptyFrom 지금 빈 구간이 시작한 때의 걸음 — 비어 있지 않으면 null
+ */
+data class CrewEmptySteps(val startedAt: Long, val excluded: Int = 0, val emptyFrom: Int? = null) {
+    val emptyNow: Boolean get() = emptyFrom != null
+
+    /** 적립에 드는 걸음 — 빈 구간의 걸음을 뺀다 */
+    fun earningSteps(steps: Int): Int = ((emptyFrom ?: steps) - excluded).coerceAtLeast(0)
+
+    /** 지금 걸음 · 비었는지를 받아 다음 값 — 바뀐 것이 없으면 자기 자신 */
+    fun next(steps: Int, empty: Boolean): CrewEmptySteps = when {
+        empty && emptyFrom == null -> copy(emptyFrom = steps.coerceAtLeast(0))
+        !empty && emptyFrom != null -> copy(excluded = excluded + (steps - emptyFrom).coerceAtLeast(0), emptyFrom = null)
+        else -> this
+    }
+}
+
+/**
+ * "끝냄"을 서버에 다시 보내는 간격 — 3 · 6 · 12 · 24 · 48 · 60초 …, 한 번에 [WINDOW_MS](10분)까지.
+ * 그 안에 닿지 못하면 인터넷이 다시 되거나 앱을 다시 켤 때 이어 보낸다. [KEEP_MS] 가 지난 것은 버린다(러닝을 올리면 서버가 그 참여를 닫는다).
+ */
+object CrewEndRetry {
+    const val FIRST_MS = 3_000L
+    const val MAX_MS = 60_000L
+    const val WINDOW_MS = 10 * 60_000L
+    const val KEEP_MS = 24 * 60 * 60_000L
+
+    fun delayMs(attempt: Int): Long = (FIRST_MS shl attempt.coerceIn(0, 10)).coerceAtMost(MAX_MS)
+
+    /** [spentMs] 를 쓴 뒤 [attempt] 번째 기다림까지 하면 창을 넘는가 — 넘으면 이번에는 그만둔다 */
+    fun over(spentMs: Long, attempt: Int): Boolean = spentMs + delayMs(attempt) > WINDOW_MS
 }
 
 /** 결과 — `crew_run_result`. 서버가 정산하기 전에는 settled=false */
@@ -266,22 +359,49 @@ object CrewRunMath {
     /** 그 레벨이 되는 크루 러닝 누적 거리(km) — 레벨 1 은 0 */
     val LEVEL_KM = listOf(0, 20, 50, 100, 180, 300, 450, 650, 900, 1200, 1600, 2100, 2700, 3400, 4200, 5100, 6100, 7200, 8500, 10000)
 
-    /** 인원 보너스(비율) — 구간 하나: 2 ~ 5명 5%씩 · 6명 50% · 7 ~ 19명 명당 +2% · 20명 150% (economy.crew_headcount_bonus) */
-    fun headcountBonus(n: Int): Double = when {
-        n >= 20 -> 1.50
-        n >= 7 -> 0.50 + 0.02 * (n - 6)
-        n == 6 -> 0.50
-        n >= 2 -> 0.05 * (n - 1)
-        else -> 0.0
+    /** 랜선 크루 러닝이 받는 레벨 SUP 보너스의 몫(서버 crew_level_remote_share, 0136) */
+    const val LEVEL_REMOTE_SHARE = 0.3
+
+    /**
+     * 인원 보너스(비율, 서버 0136 economy.crew_headcount_bonus_v2) — 랜선: 2 ~ 6명 2%씩 · 7 ~ 9명 +1.25% · 10명 15% · 11 ~ 14명 +1% ·
+     * 15명 20% · 16 ~ 19명 +2% · 20명 30%. 만나서([inPerson]): 2 ~ 6명 6%씩 · 7 ~ 9명 +3.75% · 10명 45% · 11 ~ 14명 +3% · 15명 60% ·
+     * 16 ~ 19명 +4% · 20명 80%
+     */
+    fun headcountBonus(n: Int, inPerson: Boolean = false): Double = if (inPerson) {
+        when {
+            n >= 20 -> 0.80
+            n >= 16 -> 0.60 + 0.04 * (n - 15)
+            n == 15 -> 0.60
+            n >= 11 -> 0.45 + 0.03 * (n - 10)
+            n == 10 -> 0.45
+            n >= 7 -> 0.30 + 0.0375 * (n - 6)
+            n >= 2 -> 0.06 * (n - 1)
+            else -> 0.0
+        }
+    } else {
+        when {
+            n >= 20 -> 0.30
+            n >= 16 -> 0.20 + 0.02 * (n - 15)
+            n == 15 -> 0.20
+            n >= 11 -> 0.15 + 0.01 * (n - 10)
+            n == 10 -> 0.15
+            n >= 7 -> 0.10 + 0.0125 * (n - 6)
+            n >= 2 -> 0.02 * (n - 1)
+            else -> 0.0
+        }
     }
 
-    /** 공용 체력 보너스 — 레벨마다 +6%(Lv20 +114%) */
-    fun levelStamina(level: Int?): Double = 0.06 * ((level ?: 1).coerceIn(1, LEVEL_MAX) - 1)
+    /** 공용 체력 보너스 — 레벨 × 1%(Lv1 1% · Lv20 20%, 서버 0136) */
+    fun levelStamina(level: Int?): Double = 0.01 * (level ?: 1).coerceIn(1, LEVEL_MAX)
 
-    /** 보상 보너스 — 레벨마다 +1%(Lv20 +19%) */
-    fun levelReward(level: Int?): Double = 0.01 * ((level ?: 1).coerceIn(1, LEVEL_MAX) - 1)
+    /** 레벨 SUP 보너스(만나서 — 전부) — Lv1 0 · Lv2 ~ 14 레벨마다 +1% · Lv15 15% 부터 +2%씩 · Lv20 25%(서버 0136). 랜선은 [LEVEL_REMOTE_SHARE] 만큼 */
+    fun levelReward(level: Int?): Double {
+        val l = (level ?: 1).coerceIn(1, LEVEL_MAX)
+        return if (l >= 15) 0.15 + 0.02 * (l - 15) else 0.01 * (l - 1)
+    }
 
-    fun headcountTable(): List<CrewHeadcountStep> = (1..ROOM_MAX).map { CrewHeadcountStep(it, headcountBonus(it)) }
+    fun headcountTable(inPerson: Boolean = false): List<CrewHeadcountStep> =
+        (1..ROOM_MAX).map { CrewHeadcountStep(it, headcountBonus(it, inPerson)) }
 
     fun levelTable(): List<CrewLevelStep> = LEVEL_KM.mapIndexed { i, km -> CrewLevelStep(i + 1, km.toDouble()) }
 
@@ -316,8 +436,17 @@ object CrewRunMath {
         return if (tenths % 10 == 0L) "${tenths / 10}" else "${tenths / 10}.${tenths % 10}"
     }
 
-    /** 비율 → "15" · "2" · "114" (퍼센트 숫자, 소수는 반올림) */
-    fun percent(ratio: Double): String = javaRound(ratio * 100).toString()
+    /** 비율 → "15" · "2" · "11.25" · "7.5" (퍼센트 숫자 — 소수 둘째 자리까지, 끝의 0 은 뗀다) */
+    fun percent(ratio: Double): String {
+        val hundredths = Math.round(ratio * 10_000)
+        val whole = hundredths / 100
+        val frac = Math.abs(hundredths % 100)
+        return when {
+            frac == 0L -> whole.toString()
+            frac % 10 == 0L -> "$whole.${frac / 10}"
+            else -> "$whole.${frac.toString().padStart(2, '0')}"
+        }
+    }
 
     /** SUP — 소수 둘째 자리 */
     fun sup(value: Double): String = formatFixed(value, 2)
