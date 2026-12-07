@@ -90,7 +90,7 @@ def cleanup_previous():
     for p in profiles:
         if not p["attributes"]["name"].startswith(PROFILE_PREFIX):
             continue
-        for c in all_pages(f"/profiles/{p['id']}/certificates?limit=50&fields[certificates]=certificateType"):
+        for c in all_pages(f"/profiles/{p['id']}/certificates"):
             old_certs.add(c["id"])
         call("DELETE", f"/profiles/{p['id']}")
     for cid in old_certs:
@@ -131,7 +131,7 @@ def bundle_id(identifier: str, name: str) -> str:
 
 
 def enable_capabilities(bid: str):
-    have = {c["attributes"]["capabilityType"] for c in all_pages(f"/bundleIds/{bid}/bundleIdCapabilities?limit=50")}
+    have = {c["attributes"]["capabilityType"] for c in all_pages(f"/bundleIds/{bid}/bundleIdCapabilities")}
     for kind, settings in APP_CAPABILITIES:
         if kind in have:
             continue
@@ -160,14 +160,20 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     cleanup_previous()
     cert_id = make_certificate(out)
-    app_bid = bundle_id(app, "StepUp")
-    enable_capabilities(app_bid)
-    ext = app + ".liveactivity"
-    ext_bid = bundle_id(ext, "StepUp Live Activity")
-    names = {
-        app: make_profile(out, app, app_bid, cert_id, tag),
-        ext: make_profile(out, ext, ext_bid, cert_id, tag),
-    }
+    try:
+        app_bid = bundle_id(app, "StepUp")
+        enable_capabilities(app_bid)
+        ext = app + ".liveactivity"
+        ext_bid = bundle_id(ext, "StepUp Live Activity")
+        names = {
+            app: make_profile(out, app, app_bid, cert_id, tag),
+            ext: make_profile(out, ext, ext_bid, cert_id, tag),
+        }
+    except BaseException:
+        # 프로필까지 못 만들었으면 이번 인증서를 거둔다(다음 실행의 정리가 찾지 못하는 인증서가 남지 않게)
+        call("DELETE", f"/certificates/{cert_id}")
+        print("이번 배포 인증서 거둠")
+        raise
     (out / "signing.json").write_text(json.dumps(names, ensure_ascii=False))
 
 
