@@ -35,7 +35,7 @@ concurrency:
 
 jobs:
   archive:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 60
     environment: app-store
     defaults:
@@ -60,6 +60,12 @@ jobs:
 
       - name: Strings from Android
         run: python3 tools/import_strings.py
+
+      # App Store 는 2026-04-28 부터 Xcode 26(iOS 26 SDK) 이상으로 만든 빌드만 받는다 — 러너 기본값에 기대지 않고 고른다
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
 
       - name: Install XcodeGen
         run: brew install xcodegen
@@ -114,7 +120,9 @@ jobs:
           security set-keychain-settings -lut 21600 "$KC"
           security unlock-keychain -p "$KCPASS" "$KC"
           security import "$SIGN/cert.p12" -P "$P12PASS" -A -t cert -f pkcs12 -k "$KC"
-          security set-key-partition-list -S apple-tool:,apple: -k "$KCPASS" "$KC" > /dev/null
+          curl -sSfL https://www.apple.com/certificateauthority/AppleWWDRCAG3.cer -o "$SIGN/wwdr.cer"
+          security import "$SIGN/wwdr.cer" -k "$KC" || true
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$KCPASS" "$KC" > /dev/null
           security list-keychains -d user -s "$KC" $(security list-keychains -d user | tr -d '"')
           PP=~/Library/MobileDevice/Provisioning\ Profiles; mkdir -p "$PP"
           for f in "$SIGN"/*.mobileprovision; do
@@ -189,15 +197,21 @@ jobs:
           path: ${{ runner.temp }}/export/*.ipa
           retention-days: 14
 
+      # 올리기는 xcodebuild 의 내보내기(destination upload)로 — 같은 프로필 · 인증서로 다시 서명해 App Store Connect 에 보낸다
       - name: Upload to TestFlight
         if: ${{ inputs.upload }}
         env:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          mkdir -p ~/.appstoreconnect/private_keys
-          cp "$RUNNER_TEMP/keys/AuthKey_$KID.p8" ~/.appstoreconnect/private_keys/
-          xcrun altool --upload-app -t ios -f "$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)" --apiKey "$KID" --apiIssuer "$ISS"
+          set -euo pipefail
+          plutil -replace destination -string upload "$RUNNER_TEMP/ExportOptions.plist"
+          xcodebuild -exportArchive \
+            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
+            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+            -exportPath "$RUNNER_TEMP/upload" \
+            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
+            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" 2>&1 | tail -30
 
       - name: Clean keys
         if: always()
