@@ -28,6 +28,46 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  # 올리는 도구(altool)가 이 Xcode 에서 받는 선택지 — 빌드 없이 1 ~ 2분.
+  # 버리는 가짜 키로 "선택지를 읽는가 · 키 파일을 찾는가"까지만 본다(애플은 가짜 키를 거절한다 — 그 거절이 나오면 길이 맞는 것).
+  tools:
+    runs-on: macos-26
+    timeout-minutes: 12
+    steps:
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
+      - name: altool help
+        run: xcrun altool --help 2>&1 || true
+
+      - name: altool with a throwaway key
+        run: |
+          set -uo pipefail
+          K="$RUNNER_TEMP/keys"; mkdir -p "$K"
+          KID=FAKEKEY123; ISS=00000000-0000-0000-0000-000000000000
+          openssl ecparam -name prime256v1 -genkey -noout | openssl pkcs8 -topk8 -nocrypt -out "$K/AuthKey_$KID.p8"
+          mkdir -p "$RUNNER_TEMP/dummy/Payload/Dummy.app"
+          printf 'not an app' > "$RUNNER_TEMP/dummy/Payload/Dummy.app/Dummy"
+          (cd "$RUNNER_TEMP/dummy" && zip -qr ../dummy.ipa Payload)
+          # 한 시도는 3분까지(멈추면 끊는다)
+          try() {
+            echo "::group::$*"
+            API_PRIVATE_KEYS_DIR="$K" perl -e 'alarm shift; exec @ARGV' 180 xcrun altool "$@" > "$RUNNER_TEMP/try.log" 2>&1
+            rc=$?
+            sed -E 's/eyJ[A-Za-z0-9_.-]{20,}/<jwt>/g' "$RUNNER_TEMP/try.log" | tail -40
+            echo "::endgroup::"
+            echo "끝 값 $rc — $*"
+          }
+          try --generate-jwt --apiKey "$KID" --apiIssuer "$ISS"
+          try --generate-jwt --api-key "$KID" --api-issuer "$ISS"
+          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --api-key "$KID" --api-issuer "$ISS"
+          try --validate-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS"
+          try --upload-app -f "$RUNNER_TEMP/dummy.ipa" -t ios --apiKey "$KID" --apiIssuer "$ISS" --output-format json
+          true
+
   rehearse:
     runs-on: macos-26
     timeout-minutes: 50
