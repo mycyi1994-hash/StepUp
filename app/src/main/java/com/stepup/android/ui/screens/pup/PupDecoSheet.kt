@@ -62,6 +62,7 @@ import com.stepup.android.domain.PupPlaced
 import com.stepup.android.domain.PupReply
 import com.stepup.android.domain.PupSource
 import com.stepup.android.domain.PupWorn
+import com.stepup.android.ui.screens.pup.anim.LocalPupColor
 import com.stepup.android.ui.screens.pup.anim.LocalPupDress
 import com.stepup.android.ui.theme.NumberFont
 import com.stepup.android.ui.theme.StepUpColors
@@ -147,7 +148,7 @@ fun PupDecoSheet(e: PupEconomy, look: PupLook, repo: PupDecoRepository, onClose:
                             PupDecoFront(preview, stage, shift, onProp = null, selectedSpot = if (tab == DecoTab.ROOM) (target ?: spot) else null,
                                 onSpot = if (tab == DecoTab.ROOM) { id -> spot = if (spot == id) null else id } else null)
                         },
-                    ) { m -> CompositionLocalProvider(LocalPupDress provides preview.dress) { PupDog(stage, "idle_loop", m, loop = true) } }
+                    ) { m -> CompositionLocalProvider(LocalPupDress provides preview.dress, LocalPupColor provides preview.color) { PupDog(stage, "idle_loop", m, loop = true) } }
                 }
             }
             Column(
@@ -182,7 +183,7 @@ fun PupDecoSheet(e: PupEconomy, look: PupLook, repo: PupDecoRepository, onClose:
                         DecoTab.THEME -> ThemeTab(look, list, sel) { pick = it }
                         DecoTab.SHOP -> ShopTab(list, sel, e.ball) { pick = DecoPick.Item(it); chip = 1 }
                     }
-                    if (tab == DecoTab.DOG) PersonaRow(look, onPersona)
+                    if (tab == DecoTab.DOG) PersonaRow(look, stage, onPersona)
                     Spacer(Modifier.height(12.dp))
                 }
                 action.line?.let { Text(it, color = p.sub, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth().padding(vertical = 8.dp).testTag("pup-deco-line")) }
@@ -588,9 +589,10 @@ private fun BallWallet(ball: Int) {
 
 /** 성격 줄(P-37 — 스댕이 칸 맨 아래) · 좋아하는 소품 */
 @Composable
-private fun PersonaRow(look: PupLook, onPersona: () -> Unit) {
+private fun PersonaRow(look: PupLook, stage: Int, onPersona: () -> Unit) {
     val p = pupPalette()
     Row(Modifier.fillMaxWidth().padding(top = 14.dp).clip(RoundedCornerShape(16.dp)).background(p.fill).padding(14.dp), verticalAlignment = Alignment.CenterVertically) {
+        look.persona?.let { PupPersonaTile(it, stage, 44.dp, Modifier.padding(end = 12.dp)) }
         Column(Modifier.weight(1f)) {
             Text(stringResource(R.string.pup_persona_row), color = p.sub, fontSize = 13.sp)
             Text(look.persona?.let { stringResource(pupPersonaName(it)) } ?: stringResource(R.string.pup_persona_none), color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
@@ -620,10 +622,13 @@ fun PupCalendarSheet(look: PupLook, onClose: () -> Unit) {
                 (0..6).forEach { d ->
                     val n = w * 7 + d
                     Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(if (n < days) p.fill else Color.Transparent), contentAlignment = Alignment.Center) {
-                        // 발도장은 갈색(#A88C76) — 갈색 그림(cal_paw_brown)이 없으면 같은 발 그림을 갈색으로 물들인다
+                        // 발도장은 갈색 그림(보충 납품 cal_paw_brown — 이미 갈색이라 물들이지 않는다).
+                        // 그 그림이 없으면 같은 발 그림을 갈색(#A88C76)으로 물들인다
                         if (n < days && n in fed) {
-                            val paw = rememberPupImage("out/pupF_deco/cal_paw_brown.png", "assets/pup/p14/record/calendar_paw.png").value
-                            if (paw != null) androidx.compose.foundation.Image(paw, null, Modifier.fillMaxSize().padding(6.dp),
+                            val brown = rememberPupImage("out/pupF_deco/cal_paw_brown@3x.png", "out/pupF_deco/cal_paw_brown.png").value
+                            val paw = if (brown == null) rememberPupImage("assets/pup/p14/record/calendar_paw.png").value else null
+                            if (brown != null) androidx.compose.foundation.Image(brown, null, Modifier.fillMaxSize().padding(6.dp))
+                            else if (paw != null) androidx.compose.foundation.Image(paw, null, Modifier.fillMaxSize().padding(6.dp),
                                 colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(Color(0xFFA88C76)))
                             else Box(Modifier.size(18.dp).clip(CircleShape).background(Color(0xFFA88C76)))
                         }

@@ -37,7 +37,7 @@ class PupLookTest {
         assertEquals(3, l.calDays)
         assertEquals(listOf(0, 2), l.calFed)
         assertEquals(2500, l.mem["MEM_1K"])
-        assertEquals(listOf("crown", "scarf"), l.dress)
+        assertEquals(listOf("crown", "scarf:2"), l.dress)
     }
 
     @Test fun `꾸미기 칸이 없는 예전 답은 look 이 없다`() {

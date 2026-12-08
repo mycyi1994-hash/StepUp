@@ -31,6 +31,8 @@ import kotlinx.serialization.json.put
  * - 앞서 입힌 소품(dress_ 층 · asset · 마스크)은 빼고 다시 입힌다.
  * - w = ratio × 그 단계 head_w(단계 값 w 가 있으면 그것), 크기 = w / 그림 폭 × 100, flip 이면 가로 뒤집기.
  * - z.above 의 가장 위 층 바로 위, z.below 보다는 아래. 리그 파츠보다 앞의 효과 층(하트 · Zzz 등)은 늘 소품 앞.
+ * - 이름 뒤 ":2" · ":3" 은 색 번호 — 설정 items.<이름>.colors.<번호>.suffix(_c2 · _c3)를 그림 이름에 붙인다(보충 납품 12-08 몸 소품).
+ *   색이 없는 소품이나 모르는 번호면 기본 그림.
  * - cut 이 있으면 head_base 층에 「cut.y 선 아래만 보이기」 마스크(모자 · 왕관 씌우기). 좌표는 그 층의 a · p · s 로 옮긴다.
  */
 object PupDress {
@@ -48,12 +50,18 @@ object PupDress {
         PupAssetStore.open(ctx, CONFIG)?.use { json.parseToJsonElement(it.readBytes().decodeToString()).jsonObject }
     }.getOrNull()?.also { cached = it }
 
+    /** "이름:색" → 이름 */
+    fun baseName(item: String): String = item.substringBefore(':')
+
+    /** "이름:색" → 색 번호(없으면 1) */
+    fun colorOf(item: String): Int = item.substringAfter(':', "1").toIntOrNull() ?: 1
+
     /** 같은 slot 에 둘 이상이면 나중 것만, 모르는 이름은 뺀다(넣은 차례 유지) */
     fun normalize(items: List<String>, config: JsonObject): List<String> {
         val defs = config.obj("items") ?: return emptyList()
         val bySlot = LinkedHashMap<String, String>()
-        items.forEach { name -> defs.obj(name)?.let { bySlot[it.str("slot") ?: name] = name } }
-        return items.filter { name -> defs.obj(name)?.let { bySlot[it.str("slot") ?: name] == name } == true }.distinct()
+        items.forEach { item -> defs.obj(baseName(item))?.let { bySlot[it.str("slot") ?: baseName(item)] = item } }
+        return items.filter { item -> defs.obj(baseName(item))?.let { bySlot[it.str("slot") ?: baseName(item)] == item } == true }.distinct()
     }
 
     /** 그 단계에서 입힐 수 있는 소품 */
@@ -85,7 +93,8 @@ object PupDress {
         val op = src["op"] ?: JsonPrimitive(0)
         val used = layers.mapNotNull { it["ind"]?.jsonPrimitive?.intOrNull }.toMutableSet()
         var n = 0
-        normalize(items, config).forEach { name ->
+        normalize(items, config).forEach { item ->
+            val name = baseName(item)
             val it = defs.obj(name) ?: return@forEach
             val v = lv.obj(name) ?: return@forEach
             if (v["off"]?.jsonPrimitive?.contentOrNull == "true") return@forEach
@@ -94,7 +103,8 @@ object PupDress {
                 val headW = lv.num("head_w") ?: return@forEach
                 ratio * headW
             }
-            val imgKey = v.str("img") ?: name
+            val suffix = it.obj("colors")?.obj(colorOf(item).toString())?.str("suffix").orEmpty()
+            val imgKey = (v.str("img") ?: name) + suffix
             val (iw, ih) = size(imgKey) ?: return@forEach
             val parents = (v["parent"] ?: it["parent"])?.jsonArray?.mapNotNull { p -> p.jsonPrimitive.contentOrNull }.orEmpty()
             val parent = parents.firstNotNullOfOrNull { pn -> layers.firstOrNull { l -> l.str("nm") == pn && l.int("ty") == 3 } } ?: return@forEach

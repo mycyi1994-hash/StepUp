@@ -27,9 +27,10 @@ object PupLottieLoader {
         }.getOrNull()?.also { cachedIndex = it }
     }
 
-    /** [file] 은 anim/ 기준. [dress] 는 입힐 소품(PupDress — 단계 [stage] 값으로 붙인다) */
-    fun load(ctx: Context, file: String, stage: Int, dress: List<String> = emptyList()): LottieComposition? {
-        val key = "$file|${dress.joinToString(",")}"
+    /** [file] 은 anim/ 기준. [dress] 는 입힐 소품(PupDress — 단계 [stage] 값으로 붙인다), [color] 는 내 색([PupMyColor]) */
+    fun load(ctx: Context, file: String, stage: Int, dress: List<String> = emptyList(), color: String = PupMyColor.BASE): LottieComposition? {
+        val tint = PupMyColor.colored(color, stage)
+        val key = "$file|${dress.joinToString(",")}|${if (tint) color else PupMyColor.BASE}"
         compositions.get(key)?.let { return it }
         val raw = PupAssetStore.open(ctx, "anim/$file")?.use { it.readBytes().decodeToString() } ?: return null
         val json = if (dress.isEmpty()) raw else PupDress.config(ctx)?.let { cfg ->
@@ -37,6 +38,7 @@ object PupLottieLoader {
         } ?: raw
         val comp = runCatching { LottieCompositionFactory.fromJsonStringSync(json, null).value }.getOrNull() ?: return null
         attachImages(ctx, comp)
+        if (tint) runCatching { PupMyColor.paint(ctx, comp, raw, file, stage, color) }
         compositions.put(key, comp)
         return comp
     }

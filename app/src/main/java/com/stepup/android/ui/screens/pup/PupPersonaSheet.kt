@@ -87,13 +87,17 @@ fun PupPersonaSheet(e: PupEconomy, look: PupLook, repo: PupDecoRepository, onClo
         PupSpacer(12.dp)
         PupDecoCatalog.PERSONAS.forEach { code ->
             val on = pick == code
-            Column(
+            Row(
                 Modifier.fillMaxWidth().padding(bottom = 8.dp).clip(RoundedCornerShape(18.dp)).background(p.fill)
                     .border(if (on) 2.dp else 0.dp, if (on) p.text else Color.Transparent, RoundedCornerShape(18.dp))
                     .clickable { pick = code; fail = false; fx.cue(PupCue.TAP) }.padding(horizontal = 18.dp, vertical = 12.dp).testTag("pup-persona-$code"),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(stringResource(pupPersonaName(code)), color = p.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
-                Text(stringResource(pupPersonaDesc(code)), color = p.sub, fontSize = 14.sp)
+                PupPersonaTile(code, stage, 44.dp, Modifier.padding(end = 12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(pupPersonaName(code)), color = p.text, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+                    Text(stringResource(pupPersonaDesc(code)), color = p.sub, fontSize = 14.sp)
+                }
             }
         }
         if (fail) Text(stringResource(R.string.pup_save_fail), color = p.error, fontSize = 13.sp, modifier = Modifier.padding(top = 4.dp))
