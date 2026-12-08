@@ -208,8 +208,8 @@ class PupMoreShotsTest {
         const val PHOTOS = """
         {"ok":true,"season":2,"photos":[
          {"stage":1,"at":"2026-11-22T08:00:00+09:00","state":{"name":"보리"}},
-         {"stage":2,"at":"2026-11-24T08:00:00+09:00","state":{"name":"보리","wear":{"neck":"SCARF"}}},
-         {"stage":3,"at":"2026-11-27T08:00:00+09:00","state":{"name":"보리","room_color":"MINT"}},
+         {"stage":2,"at":"2026-11-24T08:00:00+09:00","state":{"name":"보리","wear":{"NECK":{"code":"SCARF","c":1}}}},
+         {"stage":3,"at":"2026-11-27T08:00:00+09:00","state":{"name":"보리","room_color":"TH_MINT"}},
          {"stage":4,"at":"2026-11-29T19:00:00+09:00","state":{"name":"보리"}}]}
         """
 

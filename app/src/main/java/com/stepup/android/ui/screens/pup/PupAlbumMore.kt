@@ -219,7 +219,7 @@ internal fun PupRoomThumb(
         val w = maxWidth.value.coerceAtLeast(1f)
         val h = maxHeight.value.coerceAtLeast(1f)
         // 판 폭의 [zoom] 배를 보인다(방 그림은 판 밖으로 159dp 씩 더 있다) — 강아지 발이 가운데 아래쪽에 오게
-        val roomLeft = (PupStageGeo.BOARD - PupStageGeo.ROOM) / 2
+        val roomLeft = PupStageGeo.roomLeft(k)
         val visW = (PupStageGeo.BOARD * zoom).coerceAtMost(PupStageGeo.ROOM)
         val scale = w / visW
         val visH = h / scale
