@@ -73,7 +73,14 @@ object PupMyColor {
             val src = PupLottieLoader.bitmap(ctx, rigPath(stage, part, color)) ?: return@forEach
             val w = asset.width.takeIf { it > 0 } ?: src.width
             val h = asset.height.takeIf { it > 0 } ?: src.height
-            asset.bitmap = if (src.width == w && src.height == h) src else Bitmap.createScaledBitmap(src, w, h, true)
+            val full = if (src.width == w && src.height == h) src else Bitmap.createScaledBitmap(src, w, h, true)
+            asset.bitmap = full
+            // 몸을 위 · 다리 둘로 나눈 판(lv4 play — img_11_top · img_11_legs): 같은 폭이면 위는 위에서, 다리는 아래에서 잘라 쓴다
+            listOf("_top" to true, "_legs" to false).forEach { (suffix, fromTop) ->
+                val piece = comp.images[ref + suffix] ?: return@forEach
+                if (piece.width != w || piece.height <= 0 || piece.height > h) return@forEach
+                piece.bitmap = Bitmap.createBitmap(full, 0, if (fromTop) 0 else h - piece.height, w, piece.height)
+            }
         }
     }
 
