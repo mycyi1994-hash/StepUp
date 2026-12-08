@@ -31,6 +31,7 @@ import com.stepup.android.domain.PupEconomy
 import com.stepup.android.domain.PupLook
 import com.stepup.android.domain.PupPropAction
 import com.stepup.android.domain.PupPropActions
+import com.stepup.android.ui.screens.pup.anim.LocalPupColor
 import com.stepup.android.ui.screens.pup.anim.LocalPupDress
 import com.stepup.android.ui.screens.pup.anim.PupAssetStore
 import com.stepup.android.ui.theme.StepUpColors
@@ -53,14 +54,19 @@ private enum class DecoPopup { DECO, PERSONA, THEME_PICK }
 /** 소품 행동 데이터 · 말풍선(앱 assets) */
 private object PupPropData {
     @Volatile private var actions: Map<String, PupPropAction>? = null
-    @Volatile private var lines: Map<String, String>? = null
+    private val lines = java.util.concurrent.ConcurrentHashMap<String, Map<String, String>>()
 
     fun actions(context: Context): Map<String, PupPropAction> = actions ?: PupPropActions.parse(read(context, "docs/pup14/theme_action/items_actions.json").orEmpty()).also { actions = it }
 
-    fun lines(context: Context): Map<String, String> = lines ?: runCatching {
-        (Json.parseToJsonElement(read(context, "docs/pup14/theme_action/lines.json")!!) as JsonObject)
-            .mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { k to it } }.toMap()
-    }.getOrDefault(emptyMap()).also { lines = it }
+    /** 소품 대사 — 앱 언어의 파일(lines.json 은 한국어, 보충 납품 12-08 의 lines_en · ja · zh) */
+    fun lines(context: Context): Map<String, String> {
+        val path = "docs/pup14/theme_action/lines${PupLines.langSuffix(context.resources.configuration.locales[0].language)}.json"
+        lines[path]?.let { return it }
+        return runCatching {
+            (Json.parseToJsonElement(read(context, path)!!) as JsonObject)
+                .mapNotNull { (k, v) -> (v as? JsonPrimitive)?.takeIf { it.isString }?.content?.let { k to it } }.toMap()
+        }.getOrDefault(emptyMap()).also { lines[path] = it }
+    }
 
     private fun read(context: Context, rel: String): String? = runCatching {
         (PupAssetStore.open(context, rel) ?: context.assets.open("pup14/$rel")).use { it.readBytes().decodeToString() }
@@ -95,7 +101,6 @@ fun PupDecoRoom(e: PupEconomy, content: @Composable () -> Unit) {
     var selfCount by remember { mutableIntStateOf(0) }
     val picker = remember { PupAutoPicker() }
     val visits = remember { HashMap<String, Int>() }
-    val korean = androidx.compose.ui.platform.LocalConfiguration.current.locales[0].language == "ko"
 
     LaunchedEffect(Unit) { repo.refreshList() }
     LaunchedEffect(look.roomTheme) {
@@ -126,8 +131,8 @@ fun PupDecoRoom(e: PupEconomy, content: @Composable () -> Unit) {
         repo.uses.add(today, code, self)
         if (!self) { touchedAt = System.currentTimeMillis(); fx.cue(PupCue.PROP_TAP, stage) }
         if (night) toast = context.getString(R.string.pup_mood_wake)
-        // 말풍선(스댕이 목소리)은 한국어 줄만 납품됐다
-        if (korean && !self && act?.linePrefix != null) {
+        // 말풍선(스댕이 목소리) — 앱 언어의 대사
+        if (!self && act?.linePrefix != null) {
             val persona = (look.persona ?: "CALM").lowercase()
             val first = repo.freshlyPlaced(code, System.currentTimeMillis()) && n == 0
             val lines = PupPropData.lines(context)
@@ -193,7 +198,7 @@ fun PupDecoRoom(e: PupEconomy, content: @Composable () -> Unit) {
             }
         },
     )
-    CompositionLocalProvider(LocalPupRoomExtras provides extras, LocalPupDress provides look.dress) { content() }
+    CompositionLocalProvider(LocalPupRoomExtras provides extras, LocalPupDress provides look.dress, LocalPupColor provides look.color) { content() }
 }
 
 /** 같은 클립이 이어지면 한 번만(로티는 같은 이름을 다시 틀지 않는다) */

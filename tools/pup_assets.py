@@ -5,6 +5,8 @@
   sizes    APK 에 든 스댕이 파일 크기
 
   python3 -I tools/pup_assets.py import --pkg <납품 루트(01_ ~ 06_ 이 든 폴더)>
+  python3 -I tools/pup_assets.py supplement --dir <보충 납품 루트(assets · anim · proto · out · docs 가 든 폴더)>
+      (보충 납품 2026-12-08 — import 뒤에 덮어 넣는다. import 를 다시 돌리면 supplement 도 다시 돌린다)
   python3 -I tools/pup_assets.py bundles --out <폴더> [--version N]
 
 경로 규칙
@@ -271,6 +273,109 @@ def cmd_import(pkg: Path, jobs: int):
     cmd_sizes()
 
 
+# ── 보충 납품(2026-12-08) ─────────────────────────────────────────────
+# 05_개발전달과 같은 상대 경로. 처음 맞는 규칙이 이긴다(값은 ART_RULES 와 같은 뜻, 'apk_dress' 는 APK 꾸미기 소품 그림).
+SUPP_RULES: list[tuple[str, str | None]] = [
+    ('*.md', None),
+    # 내 색(리본 · 소품 색) — 로티 refId 그림 바꾸기 · 정지 그림. 파랑(BLUE)은 기본 그림 그대로라 정지 그림을 넣지 않는다
+    ('assets/pup/p14/mycolor/lottie_refids.json', 'apk'),
+    ('assets/pup/p14/mycolor/rig/lv2_*', 'apk'),
+    ('assets/pup/p14/mycolor/still/p*_1_blue.png', None),
+    ('assets/pup/p14/mycolor/still/p2_1_*', 'apk'),
+    ('assets/pup/p14/mycolor/still/lv*', None),   # 앱이 쓰지 않는 다른 자세(원본은 납품 묶음에)
+    ('assets/pup/p14/mycolor/mask/*', None),      # 색 입힌 그림이 이미 와서 앱은 마스크를 쓰지 않는다
+    ('assets/pup/st/p1_1.png', 'apk'), ('assets/pup/st/p2_1.png', 'apk'),
+    # 방 색 — 1 · 2단계는 APK, 3 ~ 7단계는 그 단계 묶음. 마스크는 쓰지 않는다(구운 판이 왔다)
+    ('assets/pup/p14/roomcolor/room1_*', 'apk'), ('assets/pup/p14/roomcolor/room2_*', 'apk'),
+    ('assets/pup/p14/roomcolor/theme_values.json', 'apk'),
+    ('assets/pup/p14/roomcolor/mask/*', None),
+]
+for _k in range(3, 8):
+    SUPP_RULES += [(f'assets/pup/p14/mycolor/rig/lv{_k}_*', f'lv{_k}'), (f'assets/pup/p14/mycolor/still/p{_k}_1_*', f'lv{_k}'),
+                   (f'assets/pup/st/p{_k}_1.png', f'lv{_k}'), (f'assets/pup/p14/roomcolor/room{_k}_*', f'lv{_k}')]
+SUPP_RULES += [
+    ('assets/pup/p14/persona/tile/*', 'apk'), ('assets/pup/p14/start/*', 'apk'), ('assets/pup/p14/icon/*', 'apk'),
+    ('assets/pup/p14/newitems/*', 'apk'), ('assets/pup/p14/act/*', 'apk'), ('assets/pup/p14_ext/*', 'apk'),
+    ('out/pupF_deco/*', 'apk'), ('out/pup_lines_*.json', 'apk'), ('docs/pup14/theme_action/lines_*.json', 'apk'),
+    ('proto/pupdress_config.json', 'apk'), ('proto/pupdress/*', 'apk'),
+    ('*', None),
+]
+
+
+def supp_dest(rel: str) -> str | None:
+    for pat, dest in SUPP_RULES:
+        if fnmatch.fnmatchcase(rel, pat):
+            return dest
+    return None
+
+
+def cmd_supplement(root: Path, jobs: int):
+    """보충 납품을 덮어 넣는다: 그림(webp 로) · 데이터 · 성격 대기 로티(idle_p) · index.json · 묶음 목록."""
+    todo, placed = [], {}
+    for f in sorted(root.rglob('*')):
+        if not f.is_file():
+            continue
+        rel = f.relative_to(root).as_posix()
+        if rel.startswith('_작업/') or rel.startswith('anim/'):
+            continue
+        dest = supp_dest(rel)
+        if dest is None:
+            continue
+        placed[rel] = dest
+        ext = f.suffix.lower()
+        if ext in ('.png', '.jpg', '.jpeg', '.webp'):
+            todo.append((str(f), 'photo' if ext in ('.jpg', '.jpeg') else 'art'))
+    with cf.ProcessPoolExecutor(jobs) as ex:
+        done = dict(ex.map(_convert_art, todo, chunksize=2))
+    art = json.loads((SRC / 'art_bundles.json').read_text(encoding='utf-8'))
+    for rel, dest in placed.items():
+        src = root / rel
+        if str(src) in done:
+            data, ext = done[str(src)]
+            if src.suffix.lower() == '.webp':
+                ext = '.webp'          # 이미 webp — 줄지 않으면 원본 그대로
+            out_rel = rel[: -len(src.suffix)] + ext
+        else:
+            data, out_rel = src.read_bytes(), rel
+        base = APK if dest == 'apk' else SRC / 'art'
+        # 같은 이름의 예전 판(다른 확장자)을 지운다 — PupAssetStore 는 .webp 를 먼저 연다
+        target = base / out_rel
+        if target.parent.exists():
+            for old in target.parent.glob(target.stem + '.*'):
+                if old.name != target.name and old.suffix.lower() in ('.png', '.jpg', '.webp'):
+                    old.unlink()
+        write(target, data)
+        if dest != 'apk':
+            art[rel] = dest
+    write(SRC / 'art_bundles.json', json.dumps(art, ensure_ascii=False, indent=0, sort_keys=True))
+    # 성격 대기 로티(idle_p) — 그림은 그 단계 idle_loop 와 같다(새 그림 없음). 성격 묶음 persona_lv<N>_<성격> 으로
+    index = json.loads((APK / 'anim/index.json').read_text(encoding='utf-8'))
+    man = json.loads((SRC / 'anim/manifest.json').read_text(encoding='utf-8'))
+    idle = index['actions']['idle_loop']['lv']
+    man_idle = next(a for a in man['actions'] if a['id'] == 'idle_loop')
+    have_img = {p.name for d in (APK / 'anim/img', SRC / 'anim/img') for p in d.glob('*')}
+    n = 0
+    for f in sorted((root / 'anim/lottie').glob('lv*/persona/idle_p_*.json')):
+        rel = f.relative_to(root / 'anim').as_posix()
+        lv = int(rel.split('/')[1][2:])
+        who = f.stem.split('_')[-1].upper()
+        doc = json.loads(f.read_text(encoding='utf-8'))
+        for a in doc.get('assets', []):
+            if a.get('p') and 'layers' not in a:
+                assert a.get('u') == 'img/' and a['p'] in have_img, (rel, a.get('p'))
+        write(SRC / 'anim' / rel, json.dumps(doc, ensure_ascii=False, separators=(',', ':')))
+        idle[str(lv)].setdefault('p', {}).setdefault(who, {'f': None, 's': 1.0})['f'] = rel
+        index['bundles'][rel] = f'persona_lv{lv}_{who}'
+        for l in man_idle['levels']:
+            if l['level'] == lv and who in (l.get('persona') or {}):
+                l['persona'][who].update({'file': rel, 'kind': 'idle_p'})
+        n += 1
+    write(APK / 'anim/index.json', json.dumps(index, ensure_ascii=False, separators=(',', ':')))
+    write(SRC / 'anim/manifest.json', json.dumps(man, ensure_ascii=False, separators=(',', ':')))
+    print(f'supplement: {len(placed)} files ({sum(1 for d in placed.values() if d == "apk")} in APK), idle_p {n}')
+    cmd_sizes()
+
+
 # ── 내려받기 묶음 ─────────────────────────────────────────────────────
 
 def bundle_files() -> dict[str, list[str]]:
@@ -296,10 +401,6 @@ def bundle_files() -> dict[str, list[str]]:
         cand = [h for h in (rel, stem + '.webp') if h in have]
         if cand:
             out.setdefault(dest, set()).add(cand[0])
-    # 방 색 webp(14.4 — 납품 전): design/pup14/art/roomcolor/ 가 생기면 묶음 roomcolor 로
-    rc = SRC / 'art/roomcolor'
-    if rc.exists():
-        out['roomcolor'] = {p.relative_to(SRC / 'art').as_posix() for p in rc.rglob('*') if p.is_file()}
     return {k: sorted(v) for k, v in sorted(out.items())}
 
 
@@ -344,11 +445,14 @@ def main():
     sub = ap.add_subparsers(dest='cmd', required=True)
     a = sub.add_parser('import'); a.add_argument('--pkg', required=True, type=Path); a.add_argument('--jobs', type=int, default=os.cpu_count())
     b = sub.add_parser('bundles'); b.add_argument('--out', required=True, type=Path); b.add_argument('--version', type=int)
+    c = sub.add_parser('supplement'); c.add_argument('--dir', required=True, type=Path); c.add_argument('--jobs', type=int, default=os.cpu_count())
     sub.add_parser('sizes')
     sub.add_parser('list')
     args = ap.parse_args()
     if args.cmd == 'import':
         cmd_import(args.pkg, args.jobs)
+    elif args.cmd == 'supplement':
+        cmd_supplement(args.dir, args.jobs)
     elif args.cmd == 'bundles':
         cmd_bundles(args.out, args.version)
     elif args.cmd == 'list':

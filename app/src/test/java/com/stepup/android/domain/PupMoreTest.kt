@@ -33,7 +33,7 @@ class PupMoreTest {
         assertEquals(PupWeek.TierState.LEFT, w.state(5))
         assertEquals(2, w.leftFor(5))
         assertTrue(w.prevLeft)
-        assertEquals(5, w.prevBall())
+        assertEquals(0, w.prevBall()) // 보상표가 없으면 숫자 없음(서버 값만)
         assertTrue(w.dot)
         assertFalse(w.full)
         // 서버 시각 01:00 UTC = 한국 수요일

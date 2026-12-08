@@ -32,7 +32,7 @@ import java.util.concurrent.TimeUnit
  * - 판(assets_version)은 pup_me 응답 client.assets_version 을 [setAssetsVersion] 으로 넣는다. 묶음 주소는
  *   <앱의 Supabase 주소>/storage/v1/object/public/pup-assets/v<판>/<묶음>.zip, 목록은 같은 자리의 manifest.json.
  * - 받은 묶음은 filesDir/pup/v<판>/<묶음>/ 에 풀고 다 맞으면 .ok 를 둔다(.ok 없는 폴더는 쓰지 않는다).
- * - 테마 방 · 방 색처럼 단계와 상관없는 묶음은 [ensureBundle] 로 부른다(theme_RT_BEACH …, roomcolor).
+ * - 테마 방처럼 단계와 상관없는 묶음은 [ensureBundle] 로 부른다(theme_RT_BEACH …). 방 색(보충 납품 roomcolor/)은 1 · 2단계가 APK, 3 ~ 7단계는 그 단계 묶음이다.
  * - 로그아웃(forgetAccount) 때 지우지 않는다(사람 정보가 없다).
  */
 object PupAssetStore {
@@ -83,7 +83,7 @@ object PupAssetStore {
         }
     }
 
-    /** 단계와 상관없는 묶음(테마 방 · 방 색)을 받는다 — 셀룰러에서는 받지 않는다(25.10) */
+    /** 단계와 상관없는 묶음(테마 방)을 받는다 — 셀룰러에서는 받지 않는다(25.10) */
     fun ensureBundle(context: Context, bundle: String) {
         val ctx = context.applicationContext
         if (!isInstalled(ctx, bundle)) enqueue(ctx, bundle, unmetered = true)

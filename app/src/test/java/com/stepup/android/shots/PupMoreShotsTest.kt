@@ -115,6 +115,7 @@ class PupMoreShotsTest {
         override suspend fun questClaim(code: String): PupCall<PupMoreReply> = PupCall.Failed
         override suspend fun album() = PupCall.Ok(PupAlbumBook.parse(ALBUM)!!)
         override suspend fun friends() = PupCall.Ok(PupFriendList.parse(friends)!!)
+        override suspend fun photos(season: Int?) = PupCall.Ok(com.stepup.android.domain.PupPhotos.parse(PHOTOS)!!)
         override suspend fun friendRoom(userId: String) = PupCall.Ok(PupFriendRoom.parse("""{"ok":true,"room":{"user_id":"$userId","stage":5,"pup_name":"콩이","fav_prop":"DOGHOUSE"}}""")!!)
     }
 
@@ -183,6 +184,10 @@ class PupMoreShotsTest {
     @Test fun p21_album() = shot("P21_앨범", false) { PupAlbumMoreScreen({}, {}) }
     @Test fun p21_album_dark() = shot("P21_앨범", true) { PupAlbumMoreScreen({}, {}) }
 
+    // P-22 방 사진 7칸(0143 pup_photos)
+    @Test fun p22_photos() = shot("P22_방사진", false) { com.stepup.android.ui.screens.pup.PupPhotoAlbumPage(2, "보리", 4) {} }
+    @Test fun p22_photos_dark() = shot("P22_방사진", true) { com.stepup.android.ui.screens.pup.PupPhotoAlbumPage(2, "보리", 4) {} }
+
     // P-47 · P-48 같이 달린 사람
     @Test fun p47_list() = shot("P47_목록", false) { PupFriendsScreen {} }
     @Test fun p47_list_dark() = shot("P47_목록", true) { PupFriendsScreen {} }
@@ -200,9 +205,17 @@ class PupMoreShotsTest {
          "need_season":false,"ready_to_graduate":false,"quests_claimable":1,"account_ready_at":"2026-11-01T15:00:00+09:00"}
         """
 
+        const val PHOTOS = """
+        {"ok":true,"season":2,"photos":[
+         {"stage":1,"at":"2026-11-22T08:00:00+09:00","state":{"name":"보리"}},
+         {"stage":2,"at":"2026-11-24T08:00:00+09:00","state":{"name":"보리","wear":{"NECK":{"code":"SCARF","c":1}}}},
+         {"stage":3,"at":"2026-11-27T08:00:00+09:00","state":{"name":"보리","room_color":"TH_MINT"}},
+         {"stage":4,"at":"2026-11-29T19:00:00+09:00","state":{"name":"보리"}}]}
+        """
+
         const val WEEK = """
         {"server_now":"2026-12-03T01:00:00+00:00","week":{"monday":"2026-11-30","stamps":[true,false,true,true,false,false,false],"claimed":[],"claimable":[3],
-         "prev":{"monday":"2026-11-23","claimable":[]}}}
+         "prev":{"monday":"2026-11-23","claimable":[]},"rewards":{"3":"FOOD:2","5":"BALL:5","7":"FOOD:3,BALL:5"}}}
         """
 
         const val QUESTS_FLAT = """

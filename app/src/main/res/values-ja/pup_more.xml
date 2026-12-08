@@ -103,4 +103,21 @@
     <string name="pup_unit_days">%d日</string>
     <string name="pup_unit_times">%d回</string>
     <string name="pup_album_friends_s">一緒に走った人のスデンイの部屋をのぞけます</string>
+    <string name="pup_half_yawn">ふわあ</string>
+    <string name="pup_half_teeth">歯が生えたよ!</string>
+    <string name="pup_half_bark">ワン!ワン!</string>
+    <string name="pup_half_proud">もう半分大きくなったよ!</string>
+    <string name="pup_friend_try">自分の部屋に置いてみる</string>
+    <string name="pup_friend_try_place">置く</string>
+    <string name="pup_friend_try_exchange">ボールと交換</string>
+    <string name="pup_friend_try_full">この場所には%sがあります</string>
+    <string name="pup_friend_try_full_s">入れ替えると%sは保管箱に入ります</string>
+    <string name="pup_friend_try_swap">%sと入れ替える</string>
+    <string name="pup_friend_try_quest">チャレンジを見る</string>
+    <string name="pup_friend_try_short">ボールがあと%d個必要です</string>
+    <string name="pup_get_TOY_BASKET">今週スタンプを5つ集めるともらえます</string>
+    <string name="pup_get_with_theme">%sテーマと一緒にもらえます</string>
+    <string name="pup_friend_own">%sも持っています</string>
+    <string name="pup_friend_theme_view">部屋のテーマを見る</string>
+    <string name="pup_deco_from_shop">交換所で交換できます</string>
 </resources>

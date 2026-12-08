@@ -15,7 +15,7 @@ import kotlinx.coroutines.launch
  * 꾸미기 갈래가 앨범 · 친구 방(다른 갈래)에 넣는 것.
  * - 졸업 액자(14.12): 앨범의 "액자로 올리기"가 이 단계 방의 빈 선반 · 바닥 자리에 그 시즌 액자를 놓는다.
  * - 친구 방(P-47 ~ P-50): 친구의 방 색 · 테마 · 놓인 소품을 내 방과 같은 그림으로(누르는 곳 없음).
- * 방 사진(이 폰 파일)은 아직 만들지 않는다(14.15 공유는 2단계) — [PupAlbumHooks.photos] 는 비워 둔다.
+ * 방 사진은 서버 상태로 다시 그린다(0143 pup_photos — PupAlbumMore).
  */
 object PupDecoHooks {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -30,6 +30,7 @@ object PupDecoHooks {
                 if (spot != null) scope.launch { repo().placeFrame(spot, season) }
             }
         }
+        PupAlbumHooks.days = { look()?.calDays }
         PupFriendHooks.layer = { f, shift ->
             val l = friendLook(f)
             PupDecoBackdrop(l, f.stage, StepUpColors.dark, f.pupName, shift)

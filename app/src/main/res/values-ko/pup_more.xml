@@ -104,4 +104,21 @@
     <string name="pup_unit_days">%d일</string>
     <string name="pup_unit_times">%d번</string>
     <string name="pup_album_friends_s">함께 달린 사람의 스댕이 방을 구경해요</string>
+    <string name="pup_half_yawn">하아암</string>
+    <string name="pup_half_teeth">이빨 났어요!</string>
+    <string name="pup_half_bark">멍! 멍!</string>
+    <string name="pup_half_proud">벌써 반이나 컸어요!</string>
+    <string name="pup_friend_try">내 방에 놓아 보기</string>
+    <string name="pup_friend_try_place">놓기</string>
+    <string name="pup_friend_try_exchange">공으로 바꾸기</string>
+    <string name="pup_friend_try_full">이 자리에는 %s이 있어요</string>
+    <string name="pup_friend_try_full_s">바꾸면 %s은 보관함에 들어가요</string>
+    <string name="pup_friend_try_swap">%s과 바꾸기</string>
+    <string name="pup_friend_try_quest">도전 과제 보기</string>
+    <string name="pup_friend_try_short">공이 %d개 더 있어야 해요</string>
+    <string name="pup_get_TOY_BASKET">이번 주 도장을 다섯 개 모으면 받아요</string>
+    <string name="pup_get_with_theme">%s 테마와 같이 받아요</string>
+    <string name="pup_friend_own">%s도 가지고 있어요</string>
+    <string name="pup_friend_theme_view">방 테마 보기</string>
+    <string name="pup_deco_from_shop">교환대에서 바꿀 수 있어요</string>
 </resources>

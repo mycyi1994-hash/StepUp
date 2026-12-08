@@ -38,7 +38,7 @@ import com.stepup.android.R
  * 강아지 → 밤 막. 좌표는 412dp 판 기준(방 730dp 정사각, 위 0, 가운데) — 화면이 넓으면 (W − 412) / 2 만큼 옮긴다.
  */
 
-/** 25.6.1 단계별 자리(412dp 판) — x 는 물건 아래 가운데, y 는 바닥 줄, w 는 폭 */
+/** 25.6.1 단계별 자리(412dp 판) — x 는 물건 아래 가운데, y 는 바닥 줄, w 는 폭. 바닥 공은 보충 납품 12-08 좌표(2 · 5 · 6단계 옮김) */
 @Immutable
 data class PupStageGeo(
     val lottie: Float,
@@ -59,15 +59,23 @@ data class PupStageGeo(
 
         private val ALL = listOf(
             PupStageGeo(424.0f, -6.0f, 261.8f, 206f, 615.1f, 117.8f, Triple(72.3f, 615.0f, 68.1f), Triple(351.7f, 615.0f, 44.6f), Triple(347.9f, 484.8f, 52.3f)),
-            PupStageGeo(478.0f, -33.0f, 192.3f, 206f, 590.7f, 186.8f, Triple(124.4f, 615.0f, 83.7f), Triple(396.3f, 615.0f, 44.6f), Triple(392.5f, 480.7f, 52.3f)),
+            PupStageGeo(478.0f, -33.0f, 192.3f, 206f, 590.7f, 186.8f, Triple(124.4f, 615.0f, 83.7f), Triple(351.7f, 615.0f, 44.6f), Triple(392.5f, 480.7f, 52.3f)),
             PupStageGeo(420.9f, -4.4f, 255.2f, 206f, 605.9f, 183.9f, Triple(76.3f, 615.0f, 76.6f), Triple(353.5f, 556.9f, 41.0f), Triple(65.3f, 528.6f, 54.7f)),
             PupStageGeo(469.7f, -28.9f, 213.0f, 206f, 604.5f, 221.6f, Triple(41.1f, 615.0f, 75.2f), Triple(318.4f, 615.0f, 42.4f), Triple(313.4f, 486.6f, 52.3f)),
-            PupStageGeo(502.1f, -45.1f, 165.0f, 206f, 583.5f, 260.4f, Triple(85.5f, 593.5f, 67.0f), Triple(370.3f, 604.7f, 35.3f), Triple(365.6f, 552.5f, 44.8f)),
-            PupStageGeo(463.3f, -25.6f, 248.0f, 206f, 634.1f, 258.2f, Triple(92.0f, 572.1f, 57.2f), Triple(380.1f, 615.0f, 38.3f), Triple(138.5f, 606.6f, 38.9f)),
+            PupStageGeo(502.1f, -45.1f, 165.0f, 206f, 583.5f, 260.4f, Triple(85.5f, 593.5f, 67.0f), Triple(356.3f, 604.7f, 35.3f), Triple(365.6f, 552.5f, 44.8f)),
+            PupStageGeo(463.3f, -25.6f, 248.0f, 206f, 634.1f, 258.2f, Triple(92.0f, 572.1f, 57.2f), Triple(354.8f, 615.0f, 38.3f), Triple(138.5f, 606.6f, 38.9f)),
             PupStageGeo(544.2f, -66.1f, 166.1f, 206f, 619.6f, 323.5f, Triple(67.3f, 615.0f, 58.5f), Triple(354.8f, 615.0f, 38.3f), Triple(349.7f, 550.4f, 48.6f)),
         )
 
         fun of(stage: Int): PupStageGeo = ALL[stage.coerceIn(1, 7) - 1]
+
+        /**
+         * 큰 방(730 정사각)의 왼쪽 x — 단계별 Crop.left(live_slots.json · PupDecoArt CROPS 와 같은 값). 스댕이 · 그릇 · 공 · 소품이
+         * 모두 이 기준이라 방 그림도 같은 자리에 둔다(보충 납품 12-08 좌표_변경 4.2 — 예전엔 모든 단계 (412 − 730) / 2 = −159).
+         */
+        private val ROOM_LEFT = floatArrayOf(-151.2f, -151.2f, -151.2f, -151.2f, -160.4f, -159.2f, -165.9f)
+
+        fun roomLeft(stage: Int): Float = ROOM_LEFT[stage.coerceIn(1, 7) - 1]
     }
 }
 
@@ -124,6 +132,7 @@ private fun BoardBox(x: Float, y: Float, w: Float, h: Float, shift: Dp, content:
 /**
  * 방 한 판. [dog] 는 강아지 자리(판 좌표의 로티 상자를 받는다 — 동작은 부르는 쪽이 고른다), [extra] 는 꾸미기 · 테마 층(C 갈래).
  * [onDog] 는 강아지 몸(포즈 상자)을 눌렀을 때 — 쓰다듬기. [onGift] 출석 선물 · [onBalls] 바닥 공 · [onBox] 졸업 상자.
+ * [room] 을 주면 단계 방 그림 대신 그것을 그린다(처음 바구니 — PupIntroFlow).
  */
 @Composable
 fun PupRoomLayer(
@@ -140,12 +149,13 @@ fun PupRoomLayer(
     extra: @Composable (shift: Dp) -> Unit = {},
     backdrop: @Composable (shift: Dp) -> Unit = {},
     front: @Composable (shift: Dp) -> Unit = {},
+    room: (@Composable (shift: Dp) -> Unit)? = null,
     dog: @Composable (Modifier) -> Unit,
 ) {
     val k = stage.coerceIn(1, 7)
     val g = PupStageGeo.of(k)
-    val roomLoad = rememberPupImageLoad(*pupRoomPaths(k, dark)).value
-    val room = roomLoad.image
+    val roomLoad = rememberPupImageLoad(*if (room != null) emptyArray() else pupRoomPaths(k, dark)).value
+    val roomImage = roomLoad.image
     val bowl = rememberPupImage("assets/pup/p14/live/placed/lv$k/bowl_${items.bowl.coerceIn(0, 5)}.png",
         if (k <= 2) "out/pupF_room/live/bowl_milk_soft_${items.bowl.coerceIn(0, 5)}.png" else "out/pupF_room/live/bowl_soft_${items.bowl.coerceIn(0, 5)}.png").value
     val ball = rememberPupImage("assets/pup/p14/live/placed/lv$k/ball.png", "assets/pup/p14/live/ball.png").value
@@ -153,9 +163,10 @@ fun PupRoomLayer(
     BoxWithConstraints(modifier.fillMaxSize().background(page)) {
         val shift = (maxWidth - PupStageGeo.BOARD.dp) / 2
         val fadePx = with(androidx.compose.ui.platform.LocalDensity.current) { 91.dp.toPx() }
-        // 방(730 정사각) — 그림이 아직 없으면 앱에 든 예전 방 그림
-        BoardBox((PupStageGeo.BOARD - PupStageGeo.ROOM) / 2, 0f, PupStageGeo.ROOM, PupStageGeo.ROOM, shift) {
-            if (room != null) Image(room, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
+        // 방(730 정사각, 왼쪽은 단계별 Crop.left) — 그림이 아직 없으면 앱에 든 예전 방 그림
+        if (room != null) room(shift)
+        else BoardBox(PupStageGeo.roomLeft(k), 0f, PupStageGeo.ROOM, PupStageGeo.ROOM, shift) {
+            if (roomImage != null) Image(roomImage, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
             else if (roomLoad.done) Image(painterResource(roomFallback(k, dark)), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         }
         backdrop(shift)
@@ -165,7 +176,7 @@ fun PupRoomLayer(
                 .background(Brush.verticalGradient(0f to Color.Transparent, (28f / 91f) to page.copy(alpha = .72f), (45f / 91f) to page, 1f to page, startY = 0f, endY = fadePx)),
         )
         // 살아 있는 물건
-        BoardItem(bowl, g.bowl.first, g.bowl.second, g.bowl.third, shift)
+        if (room == null) BoardItem(bowl, g.bowl.first, g.bowl.second, g.bowl.third, shift)
         if (items.floorBalls > 0) {
             BoardItem(ball, g.ball.first, g.ball.second, g.ball.third, shift)
             if (items.floorBalls > 1) BoardItem(ball, g.ball.first - g.ball.third * .7f, g.ball.second - 6f, g.ball.third * .9f, shift)
