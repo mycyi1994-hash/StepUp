@@ -120,6 +120,217 @@
           "head_base"
         ]
       }
+    },
+    "run_cap": {
+      "label": "러닝 캡",
+      "code": "RUN_CAP",
+      "slot": "head",
+      "image": "Codex 생성 cap_a → run_cap.webp",
+      "pack_w": 440,
+      "variants": {
+        "run_cap_tuft": "캡 뒤로 털뭉치(7단계 head_base 윗부분)가 솟은 판 — 5 ~ 7단계, cut 과 함께"
+      },
+      "anchor": [
+        0.5,
+        0.96
+      ],
+      "parent": [
+        "head_base_rig"
+      ],
+      "z": {
+        "above": [
+          "nose",
+          "cheeks",
+          "mouth_smile",
+          "mouth_open",
+          "mouth_o",
+          "mouth_chew",
+          "mouth_sleep",
+          "eyes_open",
+          "eyes_closed",
+          "eyes_happy",
+          "eyes_wide",
+          "eyes_sleepy",
+          "ear_R",
+          "ear_L",
+          "head_base",
+          "body"
+        ]
+      },
+      "colors": {
+        "1": {
+          "color": "BLUE",
+          "suffix": ""
+        },
+        "2": {
+          "color": "PINK",
+          "suffix": "_c2"
+        },
+        "3": {
+          "color": "MINT",
+          "suffix": "_c3"
+        }
+      }
+    },
+    "round_glasses": {
+      "label": "뿔테 안경",
+      "code": "ROUND_GLASSES",
+      "slot": "face",
+      "image": "v2(12/8) prep_glasses_v2.py 로 그림: 둥근 네모 렌즈(동그란 렌즈가 눈알처럼 보여서) · 얇은 테 · 옅은 하늘 유리 → round_glasses.webp",
+      "pack_w": 420,
+      "anchor": [
+        0.5,
+        0.5
+      ],
+      "parent": [
+        "head_base_rig"
+      ],
+      "z": {
+        "above": [
+          "nose",
+          "cheeks",
+          "mouth_smile",
+          "mouth_open",
+          "mouth_o",
+          "mouth_chew",
+          "mouth_sleep",
+          "eyes_open",
+          "eyes_closed",
+          "eyes_happy",
+          "eyes_wide",
+          "eyes_sleepy",
+          "ear_R",
+          "ear_L",
+          "head_base",
+          "body"
+        ]
+      },
+      "colors": {
+        "1": {
+          "color": "BLUE",
+          "suffix": ""
+        },
+        "2": {
+          "color": "PINK",
+          "suffix": "_c2"
+        },
+        "3": {
+          "color": "PURPLE",
+          "suffix": "_c3"
+        }
+      }
+    },
+    "goggle": {
+      "label": "러닝 고글",
+      "code": "GOGGLE",
+      "slot": "head",
+      "slot_note": "서버 칸은 FACE 지만 이마에 얹는 고글이라 모자 · 왕관 · 캡과 같은 자리 → 같이 입으면 고글이 챙 밑에 끼어 보여서 head slot 으로 묶음(같이 입히면 나중 것만)",
+      "image": "v2(12/8) 한 장짜리 색 렌즈 스포츠 고글(Codex _gog2/out/g1.png) → goggle.webp, 테 노랑 · 렌즈 하늘(SKY 판은 렌즈 주황)",
+      "pack_w": 420,
+      "anchor": [
+        0.5,
+        0.97
+      ],
+      "parent": [
+        "head_base_rig"
+      ],
+      "z": {
+        "above": [
+          "head_base"
+        ],
+        "below": [
+          "ear_R",
+          "ear_L"
+        ]
+      },
+      "colors": {
+        "1": {
+          "color": "YELLOW",
+          "suffix": ""
+        },
+        "2": {
+          "color": "SKY",
+          "suffix": "_c2"
+        },
+        "3": {
+          "color": "PINK",
+          "suffix": "_c3"
+        }
+      }
+    },
+    "bandana": {
+      "label": "러닝 반다나",
+      "code": "RUN_BANDANA",
+      "slot": "neck",
+      "image": "items/I2_5.png → bandana.webp",
+      "pack_w": 440,
+      "anchor": [
+        0.4,
+        0.42
+      ],
+      "parent": [
+        "neck_rig",
+        "body_rig"
+      ],
+      "z": {
+        "above": [
+          "body"
+        ],
+        "below": [
+          "head_base"
+        ]
+      },
+      "colors": {
+        "1": {
+          "color": "BLUE",
+          "suffix": ""
+        },
+        "2": {
+          "color": "YELLOW",
+          "suffix": "_c2"
+        },
+        "3": {
+          "color": "PURPLE",
+          "suffix": "_c3"
+        }
+      }
+    },
+    "paw_necklace": {
+      "label": "발바닥 메달 목걸이",
+      "code": "PAW_NECKLACE",
+      "slot": "neck",
+      "image": "items/I2_6.png → paw_necklace.webp",
+      "pack_w": 400,
+      "anchor": [
+        0.495,
+        0.4
+      ],
+      "parent": [
+        "neck_rig",
+        "body_rig"
+      ],
+      "z": {
+        "above": [
+          "body"
+        ],
+        "below": [
+          "head_base"
+        ]
+      },
+      "colors": {
+        "1": {
+          "color": "BLUE",
+          "suffix": ""
+        },
+        "2": {
+          "color": "PINK",
+          "suffix": "_c2"
+        },
+        "3": {
+          "color": "MINT",
+          "suffix": "_c3"
+        }
+      }
     }
   },
   "levels": {
@@ -142,6 +353,26 @@
         "x": 960,
         "y": 1135,
         "r": 0
+      },
+      "run_cap": {
+        "off": true,
+        "why": "서버 pup_deco_kinds.stage_min = 2(1단계는 입을 수 없음). 엎드린 자세라 머리 · 목 기준도 없음"
+      },
+      "round_glasses": {
+        "off": true,
+        "why": "서버 pup_deco_kinds.stage_min = 2(1단계는 입을 수 없음). 엎드린 자세라 머리 · 목 기준도 없음"
+      },
+      "goggle": {
+        "off": true,
+        "why": "서버 pup_deco_kinds.stage_min = 2(1단계는 입을 수 없음). 엎드린 자세라 머리 · 목 기준도 없음"
+      },
+      "bandana": {
+        "off": true,
+        "why": "서버 pup_deco_kinds.stage_min = 2(1단계는 입을 수 없음). 엎드린 자세라 머리 · 목 기준도 없음"
+      },
+      "paw_necklace": {
+        "off": true,
+        "why": "서버 pup_deco_kinds.stage_min = 2(1단계는 입을 수 없음). 엎드린 자세라 머리 · 목 기준도 없음"
       }
     },
     "2": {
@@ -167,6 +398,36 @@
         "y": 1725,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1247,
+        "y": 1317,
+        "r": 0,
+        "ratio": 0.8159
+      },
+      "round_glasses": {
+        "x": 1247,
+        "y": 1431,
+        "r": 0,
+        "ratio": 0.7024
+      },
+      "goggle": {
+        "x": 1247,
+        "y": 1240,
+        "r": 0,
+        "ratio": 0.6101
+      },
+      "bandana": {
+        "x": 1241,
+        "y": 1699,
+        "r": 0,
+        "ratio": 0.72
+      },
+      "paw_necklace": {
+        "x": 1241,
+        "y": 1789,
+        "r": 0,
+        "ratio": 0.5
       }
     },
     "3": {
@@ -192,6 +453,36 @@
         "y": 1737,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1219,
+        "y": 1366,
+        "r": 0,
+        "ratio": 0.8367
+      },
+      "round_glasses": {
+        "x": 1219,
+        "y": 1469,
+        "r": 0,
+        "ratio": 0.7203
+      },
+      "goggle": {
+        "x": 1219,
+        "y": 1295,
+        "r": 0,
+        "ratio": 0.6257
+      },
+      "bandana": {
+        "x": 1218,
+        "y": 1714,
+        "r": 0,
+        "ratio": 0.72
+      },
+      "paw_necklace": {
+        "x": 1218,
+        "y": 1794,
+        "r": 0,
+        "ratio": 0.5
       }
     },
     "4": {
@@ -217,6 +508,36 @@
         "y": 1681,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1280,
+        "y": 1314,
+        "r": 0,
+        "ratio": 0.8368
+      },
+      "round_glasses": {
+        "x": 1280,
+        "y": 1412,
+        "r": 0,
+        "ratio": 0.7203
+      },
+      "goggle": {
+        "x": 1280,
+        "y": 1247,
+        "r": 0,
+        "ratio": 0.6258
+      },
+      "bandana": {
+        "x": 1278,
+        "y": 1660,
+        "r": 0,
+        "ratio": 0.76
+      },
+      "paw_necklace": {
+        "x": 1278,
+        "y": 1735,
+        "r": 0,
+        "ratio": 0.5
       }
     },
     "5": {
@@ -242,6 +563,44 @@
         "y": 1913,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1332,
+        "y": 1545,
+        "r": 0,
+        "ratio": 0.7651,
+        "cut": {
+          "y": 1112
+        },
+        "img": "run_cap_tuft",
+        "anchor": [
+          0.5,
+          0.9648
+        ]
+      },
+      "round_glasses": {
+        "x": 1332,
+        "y": 1660,
+        "r": 0,
+        "ratio": 0.6587
+      },
+      "goggle": {
+        "x": 1332,
+        "y": 1467,
+        "r": 0,
+        "ratio": 0.5722
+      },
+      "bandana": {
+        "x": 1326,
+        "y": 1885,
+        "r": 0,
+        "ratio": 0.72
+      },
+      "paw_necklace": {
+        "x": 1326,
+        "y": 1948,
+        "r": 0,
+        "ratio": 0.5
       }
     },
     "6": {
@@ -267,6 +626,44 @@
         "y": 1845,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1328,
+        "y": 1495,
+        "r": 0,
+        "ratio": 0.8246,
+        "cut": {
+          "y": 1055
+        },
+        "img": "run_cap_tuft",
+        "anchor": [
+          0.5,
+          0.9648
+        ]
+      },
+      "round_glasses": {
+        "x": 1328,
+        "y": 1610,
+        "r": 0,
+        "ratio": 0.7099
+      },
+      "goggle": {
+        "x": 1328,
+        "y": 1418,
+        "r": 0,
+        "ratio": 0.6167
+      },
+      "bandana": {
+        "x": 1322,
+        "y": 1820,
+        "r": 0,
+        "ratio": 0.72
+      },
+      "paw_necklace": {
+        "x": 1322,
+        "y": 1909,
+        "r": 0,
+        "ratio": 0.5
       }
     },
     "7": {
@@ -292,7 +689,46 @@
         "y": 2417,
         "r": 0,
         "img": "scarf_short"
+      },
+      "run_cap": {
+        "x": 1529,
+        "y": 1914,
+        "r": 0,
+        "ratio": 0.6933,
+        "cut": {
+          "y": 1424
+        },
+        "img": "run_cap_tuft",
+        "anchor": [
+          0.5,
+          0.9648
+        ]
+      },
+      "round_glasses": {
+        "x": 1529,
+        "y": 2033,
+        "r": 0,
+        "ratio": 0.5968
+      },
+      "goggle": {
+        "x": 1529,
+        "y": 1832,
+        "r": 0,
+        "ratio": 0.5184
+      },
+      "bandana": {
+        "x": 1524,
+        "y": 2385,
+        "r": 0,
+        "ratio": 0.72
+      },
+      "paw_necklace": {
+        "x": 1524,
+        "y": 2496,
+        "r": 0,
+        "ratio": 0.5
       }
     }
-  }
+  },
+  "body_items_note": "2026-12-07 몸 소품 5종(run_cap · round_glasses · goggle · bandana · paw_necklace) 추가. 이 소품들은 단계마다 머리 대비 크기가 눈 사이 거리 기준이라 단계 값에 ratio를 직접 적음(items.<이름>.ratio 없음). face slot = 고글 · 안경(동시 착용 불가), 귀 층보다 뒤(끈 · 다리가 귀 밑으로 들어감). 1단계는 stage_min 2라 전부 off."
 }

@@ -167,13 +167,46 @@ fun pupThemeRoomBand(theme: String, stage: Int, dark: Boolean, withProp: Boolean
     return if (withProp) arrayOf("${base}_items$d.webp", "$base$d.webp") else arrayOf("$base$d.webp")
 }
 
+/**
+ * 방 색 그림(14.4 — 보충 납품 roomcolor/room<단계>_<색>[_d].webp, 앱 방 칸 720 × 465 를 그 색으로 구운 판).
+ * 1 · 2단계는 APK, 3 ~ 7단계는 그 단계 내려받기 묶음. 기본(TH_BASE)이면 빈 목록.
+ */
+fun pupRoomColorPaths(code: String, stage: Int, dark: Boolean): Array<String> {
+    if (code == "TH_BASE" || !code.startsWith("TH_")) return emptyArray()
+    val k = stage.coerceIn(1, 7)
+    return arrayOf("assets/pup/p14/roomcolor/room${k}_${code.removePrefix("TH_").lowercase()}${if (dark) "_d" else ""}.webp")
+}
+
+/** 앱 방 칸(720 × 465) 한 장을 판 자리에 — 위 끝 40dp 는 큰 방 그림에 녹인다(테마 방 띠 · 방 색) */
+@Composable
+private fun RoomBand(img: androidx.compose.ui.graphics.ImageBitmap, cr: Crop, shift: Dp) {
+    val x0 = cr.x(0f); val y0 = cr.y(0f); val w = cr.w(720f); val h = cr.w(465f)
+    Box(
+        Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset(x = x0.dp + shift, y = y0.dp).requiredSize(w.dp, h.dp),
+    ) {
+        Image(
+            img, null,
+            Modifier.fillMaxSize()
+                .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                .drawWithContent {
+                    drawContent()
+                    drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = 40.dp.toPx()), blendMode = BlendMode.DstIn)
+                },
+            contentScale = ContentScale.FillBounds,
+        )
+    }
+}
+
 /** 판 좌표에 둔 그림 한 장(왼쪽 위 · 폭 · 높이 dp) */
 @Composable
-private fun BoardImage(rels: Array<String>, x: Float, y: Float, w: Float, h: Float, shift: Dp, scale: ContentScale = ContentScale.Fit, alpha: Float = 1f) {
+private fun BoardImage(
+    rels: Array<String>, x: Float, y: Float, w: Float, h: Float, shift: Dp,
+    scale: ContentScale = ContentScale.Fit, alpha: Float = 1f, align: Alignment = Alignment.Center,
+) {
     val img = rememberPupImage(*rels).value ?: return
     Box(
         Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset(x = x.dp + shift, y = y.dp).requiredSize(w.dp, h.dp),
-    ) { Image(img, null, Modifier.fillMaxSize(), contentScale = scale, alpha = alpha) }
+    ) { Image(img, null, Modifier.fillMaxSize(), contentScale = scale, alpha = alpha, alignment = align) }
 }
 
 /** 방 바로 위 — 테마 방 · 방 색 · 뒤 소품 · 이름표 · 밥그릇 받침 */
@@ -187,31 +220,16 @@ fun PupDecoBackdrop(look: PupLook, stage: Int, dark: Boolean, name: String?, shi
         val withProp = prop != null && look.placed.values.any { it.code == prop }
         val big = rememberPupImage(*pupThemeRoomBig(theme, k, dark)).value
         if (big != null && !withProp) {
-            BoardImage(pupThemeRoomBig(theme, k, dark), (PupStageGeo.BOARD - PupStageGeo.ROOM) / 2, 0f, PupStageGeo.ROOM, PupStageGeo.ROOM, shift, ContentScale.Crop)
+            BoardImage(pupThemeRoomBig(theme, k, dark), PupStageGeo.roomLeft(k), 0f, PupStageGeo.ROOM, PupStageGeo.ROOM, shift, ContentScale.Crop)
         } else {
             val band = rememberPupImage(*pupThemeRoomBand(theme, k, dark, withProp)).value
-            if (band != null) {
-                val x0 = cr.x(0f); val y0 = cr.y(0f); val w = cr.w(720f); val h = cr.w(465f)
-                Box(
-                    Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset(x = x0.dp + shift, y = y0.dp).requiredSize(w.dp, h.dp),
-                ) {
-                    // 위 끝은 방 그림에 녹인다(40dp)
-                    Image(
-                        band, null,
-                        Modifier.fillMaxSize()
-                            .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                            .drawWithContent {
-                                drawContent()
-                                drawRect(Brush.verticalGradient(0f to Color.Transparent, 1f to Color.Black, startY = 0f, endY = 40.dp.toPx()), blendMode = BlendMode.DstIn)
-                            },
-                        contentScale = ContentScale.FillBounds,
-                    )
-                }
-            }
+            if (band != null) RoomBand(band, cr, shift)
         }
     }
-    // 방 색 — 벽 · 바닥 색 그림(마스크)이 아직 없어 방 칸에 옅은 곱하기 막을 한 장 얹는다
-    PupDecoCatalog.ROOM_COLORS[look.roomColor]?.let { (wall, floor) ->
+    // 방 색 — 테마가 없으면 그 색으로 구운 방 칸 그림. 그림이 아직 없거나(3 ~ 7단계 묶음을 받기 전) 테마 위에는 옅은 곱하기 막
+    val colorRoom = if (theme == "RT_BASE") rememberPupImage(*pupRoomColorPaths(look.roomColor, k, dark)).value else null
+    if (colorRoom != null) RoomBand(colorRoom, cr, shift)
+    else PupDecoCatalog.ROOM_COLORS[look.roomColor]?.let { (wall, floor) ->
         val floorTop = cr.y(300f)
         Box(Modifier.fillMaxWidth().height(floorTop.dp).drawBehind {
             drawRect(androidx.compose.ui.graphics.lerp(Color.White, Color(wall), .7f), blendMode = BlendMode.Multiply)
@@ -239,7 +257,7 @@ fun PupDecoFront(look: PupLook, stage: Int, shift: Dp, onProp: ((String) -> Unit
     val spots = PupSpotData.of(context)[k].orEmpty()
     // 자리 고르기(꾸미기 미리보기) — 점선 칸
     if (onSpot != null) {
-        PupDecoCatalog.ROOM_SPOTS[k].orEmpty().keys.forEach { id ->
+        PupDecoCatalog.pickSpots(k).forEach { id ->
             val geo = spotBox(id, k, spots) ?: return@forEach
             val sel = id == selectedSpot
             Box(
@@ -289,9 +307,95 @@ private fun PlacedProps(look: PupLook, stage: Int, front: Boolean, shift: Dp) {
         val cell = spots.firstOrNull { it.id == spot } ?: return@forEach
         if (cell.front != front) return@forEach
         val geo = placedBox(spot, p, stage, spots) ?: return@forEach
-        BoardImage(pupPropArt(p.code, p.color, geo.file), cr.x(geo.left), cr.y(geo.top), cr.w(geo.w), cr.w(geo.h), shift)
+        // 소품 그림은 여백을 잘라 낸 판(보충 납품 12-08) — 바닥 · 선반은 아래 끝, 벽은 위 끝(못)에 맞춘다
+        val align = if (cell.kind == "wall") Alignment.TopCenter else Alignment.BottomCenter
+        val x = cr.x(geo.left); val y = cr.y(geo.top); val w = cr.w(geo.w); val h = cr.w(geo.h)
+        BoardImage(pupPropArt(p.code, p.color, geo.file), x, y, w, h, shift, align = align)
+        if (p.code == "CAL") PupCalendarMarks(look, wall = geo.file?.contains("calendar_desk") != true, x, y, w, h, shift, align)
     }
 }
+
+/** 달력 칸(record_items.json 의 calendar_wall · calendar_desk grid — 그림 폭 · 높이에 대한 비율) */
+@Immutable
+data class PupCalGrid(val cols: Int, val max: Int, val ox: Float, val oy: Float, val cw: Float, val ch: Float, val gap: Float, val radius: Float, val paw: Float)
+
+@Immutable
+data class PupCalArt(val w: Float, val h: Float, val grids: Map<Int, PupCalGrid>) {
+    /** 함께한 날 수에 맞는 판 — 14일까지는 큰 칸(7 × 2), 그 뒤는 7 × 5(최근 35일) */
+    fun gridFor(days: Int): PupCalGrid? = grids[if (days <= 14) 14 else 35] ?: grids.values.firstOrNull()
+}
+
+object PupCalData {
+    @Volatile private var cached: Map<String, PupCalArt>? = null
+
+    /** "calendar_wall" · "calendar_desk" → 칸 */
+    fun of(context: Context): Map<String, PupCalArt> = cached ?: runCatching {
+        val text = (PupAssetStore.open(context, "assets/pup/p14/record/record_items.json") ?: context.assets.open("pup14/assets/pup/p14/record/record_items.json"))
+            .use { it.readBytes().decodeToString() }
+        parse(text)
+    }.getOrDefault(emptyMap()).also { cached = it }
+
+    fun parse(text: String): Map<String, PupCalArt> {
+        val items = (Json.parseToJsonElement(text) as JsonObject)["items"] as? JsonObject ?: return emptyMap()
+        return listOf("calendar_wall", "calendar_desk").mapNotNull { id ->
+            val o = items[id] as? JsonObject ?: return@mapNotNull null
+            val png = (o["png"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.toFloatOrNull() } ?: return@mapNotNull null
+            val grids = (o["grid"] as? JsonObject).orEmpty().mapNotNull { (k, v) ->
+                val g = v as? JsonObject ?: return@mapNotNull null
+                fun pair(key: String) = (g[key] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.content?.toFloatOrNull() }
+                val origin = pair("origin") ?: return@mapNotNull null
+                val cell = pair("cell") ?: return@mapNotNull null
+                fun num(key: String) = (g[key] as? JsonPrimitive)?.content?.toFloatOrNull()
+                (k.toIntOrNull() ?: return@mapNotNull null) to PupCalGrid(
+                    num("cols")?.toInt() ?: 7, num("max_cells")?.toInt() ?: 35, origin[0], origin[1], cell[0], cell[1],
+                    num("gap") ?: 0f, num("radius") ?: 0f, num("paw_size") ?: cell[0],
+                )
+            }.toMap()
+            if (png.size < 2 || grids.isEmpty()) null else id to PupCalArt(png[0], png[1], grids)
+        }.toMap()
+    }
+
+    private fun JsonObject?.orEmpty(): Map<String, kotlinx.serialization.json.JsonElement> = this ?: emptyMap()
+}
+
+/** 놓인 달력 위 칸 · 발도장(14.13 — 이번 시즌 최근 날, 밥을 준 날에 발도장). 그림은 [align] 으로 상자 안에 Fit */
+@Composable
+private fun PupCalendarMarks(look: PupLook, wall: Boolean, x: Float, y: Float, w: Float, h: Float, shift: Dp, align: Alignment) {
+    val context = LocalContext.current
+    val art = PupCalData.of(context)[if (wall) "calendar_wall" else "calendar_desk"] ?: return
+    val days = look.calDays.coerceAtLeast((look.calFed.maxOrNull() ?: -1) + 1)
+    if (days <= 0) return
+    val g = art.gridFor(days) ?: return
+    val paw = rememberPupImage("assets/pup/p14/record/calendar_paw.png").value
+    val fed = look.calFed.toSet()
+    val shown = days.coerceAtMost(g.max)
+    val start = days - shown
+    Box(
+        Modifier.wrapContentSize(Alignment.TopStart, unbounded = true).offset(x = x.dp + shift, y = y.dp).requiredSize(w.dp, h.dp)
+            .drawBehind {
+                // Fit 한 그림 자리
+                val s = minOf(size.width / art.w, size.height / art.h)
+                val iw = art.w * s; val ih = art.h * s
+                val left = (size.width - iw) / 2
+                val top = if (align == Alignment.TopCenter) 0f else if (align == Alignment.BottomCenter) size.height - ih else (size.height - ih) / 2
+                val cw = g.cw * iw; val ch = g.ch * ih; val gap = g.gap * iw
+                val r = androidx.compose.ui.geometry.CornerRadius(g.radius * iw)
+                val ps = g.paw * iw
+                for (i in 0 until shown) {
+                    val cx = left + g.ox * iw + (i % g.cols) * (cw + gap)
+                    val cy = top + g.oy * ih + (i / g.cols) * (ch + gap)
+                    drawRoundRect(CalCell, androidx.compose.ui.geometry.Offset(cx, cy), androidx.compose.ui.geometry.Size(cw, ch), r)
+                    if ((start + i) in fed && paw != null) {
+                        val px = cx + (cw - ps) / 2; val py = cy + (ch - ps * paw.height / paw.width.coerceAtLeast(1)) / 2
+                        drawImage(paw, dstOffset = androidx.compose.ui.unit.IntOffset(px.toInt(), py.toInt()),
+                            dstSize = androidx.compose.ui.unit.IntSize(ps.toInt().coerceAtLeast(1), (ps * paw.height / paw.width.coerceAtLeast(1)).toInt().coerceAtLeast(1)))
+                    }
+                }
+            },
+    )
+}
+
+private val CalCell = Color(0xFFE5EDF3)
 
 /** 이름표 — 판 그림 위 이름(Paperlogy Bold #10192C, 한 줄 네 글자) */
 @Composable

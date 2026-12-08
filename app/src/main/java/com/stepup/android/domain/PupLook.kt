@@ -45,8 +45,13 @@ data class PupLook(
 
     fun worn(code: String): Boolean = wear.values.any { it.code == code }
 
-    /** 로티에 입힐 이름(pupdress 설정의 키) — 머리 · 얼굴 · 목 차례 */
-    val dress: List<String> get() = listOf("head", "face", "neck").mapNotNull { wear[it] }.mapNotNull { PupDecoCatalog.dressOf(it.code) }
+    /**
+     * 로티에 입힐 이름(pupdress 설정의 키) — 머리 · 얼굴 · 목 차례. 색 번호가 2 · 3 이면 "이름:색"
+     * (PupDress 가 설정 colors 의 꼬리 _c2 · _c3 를 붙인 그림을 쓴다)
+     */
+    val dress: List<String> get() = listOf("head", "face", "neck").mapNotNull { wear[it] }.mapNotNull { w ->
+        PupDecoCatalog.dressOf(w.code)?.let { if (w.color in 2..3) "$it:${w.color}" else it }
+    }
 
     companion object {
         val EMPTY = PupLook("BLUE", emptyMap(), "TH_BASE", emptyMap(), "RT_BASE", null, null, null, false, 0, emptyList(), emptyMap(), null, emptyList())
@@ -188,11 +193,16 @@ object PupDecoCatalog {
     /** 성격마다 러그에서 기다리는 대기 수(scheduler.json wait) */
     fun waitIdles(persona: String?): Int = when (persona) { "BRAVE", "PLAYFUL" -> 3; else -> 4 }
 
-    /** 로티에 입힐 pupdress 이름 — 입힐 그림 값이 납품된 것만(왕관 · 산타 모자 · 목도리) */
+    /** 로티에 입힐 pupdress 이름 — 입힐 그림 값이 납품된 것만(왕관 · 산타 모자 · 목도리 + 보충 납품 12-08 몸 소품 다섯) */
     fun dressOf(code: String): String? = when (code) {
         "CROWN" -> "crown"
         "SANTA_HAT" -> "hat"
         "SCARF" -> "scarf"
+        "RUN_CAP" -> "run_cap"
+        "ROUND_GLASSES" -> "round_glasses"
+        "GOGGLE" -> "goggle"
+        "RUN_BANDANA" -> "bandana"
+        "PAW_NECKLACE" -> "paw_necklace"
         else -> null
     }
 
@@ -201,7 +211,8 @@ object PupDecoCatalog {
         val floor = listOf("big", "small", "stand")
         val back = listOf("small", "stand")
         val wall = listOf("medal", "hang", "dual")
-        val shelf = listOf("stand", "medal", "dual", "TTPLUSH")
+        // 5 · 6 · 7단계 선반에는 인형(TTPLUSH) 칸이 없다(12-08 결정 — 인형은 바닥 칸에)
+        val shelf = listOf("stand", "medal", "dual")
         mapOf(
             1 to linkedMapOf("floor_l" to floor, "floor_r" to floor, "back" to back, "wall_1" to wall, "wall_2" to wall),
             2 to linkedMapOf("floor_l" to floor, "floor_r" to floor, "back" to back, "wall_1" to wall, "wall_2" to wall),
@@ -211,6 +222,18 @@ object PupDecoCatalog {
             6 to linkedMapOf("floor_l" to floor, "floor_r" to floor, "back" to back, "wall_1" to wall, "wall_2" to wall, "shelf_1" to shelf, "shelf_2" to shelf, "bowl_mat" to listOf("mat")),
             7 to linkedMapOf("floor_l" to floor, "floor_r" to floor, "wall_1" to wall, "shelf_1" to shelf, "bowl_mat" to listOf("mat")),
         )
+    }
+
+    /**
+     * 밥그릇 · 출석 상자와 자리가 겹치는 칸(12-08 결정) — 꾸미기(P-24) 배치 목록에서 뺀다. 이미 놓인 소품은 그대로 그린다.
+     * 1 · 4 · 6단계 floor_l(밥그릇), 1 · 3단계 back(출석 상자)
+     */
+    val SHARED_SPOTS: Map<Int, Set<String>> = mapOf(1 to setOf("floor_l", "back"), 3 to setOf("back"), 4 to setOf("floor_l"), 6 to setOf("floor_l"))
+
+    /** 꾸미기에서 고를 수 있는 자리(겹치는 칸 빼고) */
+    fun pickSpots(stage: Int): List<String> {
+        val k = stage.coerceIn(1, 7)
+        return ROOM_SPOTS[k].orEmpty().keys.filter { it !in SHARED_SPOTS[k].orEmpty() }
     }
 
     /** 놓는 종류 — 서버 place_kind 가 비었으면(테마 소품 · 예전 줄) 이름으로 */
@@ -237,7 +260,7 @@ object PupDecoCatalog {
     }
 
     fun spotsFor(stage: Int, code: String, placeKind: String?): List<String> =
-        ROOM_SPOTS[stage.coerceIn(1, 7)].orEmpty().keys.filter { accepts(stage, it, code, placeKind) }
+        pickSpots(stage).filter { accepts(stage, it, code, placeKind) }
 
     /** 목록 머리글(14.16) */
     enum class Group { HEAD, FACE, NECK, FLOOR, SHELF, WALL, MEMENTO }
@@ -251,7 +274,7 @@ object PupDecoCatalog {
         else -> when (kindOf(item.code, item.placeKind)) {
             "hang", "dual" -> Group.WALL
             "medal" -> Group.SHELF
-            else -> if (item.code == "TTPLUSH" || kindOf(item.code, item.placeKind) == "stand") Group.SHELF else Group.FLOOR
+            else -> if (kindOf(item.code, item.placeKind) == "stand") Group.SHELF else Group.FLOOR
         }
     }
 }

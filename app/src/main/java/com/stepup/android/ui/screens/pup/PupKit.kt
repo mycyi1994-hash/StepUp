@@ -196,6 +196,19 @@ enum class PupIcon { FOOD, BALL, GIFT, CLIPBOARD, MEDAL, SCARF, CROWN, PACK, BOX
 
 @Composable
 fun PupIconArt(icon: PupIcon, size: Dp, modifier: Modifier = Modifier, dim: Boolean = false) {
+    // 메뉴 아이콘(보충 납품 icon/ — 사료 · 공 · 선물 · 상자 · 미션판, 어두운 테마는 _d 판)
+    val menu = when (icon) {
+        PupIcon.FOOD -> "food"; PupIcon.BALL -> "ball"; PupIcon.GIFT -> "gift"; PupIcon.BOX -> "box"; PupIcon.CLIPBOARD -> "clipboard"
+        else -> null
+    }
+    if (menu != null) {
+        val d = if (StepUpColors.dark) "_d" else ""
+        val img = rememberPupImage("assets/pup/p14/icon/$menu$d.png", "assets/pup/p14/icon/$menu.png").value
+        if (img != null) {
+            Image(img, null, modifier.size(size), alpha = if (dim) .45f else 1f)
+            return
+        }
+    }
     val art = when (icon) {
         PupIcon.BALL -> "assets/pup/p14/live/ball.png"
         PupIcon.MEDAL -> "assets/pup/p14/record/menu_quests.png"
@@ -211,6 +224,17 @@ fun PupIconArt(icon: PupIcon, size: Dp, modifier: Modifier = Modifier, dim: Bool
         }
     }
     Canvas(modifier.size(size)) { drawPupIcon(icon, if (dim) .45f else 1f) }
+}
+
+/**
+ * 성격 타일 그림(보충 납품 persona/tile/). 2단계 · 4단계 판만 왔다 — 1 ~ 3단계는 2단계 판, 4 ~ 7단계는 4단계 판(가까운 단계)을 쓴다.
+ * 그림이 없으면 아무것도 그리지 않는다.
+ */
+@Composable
+fun PupPersonaTile(persona: String, stage: Int, size: Dp, modifier: Modifier = Modifier) {
+    val k = if (stage >= 4) 4 else 2
+    val img = rememberPupImage("assets/pup/p14/persona/tile/p${k}_${persona.lowercase()}.png").value ?: return
+    Image(img, null, modifier.size(size).clip(RoundedCornerShape(size * .22f)))
 }
 
 private val Navy = Color(0xFF26407A)
