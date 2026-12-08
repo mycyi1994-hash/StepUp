@@ -6,6 +6,7 @@ import com.stepup.android.domain.PupAlbumBook
 import com.stepup.android.domain.PupFriendList
 import com.stepup.android.domain.PupFriendRoom
 import com.stepup.android.domain.PupMoreReply
+import com.stepup.android.domain.PupPhotos
 import com.stepup.android.domain.PupQuests
 import com.stepup.android.domain.PupWeek
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -57,6 +58,14 @@ class PupMoreRepository(
     }
 
     suspend fun friendRoom(userId: String): PupCall<PupFriendRoom> = backend.friendRoom(userId)
+
+    /** 게이지 50% 장면을 봤다고 남긴다(보상 없음 · 다시 불러도 같음). 성공하면 방 값(half.ready)을 다시 읽는다 */
+    suspend fun halfSeen(stage: Int): PupCall<PupMoreReply> = write { it.halfSeen(stage) }.also { r ->
+        if ((r as? PupCall.Ok)?.value?.ok == true) runCatching { onChanged() }
+    }
+
+    /** 방 사진(시즌 · null 이면 지금 시즌) */
+    suspend fun photos(season: Int?): PupCall<PupPhotos> = backend.photos(season)
 
     private suspend fun write(call: suspend (PupMoreBackend) -> PupCall<PupMoreReply>): PupCall<PupMoreReply> = lock.withLock { call(backend) }
 

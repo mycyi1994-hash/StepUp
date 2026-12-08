@@ -104,4 +104,21 @@
     <string name="pup_unit_days">%d days</string>
     <string name="pup_unit_times">%d times</string>
     <string name="pup_album_friends_s">See the rooms of people you ran with</string>
+    <string name="pup_half_yawn">Yawn</string>
+    <string name="pup_half_teeth">I got a tooth!</string>
+    <string name="pup_half_bark">Woof! Woof!</string>
+    <string name="pup_half_proud">Halfway grown already!</string>
+    <string name="pup_friend_try">Try it in my room</string>
+    <string name="pup_friend_try_place">Place</string>
+    <string name="pup_friend_try_exchange">Exchange for balls</string>
+    <string name="pup_friend_try_full">The %s is already in this spot</string>
+    <string name="pup_friend_try_full_s">If you swap, the %s goes to storage</string>
+    <string name="pup_friend_try_swap">Swap with the %s</string>
+    <string name="pup_friend_try_quest">See challenges</string>
+    <string name="pup_friend_try_short">You need %d more balls</string>
+    <string name="pup_get_TOY_BASKET">Collect five stamps this week to get it</string>
+    <string name="pup_get_with_theme">Comes with the %s theme</string>
+    <string name="pup_friend_own">%s has one too</string>
+    <string name="pup_friend_theme_view">See room theme</string>
+    <string name="pup_deco_from_shop">Exchange it at the swap stand</string>
 </resources>

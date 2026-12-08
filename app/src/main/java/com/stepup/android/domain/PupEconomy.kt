@@ -68,6 +68,9 @@ data class PupDeco(val head: String?, val neck: String?)
 /** 졸업 선물 고르기 칸(P-05) — 서버가 [options] 를 주면 그대로, 없으면 상자 · 꾸러미 · 왕관 */
 data class PupGiftOption(val gift: PupGift, val reward: String?, val lockedUntil: String?)
 
+/** 게이지 50% 작은 장면(0143) — [ready] 면 이번 단계에서 아직 보지 않았다. 1단계 · 다 자람이면 서버가 null */
+data class PupHalf(val stage: Int, val ready: Boolean)
+
 data class PupEconomy(
     val economy: Boolean,
     val holdout: Boolean,
@@ -110,6 +113,8 @@ data class PupEconomy(
     val persona: String? = null,
     /** 꾸미기 · 방 테마 · 성격(0141 · 0142) — 서버가 그 칸을 보내지 않으면 null */
     val look: PupLook? = null,
+    /** 게이지 50% 장면(0143) — 서버가 그 칸을 보내지 않으면 null(장면 없음) */
+    val half: PupHalf? = null,
 ) {
     /** 처음(시즌 없음) — 첫 만남부터 */
     val firstMeet: Boolean get() = needSeason && seasonsDone == 0
@@ -202,8 +207,10 @@ data class PupEconomy(
                 look = if (o.containsKey("wear") || o.containsKey("room_slots") || o.containsKey("room_theme")) PupLook.of(o) else null,
                 giftOptions = o.arr("gift_options").mapNotNull { e ->
                     val r = e as? JsonObject ?: return@mapNotNull null
-                    PupGiftOption(PupGift.of(r.str("code")) ?: return@mapNotNull null, r.str("reward"), r.str("locked_until"))
+                    // 0143 은 gift, 예전 시안 묶음은 code
+                    PupGiftOption(PupGift.of(r.str("gift") ?: r.str("code")) ?: return@mapNotNull null, r.str("reward"), r.str("locked_until"))
                 },
+                half = o.obj("half")?.let { h -> h.int("stage")?.let { PupHalf(it, h.bool("ready")) } },
             )
         }
 
@@ -261,6 +268,8 @@ data class PupReply(
     val got: PupGot? = null,
     /** 방 사진 저장(pup_photo_save) — 시즌 · 단계 */
     val saved: Pair<Int, Int>? = null,
+    /** box_days 거절(pup_season_start) — 상급 상자를 고를 수 있는 시각 */
+    val boxReadyAt: String? = null,
 ) {
     val stageUp: Boolean get() = stageBefore != null && view != null && view.stage > stageBefore
 
@@ -299,6 +308,7 @@ data class PupReply(
                     g.str("code")?.let { PupGot(it, g.str("kind"), g.obj("placed")?.str("spot"), g.str("prop")) }
                 },
                 saved = o.obj("saved")?.let { sv -> sv.int("stage")?.let { (sv.int("season") ?: 1) to it } },
+                boxReadyAt = o.str("box_ready_at"),
             )
         }.getOrNull()
 

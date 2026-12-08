@@ -295,6 +295,8 @@ private fun PupGiftScreen(e: PupEconomy, name: String, onBack: () -> Unit, onRej
     var saving by remember { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
     var odds by remember { mutableStateOf(false) }
+    // 서버가 box_days 로 거절하면 그 카드를 고를 수 있는 날(box_ready_at)까지 잠근다
+    var boxReadyAt by remember { mutableStateOf<String?>(null) }
     val chosen = cards.firstOrNull { it.option.gift.name == picked }
     Box(Modifier.fillMaxSize().background(p.page).testTag("pup-gift-screen")) {
         Column(Modifier.fillMaxSize()) {
@@ -303,7 +305,8 @@ private fun PupGiftScreen(e: PupEconomy, name: String, onBack: () -> Unit, onRej
                 Text(stringResource(R.string.pup_gift_t), color = p.text, fontSize = 22.sp, fontWeight = FontWeight.ExtraBold)
                 Text(pupJosa(context, context.getString(R.string.pup_gift_s, name), name), color = p.sub, fontSize = 14.sp, modifier = Modifier.padding(top = 4.dp, bottom = 16.dp))
                 cards.forEach { c ->
-                    val locked = c.option.lockedUntil != null
+                    val lockedUntil = c.option.lockedUntil ?: boxReadyAt?.takeIf { c.option.gift == PupGift.BOX }
+                    val locked = lockedUntil != null
                     val selected = picked == c.option.gift.name
                     Row(
                         Modifier.fillMaxWidth().padding(bottom = 12.dp).clip(RoundedCornerShape(18.dp)).background(p.card)
@@ -316,7 +319,8 @@ private fun PupGiftScreen(e: PupEconomy, name: String, onBack: () -> Unit, onRej
                         Column(Modifier.weight(1f)) {
                             Text(stringResource(c.title), color = if (locked) p.sub else p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                             Text(stringResource(c.sub), color = p.sub, fontSize = 13.sp)
-                            if (locked) Text(stringResource(R.string.pup_gift_locked, pupDate(context, c.option.lockedUntil) ?: c.option.lockedUntil.orEmpty()), color = p.sub, fontSize = 12.sp)
+                            if (lockedUntil != null) Text(stringResource(R.string.pup_gift_locked, pupDate(context, lockedUntil) ?: lockedUntil), color = p.sub, fontSize = 12.sp,
+                                modifier = Modifier.testTag("pup-gift-locked"))
                             if (c.option.gift == PupGift.BOX) {
                                 Text(stringResource(R.string.pup_gift_odds) + " ›", color = p.text, fontSize = 13.sp, fontWeight = FontWeight.Bold,
                                     modifier = Modifier.padding(top = 6.dp).clickable { odds = true }.testTag("pup-gift-odds"))
@@ -355,6 +359,11 @@ private fun PupGiftScreen(e: PupEconomy, name: String, onBack: () -> Unit, onRej
                             val v = (r as? PupCall.Ok)?.value
                             when {
                                 v?.ok == true -> { confirm = false; onDone() }
+                                v?.reason == "box_days" -> {
+                                    // 고른 상급 상자는 아직 — 카드를 잠그고 고른 것을 푼다(날짜는 서버 값, 없으면 저장 실패 글)
+                                    val at = v.boxReadyAt ?: v.view?.giftOptions?.firstOrNull { it.gift == PupGift.BOX }?.lockedUntil
+                                    if (at != null) { boxReadyAt = at; picked = null; confirm = false } else saveFailed = true
+                                }
                                 v != null && v.reason?.contains("name") == true -> { confirm = false; onRejectedName(v.reason) }
                                 else -> saveFailed = true
                             }

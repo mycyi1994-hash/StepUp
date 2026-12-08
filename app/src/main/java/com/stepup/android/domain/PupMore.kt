@@ -69,14 +69,15 @@ data class PupWeek(
     val claimable: Set<Int>,
     val prevMonday: String?,
     val prevClaimable: List<Int>,
-    /** 도장 수 → 보상(서버가 rewards 를 주지 않으면 11장 기본표) */
+    /** 도장 수 → 보상(서버 week.rewards — 주지 않으면 비어 있고, 화면은 보상 칸을 숨긴다) */
     val rewards: Map<Int, List<PupGive>>,
     val missions: List<PupWeekMission>,
     /** 오늘이 이번 주 몇째 날(0 = 월) — 모르면 null */
     val todayIndex: Int?,
 ) {
     val count: Int get() = stamps.count { it }
-    val tiers: List<Int> get() = rewards.keys.sorted()
+    /** 보상 단 — 서버 표가 없으면 3 · 5 · 7(받을 것 · 받은 것은 서버 값으로 그대로 센다) */
+    val tiers: List<Int> get() = rewards.keys.sorted().ifEmpty { (DEFAULT_TIERS + claimable + claimed).distinct().sorted() }
     val full: Boolean get() = stamps.size == 7 && stamps.all { it }
     val prevLeft: Boolean get() = prevMonday != null && prevClaimable.isNotEmpty()
 
@@ -97,10 +98,8 @@ data class PupWeek(
     enum class TierState { LEFT, READY, CLAIMED }
 
     companion object {
-        /** 11장 기본 — 도장 3개 사료 2, 5개 공 5, 7개 사료 3 공 5 */
-        val DEFAULT_REWARDS: Map<Int, List<PupGive>> = mapOf(
-            3 to PupGive.parse("FOOD:2"), 5 to PupGive.parse("BALL:5"), 7 to PupGive.parse("FOOD:3,BALL:5"),
-        )
+        /** 보상 표가 없을 때의 단(11장) — 숫자(보상)는 서버 값만 쓴다 */
+        val DEFAULT_TIERS = listOf(3, 5, 7)
 
         /** pup_me(또는 쓰기 답)의 week 칸 — 없으면 null */
         fun of(root: JsonObject): PupWeek? {
@@ -118,7 +117,7 @@ data class PupWeek(
             val rewards = (w["rewards"] as? JsonObject)?.entries?.mapNotNull { (k, v) ->
                 val n = k.toIntOrNull() ?: return@mapNotNull null
                 n to PupGive.parse((v as? JsonPrimitive)?.takeIf { it.isString }?.content)
-            }?.toMap()?.takeIf { it.isNotEmpty() } ?: DEFAULT_REWARDS
+            }?.toMap().orEmpty()
             return PupWeek(
                 monday = monday,
                 stamps = w.a("stamps").map { (it as? JsonPrimitive)?.content == "true" }.let { s -> (s + List(7) { false }).take(7) },

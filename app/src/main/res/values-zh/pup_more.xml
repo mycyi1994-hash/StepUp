@@ -103,4 +103,21 @@
     <string name="pup_unit_days">%d天</string>
     <string name="pup_unit_times">%d次</string>
     <string name="pup_album_friends_s">去看看一起跑步的人的斯当伊房间</string>
+    <string name="pup_half_yawn">哈啊～</string>
+    <string name="pup_half_teeth">长牙啦！</string>
+    <string name="pup_half_bark">汪！汪！</string>
+    <string name="pup_half_proud">已经长大一半啦！</string>
+    <string name="pup_friend_try">放到我的房间试试</string>
+    <string name="pup_friend_try_place">放置</string>
+    <string name="pup_friend_try_exchange">用球兑换</string>
+    <string name="pup_friend_try_full">这个位置已经有%s了</string>
+    <string name="pup_friend_try_full_s">替换后%s会放进收纳箱</string>
+    <string name="pup_friend_try_swap">与%s替换</string>
+    <string name="pup_friend_try_quest">查看挑战</string>
+    <string name="pup_friend_try_short">还需要%d个球</string>
+    <string name="pup_get_TOY_BASKET">本周集齐五个印章即可获得</string>
+    <string name="pup_get_with_theme">与%s主题一起获得</string>
+    <string name="pup_friend_own">%s也有</string>
+    <string name="pup_friend_theme_view">查看房间主题</string>
+    <string name="pup_deco_from_shop">可以在兑换台兑换</string>
 </resources>
