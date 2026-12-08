@@ -108,6 +108,9 @@ update public.economy_settings set value = '"OFF"' where key = 'runner_level_rul
 update public.economy_settings set value = '0' where key = 'together_min_account_hours';
 -- 0123(가입하기 전에 시작한 러닝은 무효)도 끈다 — 위의 검사들은 계정을 방금 만들고 지난 시각의 러닝을 올린다
 update public.economy_settings set value = 'false' where key = 'signup_run_guard';
+-- 0144(라이트 경제 2판)도 예전 값으로 — 아래 "라이트(0135)" 절은 30보 1P · 하루 최대 60 ~ 160P 로 셈한다.
+-- 2판은 supabase/tests/lite_v2_test.sql 이 켜고 본다
+update public.economy_settings set value = '"V1"' where key = 'lite_economy_rule';
 
 -- 홈페이지 대기 명단은 제한된 공개 함수만 허용한다.
 do $$

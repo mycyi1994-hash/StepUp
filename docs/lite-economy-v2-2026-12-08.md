@@ -65,7 +65,7 @@
 ## 4. 광고 확인(조작 막기)
 
 - 앱이 `lite_ad_start` 로 표(ticket)를 받고, 보상형 광고에 사용자 id · 표를 실어 보낸다(AdMob 서버 확인 SSV).
-- AdMob 이 우리 엣지 함수 `admob-ssv` 를 부른다 → 서명 확인 → `economy.lite_ad_ssv` 가 표를 채운다.
+- AdMob 이 우리 엣지 함수 `admob-ssv` 를 부른다 → 서명 확인 → `public.lite_ad_ssv`(서비스 역할만) 가 표를 채운다.
 - 설정 `lite_ad_verify`: **"CLIENT"(지금 기본 — 앱의 "봤음"을 믿는다, LITE 가 테스트 판에만 있고 포인트 교환이 닫혀 있어서)** ·
   "SSV"(서버 확인만). **AdMob 계정을 열고 SSV 가 오는 것을 본 뒤 "SSV" 로 바꾼다** — 포인트 교환을 열기 전에 꼭.
 

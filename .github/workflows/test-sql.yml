@@ -80,6 +80,15 @@ jobs:
       - name: 레벨 속도(기준 러너)
         run: python3 tools/economy_sim/pace.py --check
 
+      # 라이트 경제 2판(0144) — 걸음 포인트 · 광고 한 편 지급 비율 · 플러스 · 하루 상한이 설계 목표 안인가(docs/lite-economy-v2-2026-12-08.md).
+      # 서버 설정(lite_rate_lv1 · lv20 · slot_steps · day_cap)을 바꾸면 모형도 함께
+      - name: 라이트 경제 2판 모형
+        run: python3 tools/economy_sim/lite_v2.py --check
+
+      # 엣지 함수의 계산(AdMob 서명 확인 · Play 구독 읽기 · 실시간 알림 · 서비스 계정 서명) — 네트워크 없이
+      - name: 엣지 함수 계산(광고 확인 · 플러스)
+        run: node --test supabase/functions/*/*.test.mjs
+
       # 함께 달리기 보너스(0120) — 실제 서버 규칙으로 탈주 · 더하기 · 번개 · 하루 최대 · 계정 삭제 · 소식 끊김을 돌려 본다.
       # 줄마다 OK / FAIL — 하나라도 FAIL · ERROR 면 멈춘다(점검 docs/점검-2026-11-21-보너스.md 의 구멍이 다시 열리지 않게)
       - name: 함께 달리기 보너스(장면 검사)
