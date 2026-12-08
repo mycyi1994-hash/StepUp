@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LITE 经济第 2 版(2026-12-08 0144)。前缀 lmo_。 -->
+<resources>
+    <string name="lmo_stamina_title">今日体力</string>
+    <string name="lmo_stamina_left">剩余%1$d分钟</string>
+    <string name="lmo_stamina_empty">今天的体力已用完</string>
+    <string name="lmo_pending_line">还有%1$d分钟的跑步没有变成积分</string>
+    <string name="lmo_recover_ad">看广告领取%1$d分钟体力</string>
+    <string name="lmo_recover_plus">立即领取%1$d分钟体力</string>
+    <string name="lmo_recover_done_all">今天能领的体力都领完了</string>
+
+    <string name="lmo_result_split">%1$d分钟变成了积分，%2$d分钟体力不足</string>
+    <string name="lmo_result_all_uncounted">体力不足，这次没有变成积分</string>
+    <string name="lmo_result_more_ad">看广告再领%1$d分钟</string>
+    <string name="lmo_result_more_plus">立即再领%1$d分钟</string>
+    <string name="lmo_result_double_ad">看广告多领%1$dP</string>
+    <string name="lmo_result_double_plus">立即多领%1$dP</string>
+
+    <string name="lmo_working">请稍候</string>
+    <string name="lmo_done_double">多领了%1$dP</string>
+    <string name="lmo_done_recover_points">领到体力，多领了%1$dP</string>
+    <string name="lmo_done_recover">领到体力了。还剩%1$d分钟</string>
+    <string name="lmo_no_fill">现在没有可看的广告。请稍后再试</string>
+    <string name="lmo_closed_early">看完广告才能领取</string>
+    <string name="lmo_limit">今天都领完了</string>
+    <string name="lmo_cap">今天能领的积分已经领完了</string>
+    <string name="lmo_not_now">现在无法领取</string>
+    <string name="lmo_pending">确认后就会到账</string>
+    <string name="lmo_failed">没能处理请求。请再试一次</string>
+    <string name="lmo_unavailable">现在无法使用此功能</string>
+
+    <string name="lmo_live_start">今天的体力还剩%1$d分钟</string>
+    <string name="lmo_live_empty_start">今天的体力已用完。跑完后领取体力就能变成积分</string>
+    <string name="lmo_live_out">体力用完了。跑完后领取体力就能变成积分</string>
+
+    <string name="lmo_shoe_per_1000">每1,000步</string>
+    <string name="lmo_shoe_per_slot">每10分钟</string>
+
+    <string name="lmo_plus_active">订阅中</string>
+    <string name="lmo_plus_price">每月 %1$s</string>
+    <string name="lmo_plus_benefit_ads">没有广告</string>
+    <string name="lmo_plus_benefit_instant">无需广告即可立即领取体力和双倍</string>
+    <string name="lmo_plus_benefit_stamina">每日体力翻倍</string>
+    <string name="lmo_plus_until">可使用到%1$s</string>
+    <string name="lmo_plus_store_only">请在从 Play 商店安装的应用中订阅</string>
+    <string name="lmo_plus_other_account">这是其他 StepUp 账号购买的订阅</string>
+    <string name="lmo_plus_not_found">无法确认此订阅</string>
+    <string name="lmo_plus_manage">管理订阅</string>
+    <string name="lmo_plus_started">StepUp Plus 已开通</string>
+    <string name="lmo_plus_checking">正在确认付款。确认后广告就会消失</string>
+    <string name="lmo_day_pattern">M月d日</string>
+
+    <string name="lmo_noads_plus">Plus 订阅中</string>
+    <string name="lmo_noads_today">今天无广告</string>
+    <string name="lmo_noads_already">今天的广告已经关闭了</string>
+    <string name="lmo_noads_bought">今晚12点前不会出现广告</string>
+    <string name="lmo_noads_short">积分不足</string>
+    <string name="lmo_noads_ask">用%1$d积分关闭广告到今晚12点吗？</string>
+    <string name="lmo_noads_use">关闭广告</string>
+</resources>

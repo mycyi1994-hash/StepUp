@@ -17,8 +17,39 @@ data class LiteRunRecorded(
     val verdict: String = "",
     /** 무효(VOID)면 사람 말 한 문장 — 서버 글 그대로. OK 면 빈 글자 */
     val reason: String = "",
+    // ── 경제 2판(서버 0144) — 1판 대답에는 없다(0 · false — 화면은 예전 그대로) ──
+    /** 체력이 덮은 시간 · 덮지 못한 시간(포인트 없이 기록만) · 덮지 못한 걸음 */
+    @SerialName("counted_sec") val countedSec: Long = 0,
+    @SerialName("uncounted_sec") val uncountedSec: Long = 0,
+    @SerialName("uncounted_steps") val uncountedSteps: Long = 0,
+    /** 걸음으로 받은 포인트(소수) */
+    @SerialName("walk_points") val walkPoints: Double = 0.0,
+    /** 지금 체력 회복 · 2배로 더 받을 수 있다(오늘 러닝만) · 2배로 더해질 포인트(어림) */
+    @SerialName("can_recover") val canRecover: Boolean = false,
+    @SerialName("can_double") val canDouble: Boolean = false,
+    @SerialName("double_bonus") val doubleBonus: Int = 0,
+    @SerialName("stamina_left_sec") val staminaLeftSec: Long? = null,
 ) {
     val accepted: Boolean get() = verdict == VERDICT_OK
+
+    /** 2판 대답인가 — 체력이 덮은 · 덮지 못한 시간이 온다 */
+    val economyV2: Boolean get() = countedSec > 0 || uncountedSec > 0 || staminaLeftSec != null
+
+    /**
+     * 광고 · 플러스로 더 받은 뒤 다시 읽은 러닝(lite_run)으로 고친 대답 — 결과 화면의 포인트 · 버튼이 따라 바뀐다.
+     * 오늘 포인트는 더해진 만큼만 올린다(서버가 상한 안에서 준 값).
+     */
+    fun settledBy(run: com.stepup.android.domain.lite.LiteRun): LiteRunRecorded = copy(
+        points = run.points,
+        todayPoints = todayPoints + (run.points - points).coerceAtLeast(0),
+        countedSec = run.countedSec,
+        uncountedSec = run.uncountedSec,
+        uncountedSteps = if (run.uncountedSec <= 0) 0 else uncountedSteps,
+        walkPoints = run.walkPoints,
+        canRecover = run.canRecover,
+        canDouble = run.canDouble,
+        doubleBonus = run.doubleBonus,
+    )
 
     companion object {
         const val VERDICT_OK = "OK"

@@ -14,6 +14,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.android.R
 import com.stepup.android.core.ExternalIntents
@@ -76,7 +77,11 @@ internal fun LiteRunLiveHost(session: WalkSessionState) {
     val km = RunDistance.liveKm(session.gpsKm, session.steps)
     val me = party.members.firstOrNull { it.isMe }
     val runners = if (flash) liteRunners(party, km) else emptyList()
-    val notice = liteLiveNotice(session)
+    // 경제 2판 — 출발할 때의 오늘 체력(달리는 동안 다른 러닝이 올라가 바뀌어도 이 러닝의 기준은 출발 때 값)
+    val liteMe by remember { com.stepup.android.data.repo.LiteRepository.shared.me }.collectAsStateWithLifecycle()
+    val economyKnown = liteMe?.economy != null
+    val startLeftSec = remember(session.startedAt, economyKnown) { liteMe?.economy?.stamina?.leftSec }
+    val notice = liteLiveNotice(session) ?: liteStaminaNotice(LiteStaminaLive.of(startLeftSec, session.elapsedSec))?.let { it to false }
     val ui = LiteLiveUi(
         paused = session.isPaused && session.saveStatus == com.stepup.android.service.RunSaveStatus.IDLE,
         elapsedSec = session.elapsedSec,
@@ -129,6 +134,41 @@ private fun liteLiveNotice(session: WalkSessionState): Pair<String, Boolean>? {
         session.gpsLost -> stringResource(R.string.lite_run_notice_signal) to false
         session.still -> stringResource(R.string.lite_run_notice_still) to false
         else -> null
+    }
+}
+
+/** 달리는 중 체력 한 줄(조용한 회색) — 출발 직후 남은 체력 · 다 쓴 뒤. 기록은 늘 계속된다 */
+@Composable
+private fun liteStaminaNotice(state: LiteStaminaLive?): String? = when (state) {
+    null -> null
+    is LiteStaminaLive.Start -> stringResource(R.string.lmo_live_start, state.minutes)
+    LiteStaminaLive.EmptyAtStart -> stringResource(R.string.lmo_live_empty_start)
+    LiteStaminaLive.Out -> stringResource(R.string.lmo_live_out)
+}
+
+/** 달리는 중 체력 안내의 때 */
+internal sealed interface LiteStaminaLive {
+    /** 출발 직후 — 오늘 남은 체력(분) */
+    data class Start(val minutes: Long) : LiteStaminaLive
+
+    /** 출발할 때 이미 다 썼다 — 이번 러닝은 기록만 */
+    data object EmptyAtStart : LiteStaminaLive
+
+    /** 달리다 다 썼다 — 기록은 계속 */
+    data object Out : LiteStaminaLive
+
+    companion object {
+        /** 출발 뒤 이 초 동안 남은 체력을 보인다 */
+        const val START_SHOW_SEC = 10L
+
+        /** [startLeftSec] — 출발 때 오늘 남은 체력(모르면 · 1판이면 null), [elapsedSec] — 달린 초 */
+        fun of(startLeftSec: Long?, elapsedSec: Long): LiteStaminaLive? = when {
+            startLeftSec == null -> null
+            startLeftSec <= 0 -> if (elapsedSec < START_SHOW_SEC) EmptyAtStart else null
+            elapsedSec >= startLeftSec -> Out
+            elapsedSec < START_SHOW_SEC -> Start((startLeftSec / 60).coerceAtLeast(1))
+            else -> null
+        }
     }
 }
 
@@ -193,6 +233,10 @@ private fun LiteRunResultHost(session: WalkSessionState, onDone: () -> Unit) {
         points is LitePoints.Earned && LiteResultRules.capReached(answer) -> stringResource(R.string.lite_run_cap_reached)
         else -> null
     }
+    // 경제 2판 — 서버 대답의 덮은 · 덮지 못한 몫과 더 받기(받은 뒤에는 다시 읽은 러닝으로 대답이 바뀐다)
+    val meNow by remember { com.stepup.android.data.repo.LiteRepository.shared.me }.collectAsStateWithLifecycle()
+    val money = liteRunMoney(answer, meNow?.economy, points)
+    val claim = com.stepup.android.ui.lite.rememberLiteClaim(runId = answer?.runId?.takeIf { it.isNotBlank() })
     val together = maxOf(members.size, session.lastGroupSize, 1)
     val faces = if (members.isNotEmpty()) members.map { it.id to it.isMe } else List(together) { i -> "runner-$i" to (i == 0) }
     var sharing by rememberSaveable { mutableStateOf(false) }
@@ -220,6 +264,16 @@ private fun LiteRunResultHost(session: WalkSessionState, onDone: () -> Unit) {
         },
         onShare = { sharing = true },
         onDone = done,
+        money = money?.takeIf { it.any || it.uncountedSec > 0 }?.let { m ->
+            {
+                com.stepup.android.ui.lite.LiteRunMoneyBlock(
+                    m, working = claim.working,
+                    onRecover = { claim.claim(com.stepup.android.domain.lite.LiteAdKind.RECOVER, answer?.runId) },
+                    onDouble = { claim.claim(com.stepup.android.domain.lite.LiteAdKind.DOUBLE, answer?.runId) },
+                )
+            }
+        },
+        moneyHeight = money?.let(::liteMoneyHeight) ?: 0.dp,
     )
     if (sharing) {
         // 공유는 앱 공용 공유 시트(지도 · 기록 카드) — 신발 카드 · SUP 는 없다(라이트)
@@ -229,3 +283,23 @@ private fun LiteRunResultHost(session: WalkSessionState, onDone: () -> Unit) {
         )
     }
 }
+
+/**
+ * 결과 화면의 더 받기 — 2판 서버 대답이고 포인트가 쌓인 러닝일 때만(1판 · 무효 · 확인 전이면 null). 버튼은 서버가 받을 수 있다고 하고
+ * 오늘 횟수가 남았을 때만.
+ */
+internal fun liteRunMoney(
+    answer: com.stepup.android.data.remote.LiteRunRecorded?,
+    economy: com.stepup.android.domain.lite.LiteEconomyV2?,
+    points: LitePoints,
+    nowMs: Long = System.currentTimeMillis(),
+): com.stepup.android.ui.lite.LiteRunMoney? {
+    if (answer == null || economy == null || !answer.economyV2 || points !is LitePoints.Earned) return null
+    return com.stepup.android.ui.lite.LiteRunMoney.of(
+        answer.countedSec, answer.uncountedSec, answer.canRecover, answer.canDouble, answer.doubleBonus, economy, nowMs,
+    )
+}
+
+/** 더 받기 묶음의 대략 높이 — 광고 자리를 그만큼 줄인다 */
+internal fun liteMoneyHeight(m: com.stepup.android.ui.lite.LiteRunMoney): androidx.compose.ui.unit.Dp =
+    (if (m.uncountedSec > 0) 40.dp else 0.dp) + (if (m.canRecover) 62.dp else 0.dp) + (if (m.canDouble) 58.dp else 0.dp)

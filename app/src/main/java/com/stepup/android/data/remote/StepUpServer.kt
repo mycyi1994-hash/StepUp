@@ -113,6 +113,9 @@ class StepUpServer(
 
     internal val restUrl get() = "${baseUrl.trimEnd('/')}/rest/v1"
 
+    /** 엣지 함수(supabase/functions) — 로그인한 사람의 출입증을 [headers] 로 싣는다(라이트 플러스 확인 play-billing) */
+    internal val functionsUrl get() = "${baseUrl.trimEnd('/')}/functions/v1"
+
     /** 접속 코드 문(0079)이 요청을 막았을 때(403 access_required) 부른다 — 권한을 다시 묻게. 앱이 정한다 */
     @Volatile
     var onAccessRequired: (() -> Unit)? = null

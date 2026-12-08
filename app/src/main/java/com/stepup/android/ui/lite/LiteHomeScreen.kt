@@ -54,7 +54,14 @@ fun LiteHomeScreen(onStart: () -> Unit, onFlash: () -> Unit) {
     val me by rememberLiteMe()
     val steps by remember { ServiceLocator.stepRepository.todaySteps }.collectAsStateWithLifecycle()
     val goal by remember { ServiceLocator.userPrefs.liteDailyGoal }.collectAsStateWithLifecycle(initialValue = null)
-    LiteHomeContent(points = me?.points, steps = steps, goal = goal, onStart = onStart, flashCard = { LiteFlashCard(onFlash) })
+    val economy = me?.economy
+    val claim = rememberLiteClaim()
+    LiteHomeContent(
+        points = me?.points, steps = steps, goal = goal, onStart = onStart, flashCard = { LiteFlashCard(onFlash) },
+        stamina = economy?.let { e ->
+            { LiteStaminaCard(e, working = claim.working != null, onRecover = { claim.claim(com.stepup.android.domain.lite.LiteAdKind.RECOVER) }) }
+        },
+    )
 }
 
 /** 메인 — 상태 없는 그림(화면 캡처 검사가 바로 그린다). [points] 를 모르면 칩을 두지 않는다 */
@@ -65,12 +72,14 @@ fun LiteHomeContent(
     goal: Int?,
     onStart: () -> Unit,
     flashCard: @Composable () -> Unit,
-    ads: Boolean = LiteAds.PLACEHOLDER,
+    ads: Boolean = liteAdsShown(),
+    /** 경제 2판의 오늘 체력 카드 — 1판 서버면 null(예전 그대로) */
+    stamina: (@Composable () -> Unit)? = null,
 ) {
     val c = Lite.colors
     BoxWithConstraints(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars).testTag("lite-home")) {
-        // 고리 크기 — 시안 248, 낮은 화면 · 큰 글씨에서는 머리 · 버튼 · 카드 · 광고 띠 자리를 먼저 남긴다
-        val ring = min(248.dp, (maxHeight - 400.dp)).coerceAtLeast(132.dp)
+        // 고리 크기 — 시안 248, 낮은 화면 · 큰 글씨에서는 머리 · 버튼 · 카드 · 광고 띠(· 체력 카드) 자리를 먼저 남긴다
+        val ring = min(248.dp, (maxHeight - 400.dp - (if (stamina != null) 132.dp else 0.dp))).coerceAtLeast(132.dp)
         LiteFillColumn {
             Row(Modifier.fillMaxWidth().heightIn(min = 58.dp).padding(start = 4.dp, top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Wordmark(BrandLogoRole.Header, Modifier.weight(1f))
@@ -84,6 +93,10 @@ fun LiteHomeContent(
                 contentAlignment = Alignment.Center,
             ) {
                 StepsRing(steps, goal, ring)
+            }
+            if (stamina != null) {
+                stamina()
+                Spacer(Modifier.height(10.dp))
             }
             LitePrimaryButton(
                 stringResource(R.string.lsh_run_start), onStart, Modifier.testTag("lite-run-start"),

@@ -95,6 +95,10 @@ internal fun LiteRunResultContent(
     map: (@Composable BoxScope.() -> Unit)?,
     onShare: () -> Unit,
     onDone: () -> Unit,
+    /** 경제 2판 — 덮은 · 덮지 못한 몫과 광고(플러스면 광고 없이)로 더 받기. 1판이면 null */
+    money: (@Composable () -> Unit)? = null,
+    /** [money] 의 대략 높이(광고 자리를 그만큼 줄인다) */
+    moneyHeight: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
     val c = StepUpUi.colors
     BackHandler { onDone() }
@@ -103,7 +107,7 @@ internal fun LiteRunResultContent(
         // 광고 자리는 남는 자리를 채운다(시안 06 · 12) — 위의 그림 · 제목 · 칩 · 숫자 칸(· 지도)의 대략 높이를 빼고, 넘치면 스크롤
         val above = if (ui.flash) 470.dp else 600.dp
         val extra = (if (ui.note != null) 26.dp else 0.dp) + (if (ui.levelUp != null) 28.dp else 0.dp) +
-            (if (!ui.flash && map == null) (-180).dp else 0.dp)
+            (if (!ui.flash && map == null) (-180).dp else 0.dp) + (if (money != null) moneyHeight else 0.dp)
         val adHeight = (maxHeight - above - extra).coerceIn(110.dp, 320.dp)
         Column(
             Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp),
@@ -133,6 +137,10 @@ internal fun LiteRunResultContent(
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.lite_run_level, level), style = liteNumber(16.sp, c.primary))
                 }
+            }
+            if (money != null) {
+                Spacer(Modifier.height(10.dp))
+                money()
             }
             if (ui.flash) {
                 Spacer(Modifier.height(16.dp))

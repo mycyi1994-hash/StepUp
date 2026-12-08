@@ -38,6 +38,10 @@ interface LiteRunDao {
     @Query("SELECT * FROM walk_sessions WHERE $LITE_RUNS AND recordingOwner = :owner AND startedAt = :startedAt ORDER BY id DESC LIMIT 1")
     fun observeRun(owner: String, startedAt: Long): Flow<WalkSessionEntity?>
 
+    /** 서버 러닝 번호(lite_record_run 의 run_id — claimSessionHash 에 적는다)로 이 폰의 라이트 러닝 줄 하나 */
+    @Query("SELECT * FROM walk_sessions WHERE $LITE_RUNS AND claimSessionHash = :runId ORDER BY id DESC LIMIT 1")
+    suspend fun byServerRun(runId: String): WalkSessionEntity?
+
     /** 이 계정에서 아직 서버가 확인하지 않은 라이트 러닝 — 라이트 내 기록이 "확인 중"으로 앞에 붙일 수 있다(최근 먼저) */
     @Query(
         "SELECT * FROM walk_sessions WHERE $LITE_RUNS AND recordingOwner = :owner AND uploadState IN ('PENDING', 'FAILED') " +

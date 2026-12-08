@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LITE 경제 2판(2026-12-08 서버 0144) — 오늘 체력 · 광고(플러스면 광고 없이)로 더 받기 · 플러스 구독 · 광고 없는 하루. 앞머리 lmo_. -->
+<resources>
+    <string name="lmo_stamina_title">오늘 체력</string>
+    <string name="lmo_stamina_left">%1$d분 남음</string>
+    <string name="lmo_stamina_empty">오늘 체력을 다 썼어요</string>
+    <string name="lmo_pending_line">아직 포인트가 되지 않은 러닝 %1$d분이 있어요</string>
+    <string name="lmo_recover_ad">광고 보고 체력 %1$d분 받기</string>
+    <string name="lmo_recover_plus">체력 %1$d분 바로 받기</string>
+    <string name="lmo_recover_done_all">오늘 받을 수 있는 체력은 다 받았어요</string>
+
+    <string name="lmo_result_split">%1$d분은 포인트가 됐고 %2$d분은 체력이 모자랐어요</string>
+    <string name="lmo_result_all_uncounted">체력이 모자라 포인트가 되지 않았어요</string>
+    <string name="lmo_result_more_ad">광고 보고 %1$d분 더 받기</string>
+    <string name="lmo_result_more_plus">%1$d분 더 바로 받기</string>
+    <string name="lmo_result_double_ad">광고 보고 %1$dP 더 받기</string>
+    <string name="lmo_result_double_plus">%1$dP 더 바로 받기</string>
+
+    <string name="lmo_working">잠시만 기다려 주세요</string>
+    <string name="lmo_done_double">%1$dP 더 받았어요</string>
+    <string name="lmo_done_recover_points">체력을 받아 %1$dP 더 받았어요</string>
+    <string name="lmo_done_recover">체력을 받았어요. 이제 %1$d분 남았어요</string>
+    <string name="lmo_no_fill">지금은 볼 수 있는 광고가 없어요. 조금 뒤에 다시 해 주세요</string>
+    <string name="lmo_closed_early">광고를 끝까지 보면 받을 수 있어요</string>
+    <string name="lmo_limit">오늘은 다 받았어요</string>
+    <string name="lmo_cap">오늘 받을 수 있는 포인트는 다 받았어요</string>
+    <string name="lmo_not_now">지금은 받을 수 없어요</string>
+    <string name="lmo_pending">확인되면 들어가요</string>
+    <string name="lmo_failed">요청을 처리하지 못했어요. 다시 해 주세요</string>
+    <string name="lmo_unavailable">지금은 이 기능을 쓸 수 없어요</string>
+
+    <string name="lmo_live_start">오늘 체력 %1$d분 남았어요</string>
+    <string name="lmo_live_empty_start">오늘 체력을 다 썼어요. 끝난 뒤에 체력을 받으면 포인트가 돼요</string>
+    <string name="lmo_live_out">체력을 다 썼어요. 끝난 뒤에 체력을 받으면 포인트가 돼요</string>
+
+    <string name="lmo_shoe_per_1000">1,000보마다</string>
+    <string name="lmo_shoe_per_slot">10분에</string>
+
+    <string name="lmo_plus_active">구독 중</string>
+    <string name="lmo_plus_price">월 %1$s</string>
+    <string name="lmo_plus_benefit_ads">광고가 나오지 않아요</string>
+    <string name="lmo_plus_benefit_instant">체력과 2배를 광고 없이 바로 받아요</string>
+    <string name="lmo_plus_benefit_stamina">하루 체력이 두 배예요</string>
+    <string name="lmo_plus_until">%1$s까지 이용할 수 있어요</string>
+    <string name="lmo_plus_store_only">구독은 Play 스토어에서 받은 앱에서 할 수 있어요</string>
+    <string name="lmo_plus_other_account">다른 StepUp 계정으로 산 구독이에요</string>
+    <string name="lmo_plus_not_found">구독을 확인하지 못했어요</string>
+    <string name="lmo_plus_manage">구독 관리</string>
+    <string name="lmo_plus_started">StepUp 플러스를 시작했어요</string>
+    <string name="lmo_plus_checking">결제를 확인하고 있어요. 확인되면 광고가 사라져요</string>
+    <string name="lmo_day_pattern">M월 d일</string>
+
+    <string name="lmo_noads_plus">플러스 구독 중</string>
+    <string name="lmo_noads_today">오늘 광고 없음</string>
+    <string name="lmo_noads_already">오늘은 이미 광고가 꺼져 있어요</string>
+    <string name="lmo_noads_bought">오늘 밤 12시까지 광고가 나오지 않아요</string>
+    <string name="lmo_noads_short">포인트가 모자라요</string>
+    <string name="lmo_noads_ask">%1$d포인트로 오늘 밤 12시까지 광고를 끌까요?</string>
+    <string name="lmo_noads_use">광고 끄기</string>
+</resources>

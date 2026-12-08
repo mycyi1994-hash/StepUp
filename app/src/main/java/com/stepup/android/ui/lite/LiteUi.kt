@@ -152,6 +152,9 @@ fun liteNum(size: TextUnit, color: Color): TextStyle = TextStyle(
 /** "곧 열려요" 한 줄 — 잠근 칸을 누르면 라이트 셸이 아래에 잠깐 띄운다 */
 val LocalLiteSoon = compositionLocalOf<() -> Unit> { {} }
 
+/** 한 줄 결과(광고로 받기 · 광고 없는 하루 · 플러스) — 라이트 셸이 아래에 잠깐 띄운다. (글, 좋은 소식인가) */
+val LocalLiteNotice = compositionLocalOf<(String, Boolean) -> Unit> { { _, _ -> } }
+
 @Composable
 internal fun ProvideLiteSoon(show: () -> Unit, content: @Composable () -> Unit) {
     CompositionLocalProvider(LocalLiteSoon provides show, content = content)

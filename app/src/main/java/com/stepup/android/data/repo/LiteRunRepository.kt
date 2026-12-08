@@ -131,6 +131,19 @@ class LiteRunUploads(
         UploadRun(signed = signed, rejected = rejected, failed = failed, shouldRetry = failed > 0)
     }
 
+    /**
+     * 광고 · 플러스로 더 받은 뒤 다시 읽은 러닝([run]) — 결과 화면의 대답(포인트 · 남은 버튼)과 폰 DB 의 포인트를 서버 값으로 고친다.
+     * 이 실행에서 확인한 러닝이 아니면 DB 만.
+     */
+    suspend fun settle(run: com.stepup.android.domain.lite.LiteRun) {
+        _recorded.update { map ->
+            map.mapValues { (_, answer) -> if (answer.runId == run.id) answer.settledBy(run) else answer }
+        }
+        dao.byServerRun(run.id)?.let { row ->
+            if (row.pointsEarned != run.points.toDouble()) dao.update(row.copy(pointsEarned = run.points.toDouble()))
+        }
+    }
+
     companion object {
         /**
          * lite_record_run 의 p — {client_id, started_at, ended_at, active_sec, steps, distance_m, route?, flash_post_id?}(서버 0135).

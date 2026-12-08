@@ -34,12 +34,14 @@ import androidx.compose.ui.unit.sp
 import com.stepup.android.R
 import com.stepup.android.domain.lite.LiteFormat
 import com.stepup.android.domain.lite.LiteMe
+import com.stepup.android.domain.lite.LiteMoneyFormat
 import com.stepup.android.domain.lite.LiteShoe
 
 /**
  * 내 신발(시안 17) — 라이트 신발 하나(가입 때 받은 기본 신발): 무대 위 이름 · 레벨, 다음 레벨까지 남은 걸음 막대,
  * 하루 최대 · 오늘 받은 포인트 · 달린 거리, 남은 자리를 채우는 스댕이 그림, 아래 "다른 신발 보기"(신발 사기 — 잠금).
  * 라이트 신발은 능력치가 없다(약속) — 시안의 "포인트 더 +4%" 자리는 서버 값인 하루 최대 · 오늘 받은 포인트로 바꿨다.
+ * 경제 2판(서버 0144)이면 하루 최대 · 거리 대신 신발 레벨이 정하는 값(1,000보마다 · 10분에)을 보인다.
  */
 @Composable
 fun LiteShoeScreen(onBack: () -> Unit, onShop: () -> Unit) {
@@ -72,11 +74,21 @@ fun LiteShoeContent(me: LiteMe?, onBack: () -> Unit = {}, onShop: () -> Unit = {
             Spacer(Modifier.height(10.dp))
             LiteCard(Modifier.fillMaxWidth()) {
                 Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
-                    Fact(stringResource(R.string.lsh_fact_cap), shoe?.let { LiteFormat.count(it.cap.toLong()) }, stringResource(R.string.lsh_point_unit), "cap")
+                    val economy = me?.economy
+                    if (economy != null) {
+                        // 경제 2판 — 신발 레벨이 정하는 값: 1,000보마다 · 10분에(서버 값 그대로)
+                        Fact(stringResource(R.string.lmo_shoe_per_1000), LiteMoneyFormat.rate(economy.rate.per1000), stringResource(R.string.lsh_point_unit), "rate")
+                        FactDivider()
+                        Fact(stringResource(R.string.lmo_shoe_per_slot), LiteMoneyFormat.slot(economy.rate.slotPoints), stringResource(R.string.lsh_point_unit), "slot")
+                    } else {
+                        Fact(stringResource(R.string.lsh_fact_cap), shoe?.let { LiteFormat.count(it.cap.toLong()) }, stringResource(R.string.lsh_point_unit), "cap")
+                    }
                     FactDivider()
                     Fact(stringResource(R.string.lsh_fact_today), me?.let { LiteFormat.count(it.todayPoints.toLong()) }, stringResource(R.string.lsh_point_unit), "today")
-                    FactDivider()
-                    Fact(stringResource(R.string.lsh_fact_distance), me?.let { LiteFormat.km1(it.totalKm) }, stringResource(R.string.lsh_km), "distance")
+                    if (economy == null) {
+                        FactDivider()
+                        Fact(stringResource(R.string.lsh_fact_distance), me?.let { LiteFormat.km1(it.totalKm) }, stringResource(R.string.lsh_km), "distance")
+                    }
                 }
             }
             Spacer(Modifier.height(10.dp))
