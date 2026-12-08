@@ -67,14 +67,38 @@ fun LiteRecordDetailScreen(id: String, onBack: () -> Unit) {
     var load by remember(id) { mutableStateOf<LiteRunLoad>(LiteRunLoad.Loading) }
     var tries by remember { mutableIntStateOf(0) }
     LaunchedEffect(id, tries) {
-        load = LiteRunLoad.Loading
+        // 다시 읽기(더 받은 뒤)는 지금 화면을 두고 바꾼다 — 처음만 "불러오는 중"
+        if (load !is LiteRunLoad.Ready || tries == 0) load = LiteRunLoad.Loading
         load = when (val r = LiteRepository.shared.run(id)) {
             is LiteCall.Ok -> LiteRunLoad.Ready(r.value)
             else -> LiteRunLoad.Failed
         }
     }
     var sharing by rememberSaveable { mutableStateOf(false) }
-    LiteRecordDetailContent(load, onBack = onBack, onShare = { sharing = true }, onRetry = { tries++ })
+    // 경제 2판 — 오늘 러닝이면 광고(플러스면 광고 없이)로 더 받기. 받은 뒤 이 러닝을 다시 읽는다(서버가 정한 포인트 · 남은 버튼)
+    val me by rememberLiteMe()
+    val economy = me?.economy
+    val claim = rememberLiteClaim(runId = id.takeIf { it.isNotBlank() }) { tries++ }
+    val ready = (load as? LiteRunLoad.Ready)?.run
+    val money = if (economy != null && ready != null && !ready.void && (ready.canRecover || ready.canDouble || ready.uncountedSec > 0)) {
+        LiteRunMoney.of(
+            ready.countedSec, ready.uncountedSec, ready.canRecover, ready.canDouble, ready.doubleBonus, economy, System.currentTimeMillis(),
+        )
+    } else {
+        null
+    }
+    LiteRecordDetailContent(
+        load, onBack = onBack, onShare = { sharing = true }, onRetry = { tries++ },
+        money = money?.let { m ->
+            {
+                LiteRunMoneyBlock(
+                    m, working = claim.working,
+                    onRecover = { claim.claim(com.stepup.android.domain.lite.LiteAdKind.RECOVER, id) },
+                    onDouble = { claim.claim(com.stepup.android.domain.lite.LiteAdKind.DOUBLE, id) },
+                )
+            }
+        },
+    )
     val run = (load as? LiteRunLoad.Ready)?.run
     if (sharing && run != null) {
         // 공유는 PRO 러닝 공유와 같은 시트(지도 · 기록 카드) — 포인트 · SUP 는 적지 않는다
@@ -94,6 +118,8 @@ fun LiteRecordDetailContent(
     onRetry: () -> Unit = {},
     zone: ZoneId = ZoneId.systemDefault(),
     map: Boolean = true,
+    /** 경제 2판 — 오늘 러닝의 더 받기(1판 · 지난 러닝이면 null) */
+    money: (@Composable () -> Unit)? = null,
 ) {
     val c = Lite.colors
     val run = (load as? LiteRunLoad.Ready)?.run
@@ -105,6 +131,10 @@ fun LiteRecordDetailContent(
                 LiteRunLoad.Failed -> NoteCard(stringResource(R.string.lsh_record_failed), stringResource(R.string.lsh_retry), onRetry)
                 is LiteRunLoad.Ready -> {
                     Hero(load.run, map)
+                    if (money != null) {
+                        Spacer(Modifier.height(12.dp))
+                        money()
+                    }
                     val splits = remember(load.run.id) { LiteSplits.of(load.run.route) }
                     if (splits.isNotEmpty()) {
                         Spacer(Modifier.height(10.dp))

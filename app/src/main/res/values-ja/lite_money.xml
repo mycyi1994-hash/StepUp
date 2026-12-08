@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LITE 経済 2版(2026-12-08 サーバー 0144)。接頭辞 lmo_。 -->
+<resources>
+    <string name="lmo_stamina_title">今日の体力</string>
+    <string name="lmo_stamina_left">残り%1$d分</string>
+    <string name="lmo_stamina_empty">今日の体力を使い切りました</string>
+    <string name="lmo_pending_line">まだポイントになっていないラン%1$d分があります</string>
+    <string name="lmo_recover_ad">広告を見て体力%1$d分もらう</string>
+    <string name="lmo_recover_plus">体力%1$d分をすぐもらう</string>
+    <string name="lmo_recover_done_all">今日もらえる体力はすべてもらいました</string>
+
+    <string name="lmo_result_split">%1$d分はポイントになり、%2$d分は体力が足りませんでした</string>
+    <string name="lmo_result_all_uncounted">体力が足りずポイントになりませんでした</string>
+    <string name="lmo_result_more_ad">広告を見てあと%1$d分もらう</string>
+    <string name="lmo_result_more_plus">あと%1$d分をすぐもらう</string>
+    <string name="lmo_result_double_ad">広告を見て%1$dPもっともらう</string>
+    <string name="lmo_result_double_plus">%1$dPをすぐもっともらう</string>
+
+    <string name="lmo_working">少々お待ちください</string>
+    <string name="lmo_done_double">%1$dPもっともらいました</string>
+    <string name="lmo_done_recover_points">体力をもらって%1$dPもっともらいました</string>
+    <string name="lmo_done_recover">体力をもらいました。残りは%1$d分です</string>
+    <string name="lmo_no_fill">今見られる広告がありません。少し後でもう一度お試しください</string>
+    <string name="lmo_closed_early">広告を最後まで見るともらえます</string>
+    <string name="lmo_limit">今日はすべてもらいました</string>
+    <string name="lmo_cap">今日もらえるポイントはすべてもらいました</string>
+    <string name="lmo_not_now">今はもらえません</string>
+    <string name="lmo_pending">確認できたら入ります</string>
+    <string name="lmo_failed">処理できませんでした。もう一度お試しください</string>
+    <string name="lmo_unavailable">今はこの機能を使えません</string>
+
+    <string name="lmo_live_start">今日の体力は残り%1$d分です</string>
+    <string name="lmo_live_empty_start">今日の体力を使い切りました。終わったあと体力をもらうとポイントになります</string>
+    <string name="lmo_live_out">体力を使い切りました。終わったあと体力をもらうとポイントになります</string>
+
+    <string name="lmo_shoe_per_1000">1,000歩ごと</string>
+    <string name="lmo_shoe_per_slot">10分で</string>
+
+    <string name="lmo_plus_active">登録中</string>
+    <string name="lmo_plus_price">月額 %1$s</string>
+    <string name="lmo_plus_benefit_ads">広告が出ません</string>
+    <string name="lmo_plus_benefit_instant">体力と2倍を広告なしですぐもらえます</string>
+    <string name="lmo_plus_benefit_stamina">1日の体力が2倍です</string>
+    <string name="lmo_plus_until">%1$sまで使えます</string>
+    <string name="lmo_plus_store_only">登録はPlayストアから入れたアプリでできます</string>
+    <string name="lmo_plus_other_account">別のStepUpアカウントで購入した登録です</string>
+    <string name="lmo_plus_not_found">登録を確認できませんでした</string>
+    <string name="lmo_plus_manage">登録の管理</string>
+    <string name="lmo_plus_started">StepUp プラスを始めました</string>
+    <string name="lmo_plus_checking">お支払いを確認しています。確認できたら広告が消えます</string>
+    <string name="lmo_day_pattern">M月d日</string>
+
+    <string name="lmo_noads_plus">プラス登録中</string>
+    <string name="lmo_noads_today">今日は広告なし</string>
+    <string name="lmo_noads_already">今日はもう広告がオフです</string>
+    <string name="lmo_noads_bought">今夜12時まで広告が出ません</string>
+    <string name="lmo_noads_short">ポイントが足りません</string>
+    <string name="lmo_noads_ask">%1$dポイントで今夜12時まで広告をオフにしますか?</string>
+    <string name="lmo_noads_use">広告をオフにする</string>
+</resources>

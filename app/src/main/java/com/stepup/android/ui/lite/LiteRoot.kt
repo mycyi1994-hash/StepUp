@@ -22,6 +22,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -113,6 +114,25 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
     LaunchedEffect(Unit) {
         if (StepPermissions.hasActivityRecognition(context)) ServiceLocator.stepRepository.startTracking()
     }
+    // 광고 SDK 를 깨운다(테스트 판만 — 스토어 판은 빈 자리). 여러 번 불러도 된다
+    LaunchedEffect(Unit) { runCatching { com.stepup.android.ads.LiteAdsImpl.init(context.applicationContext) } }
+    // 경제 2판 — 광고 자리의 모습(플러스 · 광고 없는 하루면 없음). 광고 없는 하루가 끝나는 순간(자정) 다시 본다
+    val meNow by rememberLiteMe()
+    var adTick by remember { mutableIntStateOf(0) }
+    val adMode = remember(meNow, adTick) { LiteAds.mode(meNow, System.currentTimeMillis()) }
+    LaunchedEffect(meNow?.economy?.noadsUntilMs, meNow?.economy?.plus?.untilMs) {
+        val now = System.currentTimeMillis()
+        val next = listOfNotNull(meNow?.economy?.noadsUntilMs, meNow?.economy?.plus?.untilMs).filter { it > now }.minOrNull()
+        if (next != null) {
+            delay((next - now).coerceAtMost(6 * 60 * 60_000L) + 1_000)
+            adTick++
+        }
+    }
+    // 플러스를 Play 에서 샀는데 서버가 모르면(다른 폰 · 확인이 끊김) 한 번 다시 확인시킨다
+    LaunchedEffect(meNow?.economy != null) {
+        val economy = meNow?.economy ?: return@LaunchedEffect
+        com.stepup.android.data.repo.LitePlusFlow.restoreOnce(context, economy.plus.activeAt(System.currentTimeMillis()))
+    }
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         val job = scope.launch {
             repo.ensureJoined()
@@ -121,13 +141,16 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
         onPauseOrDispose { job.cancel() }
     }
 
-    // 잠근 칸("준비 중")을 누르면 아래에 잠깐 "곧 열려요"
+    // 잠근 칸("준비 중")을 누르면 아래에 잠깐 "곧 열려요" · 광고로 받기 같은 한 줄 결과
     var notice by remember { mutableStateOf<String?>(null) }
+    var noticeOk by remember { mutableStateOf(false) }
     val soonText = stringResource(R.string.lsh_soon)
     val deletedText = stringResource(R.string.lsh_deleted)
     LaunchedEffect(notice) {
-        if (notice != null) {
-            delay(2_000)
+        val shown = notice
+        if (shown != null) {
+            // 긴 글(광고 · 결제 결과 두 문장)은 조금 더 오래
+            delay(if (shown.length > 24) 3_200 else 2_000)
             notice = null
         }
     }
@@ -174,7 +197,11 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
         }
     }
 
-    ProvideLiteSoon({ notice = soonText }) {
+    ProvideLiteSoon({ noticeOk = false; notice = soonText }) {
+      androidx.compose.runtime.CompositionLocalProvider(
+          LocalLiteAdMode provides adMode,
+          LocalLiteNotice provides { text, ok -> noticeOk = ok; notice = text },
+      ) {
         Box(Modifier.fillMaxSize().background(c.bg).testTag("lite-root")) {
             Scaffold(
                 containerColor = c.bg,
@@ -248,6 +275,7 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
                             com.stepup.android.ui.screens.settings.ConnectedAccountsScreen(
                                 onBack = { nav.popBackStack() }, showWallet = false, lite = true,
                                 onLiteDeleted = {
+                                    noticeOk = false
                                     notice = deletedText
                                     nav.popBackStack()
                                 },
@@ -259,7 +287,7 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
             }
             BlueToast(
                 notice, Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 24.dp, vertical = 88.dp),
-                success = false, tag = "lite-soon-notice",
+                success = noticeOk, tag = "lite-soon-notice",
             )
             if (switchOpen) {
                 LiteSwitchDialog(
@@ -272,6 +300,7 @@ fun LiteRoot(nav: NavHostController = rememberNavController()) {
                 )
             }
         }
+      }
     }
 }
 

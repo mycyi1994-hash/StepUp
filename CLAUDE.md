@@ -1,5 +1,22 @@
 # StepUp — 작업 메모
 
+## 최신 — LITE 경제 2판: 포인트는 걸어서만 · 광고는 체력 · 2배권 · 플러스 구독 (2026-12-08, 서버 0144)
+
+사용자 "lite 는 pro 랑 아예 분리 · 인앱결제로" → "체력회복, 보상 x2 배권 이런거만 광고 리워드로 · 오로지 포인트는 걸어서만" → "전부다만들어놔".
+설계 [docs/lite-economy-v2-2026-12-08.md](docs/lite-economy-v2-2026-12-08.md) · 약속 [docs/lite-economy-v2-contract-2026-12.md](docs/lite-economy-v2-contract-2026-12.md) ·
+숫자 `tools/economy_sim/lite_v2.py --check`(CI — 광고 한 편이 늘리는 포인트는 만렙에서도 광고 수익의 44% 안, 값을 바꾸면 서버 설정과 함께).
+- 서버 0144: `lite_record_run` 은 `lite_economy_rule` "V1"(0135 그대로) / "V2" — 체력(하루 10분, 플러스 20분)이 덮은 걸음만 1,000보마다 레벨 값(1.0 ~ 2.2P),
+  나머지는 계정에 이어 받음(`point_frac`), 하루 안전 상한 60. `lite_ad_start` · `lite_ad_finish`(체력 회복 10분 하루 5 · 2배권 하루 3, 플러스면 광고 없이) ·
+  `lite_noads_buy`(50P · 자정까지) · `lite_plus`(앱은 읽기만). 광고 확인 `lite_ad_verify` "CLIENT"(지금) → AdMob 콜백을 본 뒤 "SSV"(**포인트 교환을 열기 전에 꼭**).
+  엣지 함수 `admob-ssv` · `play-billing`(둘 다 `--no-verify-jwt`, 순수 부분은 node 검사). **`lite_record_run` · `lite_me` 는 0144 가 마지막 정의다.**
+- 앱: 광고(Google Mobile Ads **24.8.0** — 24.9 부터 Kotlin 2.2 메타데이터라 못 읽는다) · 결제(Play Billing 8.3.0)는 **테스트 판(debug · qa)에만**(`src/liteAds/` 의
+  `com.stepup.android.ads.LiteAdsImpl` · `LiteBillingImpl`), 스토어 판은 같은 이름의 빈 자리(`src/noLiteAds/`) — 두 파일의 모양을 함께 바꾼다. 화면은 `ads/LiteMoney.kt` 만 안다.
+  광고 id 는 빌드 값(`ADMOB_*` 저장소 변수 · 없으면 구글 시험 id). 화면 `ui/lite/LiteMoneyUi.kt` · `LitePlusScreens.kt` · 흐름 `data/repo/LiteRewards.kt` · 값 `domain/lite/LiteEconomy.kt`,
+  글 `lite_money.xml`. `lite_me` 에 `economy` 키가 없으면(V1 · 옛 서버) 모든 화면이 예전 그대로.
+- 정책: 광고는 포인트를 직접 주지 않는다(AdMob — 현금성 보상 금지), 받을 것을 버튼에 미리 적는다, 달리는 중 · 잠금 화면 · 전면 광고 없음. 포인트를 팔거나 구독에 얹지 않는다.
+- 손일(AdMob 계정 · 광고 단위 · SSV 주소 · app-ads.txt · Play 구독 상품 · 서비스 계정 · 비밀 · 함수 배포)은 docs/운영-배포후-할일.md "LITE 광고 · 플러스".
+  라이트를 스토어에 열 때 바꿀 것은 docs/PLAY-STORE.md "라이트 광고 · 플러스 구독".
+
 ## 최신 — 스댕이 키우기 0140 확장판: 미션 · 사료/공 · 7단계 · 졸업 선물 · 꾸미기 · 테마 · 성격 (2026-12-07 ~ 08, 서버 0140 ~ 0143)
 
 대표가 납품받은 상세기획 최종본(12-04, 기획서 31장 · 화면 230상태 · 로티 · 소리 65 · 그림)을 사용자 "홈화면 건드리지 말고 나머지 적용"으로 넣었다. **기획서 원문 · 화면 PNG · 시연 영상은 저장소에 넣지 않는다**(운영 수치 — 납품 묶음은 사용자 Drive).

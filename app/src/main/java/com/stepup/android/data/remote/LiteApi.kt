@@ -1,6 +1,11 @@
 package com.stepup.android.data.remote
 
+import com.stepup.android.domain.lite.LiteAdFinish
+import com.stepup.android.domain.lite.LiteAdKind
+import com.stepup.android.domain.lite.LiteAdStart
 import com.stepup.android.domain.lite.LiteMe
+import com.stepup.android.domain.lite.LiteNoadsAnswer
+import com.stepup.android.domain.lite.LitePlusVerified
 import com.stepup.android.domain.lite.LiteRun
 
 /**
@@ -33,6 +38,48 @@ class LiteApi(private val server: StepUpServer) {
      */
     suspend fun deleteAccount(): LiteCall<Unit> = call("lite_account_delete", "{}") { }
 
+    // ── 경제 2판(서버 0144 — docs/lite-economy-v2-contract-2026-12.md) ──
+
+    /**
+     * 광고(플러스면 광고 없이)로 받기를 시작한다 — 플러스면 서버가 바로 주고([LiteAdStart.Applied]), 아니면 광고에 실을 표([LiteAdStart.Ticket]).
+     * [runId] 는 2배권의 러닝(오늘 내 러닝)
+     */
+    suspend fun adStart(kind: LiteAdKind, runId: String?): LiteCall<LiteAdStart> {
+        if (runId != null && !isRunId(runId)) return LiteCall.Failed
+        return call(
+            "lite_ad_start",
+            jsonBody {
+                put("p_kind", kind.wire)
+                if (runId != null) put("p_run", runId)
+            },
+        ) { LiteAdStart.parse(it, kind) }
+    }
+
+    /** 광고를 끝까지 본 뒤 — 서버가 표를 채운다(서버 확인 SSV 를 기다리는 중이면 [LiteAdFinish.Pending]) */
+    suspend fun adFinish(ticket: String, kind: LiteAdKind): LiteCall<LiteAdFinish> {
+        if (!isRunId(ticket)) return LiteCall.Failed
+        return call("lite_ad_finish", jsonBody { put("p_ticket", ticket) }) { LiteAdFinish.parse(it, kind) }
+    }
+
+    /** 포인트로 광고 없는 하루(오늘 자정까지) */
+    suspend fun noadsBuy(): LiteCall<LiteNoadsAnswer> = call("lite_noads_buy", "{}", LiteNoadsAnswer::parse)
+
+    /** 플러스 구매를 서버(엣지 함수 play-billing)가 Play 에 확인하고 이 계정에 묶는다 */
+    suspend fun plusVerify(productId: String, purchaseToken: String): LiteCall<LitePlusVerified> {
+        var raw: HttpResponse? = null
+        val result = server.authed { token ->
+            server.http.post(
+                "${server.functionsUrl}/play-billing",
+                jsonBody {
+                    put("product_id", productId)
+                    put("purchase_token", purchaseToken)
+                },
+                server.headers(token),
+            ).also { raw = it }
+        }
+        return plusAnswer(result, raw)
+    }
+
     private suspend fun <T> call(fn: String, body: String, parse: (String) -> T?): LiteCall<T> =
         callOf(server.authed { token -> server.http.post("${server.restUrl}/rpc/$fn", body, server.headers(token)) }, parse)
 
@@ -47,6 +94,17 @@ class LiteApi(private val server: StepUpServer) {
         /** 러닝 번호 — uuid 모양(숫자 번호도 받는다). 다른 글자는 보내지 않는다 */
         internal fun isRunId(id: String): Boolean =
             Regex("^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$|^[0-9]{1,19}$").matches(id)
+
+        /**
+         * play-billing 의 대답 — 거절도 {ok:false, reason} 몸통이라(PostgREST 오류 글이 아니다) 까닭을 그대로 읽는다.
+         * 함수가 없는 404 · 끊김은 못 읽음(확인은 다음에 라이트를 열 때 다시 한다)
+         */
+        internal fun plusAnswer(result: ServerResult<String>, raw: HttpResponse?): LiteCall<LitePlusVerified> {
+            if (result is ServerResult.Ok) return LitePlusVerified.parse(result.value)?.let { LiteCall.Ok(it) } ?: LiteCall.Failed
+            val refused = raw?.takeIf { it.status !in 200..299 }?.let { LitePlusVerified.parse(it.body) }?.takeIf { it.reason != null }
+            if (refused != null) return LiteCall.Ok(refused)
+            return if (result is ServerResult.SignInRequired) LiteCall.SignIn else LiteCall.Failed
+        }
 
         internal fun missing(reason: String): Boolean =
             RunnerLevelApi.missingFunction(reason) || reason.endsWith("(404)") || "lite_disabled" in reason

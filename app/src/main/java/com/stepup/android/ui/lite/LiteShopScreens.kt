@@ -34,6 +34,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -45,6 +49,7 @@ import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
@@ -54,26 +59,69 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.stepup.android.R
+import com.stepup.android.data.repo.LitePlusFlow
 import com.stepup.android.domain.lite.LiteFormat
 import com.stepup.android.ui.components.StepUpIcons
 import com.stepup.android.ui.components.cachedPainterResource
 import com.stepup.android.ui.experience.feedbackClickable
+import kotlinx.coroutines.launch
 
 /*
- * 잠근 화면 셋 — 포인트 쓰기(16) · 신발 사기(18) · 광고 없애기(22). 인앱결제 · 포인트 마켓 · 구독권은 지금 열지 않는다(사용자 결정):
- * 모양은 시안대로 보이되 상품은 흐리게 · 자물쇠 · "준비 중", 값(원 · 포인트)은 보이지 않는다. 누르면 "곧 열려요"만.
- * 결제 라이브러리는 넣지 않았다.
+ * 잠근 화면 셋 — 포인트 쓰기(16) · 신발 사기(18) · 광고 없애기(22). 모양은 시안대로 보이되 상품은 흐리게 · 자물쇠 · "준비 중",
+ * 값(원 · 포인트)은 보이지 않는다. 누르면 "곧 열려요"만.
+ * 경제 2판(서버 0144)이면 포인트 쓰기의 "광고 없는 하루"와 광고 없애기(StepUp 플러스 구독)만 연다 — LitePlusScreens.kt.
  */
 
 /** 포인트 쓰기(시안 16) — 가진 포인트(초록 카드, 서버 값) · 잠근 상품 넷 · 남은 자리를 채우는 광고 */
 @Composable
 fun LitePointsScreen(onBack: () -> Unit) {
     val me by rememberLiteMe()
-    LitePointsContent(points = me?.points, onBack = onBack)
+    val context = LocalContext.current
+    val notice = LocalLiteNotice.current
+    val scope = rememberCoroutineScope()
+    var working by remember { mutableStateOf(false) }
+    var asking by remember { mutableStateOf(false) }
+    val now = remember(me) { System.currentTimeMillis() }
+    // 경제 2판 — "광고 없는 하루"만 포인트로 연다(나머지 상품은 그대로 잠금)
+    val tile = LiteNoadsTile.of(me?.economy, now, working)
+    LitePointsContent(
+        points = me?.points, onBack = onBack, noads = tile,
+        onNoads = {
+            val price = tile?.price ?: 0
+            if ((me?.points ?: 0L) < price) notice(context.getString(R.string.lmo_noads_short), false) else asking = true
+        },
+    )
+    if (asking && tile != null) {
+        LiteNoadsDialog(
+            price = tile.price,
+            onConfirm = {
+                asking = false
+                if (!working) {
+                    working = true
+                    scope.launch {
+                        val outcome = try {
+                            LitePlusFlow.shared.buyNoads()
+                        } finally {
+                            working = false
+                        }
+                        val (text, ok) = LiteNoadsText.of(context, outcome)
+                        notice(text, ok)
+                    }
+                }
+            },
+            onDismiss = { asking = false },
+        )
+    }
 }
 
 @Composable
-fun LitePointsContent(points: Long?, onBack: () -> Unit = {}, ads: Boolean = LiteAds.PLACEHOLDER) {
+fun LitePointsContent(
+    points: Long?,
+    onBack: () -> Unit = {},
+    ads: Boolean = liteAdsShown(),
+    noads: LiteNoadsTile? = null,
+    onNoads: () -> Unit = {},
+) {
     val c = Lite.colors
     val soon = LocalLiteSoon.current
     Column(Modifier.fillMaxSize().testTag("lite-points")) {
@@ -100,7 +148,11 @@ fun LitePointsContent(points: Long?, onBack: () -> Unit = {}, ads: Boolean = Lit
             items.chunked(2).forEach { pair ->
                 Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                     pair.forEach { (icon, name, key) ->
-                        LockedItemCard(icon, stringResource(name), soon, Modifier.weight(1f).testTag("lite-item-$key"))
+                        if (key == "noads" && noads != null) {
+                            NoadsItemCard(noads, onNoads, Modifier.weight(1f).testTag("lite-item-$key"))
+                        } else {
+                            LockedItemCard(icon, stringResource(name), soon, Modifier.weight(1f).testTag("lite-item-$key"))
+                        }
                     }
                 }
             }
@@ -243,6 +295,14 @@ private val SHOP_SHOES = listOf(
 /** 광고 없애기(시안 22) — 스댕이 그림 · 구독 카드(이름 · 혜택 셋, 값 없이 "준비 중") · 구독하기(잠금) */
 @Composable
 fun LiteNoAdsScreen(onBack: () -> Unit) {
+    val me by rememberLiteMe()
+    // 경제 2판이면 플러스 구독(Play 결제), 아니면 예전처럼 잠근 모양
+    val economy = me?.economy
+    if (economy != null) LitePlusScreen(economy, onBack) else LiteNoAdsLocked(onBack)
+}
+
+@Composable
+private fun LiteNoAdsLocked(onBack: () -> Unit) {
     val c = Lite.colors
     val soon = LocalLiteSoon.current
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).testTag("lite-noads")) {

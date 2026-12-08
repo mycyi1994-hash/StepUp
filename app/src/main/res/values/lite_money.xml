@@ -1,0 +1,60 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- LITE economy V2 (server 0144, 2026-12-08): today's stamina, more with an ad (no ad with Plus), Plus subscription, a day without ads. Prefix lmo_. -->
+<resources>
+    <string name="lmo_stamina_title">Today\'s stamina</string>
+    <string name="lmo_stamina_left">%1$d min left</string>
+    <string name="lmo_stamina_empty">You\'ve used today\'s stamina</string>
+    <string name="lmo_pending_line">%1$d min of running hasn\'t turned into points yet</string>
+    <string name="lmo_recover_ad">Watch an ad for %1$d min of stamina</string>
+    <string name="lmo_recover_plus">Get %1$d min of stamina now</string>
+    <string name="lmo_recover_done_all">You\'ve got all the stamina you can today</string>
+
+    <string name="lmo_result_split">%1$d min turned into points and %2$d min ran out of stamina</string>
+    <string name="lmo_result_all_uncounted">You ran out of stamina, so this run didn\'t earn points</string>
+    <string name="lmo_result_more_ad">Watch an ad for %1$d more min</string>
+    <string name="lmo_result_more_plus">Get %1$d more min now</string>
+    <string name="lmo_result_double_ad">Watch an ad for %1$dP more</string>
+    <string name="lmo_result_double_plus">Get %1$dP more now</string>
+
+    <string name="lmo_working">One moment</string>
+    <string name="lmo_done_double">You got %1$dP more</string>
+    <string name="lmo_done_recover_points">Stamina added, and you got %1$dP more</string>
+    <string name="lmo_done_recover">Stamina added. You have %1$d min left</string>
+    <string name="lmo_no_fill">No ads to watch right now. Try again in a bit</string>
+    <string name="lmo_closed_early">Watch the ad to the end to get it</string>
+    <string name="lmo_limit">You\'ve got everything for today</string>
+    <string name="lmo_cap">You\'ve got all the points you can today</string>
+    <string name="lmo_not_now">You can\'t get this right now</string>
+    <string name="lmo_pending">It\'ll arrive once it\'s confirmed</string>
+    <string name="lmo_failed">We couldn\'t finish that. Please try again</string>
+    <string name="lmo_unavailable">This isn\'t available right now</string>
+
+    <string name="lmo_live_start">%1$d min of stamina left today</string>
+    <string name="lmo_live_empty_start">You\'ve used today\'s stamina. Get more after the run to turn it into points</string>
+    <string name="lmo_live_out">Out of stamina. Get more after the run to turn the rest into points</string>
+
+    <string name="lmo_shoe_per_1000">Per 1,000 steps</string>
+    <string name="lmo_shoe_per_slot">Per 10 min</string>
+
+    <string name="lmo_plus_active">Subscribed</string>
+    <string name="lmo_plus_price">%1$s a month</string>
+    <string name="lmo_plus_benefit_ads">No ads</string>
+    <string name="lmo_plus_benefit_instant">Stamina and double rewards without ads</string>
+    <string name="lmo_plus_benefit_stamina">Twice the daily stamina</string>
+    <string name="lmo_plus_until">Yours until %1$s</string>
+    <string name="lmo_plus_store_only">You can subscribe in the app from the Play Store</string>
+    <string name="lmo_plus_other_account">This subscription belongs to another StepUp account</string>
+    <string name="lmo_plus_not_found">We couldn\'t find this subscription</string>
+    <string name="lmo_plus_manage">Manage subscription</string>
+    <string name="lmo_plus_started">StepUp Plus is on</string>
+    <string name="lmo_plus_checking">We\'re checking your payment. Ads go away once it\'s confirmed</string>
+    <string name="lmo_day_pattern">MMM d</string>
+
+    <string name="lmo_noads_plus">On with Plus</string>
+    <string name="lmo_noads_today">No ads today</string>
+    <string name="lmo_noads_already">Ads are already off today</string>
+    <string name="lmo_noads_bought">No ads until midnight</string>
+    <string name="lmo_noads_short">Not enough points</string>
+    <string name="lmo_noads_ask">Use %1$dP to turn off ads until midnight?</string>
+    <string name="lmo_noads_use">Turn off ads</string>
+</resources>

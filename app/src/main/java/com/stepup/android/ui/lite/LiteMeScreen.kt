@@ -86,7 +86,7 @@ fun LiteMeContent(
     onShoe: () -> Unit = {},
     onPup: () -> Unit = {},
     onSwitchPro: () -> Unit = {},
-    ads: Boolean = LiteAds.PLACEHOLDER,
+    ads: Boolean = liteAdsShown(),
 ) {
     val c = Lite.colors
     LiteFillColumn(Modifier.windowInsetsPadding(WindowInsets.statusBars).testTag("lite-me")) {

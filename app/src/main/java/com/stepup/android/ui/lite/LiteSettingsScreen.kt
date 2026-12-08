@@ -146,7 +146,7 @@ fun LiteSettingsContent(
     onGoal: () -> Unit = {},
     onOpen: (String) -> Unit = {},
     onLogout: () -> Unit = {},
-    ads: Boolean = LiteAds.PLACEHOLDER,
+    ads: Boolean = liteAdsShown(),
 ) {
     val c = Lite.colors
     Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.navigationBars).testTag("lite-settings")) {

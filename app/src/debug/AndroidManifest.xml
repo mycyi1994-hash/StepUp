@@ -16,6 +16,18 @@
     </queries>
 
     <application>
+        <!-- 라이트 광고(AdMob, 2026-12-08) — 앱 id 는 빌드가 넣는다(build.gradle.kts admobAppId, 없으면 구글 시험 id).
+             광고 SDK 는 테스트 판(debug · qa)에만 있어 이 줄도 여기에만 둔다 -->
+        <meta-data
+            android:name="com.google.android.gms.ads.APPLICATION_ID"
+            android:value="${admobAppId}" />
+        <!-- 광고 SDK 를 앱이 켤 때가 아니라 라이트 화면에 들어갈 때 깨운다(LiteAdsImpl.init) -->
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_INITIALIZATION"
+            android:value="true" />
+        <meta-data
+            android:name="com.google.android.gms.ads.flag.OPTIMIZE_AD_LOADING"
+            android:value="true" />
         <!-- 새 버전이 깔린 직후 -->
         <receiver
             android:name="com.stepup.android.core.TestUpdateReceiver"

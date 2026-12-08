@@ -273,6 +273,9 @@ class LiteRunTest {
 
         override fun observePending(owner: String): Flow<List<WalkSessionEntity>> = flowOf(rows.values.toList())
 
+        override suspend fun byServerRun(runId: String): WalkSessionEntity? =
+            rows.values.filter { it.edition == RunEdition.LITE.name && it.claimSessionHash == runId }.maxByOrNull { it.id }
+
         override suspend fun deleteFor(owner: String): Int {
             val gone = rows.values.filter { it.edition == RunEdition.LITE.name && it.recordingOwner == owner }.map { it.id }
             gone.forEach { rows.remove(it) }

@@ -75,6 +75,8 @@ data class LiteMe(
     val todayPoints: Int = 0,
     val todayCap: Int = 0,
     val shoe: LiteShoe? = null,
+    /** 경제 2판(서버 0144) — 체력 · 광고로 받기 · 플러스. 서버가 2판이 아니면 null(예전 그대로) */
+    val economy: LiteEconomyV2? = null,
 ) {
     val totalKm: Double get() = totalMeters / 1000.0
 
@@ -95,6 +97,7 @@ data class LiteMe(
                 todayPoints = o.int("today_points") ?: 0,
                 todayCap = o.int("today_cap") ?: 0,
                 shoe = (o["shoe"] as? JsonObject)?.let { LiteShoe.of(it) },
+                economy = LiteEconomyV2.of(o),
             )
         }
     }
@@ -116,6 +119,18 @@ data class LiteRun(
     val verdict: String,
     val route: List<TrackPoint> = emptyList(),
     val reason: String? = null,
+    /** 경제 2판(서버 0144) — 체력이 덮은 시간 · 덮지 못한 시간(포인트 없이 기록만). 1판이면 0 */
+    val countedSec: Long = 0,
+    val uncountedSec: Long = 0,
+    /** 걸음으로 받은 포인트(소수) · 체력 회복으로 · 2배로 더 받은 포인트 */
+    val walkPoints: Double = 0.0,
+    val recoverPoints: Int = 0,
+    val doublePoints: Int = 0,
+    val doubled: Boolean = false,
+    /** 지금 체력 회복 · 2배로 더 받을 수 있다(오늘 러닝만 — 서버가 정한다) · 2배로 더해질 포인트(어림) */
+    val canRecover: Boolean = false,
+    val canDouble: Boolean = false,
+    val doubleBonus: Int = 0,
 ) {
     val void: Boolean get() = verdict.equals(VOID, ignoreCase = true)
     val km: Double get() = distanceMeters / 1000.0
@@ -161,6 +176,15 @@ data class LiteRun(
                 verdict = o.str("verdict") ?: OK,
                 route = LiteRoute.parse(o["route"]),
                 reason = o.str("reason")?.trim()?.takeIf { it.isNotEmpty() },
+                countedSec = o.long("counted_sec") ?: 0,
+                uncountedSec = o.long("uncounted_sec") ?: 0,
+                walkPoints = o.dbl("walk_points") ?: o.dbl("walk_exact") ?: 0.0,
+                recoverPoints = o.int("recover_points") ?: 0,
+                doublePoints = o.int("double_points") ?: 0,
+                doubled = o.bool("doubled") ?: false,
+                canRecover = o.bool("can_recover") ?: false,
+                canDouble = o.bool("can_double") ?: false,
+                doubleBonus = o.int("double_bonus") ?: 0,
             )
         }
     }

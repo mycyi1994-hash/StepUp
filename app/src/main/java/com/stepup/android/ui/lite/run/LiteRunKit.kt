@@ -275,31 +275,43 @@ internal fun LiteFaces(ids: List<Pair<String, Boolean>>, size: Dp, modifier: Mod
 }
 
 /**
- * 광고 자리(시안 06 · 12) — 광고 SDK 는 아직 없다. 테스트 판(debug · qa)에서만 회색 자리 + "광고" 딱지로 자리를 보이고,
+ * 광고 자리(시안 06 · 12) — 라이트 셸이 정한 모습([com.stepup.android.ui.lite.LocalLiteAdMode])을 따른다: 2판 서버 + 광고 SDK 가 있는
+ * 테스트 판은 진짜 네이티브 광고(받기 전 · 못 받으면 회색 자리), 1판 서버면 회색 자리 + "광고" 딱지, 플러스 · 광고 없는 하루면 그리지 않는다.
  * 스토어 판은 그리지 않는다(라이트 전체가 지금은 테스트 판에서만 보인다).
  */
 @Composable
 internal fun LiteAdSlot(modifier: Modifier = Modifier, height: Dp = 132.dp) {
     if (!BuildConfig.TEST_TOOLS) return
+    val mode = com.stepup.android.ui.lite.LocalLiteAdMode.current
+    if (mode == com.stepup.android.ui.lite.LiteAdMode.HIDDEN) return
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(20.dp)
-    Column(
+    val placeholder: @Composable () -> Unit = {
+        Column(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxWidth().weight(1f).background(c.fillSecondary))
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(c.fillSecondary))
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Box(Modifier.width(130.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.fill))
+                    Spacer(Modifier.height(7.dp))
+                    Box(Modifier.width(190.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.fillSecondary))
+                }
+                Text(
+                    stringResource(R.string.lite_run_ad), style = liteText(11.sp, c.secondaryLabel),
+                    modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.fillSecondary).padding(horizontal = 6.dp, vertical = 2.dp),
+                )
+            }
+        }
+    }
+    Box(
         modifier.fillMaxWidth().height(height).clip(shape).background(c.card).border(1.dp, c.separator, shape)
             .semantics(mergeDescendants = true) { }.testTag("lite-ad-slot"),
     ) {
-        Box(Modifier.fillMaxWidth().weight(1f).background(c.fillSecondary))
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(36.dp).clip(RoundedCornerShape(10.dp)).background(c.fillSecondary))
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.weight(1f)) {
-                Box(Modifier.width(130.dp).height(10.dp).clip(RoundedCornerShape(5.dp)).background(c.fill))
-                Spacer(Modifier.height(7.dp))
-                Box(Modifier.width(190.dp).height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.fillSecondary))
-            }
-            Text(
-                stringResource(R.string.lite_run_ad), style = liteText(11.sp, c.secondaryLabel),
-                modifier = Modifier.clip(RoundedCornerShape(6.dp)).background(c.fillSecondary).padding(horizontal = 6.dp, vertical = 2.dp),
-            )
+        if (mode == com.stepup.android.ui.lite.LiteAdMode.NATIVE) {
+            com.stepup.android.ads.LiteAdsImpl.NativeAdBox(Modifier.fillMaxSize(), tall = height >= 132.dp, fallback = placeholder)
+        } else {
+            placeholder()
         }
     }
 }
