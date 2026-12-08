@@ -131,6 +131,16 @@ android {
         val mapTilerKey = secret("MAPTILER_KEY", "stepupMapTilerKey") ?: "Tsagjrb4rNikrZug4jBG"
         buildConfigField("String", "MAPTILER_KEY", "\"$mapTilerKey\"")
 
+        // 라이트 광고(AdMob — 2026-12-08 LITE 경제 2판). 앱 id · 광고 단위 id 는 앱에 넣으라고 발급되는 공개 값이다.
+        // 비어 있으면 구글이 공개한 시험용 id(시험 광고만 뜬다, 수익 없음) — 운영 id 는 AdMob 계정을 만든 뒤
+        // 환경변수(CI 비밀) 또는 ~/.gradle/gradle.properties 로 넣는다(docs/운영-배포후-할일.md "LITE 광고 · 플러스")
+        val admobAppId = secret("ADMOB_APP_ID", "stepupAdmobAppId") ?: "ca-app-pub-3940256099942544~3347511713"
+        val admobNativeUnit = secret("ADMOB_NATIVE_UNIT", "stepupAdmobNativeUnit") ?: "ca-app-pub-3940256099942544/2247696110"
+        val admobRewardedUnit = secret("ADMOB_REWARDED_UNIT", "stepupAdmobRewardedUnit") ?: "ca-app-pub-3940256099942544/5224354917"
+        manifestPlaceholders["admobAppId"] = admobAppId
+        buildConfigField("String", "ADMOB_NATIVE_UNIT", "\"$admobNativeUnit\"")
+        buildConfigField("String", "ADMOB_REWARDED_UNIT", "\"$admobRewardedUnit\"")
+
         buildConfigField("String", "SUPABASE_URL", "\"$supabaseUrl\"")
         buildConfigField("String", "SUPABASE_KEY", "\"$supabaseKey\"")
         buildConfigField("String", "GOOGLE_WEB_CLIENT_ID", "\"$googleWebClientId\"")
@@ -237,6 +247,12 @@ android {
         getByName("qa") { java.srcDir("src/selfUpdate/java") }
         getByName("release") { java.srcDir("src/noSelfUpdate/java") }
         getByName("storePreview") { java.srcDir("src/noSelfUpdate/java") }
+        // 라이트 광고(Google Mobile Ads) · 플러스 구독(Play Billing)도 테스트 판에만(2026-12-08 LITE 경제 2판 — 라이트가 테스트 판에만 있다).
+        // 스토어 판은 같은 이름의 빈 자리(src/noLiteAds) — 라이트를 스토어에 열 때 옮긴다(docs/lite-economy-v2-contract-2026-12.md)
+        getByName("debug") { java.srcDir("src/liteAds/java") }
+        getByName("qa") { java.srcDir("src/liteAds/java") }
+        getByName("release") { java.srcDir("src/noLiteAds/java") }
+        getByName("storePreview") { java.srcDir("src/noLiteAds/java") }
     }
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
@@ -335,6 +351,11 @@ dependencies {
     implementation(libs.lottie.compose)
     // 스댕이 방 배경음 교차 재생(ui/screens/pup/sound/PupBgm.kt)
     implementation(libs.androidx.media3.exoplayer)
+    // 라이트 광고 · 플러스 구독 — 테스트 판(debug · qa)에만(src/liteAds). 스토어 판은 빈 자리(src/noLiteAds)라 라이브러리도 없다
+    debugImplementation(libs.play.services.ads)
+    debugImplementation(libs.billing)
+    "qaImplementation"(libs.play.services.ads)
+    "qaImplementation"(libs.billing)
 
     implementation(platform(libs.firebase.bom))
     implementation(libs.firebase.analytics)

@@ -21,6 +21,10 @@ googleid = "1.1.1"
 # 구글 위치 서비스(구글 지도와 같은 위치 엔진 — GPS · 와이파이 · 기지국을 섞는다). 러닝 위치를 받는다
 playServicesLocation = "21.3.0"
 playServicesFitness = "21.2.0"
+# 라이트 광고(Google Mobile Ads)와 플러스 구독(Play Billing) — 테스트 판(debug · qa)에만 넣는다(2026-12-08 LITE 경제 2판)
+# 24.9 부터는 Kotlin 2.2 로 컴파일돼 이 프로젝트(Kotlin 2.0)가 읽지 못한다 — Kotlin 을 올릴 때 함께 올린다
+playServicesAds = "24.8.0"
+billing = "8.3.0"
 # 푸시(FCM)와 사용자 분석. BoM 이 개별 라이브러리 판을 맞춘다.
 # Kotlin 2.0 과 맞는 판 — 더 새 판은 Kotlin 2.1+ 로 컴파일돼 이 프로젝트에서 읽지 못한다.
 firebaseBom = "33.7.0"
@@ -63,6 +67,8 @@ androidx-credentials-play-services = { group = "androidx.credentials", name = "c
 google-id = { group = "com.google.android.libraries.identity.googleid", name = "googleid", version.ref = "googleid" }
 play-services-location = { group = "com.google.android.gms", name = "play-services-location", version.ref = "playServicesLocation" }
 play-services-fitness = { group = "com.google.android.gms", name = "play-services-fitness", version.ref = "playServicesFitness" }
+play-services-ads = { group = "com.google.android.gms", name = "play-services-ads", version.ref = "playServicesAds" }
+billing = { group = "com.android.billingclient", name = "billing", version.ref = "billing" }
 junit = { group = "junit", name = "junit", version.ref = "junit" }
 
 androidx-compose-ui-test-junit4 = { group = "androidx.compose.ui", name = "ui-test-junit4" }

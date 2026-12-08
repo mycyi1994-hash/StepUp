@@ -50,6 +50,21 @@ Google Play 는 2026-01-28 부터 **한국에서 암호화폐 거래소 · 소�
 - 남는 것: SUP 포인트(현금 교환 없음) · 무료 뽑기 · 이용자 간 신발 거래소(SUP 로만). 거래소도 법률 검토 대상이다.
 - 같은 계정은 웹 지갑 페이지(stepupcrew.com)에서 따로 지갑을 연결할 수 있다 — 앱 밖이다.
 
+## 스토어 판에 아직 없는 것 — 라이트 광고 · 플러스 구독 (2026-12-08)
+
+라이트(LITE)는 테스트 판(debug · qa)에만 있다. 광고 SDK(Google Mobile Ads) · 결제 라이브러리(Play Billing)도 테스트 판에만 넣었다(`src/liteAds/`,
+스토어 판은 같은 이름의 빈 자리 `src/noLiteAds/` — 라이브러리 · 광고 id 권한(AD_ID) · 결제 권한이 스토어 판에 들어가지 않는다). 설계는
+[lite-economy-v2-2026-12-08.md](lite-economy-v2-2026-12-08.md) · 약속은 [lite-economy-v2-contract-2026-12.md](lite-economy-v2-contract-2026-12.md).
+
+라이트를 스토어에 열 때 함께 바꾼다:
+- build.gradle.kts 의 `src/liteAds` 를 release 에도(`src/noLiteAds` 를 지운다) · 광고 · 결제 의존성을 `implementation` 으로 · AdMob 앱 id 줄을 `src/main` 매니페스트로.
+- 아래 "3. 앱 콘텐츠 › 광고"를 **예**로, 데이터 보안에 광고 id(기기 또는 기타 ID — 광고 · 분석, AdMob 과 공유) · 구매 기록(앱 기능)을 더한다.
+  개인정보처리방침(web/privacy.html)에 AdMob(광고 id · 대략 위치 · 앱 사용) · Google Play 결제(구매 기록)를 적는다.
+- 보상형 광고의 보상은 체력 · 2배권뿐이다(포인트를 직접 주지 않는다 — AdMob 정책은 현금성 보상을 막는다). 보상은 버튼에 미리 적는다.
+- 유럽 · 영국 · 스위스에도 낸다면 광고 동의 창(Google UMP — AdMob › 개인 정보 보호 및 메시지)을 붙인 뒤에 광고를 요청한다. 한국만이면 필요 없다.
+- 구독 상품 `lite_plus_monthly`(월 4,900원)는 Play Console › 수익 창출 › 구독에서 만든다. 테스트 판은 Play 밖에서 깔려 결제 창이 열리지 않는다 —
+  결제 시험은 내부 테스트 트랙으로 받은 앱에서(라이선스 테스터 계정). 손일은 [운영-배포후-할일.md](운영-배포후-할일.md) "LITE 광고 · 플러스".
+
 ## 스토어 판을 폰에서 미리 보기 (2026-10-27)
 
 test-apk 사전 배포의 `StepUp-store-preview.apk` — 빌드 종류 `storePreview` 는 release 와 같은 코드 · 설정(`WEB3 = false` · R8 · 리소스 줄이기,
