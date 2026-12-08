@@ -94,6 +94,10 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
     var toast by remember { mutableStateOf<String?>(null) }
     var action by remember { mutableStateOf<String?>(null) }
     var walked by remember { mutableStateOf(false) }
+    // 같이 산책 연출이 끝나면 방 바닥에 발자국(P-16) · 게이지 50% 장면은 이 방문에 한 번
+    var pawPrints by remember { mutableStateOf(false) }
+    var halfShown by remember { mutableStateOf(false) }
+    var nightSettled by remember { mutableStateOf(false) }
     var stageUp by remember { mutableStateOf<PupReply?>(null) }
     var graduating by remember { mutableStateOf(false) }
     var bubble by remember { mutableStateOf<String?>(null) }
@@ -123,8 +127,14 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
     LaunchedEffect(bubble) { if (bubble != null) { delay(PupLines.SHOWN_MS); bubble = null } }
     LaunchedEffect(action) {
         val a = action ?: return@LaunchedEffect
-        delay(if (a == "walked") 3_600 else 1_800)
-        if (action == a) action = null
+        // 장면 클립은 끝 프레임(onEnd)에서 끝낸다 — 그림이 없거나 늦으면 이 시간에
+        delay(if (a in PupScene.CLIPS) PupScene.MAX_MS else 1_800)
+        if (action == a) { action = null; if (a in PupScene.WALK) pawPrints = true }
+    }
+    LaunchedEffect(e.night) {
+        if (!e.night) { nightSettled = false; return@LaunchedEffect }
+        // 잠드는 클립(sleep)을 받지 못했으면 끝 신호가 오지 않는다 — 그때는 잠시 뒤 잠든 채로
+        delay(6_000); nightSettled = true
     }
     // 그림 미리 받기 · 배경음
     LaunchedEffect(stage, e.gauge.pct, e.client.assetsVersion, e.persona) { pupSyncAssets(context, e) }
@@ -139,13 +149,24 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
         val w = (r as? PupCall.Ok)?.value?.walked
         if (w != null) {
             walked = true
-            action = "walked"
+            // P-16: 2단계는 걷기 연출, 3단계부터 러닝이면 달려 들어옴(zoom) — 1단계는 문장만
+            PupScene.walkClip(stage, w.run)?.let { action = it }
             fx.cue(PupCue.WALKED, stage)
         }
         val v = repo.economy.value ?: e
         PupLines.entrySit(v.night, w != null, 0, v.mood == com.stepup.android.domain.PupMood.HUNGRY && v.food > 0,
             java.time.LocalTime.now(java.time.ZoneId.of("Asia/Seoul")).hour)?.let { bubbleFor(it) }
         if ((r as? PupCall.Ok)?.value?.stageUp == true) stageUp = r.value
+    }
+    // 게이지 50% 작은 장면(0143 half) — 덮인 것 · 다른 동작이 없을 때 한 번, 말풍선 + 로티 한 번, 본 뒤 pup_half_seen
+    val halfReady = e.half?.takeIf { it.ready && it.stage == stage && !e.night }
+    LaunchedEffect(halfReady, action, popup, sheet, stageUp, graduating) {
+        if (halfReady == null || halfShown || action != null || popup != null || sheet != null || stageUp != null || graduating) return@LaunchedEffect
+        delay(1_500)
+        halfShown = true
+        action = PupScene.halfClip(stage)
+        bubble = context.getString(PupScene.halfLine(stage))
+        runCatching { PupMore.repository.halfSeen(stage) }
     }
 
     // ── 행동 ──
@@ -251,8 +272,10 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
     }
 
     // ── 그리기 ──
-    val propClip = extras.dogClip.takeIf { action == null }
-    val dogAction = action?.let { dogClip(it, stage) } ?: propClip ?: if (e.night) "sleep_loop" else "idle_loop"
+    val propClip = extras.dogClip.takeIf { action == null && !e.night }
+    // 밤(P-15 · 14.12): 잠자리로 가서 sleep → sleep_loop. 동작(같이 산책 · 버튼)이 있으면 그 자리에서
+    val inBed = e.night && action == null
+    val dogAction = action?.let { dogClip(it, stage) } ?: propClip ?: if (e.night) (if (nightSettled) "sleep_loop" else "sleep") else "idle_loop"
     val covered = popup != null || sheet != null || stageUp != null || graduating || action != null
     LaunchedEffect(covered) { extras.onCovered?.invoke(covered) }
     val dogDesc = context.getString(R.string.pup_a11y_pup, context.getString(pupStageName(e.stage)), name)
@@ -264,11 +287,23 @@ fun PupRoomScreen(e: PupEconomy, nav: PupNav) {
                 onGift = { claim("ATTEND") }, onBalls = { claim("PILE") }, onBox = { graduating = true }, onDog = ::pet,
                 extra = { shift -> extras.layer?.invoke(shift) },
                 backdrop = { shift -> extras.backdrop?.invoke(shift) },
-                front = { shift -> extras.front?.invoke(shift) },
+                front = { shift ->
+                    extras.front?.invoke(shift)
+                    PupSceneFx(stage, shift, hearts = action == "zoom", paws = pawPrints, onPawsEnd = { pawPrints = false })
+                    if (e.night) PupMoon(shift)
+                },
             ) { m ->
-                PupDog(stage, dogAction, m.semantics { contentDescription = dogDesc }, loop = action == null && propClip == null,
+                PupDog(stage, dogAction, m.then(if (inBed) Modifier.pupInBed(stage) else Modifier).semantics { contentDescription = dogDesc },
+                    loop = action == null && propClip == null && (!e.night || nightSettled),
                     onMarker = { if (propClip != null) fx.marker(it, stage, extras.autonomous) else fx.marker(it, stage) },
-                    onEnd = { if (propClip != null) extras.onDogEnd?.invoke() })
+                    onEnd = {
+                        val a = action
+                        when {
+                            propClip != null -> extras.onDogEnd?.invoke()
+                            a != null && a in PupScene.CLIPS -> { action = null; if (a in PupScene.WALK) pawPrints = true }
+                            a == null && e.night -> nightSettled = true
+                        }
+                    })
             }
         }
         Column(Modifier.fillMaxWidth()) {

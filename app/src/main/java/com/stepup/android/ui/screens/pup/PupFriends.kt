@@ -41,11 +41,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.stepup.android.R
 import com.stepup.android.data.remote.PupCall
+import com.stepup.android.core.ServiceLocator
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import kotlinx.coroutines.launch
 import com.stepup.android.domain.PupFriend
 import com.stepup.android.domain.PupFriendList
 
 /*
- * 같이 달린 사람 방 구경(1-b+, P-47 · P-48, 기획서 13장 · 0142): 함께 달린 사람의 스댕이 방을 보기만 한다(만지거나 가져오지 않는다).
+ * 같이 달린 사람 방 구경(1-b+, P-47 ~ P-50, 기획서 13장 · 0142): 함께 달린 사람의 스댕이 방을 본다. 소품을 누르면 소품 카드(P-49),
+ * 「내 방에 놓아 보기」(P-50)는 내 방에 놓은 모습 — 친구 것을 가져오지 않고 내 소품 · 교환대 · 도전 과제로만(PupFriendProp).
  * 서버(pup_friend_view_rule)가 끄면 목록은 빈 채로 돌아간다. 방 그림 위 꾸미기 · 테마 층은 꾸미기 갈래가 [PupFriendHooks.layer] 로 넣는다.
  */
 
@@ -140,6 +144,11 @@ private fun PupFriendRoomScreen(f0: PupFriend, onBack: () -> Unit, onNext: (() -
     val context = LocalContext.current
     var f by remember(f0.userId) { mutableStateOf(f0) }
     var gone by remember(f0.userId) { mutableStateOf(false) }
+    // P-49 누른 소품 · P-50 놓아 보기 · 도전 과제 시트
+    var prop by remember(f0.userId) { mutableStateOf<String?>(null) }
+    var trying by remember { mutableStateOf<String?>(null) }
+    var quests by remember { mutableStateOf(false) }
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     LaunchedEffect(f0.userId) {
         when (val r = PupMore.repository.friendRoom(f0.userId)) {
             is PupCall.Ok -> r.value.room?.let { f = it.copy(userId = f0.userId, name = it.name ?: f0.name) } ?: run { gone = r.value.reason == "not_friend" }
@@ -147,7 +156,14 @@ private fun PupFriendRoomScreen(f0: PupFriend, onBack: () -> Unit, onNext: (() -
         }
     }
     Box(Modifier.fillMaxSize().background(p.stage(f.stage)).testTag("pup-friend-room")) {
-        PupRoomLayer(f.stage, p.dark, night = false, items = PupRoomItems(), extra = { shift -> PupFriendHooks.layer?.invoke(f, shift) }) { m ->
+        PupRoomLayer(f.stage, p.dark, night = false, items = PupRoomItems(), extra = { shift ->
+            // 꾸미기 갈래의 친구 방 층 — 소품을 누르면 소품 카드(P-49)
+            if (PupFriendHooks.layer != null) {
+                val l = PupDecoHooks.friendLook(f)
+                PupDecoBackdrop(l, f.stage, p.dark, f.pupName, shift)
+                PupDecoFront(l, f.stage, shift, onProp = { code -> prop = code })
+            }
+        }) { m ->
             PupDog(f.stage, "idle_loop", m, loop = true)
         }
         PupHeader(friendTitle(context, f), onBack)
@@ -155,7 +171,11 @@ private fun PupFriendRoomScreen(f0: PupFriend, onBack: () -> Unit, onNext: (() -
             Modifier.align(Alignment.BottomCenter).fillMaxWidth().navigationBarsPadding().padding(horizontal = 20.dp).padding(bottom = 20.dp)
                 .pupCard(p, 22.dp).padding(16.dp),
         ) {
-            if (gone) {
+            val picked = prop
+            if (!gone && picked != null) {
+                BackHandler { prop = null }
+                PupFriendPropCard(picked, fav = picked == f.favProp, onTry = { trying = picked })
+            } else if (gone) {
                 Text(stringResource(R.string.pup_friend_gone), color = p.text, fontSize = 16.sp, fontWeight = FontWeight.Bold,
                     modifier = Modifier.padding(vertical = 8.dp).testTag("pup-friend-gone"))
             } else Row(verticalAlignment = Alignment.CenterVertically) {
@@ -165,10 +185,22 @@ private fun PupFriendRoomScreen(f0: PupFriend, onBack: () -> Unit, onNext: (() -
                     pupItemName(context, f.favProp)?.let { Text(context.getString(R.string.pup_fav_row, it), color = p.sub, fontSize = 13.sp) }
                 }
             }
-            if (onNext != null) {
+            if (onNext != null && prop == null) {
                 Spacer(Modifier.height(6.dp))
                 PupTextButton(stringResource(R.string.pup_friend_next), Modifier.testTag("pup-friend-next"), color = p.text, onClick = onNext)
             }
+        }
+        trying?.let { code -> PupTryRoom(code, onClose = { trying = null }, onQuests = { quests = true }) }
+        if (quests) {
+            val more = PupMore.repository
+            val q by more.quests.collectAsStateWithLifecycle()
+            var busy by remember { mutableStateOf(false) }
+            LaunchedEffect(Unit) { runCatching { more.refreshQuests() } }
+            BackHandler { quests = false }
+            PupQuestSheet(q, busy, onClose = { quests = false }, onClaim = { quest ->
+                busy = true
+                scope.launch { runCatching { more.questClaim(quest.code) }; runCatching { ServiceLocator.pupDeco.refreshList() }; busy = false }
+            })
         }
     }
 }

@@ -39,6 +39,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -208,17 +210,29 @@ private fun graduateCard(context: android.content.Context, g: PupGraduated): Tri
 internal fun PupStagesSheet(e: PupEconomy, onClose: () -> Unit, onRename: () -> Unit) {
     val p = pupPalette()
     val context = LocalContext.current
+    // 불러오는 중(P37_loading) — 단계 기록이 아직 없으면 한 번 다시 읽는 동안 빈 줄
+    var loading by remember { mutableStateOf(e.stage > 0 && e.stagesReached.isEmpty()) }
+    LaunchedEffect(Unit) {
+        if (loading) { runCatching { ServiceLocator.pup.refresh() }; loading = false }
+    }
     PupSheet(stringResource(R.string.pup_stages_t), onClose, tag = "pup-stages") {
         Row(Modifier.fillMaxWidth().clickable(onClick = onRename).padding(vertical = 10.dp).testTag("pup-rename"), verticalAlignment = Alignment.CenterVertically) {
             Text(e.name.orEmpty(), color = p.text, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             Icon(Icons.Outlined.Edit, stringResource(R.string.pup_rename_t), tint = p.sub, modifier = Modifier.size(22.dp))
         }
         HorizontalDivider(color = p.fill)
+        if (loading) {
+            Column(Modifier.padding(top = 6.dp).testTag("pup-stages-loading")) { repeat(7) { StageSkeleton() } }
+            return@PupSheet
+        }
+        // 가입 24시간 전(P37_wait) — 받을 단계 선물이 있는 지금 단계 줄 아래에 한 줄
+        val waitLine = if (e.accountNew) pupDateTime(context, e.accountReadyAt)?.let { stringResource(R.string.pup_wait_until, it) } else null
         Column(Modifier.heightIn(max = 560.dp).verticalScroll(rememberScrollState()).padding(top = 6.dp)) {
             for (k in 1..7) {
                 val reached = e.stagesReached.firstOrNull { it.stage == k }
                 val current = k == e.stage
-                val known = reached != null || k <= e.stage + 1
+                val met = reached != null || k <= e.stage
+                val known = met || k == e.stage + 1
                 val reward = e.rewards.firstOrNull { it.stage == k }
                 Row(
                     Modifier.fillMaxWidth().padding(vertical = 4.dp).clip(RoundedCornerShape(16.dp))
@@ -227,22 +241,52 @@ internal fun PupStagesSheet(e: PupEconomy, onClose: () -> Unit, onRename: () -> 
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) {
-                        if (reached != null || current) PupDog(k, "idle_loop", Modifier.fillMaxSize())
-                        else Box(Modifier.size(30.dp).clip(CircleShape).background(p.fill))
+                        // 아직 만나지 않은 단계는 회색 실루엣(시안 P-37)
+                        PupDog(k, "idle_loop", Modifier.fillMaxSize().then(if (met) Modifier else Modifier.pupSilhouette(p.fill)).testTag(if (met) "pup-stage-dog-$k" else "pup-stage-shadow-$k"))
                     }
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(if (known) stringResource(pupStageName(k)) else "?", color = if (known) p.text else p.faint, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-                        reached?.let { r -> pupDate(context, r.at)?.let { Text(stringResource(R.string.pup_stages_reached, it), color = p.sub, fontSize = 13.sp) } }
+                        val sub = when {
+                            current && waitLine != null && reward?.kind != null && !reward.got -> waitLine
+                            else -> reached?.let { r -> pupDate(context, r.at)?.let { stringResource(R.string.pup_stages_reached, it) } }
+                        }
+                        sub?.let { Text(it, color = p.sub, fontSize = 13.sp, modifier = if (it == waitLine) Modifier.testTag("pup-stages-wait") else Modifier) }
                     }
                     if (reward?.kind != null) Box(Modifier.size(40.dp), contentAlignment = Alignment.Center) { RewardArt(reward.kind, 34.dp) }
                     else if (k == 7) PupIconArt(giftIcon(e.gift), 34.dp)
                 }
             }
-            if (e.accountNew) pupDateTime(context, e.accountReadyAt)?.let {
-                Text(stringResource(R.string.pup_wait_until, it), color = p.sub, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp))
+            // 지금 단계에 받을 선물이 없으면(1단계 등) 맨 아래에 한 줄
+            val shownInRow = e.rewards.firstOrNull { it.stage == e.stage }?.let { it.kind != null && !it.got } == true
+            if (waitLine != null && !shownInRow) {
+                Text(waitLine, color = p.sub, fontSize = 13.sp, modifier = Modifier.padding(top = 8.dp).testTag("pup-stages-wait"))
             }
         }
+    }
+}
+
+@Composable
+private fun StageSkeleton() {
+    val p = pupPalette()
+    Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(40.dp).clip(RoundedCornerShape(12.dp)).background(p.fill))
+        Spacer(Modifier.width(14.dp))
+        Box(Modifier.weight(1f).height(14.dp).clip(RoundedCornerShape(7.dp)).background(p.fill))
+        Spacer(Modifier.width(40.dp))
+        Box(Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(p.fill))
+    }
+}
+
+/** 그린 것을 한 색 실루엣으로(투명한 곳은 그대로) */
+internal fun Modifier.pupSilhouette(color: Color): Modifier = drawWithContent {
+    val paint = androidx.compose.ui.graphics.Paint().apply {
+        colorFilter = androidx.compose.ui.graphics.ColorFilter.tint(color, androidx.compose.ui.graphics.BlendMode.SrcIn)
+    }
+    drawIntoCanvas { canvas ->
+        canvas.saveLayer(androidx.compose.ui.geometry.Rect(0f, 0f, size.width, size.height), paint)
+        drawContent()
+        canvas.restore()
     }
 }
 
