@@ -1,7 +1,8 @@
-# 스댕이 키우기 0140 ~ 0142 — 서버 ↔ 앱 약속 (2026-12)
+# 스댕이 키우기 0140 ~ 0143 — 서버 ↔ 앱 약속 (2026-12)
 
 서버 마이그레이션 `0140_pup_economy.sql`(경제 · 미션 · 상한 · 졸업 · 도전 과제 · 교환대) ·
-`0141_pup_deco.sql`(꾸미기 · 내 색 · 방 자리 · 사진) · `0142_pup_theme.sql`(테마 방 · 성격 · 좋아하는 소품 · 친구 방 보기)이
+`0141_pup_deco.sql`(꾸미기 · 내 색 · 방 자리 · 사진) · `0142_pup_theme.sql`(테마 방 · 성격 · 좋아하는 소품 · 친구 방 보기) ·
+`0143_pup_more.sql`(졸업 선물 고르기 칸 · 주 보상 표 · 게이지 반 넘김 · 방 사진 앨범 — 10장)이
 앱에 주는 함수와 답의 모양. 숫자는 서버 설정에서 읽는다 — 앱은 셈하지 않고 받은 값을 그린다.
 검사는 `supabase/tests/pup_test.sql`(run.sh 가 돌린다).
 
@@ -350,3 +351,62 @@
 - `pup_stage_rewards`: 단계 → 보상 글자 표
 
 `pup_economy_rule` 과 `pup_stage_rewards` 는 새 종류(`choice` · `rewards`)라 페이지에 입력 칸이 필요할 수 있다.
+
+## 10. 2차 보강 (0143)
+
+새 설정 · 표 · 스위치는 없다. 예전 앱이 깨지지 않게 칸과 함수만 더했다.
+`pup_me()` 와 새 경제 쓰기 함수의 모든 응답(`economy.pup_out`)에 세 칸이 붙는다. 새 경제 밖(`economy:false`)의 답에는 없다 — 칸이 없으면 앱은 그 줄을 숨긴다.
+
+`gift_options` — 졸업 선물 고르기(시즌 시작 화면)
+
+```json
+"gift_options": [{"gift": "BOX",  "reward": "BOX:GIFT", "locked_until": "2026-12-31T06:20:43.961544+00:00"},
+                 {"gift": "PACK", "reward": "PACK:RUN_BOOSTER=2,ENERGY_DRINK=2,DURABILITY_RESET=1", "locked_until": null},
+                 {"gift": "DECO", "reward": "DECO_ORDER", "locked_until": null}]
+```
+
+- 차례는 늘 `BOX` · `PACK` · `DECO`(설정 `pup_gift_options` 에 있는 것만 — jsonb 는 키 차례를 지키지 않아 서버가 고정한다). `reward` 는 설정 값 그대로.
+- `locked_until`: `BOX` 만, 가입 뒤 `pup_gift_box_min_days` 일이 안 됐으면 가입 시각 + 그 날 수(`pup_season_start` 의 `box_days` 거절 · `box_ready_at` 과 같은 값). 아니면 null.
+
+`week.rewards` — 주 보상 표
+
+- `"week": {…예전 칸…, "rewards": {"3": "FOOD:2", "5": "BALL:5", "7": "FOOD:3,BALL:5"}}` — 설정 `pup_week_rewards` 그대로.
+
+`half` — 게이지 반 넘김
+
+- `{"stage": 3, "ready": true}` — 지금 단계(`stage`)의 게이지(`gauge.pct`)가 50 이상이고 원장 `HALF:<시즌>:<단계>` 가 없으면 `ready` true, 본 뒤에는 false.
+- 1단계 이하 · 다 자람(`grown` · 다음 단계 없음) · 시즌 전(`need_season`)이면 `null`.
+
+`pup_half_seen(p_stage int) → jsonb`
+- 반 넘김을 봤다고 남긴다(원장 `HALF:<시즌>:<단계>`, 보상 없음). 다시 불러도 `{"ok": true}`.
+- 성공: `pup_out` + `{"ok": true}`(그 뒤 `half.ready` 는 false)
+- 거절 `reason`:
+  - `stage`: 지금 단계가 아님(1단계 · 다 자람 · 시즌 전 · null 포함)
+  - `not_ready`: 50% 전
+- 새 경제 밖이면 다른 함수처럼 `{"on": true, "economy": false, …}`.
+
+`pup_photos(p_season int default null) → jsonb`
+- 내 방 사진(`pup_photo_save` 가 남긴 것) 읽기. null 이면 지금 시즌. 내 사진만 나온다.
+
+```json
+{"on": true, "economy": true, "ok": true, "season": 1, "seasons": [1],
+ "photos": [{"stage": 2, "at": "2026-12-08T06:20:43+00:00", "state": {…}}]}
+```
+
+- `seasons`: 사진이 있는 내 시즌 목록(앨범 고르기용). `photos` 는 단계 차례.
+- 거절 `reason`: `off`(`pup_photo_rule` 이 ON 아님) · `season`(1 보다 작거나 지금 시즌보다 큼)
+- `state` 는 사진을 남긴 때의 `economy.pup_photo_state`(0142 가 마지막 정의) 그대로 — 키는 일곱:
+
+| 키 | 모양 | 뜻 |
+|---|---|---|
+| `color` | `"BLUE"` | 스댕이 색(`pup_colors`) |
+| `name` | `"콩이"` \| null | 스댕이 이름 |
+| `wear` | `{"HEAD": {"code": "RUN_CAP", "c": 2}, "FACE": {…}, "NECK": {…}}` | 입은 소품(없는 칸은 키가 없다). `c` 는 색 번호 1 ~ 3 |
+| `room_color` | `"TH_BASE"` | 방 색 |
+| `room_theme` | `"RT_BASE"` | 테마 방 |
+| `room_slots` | `{"floor_l": {"code": "RUG", "c": 1}, "back": {"frame": 1}, "wall_1": null}` | 방 자리 → 소품(`code` · `c`) 또는 졸업 액자(`frame` = 시즌). 빈 자리는 키가 없거나 null |
+| `persona` | `"BRAVE"` \| null | 성격 |
+
+- 0141 때 남긴 사진에는 `room_theme` · `persona` 가 없을 수 있다(0142 전 저장) — 없으면 `RT_BASE` · null 로 그린다.
+
+소품 이름은 서버에 없다(코드만). `ROUND_GLASSES` 의 화면 이름 「뿔테 안경」은 앱 글이다.

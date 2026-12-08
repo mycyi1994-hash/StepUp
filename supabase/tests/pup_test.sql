@@ -1,4 +1,4 @@
--- 스댕이 키우기(0140 ~ 0142) — 경제 · 미션 · 상한 · 졸업 · 옮기기 · 꾸미기 · 테마 방 · 성격 · 친구 방 · 꼼수
+-- 스댕이 키우기(0140 ~ 0143) — 경제 · 미션 · 상한 · 졸업 · 옮기기 · 꾸미기 · 테마 방 · 성격 · 친구 방 · 꼼수
 --
 --   supabase/tests/run.sh 가 coaching_test.sql 다음에 돌린다(같은 데이터베이스, 새 세션).
 --   스위치(pup_economy_rule)는 OFF 로 올라간다 — 이 검사가 TEST · ON 으로 바꿔 보고 끝에 OFF 로 되돌린다.
@@ -52,7 +52,7 @@ language sql as $$ select economy.game_day_start(p_day) + make_interval(secs => 
 create or replace function pg_temp.today() returns date language sql as $$ select economy.game_day(now()) $$;
 
 \echo ''
-\echo '── 스댕이 키우기(0140 ~ 0142) ────────────────────────────────'
+\echo '── 스댕이 키우기(0140 ~ 0143) ────────────────────────────────'
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('5a000000-0000-0000-0000-000000000001', 'pup-a@test', '{"provider":"google"}'),
@@ -868,6 +868,106 @@ begin
   delete from public.user_blocks where blocker_id = v and blocked_id = t;
   update public.economy_settings set value = '"OFF"' where key = 'pup_friend_view_rule';
 end $$;
+
+-- ════════════════════════════════════════════════════════════════════
+-- 0143  졸업 선물 고르기 칸 · 주 보상 표 · 게이지 반 넘김(HALF) · 방 사진 앨범 읽기(내 것만)
+-- ════════════════════════════════════════════════════════════════════
+insert into auth.users (id, email, raw_app_meta_data) values
+  ('5a000000-0000-0000-0000-000000000015', 'pup-x2@test', '{"provider":"google"}'),
+  ('5a000000-0000-0000-0000-000000000016', 'pup-y2@test', '{"provider":"google"}')
+on conflict (id) do nothing;
+update public.profiles set created_at = now() - interval '5 days'
+ where id in ('5a000000-0000-0000-0000-000000000015', '5a000000-0000-0000-0000-000000000016');
+insert into economy.test_accounts (user_id) values ('5a000000-0000-0000-0000-000000000015'), ('5a000000-0000-0000-0000-000000000016')
+on conflict do nothing;
+do $$
+declare
+  x uuid := '5a000000-0000-0000-0000-000000000015';
+  y uuid := '5a000000-0000-0000-0000-000000000016';
+  d uuid := '5a000000-0000-0000-0000-000000000004';
+  r jsonb;
+  v_food int;
+  v_ball int;
+begin
+  update public.economy_settings set value = '"TEST"' where key = 'pup_economy_rule';
+  perform pg_temp.app('40');
+  perform pg_temp.as_user(x);
+  -- 선물 고르기 칸 · 주 보상 표(시즌 전에도)
+  r := public.pup_me();
+  perform pg_temp.ok((select jsonb_agg(e ->> 'gift') from jsonb_array_elements(r -> 'gift_options') e) = '["BOX","PACK","DECO"]'::jsonb
+                     and r -> 'gift_options' -> 0 ->> 'reward' = 'BOX:GIFT' and r -> 'gift_options' -> 2 ->> 'reward' = 'DECO_ORDER'
+                     and not exists (select 1 from jsonb_array_elements(r -> 'gift_options') e where e -> 'locked_until' <> 'null'::jsonb),
+                     '0143 · gift_options 차례 BOX · PACK · DECO · 잠김 없음');
+  perform pg_temp.ok(r -> 'week' -> 'rewards' = (select value from public.economy_settings where key = 'pup_week_rewards')
+                     and r -> 'week' ? 'stamps' and r -> 'week' ? 'monday', '0143 · week.rewards 는 설정 그대로 · 예전 칸도 그대로');
+  perform pg_temp.ok(r -> 'half' = 'null'::jsonb, '0143 · 시즌 전 half 는 null');
+  update public.economy_settings set value = '28' where key = 'pup_gift_box_min_days';
+  r := public.pup_me();
+  perform pg_temp.ok((r -> 'gift_options' -> 0 ->> 'locked_until')::timestamptz
+                       = (select created_at + interval '28 days' from public.profiles where id = x)
+                     and r -> 'gift_options' -> 1 -> 'locked_until' = 'null'::jsonb
+                     and public.pup_season_start('엑스', 'BOX') ->> 'box_ready_at' is not null,
+                     '0143 · 상자 잠김 시각 = box_days 와 같은 값(가입 + 28일)');
+  update public.economy_settings set value = '0' where key = 'pup_gift_box_min_days';
+  -- 게이지 반 넘김
+  r := public.pup_season_start('엑스', 'BOX');
+  perform pg_temp.ok((r ->> 'ok')::boolean and r ? 'gift_options' and r -> 'week' ? 'rewards' and r -> 'half' = 'null'::jsonb,
+                     '0143 · 쓰기 응답(pup_out)에도 세 칸 · 1단계 half null');
+  perform pg_temp.ok(public.pup_half_seen(1) ->> 'reason' = 'stage', 'HALF · 1단계는 stage 거절');
+  update economy.pup_state set xp = 300, points = 3 where user_id = x;
+  r := public.pup_me();
+  perform pg_temp.ok(r -> 'half' = '{"stage":2,"ready":false}'::jsonb, 'HALF · 2단계 0% 는 ready false');
+  perform pg_temp.ok(public.pup_half_seen(2) ->> 'reason' = 'not_ready', 'HALF · 50% 전 not_ready');
+  perform pg_temp.ok(public.pup_half_seen(3) ->> 'reason' = 'stage' and public.pup_half_seen(null) ->> 'reason' = 'stage', 'HALF · 지금 단계가 아니면 stage');
+  update economy.pup_state set xp = 500, points = 5 where user_id = x;
+  r := public.pup_me();
+  perform pg_temp.ok(r -> 'half' = '{"stage":2,"ready":true}'::jsonb, 'HALF · 50% 면 ready true');
+  select food, ball into v_food, v_ball from economy.pup_state where user_id = x;
+  r := public.pup_half_seen(2);
+  perform pg_temp.ok((r ->> 'ok')::boolean and r -> 'half' = '{"stage":2,"ready":false}'::jsonb, 'HALF · 본 뒤 ready false');
+  perform pg_temp.ok((public.pup_half_seen(2) ->> 'ok')::boolean
+                     and (select count(*) from economy.pup_ledger where user_id = x and key = 'HALF:1:2') = 1,
+                     'HALF · 다시 불러도 같은 답 · 원장 한 줄');
+  perform pg_temp.ok((select food = v_food and ball = v_ball from economy.pup_state where user_id = x)
+                     and (select food = 0 and ball = 0 and xp = 0 from economy.pup_ledger where user_id = x and key = 'HALF:1:2'),
+                     'HALF · 보상 없음');
+  -- 방 사진 앨범 — 내 것만
+  r := public.pup_photos();
+  perform pg_temp.ok((r ->> 'ok')::boolean and (r ->> 'season')::int = 1 and r -> 'photos' = '[]'::jsonb, '사진 앨범 · 아직 없음');
+  perform public.pup_color_set('MINT');
+  perform public.pup_photo_save();
+  perform pg_temp.as_user(y);
+  perform public.pup_season_start('와이', 'BOX');
+  perform public.pup_photo_save();
+  perform pg_temp.as_user(x);
+  r := public.pup_photos(null);
+  perform pg_temp.ok(jsonb_array_length(r -> 'photos') = 1 and (r -> 'photos' -> 0 ->> 'stage')::int = 2 and r -> 'photos' -> 0 ? 'at'
+                     and r -> 'seasons' = '[1]'::jsonb, '사진 앨범 · 내 사진 하나(남의 사진 없음)');
+  perform pg_temp.ok((select array_agg(k order by k) from jsonb_object_keys(r -> 'photos' -> 0 -> 'state') k)
+                       = array['color', 'name', 'persona', 'room_color', 'room_slots', 'room_theme', 'wear']
+                     and r -> 'photos' -> 0 -> 'state' ->> 'color' = 'MINT' and r -> 'photos' -> 0 -> 'state' ->> 'name' = '엑스',
+                     '사진 앨범 · state 는 pup_photo_state 그대로(일곱 키)');
+  perform pg_temp.ok((public.pup_photos(1) ->> 'ok')::boolean and public.pup_photos(2) ->> 'reason' = 'season'
+                     and public.pup_photos(0) ->> 'reason' = 'season', '사진 앨범 · 지난 · 지금 시즌만');
+  update public.economy_settings set value = '"OFF"' where key = 'pup_photo_rule';
+  perform pg_temp.ok(public.pup_photos() ->> 'reason' = 'off', '사진 앨범 · pup_photo_rule OFF 면 off');
+  update public.economy_settings set value = '"ON"' where key = 'pup_photo_rule';
+  -- 다 자람이면 half null
+  update economy.pup_state set xp = 3000, points = 30 where user_id = x;
+  perform pg_temp.ok(public.pup_me() -> 'half' = 'null'::jsonb and public.pup_half_seen(7) ->> 'reason' = 'stage', 'HALF · 다 자라면 null · stage');
+  -- 새 경제 밖이면 아무것도 쓰지 않는다
+  perform pg_temp.as_user(d);
+  perform pg_temp.ok(public.pup_half_seen(2) ->> 'economy' = 'false' and public.pup_photos() ->> 'economy' = 'false'
+                     and not exists (select 1 from economy.pup_ledger where user_id = d and key like 'HALF:%'), '0143 · 새 경제 밖이면 economy:false');
+end $$;
+\o /dev/null
+select pg_temp.as_user('5a000000-0000-0000-0000-000000000015');
+set role authenticated;
+call pg_temp.must_fail('select economy.pup_half_of(auth.uid(), ''{}''::jsonb)', '0143 · 안쪽 pup_half_of 는 앱이 못 부른다');
+call pg_temp.must_fail('select economy.pup_gift_options(auth.uid())', '0143 · 안쪽 pup_gift_options 는 앱이 못 부른다');
+select pg_temp.ok((public.pup_photos() ->> 'ok')::boolean and (public.pup_me() ? 'gift_options'), '0143 · 앱 역할 · pup_photos · pup_me 는 부른다');
+reset role;
+\o
 
 -- ════════════════════════════════════════════════════════════════════
 -- 26장 꼼수 — 나중에 VOID 가 되어도 회수 없음 · 계정 삭제는 cascade · 운영자 손잡이
