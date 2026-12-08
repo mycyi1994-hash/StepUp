@@ -25,6 +25,12 @@ jobs:
     runs-on: ubuntu-24.04
     # 가장 오래 걸린 빌드가 17분 남짓(2026-10-14) — 그 두 배에서 끊는다. 멈춘 빌드가 기본값 6시간을 잡아먹지 않게
     timeout-minutes: 35
+    # 라이트 광고 id(AdMob — 앱에 넣으라고 발급되는 공개 값이라 비밀이 아니라 저장소 변수). 변수가 없으면 빌드가 구글 시험 id 를 쓴다
+    # (app/build.gradle.kts — 테스트 판 debug · qa 에만 광고가 있다, docs/운영-배포후-할일.md "LITE 광고 · 플러스")
+    env:
+      ADMOB_APP_ID: ${{ vars.ADMOB_APP_ID }}
+      ADMOB_NATIVE_UNIT: ${{ vars.ADMOB_NATIVE_UNIT }}
+      ADMOB_REWARDED_UNIT: ${{ vars.ADMOB_REWARDED_UNIT }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
