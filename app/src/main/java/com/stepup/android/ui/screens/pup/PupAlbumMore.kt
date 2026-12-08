@@ -72,8 +72,8 @@ import com.stepup.android.ui.theme.NumberFont
 
 /** 다른 갈래가 앨범에 끼울 자리(방 사진 · 선반 액자) — 없으면 숨긴다 */
 object PupAlbumHooks {
-    /** 시즌 → 단계 → 방 사진 경로(이 폰 파일) */
-    @Volatile var photos: ((season: Int) -> Map<Int, String>)? = null
+    /** 지금 시즌 함께한 날(서버 look 의 cal.days — 0141). 없으면 줄을 숨긴다 */
+    @Volatile var days: (() -> Int?)? = null
 
     /** 선반에 액자로 올리기 */
     @Volatile var frame: ((season: Int) -> Unit)? = null
@@ -395,7 +395,7 @@ internal fun PupPhotoAlbumPage(season: Int, name: String, stage: Int, onBack: ()
                 Column(Modifier.fillMaxWidth().pupCard(p, 22.dp).padding(14.dp)) {
                     val shown = photos?.byStage?.let { m -> m[sel ?: -1] ?: m[stage] ?: m.values.lastOrNull() }
                     Box(Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(16.dp))) {
-                        if (shown != null) PupPhotoRoom(shown, Modifier.fillMaxSize(), zoom = 1.25f) else PupRoomThumb(stage, Modifier.fillMaxSize(), zoom = 1.25f)
+                        if (shown != null) PupPhotoRoom(shown, Modifier.fillMaxSize(), zoom = 1.7f) else PupRoomThumb(stage, Modifier.fillMaxSize(), zoom = 1.7f)
                     }
                     Spacer(Modifier.height(14.dp))
                     Row(verticalAlignment = Alignment.Bottom) {
@@ -404,6 +404,10 @@ internal fun PupPhotoAlbumPage(season: Int, name: String, stage: Int, onBack: ()
                         Text(stringResource(R.string.pup_album_nth, season), color = p.sub, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp))
                     }
                     if (photos != null) PupPhotoGrid(photos, selected = shown?.stage, modifier = Modifier.padding(top = 12.dp)) { sel = it.stage }
+                    PupAlbumHooks.days?.invoke()?.takeIf { it > 0 }?.let {
+                        Spacer(Modifier.height(10.dp))
+                        Fact(stringResource(R.string.pup_album_days), stringResource(R.string.pup_unit_days, it))
+                    }
                 }
                 Spacer(Modifier.height(24.dp))
             }

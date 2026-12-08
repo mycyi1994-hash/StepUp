@@ -176,7 +176,7 @@ fun PupRoomLayer(
                 .background(Brush.verticalGradient(0f to Color.Transparent, (28f / 91f) to page.copy(alpha = .72f), (45f / 91f) to page, 1f to page, startY = 0f, endY = fadePx)),
         )
         // 살아 있는 물건
-        BoardItem(bowl, g.bowl.first, g.bowl.second, g.bowl.third, shift)
+        if (room == null) BoardItem(bowl, g.bowl.first, g.bowl.second, g.bowl.third, shift)
         if (items.floorBalls > 0) {
             BoardItem(ball, g.ball.first, g.ball.second, g.ball.third, shift)
             if (items.floorBalls > 1) BoardItem(ball, g.ball.first - g.ball.third * .7f, g.ball.second - 6f, g.ball.third * .9f, shift)
