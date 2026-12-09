@@ -404,7 +404,6 @@ internal fun HomeContent(
                     level = runnerLevel, earn = earnTime, today = todayShown,
                     needsPermission = bar == null && !hasPermission,
                     onRequestPermission = onRequestPermission, onOpenDetails = onOpenDetails,
-                    nextLine = bar?.let { rewardLineText(it) }?.takeIf { it.isNotBlank() },
                 )
                 Spacer(Modifier.height(14.dp))
                 if (newsText != null) {

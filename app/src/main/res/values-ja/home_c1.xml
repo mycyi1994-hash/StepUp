@@ -7,6 +7,5 @@
     <string name="hc1_daily_minutes">1日%1$d分</string>
     <string name="hc1_refill">明日0時にまた満タンに</string>
     <string name="hc1_shoe_life">シューズ寿命</string>
-    <string name="hc1_rewards_hint">ランの歩数を満たすとボックスとSUPがもらえます</string>
     <string name="hc1_rewards_open">報酬を見る</string>
 </resources>
