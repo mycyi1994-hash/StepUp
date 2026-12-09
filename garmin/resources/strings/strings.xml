@@ -1,0 +1,14 @@
+<strings>
+    <string id="AppName">StepUp</string>
+    <string id="TodaySteps">Steps today</string>
+    <string id="IdleHint">Start a run on your phone</string>
+    <string id="Waiting">Open StepUp on your phone</string>
+    <string id="Saving">Saving your run</string>
+    <string id="Paused">Paused</string>
+    <string id="Lost">Lost the phone connection</string>
+    <string id="Km">km</string>
+    <string id="Pace">Pace</string>
+    <string id="StopAsk">Finish this run?</string>
+    <string id="ButtonsHint">START pause  MENU finish</string>
+    <string id="GroupHint">Finish group runs on your phone</string>
+</strings>

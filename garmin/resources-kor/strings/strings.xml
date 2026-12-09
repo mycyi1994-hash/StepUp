@@ -1,0 +1,13 @@
+<strings>
+    <string id="TodaySteps">오늘 걸음</string>
+    <string id="IdleHint">폰에서 러닝을 시작하세요</string>
+    <string id="Waiting">폰에서 StepUp을 열어 주세요</string>
+    <string id="Saving">기록을 저장하고 있어요</string>
+    <string id="Paused">일시정지</string>
+    <string id="Lost">폰과 연결이 끊겼어요</string>
+    <string id="Km">km</string>
+    <string id="Pace">페이스</string>
+    <string id="StopAsk">러닝을 끝낼까요?</string>
+    <string id="ButtonsHint">START 일시정지  MENU 끝내기</string>
+    <string id="GroupHint">함께 뛰기는 폰에서 끝내요</string>
+</strings>

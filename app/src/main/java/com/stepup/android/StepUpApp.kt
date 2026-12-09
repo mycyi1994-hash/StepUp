@@ -45,6 +45,10 @@ class StepUpApp : Application() {
         runCatching { SessionUploadWorker.schedule(this) }
         // 테스트 APK 스스로 업데이트 — 앱이 꺼져 있어도 1시간마다 새 빌드를 묻는다(test-apk 빌드에서만)
         com.stepup.android.core.TestUpdates.attach(this)
+        // 갤럭시 워치 앱에 지금 러닝을 알린다 — 워치가 없으면 이 폰 안에만 적히고 끝난다(wear/WatchBridge)
+        runCatching { com.stepup.android.wear.WatchBridge.start(this) }
+        // 가민 워치도 — 폰에 Garmin Connect 앱이 있을 때만(wear/GarminBridge)
+        runCatching { com.stepup.android.wear.GarminBridge.start(this) }
         // 인터넷이 다시 되면 위의 일(푸시 주소 · 잔고 맞추기 · 러닝 올리기)을 한 번 더 한다 — 앱을 다시 켤 때까지 기다리지 않게.
         // 보이는 지도는 끊긴 동안 못 받은 타일을 다시 받고, 크루 달리기 · 대기실은 기다리지 않고 방을 다시 묻는다
         com.stepup.android.core.NetworkWatch.start(this) {

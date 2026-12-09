@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_today_steps">今日の歩数</string>
+    <string name="w_idle_hint">スマホでランを始めるとここに表示されます。</string>
+    <string name="w_no_phone">スマホとつながっていません。</string>
+    <string name="w_open_phone">スマホでStepUpを開いてください。</string>
+    <string name="w_loading">スマホと接続しています</string>
+    <string name="w_saving">記録を保存しています</string>
+    <string name="w_lost">スマホとの接続が切れました</string>
+    <string name="w_paused">一時停止中</string>
+    <string name="w_km">km</string>
+    <string name="w_pace">ペース</string>
+    <string name="w_pause">一時停止</string>
+    <string name="w_resume">再開</string>
+    <string name="w_stop">停止</string>
+    <string name="w_stop_hint">長押しで終了します</string>
+    <string name="w_group_hint">みんなでのランはスマホで終了します。</string>
+</resources>

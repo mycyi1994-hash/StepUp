@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_today_steps">오늘 걸음</string>
+    <string name="w_idle_hint">폰에서 러닝을 시작하면 여기에 보여요.</string>
+    <string name="w_no_phone">폰과 연결되지 않았어요.</string>
+    <string name="w_open_phone">폰에서 StepUp을 열어 주세요.</string>
+    <string name="w_loading">폰과 연결하고 있어요</string>
+    <string name="w_saving">기록을 저장하고 있어요</string>
+    <string name="w_lost">폰과 연결이 끊겼어요</string>
+    <string name="w_paused">일시정지</string>
+    <string name="w_km">km</string>
+    <string name="w_pace">페이스</string>
+    <string name="w_pause">일시정지</string>
+    <string name="w_resume">다시 달리기</string>
+    <string name="w_stop">정지</string>
+    <string name="w_stop_hint">길게 눌러 끝내요</string>
+    <string name="w_group_hint">함께 뛰기는 폰에서 끝내요.</string>
+</resources>

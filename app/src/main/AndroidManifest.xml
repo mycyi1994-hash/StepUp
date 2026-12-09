@@ -118,6 +118,19 @@
         </provider>
 
         <!-- 푸시 알림(FCM). 번개·파티런·크루·댓글 소식 -->
+        <!-- 갤럭시 워치(Wear OS) 앱이 누른 일시정지 · 다시 달리기 · 정지(wear/WatchCommandService) — 같은 앱 · 같은 서명의 워치에서만 온다 -->
+        <service
+            android:name=".wear.WatchCommandService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data
+                    android:host="*"
+                    android:pathPrefix="/stepup/cmd/"
+                    android:scheme="wear" />
+            </intent-filter>
+        </service>
+
         <service
             android:name=".push.PushService"
             android:exported="false">

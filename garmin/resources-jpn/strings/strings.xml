@@ -1,0 +1,13 @@
+<strings>
+    <string id="TodaySteps">今日の歩数</string>
+    <string id="IdleHint">スマホでランを始めてください</string>
+    <string id="Waiting">スマホでStepUpを開いてください</string>
+    <string id="Saving">記録を保存しています</string>
+    <string id="Paused">一時停止中</string>
+    <string id="Lost">スマホとの接続が切れました</string>
+    <string id="Km">km</string>
+    <string id="Pace">ペース</string>
+    <string id="StopAsk">ランを終了しますか？</string>
+    <string id="ButtonsHint">START 一時停止  MENU 終了</string>
+    <string id="GroupHint">みんなでのランはスマホで終了します</string>
+</strings>

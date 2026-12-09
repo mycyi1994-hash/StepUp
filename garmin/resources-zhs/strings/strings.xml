@@ -1,0 +1,13 @@
+<strings>
+    <string id="TodaySteps">今日步数</string>
+    <string id="IdleHint">请在手机上开始跑步</string>
+    <string id="Waiting">请在手机上打开 StepUp</string>
+    <string id="Saving">正在保存记录</string>
+    <string id="Paused">已暂停</string>
+    <string id="Lost">与手机的连接已断开</string>
+    <string id="Km">公里</string>
+    <string id="Pace">配速</string>
+    <string id="StopAsk">结束这次跑步吗？</string>
+    <string id="ButtonsHint">START 暂停  MENU 结束</string>
+    <string id="GroupHint">一起跑请在手机上结束</string>
+</strings>

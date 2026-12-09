@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="w_today_steps">今日步数</string>
+    <string name="w_idle_hint">在手机上开始跑步后会显示在这里。</string>
+    <string name="w_no_phone">手机未连接。</string>
+    <string name="w_open_phone">请在手机上打开 StepUp。</string>
+    <string name="w_loading">正在连接手机</string>
+    <string name="w_saving">正在保存记录</string>
+    <string name="w_lost">与手机的连接已断开</string>
+    <string name="w_paused">已暂停</string>
+    <string name="w_km">公里</string>
+    <string name="w_pace">配速</string>
+    <string name="w_pause">暂停</string>
+    <string name="w_resume">继续跑步</string>
+    <string name="w_stop">结束</string>
+    <string name="w_stop_hint">长按结束</string>
+    <string name="w_group_hint">一起跑请在手机上结束。</string>
+</resources>

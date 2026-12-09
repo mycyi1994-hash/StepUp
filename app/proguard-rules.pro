@@ -41,3 +41,9 @@
 -keep class androidx.credentials.playservices.** {
   *;
 }
+
+# 가민 워치(Connect IQ) 폰 SDK — Garmin Connect 앱과 AIDL · 이름으로 주고받는다(wear/GarminBridge)
+-keep class com.garmin.android.connectiq.** { *; }
+-keep class com.garmin.android.apps.connectmobile.connectiq.** { *; }
+-keep class com.garmin.monkeybrains.** { *; }
+-dontwarn com.garmin.**
