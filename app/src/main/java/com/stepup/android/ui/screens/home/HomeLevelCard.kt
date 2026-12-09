@@ -91,6 +91,8 @@ internal fun HomeLevelCard(
     onRequestPermission: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 적립 시간 칸 — 적립 시간 창(없으면 오늘의 활동) */
+    onOpenEarn: () -> Unit = onOpenDetails,
 ) {
     val c = StepUpUi.colors
     val dark = c.dark
@@ -108,7 +110,7 @@ internal fun HomeLevelCard(
         }
         // 두 칸은 같은 높이(한쪽에만 권한 줄 · 두 줄 글이 있어도)
         Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EarnTile(earn, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
+            EarnTile(earn, onOpenEarn, Modifier.weight(1f).fillMaxHeight())
             StepsTile(today, needsPermission, onRequestPermission, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
         }
     }

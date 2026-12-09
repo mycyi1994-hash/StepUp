@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 오늘의 활동 시트 A안 · 보상 받는 법 · 적립 시간 창(2026-12-09). 네 언어를 함께 고친다 -->
+<resources>
+    <string name="dr_tick_bubble">%1$s歩 %2$s</string>
+    <string name="dr_streak_label">連続</string>
+    <string name="dr_streak_value">%1$d / 7日</string>
+    <string name="dr_rules_title">報酬のもらい方</string>
+    <string name="dr_rules_streak">7日連続で目標達成</string>
+    <string name="et_next_level">次のレベルで</string>
+</resources>
