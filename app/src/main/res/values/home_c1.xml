@@ -7,5 +7,4 @@
     <string name="hc1_daily_minutes">%1$d min a day</string>
     <string name="hc1_refill">Refills at midnight</string>
     <string name="hc1_shoe_life">Shoe life</string>
-    <string name="hc1_rewards_open">Rewards</string>
 </resources>

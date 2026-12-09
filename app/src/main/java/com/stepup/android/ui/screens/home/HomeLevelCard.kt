@@ -163,6 +163,8 @@ private fun LevelRow(level: RunnerLevel, onClick: () -> Unit) {
                 modifier = Modifier.testTag("home-runner-level-next"),
             )
         }
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -193,7 +195,6 @@ private fun StepsTile(today: HomeTodaySteps, needsPermission: Boolean, onRequest
     Tile(
         Icons.AutoMirrored.Filled.DirectionsWalk, stringResource(R.string.home_total_steps), onClick,
         modifier.semantics { contentDescription = label }.testTag("home-steps"),
-        action = stringResource(R.string.hc1_rewards_open),
     ) {
         BigNumber(today.steps?.let { String.format(Locale.ROOT, "%,d", it) } ?: "—", unit = null, tag = "home-steps-value")
         Spacer(Modifier.height(8.dp))
@@ -217,7 +218,7 @@ private fun StepsTile(today: HomeTodaySteps, needsPermission: Boolean, onRequest
 }
 
 @Composable
-private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier: Modifier, action: String? = null, body: @Composable () -> Unit) {
+private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier: Modifier, body: @Composable () -> Unit) {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(18.dp)
     Column(
@@ -231,11 +232,8 @@ private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier
             Icon(icon, null, tint = c.secondaryLabel, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(5.dp))
             Text(title, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
-            // 누를 수 있다는 표시(2026-12-09 테스터 "오늘 걸음을 누를 수 있는지 몰랐다") — 걸음 칸에만, 나머지는 예전 모습
-            if (action != null) {
-                Text(action, color = c.accentText, fontSize = 12.sp, fontWeight = FontWeight.Bold, maxLines = 1, modifier = Modifier.testTag("home-steps-open"))
-                Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(16.dp))
-            }
+            // 누를 수 있다는 표시(2026-12-09 테스터 "칸을 누를 수 있는지 몰랐다") — 두 칸 모두 파란 ›
+            Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(4.dp))
         body()
