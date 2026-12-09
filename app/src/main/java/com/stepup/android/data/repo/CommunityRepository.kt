@@ -295,6 +295,25 @@ class CommunityRepository(
         return result.asBoardFailure()
     }
 
+    /**
+     * 번개러닝 참여 취소를 뒤에서 — 대기실의 "나가기"(화면이 닫혀도 끝까지 보낸다). 잃으면 두 번 더 해 본다.
+     * leave_flash 는 이미 빠졌으면 그대로라 다시 보내도 된다
+     */
+    fun leaveFlashLater(id: Long) {
+        scope.launch {
+            repeat(3) { attempt ->
+                when (val result = api.leaveFlash(id)) {
+                    is ServerResult.Ok -> {
+                        updatePost(id) { it.copy(joined = false, joinedCount = result.value) }
+                        return@launch
+                    }
+                    is ServerResult.Retry -> kotlinx.coroutines.delay(2_000L * (attempt + 1))
+                    else -> { refresh(); return@launch }
+                }
+            }
+        }
+    }
+
     /** 번개러닝 참가/취소. 정원은 서버가 지킨다 — 마지막 한 자리를 둘이 노려도 한 명만 들어간다. */
     suspend fun toggleJoinFlash(id: Long): BoardResult {
         val post = _posts.value.firstOrNull { it.id == id } ?: return BoardResult.Failed("")
