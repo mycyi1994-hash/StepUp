@@ -1,9 +1,0 @@
-<?xml version="1.0" encoding="utf-8"?>
-<!-- 이야기 범위 전체(가까운 순) · 범위 시트 다시(2026-12-09). 네 언어를 함께 고친다 -->
-<resources>
-    <string name="story_range_all">All</string>
-    <string name="story_range_all_hint">Every story, nearest first</string>
-    <string name="story_range_from_me_all">Nearest to me first</string>
-    <string name="story_range_from_region_all">Nearest to the area first</string>
-    <string name="story_sort_near">Nearest</string>
-</resources>

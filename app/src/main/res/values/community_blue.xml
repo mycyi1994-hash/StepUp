@@ -28,6 +28,7 @@
     <string name="story_blue_range_title">How far should we look?</string>
     <string name="story_blue_current_area">Current area</string>
     <string name="story_blue_change_area">Change area</string>
+    <string name="story_blue_range_current">The range you see now</string>
     <string name="story_blue_range_500_hint">Stories from close neighbors</string>
     <string name="story_blue_range_1k_hint">An easy walk away</string>
     <string name="story_blue_range_3k_hint">A wider neighborhood</string>

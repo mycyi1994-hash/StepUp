@@ -1605,6 +1605,7 @@ StepUp과 함께 달려보세요.</string>
     <string name="story_range_option">%1$s 이내</string>
     <string name="story_place_no_posts">아직 이 장소에 올라온 글이 없어요.</string>
     <string name="story_range_1k_hint">걸어서 갈 만한 가까운 곳</string>
+    <string name="story_range_apply">이 범위로 보기</string>
     <string name="story_location_title">내 주변 러너들의\n이야기를 만나보세요</string>
     <string name="story_location_not_found">위치를 찾지 못했어요. 지역을 직접 골라도 돼요.</string>
     <string name="story_location_locating">현재 위치를 찾고 있어요…</string>

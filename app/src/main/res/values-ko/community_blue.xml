@@ -28,6 +28,7 @@
     <string name="story_blue_range_title">어디까지 볼까요?</string>
     <string name="story_blue_current_area">현재 지역</string>
     <string name="story_blue_change_area">지역 변경</string>
+    <string name="story_blue_range_current">지금 보고 있는 범위</string>
     <string name="story_blue_range_500_hint">가까운 이웃의 이야기</string>
     <string name="story_blue_range_1k_hint">가볍게 걸어갈 수 있는 곳</string>
     <string name="story_blue_range_3k_hint">조금 더 넓은 동네</string>

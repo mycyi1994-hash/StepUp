@@ -28,6 +28,7 @@
     <string name="story_blue_range_title">要看多远?</string>
     <string name="story_blue_current_area">当前地区</string>
     <string name="story_blue_change_area">更改地区</string>
+    <string name="story_blue_range_current">当前查看的范围</string>
     <string name="story_blue_range_500_hint">近邻的故事</string>
     <string name="story_blue_range_1k_hint">轻松步行可到的地方</string>
     <string name="story_blue_range_3k_hint">更大一点的街区</string>
