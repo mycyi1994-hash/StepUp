@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name" translatable="false">StepUp</string>
+    <string name="w_today_steps">Steps today</string>
+    <string name="w_idle_hint">Start a run on your phone and it shows up here.</string>
+    <string name="w_no_phone">Your phone isn\'t connected.</string>
+    <string name="w_open_phone">Open StepUp on your phone.</string>
+    <string name="w_loading">Connecting to your phone</string>
+    <string name="w_saving">Saving your run</string>
+    <string name="w_lost">Lost the phone connection</string>
+    <string name="w_paused">Paused</string>
+    <string name="w_km">km</string>
+    <string name="w_pace">Pace</string>
+    <string name="w_pause">Pause</string>
+    <string name="w_resume">Resume</string>
+    <string name="w_stop">Stop</string>
+    <string name="w_stop_hint">Hold to finish</string>
+    <string name="w_group_hint">Finish group runs on your phone.</string>
+</resources>

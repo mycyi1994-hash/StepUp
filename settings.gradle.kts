@@ -26,3 +26,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "StepUp"
 include(":app")
+// 갤럭시 워치(Wear OS 3 이상 — 워치4부터) 앱. 폰 앱과 applicationId · 서명이 같아야 서로 이어진다(2026-12-09)
+include(":wear")

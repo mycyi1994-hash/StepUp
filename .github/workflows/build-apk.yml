@@ -78,6 +78,12 @@ jobs:
           set -o pipefail
           ./gradlew :app:assembleStorePreview --stacktrace 2>&1 | tee -a build-output.log
 
+      # 갤럭시 워치(Wear OS) 앱 — 폰 debug APK 와 같은 키라 둘을 함께 깔면 이어진다(2026-12-09)
+      - name: Build watch APK
+        run: |
+          set -o pipefail
+          ./gradlew :wear:assembleDebug --stacktrace 2>&1 | tee -a build-output.log
+
       # 고정 키스토어로 서명됐는지 확인한다. 지문이 빌드마다 달라지면
       # 기기에 이미 설치된 앱을 덮어쓸 수 없다(INSTALL_FAILED_UPDATE_INCOMPATIBLE).
       - name: Verify APK signature is stable
@@ -138,6 +144,12 @@ jobs:
         with:
           name: StepUp-debug-apk
           path: app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Upload watch APK artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: StepUp-watch-apk
+          path: wear/build/outputs/apk/debug/wear-debug.apk
 
       - name: Upload qa APK artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

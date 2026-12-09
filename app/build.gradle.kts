@@ -229,6 +229,8 @@ android {
         }
     }
     sourceSets {
+        // 폰 ↔ 워치 약속(watchlink/) — 워치 앱(wear/)과 같은 파일을 함께 컴파일한다
+        getByName("main") { java.srcDir("../watchlink/src/main/java") }
         // 새 버전을 받아 설치 화면을 여는 권한(REQUEST_INSTALL_PACKAGES)은 debug 와 같은 파일을 쓴다.
         getByName("qa") { manifest.srcFile("src/debug/AndroidManifest.xml") }
         // 테스트 APK 의 스스로 업데이트 코드는 debug · qa 에만 넣는다. 스토어 판에는 빈 자리만 —
@@ -331,6 +333,8 @@ dependencies {
     implementation(libs.play.services.location)
     // 앱을 켜지 않은 날의 걸음 — 구글 Play 서비스가 걸음을 기록해 둔다(Recording API, 2026-11-26)
     implementation(libs.play.services.fitness)
+    // 갤럭시 워치 앱에 러닝 상태를 보내고 워치 버튼을 받는다(wear/WatchBridge · WatchCommandService)
+    implementation(libs.play.services.wearable)
     // 스댕이 키우기 미리보기(2026-11-26 v12 시제품) — 강아지 Lottie
     implementation(libs.lottie.compose)
     // 스댕이 방 배경음 교차 재생(ui/screens/pup/sound/PupBgm.kt)
