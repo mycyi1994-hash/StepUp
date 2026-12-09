@@ -18,6 +18,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.outlined.CardGiftcard
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -90,6 +92,8 @@ internal fun HomeLevelCard(
     onRequestPermission: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 다음 보상까지 한 줄("1,200보 더 달리면 상자") — 서버 오늘의 보상이 있을 때만. 누르면 오늘의 활동 시트 */
+    nextLine: String? = null,
 ) {
     val c = StepUpUi.colors
     val dark = c.dark
@@ -110,6 +114,9 @@ internal fun HomeLevelCard(
             EarnTile(earn, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
             StepsTile(today, needsPermission, onRequestPermission, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
         }
+        // 2026-12-09 테스터 "오늘 걸음에 보상이 있다는 걸 몰랐다 · 누를 수 있는지 몰랐다" — 다음 보상과 "보상 보기 ›" 한 줄
+        Spacer(Modifier.height(10.dp))
+        RewardsLink(nextLine, onOpenDetails)
     }
     if (levelSheet && level != null) {
         com.stepup.android.ui.screens.profile.RunnerLevelInfoSheet(level, onClose = { levelSheet = false })
@@ -172,7 +179,7 @@ private fun EarnTile(earn: HomeEarnTime, onClick: () -> Unit, modifier: Modifier
     Tile(Icons.Outlined.Timer, stringResource(R.string.hc1_earn_left), onClick, modifier.testTag("home-earn-time")) {
         BigNumber(minutes?.toString() ?: "—", unit = if (minutes != null) stringResource(R.string.hc1_min_unit) else null, tag = "home-earn-time-value")
         Spacer(Modifier.height(8.dp))
-        Bar(if (minutes != null) earn.fraction else 0f, solid(if (c.dark) LevelCardInk.EnergyDark else LevelCardInk.EnergyLight), 6.dp)
+        Bar(if (minutes != null) earn.fraction else 0f, solid(if (c.dark) LevelCardInk.EnergyDark else LevelCardInk.EnergyLight), 9.dp)
         Spacer(Modifier.height(6.dp))
         val foot = when {
             minutes == 0 -> stringResource(R.string.hc1_refill)
@@ -197,7 +204,7 @@ private fun StepsTile(today: HomeTodaySteps, needsPermission: Boolean, onRequest
         Spacer(Modifier.height(8.dp))
         val goal = today.goal?.takeIf { it > 0 }
         val fraction = if (today.steps != null && goal != null) (today.steps.toFloat() / goal).coerceIn(0f, 1f) else 0f
-        Bar(fraction, solid(if (c.dark) LevelCardInk.StepsDark else LevelCardInk.StepsLight), 6.dp)
+        Bar(fraction, solid(if (c.dark) LevelCardInk.StepsDark else LevelCardInk.StepsLight), 9.dp)
         Spacer(Modifier.height(6.dp))
         if (needsPermission) {
             Text(
@@ -215,6 +222,29 @@ private fun StepsTile(today: HomeTodaySteps, needsPermission: Boolean, onRequest
 }
 
 @Composable
+private fun RewardsLink(nextLine: String?, onClick: () -> Unit) {
+    val c = StepUpUi.colors
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        Modifier.fillMaxWidth().clip(shape)
+            .background(if (c.dark) c.primary.copy(alpha = .18f) else c.primary.copy(alpha = .09f))
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp, vertical = 10.dp).testTag("home-rewards-link"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Icon(Icons.Outlined.CardGiftcard, null, tint = c.accentText, modifier = Modifier.size(18.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            nextLine ?: stringResource(R.string.hc1_rewards_hint), color = c.label, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+            maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f).testTag("home-rewards-next"),
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(stringResource(R.string.hc1_rewards_open), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+        Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(18.dp))
+    }
+}
+
+@Composable
 private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier: Modifier, body: @Composable () -> Unit) {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(18.dp)
@@ -228,7 +258,9 @@ private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = c.secondaryLabel, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(5.dp))
-            Text(title, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // 누를 수 있다는 표시(2026-12-09 테스터)
+            Icon(Icons.Filled.ChevronRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(18.dp))
         }
         Spacer(Modifier.height(4.dp))
         body()
@@ -254,7 +286,8 @@ private fun solid(color: Color): Brush = Brush.horizontalGradient(listOf(color, 
 
 @Composable
 private fun Bar(fraction: Float, brush: Brush, height: Dp) {
-    val track = if (StepUpUi.colors.dark) Color(0xFF20283D) else Color(0xFFDFE4EE)
+    // 빈 막대도 보이게(2026-12-09 테스터 "막대가 잘 안 보인다") — 예전 #20283D · #DFE4EE 는 칸 바탕과 거의 같았다
+    val track = if (StepUpUi.colors.dark) Color.White.copy(alpha = .16f) else Color(0xFFC9D2E3)
     Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(track)) {
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).clip(CircleShape).background(brush))

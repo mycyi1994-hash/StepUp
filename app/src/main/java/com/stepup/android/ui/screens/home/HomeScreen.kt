@@ -388,6 +388,7 @@ internal fun HomeContent(
                     level = runnerLevel, earn = earnTime, today = todayShown,
                     needsPermission = bar == null && !hasPermission,
                     onRequestPermission = onRequestPermission, onOpenDetails = onOpenDetails,
+                    nextLine = bar?.let { rewardLineText(it) }?.takeIf { it.isNotBlank() },
                 )
                 Spacer(Modifier.height(14.dp))
                 if (newsText != null) {
@@ -423,6 +424,7 @@ internal fun HomeContent(
                 PrimaryButton(
                     stringResource(if (running) R.string.home_continue_run else R.string.home_start_run), onStartRun,
                     modifier = Modifier.fillMaxWidth().guideTarget(GuideTour.Targets.HOME_START_RUN).testTag("home-start-run"),
+                    large = true,
                 )
             }
         }

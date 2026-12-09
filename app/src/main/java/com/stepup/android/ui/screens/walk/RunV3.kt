@@ -107,6 +107,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import androidx.compose.ui.unit.sp
 import com.stepup.android.R
 import com.stepup.android.domain.Sneaker
@@ -521,40 +522,46 @@ private fun StatCard(ui: RunV3Ui) {
             .drawBehind { if (!ui.paused) cardPattern(ui.mode) }
             .padding(horizontal = 20.dp, vertical = 14.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.Bottom) {
-            Column(Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(stringResource(R.string.stat_time), style = labelStyle, color = ink.copy(alpha = .85f))
-                    if (ui.paused) {
-                        Spacer(Modifier.width(10.dp))
-                        Box(
-                            Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .2f))
-                                .padding(horizontal = 10.dp, vertical = 2.dp).testTag("run-paused-band"),
-                        ) {
-                            Text(stringResource(R.string.run_pause), style = labelStyle, color = ink)
-                        }
+        // 2026-12-09 테스터 "시간과 거리 숫자가 붙거나 겹친다" — 시간이 길어지면(1:02:33) 한 줄의 거리 · 페이스 칸을 덮었다.
+        // 시간은 윗줄 혼자, 거리 · 페이스는 아랫줄 반반(가운데 옅은 선), 숫자 사이는 조금 띄운다
+        val spaced = numberFont.copy(letterSpacing = 0.02.em)
+        Column(Modifier.fillMaxWidth()) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(stringResource(R.string.stat_time), style = labelStyle, color = ink.copy(alpha = .85f))
+                if (ui.paused) {
+                    Spacer(Modifier.width(10.dp))
+                    Box(
+                        Modifier.clip(RoundedCornerShape(50)).background(Color.White.copy(alpha = .2f))
+                            .padding(horizontal = 10.dp, vertical = 2.dp).testTag("run-paused-band"),
+                    ) {
+                        Text(stringResource(R.string.run_pause), style = labelStyle, color = ink)
                     }
                 }
-                Text(
-                    ui.time, style = numberFont.copy(fontSize = 58.sp, lineHeight = 60.sp), color = ink, maxLines = 1, softWrap = false,
-                    modifier = Modifier.testTag("run-hero-value"),
-                )
             }
-            Column(horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.run_label_distance), style = labelStyle, color = ink.copy(alpha = .85f))
-                Row(verticalAlignment = Alignment.Bottom) {
-                    Text(ui.distance, style = numberFont.copy(fontSize = 38.sp, lineHeight = 40.sp), color = ink, maxLines = 1,
-                        softWrap = false, modifier = Modifier.alignByBaseline().testTag("run-distance-value"))
-                    Spacer(Modifier.width(2.dp))
-                    Text("km", style = StepUpUi.type.unit.copy(fontSize = 15.sp), color = ink.copy(alpha = .9f),
-                        modifier = Modifier.alignByBaseline())
+            Text(
+                ui.time, style = spaced.copy(fontSize = 56.sp, lineHeight = 58.sp), color = ink, maxLines = 1, softWrap = false,
+                overflow = TextOverflow.Clip, modifier = Modifier.testTag("run-hero-value"),
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.fillMaxWidth().height(1.dp).background(Color.White.copy(alpha = .22f)))
+            Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), verticalAlignment = Alignment.CenterVertically) {
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.run_label_distance), style = labelStyle, color = ink.copy(alpha = .85f))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(ui.distance, style = spaced.copy(fontSize = 36.sp, lineHeight = 38.sp), color = ink, maxLines = 1,
+                            softWrap = false, overflow = TextOverflow.Clip, modifier = Modifier.alignByBaseline().testTag("run-distance-value"))
+                        Spacer(Modifier.width(4.dp))
+                        Text("km", style = StepUpUi.type.unit.copy(fontSize = 15.sp), color = ink.copy(alpha = .9f),
+                            modifier = Modifier.alignByBaseline())
+                    }
                 }
-            }
-            Spacer(Modifier.width(18.dp))
-            Column(horizontalAlignment = Alignment.End) {
-                Text(stringResource(R.string.run_label_pace), style = labelStyle, color = ink.copy(alpha = .85f))
-                Text(ui.pace, style = numberFont.copy(fontSize = 38.sp, lineHeight = 40.sp), color = ink, maxLines = 1, softWrap = false,
-                    modifier = Modifier.testTag("run-pace-value"))
+                Box(Modifier.padding(horizontal = 12.dp).width(1.dp).fillMaxHeight().background(Color.White.copy(alpha = .22f)))
+                Column(Modifier.weight(1f)) {
+                    Text(stringResource(R.string.run_label_pace), style = labelStyle, color = ink.copy(alpha = .85f))
+                    Text(ui.pace, style = spaced.copy(fontSize = 36.sp, lineHeight = 38.sp), color = ink, maxLines = 1, softWrap = false,
+                        overflow = TextOverflow.Clip, modifier = Modifier.testTag("run-pace-value"))
+                }
             }
         }
     }
@@ -979,7 +986,7 @@ internal fun RunShoeCard(shoe: Sneaker, percent: Int?, modifier: Modifier = Modi
 // ── 일시정지 · 정지 ────────────────────────────────────────────────
 
 /**
- * 일시정지 알약 + 정지 동그라미. [holdToStop] 이면 정지를 1초 길게 — 누르는 동안 일시정지가 동그라미로 줄고 정지가 빨간 알약으로
+ * 일시정지 · 정지 알약 반반(2026-12-09 테스터 "일시정지와 정지가 반반이면" · "버튼이 작다" — 높이 64 → 72). [holdToStop] 이면 정지를 1초 길게 — 누르는 동안 일시정지가 동그라미로 줄고 정지가 빨간 알약으로
  * 늘며 "끝내는 중"이 왼쪽부터 찬다(after-02). 아니면 정지를 누르면 [onStop](마칠지 묻는 창).
  */
 @Composable
@@ -990,10 +997,11 @@ private fun RunControls(paused: Boolean, onPrimary: () -> Unit, onStop: () -> Un
     var holding by remember { mutableStateOf(false) }
     val stop by rememberUpdatedState(onStop)
     val hint by rememberUpdatedState(onHint)
-    val height = 64.dp
+    val height = 72.dp
     BoxWithConstraints(Modifier.fillMaxWidth().height(height)) {
-        val gap = 14.dp
-        val stopW by animateDpAsState(if (holding) maxWidth - height - gap else height, tween(180), label = "stopW")
+        val gap = 12.dp
+        val half = (maxWidth - gap) / 2
+        val stopW by animateDpAsState(if (holding) maxWidth - height - gap else half, tween(180), label = "stopW")
         val pauseW = maxWidth - stopW - gap
         val pillShape = RoundedCornerShape(height / 2)
         val pauseLabel = stringResource(if (paused) R.string.rv3_resume else R.string.run_pause)
@@ -1005,10 +1013,13 @@ private fun RunControls(paused: Boolean, onPrimary: () -> Unit, onStop: () -> Un
             horizontalArrangement = Arrangement.Center,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, tint = c.onPrimary, modifier = Modifier.size(24.dp))
+            Icon(if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause, null, tint = c.onPrimary, modifier = Modifier.size(28.dp))
             if (!holding) {
-                Spacer(Modifier.width(10.dp))
-                Text(pauseLabel, style = StepUpUi.type.button.copy(fontSize = 19.sp), color = c.onPrimary, maxLines = 1)
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    pauseLabel, style = StepUpUi.type.button.copy(fontSize = 19.sp), color = c.onPrimary, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
+                )
             }
         }
         val stopLabel = stringResource(R.string.v13_run_end)
@@ -1046,11 +1057,13 @@ private fun RunControls(paused: Boolean, onPrimary: () -> Unit, onStop: () -> Un
             contentAlignment = Alignment.Center,
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(Modifier.size(if (holding) 14.dp else 22.dp).clip(RoundedCornerShape(5.dp)).background(if (holding) Color.White else RunV3Colors.Stop))
-                if (holding) {
-                    Spacer(Modifier.width(10.dp))
-                    Text(stringResource(R.string.rv3_stopping), style = StepUpUi.type.button.copy(fontSize = 19.sp), color = Color.White, maxLines = 1)
-                }
+                Box(Modifier.size(if (holding) 14.dp else 20.dp).clip(RoundedCornerShape(5.dp)).background(if (holding) Color.White else RunV3Colors.Stop))
+                Spacer(Modifier.width(10.dp))
+                Text(
+                    if (holding) stringResource(R.string.rv3_stopping) else stopLabel, style = StepUpUi.type.button.copy(fontSize = 19.sp),
+                    color = if (holding) Color.White else c.label, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                )
             }
         }
     }

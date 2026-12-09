@@ -81,6 +81,7 @@ class ClaimUploadTest {
         override fun observeRecentFor(owner: String, limit: Int): Flow<List<WalkSessionEntity>> = observeRecent(limit)
         override fun observeSessionCountFor(owner: String): Flow<Int> = observeSessionCount()
         override fun observeRunTotalsFor(owner: String) = observeRunTotals()
+        override fun observeRunStepsFor(owner: String) = flowOf(0L)
         override fun observeLongestMetersFor(owner: String): Flow<Double> = flowOf(rows.values.maxOfOrNull { it.distanceMeters } ?: 0.0)
         override fun observeLatestFor(owner: String): Flow<WalkSessionEntity?> = flowOf(rows.values.maxByOrNull { it.startedAt })
         override fun observeDurationSinceFor(owner: String, fromMillis: Long): Flow<Long> = observeDurationSince(fromMillis)
