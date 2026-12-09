@@ -37,3 +37,22 @@
 
 - 스토어: 워치 판은 같은 스토어 항목에 따로 올린다(versionCode 100001 부터), 워치 스크린샷 · Wear OS 심사.
 - 2판 후보: 워치에서 시작(폰 알림을 눌러 출발) · 타일 · 진행 중 알림 · 워치 심박.
+
+## 가민 판 (같은 날, 사용자 "가민 판도 만들어줘")
+
+가민 워치는 Wear OS 가 아니라 Connect IQ(언어 Monkey C) — 워치 앱은 `garmin/`(따로 짠다), 폰은 가민 폰 SDK(`com.garmin.connectiq:ciq-companion-app-sdk`)로 `app/.../wear/GarminBridge.kt`.
+
+- 하는 것은 갤럭시 워치와 같다: 러닝 보기 · 일시정지 · 끝내기(가민은 버튼 시계라 START = 일시정지 / 다시, MENU = 끝내기를 묻고) · 크루 · 번개는 끝내기 없음 · 쉬는 동안 오늘 걸음.
+- 폰과는 Garmin Connect 앱을 거친다 — 폰에 그 앱이 없으면 GarminBridge 는 아무것도 하지 않는다(설치하라고 묻지 않는다).
+- 워치 앱이 켜지면 "hello" → 폰이 바로 지금 러닝을 답한다. 그 뒤로는 달리는 동안 5초마다 · 멈춤 · 끝남에만(가민 블루투스가 느리다). 받는 칸은 `WatchRun.toMap()`.
+- 앱 id `458949fcbf5748baac1bb3386764f2f8` — `garmin/manifest.xml` 과 `WatchLink.GARMIN_APP_ID` 가 같아야 한다.
+- 대상 기기(manifest): fenix7 · fr255 · fr265 · fr955 · fr965 · venu3 · vivoactive5. 늘릴 때는 manifest 에 기기 id 를 더한다.
+
+**아직 컴파일해 보지 않았다.** 가민 SDK 와 기기 파일은 가민 개발자 계정으로 SDK 관리자에서 받아야 해 CI 에서 못 돈다. 빌드 · 시험:
+
+1. 가민 개발자 계정 → Connect IQ SDK 관리자로 SDK · 기기 받기 → 개발자 키 만들기(`openssl genrsa` … 가민 안내).
+2. VS Code 의 Monkey C 확장으로 `garmin/` 을 열어 빌드 → 시뮬레이터(폰 메시지는 시뮬레이터의 "Connection" 메뉴로 흉내).
+3. 실제 시계: 빌드한 `.prg` 를 USB 로 `GARMIN/APPS` 에 넣는다. 폰 쪽은 같은 실행의 debug APK.
+4. 스토어: Connect IQ 스토어에 따로 올린다(가민 심사).
+
+알고 둔 것: 국제판 가민 펌웨어 일부는 한글 · 일본어 · 중국어 글꼴이 없어 네모로 보일 수 있다(기기 언어 팩). 숫자는 늘 보인다.

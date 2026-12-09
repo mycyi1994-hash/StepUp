@@ -335,6 +335,8 @@ dependencies {
     implementation(libs.play.services.fitness)
     // 갤럭시 워치 앱에 러닝 상태를 보내고 워치 버튼을 받는다(wear/WatchBridge · WatchCommandService)
     implementation(libs.play.services.wearable)
+    // 가민 워치 앱과 이어진다(wear/GarminBridge)
+    implementation(libs.garmin.ciq.companion)
     // 스댕이 키우기 미리보기(2026-11-26 v12 시제품) — 강아지 Lottie
     implementation(libs.lottie.compose)
     // 스댕이 방 배경음 교차 재생(ui/screens/pup/sound/PupBgm.kt)

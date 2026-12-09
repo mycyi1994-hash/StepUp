@@ -4,7 +4,8 @@
 
 [docs/galaxy-watch-2026-12-09.md](docs/galaxy-watch-2026-12-09.md) — 갤럭시 핏은 앱을 깔 수 없어 갤럭시 워치(Wear OS, 워치4부터)로. 모듈 `wear/` · 약속 `watchlink/`(app · wear 가 같은 파일을 컴파일).
 폰 러닝을 워치에 보이고(시간 · 거리 · 페이스 — 잠금화면 알림과 같은 값) 일시정지 · 다시 달리기 · 정지(1초 길게, 크루 · 번개는 없음). 시작 · 워치 혼자 기록은 없다.
-폰 `wear/WatchBridge`(데이터 항목 `/stepup/run`) · `WatchCommandService`(메시지 `/stepup/cmd/*`). 폰과 워치는 applicationId · 서명이 같아야 이어진다 — CI 의 `StepUp-watch-apk` 는 같은 실행의 debug APK 와 짝.
+폰 `wear/WatchBridge`(데이터 항목 `/stepup/run`) · `WatchCommandService`(메시지 `/stepup/cmd/*`) · 명령은 `WatchCommands` 하나.
+**가민 판**: 워치 앱 `garmin/`(Connect IQ · Monkey C — 가민 SDK 는 계정이 있어야 받아 CI 에서 못 돈다, 아직 컴파일 안 해 봄) · 폰 `wear/GarminBridge`(Garmin Connect 앱이 있을 때만) · 앱 id 는 manifest 와 `WatchLink.GARMIN_APP_ID` 가 같게. 폰과 워치는 applicationId · 서명이 같아야 이어진다 — CI 의 `StepUp-watch-apk` 는 같은 실행의 debug APK 와 짝.
 
 ## 최신 — 스댕이 키우기 0140 확장판: 미션 · 사료/공 · 7단계 · 졸업 선물 · 꾸미기 · 테마 · 성격 (2026-12-07 ~ 08, 서버 0140 ~ 0143)
 

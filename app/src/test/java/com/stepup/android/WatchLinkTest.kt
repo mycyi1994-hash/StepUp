@@ -47,4 +47,12 @@ class WatchLinkTest {
         assertTrue(crew.active && crew.paused && crew.group)
         assertEquals(100, crew.runSteps)
     }
+
+    @Test
+    fun `가민으로 보내는 칸은 갤럭시와 같은 이름`() {
+        val m = WatchRun(active = true, elapsedSec = 61, km = "0.40", todaySteps = 10).toMap()
+        assertEquals(setOf("v", "a", "p", "s", "e", "km", "pc", "rs", "ts", "g"), m.keys)
+        assertEquals(61, m["e"])
+        assertEquals(true, m["a"])
+    }
 }

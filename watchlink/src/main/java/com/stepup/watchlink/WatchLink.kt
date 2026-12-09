@@ -10,9 +10,20 @@ package com.stepup.watchlink
 object WatchLink {
     const val RUN_PATH = "/stepup/run"
     const val CMD_PREFIX = "/stepup/cmd/"
-    const val CMD_PAUSE = "${CMD_PREFIX}pause"
-    const val CMD_RESUME = "${CMD_PREFIX}resume"
-    const val CMD_STOP = "${CMD_PREFIX}stop"
+    const val CMD_PAUSE = "${CMD_PREFIX}$PAUSE"
+    const val CMD_RESUME = "${CMD_PREFIX}$RESUME"
+    const val CMD_STOP = "${CMD_PREFIX}$STOP"
+
+    /** 명령 이름 — 갤럭시 워치는 [CMD_PREFIX] 뒤에, 가민 워치는 이 글 그대로 보낸다 */
+    const val PAUSE = "pause"
+    const val RESUME = "resume"
+    const val STOP = "stop"
+
+    /** 가민 워치 앱이 켜질 때 보낸다 — 폰은 바로 지금 러닝을 답한다 */
+    const val HELLO = "hello"
+
+    /** 가민 워치 앱(garmin/manifest.xml 의 id)과 같아야 한다 */
+    const val GARMIN_APP_ID = "458949fcbf5748baac1bb3386764f2f8"
 
     /** 워치의 정지는 길게 눌러야 한다(폰 자유 러닝과 같은 1초) */
     const val STOP_HOLD_MS = 1_000L
@@ -53,6 +64,20 @@ data class WatchRun(
         "ts" to todaySteps.toString(),
         "g" to flag(group),
     ).joinToString("\n") { (k, v) -> "$k=${v.replace("\n", " ")}" }.toByteArray(Charsets.UTF_8)
+
+    /** 가민 워치로 보내는 모양 — 칸 이름은 [encode] 와 같다(가민 SDK 가 Dictionary 로 바꿔 보낸다) */
+    fun toMap(): Map<String, Any> = mapOf(
+        "v" to VERSION,
+        "a" to active,
+        "p" to paused,
+        "s" to saving,
+        "e" to elapsedSec.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
+        "km" to km,
+        "pc" to pace,
+        "rs" to runSteps,
+        "ts" to todaySteps,
+        "g" to group,
+    )
 
     companion object {
         const val VERSION = 1
