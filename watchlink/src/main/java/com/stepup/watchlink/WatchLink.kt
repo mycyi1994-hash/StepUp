@@ -9,15 +9,15 @@ package com.stepup.watchlink
  */
 object WatchLink {
     const val RUN_PATH = "/stepup/run"
-    const val CMD_PREFIX = "/stepup/cmd/"
-    const val CMD_PAUSE = "${CMD_PREFIX}$PAUSE"
-    const val CMD_RESUME = "${CMD_PREFIX}$RESUME"
-    const val CMD_STOP = "${CMD_PREFIX}$STOP"
-
     /** 명령 이름 — 갤럭시 워치는 [CMD_PREFIX] 뒤에, 가민 워치는 이 글 그대로 보낸다 */
     const val PAUSE = "pause"
     const val RESUME = "resume"
     const val STOP = "stop"
+
+    const val CMD_PREFIX = "/stepup/cmd/"
+    const val CMD_PAUSE = "${CMD_PREFIX}$PAUSE"
+    const val CMD_RESUME = "${CMD_PREFIX}$RESUME"
+    const val CMD_STOP = "${CMD_PREFIX}$STOP"
 
     /** 가민 워치 앱이 켜질 때 보낸다 — 폰은 바로 지금 러닝을 답한다 */
     const val HELLO = "hello"
