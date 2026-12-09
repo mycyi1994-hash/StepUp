@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-09 오늘의 활동 시트 다시 · 번개러닝 대기실 나가기 · 거리 먼저. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="dr_today_title">오늘</string>
+    <string name="dr_minutes_value">%1$d분</string>
+    <string name="dr_all_day_sub">보상은 러닝 걸음으로만 세요</string>
+    <string name="dr_all_day_allow_short">보기</string>
+    <string name="dr_week_box_short">상급 상자</string>
+    <string name="dr_surge_short">스텝 서지 %1$s SUP</string>
+    <string name="dr_streak_row">연속 7일 중 %1$d일</string>
+    <string name="dr_steps_value">%1$s보</string>
+    <string name="flash_pick_km_first">거리를 먼저 골라 주세요</string>
+    <string name="flash_exit">나가기</string>
+    <string name="flash_exit_title">번개러닝에서 나갈까요?</string>
+    <string name="flash_exit_body">참여도 함께 취소돼요.</string>
+    <string name="flash_exit_body_mine">내가 연 번개러닝 글은 그대로 남아요. 취소는 글에서 할 수 있어요.</string>
+</resources>
