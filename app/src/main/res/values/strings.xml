@@ -1607,7 +1607,6 @@ Start running with StepUp.</string>
     <string name="story_range_option">Within %1$s</string>
     <string name="story_place_no_posts">No posts at this place yet.</string>
     <string name="story_range_1k_hint">Close enough to walk</string>
-    <string name="story_range_apply">Use this range</string>
     <string name="story_location_title">Meet the stories of\nrunners near you</string>
     <string name="story_location_not_found">We couldn\'t find your location. You can choose an area instead.</string>
     <string name="story_location_locating">Finding your location…</string>

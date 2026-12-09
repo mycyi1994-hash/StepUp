@@ -237,7 +237,8 @@ fun StoriesTab(
 private fun nextRange(range: StoryRange): StoryRange? = when (range) {
     StoryRange.M500 -> StoryRange.KM1
     StoryRange.KM1 -> StoryRange.KM3
-    StoryRange.KM3 -> null
+    StoryRange.KM3 -> StoryRange.ALL
+    StoryRange.ALL -> null
 }
 
 /** 큰 제목 — "도화동 / 주변 이야기" */
@@ -588,12 +589,21 @@ fun rangeLabel(range: StoryRange): String = stringResource(
         StoryRange.M500 -> R.string.story_range_500
         StoryRange.KM1 -> R.string.story_range_1k
         StoryRange.KM3 -> R.string.story_range_3k
+        StoryRange.ALL -> R.string.story_range_all
     },
 )
 
+/** 머리 · 지도 한 줄 — "내 위치에서 1km 이내" · 전체면 "내 위치에서 가까운 순" */
+@Composable
+fun rangeBasisText(origin: StoryOrigin, range: StoryRange): String = when {
+    range == StoryRange.ALL ->
+        stringResource(if (origin.manual) R.string.story_range_from_region_all else R.string.story_range_from_me_all)
+    else -> stringResource(if (origin.manual) R.string.story_range_from_region else R.string.story_range_from_me, rangeLabel(range))
+}
+
 /**
- * 범위 변경(CM02) — 고르는 동안은 임시 선택, "이 범위로 보기"를 눌러야 바뀐다. 닫으면 원래 범위.
- * 위에 지금 기준 지역과 "지역 변경 >"(지역 검색).
+ * 범위 고르기(2026-12-09 다시 — 사용자 "탭이 너무 허접 · 전체보기도"). 위 지역 카드(지역 변경 ›), 아래 2 × 2 칸
+ * 전체 · 500m · 1km · 3km — 칸마다 범위 그림. 누르면 바로 그 범위로 보고 닫힌다(적용 버튼 없음).
  */
 @Composable
 fun StoryRangeSheet(
@@ -604,41 +614,111 @@ fun StoryRangeSheet(
     onDismiss: () -> Unit,
 ) {
     val t = runTone()
-    var picked by rememberSaveable { mutableStateOf(current) }
     StorySheet(title = stringResource(R.string.story_blue_range_title), onDismiss = onDismiss) {
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Spacer(Modifier.height(8.dp))
+        val areaShape = RoundedCornerShape(18.dp)
+        Row(
+            Modifier.fillMaxWidth().clip(areaShape).background(t.inset).border(1.dp, t.panelEdge, areaShape)
+                .feedbackClickable(role = Role.Button, onClick = onChangeRegion)
+                .padding(horizontal = 16.dp, vertical = 14.dp).testTag("story-range-region"),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Box(
+                Modifier.size(40.dp).clip(CircleShape).background(androidx.compose.ui.graphics.Color(0xFF7B5CFF).copy(alpha = 0.16f)),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Outlined.LocationOn, null, tint = androidx.compose.ui.graphics.Color(0xFF7B5CFF), modifier = Modifier.size(22.dp)) }
+            Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.story_blue_current_area), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
+                Text(stringResource(R.string.story_blue_current_area), style = runTextStyle(13.sp, t.label, FontWeight.Medium))
                 Text(
                     origin?.label?.takeIf { it.isNotBlank() } ?: stringResource(R.string.story_area_unknown),
-                    style = runTextStyle(24.sp, t.text, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
+                    style = runTextStyle(20.sp, t.text, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
-            StoryLink(stringResource(R.string.story_blue_change_area), onChangeRegion, Modifier.testTag("story-range-region"))
+            Text(stringResource(R.string.story_blue_change_area), style = runTextStyle(15.sp, t.cobaltText, FontWeight.Bold))
+            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = t.cobaltText, modifier = Modifier.size(20.dp))
         }
-        Spacer(Modifier.height(10.dp))
-        StoryDivider()
-        StoryRange.entries.forEach { option ->
-            StoryRadioRow(
-                label = rangeLabel(option),
-                hint = stringResource(
-                    when {
-                        option == current -> R.string.story_blue_range_current
-                        option == StoryRange.M500 -> R.string.story_blue_range_500_hint
-                        option == StoryRange.KM1 -> R.string.story_blue_range_1k_hint
-                        else -> R.string.story_blue_range_3k_hint
+        Spacer(Modifier.height(14.dp))
+        val order = listOf(StoryRange.ALL, StoryRange.M500, StoryRange.KM1, StoryRange.KM3)
+        order.chunked(2).forEach { pair ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                pair.forEach { option ->
+                    RangeTile(option, selected = option == current, onClick = { onApply(option) }, modifier = Modifier.weight(1f))
+                }
+            }
+            Spacer(Modifier.height(10.dp))
+        }
+    }
+}
+
+/** 범위 칸 — 범위 그림 · 이름 · 짧은 글. 고른 칸은 파란 테두리 · 오른쪽 위 체크 */
+@Composable
+private fun RangeTile(option: StoryRange, selected: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val t = runTone()
+    val shape = RoundedCornerShape(18.dp)
+    val hint = stringResource(
+        when (option) {
+            StoryRange.ALL -> R.string.story_range_all_hint
+            StoryRange.M500 -> R.string.story_blue_range_500_hint
+            StoryRange.KM1 -> R.string.story_blue_range_1k_hint
+            StoryRange.KM3 -> R.string.story_blue_range_3k_hint
+        },
+    )
+    Box(
+        modifier.clip(shape)
+            .background(if (selected) t.cobalt.copy(alpha = 0.12f) else t.inset)
+            .border(if (selected) 2.dp else 1.dp, if (selected) t.cobalt else t.panelEdge, shape)
+            .feedbackClickable(role = Role.RadioButton, onClick = onClick)
+            .semantics { this.selected = selected }
+            .padding(14.dp).testTag("story-range-${option.name}"),
+    ) {
+        Column(Modifier.fillMaxWidth()) {
+            RangeGlyph(option, active = selected, modifier = Modifier.size(52.dp))
+            Spacer(Modifier.height(10.dp))
+            Text(rangeLabel(option), style = runTextStyle(20.sp, t.text, FontWeight.ExtraBold), maxLines = 1)
+            Text(hint, style = runTextStyle(13.sp, t.label, FontWeight.Medium), maxLines = 2, overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.heightIn(min = 36.dp))
+        }
+        if (selected) {
+            Box(
+                Modifier.align(Alignment.TopEnd).size(24.dp).clip(CircleShape).background(t.cobalt),
+                contentAlignment = Alignment.Center,
+            ) { Icon(Icons.Filled.Check, null, tint = androidx.compose.ui.graphics.Color.White, modifier = Modifier.size(16.dp)) }
+        }
+    }
+}
+
+/** 범위 그림 — 가운데 점(나)과 둘레 원. 넓을수록 원이 크고 많다. 전체는 점선 원이 칸을 채운다 */
+@Composable
+private fun RangeGlyph(option: StoryRange, active: Boolean, modifier: Modifier = Modifier) {
+    val t = runTone()
+    val tint = if (active) t.cobalt else t.label
+    val rings = when (option) {
+        StoryRange.M500 -> 1
+        StoryRange.KM1 -> 2
+        StoryRange.KM3 -> 3
+        StoryRange.ALL -> 4
+    }
+    androidx.compose.foundation.Canvas(modifier) {
+        val center = this.center
+        val max = size.minDimension / 2
+        for (i in 1..rings) {
+            val r = max * i / 4f
+            val last = i == rings
+            drawCircle(
+                tint.copy(alpha = if (last) 0.9f else 0.35f), radius = r - 1.dp.toPx(), center = center,
+                style = androidx.compose.ui.graphics.drawscope.Stroke(
+                    width = (if (last) 2.dp else 1.5.dp).toPx(),
+                    pathEffect = if (option == StoryRange.ALL && last) {
+                        androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(5.dp.toPx(), 4.dp.toPx()))
+                    } else {
+                        null
                     },
                 ),
-                selected = picked == option,
-                onClick = { picked = option },
-                modifier = Modifier.testTag("story-range-${option.name}"),
-                large = true,
             )
-            if (option != StoryRange.entries.last()) StoryDivider()
         }
-        Spacer(Modifier.height(16.dp))
-        StoryButton(stringResource(R.string.story_range_apply), { onApply(picked) }, Modifier.testTag("story-range-apply"))
+        if (rings < 4) drawCircle(tint.copy(alpha = 0.1f), radius = max * rings / 4f - 1.dp.toPx(), center = center)
+        drawCircle(tint, radius = 4.dp.toPx(), center = center)
     }
 }
 
@@ -796,9 +876,7 @@ internal fun StoryFeedHead(origin: StoryOrigin, range: StoryRange, onOpenRange: 
             Icon(Icons.Outlined.LocationOn, null, tint = androidx.compose.ui.graphics.Color(0xFF7B5CFF), modifier = Modifier.size(24.dp))
             Spacer(Modifier.width(6.dp))
             Text(
-                origin.label.ifBlank {
-                    stringResource(if (origin.manual) R.string.story_range_from_region else R.string.story_range_from_me, rangeLabel(range))
-                },
+                origin.label.ifBlank { rangeBasisText(origin, range) },
                 style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
                 color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
             )
@@ -820,7 +898,7 @@ internal fun StoryFeedHead(origin: StoryOrigin, range: StoryRange, onOpenRange: 
         )
         Spacer(Modifier.width(4.dp))
         Text(
-            stringResource(R.string.tv3_latest),
+            stringResource(if (range == StoryRange.ALL) R.string.story_sort_near else R.string.tv3_latest),
             style = com.stepup.android.ui.components.StepUpUi.type.smallButton.copy(fontSize = 15.sp),
             color = c.segmentOn,
             modifier = Modifier.clip(RoundedCornerShape(50)).background(c.segmentThumb).padding(horizontal = 18.dp, vertical = 10.dp)

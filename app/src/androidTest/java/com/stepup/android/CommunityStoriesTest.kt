@@ -175,6 +175,14 @@ class CommunityStoriesTest {
 
         // ── 01 목록 · 02 펼침 ─────────────────────────────────────────
         awaitTag("story-row-301")
+        // 기본은 전체(가까운 순, 2026-12-09) — 지역 줄 옆 "전체" · 오른쪽 "가까운 순"
+        compose.onNode(hasTestTag("stories-distance") and hasText("전체", substring = true)).assertIsDisplayed()
+        compose.onNode(hasTestTag("stories-latest") and hasText("가까운 순")).assertIsDisplayed()
+        // ── 17 범위 — 시트의 칸을 누르면 바로 그 범위로 바뀌고 닫힌다(적용 버튼 없음) ───────────
+        tapTag("stories-area")
+        awaitTag("story-range-ALL")
+        shot("17-radius")
+        tapTag("story-range-KM1")
         // 13차(S-168) — 지역 칩 · 거리 칩 한 줄
         compose.onNode(hasTestTag("stories-distance") and hasText("1km", substring = true)).assertIsDisplayed()
         // UI 최종 통합안(2026-10-25) — 큰 제목 대신 목록 위 "여의도동 · 지역에서 1km" 한 줄(누르면 범위 시트 — 앞에 지역 이름이 붙어 글자 일부로 맞대어 본다)
@@ -189,16 +197,13 @@ class CommunityStoriesTest {
         compose.onNodeWithTag("story-thumb-301").assertHasClickAction()
         shot("01-list", settle = 1_800)
 
-        // ── 17 범위 — 고르다 닫으면 그대로, "이 범위로 보기"를 눌러야 바뀐다 ───────────
+        // 시트를 닫기만 하면 범위는 그대로
         tapTag("stories-area") // 지역 줄이 범위 시트를 연다(2026-11-07)
-        awaitTag("story-range-apply")
-        tapTag("story-range-M500")
-        shot("17-radius")
+        awaitTag("story-range-KM3")
         tapTag("story-sheet-close")
         compose.onNode(hasTestTag("stories-distance") and hasText("1km", substring = true)).assertIsDisplayed()
-        tapTag("stories-area") // 지역 줄이 범위 시트를 연다(2026-11-07)
+        tapTag("stories-area")
         tapTag("story-range-KM3")
-        tapTag("story-range-apply")
         compose.onNode(hasTestTag("stories-distance") and hasText("3km", substring = true)).assertIsDisplayed()
         // 목록 → 상세 → 뒤로: 스크롤 위치와 범위가 그대로다
         openRow(305)
@@ -393,10 +398,9 @@ class CommunityStoriesTest {
         compose.mainClock.advanceTimeBy(4_000)
         compose.waitUntil(5_000) { compose.onAllNodesWithTag("story-toast").fetchSemanticsNodes().isEmpty() }
 
-        // 범위를 기본(1km)으로 돌린다 — 빈 목록에 "더 넓은 범위에서 보기"가 보이게
+        // 범위를 1km 로 돌린다 — 빈 목록에 "더 넓은 범위에서 보기"가 보이게
         tapTag("stories-area") // 지역 줄이 범위 시트를 연다(2026-11-07)
         tapTag("story-range-KM1")
-        tapTag("story-range-apply")
         compose.onNode(hasTestTag("stories-distance") and hasText("1km", substring = true)).assertIsDisplayed()
 
         // ── 28 빈 목록 · 29 불러오는 중 · 30 연결 오류 ──────────────────────

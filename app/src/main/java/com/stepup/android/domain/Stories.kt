@@ -51,15 +51,16 @@ data class StoryDraft(
     val preview: String get() = text.trim().lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
 }
 
-/** 주변 범위 — 기본 1km */
+/** 주변 범위 — 기본 전체(가까운 순, 2026-12-09 사용자 "기본은 전체보기 · 가까운 순서대로"). 전체는 늘 맨 뒤(넓히기 차례) */
 enum class StoryRange(val meters: Int) {
     M500(500),
     KM1(1_000),
     KM3(3_000),
+    ALL(Int.MAX_VALUE),
     ;
 
     companion object {
-        val DEFAULT = KM1
+        val DEFAULT = ALL
         fun of(name: String?): StoryRange = entries.firstOrNull { it.name == name } ?: DEFAULT
     }
 }

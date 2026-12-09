@@ -145,10 +145,7 @@ fun StoryMapScreen(
                             listOf(
                                 if (from.label.isBlank()) stringResource(R.string.story_area_unknown)
                                 else stringResource(R.string.story_area_around, from.label),
-                                stringResource(
-                                    if (from.manual) R.string.story_range_from_region else R.string.story_range_from_me,
-                                    rangeLabel(range),
-                                ),
+                                rangeBasisText(from, range),
                             ).joinShown()
                         }
                     }

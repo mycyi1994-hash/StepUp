@@ -218,7 +218,7 @@ class StoriesViewModel(
 
     /**
      * 방금 올린 글이 목록 맨 위에 보이게 한다 — 장소 필터를 풀고, 범위 밖이면 그 장소가 들어오는 가장
-     * 좁은 범위로 넓힌다. 3km 밖이면 그 장소의 글로 보여 준다.
+     * 좁은 범위로 넓힌다. 3km 밖이면 그 장소의 글로 보여 준다(전체로 보고 있어도 — 가까운 순이라).
      */
     fun reveal(postId: Long) {
         val place = repository.posts.value.firstOrNull { it.id == postId }?.storyPlace ?: return
@@ -282,9 +282,19 @@ internal fun buildStoryList(
         val place = post.storyPlace ?: return@mapNotNull null
         StoryItem(post, place, from?.let { haversineMeters(it.point, place.point) })
     }
-    val inRange = if (from == null) emptyList() else withPlace.filter { (it.meters ?: Double.MAX_VALUE) <= range.meters }
-    val shown = (if (filter != null) withPlace.filter { it.place?.key == filter.key } else inRange)
+    val inRange = when {
+        range == StoryRange.ALL -> withPlace
+        from == null -> emptyList()
+        else -> withPlace.filter { (it.meters ?: Double.MAX_VALUE) <= range.meters }
+    }
+    val newest = (if (filter != null) withPlace.filter { it.place?.key == filter.key } else inRange)
         .sortedByDescending { it.post.createdAt }
+    // 전체는 가까운 순(같은 거리면 최신) — 기준점을 모르면 최신 순
+    val shown = if (range == StoryRange.ALL && filter == null && from != null) {
+        newest.sortedBy { it.meters ?: Double.MAX_VALUE }
+    } else {
+        newest
+    }
     val pinSource = if (filter != null) (inRange + shown).distinctBy { it.post.id } else inRange
     val pins = pinSource.groupBy { it.place!!.key }.map { (_, items) ->
         StoryPin(items.first().place!!, items.size, items.first().meters)
@@ -302,4 +312,9 @@ internal fun Post.isVisibleStory(hidden: Set<Long>): Boolean = !isFlash && crewI
 
 /** 방금 올린 글의 장소가 들어오는 가장 좁은 범위 — 지금 범위보다 좁히지 않는다. 3km 밖이면 null */
 internal fun rangeToReveal(awayMeters: Double, current: StoryRange): StoryRange? =
-    StoryRange.entries.firstOrNull { it.meters >= current.meters && awayMeters <= it.meters }
+    if (current == StoryRange.ALL) {
+        // 전체는 가까운 순 — 3km 밖 글은 맨 위에 오지 않으니 그 장소로 보여 준다
+        StoryRange.ALL.takeIf { awayMeters <= StoryRange.KM3.meters }
+    } else {
+        StoryRange.entries.firstOrNull { it != StoryRange.ALL && it.meters >= current.meters && awayMeters <= it.meters }
+    }

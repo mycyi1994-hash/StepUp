@@ -110,10 +110,10 @@ class StoriesTest {
         assertEquals("OTHER" to "", StoryReportReason.OTHER.serverReason to StoryReportReason.OTHER.note)
     }
 
-    @Test fun rangeDefaultsToOneKilometre() {
-        assertEquals(StoryRange.KM1, StoryRange.DEFAULT)
-        assertEquals(StoryRange.KM1, StoryRange.of(null))
-        assertEquals(StoryRange.KM1, StoryRange.of("nonsense"))
+    @Test fun rangeDefaultsToEverythingNearestFirst() {
+        assertEquals(StoryRange.ALL, StoryRange.DEFAULT)
+        assertEquals(StoryRange.ALL, StoryRange.of(null))
+        assertEquals(StoryRange.ALL, StoryRange.of("nonsense"))
         assertEquals(StoryRange.KM3, StoryRange.of("KM3"))
     }
 
@@ -124,6 +124,9 @@ class StoriesTest {
         // 넓게 보고 있으면 좁히지 않는다
         assertEquals(StoryRange.KM3, rangeToReveal(300.0, StoryRange.KM3))
         assertNull(rangeToReveal(5_000.0, StoryRange.KM1))
+        // 전체(가까운 순)는 3km 안이면 그대로, 밖이면 그 장소로
+        assertEquals(StoryRange.ALL, rangeToReveal(2_000.0, StoryRange.ALL))
+        assertNull(rangeToReveal(5_000.0, StoryRange.ALL))
     }
 
     @Test fun draftPreviewIsItsFirstWrittenLine() {
@@ -182,6 +185,18 @@ class StoriesTest {
         // 목록이 어느 장소로 걸렀는지 안다 — 필터가 바뀌면 화면이 처음부터 보인다
         assertEquals(creek.key, state.filterKey)
         assertNull(buildStoryList(posts, emptySet(), origin, StoryRange.M500, null).filterKey)
+    }
+
+    @Test fun everythingListsNearestFirst() {
+        val state = buildStoryList(posts, emptySet(), origin, StoryRange.ALL, null)
+        // 공원(130m · 1, 2 — 같은 곳이면 최신) · 나루(770m) · 샛강(1.05km)
+        assertEquals(listOf(1L, 2L, 3L, 4L), state.nearby.map { it.post.id })
+        assertEquals(state.nearby.size, state.pins.sumOf { it.count })
+    }
+
+    @Test fun everythingWithoutAnOriginIsNewestFirst() {
+        val state = buildStoryList(posts, emptySet(), null, StoryRange.ALL, null)
+        assertEquals(listOf(4L, 1L, 3L, 2L), state.nearby.map { it.post.id })
     }
 
     @Test fun withoutAnOriginNothingIsPlacedByDistance() {

@@ -1605,7 +1605,6 @@
     <string name="story_range_option">%1$s 以内</string>
     <string name="story_place_no_posts">这个地点还没有帖子。</string>
     <string name="story_range_1k_hint">步行可达的距离</string>
-    <string name="story_range_apply">按此范围查看</string>
     <string name="story_location_title">看看附近跑者的\n故事吧</string>
     <string name="story_location_not_found">无法获取你的位置。你也可以直接选择地区。</string>
     <string name="story_location_locating">正在获取你的位置…</string>
