@@ -48,7 +48,7 @@ GitHub › Actions › **iOS release** › Run workflow
 워크플로 · `ios/scripts` 를 고쳤으면 **iOS release check**(올릴 때마다 저절로 — 애플 키 없이 Release 아카이브 · 키체인 · 스크립트를 미리 돌려 본다)가 통과한 뒤에 누른다.
 
 **2026-12-10 — 1.23.1 (33)**: 안드로이드 1.23.1 과 기능을 맞춘 판(오늘의 활동 시트 · 큰 주 버튼 · 번개 대기실 나가기 · 함께 달리는 사람 · 러너 배지 — PROGRESS.md "1.23.1").
-반려된 1.23.0 대신 이것을 낸다 — App Store Connect 의 버전 번호 칸을 `1.23.0` → `1.23.1` 로 고치고 빌드 33 을 고른다(빌드의 판과 버전 번호가 같아야 한다).
+반려된 1.23.0 대신 이것을 낸다 — App Store Connect 의 버전 번호 칸을 `1.23.0` → `1.23.1` 로 고치고 빌드 **33.1** 을 고른다(빌드의 판과 버전 번호가 같아야 한다 — 33 에는 뽑기 탭의 지갑 주소 연결 버튼이 없다).
 1.23.0 (32.2)을 먼저 내고 "수동 출시"로 두면 1.23.0 을 내보내기 전까지 1.23.1 버전을 만들 수 없다(애플 도움말 "Create a new version" — 앞 판이 Ready for Distribution 이어야 한다).
 
 **2026-12-07 빌드 1.23.0 (32) · (32.1)을 올렸다**(애플 처리까지 끝남 — TestFlight 에서 쓸 수 있다). 심사에 내는 것은 `32.1`(화면 글에서 "베타"를 뺀 것 — 5장). 번들 ID 는 이제 바꿀 수 없고, 1.23.0 을 다시 올릴 때는 `32.2` 부터다.
@@ -113,9 +113,9 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
   > Access code (the service is invite-only right now): after signing in, enter `<코드>` when the app asks for an access code. ← `access_mode` 가 OPEN 이면 이 줄을 지운다.
   > Running shoes are in-app items obtained from draws. Draws are earned by running, or opened from boxes bought with SUP points earned in the app; there are no real-money purchases. Drop rates are shown in the app (Shoes › Draw › How to get chances › Odds by grade).
   > SUP points are in-app points only; they cannot be bought, sold or withdrawn in this build.
-  > Optional wallet-address link: Me › SUP history › Wallet address (also Me › Settings › Connected accounts). The user picks MetaMask or OKX, the wallet app opens our page (stepupcrew.com/wallet.html) and the user signs one message to prove the address is theirs. We only store the public address. The app never holds keys or seed phrases, never asks for them, and has no function to send, receive, buy, sell or exchange any cryptocurrency or NFT. The only effect of linking inside the iOS app: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought with real money, sold or transferred. Linking is not needed for any feature: premium draws are also earned by running (each premium box from weekly steps, streak or level rewards adds one) and a premium box can be bought with SUP points in Shoes › Draw › Buy boxes. The app says so where the user links ("Get 10 premium draws when you first link") and in Shoes › Draw › How to get chances. The saved address is also used by our separate website (stepupcrew.com), which is not part of this app. StepUP is published by Grabit Corp., an organization developer account (Guideline 3.1.5(i)).
+  > Optional wallet-address link: Me › SUP history › Wallet address, Me › Settings › Connected accounts, or Shoes › Draw › Premium draw ("Link a wallet address, get 10 draws" while the account has never linked one). The user picks MetaMask or OKX, the wallet app opens our page (stepupcrew.com/wallet.html) and the user signs one message to prove the address is theirs. We only store the public address. The app never holds keys or seed phrases, never asks for them, and has no function to send, receive, buy, sell or exchange any cryptocurrency or NFT. The only effect of linking inside the iOS app: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought with real money, sold or transferred. Linking is not needed for any feature: premium draws are also earned by running (each premium box from weekly steps, streak or level rewards adds one) and a premium box can be bought with SUP points in Shoes › Draw › Buy boxes. The app says so where the user links ("Get 10 premium draws when you first link", "Link a wallet address, get 10 draws") and in Shoes › Draw › How to get chances. The saved address is also used by our separate website (stepupcrew.com), which is not part of this app. StepUP is published by Grabit Corp., an organization developer account (Guideline 3.1.5(i)).
 
-### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-09 반려 1.23.0 (32.1) 에 · 1.23.1 (33) 으로 낼 때)
+### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-09 반려 1.23.0 (32.1) 에 · 1.23.1 (33.1) 으로 낼 때)
 
 App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 영어로:
 
@@ -123,14 +123,14 @@ App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 
 >
 > The wallet feature you found is not hidden; it is an optional wallet-address link. We have now documented it in the App Description and in the App Review notes:
 >
-> - Where: Me › SUP history › Wallet address (also Me › Settings › Connected accounts).
+> - Where: Me › SUP history › Wallet address, Me › Settings › Connected accounts, or Shoes › Draw › Premium draw ("Link a wallet address, get 10 draws" while the account has never linked one).
 > - What it does: the user chooses MetaMask or OKX; the wallet app opens our page and the user signs one message to prove they own the address. We store only the public address.
 > - What it does not do: the iOS app never holds or asks for private keys or seed phrases, and it has no function to send, receive, buy, sell or exchange cryptocurrency or NFTs. In the iOS app, SUP points are in-app points; the app has no way to buy, sell, transfer or withdraw them.
 > - Linking reward: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought with real money, sold or transferred. Linking does not unlock anything that is otherwise unavailable: premium draws are also earned by running (each premium box from weekly steps, streak or level rewards adds one) and a premium box can be bought with SUP points in Shoes › Draw › Buy boxes. The linking reward is now stated in the app where the user links, in Shoes › Draw › How to get chances, in the App Description and in the App Review notes.
 > - The saved address is also used by our separate website (stepupcrew.com), which is not part of this app.
 > - StepUP is published by Grabit Corp. under an organization developer account (Guideline 3.1.5(i)).
 >
-> We also found that our app bundle contained unused localized text carried over from our Android project for features that are not in the iOS app (for example shoe minting and withdrawals). We removed all of that unused text in version 1.23.1 (33), renamed the in-app points screen from "Wallet" to "SUP history", and the wallet link is now labeled "Wallet address".
+> We also found that our app bundle contained unused localized text carried over from our Android project for features that are not in the iOS app (for example shoe minting and withdrawals). We removed all of that unused text in version 1.23.1 (33.1), renamed the in-app points screen from "Wallet" to "SUP history", and the wallet link is now labeled "Wallet address".
 >
 > Thank you.
 

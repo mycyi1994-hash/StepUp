@@ -2505,6 +2505,7 @@
 "draw_tab_free" = "Free draw";
 "draw_tab_premium" = "Premium draw";
 "dv2_action_check" = "Check the result";
+"dv2_action_connect" = "Link a wallet address, get %1$lld draws";
 "dv2_action_free" = "Draw once for free";
 "dv2_action_free_info" = "About free chances";
 "dv2_action_loading" = "Loading";

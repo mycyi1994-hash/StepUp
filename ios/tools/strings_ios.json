@@ -21,7 +21,8 @@
     "wl_linked_title": "Wallet address",
     "wl_web3_unlinked": "Get %1$d premium draws when you first link",
     "dv2_rules_first_link": "First wallet address link",
-    "pn_1231_icon": "A simpler Today's activity screen and bigger main buttons. You can now leave a flash run lobby, and see who you're running with during a group run."
+    "pn_1231_icon": "A simpler Today's activity screen and bigger main buttons. You can now leave a flash run lobby, and see who you're running with during a group run.",
+    "dv2_action_connect": "Link a wallet address, get %1$d draws"
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -45,7 +46,8 @@
     "wl_linked_title": "지갑 주소",
     "wl_web3_unlinked": "처음 연결하면 상급 뽑기 %1$d회를 드려요",
     "dv2_rules_first_link": "지갑 주소 처음 연결",
-    "pn_1231_icon": "오늘의 활동 화면을 간단하게 바꾸고 주요 버튼을 키웠어요. 번개러닝 대기실에서 나갈 수 있고, 같이 달리는 중에는 함께 달리는 사람을 볼 수 있어요."
+    "pn_1231_icon": "오늘의 활동 화면을 간단하게 바꾸고 주요 버튼을 키웠어요. 번개러닝 대기실에서 나갈 수 있고, 같이 달리는 중에는 함께 달리는 사람을 볼 수 있어요.",
+    "dv2_action_connect": "지갑 주소 연결하고 %1$d회 받기"
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -69,7 +71,8 @@
     "wl_linked_title": "ウォレットアドレス",
     "wl_web3_unlinked": "初めて連携すると上級ガチャ%1$d回をプレゼント",
     "dv2_rules_first_link": "ウォレットアドレスを初めて連携",
-    "pn_1231_icon": "今日のアクティビティ画面をシンプルにし、主なボタンを大きくしました。フラッシュランの待機室から退出でき、一緒に走っている間は一緒に走る人を確認できます。"
+    "pn_1231_icon": "今日のアクティビティ画面をシンプルにし、主なボタンを大きくしました。フラッシュランの待機室から退出でき、一緒に走っている間は一緒に走る人を確認できます。",
+    "dv2_action_connect": "ウォレットアドレスを連携して%1$d回もらう"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -93,6 +96,7 @@
     "wl_linked_title": "钱包地址",
     "wl_web3_unlinked": "首次关联可获得%1$d次高级抽取",
     "dv2_rules_first_link": "首次关联钱包地址",
-    "pn_1231_icon": "今日活动页面更简洁，主要按钮更大。现在可以退出闪约跑等候室，一起跑步时也能查看一起跑的人。"
+    "pn_1231_icon": "今日活动页面更简洁，主要按钮更大。现在可以退出闪约跑等候室，一起跑步时也能查看一起跑的人。",
+    "dv2_action_connect": "关联钱包地址领取%1$d次"
   }
 }

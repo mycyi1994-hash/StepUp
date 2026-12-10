@@ -179,7 +179,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
             }
             .background(StepUpColors.background)
         }
-        // 상급 기회 0 · 지갑 연결 전인 새 계정 — 상급 탭은 늘 있고, 무대의 버튼은 "기회 받는 방법"(DrawPanels)
+        // 상급 기회 0 · 지갑 연결 전인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "지갑 주소 연결하고 10회 받기"
         let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, giftOnLink: 10)
         shotBoth("SHOEB_03b_draw_premium_empty") {
             VStack(spacing: 0) {
@@ -187,6 +187,19 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
                 DrawHomeContent(
                     status: fresh, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
+                    onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
+                )
+            }
+            .background(StepUpColors.background)
+        }
+        // 연결한 적 있고 상급 기회 0 — 무대의 버튼은 "기회 받는 방법"
+        let linkedEmpty = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, walletLinked: true)
+        shotBoth("SHOEB_03c_draw_premium_linked_empty") {
+            VStack(spacing: 0) {
+                ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
+                StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
+                DrawHomeContent(
+                    status: linkedEmpty, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
                     onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
                 )
             }

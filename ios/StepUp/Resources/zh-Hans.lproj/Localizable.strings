@@ -2505,6 +2505,7 @@
 "draw_tab_free" = "免费抽取";
 "draw_tab_premium" = "高级抽取";
 "dv2_action_check" = "查看结果";
+"dv2_action_connect" = "关联钱包地址领取%1$lld次";
 "dv2_action_free" = "免费抽取1次";
 "dv2_action_free_info" = "免费机会说明";
 "dv2_action_loading" = "加载中";

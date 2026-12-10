@@ -2505,6 +2505,7 @@
 "draw_tab_free" = "무료 뽑기";
 "draw_tab_premium" = "상급 뽑기";
 "dv2_action_check" = "결과 확인";
+"dv2_action_connect" = "지갑 주소 연결하고 %1$lld회 받기";
 "dv2_action_free" = "무료로 1회 뽑기";
 "dv2_action_free_info" = "무료 기회 안내";
 "dv2_action_loading" = "불러오는 중";

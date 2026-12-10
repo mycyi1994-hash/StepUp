@@ -16,7 +16,7 @@ struct DrawView: View {
     @State private var historyOpen = false
 
     enum Sheet: String, Identifiable {
-        case odds, boxes, freeInfo
+        case odds, boxes, freeInfo, connect
         var id: String { rawValue }
     }
 
@@ -36,7 +36,8 @@ struct DrawView: View {
             onCheck: { Task { await draws.checkPending() } },
             onBoxes: { sheet = .boxes }, onOdds: { sheet = .odds }, onFreeInfo: { sheet = .freeInfo },
             onReload: { Task { await draws.refresh() } }, onBuy: { shop = DrawShopRequest(ask: $0) }, onHistory: { historyOpen = true },
-            onRefresh: { await draws.refresh() }, onShop: { shop = DrawShopRequest(ask: nil) }
+            onRefresh: { await draws.refresh() }, onShop: { shop = DrawShopRequest(ask: nil) },
+            onConnect: { sheet = .connect }
         )
         .task { await draws.refresh() }
         .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
@@ -52,6 +53,8 @@ struct DrawView: View {
             })
         }
         .sheet(item: $sheet, onDismiss: {
+            // 지갑 고르기 창에서 돌아오면 첫 연결 선물이 들어왔을 수 있다
+            Task { await draws.refresh() }
             let next = afterSheet
             afterSheet = nil
             next?()
@@ -60,6 +63,7 @@ struct DrawView: View {
             case .odds: DrawOddsSheet(initialKind: tab)
             case .boxes: BoxSourcesSheet(onShop: { then { shop = DrawShopRequest(ask: nil) } })
             case .freeInfo: DrawFreeEmptySheet(onSeePremium: { then { tab = .premium } })
+            case .connect: WalletConnectSheet(gift: draws.status?.giftOnLink ?? 0).presentationDetents([.large])
             }
         }
         .fullScreenCover(item: $shop) { request in BoxShopView(ask: request.ask) }
@@ -92,6 +96,8 @@ struct DrawHomeContent: View {
     var onRefresh: () async -> Void = {}
     /// "SUP로 상자 사기" 제목 — 상자 사기 판(안드로이드 `onBuyBox(null)`)
     var onShop: () -> Void = {}
+    /// 상급 무대의 "지갑 주소 연결하고 N회 받기" — 지갑 고르기 창(안드로이드 블록체인 판 `DrawCardAction.Connect`)
+    var onConnect: () -> Void = {}
 
     var body: some View {
         GeometryReader { proxy in
@@ -228,8 +234,12 @@ struct DrawHomeContent: View {
             } else if kind == .free {
                 StagePill(text: L("dv2_action_free_info")) { onFreeInfo() }
                     .accessibilityIdentifier("draw-\(key)-action")
+            } else if !status.walletLinked && status.giftOnLink > 0 {
+                // 상급 기회가 없고 지갑 주소를 연결한 적이 없으면 여기서 바로 연결(안드로이드 블록체인 판 `PremiumMode.Connect`)
+                StagePill(text: L("dv2_action_connect", status.giftOnLink)) { onConnect() }
+                    .accessibilityIdentifier("draw-\(key)-connect")
             } else {
-                // 상급 기회가 없으면 받는 길로(기회 받는 방법의 상급 쪽 — 상급 상자 · 지갑 주소 처음 연결)
+                // 그 밖에 상급 기회가 없으면 받는 길로(기회 받는 방법의 상급 쪽 — 상급 상자)
                 StagePill(text: L("dv2_rules_title")) { onOdds() }
                     .accessibilityIdentifier("draw-\(key)-action")
             }

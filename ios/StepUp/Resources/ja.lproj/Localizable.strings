@@ -2505,6 +2505,7 @@
 "draw_tab_free" = "無料ガチャ";
 "draw_tab_premium" = "上級ガチャ";
 "dv2_action_check" = "結果を確認";
+"dv2_action_connect" = "ウォレットアドレスを連携して%1$lld回もらう";
 "dv2_action_free" = "無料で1回引く";
 "dv2_action_free_info" = "無料回数の案内";
 "dv2_action_loading" = "読み込み中";
