@@ -157,6 +157,16 @@ final class TogetherServer {
         ])
     }
 
+    /// 달리는 동안 내 위치 · 거리를 같이 뛰는 사람에게 보일지(0037)
+    func partyShare(_ partyId: Int64, share: Bool) async throws {
+        try await callVoid("party_share", ["p_party": .integer(Int(partyId)), "p_share": .bool(share)])
+    }
+
+    /// 화면용 거리 보고 — 적립 계산에는 쓰이지 않는다(0037)
+    func partyLive(_ partyId: Int64, km: Double) async throws {
+        try await callVoid("party_live", ["p_party": .integer(Int(partyId)), "p_km": .double(min(300, max(0, km)))])
+    }
+
     /// 출발을 놓쳤다 — 달리지 않은 오늘 크루 러닝을 푼다(0109)
     func crewRunRelease(_ partyId: Int64) async throws -> Bool {
         try await call { client in try await client.rpc("crew_run_release", params: ["p_party": AnyJSON.integer(Int(partyId))]).execute().value }

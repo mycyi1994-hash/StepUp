@@ -65,7 +65,7 @@ jobs:
       - name: Write config
         run: |
           set -euo pipefail
-          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 32\n' > Config/Secrets.xcconfig
+          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 33\n' > Config/Secrets.xcconfig
           plutil -replace aps-environment -string production StepUp/StepUp.entitlements
 
       - name: Generate project
@@ -95,8 +95,8 @@ jobs:
               if not ok: bad.append(what)
           need(info.get("CFBundleIdentifier") == "com.stepup.ios", "앱 번들 ID")
           need(ext_info.get("CFBundleIdentifier") == "com.stepup.ios.liveactivity", "위젯 확장 번들 ID")
-          need(info.get("CFBundleShortVersionString") == "1.23.0", "보이는 판")
-          need(info.get("CFBundleVersion") == "32", "빌드 번호")
+          need(info.get("CFBundleShortVersionString") == "1.23.1", "보이는 판")
+          need(info.get("CFBundleVersion") == "33", "빌드 번호")
           for k in ("CFBundleShortVersionString", "CFBundleVersion"):
               need(info.get(k) == ext_info.get(k), f"앱과 위젯 확장의 {k} 가 다르다")
           need(str(info.get("DTSDKName", "")).startswith("iphoneos26"), "iOS 26 SDK 가 아니다(App Store 가 받지 않는다)")
@@ -173,7 +173,7 @@ jobs:
               s = [r for r in rows if r.get("target") == target][0]["buildSettings"]
               want = {"CODE_SIGN_STYLE": "Manual", "CODE_SIGN_IDENTITY": "Apple Distribution",
                       "PROVISIONING_PROFILE_SPECIFIER": names[bundle], "DEVELOPMENT_TEAM": "REHEARSAL0",
-                      "PRODUCT_BUNDLE_IDENTIFIER": bundle, "MARKETING_VERSION": "1.23.0", "CURRENT_PROJECT_VERSION": "32"}
+                      "PRODUCT_BUNDLE_IDENTIFIER": bundle, "MARKETING_VERSION": "1.23.1", "CURRENT_PROJECT_VERSION": "33"}
               if target == "StepUp":
                   want["CODE_SIGN_ENTITLEMENTS"] = "StepUp/StepUp.entitlements"
               for k, v in want.items():

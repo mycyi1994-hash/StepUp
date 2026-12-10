@@ -19,6 +19,16 @@ final class EconomyAPI: ItemsServer {
         Self.map(await call("economy_bootstrap")) { _ in () }
     }
 
+    /// 앱 출석(0078 `chain_check_in`) — 계정 · 한국 날짜에 한 번(서버도 하루 한 번만 받는다). 보상은 없다
+    func checkIn() async -> ServerAnswer<Void> {
+        Self.map(await call("chain_check_in")) { _ in () }
+    }
+
+    /// 이 앱의 판을 서버에 알린다(0116 `app_client_report`) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다
+    func reportAppVersion(code: Int, name: String) async -> ServerAnswer<Void> {
+        Self.map(await call("app_client_report", ["p_version_code": code, "p_version_name": name])) { _ in () }
+    }
+
     func economy() async -> ServerAnswer<EconomyState> {
         Self.map(await call("my_economy")) { JSONObject(data: $0).flatMap { EconomyState($0) } }
     }

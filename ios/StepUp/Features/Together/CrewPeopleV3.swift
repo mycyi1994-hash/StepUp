@@ -426,6 +426,8 @@ struct CrewMembersV3: View {
     let onPerson: (String) -> Void
     @State private var rows: [CrewMemberRow]?
     @State private var failed = false
+    /// 러너 레벨 배지(서버 0121) — 받기 전에도 줄은 그대로
+    @State private var badges: [String: Int] = [:]
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -443,6 +445,9 @@ struct CrewMembersV3: View {
                                 if m.role == "OWNER" {
                                     Text(L("crew3_leader")).v3Text(12, .white, .bold).padding(.horizontal, 8).padding(.vertical, 2)
                                         .background(Capsule().fill(CrewV3.violet))
+                                }
+                                if let mark = runnerNameMark(badges[m.userId.lowercased()]) {
+                                    Text(mark).v3Text(12, ink.sub, .semibold).lineLimit(1).fixedSize()
                                 }
                                 Spacer(minLength: 0)
                                 Text(L("crew3_km", crewKmText(m.weekKm ?? 0))).v3Number(18, ink.sub)
@@ -464,6 +469,10 @@ struct CrewMembersV3: View {
 
     private func load() async {
         do { rows = try await model.together.server.crewRoster(crewId); failed = false } catch { if rows == nil { failed = true } }
+        if let ids = rows?.map(\.userId) {
+            badges = RunnerBadges.cached(ids)
+            badges = await RunnerBadges.load(ids, service: model.service)
+        }
     }
 }
 

@@ -157,11 +157,13 @@ struct PartyMemberRow: Decodable, Equatable, Identifiable, Sendable {
     /// 내 자리(서버는 남의 자리를 보내지 않는다 — 0132)
     var lat: Double? = nil
     var lng: Double? = nil
-    /// 달린 거리(번개 결과의 함께 달린 사람)
+    /// 달린 거리(번개 결과의 함께 달린 사람 · 달리는 중 위치 공유를 켠 사람 — 0037 화면용)
     var km: Double? = nil
+    /// 달리는 동안 위치 · 거리를 보이기로 했다(0037 `share`)
+    var share: Bool? = nil
 
     enum CodingKeys: String, CodingKey {
-        case name, ready, lat, lng, km
+        case name, ready, lat, lng, km, share
         case userId = "user_id"
         case isMe = "is_me"
         case isHost = "is_host"

@@ -466,6 +466,9 @@ struct CrewRosterSheetV3: View {
     let onKick: (MeetPersonV3) -> Void
     let onClose: () -> Void
     @Environment(\.colorScheme) private var scheme
+    @Environment(AppModel.self) private var model: AppModel?
+    /// 러너 레벨 배지(서버 0121) — 받기 전에도 줄은 그대로
+    @State private var badges: [String: Int] = [:]
 
     var body: some View {
         let ink = CrewV3Ink.of(scheme)
@@ -482,6 +485,11 @@ struct CrewRosterSheetV3: View {
                 PrimaryButton(title: L("common_confirm"), arrow: false, action: onClose)
             }
         }
+        .task(id: people.map(\.id)) {
+            let ids = people.map(\.id)
+            badges = RunnerBadges.cached(ids)
+            if let model { badges = await RunnerBadges.load(ids, service: model.service) }
+        }
     }
 
     private func line(_ m: MeetPersonV3, _ ink: CrewV3Ink) -> some View {
@@ -494,6 +502,9 @@ struct CrewRosterSheetV3: View {
             if m.host {
                 Text(L("crew3_host")).v3Text(12, .white, .bold).padding(.horizontal, 8).padding(.vertical, 2)
                     .background(Capsule().fill(CrewV3.violet)).padding(.leading, 8)
+            }
+            if let mark = runnerNameMark(badges[m.id.lowercased()]) {
+                Text(mark).v3Text(12, ink.sub, .semibold).lineLimit(1).fixedSize().padding(.leading, 8)
             }
             Spacer(minLength: 0)
             if let goal = m.goalKm { Text(L("crew3_km", String(goal))).v3Number(18, ink.sub) }

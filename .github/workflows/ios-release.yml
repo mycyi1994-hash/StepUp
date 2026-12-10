@@ -16,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: "빌드 번호 — 안드로이드 스토어 번호와 같은 수(1.23.0 은 32). 같은 판을 다시 올릴 때는 32.1, 32.2 …"
+        description: "빌드 번호 — 안드로이드 스토어 번호와 같은 수(1.23.1 은 33). 같은 판을 다시 올릴 때는 33.1, 33.2 …"
         required: true
-        default: "32"
+        default: "33"
       marketing_version:
         description: "보이는 판(비우면 ios/Config/Shared.xcconfig 의 MARKETING_VERSION)"
         required: false

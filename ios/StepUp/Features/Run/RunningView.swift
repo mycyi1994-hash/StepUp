@@ -16,6 +16,8 @@ struct RunningView: View {
     @State private var hubOpen = false
     /// 모임 러닝 — 마칠까요 창 · 도착(안드로이드 `confirmStop` · `arrivedFor`) · 크루 체력(`crew_run_today` 의 오늘 크루 체력)
     @State private var finishAsk = false
+    /// 함께 달리는 사람(트랙 카드 — 안드로이드 `togetherSheet`)
+    @State private var togetherShown = false
     @State private var arrivedFor: Int64 = 0
     @State private var crewPool: CrewPoolRow?
 
@@ -81,6 +83,7 @@ struct RunningView: View {
                     onExpandMap: { fullMap = true },
                     group: groupUi,
                     holdToStop: groupUi == nil,
+                    onTrack: togetherReady ? { togetherShown = true } : nil,
                     map: { RunLiveMap(track: engine.track, here: engine.here, others: peers, group: model.run.group != nil) }
                 )
             }
@@ -112,6 +115,11 @@ struct RunningView: View {
             }
         }
         .sheet(isPresented: $finishAsk) { finishSheet(seconds: seconds) }
+        .sheet(isPresented: Binding(get: { togetherShown && togetherReady }, set: { togetherShown = $0 })) {
+            RunTogetherSheet(members: model.together.state?.people ?? [], myKm: engine.liveKm, myPaused: engine.paused,
+                             myShare: model.together.myShare, onShare: { model.together.setMyShare($0) },
+                             onClose: { togetherShown = false })
+        }
         .onChange(of: arrivalReached, initial: true) { _, reached in
             // 도착 — 한 번 멈추고 도착 화면(저장은 "결과 보기"가 한다)
             guard reached, !engine.paused, arrivedFor != engine.startedAt else { return }
@@ -133,6 +141,11 @@ struct RunningView: View {
         guard let group = model.run.group else { return false }
         let party = model.together
         return RunV3GroupPrep.linked(group: group, phaseRunning: party.phase == .running, partyId: party.partyId, state: party.state)
+    }
+
+    /// 함께 달리는 사람 창 — 방과 이어져 있고 나 말고 한 사람이라도 있을 때(안드로이드 `onTrack`)
+    private var togetherReady: Bool {
+        groupLinked && (model.together.state?.people ?? []).contains(where: { !$0.me })
     }
 
     private var groupUi: RunV3GroupUi? {

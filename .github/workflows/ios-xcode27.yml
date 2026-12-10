@@ -86,7 +86,7 @@ jobs:
       - name: Write config
         run: |
           set -euo pipefail
-          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 32\n' > Config/Secrets.xcconfig
+          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 33\n' > Config/Secrets.xcconfig
           plutil -replace aps-environment -string production StepUp/StepUp.entitlements
           xcodegen generate
 

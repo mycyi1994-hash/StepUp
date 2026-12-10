@@ -53,6 +53,11 @@ final class PartyStore {
     var terminal: CrewTerminalV3?
     /// 진행자가 바뀐 때(앞 진행자 이름, 새 진행자 이름) — 대기실 위 몇 초
     var handover: HostHandoverV3?
+    /// 달리는 동안 내 위치 · 거리를 같이 뛰는 사람에게 보인다(0037) — 기본 끔, 고른 값은 다음 방에서도(안드로이드 `partyShareLocation`)
+    private(set) var myShare = UserDefaults.standard.bool(forKey: PartyStore.shareKey)
+    /// 서버에 아직 닿지 않은 위치 공유 선택 — 물을 때마다 다시 보낸다(한 번 실패한 끄기가 서버의 "켬"으로 남지 않게)
+    @ObservationIgnored private var pendingShare: Bool?
+    nonisolated static let shareKey = "party_share_location"
 
     @ObservationIgnored let server: TogetherServer
     @ObservationIgnored private let run: RunController
@@ -162,8 +167,30 @@ final class PartyStore {
         pickedShoeName = nil
         aloneUntil = nil
         launchOverlayFrom = nil
+        // 서버의 방 자리는 끔으로 시작한다 — 이 폰이 고른 값을 처음 물을 때 보낸다
+        pendingShare = myShare ? true : nil
         phase = .lobby
         startLoop()
+    }
+
+    /// 달리는 동안 내 위치 · 거리를 보일지 — 화면은 바로 바꾸고, 서버가 받을 때까지 물을 때마다 다시 보낸다(안드로이드 `setMyShare`)
+    func setMyShare(_ share: Bool) {
+        myShare = share
+        UserDefaults.standard.set(share, forKey: Self.shareKey)
+        guard let id = partyId else { return }
+        pendingShare = share
+        Task { await sendShare(id) }
+    }
+
+    private func sendShare(_ id: Int64) async {
+        guard let share = pendingShare, partyId == id else { return }
+        do {
+            try await server.partyShare(id, share: share)
+            if pendingShare == share { pendingShare = nil }
+        } catch let failure as TogetherServer.Failure where failure.rejected {
+            // 방이 닫혔다 · 나왔다 — 더 보내지 않는다
+            if pendingShare == share { pendingShare = nil }
+        } catch {}
     }
 
     // MARK: - 대기실에서
@@ -340,6 +367,7 @@ final class PartyStore {
     }
 
     private func pollLobby(_ id: Int64) async {
+        await sendShare(id)
         do {
             let row = try await server.partyState(id)
             guard partyId == id, phase == .lobby else { return }
@@ -456,6 +484,9 @@ final class PartyStore {
         // 위치 — 30초 넘게 묵은 점은 보내지 않는다(서버가 옛 점을 지금 위치로 보지 않게)
         let fresh = engine.here != nil && RunController.nowMs() - engine.hereAt < 30_000
         try? await server.partyPing(id, lat: fresh ? engine.here?.lat : nil, lng: fresh ? engine.here?.lng : nil)
+        // 위치 공유를 켠 사람만 화면용 거리를 보낸다 — 적립 계산에는 쓰이지 않는다
+        await sendShare(id)
+        if myShare, !engine.paused { try? await server.partyLive(id, km: engine.liveKm) }
         if kind == .crew {
             if let live = try? await server.crewRunBeat(id, state: TogetherRules.beatState(paused: engine.paused)) {
                 let localNow = RunController.nowMs()
