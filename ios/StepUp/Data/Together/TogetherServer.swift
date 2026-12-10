@@ -117,6 +117,11 @@ final class TogetherServer {
         try await call { client in try await client.rpc("join_flash", params: ["p_post_id": AnyJSON.integer(Int(postId))]).execute().value }
     }
 
+    /// 번개 참여 취소 — 취소 뒤 인원. 이미 빠졌으면 그대로(다시 보내도 된다)
+    func leaveFlash(_ postId: Int64) async throws -> Int {
+        try await call { client in try await client.rpc("leave_flash", params: ["p_post_id": AnyJSON.integer(Int(postId))]).execute().value }
+    }
+
     // MARK: - 대기실
 
     func partyState(_ partyId: Int64) async throws -> PartyStateRow {

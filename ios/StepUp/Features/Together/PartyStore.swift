@@ -25,6 +25,8 @@ final class PartyStore {
     private(set) var partyId: Int64?
     private(set) var crewId = ""
     private(set) var flashPostId: Int64 = 0
+    /// 내가 연 번개 — 대기실의 "나가기"가 참여를 취소하지 않는다(글은 남고 번개 취소는 글의 ⋯)
+    private(set) var flashMine = false
     private(set) var title = ""
     private(set) var state: PartyStateRow?
     /// 서버 시각 − 폰 시각
@@ -86,7 +88,7 @@ final class PartyStore {
                 _ = try await server.joinFlash(post.id)
             }
             let id = try await server.partyOpenFlash(postId: post.id)
-            enter(kind: .flash, partyId: id, crewId: "", flashPostId: post.id, title: post.title)
+            enter(kind: .flash, partyId: id, crewId: "", flashPostId: post.id, title: post.title, flashMine: post.isMine)
         } catch {
             noticeKey = refusal(error)
         }
@@ -102,7 +104,7 @@ final class PartyStore {
             let title = TogetherRules.flashTitles().randomElement()
             let opened = try await server.flashOpenQuick(request: flashRequest, title: title)
             flashRequest = UUID().uuidString
-            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: title ?? L("tv3_flash_label"))
+            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: title ?? L("tv3_flash_label"), flashMine: true)
         } catch {
             noticeKey = refusal(error)
         }
@@ -141,7 +143,7 @@ final class PartyStore {
         }
     }
 
-    private func enter(kind: RunGroupTag.Kind, partyId: Int64, crewId: String, flashPostId: Int64, title: String) {
+    private func enter(kind: RunGroupTag.Kind, partyId: Int64, crewId: String, flashPostId: Int64, title: String, flashMine: Bool = false) {
         if let old = self.partyId, old != partyId, phase == .lobby {
             let server = server
             Task { try? await server.partyLeave(old) }
@@ -150,6 +152,7 @@ final class PartyStore {
         self.partyId = partyId
         self.crewId = crewId
         self.flashPostId = flashPostId
+        self.flashMine = flashMine
         self.title = title
         state = nil
         offline = false
@@ -249,6 +252,29 @@ final class PartyStore {
         partyId = nil
         state = nil
         try? await server.partyLeave(id)
+    }
+
+    /// 번개러닝 대기실의 "나가기"(안드로이드 2026-12-09 `leaveFlashLater`) — 방에서 나오고 번개 참여도 취소한다.
+    /// 화면이 닫혀도 끝까지 보낸다(잃으면 두 번 더 — leave_flash 는 이미 빠졌으면 그대로라 다시 보내도 된다). 내가 연 번개는 글이 남는다
+    func exitFlash() async {
+        guard phase == .lobby, kind == .flash else { return }
+        let post = flashPostId
+        let mine = flashMine
+        await leave()
+        guard post > 0, !mine else { return }
+        let server = server
+        Task {
+            for attempt in 0..<3 {
+                do {
+                    _ = try await server.leaveFlash(post)
+                    return
+                } catch let failure as TogetherServer.Failure where !failure.rejected {
+                    try? await Task.sleep(nanoseconds: UInt64(2_000_000_000 * (attempt + 1)))
+                } catch {
+                    return
+                }
+            }
+        }
     }
 
     /// 결과 카드를 닫는다
