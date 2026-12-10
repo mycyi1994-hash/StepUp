@@ -459,36 +459,47 @@ struct RunLiveSoloContent<Map: View>: View {
     private var statCard: some View {
         let face = paused ? (scheme == .dark ? RunV3Colors.pausedDark : RunV3Colors.pausedLight) : accent
         let label: (String) -> Text = { Text($0).font(StepUpFont.sans(13.5, .semibold)) }
-        return HStack(alignment: .bottom, spacing: 0) {
-            VStack(alignment: .leading, spacing: 0) {
-                HStack(spacing: 10) {
-                    label(L("stat_time")).foregroundStyle(.white.opacity(0.85))
-                    if paused {
-                        label(L("run_pause")).foregroundStyle(.white)
-                            .padding(.horizontal, 10).padding(.vertical, 2)
-                            .background(Capsule().fill(.white.opacity(0.2)))
-                            .accessibilityIdentifier("run-paused-band")
+        // 2026-12-09 테스터 "시간과 거리 숫자가 붙거나 겹친다" — 시간이 길어지면(1:02:33) 한 줄의 거리 · 페이스 칸을 덮었다.
+        // 시간은 윗줄 혼자, 거리 · 페이스는 아랫줄 반반(가운데 옅은 선), 숫자 사이는 조금 띄운다(안드로이드 RunV3.kt StatCard)
+        return VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
+                label(L("stat_time")).foregroundStyle(.white.opacity(0.85))
+                if paused {
+                    label(L("run_pause")).foregroundStyle(.white)
+                        .padding(.horizontal, 10).padding(.vertical, 2)
+                        .background(Capsule().fill(.white.opacity(0.2)))
+                        .accessibilityIdentifier("run-paused-band")
+                }
+            }
+            Text(time).font(StepUpFont.number(56)).tracking(56 * 0.02).foregroundStyle(.white).lineLimit(1)
+                .minimumScaleFactor(0.6)
+                .accessibilityIdentifier("run-hero-value")
+            Spacer().frame(height: 6)
+            Rectangle().fill(.white.opacity(0.22)).frame(height: 1)
+            Spacer().frame(height: 8)
+            HStack(alignment: .center, spacing: 0) {
+                VStack(alignment: .leading, spacing: 0) {
+                    label(L("run_label_distance")).foregroundStyle(.white.opacity(0.85))
+                    HStack(alignment: .firstTextBaseline, spacing: 4) {
+                        Text(distance).font(StepUpFont.number(36)).tracking(36 * 0.02).foregroundStyle(.white).lineLimit(1)
+                            .minimumScaleFactor(0.6)
+                            .accessibilityIdentifier("run-distance-value")
+                        Text(verbatim: "km").font(StepUpFont.sans(15, .semibold)).foregroundStyle(.white.opacity(0.9))
                     }
                 }
-                Text(time).font(StepUpFont.number(58)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                    .accessibilityIdentifier("run-hero-value")
-            }
-            .frame(maxWidth: .infinity, alignment: .leading)
-            VStack(alignment: .trailing, spacing: 0) {
-                label(L("run_label_distance")).foregroundStyle(.white.opacity(0.85))
-                HStack(alignment: .firstTextBaseline, spacing: 2) {
-                    Text(distance).font(StepUpFont.number(38)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                        .accessibilityIdentifier("run-distance-value")
-                    Text(verbatim: "km").font(StepUpFont.sans(15, .semibold)).foregroundStyle(.white.opacity(0.9))
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Rectangle().fill(.white.opacity(0.22)).frame(width: 1).frame(maxHeight: .infinity).padding(.horizontal, 12)
+                VStack(alignment: .leading, spacing: 0) {
+                    label(L("run_label_pace")).foregroundStyle(.white.opacity(0.85))
+                    Text(pace).font(StepUpFont.number(36)).tracking(36 * 0.02).foregroundStyle(.white).lineLimit(1)
+                        .minimumScaleFactor(0.6)
+                        .accessibilityIdentifier("run-pace-value")
                 }
+                .frame(maxWidth: .infinity, alignment: .leading)
             }
-            Spacer().frame(width: 18)
-            VStack(alignment: .trailing, spacing: 0) {
-                label(L("run_label_pace")).foregroundStyle(.white.opacity(0.85))
-                Text(pace).font(StepUpFont.number(38)).foregroundStyle(.white).lineLimit(1).fixedSize()
-                    .accessibilityIdentifier("run-pace-value")
-            }
+            .fixedSize(horizontal: false, vertical: true)
         }
+        .frame(maxWidth: .infinity, alignment: .leading)
         .padding(.horizontal, 20)
         .padding(.vertical, 14)
         .background {
@@ -749,13 +760,15 @@ private struct RunControlsV3: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let height: CGFloat = 64, gap: CGFloat = 14
-            let stopW = holding ? proxy.size.width - height - gap : height
+            // 일시정지 · 정지 알약 반반(2026-12-09 테스터 "일시정지와 정지가 반반이면" · "버튼이 작다" — 높이 64 → 72, 안드로이드 RunControls)
+            let height: CGFloat = 72, gap: CGFloat = 12
+            let half = (proxy.size.width - gap) / 2
+            let stopW = holding ? proxy.size.width - height - gap : half
             let pauseLabel = L(paused ? "rv3_resume" : "run_pause")
             HStack(spacing: gap) {
                 Button(action: onPrimary) {
-                    HStack(spacing: 10) {
-                        Image(systemName: paused ? "play.fill" : "pause.fill").font(.system(size: 20))
+                    HStack(spacing: 8) {
+                        Image(systemName: paused ? "play.fill" : "pause.fill").font(.system(size: 23))
                         if !holding { Text(pauseLabel).font(StepUpFont.sans(19, .bold)).tracking(-0.76).lineLimit(1) }
                     }
                     .foregroundStyle(StepUpColors.onPrimary)
@@ -770,7 +783,7 @@ private struct RunControlsV3: View {
                     // 모임 러닝 — 누르면 마칠지 묻는 창(안드로이드 `pressable(onClick = onStop)`)
                     Button(action: onStop) { stopFace }
                         .buttonStyle(PressScale())
-                        .frame(width: height)
+                        .frame(width: half)
                         .accessibilityLabel(L("v13_run_end"))
                         .accessibilityIdentifier("run-finish")
                 } else {
@@ -792,7 +805,7 @@ private struct RunControlsV3: View {
                 }
             }
         }
-        .frame(height: 64)
+        .frame(height: 72)
     }
 
     private var stopFace: some View {
@@ -803,10 +816,13 @@ private struct RunControlsV3: View {
                     .animation(holding ? .linear(duration: 1) : nil, value: holding)
             }
             .clipShape(Capsule())
+            // 정지 칸에도 "종료" 글자(반반이라 무엇인지 보이게), 누르는 동안은 "끝내는 중"
             HStack(spacing: 10) {
-                RoundedRectangle(cornerRadius: 5).fill(holding ? .white : RunV3Colors.stop).frame(width: holding ? 14 : 22, height: holding ? 14 : 22)
-                if holding { Text(L("rv3_stopping")).font(StepUpFont.sans(19, .bold)).foregroundStyle(.white).lineLimit(1) }
+                RoundedRectangle(cornerRadius: 5).fill(holding ? .white : RunV3Colors.stop).frame(width: holding ? 14 : 20, height: holding ? 14 : 20)
+                Text(L(holding ? "rv3_stopping" : "v13_run_end")).font(StepUpFont.sans(19, .bold))
+                    .foregroundStyle(holding ? Color.white : StepUpColors.label).lineLimit(1)
             }
+            .padding(.horizontal, 12)
         }
         .stepUpRim(Capsule(), .surface)
     }

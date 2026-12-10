@@ -597,7 +597,8 @@ struct ShellHeader: View {
                 .accessibilityLabel("STEPUP")
             Spacer()
             SupPill(balance: balance)
-            if bell { HeaderBell(unread: bellUnread) }
+            // 종이 없는 탭(신발)도 종 자리를 비워 둔다 — SUP 알약이 탭마다 같은 자리(안드로이드 2026-12-09)
+            if bell { HeaderBell(unread: bellUnread) } else { Color.clear.frame(width: 48, height: 48) }
         }
         .padding(.leading, 20)
         .padding(.trailing, 8)
@@ -611,24 +612,31 @@ struct SupPill: View {
 
     var body: some View {
         let amount = balance.map { EconomyFormat.supDown($0) } ?? "—"
+        // 긴 잔액은 글자만 줄인다(알약 폭은 그대로 — 안드로이드 2026-12-09)
+        let size: CGFloat = amount.count > 9 ? 12 : 14
         HStack(spacing: 5) {
             SupCoin().frame(width: 20, height: 20)
             Text("\(amount) SUP")
-                .font(StepUpFont.sans(14, .semibold))
-                .tracking(-0.03 * 14)
+                .font(StepUpFont.sans(size, .semibold))
+                .tracking(-0.03 * size)
                 .foregroundStyle(StepUpColors.label)
                 .lineLimit(1)
+                .minimumScaleFactor(0.8)
         }
         .padding(.leading, 9)
         .padding(.trailing, 13)
-        .frame(minHeight: 36)
+        .frame(maxWidth: .infinity, minHeight: 36)
         .background(Capsule().fill(StepUpColors.fill))
         .frame(minHeight: 48)
-        .frame(maxWidth: 190)
+        // 폭은 늘 같다 — 숫자 길이에 따라 알약이 늘고 줄며 자리가 움직이던 것(사용자 "SUP 위치 하나로 딱 고정")
+        .frame(width: Self.width)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel(L("cd_sup_balance", amount))
         .accessibilityIdentifier("sup-balance")
     }
+
+    /// "12,345.67 SUP" 가 들어가는 고정 폭(안드로이드 `SupPillWidth`)
+    static let width: CGFloat = 148
 }
 
 /// SUP 동전 — 흰 테두리 파란 원 안의 S(안드로이드 `SupCoin`)

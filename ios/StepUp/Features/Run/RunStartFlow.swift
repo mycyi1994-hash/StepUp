@@ -412,22 +412,29 @@ struct RunStartMenuContent: View {
         .accessibilityIdentifier("run-start-nearby")
     }
 
+    /// 혼자 러닝 줄 — 2026-12-09 테스터 "혼자 러닝 버튼도 작다"(안드로이드 58 → 76, 아이콘 · 글자도 크게, 끝 화살표는 파란 원)
     private var soloRow: some View {
         Button(action: actions.onSolo) {
             HStack(spacing: 0) {
-                Image(systemName: "figure.run").font(.system(size: 19)).foregroundStyle(StepUpColors.accentText)
-                    .frame(width: 38, height: 38).background(RoundedRectangle(cornerRadius: 11).fill(StepUpColors.primary.opacity(0.12)))
+                Image(systemName: "figure.run").font(.system(size: 24)).foregroundStyle(StepUpColors.accentText)
+                    .frame(width: 48, height: 48).background(RoundedRectangle(cornerRadius: 14).fill(StepUpColors.primary.opacity(0.14)))
                 Spacer().frame(width: 14)
-                Text(L("hv3_solo")).v3Text(18, StepUpColors.label, .extraBold).lineLimit(1)
-                Spacer().frame(width: 12)
-                Text(L("hv3_solo_sub")).v3Text(15, StepUpColors.secondaryLabel).lineLimit(1).frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(StepUpColors.tertiaryLabel)
-                    .frame(width: 22)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text(L("hv3_solo")).v3Text(20, StepUpColors.label, .extraBold).lineLimit(1)
+                    Text(L("hv3_solo_sub")).v3Text(14, StepUpColors.secondaryLabel).lineLimit(1)
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer().frame(width: 8)
+                ZStack {
+                    Circle().fill(StepUpColors.primary)
+                    Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold)).foregroundStyle(StepUpColors.onPrimary)
+                }
+                .frame(width: 40, height: 40)
             }
-            .padding(.horizontal, 16)
-            .frame(minHeight: 58)
-            .background(RoundedRectangle(cornerRadius: 22).fill(StepUpColors.card))
-            .stepUpRim(RoundedRectangle(cornerRadius: 22), .surface)
+            .padding(.leading, 16).padding(.trailing, 12).padding(.vertical, 10)
+            .frame(minHeight: 76)
+            .background(RoundedRectangle(cornerRadius: 24).fill(StepUpColors.card))
+            .stepUpRim(RoundedRectangle(cornerRadius: 24), .surface)
             .contentShape(Rectangle())
         }
         .buttonStyle(PressScale())
@@ -737,10 +744,10 @@ struct RunShoeCheckContent: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(.bottom, 12)
             }
             if v5?.damaged == true, let shoe {
-                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle, large: true) { onRepair(shoe) }
                     .accessibilityIdentifier("run-shoe-check-repair-primary")
             } else if wornOut, let shoe {
-                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle) { onRepair(shoe) }
+                PrimaryButton(title: L("care_repair"), state: wearing ? .disabled : .idle, large: true) { onRepair(shoe) }
                     .accessibilityIdentifier("run-shoe-check-repair-primary")
                 Button(action: onGo) {
                     Text(L("v13_check_go_anyway")).ktext(15, .semibold).foregroundStyle(StepUpColors.secondaryLabel)
@@ -751,7 +758,7 @@ struct RunShoeCheckContent: View {
                 .padding(.top, 8)
                 .accessibilityIdentifier("run-shoe-check-go")
             } else {
-                PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, action: onGo)
+                PrimaryButton(title: L(shoe != nil ? "run_free_check_go" : "home_start_run"), state: wearing ? .disabled : .idle, large: true, action: onGo)
                     .accessibilityIdentifier("run-shoe-check-go")
             }
         }
@@ -1041,7 +1048,7 @@ private struct SoloStartConfirm: View {
                 }
             }
             Spacer().frame(height: 24)
-            PrimaryButton(title: L("solo_confirm_go"), arrow: false, action: onGo).accessibilityIdentifier("run-start-confirm-go")
+            PrimaryButton(title: L("solo_confirm_go"), arrow: false, large: true, action: onGo).accessibilityIdentifier("run-start-confirm-go")
             Spacer().frame(height: 8)
             Button(action: onCancel) {
                 Text(L("common_cancel")).ktext(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel)

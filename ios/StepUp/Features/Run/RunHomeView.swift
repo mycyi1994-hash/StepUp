@@ -146,7 +146,7 @@ struct RunHomeContent: View {
                         .padding(.horizontal, StepUpMetrics.gutter)
                     }
                     .scrollIndicators(.hidden)
-                    PrimaryButton(title: L(running ? "home_continue_run" : "home_start_run"), action: actions.onStart)
+                    PrimaryButton(title: L(running ? "home_continue_run" : "home_start_run"), large: true, action: actions.onStart)
                         .accessibilityIdentifier("home-start-run")
                         .padding(.horizontal, StepUpMetrics.gutter)
                         .padding(.top, 8)

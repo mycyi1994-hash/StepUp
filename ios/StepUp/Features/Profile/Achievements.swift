@@ -144,7 +144,8 @@ final class AchievementsModel {
         metrics.sessions = Double(runs.count)
         let steps = runs.reduce(0.0) { $0 + Double($1.countedSteps) }
         metrics.steps = steps
-        metrics.km = steps * 0.762 / 1000
+        // 누적 거리는 그 계정 러닝의 거리(무효 빼고 — 안드로이드 `observeRunTotalsFor`, 2026-12-09). 걸음 × 보폭이 아니다
+        metrics.km = runs.reduce(0.0) { $0 + max(0, $1.distanceMeters) } / 1000
         metrics.streak = Double(model.run.home.rewards?.streakBest ?? 0)
         var trusted: Set<AchievementCategory> = [.SESSIONS]
 
