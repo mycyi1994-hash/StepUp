@@ -29,6 +29,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
@@ -63,25 +70,39 @@ enum class WalletPickPhase { Pick, Busy, Opened, Checking, NotYet, Linked, SignI
  * 이미 붙은 지갑을 바꾸는 것(2단계 인증)은 웹 지갑 페이지에서 한다.
  */
 @Composable
-fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
+fun WalletConnectSheet(
+    onDismiss: () -> Unit,
+    onLinked: () -> Unit = {},
+    /** 연결 완료의 "상급 뽑기 하러 가기"(선물을 받았을 때만) — 창을 닫고 신발 › 뽑기 › 상급으로. null 이면 버튼이 없다 */
+    onOpenDraw: (() -> Unit)? = null,
+) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var phase by rememberSaveable { mutableStateOf(WalletPickPhase.Pick) }
     var picked by rememberSaveable { mutableStateOf<WalletApp?>(null) }
     // 붙은 지갑 주소(줄인 것) — 서버(my_wallet)가 준 것만. 모르는 지갑이 붙었으면 알아챌 수 있게 "연결했어요"에 보인다
     var linkedAddress by rememberSaveable { mutableStateOf<String?>(null) }
+    // 연결 전 선물 칸의 수(서버 값 — DrawStatus.linkGiftCount) · 연결하며 실제로 받은 수(늘어난 만큼, 연결 전 수를 못 읽었으면 0)
+    var giftBefore by rememberSaveable { mutableStateOf<Int?>(null) }
+    var received by rememberSaveable { mutableStateOf(0) }
+    val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
 
     fun check() {
         phase = WalletPickPhase.Checking
         scope.launch {
-            phase = when (val status = ServiceLocator.economyApi.drawStatus()) {
-                is ServerResult.Ok -> if (status.value.walletLinked) WalletPickPhase.Linked.also { onLinked() } else WalletPickPhase.NotYet
+            val status = ServiceLocator.economyApi.drawStatus()
+            val next = when (status) {
+                is ServerResult.Ok -> if (status.value.walletLinked) WalletPickPhase.Linked else WalletPickPhase.NotYet
                 is ServerResult.SignInRequired -> WalletPickPhase.SignIn
                 else -> WalletPickPhase.Offline
             }
-            if (phase == WalletPickPhase.Linked) {
+            if (next == WalletPickPhase.Linked && status is ServerResult.Ok) {
+                received = giftBefore?.let { (status.value.linkGiftCount - it).coerceAtLeast(0) } ?: 0
                 linkedAddress = (ServiceLocator.economyApi.myWalletAddress() as? ServerResult.Ok)?.value?.let(::shortWalletAddress)
+                onLinked()
+                haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
             }
+            phase = next
         }
     }
 
@@ -103,9 +124,9 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
 
     // 처음 연결 선물(상급 뽑기 N회) — 서버가 아직 연결한 적이 없다고 할 때만(draw_status gift_on_link — 0137 선물로 들어온다, 모든 판). 못 읽으면 칸이 없다
     val firstGift by androidx.compose.runtime.produceState<Int?>(null) {
-        value = runCatching {
-            (ServiceLocator.economyApi.drawStatus() as? ServerResult.Ok)?.value?.takeIf { !it.walletLinked }?.giftOnLink
-        }.getOrNull()
+        val before = runCatching { (ServiceLocator.economyApi.drawStatus() as? ServerResult.Ok)?.value?.takeIf { !it.walletLinked } }.getOrNull()
+        if (before != null && giftBefore == null) giftBefore = before.linkGiftCount
+        value = before?.giftOnLink
     }
 
     // 지갑 앱에 갔다가(멈춤) 돌아오면(다시 시작) 서버에 묻는다 — 지갑 앱을 열자마자는 묻지 않는다
@@ -154,19 +175,10 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
                 RunButton(stringResource(R.string.wc_other_wallet), { phase = WalletPickPhase.Pick }, Modifier.fillMaxWidth(),
                     kind = RunButtonKind.Secondary)
             }
-            WalletPickPhase.Linked -> {
-                RunSheetText(stringResource(R.string.wc_linked_title), body = stringResource(R.string.wc_linked_body))
-                linkedAddress?.let { address ->
-                    Spacer(Modifier.height(12.dp))
-                    androidx.compose.material3.Text(
-                        stringResource(R.string.wc_linked_address, address),
-                        style = runTextStyle(13.sp, runTone().label),
-                        modifier = Modifier.fillMaxWidth().testTag("wallet-connect-address"),
-                    )
-                }
-                Spacer(Modifier.height(16.dp))
-                RunButton(stringResource(R.string.wc_done), onDismiss, Modifier.fillMaxWidth().testTag("wallet-connect-done"))
-            }
+            WalletPickPhase.Linked -> WalletLinkedDone(
+                app = picked, address = linkedAddress, received = received,
+                onDraw = if (received > 0) onOpenDraw else null, onDone = onDismiss,
+            )
             else -> {
                 RunSheetText(
                     stringResource(R.string.wc_error_title),
@@ -200,6 +212,115 @@ internal fun WalletPickContent(gift: Int?, apps: List<WalletApp>, busy: WalletAp
     Spacer(Modifier.height(16.dp))
     WalletTiles(apps = apps, busy = busy, enabled = enabled, onPick = onPick)
     Spacer(Modifier.height(8.dp))
+}
+
+/**
+ * 연결 완료(2026-12-10 사용자 "연결 끝난 뒤 알림창이 너무 허접") — 지갑 로고 위 체크 · 제목 · 이름 | 값 카드(지갑 · 주소) ·
+ * 받은 선물 카드(서버 수가 늘어난 만큼 — 보라 점무늬, 첫 연결 카드와 같은 모양) · "상급 뽑기 하러 가기"(선물이 있을 때) · 확인. iOS `WalletLinkedDone`
+ */
+@Composable
+internal fun WalletLinkedDone(app: WalletApp?, address: String?, received: Int, onDraw: (() -> Unit)?, onDone: () -> Unit) {
+    val t = runTone()
+    val motion = com.stepup.android.ui.experience.LocalMotion.current
+    val pop = androidx.compose.runtime.remember { androidx.compose.animation.core.Animatable(if (motion.reduced) 1f else 0.6f) }
+    androidx.compose.runtime.LaunchedEffect(Unit) {
+        pop.animateTo(1f, androidx.compose.animation.core.tween(motion.duration(420), easing = androidx.compose.animation.core.EaseOutBack))
+    }
+    Column(Modifier.fillMaxWidth().testTag("wallet-connect-linked"), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(
+            Modifier.padding(top = 8.dp).graphicsLayer {
+                scaleX = pop.value
+                scaleY = pop.value
+                alpha = ((pop.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
+            },
+        ) {
+            if (app != null) {
+                WalletLogo(app, 80.dp)
+            } else {
+                Box(Modifier.size(80.dp).clip(CircleShape).background(t.inset), contentAlignment = Alignment.Center) {
+                    androidx.compose.material3.Icon(
+                        androidx.compose.material.icons.Icons.Outlined.AccountBalanceWallet, contentDescription = null,
+                        tint = t.cobaltText, modifier = Modifier.size(36.dp),
+                    )
+                }
+            }
+            Box(
+                Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(32.dp).clip(CircleShape)
+                    .background(t.sheet).padding(4.dp).clip(CircleShape).background(t.cobalt),
+                contentAlignment = Alignment.Center,
+            ) {
+                androidx.compose.material3.Icon(
+                    androidx.compose.material.icons.Icons.Filled.Check, contentDescription = null,
+                    tint = Color.White, modifier = Modifier.size(16.dp),
+                )
+            }
+        }
+        androidx.compose.material3.Text(
+            stringResource(R.string.wc_done_title),
+            style = runTextStyle(24.sp, t.text, FontWeight.ExtraBold).copy(textAlign = TextAlign.Center),
+            modifier = Modifier.fillMaxWidth().padding(top = 20.dp).semantics { heading() }.testTag("wallet-connect-done-title"),
+        )
+        val rows = listOfNotNull(
+            app?.let { Triple(stringResource(R.string.wc_done_wallet), walletName(it), false) },
+            address?.let { Triple(stringResource(R.string.wc_done_address), it, true) },
+        )
+        if (rows.isNotEmpty()) {
+            Column(
+                Modifier.fillMaxWidth().padding(top = 24.dp).clip(RoundedCornerShape(20.dp)).background(t.inset).padding(horizontal = 16.dp),
+            ) {
+                rows.forEachIndexed { index, (name, value, mono) ->
+                    if (index > 0) Box(Modifier.fillMaxWidth().height(1.dp).background(t.divider))
+                    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+                        androidx.compose.material3.Text(name, style = runTextStyle(15.sp, t.label, FontWeight.Medium))
+                        Spacer(Modifier.weight(1f))
+                        androidx.compose.material3.Text(
+                            value,
+                            style = runTextStyle(15.sp, t.text, FontWeight.SemiBold).let {
+                                if (mono) it.copy(fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace) else it
+                            },
+                            maxLines = 1,
+                            modifier = Modifier.padding(start = 12.dp).testTag(if (mono) "wallet-connect-address" else "wallet-connect-wallet"),
+                        )
+                    }
+                }
+            }
+        }
+        if (address != null) {
+            androidx.compose.material3.Text(
+                stringResource(R.string.wc_done_check),
+                style = runTextStyle(13.sp, t.muted).copy(textAlign = TextAlign.Center),
+                modifier = Modifier.fillMaxWidth().padding(top = 10.dp),
+            )
+        }
+        if (received > 0) {
+            Spacer(Modifier.height(20.dp))
+            val shape = RoundedCornerShape(26.dp)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 88.dp).then(com.stepup.android.ui.screens.gacha.violetDotsModifier(shape))
+                    .padding(horizontal = 18.dp, vertical = 12.dp).semantics(mergeDescendants = true) {}.testTag("wallet-connect-gift-received"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                com.stepup.android.ui.screens.gacha.PremiumBoxArt(Modifier.width(96.dp))
+                Spacer(Modifier.width(14.dp))
+                Column {
+                    androidx.compose.material3.Text(
+                        stringResource(R.string.wc_done_gift), style = runTextStyle(14.sp, Color.White.copy(alpha = .85f), FontWeight.SemiBold),
+                    )
+                    com.stepup.android.ui.screens.gacha.NumText(
+                        stringResource(R.string.dv2_count_plus, received), 28.sp, Color.White, unitSize = 22.sp,
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        if (onDraw != null) {
+            RunButton(stringResource(R.string.wc_done_to_draw), onDraw, Modifier.fillMaxWidth().testTag("wallet-connect-to-draw"))
+            Spacer(Modifier.height(10.dp))
+            RunButton(stringResource(R.string.wc_done), onDone, Modifier.fillMaxWidth().testTag("wallet-connect-done"), kind = RunButtonKind.Secondary)
+        } else {
+            RunButton(stringResource(R.string.wc_done), onDone, Modifier.fillMaxWidth().testTag("wallet-connect-done"))
+        }
+    }
 }
 
 /** 처음 연결 선물 카드 — 보라 점무늬에 상급 상자 · "처음 연결하면 / 상급 뽑기 N회" */

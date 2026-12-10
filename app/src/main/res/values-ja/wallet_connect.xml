@@ -17,6 +17,13 @@
     <string name="wc_linked_title">ウォレットを接続しました</string>
     <string name="wc_linked_body">このSTEPUPアカウントにウォレットが接続されました。</string>
     <string name="wc_linked_address">接続したアドレス: %1$s。ご自身のウォレットのアドレスか確認してください。</string>
+    <!-- 연결 완료(2026-12-10) — 체크 · 지갑 · 주소 · 받은 선물 · 상급 뽑기 하러 가기 -->
+    <string name="wc_done_title">ウォレットアドレスを連携しました</string>
+    <string name="wc_done_wallet">ウォレット</string>
+    <string name="wc_done_address">アドレス</string>
+    <string name="wc_done_check">ご自身のウォレットアドレスか確認してください</string>
+    <string name="wc_done_gift">プレゼントの上級ガチャ</string>
+    <string name="wc_done_to_draw">上級ガチャへ</string>
     <string name="wc_done">OK</string>
     <string name="wc_error_title">開始できませんでした</string>
     <string name="wc_error_sign_in">先にSTEPUPにログインしてください。</string>

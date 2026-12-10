@@ -17,6 +17,13 @@
     <string name="wc_linked_title">钱包已连接</string>
     <string name="wc_linked_body">钱包已连接到此 STEPUP 账号。</string>
     <string name="wc_linked_address">已连接的地址：%1$s。请确认这是你自己的钱包地址。</string>
+    <!-- 연결 완료(2026-12-10) — 체크 · 지갑 · 주소 · 받은 선물 · 상급 뽑기 하러 가기 -->
+    <string name="wc_done_title">已关联钱包地址</string>
+    <string name="wc_done_wallet">钱包</string>
+    <string name="wc_done_address">地址</string>
+    <string name="wc_done_check">请确认这是你自己的钱包地址</string>
+    <string name="wc_done_gift">获赠的高级抽取</string>
+    <string name="wc_done_to_draw">去高级抽取</string>
     <string name="wc_done">确定</string>
     <string name="wc_error_title">无法开始</string>
     <string name="wc_error_sign_in">请先登录 STEPUP。</string>

@@ -17,6 +17,13 @@
     <string name="wc_linked_title">Wallet connected</string>
     <string name="wc_linked_body">Your wallet is linked to this STEPUP account.</string>
     <string name="wc_linked_address">Linked address: %1$s. Make sure this is your wallet.</string>
+    <!-- 연결 완료(2026-12-10) — 체크 · 지갑 · 주소 · 받은 선물 · 상급 뽑기 하러 가기 -->
+    <string name="wc_done_title">Wallet address linked</string>
+    <string name="wc_done_wallet">Wallet</string>
+    <string name="wc_done_address">Address</string>
+    <string name="wc_done_check">Make sure this is your own wallet address.</string>
+    <string name="wc_done_gift">Premium draws received</string>
+    <string name="wc_done_to_draw">Go to premium draw</string>
     <string name="wc_done">Done</string>
     <string name="wc_error_title">Couldn’t start</string>
     <string name="wc_error_sign_in">Please sign in to STEPUP first.</string>

@@ -17,6 +17,13 @@
     <string name="wc_linked_title">지갑을 연결했어요</string>
     <string name="wc_linked_body">이 STEPUP 계정에 지갑이 연결됐어요.</string>
     <string name="wc_linked_address">연결된 주소: %1$s. 내 지갑 주소가 맞는지 확인해 주세요.</string>
+    <!-- 연결 완료(2026-12-10) — 체크 · 지갑 · 주소 · 받은 선물 · 상급 뽑기 하러 가기 -->
+    <string name="wc_done_title">지갑 주소를 연결했어요</string>
+    <string name="wc_done_wallet">지갑</string>
+    <string name="wc_done_address">주소</string>
+    <string name="wc_done_check">내 지갑 주소가 맞는지 확인해 주세요</string>
+    <string name="wc_done_gift">선물로 받은 상급 뽑기</string>
+    <string name="wc_done_to_draw">상급 뽑기 하러 가기</string>
     <string name="wc_done">확인</string>
     <string name="wc_error_title">시작하지 못했어요</string>
     <string name="wc_error_sign_in">먼저 STEPUP에 로그인해 주세요.</string>
