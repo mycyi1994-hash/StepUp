@@ -6647,7 +6647,6 @@
 "wardrobe_shoes_preview_pending" = "The preview shows a different pair of shoes.";
 "wc_back" = "Back";
 "wc_check" = "Check connection";
-"wc_copied_body" = "We copied the link. In %1$@, paste it into the browser’s address bar, open it, tap “Connect wallet” and sign. Then come back here.";
 "wc_done" = "Done";
 "wc_error_failed" = "Something went wrong. Please try again.";
 "wc_error_mfa" = "A wallet is already linked. Changing it needs two-step verification on the wallet page.";
@@ -6661,7 +6660,6 @@
 "wc_not_yet_body" = "Not connected yet. Finish signing in %1$@, then check again.";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "Choose another wallet";
-"wc_rabby" = "Rabby Wallet";
 "wc_soon" = "Coming soon";
 "wc_title" = "Connect a wallet";
 "wc_waiting_body" = "Tap “Connect wallet” on the page that opened in %1$@, then sign. Come back here when you’re done.";

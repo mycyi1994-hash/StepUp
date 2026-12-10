@@ -6647,7 +6647,6 @@
 "wardrobe_shoes_preview_pending" = "预览中显示的是另一双鞋。";
 "wc_back" = "返回";
 "wc_check" = "确认连接";
-"wc_copied_body" = "已复制链接。请在 %1$@ 浏览器地址栏粘贴并打开，点击“连接钱包”并签名。完成后回到本应用。";
 "wc_done" = "确定";
 "wc_error_failed" = "出现问题，请重试。";
 "wc_error_mfa" = "已连接钱包。更换钱包需要在钱包页面进行两步验证。";
@@ -6661,7 +6660,6 @@
 "wc_not_yet_body" = "尚未连接。请在 %1$@ 中完成签名后再次确认。";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "选择其他钱包";
-"wc_rabby" = "Rabby Wallet";
 "wc_soon" = "即将推出";
 "wc_title" = "连接钱包";
 "wc_waiting_body" = "在 %1$@ 中打开的页面点击“连接钱包”并签名。完成后回到本应用。";

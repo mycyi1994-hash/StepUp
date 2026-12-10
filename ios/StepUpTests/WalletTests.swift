@@ -81,7 +81,7 @@ final class WalletTests: XCTestCase {
         XCTAssertEqual(WalletApp.metamask.openURL(page)?.absoluteString, "https://link.metamask.io/dapp/stepupcrew.com/wallet.html?l=a.b")
         XCTAssertEqual(WalletApp.okx.openURL(page)?.absoluteString,
                        "okx://wallet/dapp/url?dappUrl=https%3A%2F%2Fstepupcrew.com%2Fwallet.html%3Fl%3Da.b")
-        XCTAssertNil(WalletApp.rabby.openURL(page))
+        XCTAssertEqual(WalletApp.allCases, [.metamask, .okx])
     }
 
     func testShortAddress() {

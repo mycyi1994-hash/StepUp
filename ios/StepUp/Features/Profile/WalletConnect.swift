@@ -1,26 +1,24 @@
 import SwiftUI
 import UIKit
-import UniformTypeIdentifiers
 
 // 지갑 주소 연결(안드로이드 `domain/WalletApps.kt` · `ui/screens/rewards/WalletConnectSheet.kt`) — 스토어 판 범위(`WALLET_LINK`)만:
 // 지갑 앱을 고르면 서버에서 10분짜리 일회용 확인 번호를 받아 연결 페이지(wallet.html?l=계정.번호)를 그 지갑 앱 안 브라우저로 연다 → 서명 한 번.
 // 앱으로 돌아오면 서버(`draw_status_v2` 의 wallet_linked)에 다시 물어 붙은 것을 본 뒤에만 "연결했어요". 출금 · 체인 · 뽑기 혜택은 없다.
 
-/// 지갑 앱(안드로이드 `WalletApp` — 스토어 판은 준비된 셋만: GIWA "준비 중"은 블록체인 판에만)
+/// 지갑 앱(안드로이드 `WalletApp` — 둘만: 앱 안 브라우저로 바로 여는 공식 링크가 있는 지갑. Rabby 는 2026-12-10 뺐다 — 링크를 복사해 붙여 넣어야 했다)
 enum WalletApp: String, CaseIterable, Sendable {
-    case metamask, okx, rabby
+    case metamask, okx
 
     var nameKey: String {
         switch self {
         case .metamask: return "wc_metamask"
         case .okx: return "wc_okx"
-        case .rabby: return "wc_rabby"
         }
     }
 
     var logo: String { "wallet_logo_\(rawValue)" }
 
-    /// 연결 페이지를 이 지갑의 앱 안 브라우저로 여는 주소. nil 이면 링크를 복사해 붙여 넣는 길(Rabby)
+    /// 연결 페이지를 이 지갑의 앱 안 브라우저로 여는 주소(꼴이 맞지 않으면 nil)
     func openURL(_ page: String) -> URL? {
         switch self {
         case .metamask:
@@ -30,8 +28,6 @@ enum WalletApp: String, CaseIterable, Sendable {
         case .okx:
             // OKX — okx://wallet/dapp/url?dappUrl={주소, 인코딩}
             return URL(string: "okx://wallet/dapp/url?dappUrl=" + WalletLinkRequest.formEncode(page))
-        case .rabby:
-            return nil
         }
     }
 
@@ -40,9 +36,6 @@ enum WalletApp: String, CaseIterable, Sendable {
         let term = L(nameKey).addingPercentEncoding(withAllowedCharacters: .alphanumerics) ?? ""
         return URL(string: "itms-apps://apps.apple.com/search?term=\(term)")
     }
-
-    /// Rabby 앱을 여는 주소(앱 안 브라우저로 바로 여는 공개 링크가 없다 — 앱만 연다)
-    static let rabbyApp = URL(string: "rabby://")
 }
 
 /// 서버가 준 지갑 연결 문장에서 꺼낸 계정 번호 · 확인 번호(안드로이드 `WalletLinkRequest`)
@@ -137,7 +130,7 @@ struct WalletLinkAPI {
 // MARK: - 지갑 고르기 창
 
 /// 지갑 고르기 창의 단계(안드로이드 `WalletPickPhase`)
-enum WalletPickPhase: Equatable { case pick, busy, opened, copied, checking, notYet, linked, signIn, offline, needsMfa, failed }
+enum WalletPickPhase: Equatable { case pick, busy, opened, checking, notYet, linked, signIn, offline, needsMfa, failed }
 
 struct WalletConnectSheet: View {
     var onLinked: () -> Void = {}
@@ -165,7 +158,7 @@ struct WalletConnectSheet: View {
         .onChange(of: scenePhase) { _, now in
             switch now {
             case .background, .inactive:
-                if phase == .opened || phase == .copied { leftApp = true }
+                if phase == .opened { leftApp = true }
             case .active:
                 if leftApp {
                     leftApp = false
@@ -206,22 +199,16 @@ struct WalletConnectSheet: View {
         }
     }
 
-    /// 지갑 앱을 연다 — 앱 안 브라우저로 바로 여는 링크가 있으면 그것(MetaMask 는 그 앱이 있을 때만 — 유니버설 링크),
-    /// 없으면(Rabby) 연결 페이지 주소를 이 폰에만 · 10분 동안 복사하고 앱을 연다. 앱이 없으면 App Store
+    /// 지갑 앱을 연다 — 앱 안 브라우저로 바로 여는 링크로(MetaMask 는 그 앱이 있을 때만 — 유니버설 링크). 앱이 없으면 App Store
     private func open(_ app: WalletApp, page: String) async -> WalletPickPhase {
         let application = UIApplication.shared
         func store() async -> WalletPickPhase {
             if let url = app.storeURL { _ = await application.open(url) }
             return .pick
         }
-        if let direct = app.openURL(page) {
-            let options: [UIApplication.OpenExternalURLOptionsKey: Any] = app == .metamask ? [.universalLinksOnly: true] : [:]
-            return await application.open(direct, options: options) ? .opened : await store()
-        }
-        UIPasteboard.general.setItems([[UTType.plainText.identifier: page]],
-                                      options: [.localOnly: true, .expirationDate: Date().addingTimeInterval(600)])
-        if let url = WalletApp.rabbyApp, await application.open(url) { return .copied }
-        return await store()
+        guard let direct = app.openURL(page) else { return await store() }
+        let options: [UIApplication.OpenExternalURLOptionsKey: Any] = app == .metamask ? [.universalLinksOnly: true] : [:]
+        return await application.open(direct, options: options) ? .opened : await store()
     }
 }
 
@@ -259,9 +246,9 @@ struct WalletConnectContent: View {
             if gift > 0 { bodyText(L("wl_web3_unlinked", gift)).accessibilityIdentifier("wallet-connect-gift") }
             WalletTileGrid(busy: phase == .busy ? picked : nil, enabled: phase == .pick, onPick: onPick).padding(.top, 16)
             Color.clear.frame(height: 8)
-        case .opened, .copied, .checking, .notYet:
+        case .opened, .checking, .notYet:
             title(L("wc_waiting_title", name))
-            bodyText(L(phase == .copied ? "wc_copied_body" : (phase == .notYet ? "wc_not_yet_body" : "wc_waiting_body"), name))
+            bodyText(L(phase == .notYet ? "wc_not_yet_body" : "wc_waiting_body", name))
             PrimaryButton(title: L("wc_check"), state: phase == .checking ? .loading : .idle, arrow: false, action: onCheck)
                 .padding(.top, 16)
                 .accessibilityIdentifier("wallet-connect-check")
