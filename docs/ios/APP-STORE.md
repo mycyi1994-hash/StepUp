@@ -36,8 +36,8 @@ iOS 앱을 App Store 에 내는 차례. 빌드 · 서명 · 업로드는 GitHub 
 
 GitHub › Actions › **iOS release** › Run workflow
 - 브랜치: iOS 코드가 있는 브랜치(`claude/ios-app`, main 에 합친 뒤엔 `main`)
-- build_number: **안드로이드 스토어 번호와 같은 수**(1.23.0 은 `32` — 기본값). 서버의 강제 업데이트가 두 앱을 이 숫자 하나로 본다(`ios/README.md` "판 번호").
-  같은 판을 다시 올릴 때는 `32.1`, `32.2` … (애플은 같은 번호를 두 번 받지 않는다 · 서버는 앞 정수만 읽는다)
+- build_number: **안드로이드 스토어 번호와 같은 수**(1.23.1 은 `33` — 기본값, 1.23.0 은 32). 서버의 강제 업데이트가 두 앱을 이 숫자 하나로 본다(`ios/README.md` "판 번호").
+  같은 판을 다시 올릴 때는 `33.1`, `33.2` … (애플은 같은 번호를 두 번 받지 않는다 · 서버는 앞 정수만 읽는다)
 - marketing_version: 비우면 지금 판(1.23.x) · upload: 켬
 
 서명은 실행마다 App Store Connect API 로 만든다(`ios/scripts/asc_signing.py` — 배포 인증서 하나 · App Store 프로필 둘, 이름 "StepUp CI …").
@@ -46,6 +46,10 @@ GitHub › Actions › **iOS release** › Run workflow
 다 올린 뒤 실행은 애플 쪽 처리 상태까지 읽고 끝난다 — 초록이면 애플이 받은 것이고, 애플이 버렸으면 까닭(ITMS 번호)이 실행 화면에 나온다.
 실행이 15분쯤 기다리다 "The job was not acquired by Runner" 로 끝나면 GitHub 의 맥 러너가 모자란 것이다(우리 쪽 문제가 아니다) — Re-run jobs 로 다시 돌린다.
 워크플로 · `ios/scripts` 를 고쳤으면 **iOS release check**(올릴 때마다 저절로 — 애플 키 없이 Release 아카이브 · 키체인 · 스크립트를 미리 돌려 본다)가 통과한 뒤에 누른다.
+
+**2026-12-10 — 1.23.1 (33)**: 안드로이드 1.23.1 과 기능을 맞춘 판(오늘의 활동 시트 · 큰 주 버튼 · 번개 대기실 나가기 · 함께 달리는 사람 · 러너 배지 — PROGRESS.md "1.23.1").
+반려된 1.23.0 대신 이것을 낸다 — App Store Connect 의 버전 번호 칸을 `1.23.0` → `1.23.1` 로 고치고 빌드 33 을 고른다(빌드의 판과 버전 번호가 같아야 한다).
+1.23.0 (32.2)을 먼저 내고 "수동 출시"로 두면 1.23.0 을 내보내기 전까지 1.23.1 버전을 만들 수 없다(애플 도움말 "Create a new version" — 앞 판이 Ready for Distribution 이어야 한다).
 
 **2026-12-07 빌드 1.23.0 (32) · (32.1)을 올렸다**(애플 처리까지 끝남 — TestFlight 에서 쓸 수 있다). 심사에 내는 것은 `32.1`(화면 글에서 "베타"를 뺀 것 — 5장). 번들 ID 는 이제 바꿀 수 없고, 1.23.0 을 다시 올릴 때는 `32.2` 부터다.
 올린 뒤 애플이 보낸 메일 `ITMS-90725`(SDK 버전)는 알림이다 — 지금 빌드(Xcode 26.6 · iOS 26.5 SDK)는 그대로 받는다. **2027년 4월부터는 iOS 27 SDK(Xcode 27) 이상만 받으므로** 그 전에 워크플로 셋(`ios-release.yml` · `ios-release-check.yml` · `ios.yml`)을 함께 바꾼다 — Xcode 27 은 `macos-26` 러너에 없어 `runs-on: xcode-27` 과 `Select Xcode` 둘 다(예행의 SDK 확인 `iphoneos26` 도). 새 Xcode 에서 빌드 · 검사 · 아카이브가 되는지는 `ios-xcode27.yml`(iOS Xcode 27)이 올릴 때마다 미리 본다. 1.23.0 심사가 끝나기 전에는 올리기 쪽을 바꾸지 않는다(다시 올릴 일이 생기면 검증된 Xcode 로).
@@ -111,7 +115,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
   > SUP points are in-app points only; they cannot be bought, sold or withdrawn in this build.
   > Optional wallet-address link: Me › SUP history › Wallet address (also Me › Settings › Connected accounts). The user picks MetaMask or OKX, the wallet app opens our page (stepupcrew.com/wallet.html) and the user signs one message to prove the address is theirs. We only store the public address. The app never holds keys or seed phrases, never asks for them, and has no function to send, receive, buy, sell or exchange any cryptocurrency or NFT. The only effect of linking inside the iOS app: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought with real money, sold or transferred. Linking is not needed for any feature: premium draws are also earned by running (each premium box from weekly steps, streak or level rewards adds one) and a premium box can be bought with SUP points in Shoes › Draw › Buy boxes. The app says so where the user links ("Get 10 premium draws when you first link") and in Shoes › Draw › How to get chances. The saved address is also used by our separate website (stepupcrew.com), which is not part of this app. StepUP is published by Grabit Corp., an organization developer account (Guideline 3.1.5(i)).
 
-### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-09 반려 1.23.0 (32.1) 에)
+### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-09 반려 1.23.0 (32.1) 에 · 1.23.1 (33) 으로 낼 때)
 
 App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 영어로:
 
@@ -126,7 +130,7 @@ App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 
 > - The saved address is also used by our separate website (stepupcrew.com), which is not part of this app.
 > - StepUP is published by Grabit Corp. under an organization developer account (Guideline 3.1.5(i)).
 >
-> We also found that our app bundle contained unused localized text carried over from our Android project for features that are not in the iOS app (for example shoe minting and withdrawals). We removed all of that unused text in build 1.23.0 (32.2), renamed the in-app points screen from "Wallet" to "SUP history", and the wallet link is now labeled "Wallet address".
+> We also found that our app bundle contained unused localized text carried over from our Android project for features that are not in the iOS app (for example shoe minting and withdrawals). We removed all of that unused text in version 1.23.1 (33), renamed the in-app points screen from "Wallet" to "SUP history", and the wallet link is now labeled "Wallet address".
 >
 > Thank you.
 
