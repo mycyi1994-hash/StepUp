@@ -16,6 +16,8 @@
   iOS 화면이 그런 글을 부르면 이 도구가 멈춘다 — 화면 글을 strings_ios.json 으로 바꾸거나 CRYPTO_OK 에 까닭과 함께 더한다.
   글은 네 언어 모두 보고, 부르지 않는 키는 이름(nft · wallet · chain …)으로도 뺀다. "부른다"는 글자 그대로 적힌 키와
   코드가 만들어 부르는 꼴(끼워 넣기 `"shoe_" + 번호` · 서식 `"oldshoe_%@_%02d"` · 이어 붙이기 `"iv3_filter_" + x`)을 함께 본다(`swift_templates`).
+- iOS 에 없는 기능(스댕이 키우기 `pup_` · 라이트 판 `lite_` · `lsh_`)의 글도 iOS 코드가 부르지 않으면 넣지 않는다(`ABSENT_NAMES` —
+  같은 2.5.19: 앱 파일 안에 아직 없는 기능을 말하는 글을 남기지 않는다). 러닝 홈의 스댕이 배너 · "준비 중" 글처럼 화면이 부르는 것은 그대로.
 - 옛 신발 이름 키 `nft_<속성>_<번호>` 는 iOS 에서 `oldshoe_<속성>_<번호>` 로 옮긴다(`IOS_RENAME` — 앱 파일에 그 낱말을 남기지 않는다).
 
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
@@ -50,6 +52,8 @@ IOS_RENAME = ((re.compile(r"^nft_((?:fire|water|wind|lightning)_\d\d)$"), r"olds
 # iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)과
 # 그 첫 연결 선물(뽑기 "기회 받는 방법"의 dv2_rules_first_link — 서버 0137 이 선물 상급 뽑기로 준다)만
 CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked|dv2_rules_first_link)$")
+# iOS 에 없는 기능의 글 — 부르지 않으면 뺀다(스댕이 키우기 · 라이트 판, 안드로이드도 테스트 판에만 연다)
+ABSENT_NAMES = re.compile(r"^(pup|lite|lsh)_")
 # iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
 # 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).
 TEMPLATE_KEYS = {
@@ -275,7 +279,7 @@ def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
 
 
 def crypto_keys(texts: dict[str, list[str]], used: set[str], templates: list[re.Pattern[str]]) -> tuple[set[str], list[str]]:
-    """블록체인 기능 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키). texts: 키 → 네 언어의 글."""
+    """블록체인 기능 글 · iOS 에 없는 기능의 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키). texts: 키 → 네 언어의 글."""
     drop: set[str] = set()
     bad: list[str] = []
     for key, rows in texts.items():
@@ -283,7 +287,7 @@ def crypto_keys(texts: dict[str, list[str]], used: set[str], templates: list[re.
         if key.split(".")[0] in used or any(t.match(key) for t in templates):
             if worded and not CRYPTO_OK.match(key):
                 bad.append(f"{key}: {rows[0]}")
-        elif worded or CRYPTO_NAMES.search(key):
+        elif worded or CRYPTO_NAMES.search(key) or ABSENT_NAMES.search(key):
             drop.add(key)
     return drop, sorted(bad)
 
