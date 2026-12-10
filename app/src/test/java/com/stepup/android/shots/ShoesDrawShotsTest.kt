@@ -130,6 +130,21 @@ class ShoesDrawShotsTest {
     @Test fun draw_dark() = compose.shot("SHOEB_03_draw", true, size) { Home() }
     @Test fun draw_premium() = compose.shot("SHOEB_03b_draw_premium", false, size) { Home(DrawKind.PREMIUM) }
 
+    /** 스토어 판 상급 칸 — 지갑 주소를 연결한 적 없고 선물이 0 이면 "지갑 주소 연결하고 10회 받기"(2026-12-10) */
+    @Composable
+    private fun StoreConnect() {
+        Box(Modifier.fillMaxSize().background(StepUpUi.colors.background)) {
+            DrawHome(
+                bottomInset = 0.dp, status = status.copy(walletLinked = false, giftOnLink = 10, giftLeft = 0, runLeft = 0),
+                loading = false, signedOut = false, pending = null, actions = DrawActions(), onSheet = {}, tab = DrawKind.PREMIUM,
+                web3 = false, walletLink = true, boxes = boxes,
+            )
+        }
+    }
+
+    @Test fun draw_premium_connect_light() = compose.shot("SHOEB_03d_draw_premium_connect", false, size) { StoreConnect() }
+    @Test fun draw_premium_connect_dark() = compose.shot("SHOEB_03d_draw_premium_connect", true, size) { StoreConnect() }
+
     @Test fun boxes_light() = compose.shot("SHOEB_04_boxes", false, size) { BoxesSheet() }
     @Test fun boxes_dark() = compose.shot("SHOEB_04_boxes", true, size) { BoxesSheet() }
 

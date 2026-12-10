@@ -559,7 +559,17 @@ private fun MainScaffoldContent(
     // WEB3 지갑 고르기(2026-10-18) — 앱의 "지갑 연결" 버튼은 모두 이 창을 연다(MetaMask · OKX, GIWA 준비 중 — Rabby 는 2026-12-10 뺐다)
     var walletPicker by rememberSaveable { mutableStateOf(false) }
     // 스토어 판(WEB3 = false)에는 지갑 연결이 없다 — 여는 버튼도 숨기지만, 혹시 남은 길이 있어도 창을 열지 않는다
-    if (walletPicker && com.stepup.android.BuildConfig.WALLET_LINK) com.stepup.android.ui.screens.rewards.WalletConnectSheet(onDismiss = { walletPicker = false })
+    if (walletPicker && com.stepup.android.BuildConfig.WALLET_LINK) {
+        com.stepup.android.ui.screens.rewards.WalletConnectSheet(
+            onDismiss = { walletPicker = false },
+            // 연결 완료에서 선물을 받았으면 "상급 뽑기 하러 가기" — 신발 › 뽑기 › 상급 칸
+            onOpenDraw = {
+                walletPicker = false
+                com.stepup.android.ui.screens.gacha.DrawTabFocus.premium.value = true
+                navController.switchTab(Screen.Draw)
+            },
+        )
+    }
 
     pendingRun?.takeIf { currentOwner != null }?.let { checkpoint ->
         if (StepPermissions.hasActivityRecognition(context)) {
@@ -891,10 +901,9 @@ private fun MainScaffoldContent(
                             onDrawMany = drawVm::drawMany,
                             // 상급 뽑기의 지갑 연결은 웹 지갑 페이지에서 한다(서명 · 2단계 인증). 주소가 없으면 지갑 화면으로.
                             // 돌아와서 서버의 연결 여부가 바뀐 것을 읽었을 때만 연결 완료(08)를 보인다
-                            onConnectWallet = {
-                                drawVm.watchWalletLink()
-                                walletPicker = true
-                            },
+                            // 연결 완료는 지갑 고르기 창이 보인다(받은 선물 · 상급 뽑기 하러 가기) — 뽑기 화면이 한 번 더 띄우지 않게
+                            // 예전의 연결 확인(watchWalletLink → 08 시트)은 부르지 않는다. 수는 화면에 돌아올 때 다시 읽는다
+                            onConnectWallet = { walletPicker = true },
                             onRetry = drawVm::refresh,
                             onCheckPending = drawVm::checkPending,
                             onLeaveFlow = drawVm::leaveFlow,

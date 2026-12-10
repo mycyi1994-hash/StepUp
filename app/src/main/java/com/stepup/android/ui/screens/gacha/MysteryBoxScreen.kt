@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.systemBarsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
@@ -103,6 +104,14 @@ fun MysteryBoxScreen(
     // 무대 안에서 고른 종류(2026-12-01 — 무료 / 상급 탭). 상급 요청의 결과 확인 · 시작 실패 · 지갑 연결 확인이면 상급 탭으로
     var tab by rememberSaveable { mutableStateOf(initialTab ?: DrawKind.FREE) }
     LaunchedEffect(pending?.kind) { if (pending?.kind == DrawKind.PREMIUM) tab = DrawKind.PREMIUM }
+    // 지갑 주소 연결 완료의 "상급 뽑기 하러 가기" — 상급 칸으로
+    val premiumAsked by DrawTabFocus.premium.collectAsState()
+    LaunchedEffect(premiumAsked) {
+        if (premiumAsked) {
+            tab = DrawKind.PREMIUM
+            DrawTabFocus.premium.value = false
+        }
+    }
     LaunchedEffect(notice) {
         val premium = notice is DrawNotice.Linked || (notice is DrawNotice.NotStarted && notice.kind == DrawKind.PREMIUM)
         if (premium) tab = DrawKind.PREMIUM

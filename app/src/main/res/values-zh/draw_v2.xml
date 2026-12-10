@@ -13,7 +13,7 @@
     <string name="dv2_pending_value">确认中</string>
     <string name="dv2_action_free">免费抽取1次</string>
     <string name="dv2_action_free_info">免费机会说明</string>
-    <string name="dv2_action_connect">连接钱包领取%1$d次</string>
+    <string name="dv2_action_connect">关联钱包地址领取%1$d次</string>
     <string name="dv2_action_reconnect">重新连接钱包</string>
     <string name="dv2_action_premium">高级抽取1次</string>
     <string name="dv2_action_run">跑步获取机会</string>

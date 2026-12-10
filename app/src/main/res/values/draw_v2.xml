@@ -14,7 +14,7 @@
     <string name="dv2_pending_value">Checking</string>
     <string name="dv2_action_free">Draw once for free</string>
     <string name="dv2_action_free_info">About free chances</string>
-    <string name="dv2_action_connect">Connect a wallet and get %1$d</string>
+    <string name="dv2_action_connect">Link a wallet address, get %1$d draws</string>
     <string name="dv2_action_reconnect">Connect your wallet again</string>
     <string name="dv2_action_premium">Premium draw once</string>
     <string name="dv2_action_run">Run to earn chances</string>

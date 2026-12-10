@@ -232,6 +232,12 @@ enum class DrawCardAction {
 
     /** 선물 칸 — 상급 기회가 0 이다. 버튼은 "기회 받는 방법"(상급 쪽 — 상급 상자 · 지갑 주소 처음 연결) */
     Spent,
+
+    /**
+     * 스토어 판 선물 칸 — 상급 기회가 0 이고 지갑 주소를 연결한 적이 없다. 버튼은 "지갑 주소 연결하고 N회 받기"(지갑 고르기 창을 바로 연다 —
+     * 2026-12-10 사용자 "지갑 연결이 안 되어 있으면 바로 뽑기 탭에서", iOS 와 같다)
+     */
+    LinkGift,
 }
 
 data class DrawHomeCard(
@@ -261,7 +267,8 @@ fun premiumPanelShown(web3: Boolean, status: DrawStatus?, pendingKind: DrawKind?
 /**
  * 고른 탭 [tab] 의 모습. [status] 가 없으면 [loading] · [signedOut] 으로 가른다(둘 다 아니면 불러오기 실패).
  * 결과를 모르는 요청 [pending] 이 그 종류면 "뽑은 신발 · 확인 중", 다른 종류여도 버튼은 "결과 확인"이다.
- * [web3] 가 false(스토어 판)면 상급 칸은 선물 칸이다 — 수는 선물로 받은 상급 뽑기만, 지갑 · 러닝 안내는 없다.
+ * [web3] 가 false(스토어 판)면 상급 칸은 선물 칸이다 — 수는 선물로 받은 상급 뽑기만, 러닝 안내는 없다.
+ * [walletLink] 가 true(지갑 주소 연결이 있는 판)면 그 칸의 기회가 0 이고 연결한 적이 없을 때 버튼이 지갑 주소 연결([DrawCardAction.LinkGift]).
  */
 fun drawHomeCard(
     status: DrawStatus?,
@@ -270,6 +277,7 @@ fun drawHomeCard(
     loading: Boolean,
     signedOut: Boolean,
     web3: Boolean = true,
+    walletLink: Boolean = false,
 ): DrawHomeCard {
     if (status == null) {
         return when {
@@ -295,7 +303,11 @@ fun drawHomeCard(
             PremiumMode.Gift -> DrawHomeCard(
                 tab, DrawCardTitle.Premium, null, DrawChip.Count(status.rewardLeft.coerceAtLeast(0)),
                 DrawRow.Count(DrawRowLabel.PremiumLeft, status.rewardLeft.coerceAtLeast(0)),
-                if (status.rewardLeft > 0) DrawCardAction.Draw else DrawCardAction.Spent,
+                when {
+                    status.rewardLeft > 0 -> DrawCardAction.Draw
+                    walletLink && !status.walletLinked && status.giftOnLink > 0 -> DrawCardAction.LinkGift
+                    else -> DrawCardAction.Spent
+                },
             )
             PremiumMode.Connect -> DrawHomeCard(
                 tab, DrawCardTitle.Premium, DrawCardSub.WalletNeeded, DrawChip.Wallet, DrawRow.Gift(status.giftOnLink), DrawCardAction.Connect,
@@ -330,4 +342,12 @@ fun drawInfoSheet(status: DrawStatus, tab: DrawKind, web3: Boolean = true): Draw
     tab == DrawKind.FREE -> DrawSheet.FreeChances
     status.premiumMode(web3) == PremiumMode.Connect -> DrawSheet.Rules
     else -> DrawSheet.PremiumChances
+}
+
+/**
+ * 다른 화면에서 뽑기의 상급 칸을 열어 달라는 한 번짜리 부탁 — 지갑 주소 연결 완료의 "상급 뽑기 하러 가기"(내 정보 · 설정에서 연결했을 때).
+ * 뽑기 화면이 받아 상급 칸을 고르고 지운다.
+ */
+object DrawTabFocus {
+    val premium = kotlinx.coroutines.flow.MutableStateFlow(false)
 }

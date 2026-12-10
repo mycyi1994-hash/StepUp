@@ -97,6 +97,24 @@ class UpdateRewardDrawTest {
             DrawCardAction.Spent,
             drawHomeCard(fresh, DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false).action,
         )
+        // 지갑 주소 연결이 있는 스토어 판 — 연결 전 · 기회 0 이면 뽑기 탭에서 바로 연결, 연결한 적이 있으면 기회 받는 방법
+        assertEquals(
+            DrawCardAction.LinkGift,
+            drawHomeCard(fresh, DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false, walletLink = true).action,
+        )
+        assertEquals(
+            DrawCardAction.Spent,
+            drawHomeCard(linked, DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false, walletLink = true).action,
+        )
+        assertEquals(
+            "해제한 계정(선물 0)은 다시 주지 않는다",
+            DrawCardAction.Spent,
+            drawHomeCard(fresh.copy(giftOnLink = 0), DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false, walletLink = true).action,
+        )
+        assertEquals(
+            DrawCardAction.Draw,
+            drawHomeCard(gifted, DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false, walletLink = true).action,
+        )
         // 결과를 기다리는 동안은 예전처럼 확인 중
         val pending = drawHomeCard(fresh, DrawKind.PREMIUM, DrawKind.PREMIUM, loading = false, signedOut = false, web3 = false)
         assertEquals(DrawRow.Pending, pending.row)

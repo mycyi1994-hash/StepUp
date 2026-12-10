@@ -81,6 +81,8 @@ internal fun DrawHome(
     onHistory: () -> Unit = {},
     /** 블록체인 기능이 있는 판인가 — 스토어 판(false)의 상급 칸은 선물로 받은 상급 뽑기만(지갑 · 러닝 안내 없이, 0112) */
     web3: Boolean = com.stepup.android.BuildConfig.WEB3,
+    /** 지갑 주소 연결이 있는 판인가 — 스토어 판의 선물 칸이 0 이고 연결 전이면 "지갑 주소 연결하고 N회 받기" */
+    walletLink: Boolean = com.stepup.android.BuildConfig.WALLET_LINK,
     /** 상자 현황(0116) — 있으면 "상자 받는 곳" 줄 */
     boxes: com.stepup.android.domain.BoxStatus? = null,
     /** "SUP로 상자 사기" 카드의 "사기"(그 상자의 확인 창까지) · 카드 제목(상자 사기 판) — null 이면 판만 */
@@ -88,7 +90,7 @@ internal fun DrawHome(
 ) {
     val premiumShown = premiumPanelShown(web3, status, pending?.kind)
     val kind = if (premiumShown) tab else DrawKind.FREE
-    val card = drawHomeCard(status, kind, pending?.kind, loading, signedOut, web3)
+    val card = drawHomeCard(status, kind, pending?.kind, loading, signedOut, web3, walletLink)
     val key = if (kind == DrawKind.FREE) "free" else "premium"
     val menu = buildList {
         if (status != null && boxes != null) add(DrawMenu.Boxes)
@@ -308,6 +310,11 @@ private fun StageButtons(
         DrawCardAction.Paused -> StagePill(stringResource(R.string.dv2_action_paused), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
         // 상급 기회가 없으면 받는 길로(기회 받는 방법 — 지금 탭인 상급 쪽이 열린다)
         DrawCardAction.Spent -> StagePill(stringResource(R.string.dv2_rules_title), { onSheet(DrawSheet.Rules) }, Modifier.fillMaxWidth().then(tag))
+        // 스토어 판 — 연결 전 · 상급 기회 0 이면 여기서 바로 지갑 고르기 창(블록체인 판의 Connect 는 혜택 시트를 먼저)
+        DrawCardAction.LinkGift -> StagePill(
+            stringResource(R.string.dv2_action_connect, status?.giftOnLink ?: 0), actions.onConnectWallet,
+            Modifier.fillMaxWidth().testTag("draw-$key-connect"),
+        )
         DrawCardAction.Check -> StagePill(stringResource(R.string.dv2_action_check), actions.onCheckPending, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Loading -> StagePill(stringResource(R.string.dv2_action_loading), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
         DrawCardAction.Reload -> StagePill(stringResource(R.string.dv2_action_reload), actions.onRetry, Modifier.fillMaxWidth().then(tag))

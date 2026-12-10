@@ -13,7 +13,7 @@
     <string name="dv2_pending_value">確認中</string>
     <string name="dv2_action_free">無料で1回引く</string>
     <string name="dv2_action_free_info">無料回数の案内</string>
-    <string name="dv2_action_connect">ウォレットを連携して%1$d回もらう</string>
+    <string name="dv2_action_connect">ウォレットアドレスを連携して%1$d回もらう</string>
     <string name="dv2_action_reconnect">ウォレットを再連携</string>
     <string name="dv2_action_premium">上級で1回引く</string>
     <string name="dv2_action_run">ランニングで回数をもらう</string>
