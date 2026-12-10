@@ -66,7 +66,7 @@
     <string name="set_social_account">소셜 계정</string>
     <string name="set_not_connected">연결 안 됨</string>
     <string name="set_checking">확인 중</string>
-    <string name="set_web3_wallet">WEB3 지갑</string>
+    <string name="set_web3_wallet">지갑 주소</string>
     <string name="set_wallet_linked">연결됨</string>
     <string name="set_wallet_connect">연결하기</string>
     <string name="set_wallet_unknown">확인하지 못함</string>
@@ -101,9 +101,9 @@
     <string name="set_language_note">게시글과 이름은 원문으로 남아요.</string>
     <string name="set_faq">자주 묻는 질문</string>
     <string name="set_faq_q_earn">SUP는 어떻게 모으나요?</string>
-    <string name="set_faq_a_earn">걷기와 러닝으로 SUP를 모을 수 있어요. 적립 결과는 지갑의 이용 내역에서 확인해요.</string>
+    <string name="set_faq_a_earn">걷기와 러닝으로 SUP를 모을 수 있어요. 적립 결과는 SUP 내역에서 확인해요.</string>
     <string name="set_faq_q_stopped">적립이 왜 멈췄나요?</string>
-    <string name="set_faq_a_stopped">남은 에너지와 활동 확인 결과에 따라 적립이 달라질 수 있어요. 러닝 기록과 지갑의 이용 내역을 확인해 주세요. 적립될 만큼 달렸는데도 내역이 없다면 문의해 주세요.</string>
+    <string name="set_faq_a_stopped">남은 에너지와 활동 확인 결과에 따라 적립이 달라질 수 있어요. 러닝 기록과 SUP 내역을 확인해 주세요. 적립될 만큼 달렸는데도 내역이 없다면 문의해 주세요.</string>
     <string name="set_faq_q_grade">신발 등급은 어떻게 정해지나요?</string>
     <string name="set_faq_a_grade">신발마다 정해진 등급이 있어요. 보유 신발을 누르면 해당 신발의 등급과 능력치를 확인할 수 있어요.</string>
     <string name="set_faq_q_withdraw">지갑에서 출금할 수 있나요?</string>

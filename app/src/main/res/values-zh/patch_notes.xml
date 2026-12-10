@@ -30,7 +30,7 @@
     <string name="pn_120_luck">每48小时免费修理一次</string>
     <string name="pn_120_box">宝箱</string>
     <string name="pn_119_items">道具页和出发前选择道具</string>
-    <string name="pn_119_codes">测试邀请码每天1个</string>
+    <string name="pn_119_codes">邀请码每天1个</string>
     <string name="pn_118_reason">跑步记录显示0 SUP的原因</string>
     <string name="pn_118_crew">团队跑出发提醒</string>
     <string name="pn_118_flash">闪电跑分享链接</string>
@@ -40,7 +40,7 @@
     <string name="pn_122_gps">修正息屏期间的 GPS 路线与距离</string>
     <string name="pn_122_draw10">抽10次：从小卡片开始一张张翻开</string>
     <string name="pn_122_share">分享：跑步、排名、新鞋、跑团、闪电跑、邀请码都用同一个分享窗口</string>
-    <string name="pn_122_items">道具与钱包新设计：大道具卡片、钱包标志</string>
+    <string name="pn_122_items">道具新设计：大道具卡片</string>
     <string name="pn_123_together">一键发起闪电跑</string>
     <string name="pn_123_together_body">在等候室各自设定距离，大家一起出发</string>
     <string name="pn_123_crew">跑团活动可线下也可线上</string>
@@ -49,6 +49,7 @@
     <string name="pn_123_shoe_body">一眼看到所有跑鞋，在详情里直接查看属性和修理</string>
     <string name="pn_123_me">更简洁的我的页面</string>
     <string name="pn_1231_icon">全新应用图标：穿跑鞋奔跑的斯当伊</string>
-    <string name="pn_123_codes">测试邀请码每周一个</string>
+    <string name="pn_1231_today">今日活动页面更简洁，主要按钮更大。现在可以退出闪约跑等候室，一起跑步时也能查看一起跑的人。</string>
+    <string name="pn_123_codes">邀请码每周一个</string>
     <string name="pn_123_more">此外，首页、开始跑步和道具页面也焕然一新</string>
 </resources>

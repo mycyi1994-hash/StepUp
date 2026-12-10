@@ -45,7 +45,7 @@
     <string name="upg_pick_full">すでに3足選んでいます</string>
     <string name="upg_block_equipped">着用中</string>
     <string name="upg_block_listed">販売中</string>
-    <string name="upg_block_chain">チェーン記録</string>
+    <string name="upg_block_chain">アプリの外で保管中</string>
     <string name="upg_block_locked">使用不可</string>
     <string name="upg_block_level">レベルを確認できません</string>
     <string name="upg_confirm_title">このシューズを強化しますか？</string>

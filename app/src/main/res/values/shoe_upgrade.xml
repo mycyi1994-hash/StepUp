@@ -45,7 +45,7 @@
     <string name="upg_pick_full">3 already selected</string>
     <string name="upg_block_equipped">Wearing</string>
     <string name="upg_block_listed">On sale</string>
-    <string name="upg_block_chain">On chain</string>
+    <string name="upg_block_chain">Held outside the app</string>
     <string name="upg_block_locked">Can\'t use</string>
     <string name="upg_block_level">Level can\'t be used</string>
     <string name="upg_confirm_title">Upgrade this shoe?</string>

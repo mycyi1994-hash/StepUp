@@ -31,7 +31,7 @@
     <string name="onb_replay_subtitle">需要的功能都在下方标签里。</string>
     <string name="onb_replay_run_body">点“开始跑步”，再选择跑法。</string>
     <string name="onb_replay_shoes_body">看看拥有的跑鞋，试试免费抽取。</string>
-    <string name="onb_replay_me_body">你的记录、钱包和设置都在这里。</string>
+    <string name="onb_replay_me_body">你的记录、SUP 和设置都在这里。</string>
     <string name="onb_replay_permission_note">使用功能时我们会说明所需权限。</string>
     <string name="onb_replay_home">回到跑步首页</string>
 

@@ -30,7 +30,7 @@
     <string name="pn_120_luck">48시간마다 무료 수리</string>
     <string name="pn_120_box">상자 받기</string>
     <string name="pn_119_items">아이템 탭과 출발 전 아이템 고르기</string>
-    <string name="pn_119_codes">베타 초대 코드 하루 1개</string>
+    <string name="pn_119_codes">초대 코드 하루 1개</string>
     <string name="pn_118_reason">러닝 기록에 0 SUP 까닭 한 줄</string>
     <string name="pn_118_crew">크루 러닝 출발 알림</string>
     <string name="pn_118_flash">번개 공유 링크</string>
@@ -40,7 +40,7 @@
     <string name="pn_122_gps">화면을 끈 동안의 GPS 경로와 거리 바로잡음</string>
     <string name="pn_122_draw10">10회 뽑기: 작은 카드부터 한 장씩 뒤집어요</string>
     <string name="pn_122_share">자랑하기: 러닝, 순위, 새 신발, 크루, 번개러닝, 초대 코드를 같은 공유 창으로</string>
-    <string name="pn_122_items">아이템과 지갑 새 그림: 큰 아이템 카드, 지갑 로고</string>
+    <string name="pn_122_items">아이템 새 그림: 큰 아이템 카드</string>
     <string name="pn_123_together">번개러닝을 한 번에 열어요</string>
     <string name="pn_123_together_body">대기실에서 각자 거리를 정하고 다 같이 출발해요</string>
     <string name="pn_123_crew">크루 달리기는 만나서 또는 랜선으로</string>
@@ -49,6 +49,7 @@
     <string name="pn_123_shoe_body">내 신발을 한눈에 보고, 상세에서 능력치와 수리를 바로 해요</string>
     <string name="pn_123_me">더 간단해진 내 정보</string>
     <string name="pn_1231_icon">새 앱 아이콘: 신발 신고 달리는 스댕이</string>
-    <string name="pn_123_codes">베타 초대 코드는 일주일에 하나</string>
+    <string name="pn_1231_today">오늘의 활동 화면을 간단하게 바꾸고 주요 버튼을 키웠어요. 번개러닝 대기실에서 나갈 수 있고, 같이 달리는 중에는 함께 달리는 사람을 볼 수 있어요.</string>
+    <string name="pn_123_codes">초대 코드는 일주일에 하나</string>
     <string name="pn_123_more">그 밖에 메인과 러닝 시작, 아이템 화면이 새로워졌어요</string>
 </resources>

@@ -105,6 +105,8 @@ fun ConnectedAccountsScreen(
     // 이은 소셜 계정 — 이 폰의 로그인에 적힌 사용자(구글 로그인의 이메일). 본인 화면이라 가리지 않는다
     var account by remember { mutableStateOf<String?>(null) }
     var wallet by remember { mutableStateOf(WalletLink.Checking) }
+    // 처음 연결하면 받을 선물 상급 뽑기 수(서버 draw_status gift_on_link, 연결 전에만 — 0137 선물로 들어온다)
+    var walletGift by remember { mutableIntStateOf(0) }
     // 지갑 앱에서 연결하고 돌아오면(2026-10-18 지갑 고르기) 연결 상태를 다시 읽는다
     androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
         if (wallet != WalletLink.Checking) reads++
@@ -120,7 +122,10 @@ fun ConnectedAccountsScreen(
         wallet = when {
             !now -> WalletLink.SignedOut
             else -> when (val status = runCatching { ServiceLocator.economyApi.drawStatus() }.getOrNull()) {
-                is ServerResult.Ok -> if (status.value.walletLinked) WalletLink.Linked else WalletLink.NotLinked
+                is ServerResult.Ok -> {
+                    walletGift = if (status.value.walletLinked) 0 else status.value.giftOnLink.coerceAtLeast(0)
+                    if (status.value.walletLinked) WalletLink.Linked else WalletLink.NotLinked
+                }
                 // 읽지 못했다 — 연결 안 됨으로 단정하지 않는다
                 else -> WalletLink.Unknown
             }
@@ -190,7 +195,7 @@ fun ConnectedAccountsScreen(
     }
 
     ConnectedAccountsContent(
-        signedIn = signedIn, account = account, wallet = wallet, step = step, contactOpen = contactOpen,
+        signedIn = signedIn, account = account, wallet = wallet, walletGift = walletGift, step = step, contactOpen = contactOpen,
         onBack = onBack, onConnectWallet = onConnectWallet,
         onAskDelete = { step = DeleteStep.Confirm }, onDelete = ::delete,
         logoutOpen = logoutOpen, loggingOut = loggingOut,
@@ -228,6 +233,8 @@ fun ConnectedAccountsContent(
     wallet: WalletLink,
     /** 이은 소셜 계정("Google · user@email") — 모르면 null */
     account: String? = null,
+    /** 처음 연결하면 받을 선물 상급 뽑기 수(서버 값) — 있으면 연결 전 줄이 그것을 말한다 */
+    walletGift: Int = 0,
     step: DeleteStep = DeleteStep.Closed,
     contactOpen: Boolean = false,
     onBack: () -> Unit = {},
@@ -273,7 +280,9 @@ fun ConnectedAccountsContent(
                 AccountCard(
                     leading = { V3IconTile(Icons.Outlined.AccountBalanceWallet, V3Tint.Amber, size = 56.dp) },
                     title = stringResource(R.string.set_web3_wallet),
-                    subtitle = if (wallet == WalletLink.Linked) null else stringResource(
+                    subtitle = if (wallet == WalletLink.Linked) null
+                    else if (wallet == WalletLink.NotLinked && walletGift > 0) stringResource(R.string.wl_web3_unlinked, walletGift)
+                    else stringResource(
                         when (wallet) {
                             WalletLink.Linked -> R.string.set_wallet_linked
                             WalletLink.Checking -> R.string.set_checking
