@@ -22,6 +22,14 @@ struct DrawView: View {
 
     private var draws: DrawStore { model.draws }
 
+    /// 다른 탭에서 연 상급 칸 링크(`drawPremium`) — 상급 칸을 고르고 수를 다시 읽는다
+    private func takePremiumLink() {
+        guard LinkRouter.shared.pending == .drawPremium else { return }
+        tab = .premium
+        LinkRouter.shared.consume()
+        Task { await draws.refresh() }
+    }
+
     /// 시트를 닫고 닫힌 뒤에 [next](다른 창을 바로 겹쳐 띄우지 않는다)
     private func then(_ next: @escaping () -> Void) {
         afterSheet = next
@@ -40,6 +48,9 @@ struct DrawView: View {
             onConnect: { sheet = .connect }
         )
         .task { await draws.refresh() }
+        // 지갑 주소 연결 완료의 "상급 뽑기 하러 가기"(내 정보 · 설정에서 연결했을 때)
+        .onAppear { takePremiumLink() }
+        .onChange(of: LinkRouter.shared.pending) { _, _ in takePremiumLink() }
         .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
         .onChange(of: draws.outcome) { _, outcome in if outcome != nil { flowOpen = true } }
         .fullScreenCover(isPresented: $flowOpen, onDismiss: { draws.outcome = nil }) {
@@ -63,7 +74,8 @@ struct DrawView: View {
             case .odds: DrawOddsSheet(initialKind: tab)
             case .boxes: BoxSourcesSheet(onShop: { then { shop = DrawShopRequest(ask: nil) } })
             case .freeInfo: DrawFreeEmptySheet(onSeePremium: { then { tab = .premium } })
-            case .connect: WalletConnectSheet(gift: draws.status?.giftOnLink ?? 0).presentationDetents([.large])
+            case .connect:
+                WalletConnectSheet(gift: draws.status?.giftOnLink ?? 0, onOpenDraw: { tab = .premium }).presentationDetents([.large])
             }
         }
         .fullScreenCover(item: $shop) { request in BoxShopView(ask: request.ask) }

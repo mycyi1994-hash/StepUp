@@ -120,6 +120,17 @@ struct WalletLinkAPI {
         }
     }
 
+    /// 연결 여부와 첫 연결 선물이 들어가는 칸의 수(`gift_left` + `reward_left` — 안드로이드 `DrawStatus.linkGiftCount`, 못 읽으면 nil).
+    /// 연결 전 · 뒤의 수 차이가 서버가 실제로 넣어 준 선물이다
+    func snapshot() async -> (linked: Linked, giftCount: Int?) {
+        switch await EconomyAPI(service: service).drawStatus() {
+        case .ok(let status):
+            return (linked: status.walletLinked ? .linked : .notLinked, giftCount: max(0, status.giftLeft) + max(0, status.rewardLeft))
+        case .signInRequired: return (linked: .signIn, giftCount: nil)
+        default: return (linked: .offline, giftCount: nil)
+        }
+    }
+
     /// 붙은 주소(`my_wallet`) — 서버가 준 것만
     func address() async -> String? {
         guard case .ok(let data) = await service.rpcRaw("my_wallet", body: Data("{}".utf8)) else { return nil }
@@ -136,6 +147,8 @@ struct WalletConnectSheet: View {
     var onLinked: () -> Void = {}
     /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 0 이면 그 줄을 두지 않는다)
     var gift: Int = 0
+    /// 연결 완료의 "상급 뽑기 하러 가기" — 창을 닫은 뒤 부른다. 기본은 신발 › 뽑기 › 상급으로(뽑기 탭에서 열면 그 탭의 상급 칸)
+    var onOpenDraw: () -> Void = { LinkRouter.shared.open(.drawPremium) }
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -143,17 +156,28 @@ struct WalletConnectSheet: View {
     @State private var picked: WalletApp?
     @State private var linkedAddress: String?
     @State private var leftApp = false
+    /// 연결 전 선물 칸의 수(서버 값) — 연결 뒤 늘어난 만큼이 받은 선물
+    @State private var giftBefore: Int?
+    @State private var received = 0
 
     private var api: WalletLinkAPI { WalletLinkAPI(service: model.service) }
 
     var body: some View {
         WalletConnectContent(
-            phase: phase, picked: picked, linkedAddress: linkedAddress, gift: gift,
+            phase: phase, picked: picked, linkedAddress: linkedAddress, gift: gift, received: received,
             onPick: { app in Task { await start(app) } },
             onCheck: { Task { await check() } },
             onOther: { phase = .pick },
-            onDone: { dismiss() }
+            onDone: { dismiss() },
+            onDraw: {
+                dismiss()
+                onOpenDraw()
+            }
         )
+        .task {
+            let now = await api.snapshot()
+            if now.linked == .notLinked { giftBefore = now.giftCount }
+        }
         // 지갑 앱에 갔다가 돌아오면 서버에 묻는다 — 지갑 앱을 열자마자는 묻지 않는다
         .onChange(of: scenePhase) { _, now in
             switch now {
@@ -171,11 +195,15 @@ struct WalletConnectSheet: View {
 
     private func check() async {
         phase = .checking
-        switch await api.linked() {
+        let now = await api.snapshot()
+        switch now.linked {
         case .linked:
+            // 받은 선물은 서버의 수가 실제로 늘어난 만큼만(연결 전 수를 못 읽었으면 보이지 않는다)
+            if let before = giftBefore, let after = now.giftCount { received = max(0, after - before) }
+            linkedAddress = shortWalletAddress(await api.address())
             phase = .linked
             onLinked()
-            linkedAddress = shortWalletAddress(await api.address())
+            UINotificationFeedbackGenerator().notificationOccurred(.success)
         case .notLinked: phase = .notYet
         case .signIn: phase = .signIn
         case .offline: phase = .offline
@@ -219,10 +247,13 @@ struct WalletConnectContent: View {
     var linkedAddress: String?
     /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 0 이면 그 줄을 두지 않는다)
     var gift: Int = 0
+    /// 연결하며 실제로 받은 상급 뽑기 수(서버의 수가 늘어난 만큼 — 0 이면 선물 칸 · "하러 가기"가 없다)
+    var received: Int = 0
     var onPick: (WalletApp) -> Void = { _ in }
     var onCheck: () -> Void = {}
     var onOther: () -> Void = {}
     var onDone: () -> Void = {}
+    var onDraw: () -> Void = {}
 
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
@@ -254,15 +285,7 @@ struct WalletConnectContent: View {
                 .accessibilityIdentifier("wallet-connect-check")
             V3OutlinedButton(text: L("wc_other_wallet"), action: onOther).padding(.top, 10)
         case .linked:
-            title(L("wc_linked_title"))
-            bodyText(L("wc_linked_body"))
-            if let linkedAddress {
-                Text(L("wc_linked_address", linkedAddress)).runText(13, .regular).foregroundStyle(RunTone.label)
-                    .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 12)
-                    .accessibilityIdentifier("wallet-connect-address")
-            }
-            PrimaryButton(title: L("wc_done"), arrow: false, action: onDone).padding(.top, 16)
-                .accessibilityIdentifier("wallet-connect-done")
+            WalletLinkedDone(app: picked, address: linkedAddress, received: received, onDraw: received > 0 ? onDraw : nil, onDone: onDone)
         case .signIn, .offline, .needsMfa, .failed:
             title(L("wc_error_title"))
             bodyText(L(errorKey))
@@ -287,6 +310,115 @@ struct WalletConnectContent: View {
     private func bodyText(_ text: String) -> some View {
         Text(text).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
             .frame(maxWidth: .infinity, alignment: .leading).padding(.top, 10)
+    }
+}
+
+/// 연결 완료(2026-12-10 사용자 "연결 끝난 뒤 알림창이 너무 허접") — 지갑 로고 위 체크 · 제목 · 이름 | 값 카드(지갑 · 주소) ·
+/// 받은 선물 칸(서버 수가 늘어난 만큼) · "상급 뽑기 하러 가기"(선물이 있을 때) · 확인
+struct WalletLinkedDone: View {
+    let app: WalletApp?
+    let address: String?
+    let received: Int
+    var onDraw: (() -> Void)?
+    let onDone: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var shown = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            badge
+                .scaleEffect(shown ? 1 : 0.6)
+                .opacity(shown ? 1 : 0)
+                .padding(.top, 8)
+            Text(L("wc_done_title")).runText(24, .extraBold, height: 1.25).foregroundStyle(RunTone.text)
+                .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 20)
+                .accessibilityAddTraits(.isHeader)
+                .accessibilityIdentifier("wallet-connect-done-title")
+            details.padding(.top, 24)
+            if address != nil {
+                Text(L("wc_done_check")).runText(13, .regular).foregroundStyle(RunTone.muted)
+                    .multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.top, 10)
+            }
+            if received > 0 { giftCard.padding(.top, 20) }
+            VStack(spacing: 10) {
+                if let onDraw {
+                    PrimaryButton(title: L("wc_done_to_draw"), arrow: false, action: onDraw)
+                        .accessibilityIdentifier("wallet-connect-to-draw")
+                    V3OutlinedButton(text: L("wc_done"), action: onDone)
+                        .accessibilityIdentifier("wallet-connect-done")
+                } else {
+                    PrimaryButton(title: L("wc_done"), arrow: false, action: onDone)
+                        .accessibilityIdentifier("wallet-connect-done")
+                }
+            }
+            .padding(.top, 28)
+        }
+        .frame(maxWidth: .infinity)
+        .onAppear {
+            if reduceMotion { shown = true } else { withAnimation(.spring(response: 0.45, dampingFraction: 0.6)) { shown = true } }
+        }
+    }
+
+    /// 지갑 로고(80) 오른쪽 아래 파란 체크
+    private var badge: some View {
+        ZStack(alignment: .bottomTrailing) {
+            if let app {
+                WalletLogo(app: app, size: 80)
+            } else {
+                Circle().fill(StepUpColors.fillSecondary).frame(width: 80, height: 80)
+                    .overlay(Image(systemName: "wallet.pass").font(.system(size: 32, weight: .semibold)).foregroundStyle(StepUpColors.primary))
+            }
+            Circle().fill(StepUpColors.primary).frame(width: 32, height: 32)
+                .overlay(Image(systemName: "checkmark").font(.system(size: 15, weight: .heavy)).foregroundStyle(StepUpColors.onPrimary))
+                .overlay(Circle().stroke(StepUpColors.elevated, lineWidth: 4))
+                .offset(x: 8, y: 8)
+        }
+        .accessibilityHidden(true)
+    }
+
+    /// 지갑 · 주소 — 이름 | 값 줄
+    @ViewBuilder private var details: some View {
+        let rows: [(String, String, Bool)] = [
+            app.map { (L("wc_done_wallet"), L($0.nameKey), false) },
+            address.map { (L("wc_done_address"), $0, true) },
+        ].compactMap { $0 }
+        if !rows.isEmpty {
+            VStack(spacing: 0) {
+                ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                    if index > 0 { Rectangle().fill(RunTone.divider).frame(height: 1) }
+                    HStack(spacing: 12) {
+                        Text(row.0).runText(15, .medium).foregroundStyle(RunTone.label)
+                        Spacer(minLength: 8)
+                        Text(row.1)
+                            .font(row.2 ? .system(size: 15, weight: .semibold, design: .monospaced) : .system(size: 15, weight: .semibold))
+                            .foregroundStyle(RunTone.text).lineLimit(1)
+                            .accessibilityIdentifier(row.2 ? "wallet-connect-address" : "wallet-connect-wallet")
+                    }
+                    .frame(minHeight: 52)
+                }
+            }
+            .padding(.horizontal, 16)
+            .background(RoundedRectangle(cornerRadius: 20).fill(StepUpColors.fillSecondary))
+        }
+    }
+
+    /// 받은 선물 — 보라 점무늬 카드(뽑기 · 지갑 고르기의 첫 연결 카드와 같은 모양)에 상급 상자 · "선물로 받은 상급 뽑기" · +N회(서버 수가 늘어난 만큼)
+    private var giftCard: some View {
+        HStack(spacing: 14) {
+            BoxArt(kind: .premium).frame(width: 84, height: 64)
+            VStack(alignment: .leading, spacing: 2) {
+                Text(L("wc_done_gift")).runText(14, .semibold).foregroundStyle(Color.white.opacity(0.85))
+                Text(L("dv2_count_plus", received)).runText(28, .extraBold).foregroundStyle(Color.white)
+                    .accessibilityIdentifier("wallet-connect-gift-received")
+            }
+            Spacer(minLength: 0)
+        }
+        .padding(.horizontal, 18)
+        .padding(.vertical, 14)
+        .frame(maxWidth: .infinity, minHeight: 88)
+        .background { BoxShopVioletDots() }
+        .clipShape(RoundedRectangle(cornerRadius: 26))
+        .accessibilityElement(children: .combine)
     }
 }
 
