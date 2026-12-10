@@ -43,7 +43,7 @@
     <string name="dv2_rules_title">How to get chances</string>
     <string name="dv2_rules_signup">When you sign up</string>
     <string name="dv2_rules_daily">Every day</string>
-    <string name="dv2_rules_first_link">When you first connect a WEB3 wallet</string>
+    <string name="dv2_rules_first_link">First wallet address link</string>
     <string name="dv2_rules_run">Every %1$s km run after connecting</string>
     <string name="dv2_rules_note">Free and premium draws are used separately.</string>
     <string name="dv2_ok">OK</string>

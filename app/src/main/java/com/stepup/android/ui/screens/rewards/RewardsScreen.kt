@@ -197,6 +197,7 @@ fun WalletContent(
                     },
                     onRetry = onRetryWeb3,
                     linkOnly = linkOnly,
+                    gift = status?.takeIf { !it.walletLinked }?.giftOnLink ?: 0,
                 )
             }
             if (web3Enabled) item(key = "chain") { ChainLinkRow(onOpenChain) }
@@ -331,7 +332,7 @@ private fun TotalColumn(label: String, value: String?, tag: String, modifier: Mo
 
 /** WEB3 지갑 줄 — 실제로 되는 것만 누를 수 있다 */
 @Composable
-private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, linkOnly: Boolean = false) {
+private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, linkOnly: Boolean = false, gift: Int = 0) {
     val p = settingsPalette()
     val clickable = web3 == Web3State.NotLinked || web3 == Web3State.Linked
     Column(Modifier.fillMaxWidth().padding(top = 14.dp).v3Card(v3Face(), v3Edge())) {
@@ -353,12 +354,14 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
                         Spacer(Modifier.width(6.dp))
                     }
                     Text(
-                        stringResource(
+                        // 처음 연결 선물(서버 gift_on_link — 0137 선물 상급 뽑기)은 모든 판에서 말한다(iOS 와 같게)
+                        if (web3 == Web3State.NotLinked && gift > 0) stringResource(R.string.wl_web3_unlinked, gift)
+                        else stringResource(
                             when (web3) {
                                 Web3State.Checking -> R.string.wl_web3_checking
                                 Web3State.Unavailable -> R.string.wl_web3_unavailable
                                 Web3State.SignedOut -> R.string.wl_web3_signed_out
-                                Web3State.NotLinked -> if (linkOnly) R.string.wl_web3_unlinked_plain else R.string.wl_web3_unlinked
+                                Web3State.NotLinked -> R.string.wl_web3_unlinked_plain
                                 Web3State.Linked -> R.string.wl_web3_linked
                                 Web3State.Unknown -> R.string.wl_web3_unknown
                             },

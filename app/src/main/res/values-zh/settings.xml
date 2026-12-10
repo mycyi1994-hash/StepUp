@@ -66,7 +66,7 @@
     <string name="set_social_account">社交账号</string>
     <string name="set_not_connected">未连接</string>
     <string name="set_checking">正在确认</string>
-    <string name="set_web3_wallet">WEB3钱包</string>
+    <string name="set_web3_wallet">钱包地址</string>
     <string name="set_wallet_linked">已连接</string>
     <string name="set_wallet_connect">去连接</string>
     <string name="set_wallet_unknown">无法确认</string>
@@ -101,9 +101,9 @@
     <string name="set_language_note">帖子和名字保持原文。</string>
     <string name="set_faq">常见问题</string>
     <string name="set_faq_q_earn">如何获得SUP？</string>
-    <string name="set_faq_a_earn">走路和跑步都可以获得SUP。可在钱包的记录中查看结果。</string>
+    <string name="set_faq_a_earn">走路和跑步都可以获得SUP。可在 SUP 记录中查看结果。</string>
     <string name="set_faq_q_stopped">为什么停止获得了？</string>
-    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和钱包记录。如果跑够了却没有获得记录，请联系我们。</string>
+    <string name="set_faq_a_stopped">获得会因剩余能量和活动核验结果而不同。请查看跑步记录和 SUP 记录。如果跑够了却没有获得记录，请联系我们。</string>
     <string name="set_faq_q_grade">跑鞋等级是怎么决定的？</string>
     <string name="set_faq_a_grade">每双跑鞋都有固定的等级。点按拥有的跑鞋即可查看等级和属性。</string>
     <string name="set_faq_q_withdraw">可以从钱包提现吗？</string>

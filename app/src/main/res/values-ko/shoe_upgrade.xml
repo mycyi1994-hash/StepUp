@@ -45,7 +45,7 @@
     <string name="upg_pick_full">이미 3개를 골랐어요</string>
     <string name="upg_block_equipped">착용 중</string>
     <string name="upg_block_listed">판매 중</string>
-    <string name="upg_block_chain">체인 기록</string>
+    <string name="upg_block_chain">앱 밖에 보관 중</string>
     <string name="upg_block_locked">사용 불가</string>
     <string name="upg_block_level">레벨을 확인할 수 없어요</string>
     <string name="upg_confirm_title">이 신발을 강화할까요?</string>

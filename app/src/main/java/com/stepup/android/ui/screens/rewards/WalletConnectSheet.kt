@@ -101,9 +101,8 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
         }
     }
 
-    // 처음 연결 선물(상급 뽑기 N회) — 블록체인 판에서 서버가 아직 연결한 적이 없다고 할 때만(draw_status gift_on_link). 못 읽으면 칸이 없다
+    // 처음 연결 선물(상급 뽑기 N회) — 서버가 아직 연결한 적이 없다고 할 때만(draw_status gift_on_link — 0137 선물로 들어온다, 모든 판). 못 읽으면 칸이 없다
     val firstGift by androidx.compose.runtime.produceState<Int?>(null) {
-        if (!BuildConfig.WEB3) return@produceState
         value = runCatching {
             (ServiceLocator.economyApi.drawStatus() as? ServerResult.Ok)?.value?.takeIf { !it.walletLinked }?.giftOnLink
         }.getOrNull()

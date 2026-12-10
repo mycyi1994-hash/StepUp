@@ -213,7 +213,7 @@
     <string name="ledger_spend_draw">运动鞋抽取</string>
     <string name="ledger_spend_repair">运动鞋修理</string>
     <string name="ledger_earn_course">路线奖励</string>
-    <string name="ledger_chain">钱包转移</string>
+    <string name="ledger_chain">SUP 转移</string>
     <string name="ledger_carried_over">之前的记录（合计）</string>
     <string name="boost_energy_title">能量电池</string>
     <string name="boost_energy_desc">立即回复 2 点能量</string>
@@ -375,7 +375,7 @@
     <string name="ledger_earn_walk">步行和跑步奖励</string>
     <string name="ledger_bonus_goal">目标达成奖励</string>
     <string name="ledger_spend_upgrade">鞋子升级</string>
-    <string name="ledger_spend_mint">鞋子铸造</string>
+    <string name="ledger_spend_mint">鞋子登记</string>
     <string name="ledger_spend_boost">购买加成</string>
     <string name="ledger_earn_event">活动奖励</string>
     <string name="ledger_earn_party">组队跑奖励</string>
@@ -1861,7 +1861,7 @@
     <string name="me_path_failed">无法加载记录。</string>
     <string name="me_path_retry">重试</string>
     <string name="me_path_records">查看我的跑步记录</string>
-    <string name="me_path_wallet">钱包</string>
+    <string name="me_path_wallet">SUP 记录</string>
     <plurals name="me_path_runs"><item quantity="other">已记录 %1$d 次跑步。</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->

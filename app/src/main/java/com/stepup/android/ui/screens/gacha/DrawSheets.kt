@@ -311,7 +311,7 @@ internal fun ColumnScope.RulesContent(
             if (status.dailyTotal > 0) add(stringResource(R.string.dv2_rules_daily) to stringResource(R.string.dv2_count_plus, status.dailyTotal))
             add(stringResource(R.string.boxes_normal) to stringResource(R.string.dv2_plus_one))
         } else {
-            if (web3 && status.giftOnLink > 0) add(stringResource(R.string.dv2_rules_first_link) to stringResource(R.string.dv2_count_plus, status.giftOnLink))
+            if (status.giftOnLink > 0) add(stringResource(R.string.dv2_rules_first_link) to stringResource(R.string.dv2_count_plus, status.giftOnLink))
             if (web3 && status.runStepMeters > 0) {
                 add(stringResource(R.string.dv2_rules_run, DrawDistance.stepKm(status.runStepMeters)) to stringResource(R.string.dv2_plus_one))
             }

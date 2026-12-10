@@ -68,7 +68,7 @@
     <string name="set_social_account">Social account</string>
     <string name="set_not_connected">Not connected</string>
     <string name="set_checking">Checking</string>
-    <string name="set_web3_wallet">WEB3 wallet</string>
+    <string name="set_web3_wallet">Wallet address</string>
     <string name="set_wallet_linked">Connected</string>
     <string name="set_wallet_connect">Connect</string>
     <string name="set_wallet_unknown">Couldn\'t check</string>
@@ -103,9 +103,9 @@
     <string name="set_language_note">Posts and names stay in their original language.</string>
     <string name="set_faq">FAQ</string>
     <string name="set_faq_q_earn">How do I earn SUP?</string>
-    <string name="set_faq_a_earn">You earn SUP by walking and running. See the results in your wallet history.</string>
+    <string name="set_faq_a_earn">You earn SUP by walking and running. See the results in your SUP history.</string>
     <string name="set_faq_q_stopped">Why did earning stop?</string>
-    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and wallet history. If you ran enough to earn but see nothing, contact us.</string>
+    <string name="set_faq_a_stopped">Earnings depend on your remaining energy and activity checks. Please check your runs and SUP history. If you ran enough to earn but see nothing, contact us.</string>
     <string name="set_faq_q_grade">How are shoe grades decided?</string>
     <string name="set_faq_a_grade">Every shoe has a set grade. Tap one of your shoes to see its grade and stats.</string>
     <string name="set_faq_q_withdraw">Can I withdraw from my wallet?</string>

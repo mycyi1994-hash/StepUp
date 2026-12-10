@@ -45,7 +45,7 @@
     <string name="upg_pick_full">已选满3双</string>
     <string name="upg_block_equipped">穿着中</string>
     <string name="upg_block_listed">出售中</string>
-    <string name="upg_block_chain">链上记录</string>
+    <string name="upg_block_chain">保管在应用外</string>
     <string name="upg_block_locked">无法使用</string>
     <string name="upg_block_level">无法确认等级</string>
     <string name="upg_confirm_title">要强化这双鞋吗？</string>

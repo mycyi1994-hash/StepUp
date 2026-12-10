@@ -30,7 +30,7 @@
     <string name="pn_120_luck">Free repair every 48 hours</string>
     <string name="pn_120_box">Boxes</string>
     <string name="pn_119_items">Items tab and picking items before you start</string>
-    <string name="pn_119_codes">One beta invite code a day</string>
+    <string name="pn_119_codes">One invite code a day</string>
     <string name="pn_118_reason">Why a run earned 0 SUP</string>
     <string name="pn_118_crew">Crew run start alert</string>
     <string name="pn_118_flash">Flash run share link</string>
@@ -40,7 +40,7 @@
     <string name="pn_122_gps">Fixed GPS route and distance while the screen is off</string>
     <string name="pn_122_draw10">10 draws at once: cards flip one by one</string>
     <string name="pn_122_share">Share sheet for runs, rankings, new shoes, crews, flash runs and invite codes</string>
-    <string name="pn_122_items">Items and wallet redesigned: big item cards, wallet logos</string>
+    <string name="pn_122_items">Items redesigned: big item cards</string>
     <string name="pn_123_together">Flash runs open in one tap</string>
     <string name="pn_123_together_body">Everyone picks their own distance in the lobby and you all start together</string>
     <string name="pn_123_crew">Crew runs in person or online</string>
@@ -49,6 +49,7 @@
     <string name="pn_123_shoe_body">See all your shoes at a glance, with stats and repair right in the details</string>
     <string name="pn_123_me">A simpler profile tab</string>
     <string name="pn_1231_icon">New app icon: Sdaengi running in sneakers</string>
-    <string name="pn_123_codes">One beta invite code per week</string>
+    <string name="pn_1231_today">A simpler Today\'s activity screen and bigger main buttons. You can now leave a flash run lobby, and see who you\'re running with during a group run.</string>
+    <string name="pn_123_codes">One invite code per week</string>
     <string name="pn_123_more">Plus a new home, run start and items screen</string>
 </resources>

@@ -214,7 +214,7 @@
     <string name="ledger_spend_draw">スニーカー抽選</string>
     <string name="ledger_spend_repair">スニーカー修理</string>
     <string name="ledger_earn_course">コース報酬</string>
-    <string name="ledger_chain">ウォレット移動</string>
+    <string name="ledger_chain">SUP移動</string>
     <string name="ledger_carried_over">以前の記録（合計）</string>
     <string name="boost_energy_title">エナジーセル</string>
     <string name="boost_energy_desc">エナジーを2つ即回復</string>
@@ -376,7 +376,7 @@
     <string name="ledger_earn_walk">ウォーキングとランニングの報酬</string>
     <string name="ledger_bonus_goal">目標達成ボーナス</string>
     <string name="ledger_spend_upgrade">シューズ強化</string>
-    <string name="ledger_spend_mint">シューズミント</string>
+    <string name="ledger_spend_mint">シューズ登録</string>
     <string name="ledger_spend_boost">ブースト購入</string>
     <string name="ledger_earn_event">イベント報酬</string>
     <string name="ledger_earn_party">パーティーラン報酬</string>
@@ -1862,7 +1862,7 @@ StepUp と走り出そう。</string>
     <string name="me_path_failed">記録を読み込めませんでした。</string>
     <string name="me_path_retry">もう一度試す</string>
     <string name="me_path_records">ランの記録を見る</string>
-    <string name="me_path_wallet">ウォレット</string>
+    <string name="me_path_wallet">SUP履歴</string>
     <plurals name="me_path_runs"><item quantity="other">%1$d回のランを記録しました。</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->

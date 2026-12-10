@@ -39,7 +39,7 @@
     <string name="dv2_rules_title">回数のもらい方</string>
     <string name="dv2_rules_signup">新規登録すると</string>
     <string name="dv2_rules_daily">毎日</string>
-    <string name="dv2_rules_first_link">初めてWEB3ウォレットを連携すると</string>
+    <string name="dv2_rules_first_link">ウォレットアドレスを初めて連携</string>
     <string name="dv2_rules_run">連携後 %1$skm走るごとに</string>
     <string name="dv2_rules_note">無料ガチャと上級ガチャは別々に使えます。</string>
     <string name="dv2_ok">OK</string>

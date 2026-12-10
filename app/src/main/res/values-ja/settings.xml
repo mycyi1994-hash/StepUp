@@ -66,7 +66,7 @@
     <string name="set_social_account">ソーシャルアカウント</string>
     <string name="set_not_connected">未連携</string>
     <string name="set_checking">確認中</string>
-    <string name="set_web3_wallet">WEB3ウォレット</string>
+    <string name="set_web3_wallet">ウォレットアドレス</string>
     <string name="set_wallet_linked">連携済み</string>
     <string name="set_wallet_connect">連携する</string>
     <string name="set_wallet_unknown">確認できません</string>
@@ -101,9 +101,9 @@
     <string name="set_language_note">投稿と名前は原文のままです。</string>
     <string name="set_faq">よくある質問</string>
     <string name="set_faq_q_earn">SUPはどうやって貯めますか？</string>
-    <string name="set_faq_a_earn">ウォーキングとランニングでSUPを貯められます。結果はウォレットの利用履歴で確認できます。</string>
+    <string name="set_faq_a_earn">ウォーキングとランニングでSUPを貯められます。結果はSUP履歴で確認できます。</string>
     <string name="set_faq_q_stopped">なぜ獲得が止まったのですか？</string>
-    <string name="set_faq_a_stopped">残りのエナジーや活動の確認結果によって獲得が変わることがあります。ランの記録とウォレットの利用履歴をご確認ください。獲得できるだけ走ったのに履歴がない場合はお問い合わせください。</string>
+    <string name="set_faq_a_stopped">残りのエナジーや活動の確認結果によって獲得が変わることがあります。ランの記録とSUP履歴をご確認ください。獲得できるだけ走ったのに履歴がない場合はお問い合わせください。</string>
     <string name="set_faq_q_grade">シューズのグレードはどう決まりますか？</string>
     <string name="set_faq_a_grade">シューズごとにグレードが決まっています。所持シューズを押すと、そのシューズのグレードと能力値を確認できます。</string>
     <string name="set_faq_q_withdraw">ウォレットから出金できますか？</string>

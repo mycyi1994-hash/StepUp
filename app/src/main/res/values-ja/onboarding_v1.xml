@@ -31,7 +31,7 @@
     <string name="onb_replay_subtitle">必要な機能は下のタブにあります。</string>
     <string name="onb_replay_run_body">「ラン開始」を押して走り方を選びます。</string>
     <string name="onb_replay_shoes_body">手持ちのシューズを見て、無料ガチャを試してみましょう。</string>
-    <string name="onb_replay_me_body">記録、ウォレット、設定がまとまっています。</string>
+    <string name="onb_replay_me_body">記録、SUP、設定がまとまっています。</string>
     <string name="onb_replay_permission_note">権限は機能を使うときにご案内します。</string>
     <string name="onb_replay_home">ランのホームへ</string>
 

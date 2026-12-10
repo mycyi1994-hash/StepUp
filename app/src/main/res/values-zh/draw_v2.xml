@@ -39,7 +39,7 @@
     <string name="dv2_rules_title">获得机会的方法</string>
     <string name="dv2_rules_signup">首次注册</string>
     <string name="dv2_rules_daily">每天</string>
-    <string name="dv2_rules_first_link">首次连接 WEB3 钱包</string>
+    <string name="dv2_rules_first_link">首次关联钱包地址</string>
     <string name="dv2_rules_run">连接钱包后每跑%1$s公里</string>
     <string name="dv2_rules_note">免费抽取和高级抽取分开使用。</string>
     <string name="dv2_ok">确定</string>

@@ -30,7 +30,7 @@
     <string name="pn_120_luck">48時間ごとに無料修理</string>
     <string name="pn_120_box">ボックス</string>
     <string name="pn_119_items">アイテムタブと出発前のアイテム選び</string>
-    <string name="pn_119_codes">ベータ招待コードは1日1つ</string>
+    <string name="pn_119_codes">招待コードは1日1つ</string>
     <string name="pn_118_reason">ランが0 SUPだった理由を一行で</string>
     <string name="pn_118_crew">クルーラン出発のお知らせ</string>
     <string name="pn_118_flash">ゲリラランの共有リンク</string>
@@ -40,7 +40,7 @@
     <string name="pn_122_gps">画面オフ中のGPSルートと距離を修正</string>
     <string name="pn_122_draw10">10回引き：小さいカードから1枚ずつめくります</string>
     <string name="pn_122_share">共有：ラン、順位、新しいシューズ、クルー、フラッシュラン、招待コードを同じ共有画面で</string>
-    <string name="pn_122_items">アイテムとウォレットの新デザイン：大きいアイテムカード、ウォレットのロゴ</string>
+    <string name="pn_122_items">アイテムの新デザイン：大きいアイテムカード</string>
     <string name="pn_123_together">フラッシュランをワンタップで</string>
     <string name="pn_123_together_body">待機室でそれぞれ距離を決めて、みんなで一緒にスタート</string>
     <string name="pn_123_crew">クルーランは集まって、またはオンラインで</string>
@@ -49,6 +49,7 @@
     <string name="pn_123_shoe_body">持っているシューズをひと目で確認し、詳細から能力値と修理へすぐに</string>
     <string name="pn_123_me">シンプルになったマイページ</string>
     <string name="pn_1231_icon">新しいアプリアイコン:シューズで走るスデンイ</string>
-    <string name="pn_123_codes">ベータ招待コードは週に1つ</string>
+    <string name="pn_1231_today">今日のアクティビティ画面をシンプルにし、主なボタンを大きくしました。フラッシュランの待機室から退出でき、一緒に走っている間は一緒に走る人を確認できます。</string>
+    <string name="pn_123_codes">招待コードは週に1つ</string>
     <string name="pn_123_more">ほかにもホーム、ラン開始、アイテム画面が新しくなりました</string>
 </resources>

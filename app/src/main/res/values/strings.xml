@@ -215,7 +215,7 @@
     <string name="ledger_spend_draw">Sneaker draw</string>
     <string name="ledger_spend_repair">Sneaker repair</string>
     <string name="ledger_earn_course">Course reward</string>
-    <string name="ledger_chain">Wallet transfer</string>
+    <string name="ledger_chain">SUP moved</string>
     <string name="ledger_carried_over">Earlier records (total)</string>
     <string name="boost_energy_title">Energy Cell</string>
     <string name="boost_energy_desc">Instantly restore 2 energy</string>
@@ -377,7 +377,7 @@
     <string name="ledger_earn_walk">Walk &amp; run reward</string>
     <string name="ledger_bonus_goal">Goal bonus</string>
     <string name="ledger_spend_upgrade">Shoe upgrade</string>
-    <string name="ledger_spend_mint">Shoe mint</string>
+    <string name="ledger_spend_mint">Shoe registered</string>
     <string name="ledger_spend_boost">Boost purchase</string>
     <string name="ledger_earn_event">Event reward</string>
     <string name="ledger_earn_party">Party run reward</string>
@@ -1863,7 +1863,7 @@ Start running with StepUp.</string>
     <string name="me_path_failed">Couldn\'t load your runs.</string>
     <string name="me_path_retry">Try again</string>
     <string name="me_path_records">View my running records</string>
-    <string name="me_path_wallet">Wallet</string>
+    <string name="me_path_wallet">SUP history</string>
     <plurals name="me_path_runs"><item quantity="one">%1$d run logged so far.</item><item quantity="other">%1$d runs logged so far.</item></plurals>
 
     <!-- 신발 뽑기 무료 — 2026-09-27 -->
