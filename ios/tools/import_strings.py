@@ -14,6 +14,9 @@
 - 블록체인 판(안드로이드 WEB3)에만 있는 기능의 글 — NFT 발행 · 꺼내기(출금) · 체인 기록 · 지갑 보상 뽑기 — 은 iOS 코드가 부르지 않으면 넣지 않는다
   (App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" — 2026-12-09 반려: 앱 파일 안의 쓰지 않는 지갑 · NFT 글).
   iOS 화면이 그런 글을 부르면 이 도구가 멈춘다 — 화면 글을 strings_ios.json 으로 바꾸거나 CRYPTO_OK 에 까닭과 함께 더한다.
+  글은 네 언어 모두 보고, 부르지 않는 키는 이름(nft · wallet · chain …)으로도 뺀다. "부른다"는 글자 그대로 적힌 키와
+  코드가 만들어 부르는 꼴(끼워 넣기 `"shoe_" + 번호` · 서식 `"oldshoe_%@_%02d"` · 이어 붙이기 `"iv3_filter_" + x`)을 함께 본다(`swift_templates`).
+- 옛 신발 이름 키 `nft_<속성>_<번호>` 는 iOS 에서 `oldshoe_<속성>_<번호>` 로 옮긴다(`IOS_RENAME` — 앱 파일에 그 낱말을 남기지 않는다).
 
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
 """
@@ -34,14 +37,23 @@ IOS_ONLY = ROOT / "ios/tools/strings_ios.json"
 SWIFT = [ROOT / "ios/StepUp", ROOT / "ios/StepUpLiveActivity"]
 # App Store 심사 지침 2.2 — 앱이 스스로 베타 · 시험판이라고 적으면 받지 않는다
 BETA_WORDS = re.compile(r"\bbeta\b|베타|ベータ|测试版|内测|公测|封闭测试|公开测试|测试邀请", re.IGNORECASE)
-# App Store 심사 지침 2.5.19 — iOS 에 없는 블록체인 기능(발행 · 출금 · 체인 · 지갑 보상)을 말하는 글(영어 · 한국어 글로 본다)
+# App Store 심사 지침 2.5.19 — iOS 에 없는 블록체인 기능(발행 · 출금 · 체인 · 지갑 보상)을 말하는 글(네 언어 모두 본다)
 CRYPTO_WORDS = re.compile(
     r"web3|wallet|metamask|okx|rabby|blockchain|on-?chain|\bchain\b|\bnft|\bmint|withdraw|token|crypto|giwa|testnet|mainnet"
-    r"|지갑|블록체인|체인|민팅|발행|출금|꺼내|토큰|가상자산", re.IGNORECASE)
+    r"|지갑|블록체인|체인|민팅|발행|출금|꺼내|토큰|가상자산"
+    r"|ウォレット|ブロックチェーン|チェーン|ミント|出金|トークン|暗号資産|仮想通貨"
+    r"|钱包|区块链|链上|铸造|提现|代币|加密货币|虚拟货币", re.IGNORECASE)
+# 부르지 않는 키는 이름으로도 뺀다(글에 낱말이 없어도 — "Connect for premium draws" 같은 지갑 보상 글)
+CRYPTO_NAMES = re.compile(r"(^|_)(nft|wallet|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet)(_|\.|$)")
+# iOS 에서만 다른 이름으로 옮기는 키(정규식 → 바꿀 글) — 옛 신발 이름: 안드로이드 nft_fire_01 → iOS oldshoe_fire_01
+IOS_RENAME = ((re.compile(r"^nft_((?:fire|water|wind|lightning)_\d\d)$"), r"oldshoe_\1"),)
 # iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)만
 CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked)$")
-# iOS 코드가 키를 이어 붙여 부르는 앞머리 — 이 이름으로 시작하는 키는 빼지 않는다(글자 그대로 찾을 수 없다)
-DYNAMIC_PREFIXES = ("achievement_best_", "bg_", "bg_kind_", "run_reason_", "shoe_", "shoe_tier_", "wallet_logo_")
+# iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
+# 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).
+TEMPLATE_KEYS = {
+    "_desc": r"set_theme_(system|light|dark)_desc",  # ThemeMode.descKey = titleKey + "_desc"
+}
 
 # 안드로이드 서식 지정자(java.util.Formatter) — 위치 · 깃발 · 폭 · 정밀도 · 종류
 SPEC = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])")
@@ -209,6 +221,47 @@ def swift_keys() -> set[str]:
     return found
 
 
+def ios_key(key: str) -> str:
+    """iOS 파일에 적는 키 이름(대부분 안드로이드 이름 그대로)."""
+    for pattern, to in IOS_RENAME:
+        if pattern.match(key):
+            return pattern.sub(to, key)
+    return key
+
+
+LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+INTERPOLATION = re.compile(r"\\\((?:[^()]|\([^()]*\))*\)")
+FORMAT = re.compile(r"%(?:\d+\$)?[-0 ]*(\d*)(?:ll|l)?([@dsf])")
+
+
+def swift_templates() -> list[re.Pattern[str]]:
+    """iOS 코드가 만들어 부르는 키의 꼴 — 끼워 넣기(스위프트의 역슬래시 괄호) · 서식(`"oldshoe_%@_%02d"`) · 이어 붙이기(`"iv3_filter_" + x`, `x + "_desc"`)."""
+    hole = "\x00"
+    found: dict[str, str] = {}
+    for folder in SWIFT:
+        for path in folder.rglob("*.swift"):
+            for m in LITERAL.finditer(path.read_text(encoding="utf-8", errors="ignore")):
+                raw = m.group(1)
+                if raw in TEMPLATE_KEYS:
+                    found[raw] = TEMPLATE_KEYS[raw]
+                    continue
+                digits: list[str] = []
+
+                def spec(f: re.Match[str]) -> str:
+                    digits.append(rf"\d{{{int(f.group(1))}}}" if f.group(2) == "d" and f.group(1) else (r"\d+" if f.group(2) == "d" else ".+"))
+                    return "\x01"
+
+                core = FORMAT.sub(spec, INTERPOLATION.sub(hole, raw))
+                if (hole in core or "\x01" in core) and re.fullmatch(r"[A-Za-z0-9_.\x00\x01]+", core) and re.search(r"[a-z]_|_[a-z]", core):
+                    parts = iter(digits)
+                    found[raw] = "".join(".+" if ch == hole else next(parts) if ch == "\x01" else re.escape(ch) for ch in core)
+                elif re.fullmatch(r"[a-z][a-z0-9_]*_", raw):
+                    found[raw] = re.escape(raw) + ".+"
+                elif re.fullmatch(r"_[a-z0-9_]+", raw):
+                    found[raw] = ".+" + re.escape(raw)
+    return [re.compile(f"^(?:{rx})$") for rx in sorted(set(found.values()))]
+
+
 def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
     """iOS 화면이 쓰는 글 가운데 베타라고 적은 것 — 있으면 strings_ios.json 에 그 키의 글을 더한다."""
     used = swift_keys()
@@ -220,17 +273,16 @@ def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
     return out
 
 
-def crypto_keys(base: dict[str, str], ko: dict[str, str], used: set[str]) -> tuple[set[str], list[str]]:
-    """블록체인 기능 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키)."""
+def crypto_keys(texts: dict[str, list[str]], used: set[str], templates: list[re.Pattern[str]]) -> tuple[set[str], list[str]]:
+    """블록체인 기능 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키). texts: 키 → 네 언어의 글."""
     drop: set[str] = set()
     bad: list[str] = []
-    for key, text in base.items():
-        if not (CRYPTO_WORDS.search(text) or CRYPTO_WORDS.search(ko.get(key, ""))):
-            continue
-        if key.split(".")[0] in used:
-            if not CRYPTO_OK.match(key):
-                bad.append(f"{key}: {text}")
-        elif not key.startswith(DYNAMIC_PREFIXES):
+    for key, rows in texts.items():
+        worded = any(CRYPTO_WORDS.search(row) for row in rows)
+        if key.split(".")[0] in used or any(t.match(key) for t in templates):
+            if worded and not CRYPTO_OK.match(key):
+                bad.append(f"{key}: {rows[0]}")
+        elif worded or CRYPTO_NAMES.search(key):
             drop.add(key)
     return drop, sorted(bad)
 
@@ -239,19 +291,28 @@ def build() -> dict[Path, str]:
     files: dict[Path, str] = {}
     base_strings, base_plurals = read_lang(RES / "values")
     ios_only = read_ios_only(set(base_strings))
-    ko_strings, _ = read_lang(RES / "values-ko")
-    # 블록체인 글은 iOS 덮어쓰기를 먼저 적용한 글로 본다(바꾼 글은 걸리지 않게)
-    drop, bad = crypto_keys({**base_strings, **ios_only.get("en", {})}, {**ko_strings, **ios_only.get("ko", {})}, swift_keys())
+    # 언어마다: 기본(en) 글 위에 그 언어 글, 그 위에 iOS 에서만 다른 글 — 키는 iOS 이름으로
+    full: dict[str, dict[str, str]] = {}
+    plurals_of: dict[str, dict[str, dict[str, str]]] = {}
+    for folder, lang in LANGS:
+        strings, plurals = read_lang(RES / folder)
+        rows = {**base_strings, **strings, **ios_only.get(lang, {})}
+        full[lang] = {ios_key(k): v for k, v in rows.items()}
+        if len(full[lang]) != len(rows):
+            raise SystemExit("IOS_RENAME 이 두 키를 같은 이름으로 옮긴다")
+        plurals_of[lang] = {**base_plurals, **plurals}
+    # 블록체인 글은 iOS 덮어쓰기를 적용한 네 언어의 글로 본다(바꾼 글은 걸리지 않게)
+    texts = {key: [full[lang].get(key, "") for _, lang in LANGS] for key in full["en"]}
+    drop, bad = crypto_keys(texts, swift_keys(), swift_templates())
     if bad:
         raise SystemExit("iOS 화면이 쓰는 글에 블록체인 판 기능 말이 있다(App Store 심사 2.5.19) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "
                          + "\n  ".join(bad))
     merged: dict[str, dict[str, str]] = {}
-    for folder, lang in LANGS:
-        strings, plurals = read_lang(RES / folder)
+    for _, lang in LANGS:
         lproj = OUT / f"{lang}.lproj"
-        merged[lang] = {k: v for k, v in {**base_strings, **strings, **ios_only.get(lang, {})}.items() if k not in drop}
+        merged[lang] = {k: v for k, v in full[lang].items() if k not in drop}
         files[lproj / "Localizable.strings"] = render_strings(lang, merged[lang])
-        files[lproj / "Localizable.stringsdict"] = render_stringsdict({**base_plurals, **plurals})
+        files[lproj / "Localizable.stringsdict"] = render_stringsdict(plurals_of[lang])
     beta = beta_words(merged)
     if beta:
         raise SystemExit("iOS 화면이 쓰는 글에 '베타'가 있다(App Store 심사 2.2) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "

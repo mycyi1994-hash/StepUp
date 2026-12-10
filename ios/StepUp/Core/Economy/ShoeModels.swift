@@ -177,7 +177,7 @@ enum ShoeArt {
         if let modelId {
             return knownModel(modelId) ? "shoe_\(modelId)" : nil
         }
-        return String(format: "nft_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
+        return String(format: "oldshoe_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
     }
 }
 
