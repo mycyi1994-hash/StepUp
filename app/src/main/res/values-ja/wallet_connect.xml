@@ -5,15 +5,12 @@
     <string name="wc_body">ウォレットを選ぶとそのアプリ内で開きます。署名1回で接続できます。署名は取引ではないので手数料はかかりません。</string>
     <string name="wc_note">1つのウォレットは1つのSTEPUPアカウントにだけ接続できます。リクエストは10分間有効です。</string>
     <string name="wc_sub_open">ウォレットアプリで開きます</string>
-    <string name="wc_sub_paste">リンクをコピーしてRabbyのブラウザに貼り付けます</string>
     <string name="wc_soon">準備中</string>
     <string name="wc_giwa">GIWA Wallet</string>
     <string name="wc_metamask">MetaMask</string>
     <string name="wc_okx">OKX Wallet</string>
-    <string name="wc_rabby">Rabby Wallet</string>
     <string name="wc_waiting_title">%1$sで署名してください</string>
     <string name="wc_waiting_body">%1$sで開いたページの「ウォレットを接続」を押して署名してください。終わったらこのアプリに戻ってください。</string>
-    <string name="wc_copied_body">リンクをコピーしました。%1$sのブラウザのアドレス欄に貼り付けて開き、「ウォレットを接続」を押して署名してください。終わったらこのアプリに戻ってください。</string>
     <string name="wc_not_yet_body">まだ接続されていません。%1$sで署名を終えてから、もう一度確認してください。</string>
     <string name="wc_check">接続を確認</string>
     <string name="wc_other_wallet">別のウォレットを選ぶ</string>

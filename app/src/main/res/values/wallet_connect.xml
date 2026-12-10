@@ -5,15 +5,12 @@
     <string name="wc_body">Pick your wallet and it opens inside the wallet app. Sign once and you’re connected. Signing isn’t a transaction and costs nothing.</string>
     <string name="wc_note">One wallet links to one STEPUP account. The request is valid for 10 minutes.</string>
     <string name="wc_sub_open">Opens in the wallet app</string>
-    <string name="wc_sub_paste">Copy the link and paste it in Rabby’s browser</string>
     <string name="wc_soon">Coming soon</string>
     <string name="wc_giwa">GIWA Wallet</string>
     <string name="wc_metamask">MetaMask</string>
     <string name="wc_okx">OKX Wallet</string>
-    <string name="wc_rabby">Rabby Wallet</string>
     <string name="wc_waiting_title">Sign in %1$s</string>
     <string name="wc_waiting_body">Tap “Connect wallet” on the page that opened in %1$s, then sign. Come back here when you’re done.</string>
-    <string name="wc_copied_body">We copied the link. In %1$s, paste it into the browser’s address bar, open it, tap “Connect wallet” and sign. Then come back here.</string>
     <string name="wc_not_yet_body">Not connected yet. Finish signing in %1$s, then check again.</string>
     <string name="wc_check">Check connection</string>
     <string name="wc_other_wallet">Choose another wallet</string>
