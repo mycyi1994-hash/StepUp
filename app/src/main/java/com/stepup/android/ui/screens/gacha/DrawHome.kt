@@ -306,7 +306,8 @@ private fun StageButtons(
         // DRAW24 — 선물은 다시 주지 않는다. 연결은 지갑 고르기에서
         DrawCardAction.Reconnect -> StagePill(stringResource(R.string.dv2_action_reconnect), actions.onConnectWallet, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Paused -> StagePill(stringResource(R.string.dv2_action_paused), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
-        DrawCardAction.Spent -> StagePill(stringResource(R.string.update_reward_spent), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
+        // 상급 기회가 없으면 받는 길로(기회 받는 방법 — 지금 탭인 상급 쪽이 열린다)
+        DrawCardAction.Spent -> StagePill(stringResource(R.string.dv2_rules_title), { onSheet(DrawSheet.Rules) }, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Check -> StagePill(stringResource(R.string.dv2_action_check), actions.onCheckPending, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Loading -> StagePill(stringResource(R.string.dv2_action_loading), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
         DrawCardAction.Reload -> StagePill(stringResource(R.string.dv2_action_reload), actions.onRetry, Modifier.fillMaxWidth().then(tag))

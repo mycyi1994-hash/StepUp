@@ -107,14 +107,14 @@ class UpdateRewardDrawTest {
         assertEquals(DrawSheet.PremiumChances, drawInfoSheet(gifted, DrawKind.PREMIUM, web3 = false))
     }
 
-    @Test fun `the store build shows the premium panel only while a gift is left or a premium result is pending`() {
+    @Test fun `every build always shows the premium panel`() {
         assertTrue(premiumPanelShown(web3 = true, status = fresh, pendingKind = null))
         assertTrue(premiumPanelShown(web3 = true, status = null, pendingKind = null))
-        assertFalse("선물이 없으면 칸을 두지 않는다", premiumPanelShown(web3 = false, status = fresh, pendingKind = null))
-        assertFalse("수를 모르면 두지 않는다", premiumPanelShown(web3 = false, status = null, pendingKind = null))
+        assertTrue("상급 기회가 0 이어도 칸은 늘 있다(지갑 연결로 칸이 생기지 않게)", premiumPanelShown(web3 = false, status = fresh, pendingKind = null))
+        assertTrue(premiumPanelShown(web3 = false, status = null, pendingKind = null))
         assertTrue(premiumPanelShown(web3 = false, status = gifted, pendingKind = null))
         assertTrue("상급 결과를 기다리는 동안은 둔다", premiumPanelShown(web3 = false, status = fresh, pendingKind = DrawKind.PREMIUM))
-        assertFalse(premiumPanelShown(web3 = false, status = fresh, pendingKind = DrawKind.FREE))
+        assertTrue(premiumPanelShown(web3 = false, status = fresh, pendingKind = DrawKind.FREE))
     }
 
     @Test fun `store refusals never mention wallets or minting`() {

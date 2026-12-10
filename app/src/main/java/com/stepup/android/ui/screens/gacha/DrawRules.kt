@@ -230,7 +230,7 @@ enum class DrawCardAction {
     /** 22 — 로그인 화면으로 */
     SignIn,
 
-    /** 선물 칸 — 선물을 다 썼다(누를 수 없다). 스토어 판은 이때 상급 칸을 숨기므로([premiumPanelShown]) 보통 보이지 않는다 */
+    /** 선물 칸 — 상급 기회가 0 이다. 버튼은 "기회 받는 방법"(상급 쪽 — 상급 상자 · 지갑 주소 처음 연결) */
     Spent,
 }
 
@@ -252,11 +252,11 @@ private fun DrawKind.leftLabel(): DrawRowLabel = if (this == DrawKind.FREE) Draw
 private fun DrawKind.plainTitle(): DrawCardTitle = if (this == DrawKind.FREE) DrawCardTitle.Free else DrawCardTitle.Premium
 
 /**
- * 상급 칸을 보일까 — 블록체인 판([web3])은 늘. 스토어 판은 선물로 받은 상급 뽑기가 남았거나 상급 요청의 결과를 기다릴 때만
- * (쓸 수 없는 칸은 두지 않는다 — 선물을 다 쓰면 칸이 사라진다).
+ * 상급 칸을 보일까 — 모든 판에서 늘(2026-12-10, iOS 와 같게). 예전 스토어 판은 상급 기회가 있을 때만 보여
+ * 새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겨 "지갑이 상급 뽑기를 연다"로 읽혔다. 기회가 0 이면 무대 버튼은 "기회 받는 방법"([DrawCardAction.Spent]).
  */
-fun premiumPanelShown(web3: Boolean, status: DrawStatus?, pendingKind: DrawKind?): Boolean =
-    web3 || (status?.rewardLeft ?: 0) > 0 || pendingKind == DrawKind.PREMIUM
+@Suppress("UNUSED_PARAMETER")
+fun premiumPanelShown(web3: Boolean, status: DrawStatus?, pendingKind: DrawKind?): Boolean = true
 
 /**
  * 고른 탭 [tab] 의 모습. [status] 가 없으면 [loading] · [signedOut] 으로 가른다(둘 다 아니면 불러오기 실패).
