@@ -11,6 +11,9 @@
 
 - iOS 에서만 다르게 쓰는 글은 `ios/tools/strings_ios.json`(언어 → 키 → 글, 안드로이드 서식 그대로)이 덮어쓴다 — 지금은 "베타"라는 말을 빼는 데 쓴다
   (App Store 심사 지침 2.2 — 베타라고 적힌 앱은 받지 않는다). iOS 화면이 쓰는 글에 그 말이 다시 들어오면 이 도구가 멈춘다.
+- 블록체인 판(안드로이드 WEB3)에만 있는 기능의 글 — NFT 발행 · 꺼내기(출금) · 체인 기록 · 지갑 보상 뽑기 — 은 iOS 코드가 부르지 않으면 넣지 않는다
+  (App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" — 2026-12-09 반려: 앱 파일 안의 쓰지 않는 지갑 · NFT 글).
+  iOS 화면이 그런 글을 부르면 이 도구가 멈춘다 — 화면 글을 strings_ios.json 으로 바꾸거나 CRYPTO_OK 에 까닭과 함께 더한다.
 
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
 """
@@ -31,6 +34,14 @@ IOS_ONLY = ROOT / "ios/tools/strings_ios.json"
 SWIFT = [ROOT / "ios/StepUp", ROOT / "ios/StepUpLiveActivity"]
 # App Store 심사 지침 2.2 — 앱이 스스로 베타 · 시험판이라고 적으면 받지 않는다
 BETA_WORDS = re.compile(r"\bbeta\b|베타|ベータ|测试版|内测|公测|封闭测试|公开测试|测试邀请", re.IGNORECASE)
+# App Store 심사 지침 2.5.19 — iOS 에 없는 블록체인 기능(발행 · 출금 · 체인 · 지갑 보상)을 말하는 글(영어 · 한국어 글로 본다)
+CRYPTO_WORDS = re.compile(
+    r"web3|wallet|metamask|okx|rabby|blockchain|on-?chain|\bchain\b|\bnft|\bmint|withdraw|token|crypto|giwa|testnet|mainnet"
+    r"|지갑|블록체인|체인|민팅|발행|출금|꺼내|토큰|가상자산", re.IGNORECASE)
+# iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)만
+CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked)$")
+# iOS 코드가 키를 이어 붙여 부르는 앞머리 — 이 이름으로 시작하는 키는 빼지 않는다(글자 그대로 찾을 수 없다)
+DYNAMIC_PREFIXES = ("achievement_best_", "bg_", "bg_kind_", "run_reason_", "shoe_", "shoe_tier_", "wallet_logo_")
 
 # 안드로이드 서식 지정자(java.util.Formatter) — 위치 · 깃발 · 폭 · 정밀도 · 종류
 SPEC = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])")
@@ -209,15 +220,36 @@ def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
     return out
 
 
+def crypto_keys(base: dict[str, str], ko: dict[str, str], used: set[str]) -> tuple[set[str], list[str]]:
+    """블록체인 기능 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키)."""
+    drop: set[str] = set()
+    bad: list[str] = []
+    for key, text in base.items():
+        if not (CRYPTO_WORDS.search(text) or CRYPTO_WORDS.search(ko.get(key, ""))):
+            continue
+        if key.split(".")[0] in used:
+            if not CRYPTO_OK.match(key):
+                bad.append(f"{key}: {text}")
+        elif not key.startswith(DYNAMIC_PREFIXES):
+            drop.add(key)
+    return drop, sorted(bad)
+
+
 def build() -> dict[Path, str]:
     files: dict[Path, str] = {}
     base_strings, base_plurals = read_lang(RES / "values")
     ios_only = read_ios_only(set(base_strings))
+    ko_strings, _ = read_lang(RES / "values-ko")
+    # 블록체인 글은 iOS 덮어쓰기를 먼저 적용한 글로 본다(바꾼 글은 걸리지 않게)
+    drop, bad = crypto_keys({**base_strings, **ios_only.get("en", {})}, {**ko_strings, **ios_only.get("ko", {})}, swift_keys())
+    if bad:
+        raise SystemExit("iOS 화면이 쓰는 글에 블록체인 판 기능 말이 있다(App Store 심사 2.5.19) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "
+                         + "\n  ".join(bad))
     merged: dict[str, dict[str, str]] = {}
     for folder, lang in LANGS:
         strings, plurals = read_lang(RES / folder)
         lproj = OUT / f"{lang}.lproj"
-        merged[lang] = {**base_strings, **strings, **ios_only.get(lang, {})}
+        merged[lang] = {k: v for k, v in {**base_strings, **strings, **ios_only.get(lang, {})}.items() if k not in drop}
         files[lproj / "Localizable.strings"] = render_strings(lang, merged[lang])
         files[lproj / "Localizable.stringsdict"] = render_stringsdict({**base_plurals, **plurals})
     beta = beta_words(merged)

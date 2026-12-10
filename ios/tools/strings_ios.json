@@ -5,7 +5,20 @@
     "beta_codes_title": "Invite codes",
     "beta_code_share_text": "StepUp invite code: %1$s Sign in to the app, then enter it. Get the app: %2$s",
     "pn_119_codes": "One invite code a day",
-    "pn_123_codes": "One invite code per week"
+    "pn_123_codes": "One invite code per week",
+    "me_path_wallet": "SUP history",
+    "wl_title": "SUP history",
+    "wl_failed_title": "Couldn't load your SUP history",
+    "onb_replay_me_body": "Your records, SUP and settings are all here.",
+    "pn_122_items": "Items redesigned: big item cards",
+    "set_faq_a_earn": "You earn SUP by walking and running. See the results in your SUP history.",
+    "set_faq_a_stopped": "Earnings depend on your remaining energy and activity checks. Please check your runs and SUP history. If you ran enough to earn but see nothing, contact us.",
+    "upg_block_chain": "Held outside the app",
+    "ledger_chain": "SUP moved",
+    "ledger_spend_mint": "Shoe registered",
+    "set_web3_wallet": "Wallet address",
+    "wl_web3": "Wallet address",
+    "wl_linked_title": "Wallet address"
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -13,7 +26,20 @@
     "beta_codes_title": "초대 코드",
     "beta_code_share_text": "StepUp 초대 코드: %1$s 앱에서 로그인한 뒤 입력해 주세요. 앱 받기: %2$s",
     "pn_119_codes": "초대 코드 하루 1개",
-    "pn_123_codes": "초대 코드는 일주일에 하나"
+    "pn_123_codes": "초대 코드는 일주일에 하나",
+    "me_path_wallet": "SUP 내역",
+    "wl_title": "SUP 내역",
+    "wl_failed_title": "SUP 내역을 불러오지 못했어요",
+    "onb_replay_me_body": "내 기록과 SUP, 설정이 모여 있어요.",
+    "pn_122_items": "아이템 새 그림: 큰 아이템 카드",
+    "set_faq_a_earn": "걷기와 러닝으로 SUP를 모을 수 있어요. 적립 결과는 SUP 내역에서 확인해요.",
+    "set_faq_a_stopped": "남은 에너지와 활동 확인 결과에 따라 적립이 달라질 수 있어요. 러닝 기록과 SUP 내역을 확인해 주세요. 적립될 만큼 달렸는데도 내역이 없다면 문의해 주세요.",
+    "upg_block_chain": "앱 밖에 보관 중",
+    "ledger_chain": "SUP 이동",
+    "ledger_spend_mint": "신발 등록",
+    "set_web3_wallet": "지갑 주소",
+    "wl_web3": "지갑 주소",
+    "wl_linked_title": "지갑 주소"
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -21,7 +47,20 @@
     "beta_codes_title": "招待コード",
     "beta_code_share_text": "StepUp 招待コード: %1$s アプリでログインしてから入力してください。 アプリのダウンロード: %2$s",
     "pn_119_codes": "招待コードは1日1つ",
-    "pn_123_codes": "招待コードは週に1つ"
+    "pn_123_codes": "招待コードは週に1つ",
+    "me_path_wallet": "SUP履歴",
+    "wl_title": "SUP履歴",
+    "wl_failed_title": "SUP履歴を読み込めませんでした",
+    "onb_replay_me_body": "記録、SUP、設定がまとまっています。",
+    "pn_122_items": "アイテムの新デザイン：大きいアイテムカード",
+    "set_faq_a_earn": "ウォーキングとランニングでSUPを貯められます。結果はSUP履歴で確認できます。",
+    "set_faq_a_stopped": "残りのエナジーや活動の確認結果によって獲得が変わることがあります。ランの記録とSUP履歴をご確認ください。獲得できるだけ走ったのに履歴がない場合はお問い合わせください。",
+    "upg_block_chain": "アプリの外で保管中",
+    "ledger_chain": "SUP移動",
+    "ledger_spend_mint": "シューズ登録",
+    "set_web3_wallet": "ウォレットアドレス",
+    "wl_web3": "ウォレットアドレス",
+    "wl_linked_title": "ウォレットアドレス"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -29,6 +68,19 @@
     "beta_codes_title": "邀请码",
     "beta_code_share_text": "StepUp 邀请码：%1$s 在应用中登录后输入。 下载应用：%2$s",
     "pn_119_codes": "邀请码每天1个",
-    "pn_123_codes": "邀请码每周一个"
+    "pn_123_codes": "邀请码每周一个",
+    "me_path_wallet": "SUP 记录",
+    "wl_title": "SUP 记录",
+    "wl_failed_title": "无法加载 SUP 记录",
+    "onb_replay_me_body": "你的记录、SUP 和设置都在这里。",
+    "pn_122_items": "道具新设计：大道具卡片",
+    "set_faq_a_earn": "走路和跑步都可以获得SUP。可在 SUP 记录中查看结果。",
+    "set_faq_a_stopped": "获得会因剩余能量和活动核验结果而不同。请查看跑步记录和 SUP 记录。如果跑够了却没有获得记录，请联系我们。",
+    "upg_block_chain": "保管在应用外",
+    "ledger_chain": "SUP 转移",
+    "ledger_spend_mint": "鞋子登记",
+    "set_web3_wallet": "钱包地址",
+    "wl_web3": "钱包地址",
+    "wl_linked_title": "钱包地址"
   }
 }
