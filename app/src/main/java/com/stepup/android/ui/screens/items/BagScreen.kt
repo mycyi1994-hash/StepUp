@@ -80,7 +80,7 @@ import com.stepup.android.ui.screens.gacha.DrawFlow
 import com.stepup.android.ui.screens.gacha.DrawNotice
 import com.stepup.android.ui.screens.gacha.DrawScreenState
 import com.stepup.android.ui.screens.gacha.DrawViewModel
-import com.stepup.android.ui.screens.gacha.premiumPanelShown
+import com.stepup.android.ui.screens.gacha.PREMIUM_PANEL_SHOWN
 import com.stepup.android.ui.screens.gacha.shownIn
 
 /**
@@ -155,7 +155,7 @@ fun BagScreen(
     val current = bag
     val boxCards = buildList {
         add(DrawKind.FREE)
-        if (drawStatus != null && premiumPanelShown(web3, drawStatus, drawPending?.kind)) add(DrawKind.PREMIUM)
+        if (drawStatus != null && PREMIUM_PANEL_SHOWN) add(DrawKind.PREMIUM)
     }.map { kind ->
         BagCard.Box(
             kind = kind,

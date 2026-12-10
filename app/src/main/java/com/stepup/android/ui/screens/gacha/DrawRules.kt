@@ -230,8 +230,8 @@ enum class DrawCardAction {
     /** 22 — 로그인 화면으로 */
     SignIn,
 
-    /** 선물 칸 — 선물을 다 썼다(누를 수 없다). 스토어 판은 이때 상급 칸을 숨기므로([premiumPanelShown]) 보통 보이지 않는다 */
-    Spent,
+    /** 선물 칸 — 상급 기회가 없다(스토어 판). 기회 받는 방법의 상급 쪽을 연다([PREMIUM_PANEL_SHOWN] — 칸은 늘 있다) */
+    PremiumInfo,
 }
 
 data class DrawHomeCard(
@@ -252,11 +252,11 @@ private fun DrawKind.leftLabel(): DrawRowLabel = if (this == DrawKind.FREE) Draw
 private fun DrawKind.plainTitle(): DrawCardTitle = if (this == DrawKind.FREE) DrawCardTitle.Free else DrawCardTitle.Premium
 
 /**
- * 상급 칸을 보일까 — 블록체인 판([web3])은 늘. 스토어 판은 선물로 받은 상급 뽑기가 남았거나 상급 요청의 결과를 기다릴 때만
- * (쓸 수 없는 칸은 두지 않는다 — 선물을 다 쓰면 칸이 사라진다).
+ * 상급 칸(뽑기 탭 · 기회 받는 방법 · 기회 내역 · 아이템 탭 상자)은 늘 보인다 — 블록체인 판도 스토어 판도(2026-12-10 사용자 "플레이 판도 늘 보이게").
+ * 예전 스토어 판은 선물로 받은 상급 뽑기가 남았을 때만 보여, 새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겼다("지갑이 상급 뽑기를 연다"로 읽힌다).
+ * 스토어 판에서 기회가 0 이면 상급 무대 버튼은 "기회 받는 방법"([DrawCardAction.PremiumInfo]). iOS 는 `DrawPanels.premiumShown`.
  */
-fun premiumPanelShown(web3: Boolean, status: DrawStatus?, pendingKind: DrawKind?): Boolean =
-    web3 || (status?.rewardLeft ?: 0) > 0 || pendingKind == DrawKind.PREMIUM
+const val PREMIUM_PANEL_SHOWN = true
 
 /**
  * 고른 탭 [tab] 의 모습. [status] 가 없으면 [loading] · [signedOut] 으로 가른다(둘 다 아니면 불러오기 실패).
@@ -295,7 +295,7 @@ fun drawHomeCard(
             PremiumMode.Gift -> DrawHomeCard(
                 tab, DrawCardTitle.Premium, null, DrawChip.Count(status.rewardLeft.coerceAtLeast(0)),
                 DrawRow.Count(DrawRowLabel.PremiumLeft, status.rewardLeft.coerceAtLeast(0)),
-                if (status.rewardLeft > 0) DrawCardAction.Draw else DrawCardAction.Spent,
+                if (status.rewardLeft > 0) DrawCardAction.Draw else DrawCardAction.PremiumInfo,
             )
             PremiumMode.Connect -> DrawHomeCard(
                 tab, DrawCardTitle.Premium, DrawCardSub.WalletNeeded, DrawChip.Wallet, DrawRow.Gift(status.giftOnLink), DrawCardAction.Connect,

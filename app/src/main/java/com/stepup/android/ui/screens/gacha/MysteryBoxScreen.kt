@@ -252,7 +252,7 @@ fun MysteryBoxScreen(
     if (status == null) return
     val canFree = pending == null && status.canDraw(DrawKind.FREE)
     val canPremium = pending == null && status.canDraw(DrawKind.PREMIUM, web3)
-    val premiumShown = premiumPanelShown(web3, status, pending?.kind)
+    val premiumShown = PREMIUM_PANEL_SHOWN
     val toRules = { sheet = DrawSheet.Rules }
     // ── 꽉 찬 화면 창(16 · 17) — 안내창은 그 위에 뜬다 ─────────────────────────
     when (page) {

@@ -53,7 +53,7 @@ import com.stepup.android.ui.theme.StepUpSans
 
 /*
  * 신발 뽑기 메인(2026-12-01 신발 탭 리디자인 03 — docs/redesign/shoes-2026-12-01) — 큰 파란 무대 하나. 무대 안 위에 무료 / 상급 탭
- * (상급 칸을 보이지 않는 판 — 스토어 판에 선물이 없으면 탭이 없다, [premiumPanelShown]), 가운데 상자, 아래 상자 이름 · 남은 수 ·
+ * (늘 — [PREMIUM_PANEL_SHOWN]), 가운데 상자, 아래 상자 이름 · 남은 수 ·
  * "N회 뽑기" + "1회 뽑기". 무대 아래 흰 카드에 상자 받는 곳 · 기회 받는 방법 · 기회 내역.
  * 고른 칸의 상태 · 버튼은 예전 규칙([drawHomeCard]) 그대로다 — 모르는 수는 "—", 결과를 모르는 요청은 "확인 중"(0 이 아니다).
  * 공통 머리(로고 · 잔액) · 위 글자 탭(내 신발 / 뽑기) · 하단 탭은 앱 셸이 그린다.
@@ -86,7 +86,7 @@ internal fun DrawHome(
     /** "SUP로 상자 사기" 카드의 "사기"(그 상자의 확인 창까지) · 카드 제목(상자 사기 판) — null 이면 판만 */
     onBuyBox: (BoxKind?) -> Unit = {},
 ) {
-    val premiumShown = premiumPanelShown(web3, status, pending?.kind)
+    val premiumShown = PREMIUM_PANEL_SHOWN
     val kind = if (premiumShown) tab else DrawKind.FREE
     val card = drawHomeCard(status, kind, pending?.kind, loading, signedOut, web3)
     val key = if (kind == DrawKind.FREE) "free" else "premium"
@@ -306,7 +306,7 @@ private fun StageButtons(
         // DRAW24 — 선물은 다시 주지 않는다. 연결은 지갑 고르기에서
         DrawCardAction.Reconnect -> StagePill(stringResource(R.string.dv2_action_reconnect), actions.onConnectWallet, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Paused -> StagePill(stringResource(R.string.dv2_action_paused), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
-        DrawCardAction.Spent -> StagePill(stringResource(R.string.update_reward_spent), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
+        DrawCardAction.PremiumInfo -> StagePill(stringResource(R.string.dv2_rules_title), { onSheet(DrawSheet.Rules) }, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Check -> StagePill(stringResource(R.string.dv2_action_check), actions.onCheckPending, Modifier.fillMaxWidth().then(tag))
         DrawCardAction.Loading -> StagePill(stringResource(R.string.dv2_action_loading), {}, Modifier.fillMaxWidth().then(tag), enabled = false)
         DrawCardAction.Reload -> StagePill(stringResource(R.string.dv2_action_reload), actions.onRetry, Modifier.fillMaxWidth().then(tag))

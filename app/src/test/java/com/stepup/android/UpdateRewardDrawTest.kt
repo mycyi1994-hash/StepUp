@@ -27,7 +27,7 @@ import com.stepup.android.ui.screens.gacha.drawHomeCard
 import com.stepup.android.ui.screens.gacha.drawInfoSheet
 import com.stepup.android.ui.screens.gacha.judgePending
 import com.stepup.android.ui.screens.gacha.premiumMode
-import com.stepup.android.ui.screens.gacha.premiumPanelShown
+import com.stepup.android.ui.screens.gacha.PREMIUM_PANEL_SHOWN
 import com.stepup.android.ui.screens.gacha.retryable
 import com.stepup.android.ui.screens.gacha.shownIn
 import kotlinx.coroutines.runBlocking
@@ -94,7 +94,7 @@ class UpdateRewardDrawTest {
         assertEquals(DrawChip.Count(1), staff.chip)
         assertEquals(DrawCardAction.Draw, staff.action)
         assertEquals(
-            DrawCardAction.Spent,
+            DrawCardAction.PremiumInfo,
             drawHomeCard(fresh, DrawKind.PREMIUM, null, loading = false, signedOut = false, web3 = false).action,
         )
         // 결과를 기다리는 동안은 예전처럼 확인 중
@@ -107,14 +107,9 @@ class UpdateRewardDrawTest {
         assertEquals(DrawSheet.PremiumChances, drawInfoSheet(gifted, DrawKind.PREMIUM, web3 = false))
     }
 
-    @Test fun `the store build shows the premium panel only while a gift is left or a premium result is pending`() {
-        assertTrue(premiumPanelShown(web3 = true, status = fresh, pendingKind = null))
-        assertTrue(premiumPanelShown(web3 = true, status = null, pendingKind = null))
-        assertFalse("선물이 없으면 칸을 두지 않는다", premiumPanelShown(web3 = false, status = fresh, pendingKind = null))
-        assertFalse("수를 모르면 두지 않는다", premiumPanelShown(web3 = false, status = null, pendingKind = null))
-        assertTrue(premiumPanelShown(web3 = false, status = gifted, pendingKind = null))
-        assertTrue("상급 결과를 기다리는 동안은 둔다", premiumPanelShown(web3 = false, status = fresh, pendingKind = DrawKind.PREMIUM))
-        assertFalse(premiumPanelShown(web3 = false, status = fresh, pendingKind = DrawKind.FREE))
+    @Test fun `every build always shows the premium panel`() {
+        // 스토어 판도 상급 기회가 0 이어도 칸이 있다 — 지갑 주소를 처음 연결해야 칸이 생기는 것처럼 보이지 않게(2026-12-10)
+        assertTrue(PREMIUM_PANEL_SHOWN)
     }
 
     @Test fun `store refusals never mention wallets or minting`() {

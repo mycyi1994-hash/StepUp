@@ -269,7 +269,7 @@ internal fun RulesSheet(
     status: DrawStatus,
     onClose: () -> Unit,
     web3: Boolean = com.stepup.android.BuildConfig.WEB3,
-    premiumShown: Boolean = web3,
+    premiumShown: Boolean = PREMIUM_PANEL_SHOWN,
     initialKind: com.stepup.android.domain.DrawKind = com.stepup.android.domain.DrawKind.FREE,
 ) {
     val odds by androidx.compose.runtime.produceState<com.stepup.android.domain.DrawOdds?>(null) {
@@ -438,8 +438,8 @@ internal fun FreeEmptySheet(
     status: DrawStatus,
     onSeePremium: () -> Unit,
     onClose: () -> Unit,
-    /** 상급 칸이 보이는가 — 스토어 판은 선물로 받은 상급 뽑기가 있을 때만(0112) */
-    premiumShown: Boolean = com.stepup.android.BuildConfig.WEB3,
+    /** 상급 칸이 보이는가 — 늘([PREMIUM_PANEL_SHOWN]) */
+    premiumShown: Boolean = PREMIUM_PANEL_SHOWN,
 ) {
     DrawSheetFrame(
         title = stringResource(R.string.dv2_free_empty_title), onDismiss = onClose, modifier = Modifier.testTag("draw-sheet-free-empty"),
