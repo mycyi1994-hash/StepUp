@@ -29,7 +29,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
@@ -227,17 +226,18 @@ internal fun WalletLinkedDone(app: WalletApp?, address: String?, received: Int, 
         pop.animateTo(1f, androidx.compose.animation.core.tween(motion.duration(420), easing = androidx.compose.animation.core.EaseOutBack))
     }
     Column(Modifier.fillMaxWidth().testTag("wallet-connect-linked"), horizontalAlignment = Alignment.CenterHorizontally) {
+        // 로고 80 을 가운데에, 체크 32 는 오른쪽 아래 끝(로고 밖으로 8 나온 자리) — 넘치게 그리지 않는다(잘려 보였다)
         Box(
-            Modifier.padding(top = 8.dp).graphicsLayer {
+            Modifier.padding(top = 8.dp).size(96.dp).graphicsLayer {
                 scaleX = pop.value
                 scaleY = pop.value
                 alpha = ((pop.value - 0.6f) / 0.4f).coerceIn(0f, 1f)
             },
         ) {
             if (app != null) {
-                WalletLogo(app, 80.dp)
+                Box(Modifier.align(Alignment.Center)) { WalletLogo(app, 80.dp) }
             } else {
-                Box(Modifier.size(80.dp).clip(CircleShape).background(t.inset), contentAlignment = Alignment.Center) {
+                Box(Modifier.align(Alignment.Center).size(80.dp).clip(CircleShape).background(t.inset), contentAlignment = Alignment.Center) {
                     androidx.compose.material3.Icon(
                         androidx.compose.material.icons.Icons.Outlined.AccountBalanceWallet, contentDescription = null,
                         tint = t.cobaltText, modifier = Modifier.size(36.dp),
@@ -245,7 +245,7 @@ internal fun WalletLinkedDone(app: WalletApp?, address: String?, received: Int, 
                 }
             }
             Box(
-                Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(32.dp).clip(CircleShape)
+                Modifier.align(Alignment.BottomEnd).size(32.dp).clip(CircleShape)
                     .background(t.sheet).padding(4.dp).clip(CircleShape).background(t.cobalt),
                 contentAlignment = Alignment.Center,
             ) {
@@ -318,7 +318,10 @@ internal fun WalletLinkedDone(app: WalletApp?, address: String?, received: Int, 
             Spacer(Modifier.height(10.dp))
             RunButton(stringResource(R.string.wc_done), onDone, Modifier.fillMaxWidth().testTag("wallet-connect-done"), kind = RunButtonKind.Secondary)
         } else {
-            RunButton(stringResource(R.string.wc_done), onDone, Modifier.fillMaxWidth().testTag("wallet-connect-done"))
+            // 시트를 닫을 뿐이라 끝 화살표 없음(화살표는 다음 화면으로 가는 주 버튼만)
+            com.stepup.android.ui.components.PrimaryButton(
+                stringResource(R.string.wc_done), onDone, Modifier.fillMaxWidth().testTag("wallet-connect-done"), arrow = false,
+            )
         }
     }
 }
