@@ -94,6 +94,8 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertEqual(status.runToday, 2)
         XCTAssertTrue(status.walletLinked)
         XCTAssertEqual(status.rewardLeft, 3)
+        XCTAssertEqual(status.giftOnLink, 0)
+        XCTAssertEqual(DrawStatus(JSONObject(["gift_on_link": NSNumber(value: 10)])).giftOnLink, 10)
     }
 
     // MARK: - 행운 · 경험치 병

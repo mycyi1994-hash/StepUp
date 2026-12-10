@@ -2543,6 +2543,7 @@
 "dv2_result_premium_left" = "剩余高级抽取";
 "dv2_retry_draw" = "再次抽取";
 "dv2_rules_daily" = "每天";
+"dv2_rules_first_link" = "首次关联钱包地址";
 "dv2_rules_note" = "免费抽取和高级抽取分开使用。";
 "dv2_rules_odds" = "各等级概率";
 "dv2_rules_signup" = "首次注册";
@@ -6725,4 +6726,5 @@
 "wl_web3_retry" = "重新确认";
 "wl_web3_signed_out" = "登录后即可连接";
 "wl_web3_unknown" = "无法确认连接状态";
+"wl_web3_unlinked" = "首次关联可获得%1$lld次高级抽取";
 "wl_web3_unlinked_plain" = "将钱包地址关联到此账号";

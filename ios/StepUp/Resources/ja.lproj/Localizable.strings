@@ -2543,6 +2543,7 @@
 "dv2_result_premium_left" = "残りの上級ガチャ";
 "dv2_retry_draw" = "もう一度引く";
 "dv2_rules_daily" = "毎日";
+"dv2_rules_first_link" = "ウォレットアドレスを初めて連携";
 "dv2_rules_note" = "無料ガチャと上級ガチャは別々に使えます。";
 "dv2_rules_odds" = "等級別の確率";
 "dv2_rules_signup" = "新規登録すると";
@@ -6725,4 +6726,5 @@
 "wl_web3_retry" = "もう一度確認";
 "wl_web3_signed_out" = "ログインすると接続できます";
 "wl_web3_unknown" = "接続状態を確認できませんでした";
+"wl_web3_unlinked" = "初めて連携すると上級ガチャ%1$lld回をプレゼント";
 "wl_web3_unlinked_plain" = "ウォレットアドレスをこのアカウントに連携します";

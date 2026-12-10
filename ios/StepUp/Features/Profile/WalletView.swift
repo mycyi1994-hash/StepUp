@@ -13,6 +13,8 @@ final class WalletModel {
 
     var load: Load = .loading
     var web3: WalletWeb3State = .checking
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link`, 연결 전에만)
+    var linkGift = 0
     /// 읽은 줄은 그대로 두고 새로 읽기만 실패했다(안드로이드 `stale`)
     var stale = false
 
@@ -35,7 +37,9 @@ final class WalletModel {
             return
         }
         if web3 != .linked, web3 != .notLinked { web3 = .checking }
-        switch await WalletLinkAPI(service: service).linked() {
+        let read = await WalletLinkAPI(service: service).status()
+        linkGift = read.gift
+        switch read.linked {
         case .linked: web3 = .linked
         case .notLinked: web3 = .notLinked
         case .signIn: web3 = .signedOut
@@ -75,7 +79,7 @@ struct WalletView: View {
 
     var body: some View {
         WalletContent(
-            load: wallet.load, stale: wallet.stale, web3: wallet.web3, filter: filter, shown: shown,
+            load: wallet.load, stale: wallet.stale, web3: wallet.web3, linkGift: wallet.linkGift, filter: filter, shown: shown,
             onFilter: { next in
                 guard next != filter else { return }
                 filter = next
@@ -88,7 +92,7 @@ struct WalletView: View {
         )
         .task { await wallet.reload(service: model.service) }
         .sheet(isPresented: $connectOpen, onDismiss: { Task { await wallet.refreshWeb3(service: model.service) } }) {
-            WalletConnectSheet().presentationDetents([.large])
+            WalletConnectSheet(gift: wallet.linkGift).presentationDetents([.large])
         }
     }
 }
@@ -98,6 +102,8 @@ struct WalletContent: View {
     let load: WalletModel.Load
     var stale = false
     let web3: WalletWeb3State
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 연결 전 줄에만)
+    var linkGift = 0
     var filter: WalletFilter = .all
     var shown = WalletLedger.page
     var onFilter: (WalletFilter) -> Void = { _ in }
@@ -144,7 +150,7 @@ struct WalletContent: View {
 
     @ViewBuilder private var list: some View {
         WalletBalanceCard(totals: entries.map(WalletLedger.totals), onInfo: { infoOpen = true }).padding(.top, 8)
-        WalletWeb3Row(state: web3, onTap: {
+        WalletWeb3Row(state: web3, gift: linkGift, onTap: {
             switch web3 {
             case .notLinked: onConnect()
             case .linked: linkedOpen = true
@@ -299,18 +305,20 @@ struct WalletBalanceCard: View {
 /// 지갑 주소 연결 줄 — 연결 전이면 지갑 고르기, 연결됐으면 연결 안내. 읽지 못했으면 아래 "다시 확인"
 struct WalletWeb3Row: View {
     let state: WalletWeb3State
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값) — 있으면 연결 전 줄이 그것을 말한다
+    var gift = 0
     var onTap: () -> Void = {}
     var onRetry: () -> Void = {}
 
     private var clickable: Bool { state == .notLinked || state == .linked }
 
-    private var stateKey: String {
+    private var stateText: String {
         switch state {
-        case .checking: return "wl_web3_checking"
-        case .signedOut: return "wl_web3_signed_out"
-        case .notLinked: return "wl_web3_unlinked_plain"
-        case .linked: return "wl_web3_linked"
-        case .unknown: return "wl_web3_unknown"
+        case .checking: return L("wl_web3_checking")
+        case .signedOut: return L("wl_web3_signed_out")
+        case .notLinked: return gift > 0 ? L("wl_web3_unlinked", gift) : L("wl_web3_unlinked_plain")
+        case .linked: return L("wl_web3_linked")
+        case .unknown: return L("wl_web3_unknown")
         }
     }
 
@@ -344,7 +352,7 @@ struct WalletWeb3Row: View {
                     if state == .linked {
                         Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(WalletInk.accent)
                     }
-                    Text(L(stateKey)).runText(14, .regular).foregroundStyle(state == .linked ? WalletInk.accent : WalletInk.secondary)
+                    Text(stateText).runText(14, .regular).foregroundStyle(state == .linked ? WalletInk.accent : WalletInk.secondary)
                 }
             }
             .frame(maxWidth: .infinity, alignment: .leading)

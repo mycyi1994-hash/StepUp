@@ -114,11 +114,16 @@ struct WalletLinkAPI {
     }
 
     /// 서버가 아는 연결(`draw_status_v2` 의 wallet_linked)
-    func linked() async -> Linked {
+    func linked() async -> Linked { await status().linked }
+
+    /// 연결과 첫 연결 선물(`draw_status_v2` 의 wallet_linked · gift_on_link — 처음 연결하면 받을 선물 상급 뽑기 수, 연결한 적이 있으면 0)
+    func status() async -> (linked: Linked, gift: Int) {
         switch await EconomyAPI(service: service).drawStatus() {
-        case .ok(let status): return status.walletLinked ? .linked : .notLinked
-        case .signInRequired: return .signIn
-        default: return .offline
+        case .ok(let status):
+            if status.walletLinked { return (linked: Linked.linked, gift: 0) }
+            return (linked: Linked.notLinked, gift: max(0, status.giftOnLink))
+        case .signInRequired: return (linked: Linked.signIn, gift: 0)
+        default: return (linked: Linked.offline, gift: 0)
         }
     }
 
@@ -136,6 +141,8 @@ enum WalletPickPhase: Equatable { case pick, busy, opened, copied, checking, not
 
 struct WalletConnectSheet: View {
     var onLinked: () -> Void = {}
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 0 이면 그 줄을 두지 않는다)
+    var gift: Int = 0
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var scenePhase
@@ -148,7 +155,7 @@ struct WalletConnectSheet: View {
 
     var body: some View {
         WalletConnectContent(
-            phase: phase, picked: picked, linkedAddress: linkedAddress,
+            phase: phase, picked: picked, linkedAddress: linkedAddress, gift: gift,
             onPick: { app in Task { await start(app) } },
             onCheck: { Task { await check() } },
             onOther: { phase = .pick },
@@ -223,6 +230,8 @@ struct WalletConnectContent: View {
     let phase: WalletPickPhase
     var picked: WalletApp?
     var linkedAddress: String?
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 0 이면 그 줄을 두지 않는다)
+    var gift: Int = 0
     var onPick: (WalletApp) -> Void = { _ in }
     var onCheck: () -> Void = {}
     var onOther: () -> Void = {}
@@ -247,6 +256,7 @@ struct WalletConnectContent: View {
         switch phase {
         case .pick, .busy:
             title(L("wc_title"))
+            if gift > 0 { bodyText(L("wl_web3_unlinked", gift)).accessibilityIdentifier("wallet-connect-gift") }
             WalletTileGrid(busy: phase == .busy ? picked : nil, enabled: phase == .pick, onPick: onPick).padding(.top, 16)
             Color.clear.frame(height: 8)
         case .opened, .copied, .checking, .notYet:

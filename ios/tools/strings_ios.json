@@ -18,7 +18,9 @@
     "ledger_spend_mint": "Shoe registered",
     "set_web3_wallet": "Wallet address",
     "wl_web3": "Wallet address",
-    "wl_linked_title": "Wallet address"
+    "wl_linked_title": "Wallet address",
+    "wl_web3_unlinked": "Get %1$d premium draws when you first link",
+    "dv2_rules_first_link": "First wallet address link"
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -39,7 +41,9 @@
     "ledger_spend_mint": "신발 등록",
     "set_web3_wallet": "지갑 주소",
     "wl_web3": "지갑 주소",
-    "wl_linked_title": "지갑 주소"
+    "wl_linked_title": "지갑 주소",
+    "wl_web3_unlinked": "처음 연결하면 상급 뽑기 %1$d회를 드려요",
+    "dv2_rules_first_link": "지갑 주소 처음 연결"
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -60,7 +64,9 @@
     "ledger_spend_mint": "シューズ登録",
     "set_web3_wallet": "ウォレットアドレス",
     "wl_web3": "ウォレットアドレス",
-    "wl_linked_title": "ウォレットアドレス"
+    "wl_linked_title": "ウォレットアドレス",
+    "wl_web3_unlinked": "初めて連携すると上級ガチャ%1$d回をプレゼント",
+    "dv2_rules_first_link": "ウォレットアドレスを初めて連携"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -81,6 +87,8 @@
     "ledger_spend_mint": "鞋子登记",
     "set_web3_wallet": "钱包地址",
     "wl_web3": "钱包地址",
-    "wl_linked_title": "钱包地址"
+    "wl_linked_title": "钱包地址",
+    "wl_web3_unlinked": "首次关联可获得%1$d次高级抽取",
+    "dv2_rules_first_link": "首次关联钱包地址"
   }
 }

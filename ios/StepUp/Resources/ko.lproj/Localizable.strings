@@ -2543,6 +2543,7 @@
 "dv2_result_premium_left" = "남은 상급 뽑기";
 "dv2_retry_draw" = "다시 뽑기";
 "dv2_rules_daily" = "매일";
+"dv2_rules_first_link" = "지갑 주소 처음 연결";
 "dv2_rules_note" = "무료 뽑기와 상급 뽑기는 따로 사용할 수 있어요.";
 "dv2_rules_odds" = "등급별 확률";
 "dv2_rules_signup" = "처음 가입";
@@ -6725,4 +6726,5 @@
 "wl_web3_retry" = "다시 확인";
 "wl_web3_signed_out" = "로그인하면 연결할 수 있어요";
 "wl_web3_unknown" = "연결 상태를 확인하지 못했어요";
+"wl_web3_unlinked" = "처음 연결하면 상급 뽑기 %1$lld회를 드려요";
 "wl_web3_unlinked_plain" = "지갑 주소를 이 계정에 연결해요";

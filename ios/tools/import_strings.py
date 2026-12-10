@@ -47,8 +47,9 @@ CRYPTO_WORDS = re.compile(
 CRYPTO_NAMES = re.compile(r"(^|_)(nft|wallet|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet)(_|\.|$)")
 # iOS 에서만 다른 이름으로 옮기는 키(정규식 → 바꿀 글) — 옛 신발 이름: 안드로이드 nft_fire_01 → iOS oldshoe_fire_01
 IOS_RENAME = ((re.compile(r"^nft_((?:fire|water|wind|lightning)_\d\d)$"), r"oldshoe_\1"),)
-# iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)만
-CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked)$")
+# iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)과
+# 그 첫 연결 선물(뽑기 "기회 받는 방법"의 dv2_rules_first_link — 서버 0137 이 선물 상급 뽑기로 준다)만
+CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked|dv2_rules_first_link)$")
 # iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
 # 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).
 TEMPLATE_KEYS = {

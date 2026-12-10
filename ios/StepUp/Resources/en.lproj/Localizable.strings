@@ -2543,6 +2543,7 @@
 "dv2_result_premium_left" = "Premium draws left";
 "dv2_retry_draw" = "Draw again";
 "dv2_rules_daily" = "Every day";
+"dv2_rules_first_link" = "First wallet address link";
 "dv2_rules_note" = "Free and premium draws are used separately.";
 "dv2_rules_odds" = "Odds by grade";
 "dv2_rules_signup" = "When you sign up";
@@ -6725,4 +6726,5 @@
 "wl_web3_retry" = "Check again";
 "wl_web3_signed_out" = "Sign in to connect";
 "wl_web3_unknown" = "Couldn't check the connection";
+"wl_web3_unlinked" = "Get %1$lld premium draws when you first link";
 "wl_web3_unlinked_plain" = "Link your wallet address to this account";

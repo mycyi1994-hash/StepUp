@@ -88,6 +88,8 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP04b() {
         shotBoth("PROFILE_04b_wallet_connect") { self.sheet(WalletConnectContent(phase: .pick)) }
+        // 아직 지갑을 연결한 적 없는 계정 — 서버 gift_on_link 10 이면 첫 연결 선물 한 줄(0137)
+        shotBoth("PROFILE_04c_wallet_connect_gift") { self.sheet(WalletConnectContent(phase: .pick, gift: 10)) }
     }
 
     @MainActor func testP05() {

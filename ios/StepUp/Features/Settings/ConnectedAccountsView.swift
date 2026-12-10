@@ -15,6 +15,8 @@ struct ConnectedAccountsView: View {
     @State private var loggingOut = false
     @State private var contactOpen = false
     @State private var wallet: WalletWeb3State = .checking
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link`, 연결 전에만)
+    @State private var walletGift = 0
     @State private var walletOpen = false
     @State private var walletReads = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -29,13 +31,14 @@ struct ConnectedAccountsView: View {
             onAskLogout: { logoutOpen = true },
             onAskDelete: { step = .confirm },
             wallet: wallet,
+            walletGift: walletGift,
             onConnectWallet: { walletOpen = true }
         )
         // 지갑 주소 연결(안드로이드 `WALLET_LINK` — 스토어 판도) — 서버가 아는 연결만. 지갑 앱에서 돌아오면 다시 읽는다
         .task(id: walletReads) { await readWallet() }
         .onChange(of: scenePhase) { _, now in if now == .active, wallet != .checking { walletReads += 1 } }
         .sheet(isPresented: $walletOpen, onDismiss: { walletReads += 1 }) {
-            WalletConnectSheet().presentationDetents([.large])
+            WalletConnectSheet(gift: walletGift).presentationDetents([.large])
         }
         .sheet(isPresented: $logoutOpen) {
             LogoutSheet(busy: loggingOut, onLogout: { Task { await logout() } }, onCancel: { logoutOpen = false })
@@ -60,7 +63,9 @@ struct ConnectedAccountsView: View {
             wallet = .signedOut
             return
         }
-        switch await WalletLinkAPI(service: model.service).linked() {
+        let read = await WalletLinkAPI(service: model.service).status()
+        walletGift = read.gift
+        switch read.linked {
         case .linked: wallet = .linked
         case .notLinked: wallet = .notLinked
         case .signIn: wallet = .signedOut
@@ -113,6 +118,8 @@ struct ConnectedAccountsContent: View {
     var onAskDelete: () -> Void = {}
     /// 지갑 주소 연결 줄 — nil 이면 두지 않는다
     var wallet: WalletWeb3State?
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값)
+    var walletGift = 0
     var onConnectWallet: () -> Void = {}
 
     var body: some View {
@@ -142,7 +149,7 @@ struct ConnectedAccountsContent: View {
                     .frame(minHeight: 96)
                     .v3Box()
                     .accessibilityElement(children: .combine)
-                    if let wallet { ConnectedWalletCard(state: wallet, onConnect: onConnectWallet) }
+                    if let wallet { ConnectedWalletCard(state: wallet, gift: walletGift, onConnect: onConnectWallet) }
                 }
                 .padding(.top, 8)
             }
@@ -170,17 +177,19 @@ struct ConnectedAccountsContent: View {
 /// 연결 전이거나 서버에서 읽지 못했으면 누르면 지갑 고르기(탭만으로 연결됨을 보이지 않는다)
 private struct ConnectedWalletCard: View {
     let state: WalletWeb3State
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값) — 있으면 연결 전 줄이 그것을 말한다
+    var gift = 0
     let onConnect: () -> Void
 
     private var canConnect: Bool { state == .notLinked || state == .unknown }
 
-    private var subtitleKey: String? {
+    private var subtitle: String? {
         switch state {
         case .linked: return nil
-        case .checking: return "set_checking"
-        case .notLinked: return "set_wallet_connect"
-        case .unknown: return "set_wallet_unknown"
-        case .signedOut: return "set_not_connected"
+        case .checking: return L("set_checking")
+        case .notLinked: return gift > 0 ? L("wl_web3_unlinked", gift) : L("set_wallet_connect")
+        case .unknown: return L("set_wallet_unknown")
+        case .signedOut: return L("set_not_connected")
         }
     }
 
@@ -191,8 +200,8 @@ private struct ConnectedWalletCard: View {
                 V3IconTile(systemImage: "wallet.bifold", tint: .amber, size: 56)
                 VStack(alignment: .leading, spacing: 0) {
                     Text(L("set_web3_wallet")).runText(20, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
-                    if let subtitleKey {
-                        Text(L(subtitleKey)).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
+                    if let subtitle {
+                        Text(subtitle).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
