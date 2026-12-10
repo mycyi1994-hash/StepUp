@@ -376,3 +376,6 @@ main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것�
 - 앱 출석 `chain_check_in` · 판 알리기 `app_client_report`(계정 · 한국 날짜에 한 번 — `DailyCheckIn`).
 - 업데이트 내역 1.23.1 한 줄(키 `pn_1231_icon`, 글은 `ios/tools/strings_ios.json` 의 iOS 판). 스댕이 키우기 · 라이트 글(`pup_` · `lite_` · `lsh_`)은 옮기지 않는다(`ABSENT_NAMES`).
 - 옮기지 않은 것: 스댕이 키우기(스토어 판은 "준비 중") · LITE(테스트 판 전용).
+- 상급 뽑기 칸은 늘 보인다(`DrawPanels.premiumShown` — 안드로이드 블록체인 판처럼, 2026-12-10 사용자 "상급뽑기가 있어야함"). 예전엔 상급 기회가 있을 때만 보여
+  새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겼다("지갑이 상급 뽑기를 연다" — 3.1.1 로 읽힘). 기회가 0 이면 무대 버튼은 "기회 받는 방법"(상급 쪽 — 상급 상자 · 지갑 주소 처음 연결),
+  그래서 심사 메모 · 답장의 "Shoes › Draw › How to get chances" 도 새 계정에서 보인다. 안드로이드 스토어 판은 아직 예전 규칙(`premiumPanelShown` — 선물이 있을 때만).

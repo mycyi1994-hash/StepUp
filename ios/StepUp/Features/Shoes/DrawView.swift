@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 뽑기 메인(안드로이드 `DrawHome` — 스토어 판). 큰 파란 무대(둥근 30, 안 18): 무료 / 상급 탭(상급 선물이 있을 때만) · 상자 · 이름 · 남은 수 ·
+/// 뽑기 메인(안드로이드 `DrawHome` — 스토어 판). 큰 파란 무대(둥근 30, 안 18): 무료 / 상급 탭(늘 — `DrawPanels`) · 상자 · 이름 · 남은 수 ·
 /// "N회 뽑기"(반투명) + "1회 뽑기"(흰). 무대 아래 "SUP로 상자 사기" 카드 · 흰 카드(상자 받는 곳 · 기회 받는 방법).
 /// 뽑은 뒤는 꽉 찬 화면(확인 중 → 상자 열기 → 결과 · 여러 번이면 뽑는 중 → 결과).
 struct DrawView: View {
@@ -95,7 +95,7 @@ struct DrawHomeContent: View {
 
     var body: some View {
         GeometryReader { proxy in
-            let premiumShown = (status?.rewardLeft ?? 0) > 0 || pendingKind == .premium
+            let premiumShown = DrawPanels.premiumShown
             let kind: DrawKind = premiumShown ? tab : .free
             let buyViews = buyRows
             let menuCount = status == nil ? 0 : (boxes != nil ? 1 : 0) + 1 + (pendingKind == nil ? 1 : 0)
@@ -229,7 +229,8 @@ struct DrawHomeContent: View {
                 StagePill(text: L("dv2_action_free_info")) { onFreeInfo() }
                     .accessibilityIdentifier("draw-\(key)-action")
             } else {
-                StagePill(text: L("update_reward_spent"), enabled: false) {}
+                // 상급 기회가 없으면 받는 길로(기회 받는 방법의 상급 쪽 — 상급 상자 · 지갑 주소 처음 연결)
+                StagePill(text: L("dv2_rules_title")) { onOdds() }
                     .accessibilityIdentifier("draw-\(key)-action")
             }
         } else if signInRequired {

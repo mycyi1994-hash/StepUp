@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 기회 받는 방법 3판(안드로이드 `RulesSheet` · `RulesContent` — 시안 05): 무료 / 상급 탭(상급 칸이 보일 때만), 받는 길(+N회 — 서버 수만),
+/// 기회 받는 방법 3판(안드로이드 `RulesSheet` · `RulesContent` — 시안 05): 무료 / 상급 탭(늘 — `DrawPanels`), 받는 길(+N회 — 서버 수만),
 /// 나오는 신발(등급 칩 · 그 등급 그림 · 확률 — 뽑기가 쓰는 서버 표 그대로). 확률을 못 읽으면 그 묶음을 두지 않는다
 struct DrawOddsSheet: View {
     @Environment(AppModel.self) private var model
@@ -14,7 +14,7 @@ struct DrawOddsSheet: View {
                 .accessibilityAddTraits(.isHeader)
             DrawRulesContent(
                 dailyTotal: draws.status?.dailyTotal ?? 0, odds: draws.odds,
-                premiumShown: (draws.status?.rewardLeft ?? 0) > 0 || draws.pending?.kind == .premium, initialKind: initialKind,
+                premiumShown: DrawPanels.premiumShown, initialKind: initialKind,
                 linkGift: draws.status?.giftOnLink ?? 0
             )
             .padding(.top, 16)

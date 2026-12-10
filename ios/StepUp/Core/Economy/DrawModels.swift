@@ -82,6 +82,12 @@ struct DrawStatus: Equatable, Sendable {
     func canDraw(_ kind: DrawKind) -> Bool { kind == .free ? freeLeft > 0 : rewardLeft > 0 }
 }
 
+/// 상급 뽑기 칸은 늘 보인다(안드로이드 블록체인 판 `premiumPanelShown` 처럼 — 기회가 0 이어도 무대 탭 · 기회 받는 방법 · 기회 내역에).
+/// 기회가 있을 때만 보이면 새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겨 "지갑이 상급 뽑기를 연다"로 읽힌다(2026-12-10 사용자 "상급뽑기가 있어야함").
+enum DrawPanels {
+    static let premiumShown = true
+}
+
 /// 등급별 확률(`draw_odds`, 0077 — 뽑기가 실제로 쓰는 표, 천분율)
 struct DrawOdds: Equatable, Sendable {
     let free: [(ShoeRarity, Int)]
