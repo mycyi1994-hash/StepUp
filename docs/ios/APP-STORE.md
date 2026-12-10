@@ -82,6 +82,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 | 사용자 콘텐츠 › 기타 사용자 콘텐츠 | 글 · 댓글 · 크루 채팅 |
 | 식별자 › 사용자 ID · 기기 ID | 계정 · 푸시 토큰 |
 | 사용 데이터 › 제품 상호작용 | 앱 출석 · 앱 판(목적: 앱 기능 · 분석) |
+| 금융 정보 › 기타 금융 정보 | 연결한 지갑 주소(공개 주소 — 지갑 주소를 연결한 사람만, 2.5.19 반려 뒤 더함 · `PrivacyInfo.xcprivacy` 와 같게) |
 
 ### 4-4. 버전 정보 (한국어 — 다른 언어는 4-6)
 
@@ -91,10 +92,10 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - **키워드(100, 쉼표)**: `러닝,달리기,러닝크루,크루,번개러닝,조깅,걸음,만보기,러닝앱,마라톤,운동,GPS,페이스`
 - **설명**: Play 의 자세한 설명과 같게(`design/store-2026-12/listing.md`, main 쪽) — 단 "Google 계정 로그인이 필요합니다"는 **"Google 또는 Apple 계정으로 로그인합니다"** 로 바꾼다.
   그리고 **맨 끝에 지갑 주소 연결 한 단락을 더한다**(2.5.19 — 앱에 있는 기능은 설명에 적는다, 2026-12-09 반려):
-  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소). MetaMask · OKX · Rabby 지갑에서 서명 한 번으로 주소만 연결하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다.`
-  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address). You sign once in MetaMask, OKX or Rabby to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency.`
-  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス）。MetaMask・OKX・Rabby で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。`
-  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址）。只需在 MetaMask、OKX 或 Rabby 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。`
+  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소). MetaMask · OKX · Rabby 지갑에서 서명 한 번으로 주소만 연결하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다. 처음 연결하면 상급 뽑기 10회를 선물로 드려요(앱 안 아이템).`
+  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address). You sign once in MetaMask, OKX or Rabby to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency. Your first link adds 10 free premium shoe draws (in-app items).`
+  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス）。MetaMask・OKX・Rabby で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。初めて連携すると、プレミアム抽選10回をプレゼントします（アプリ内アイテム）。`
+  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址）。只需在 MetaMask、OKX 或 Rabby 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。首次关联可获得 10 次高级抽取（应用内道具）。`
 - **스크린샷**: 6.9형 아이폰 `design/appstore-2026-12/screens/ko_1.png` ~ `ko_7.png`(1290×2796).
   지금 것은 안드로이드 화면 캡처로 만든 임시본이다 — iOS 화면이 안드로이드와 똑같이 맞으면 iOS 캡처로 바꾼다(애플은 실제 앱 화면을 요구한다).
 
@@ -107,7 +108,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
   > StepUP is a social running app. Sign in with Apple or Google. Tap Start on the Run tab to record a run (location permission is required to record the route).
   > Running shoes are free in-app items obtained from free draws; there are no paid draws and no real-money purchases. Drop rates are shown in the app (Shoes › Draw › odds).
   > SUP points are in-app points only; they cannot be bought, sold or withdrawn in this build.
-  > Optional wallet-address link: Me › SUP history › Wallet address (also Me › Settings › Connected accounts). The user picks MetaMask, OKX or Rabby, the wallet app opens our page (stepupcrew.com/wallet.html) and the user signs one message to prove the address is theirs. We only store the public address. The app never holds keys or seed phrases, never asks for them, and has no function to send, receive, buy, sell or exchange any cryptocurrency or NFT. Linking changes nothing inside the iOS app other than showing the linked address; the saved address is used by our separate website (stepupcrew.com), which is not part of this app. StepUP is published by Grabit Corp., an organization developer account (Guideline 3.1.5(i)).
+  > Optional wallet-address link: Me › SUP history › Wallet address (also Me › Settings › Connected accounts). The user picks MetaMask, OKX or Rabby, the wallet app opens our page (stepupcrew.com/wallet.html) and the user signs one message to prove the address is theirs. We only store the public address. The app never holds keys or seed phrases, never asks for them, and has no function to send, receive, buy, sell or exchange any cryptocurrency or NFT. The only effect of linking inside the iOS app: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought, sold or transferred. The saved address is also used by our separate website (stepupcrew.com), which is not part of this app. StepUP is published by Grabit Corp., an organization developer account (Guideline 3.1.5(i)).
 
 ### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-09 반려 1.23.0 (32.1) 에)
 
@@ -120,7 +121,8 @@ App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 
 > - Where: Me › SUP history › Wallet address (also Me › Settings › Connected accounts).
 > - What it does: the user chooses MetaMask, OKX or Rabby; the wallet app opens our page and the user signs one message to prove they own the address. We store only the public address.
 > - What it does not do: the iOS app never holds or asks for private keys or seed phrases, and it has no function to send, receive, buy, sell or exchange cryptocurrency or NFTs. In the iOS app, SUP points are in-app points; the app has no way to buy, sell, transfer or withdraw them.
-> - Why it exists: the saved address is used by our separate website (stepupcrew.com), which is not part of this app. Linking changes nothing inside the iOS app other than showing the linked address.
+> - Linking reward: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought, sold or transferred. This is now stated in the App Description and the App Review notes.
+> - The saved address is also used by our separate website (stepupcrew.com), which is not part of this app.
 > - StepUP is published by Grabit Corp. under an organization developer account (Guideline 3.1.5(i)).
 >
 > We also found that our app bundle contained unused localized text carried over from our Android project for features that are not in the iOS app (for example shoe minting and withdrawals). We removed all of that unused text in build 1.23.0 (32.2), renamed the in-app points screen from "Wallet" to "SUP history", and the wallet link is now labeled "Wallet address".
@@ -148,5 +150,5 @@ App Store Connect › 버전 › 오른쪽 위 언어 › 영어(미국) · 일�
 | 2.5.4 백그라운드 위치 | 달리는 동안만 · 정확한 위치 꺼져 있으면 시작하지 않음 · 사용 목적 글 4개 언어 |
 | 5.1.2 개인정보 매니페스트 | `PrivacyInfo.xcprivacy` 있음 |
 | 수출 규정(암호화) | `ITSAppUsesNonExemptEncryption = false`(일반 HTTPS 만) — 제출 때 묻지 않는다 |
-| 2.5.19 숨긴 기능 (2026-12-09 반려 — "cryptocurrency wallet functionality") | 지갑 주소 연결은 남긴다(3.1.5(i) — 조직 계정이면 지갑 앱도 된다). 반려 까닭은 ① 앱 파일 안의 쓰지 않는 블록체인 판 글(NFT 발행 · 꺼내기 · GIWA 체인 · 지갑 보상 — 114개, 글은 네 언어 모두 · 이름으로도 본다. 옛 신발 이름 키 `nft_*` 는 iOS 에서 `oldshoe_*`) ② 설명 · 메모에 적지 않음 ③ SUP 화면 이름 "지갑". 고침: `import_strings.py` 가 iOS 코드가 부르지 않는 그런 글을 빼고, iOS 화면이 그런 글을 부르면 멈춘다(지갑 주소 연결 글 `wc_*` · `wl_web3*` · `wl_linked_*` 만 허락 — `CRYPTO_OK`) · SUP 화면은 "SUP 내역", 연결은 "지갑 주소"(`strings_ios.json`) · 설명 끝 단락 · 메모 · 답장(4-4 · 4-5 · 4-5-1). 새 지갑 · 체인 기능을 iOS 에 넣으면 설명 · 메모에 먼저 적는다. **답장 · 메모에는 iOS 앱이 하는 일만 적는다** — 웹 지갑 페이지(`stepupcrew.com/wallet.html`)에는 꺼내기 · 넣기가 있으므로 "SUP 는 어디서도 꺼낼 수 없다"고 쓰지 않는다(사실과 다른 답은 2.3.1(b) 계정 정지 사유) |
+| 2.5.19 숨긴 기능 (2026-12-09 반려 — "cryptocurrency wallet functionality") | 지갑 주소 연결은 남긴다(3.1.5(i) — 조직 계정이면 지갑 앱도 된다). 반려 까닭은 ① 앱 파일 안의 쓰지 않는 블록체인 판 글(NFT 발행 · 꺼내기 · GIWA 체인 · 지갑 보상 — 114개, 글은 네 언어 모두 · 이름으로도 본다. 옛 신발 이름 키 `nft_*` 는 iOS 에서 `oldshoe_*`) ② 설명 · 메모에 적지 않음 ③ SUP 화면 이름 "지갑". 고침: `import_strings.py` 가 iOS 코드가 부르지 않는 그런 글을 빼고, iOS 화면이 그런 글을 부르면 멈춘다(지갑 주소 연결 글 `wc_*` · `wl_web3*` · `wl_linked_*` 만 허락 — `CRYPTO_OK`) · SUP 화면은 "SUP 내역", 연결은 "지갑 주소"(`strings_ios.json`) · 설명 끝 단락 · 메모 · 답장(4-4 · 4-5 · 4-5-1). 새 지갑 · 체인 기능을 iOS 에 넣으면 설명 · 메모에 먼저 적는다. **답장 · 메모에는 iOS 앱이 하는 일만, 서버가 실제로 하는 그대로 적는다** — 운영 서버는 지갑을 처음 연결하면 선물 상급 뽑기 10회(0137 `attester_wallet_link` → GIFT, 아이폰도 `reward_left` 로 본다)를 준다. 숫자를 바꾸면 설명 · 메모 · 답장을 함께(연결 뒤 러닝 km 마다 상급 뽑기는 0116 에서 하루 상한 0 으로 꺼져 있다 — 켜면 그것도 적는다). — 웹 지갑 페이지(`stepupcrew.com/wallet.html`)에는 꺼내기 · 넣기가 있으므로 "SUP 는 어디서도 꺼낼 수 없다"고 쓰지 않는다(사실과 다른 답은 2.3.1(b) 계정 정지 사유) |
 | 2.2 베타 · 시험판 | 앱이 스스로 "베타"라고 적으면 받지 않는다 — iOS 화면이 쓰는 글에서는 그 말을 뺐다(`ios/tools/strings_ios.json` 이 iOS 에서만 바꾸고, 다시 들어오면 `import_strings.py` 가 멈춘다). 스토어 글 · 심사 메모에도 "베타"라고 쓰지 않는다(초대 코드가 필요한 앱이라고 쓴다) |
