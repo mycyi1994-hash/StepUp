@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-09 오늘의 활동 시트 다시 · 번개러닝 대기실 나가기 · 거리 먼저. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="dr_today_title">今日</string>
+    <string name="dr_minutes_value">%1$d分</string>
+    <string name="dr_all_day_sub">報酬はランの歩数だけで数えます</string>
+    <string name="dr_all_day_allow_short">見る</string>
+    <string name="dr_week_box_short">上級ボックス</string>
+    <string name="dr_surge_short">ステップサージ %1$s SUP</string>
+    <string name="dr_streak_row">連続 7日中%1$d日</string>
+    <string name="dr_steps_value">%1$s歩</string>
+    <string name="flash_pick_km_first">先に距離を選んでください</string>
+    <string name="flash_exit">退出</string>
+    <string name="flash_exit_title">フラッシュランから退出しますか？</string>
+    <string name="flash_exit_body">参加も取り消されます。</string>
+    <string name="flash_exit_body_mine">自分が立てたフラッシュランの投稿はそのまま残ります。取り消しは投稿からできます。</string>
+</resources>

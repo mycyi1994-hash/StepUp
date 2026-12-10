@@ -416,7 +416,7 @@ function renderLinkRequest(request) {
       onclick: (e) => guard(e.target, async () => {
         // 지갑 앱 안의 브라우저에는 지갑이 들어 있다(window.ethereum). 서명만 하므로 네트워크를 바꾸지 않는다
         if (!window.ethereum) {
-          say('지갑 앱(MetaMask · OKX · Rabby) 안의 브라우저에서 열어 주세요.')
+          say('지갑 앱(MetaMask · OKX) 안의 브라우저에서 열어 주세요.')
           return
         }
         const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' })

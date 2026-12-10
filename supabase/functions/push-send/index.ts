@@ -253,6 +253,15 @@ async function send(
           // 방 출발 알림(room/…, 0117)도 방마다 하나 — 앱이 띄운 "출발했어요" 알림(CrewStartAlert)과 같은 tag 로 겹치지 않게
           notification: { channel_id: "community", ...(link.startsWith("crew-chat/") || link.startsWith("room/") ? { tag: link } : {}) },
         },
+        // iOS(0139 — FCM 토큰을 받은 iOS 앱): 소리 · 같은 방 묶음. 안드로이드 토큰에는 쓰이지 않는다
+        apns: {
+          payload: {
+            aps: {
+              sound: "default",
+              ...(link.startsWith("crew-chat/") || link.startsWith("room/") ? { "thread-id": link } : {}),
+            },
+          },
+        },
       },
     }),
   });

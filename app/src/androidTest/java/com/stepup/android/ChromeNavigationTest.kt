@@ -115,12 +115,9 @@ class ChromeNavigationTest {
                 assertEquals("navigation $next/$tab", bar, bounds(BOTTOM_NAV_TAG))
                 if (tab == R.string.tab_me) compose.onNodeWithTag("header-settings").assertIsDisplayed()
                 else if (tab == R.string.tab_customize) {
-                    // 신발 탭 머리는 로고 · SUP 만(시안 shoes — 알림 종 없음) — 같은 줄 · 같은 크기로 오른쪽 끝에 붙는다
+                    // 신발 탭 머리는 로고 · SUP 만(알림 종 없음) — 종 자리는 비워 두고 SUP 는 다른 탭과 같은 자리(2026-12-09)
                     compose.onNodeWithTag("header-notifications").assertDoesNotExist()
-                    val pill = bounds("sup-balance")
-                    assertEquals("balance row $next/$tab", token.top, pill.top, 1f)
-                    assertEquals("balance size $next/$tab", token.width, pill.width, 1f)
-                    assertTrue("balance moves to the end without the bell $next/$tab: $pill / $token", pill.right > token.right)
+                    assertEquals("balance $next/$tab", token, bounds("sup-balance"))
                 } else if (tab != R.string.tab_community) assertEquals("balance $next/$tab", token, bounds("sup-balance"))
                 capture("${next.width}-${next.font}-${next.mode}-$tab")
                 if (tab == R.string.tab_me) {

@@ -1,5 +1,57 @@
 # StepUp — 작업 메모
 
+## 최신 — 테스터 피드백: 홈 보상 줄 · 큰 버튼 · 러닝 기록 카드 · 업적은 계정 러닝으로 (2026-12-09)
+
+테스터 둘(별이반짝짝 · GOMc). 앱만 — 서버는 그대로.
+- 홈 맨 위 카드: 모양은 그대로(사용자 "지금 기본에 오늘 걸음이 눌러지는 걸 알 정도면") — 레벨 줄 · 두 칸 끝에 파란 ›(누를 수 있다는 표시 — 칸은 오늘의 활동 시트, 레벨은 레벨 시트) · 빈 막대를 진하게(9dp). 아래 보상 줄(`RewardsLink`)은 넣었다가 뺐다.
+- 큰 주 버튼 `PrimaryButton(large = true)`(높이 66 · 글자 20): 러닝 시작 · 이 신발로 출발 · 수리 · 출발 확인. 혼자 러닝 줄은 76. 달리는 중 일시정지 · 정지는 반반 · 72(정지는 "종료" 글자, 1초 길게 그대로).
+- 달리는 중 기록 카드(`RunV3.kt StatCard`): 시간은 윗줄 혼자, 거리 · 페이스는 아랫줄 반반 — 시간이 길면 거리 칸을 덮던 것.
+- **업적의 누적 걸음 · 거리는 그 계정의 러닝**(`WalkSessionDao.observeRunStepsFor` · `observeRunTotalsFor`, 무효 빼고) — 예전엔 이 폰의 하루 걸음 전체라 새 계정에도 열렸다. 이미 연 업적은 그대로(최고값).
+- 같은 날 셋째(보드 8 A안 · 사용자 "설명 문구 다 지워"): 오늘의 활동 시트는 큰 걸음 / 목표 · 상자 눈금 막대(누르면 말풍선 `RewardTrackA`) · 이번 주 · 연속 두 줄 · 목표 바꾸기만,
+  제목 옆 ⓘ = 보상 받는 법(`RewardRulesSheet` — 걸음 | 보상 줄만), 적립 시간 칸 › = 적립 시간 창(`EarnTimeSheet`). 막대 밑 · 시트 안에 설명 문장을 두지 않는다. 글 `home_rewards_sheet.xml`.
+- 같은 날 넷째: 모든 번개러닝 목록도 비면 스댕이 카드(`FlashEmptyCard`). 번개 "긴급 퀘스트"는 인터페이스를 받은 뒤(사용자). 이야기 범위 시트 시안(보드 10 — 전체 · 2 × 2 칸)은 넣었다가 뺐다(사용자).
+- 같은 날 다섯째(사용자 "SUP 위치 하나로 딱 고정"): 머리의 SUP 알약은 폭 고정(148 — 긴 잔액은 글자만 12) · 종이 없는 신발 탭도 종 자리를 비워 두어 탭마다 같은 자리(`MainHeader` · `SupPill`). 업적 시안 다섯은 캔버스 보드 11(고르는 중).
+- 같은 날 둘째(사용자): **오늘의 활동 시트 다시**(`HomeScreen.kt` `TodayRewards` — 큰 걸음 · 막대 · 다음 보상 한 줄 → 묶음 카드 셋 "오늘" · "이번 주" · 목표 바꾸기,
+  카드 안은 이름 | 값 줄 `SheetRow`, 지난 7일 · 소식 · 에너지는 "더 보기"로 접음) · **번개 대기실 "나가기"**(머리 글자 알약 → 묻고 방에서 나오며 참여도 취소
+  `CommunityRepository.leaveFlashLater`, 내가 연 번개는 글이 남음) · **번개는 거리를 고르기 전 준비 못 함** · 준비 마감 막대(`ReadyDeadlineBar`)는 지웠다(준비 전후로 버튼이 오르내렸다).
+  홈 러너 레벨 줄은 서버 `runner_level_rule` 이 켜져야 보인다(운영-배포후-할일 4단계 — 사용자 몫).
+- 남은 결정: 함께 뛰기 방이 진행자가 떠난 뒤에도 남는 것(정한 시각이 있는 대기실은 `party_stale` 이 시각 + 30분까지 둔다 · 뒤로 가기는 `stepAway` 로 방에 남음) · 공식 커뮤니티 채널.
+
+## 최신 — 스댕이 키우기 0140 확장판: 미션 · 사료/공 · 7단계 · 졸업 선물 · 꾸미기 · 테마 · 성격 (2026-12-07 ~ 08, 서버 0140 ~ 0143)
+
+대표가 납품받은 상세기획 최종본(12-04, 기획서 31장 · 화면 230상태 · 로티 · 소리 65 · 그림)을 사용자 "홈화면 건드리지 말고 나머지 적용"으로 넣었다. **기획서 원문 · 화면 PNG · 시연 영상은 저장소에 넣지 않는다**(운영 수치 — 납품 묶음은 사용자 Drive).
+범위는 기획서 28장 1-a · 1-b · 1-b+(친구 방 구경). 2차 · 3차(같이 놀기 · 하트 · 푸시 · LITE · 옷/발/등 · 신발장 …)는 안 했다. 29장 결정은 모두 추천안.
+- 서버: `pup_economy_rule` OFF(= 0129 그대로) · TEST(`economy.test_accounts`) · ON. 그 밖 스위치도 꺼진 채. 응답 모양은 `docs/pup-economy-contract-2026-12.md`.
+  예전 앱(`pup_new_app_version` 33 미만)의 `pup_feed` 는 경제 사용자면 출석 · 목표 키를 함께 쓰고 상한 안에서만 · 시즌을 넘기지 않는다(점검 고침). 운영자 페이지 "경제"에 새 설정 다섯.
+- 앱: `PupFeature.OPEN` false 그대로(스토어 판은 "준비 중"). 테스트 판은 서버가 economy 를 주면 새 화면(`PupHost` → `PupRoomScreen`), 0140 이 없거나 꺼지면 예전 `PupScreen`. 홈(`ui/screens/home/` · `PupBanner`)은 그대로.
+  데이터 `domain/PupEconomy.kt` · `PupLook.kt` · `PupMore.kt`, 화면 `ui/screens/pup/`(방 · 미션 · 단계 · 꾸미기 · 성격 · 테마 · 도장 · 도전 · 앨범 · 친구 방), 로티 · 그림 `ui/screens/pup/anim/`(`PupLottie` · `PupAssetStore`),
+  소리 · 진동 `ui/screens/pup/sound/`(기획서 31.19 코드 그대로 + `PupFxEngine`, 화면은 `PupFx` 이름만 — `PupFxBinding`). 방 배경음은 `PupBgm` 하나(`AmbientScene` 을 켜지 않는다).
+- 그림: APK 에는 1 · 2단계 · 효과 · 소리 · 방 소품(`assets/pup14/` — 납품 05_개발전달 상대 경로, 로티 그림은 webp 하나로 합침). 3 ~ 7단계 · 성격 · 테마는 내려받기 묶음(원본 `design/pup14/`,
+  `tools/pup_assets.py`, 올리기 `.github/workflows/pup-assets.yml` → Supabase Storage `pup-assets` — **아직 한 번도 올리지 않았다**). 검사 `tools/check_pup_assets.py`.
+- **2차 보강(2026-12-08, 서버 0143)**: 보충 납품 그림(내 색 · 방 색 · 처음 시작 바구니 · 정지 그림 · 성격 타일 · 메뉴 아이콘 · 말풍선 4개 언어 — 넣기 `tools/pup_assets.py supplement --dir`, `import` 를 다시 돌리면 그 뒤에 함께) ·
+  같이 산책 연출 · 밤(달 · 바구니) · 50% 장면(`half` · `pup_half_seen`) · 자라는 길 빈 곳 · 친구 소품 카드 · 내 방에 놓아 보기(`PupFriendProp.kt`) · 방 사진(`pup_photos` — 상태로 방을 다시 그림) ·
+  선물 잠금 줄(`gift_options[].locked_until`) · 주간 보상 서버 값(`week.rewards`). **`economy.pup_out` · `public.pup_me` 는 0143 이 마지막 정의다** — 다시 고칠 때 0143 을 복사한다. 「동그란 안경」은 「뿔테 안경」(앱 글만).
+- 기기 알림 `push/PupReminderWorker.kt`(기본 꺼짐, 설정 › 알림, 이름 없음). 소리 다섯 개(`bgm_lv*` · `bgm_room_common` · `sfx_pup_tap`)는 출시판으로 바뀌어 예전 0129 방 배경음도 새 곡.
+
+## 최신 — Apple 로 로그인 들이기 (2026-12-02, 서버 0138) · iOS 앱은 `claude/ios-app` 브랜치(PR #234)
+
+사용자 "애플로그인허용" — App Store 는 구글 로그인을 주면 Apple 로그인도 요구한다(4.8). 0126 의 문지기 · 가입 훅 · 0127 의 이름 트리거가 구글만 들이던 것을
+**구글 · Apple**(`economy.login_providers()` — 스위치 `apple_login` "ON" / "OFF")로. 이메일 · 익명 · 전화는 그대로 시험 계정 · 워커 계정만.
+**`public.access_gate` · `hook_before_user_created` · `handle_new_user` 는 0138 이 마지막 정의다**(0126 · 0127 본문 + Apple) — 다시 고칠 때 0138 을 복사한다.
+**0139(iOS 서버 몫)**: 앱은 머리글 `x-stepup-platform: ios` — 강제 업데이트 판은 플랫폼마다(`app_min_version_code_ios`), iOS 는 새 앱 기능 판(`economy.request_app_version`)을
+늘 999 로 본다, 푸시는 `push_register(토큰, 언어, 'ios')`(FCM 토큰 — push-send 에 apns 묶음). **`public.access_gate` 는 0139 가 마지막 정의다.**
+대시보드에서 Apple 공급자를 켜는 손일 · Apple 토큰 취소(계정 삭제)는 docs/운영-배포후-할일.md. iOS 앱 이식은 main 과 따로 `claude/ios-app`(docs/ios/).
+
+## 최신 — 지갑 보상은 선물 상급 뽑기(GIFT) · 첫 뽑기 에픽 확정 없앰 (2026-12-02, 서버 0137)
+
+운영에서 본 것: 지갑 첫 연결 선물(BONUS 10)과 연결 뒤 1km 러닝 선물(RUN)은 스토어 판(`WEB3` false — 상급 뽑기는 GIFT 만 센다)에서 보이지도 쓰이지도 않았다.
+사용자 결정 "지갑 보상은 GIFT 로 · 에픽 확정을 없애 전부".
+- `attester_wallet_link` · `economy.premium_run_credit` 은 **GIFT 에 더한다**(첫 연결 · 거리 · 하루 상한 · 연결 뒤 러닝 규칙은 그대로). `premium_draw` · `bonus_draw_request` 는 Genesis 를 쓰지 않는다
+  (늘 상급 표, 모양 그대로 — 예전 앱이 부른다). `bonus_draw_request` 도 GIFT 먼저(신발 체인이 꺼져 있으면 예전처럼 막힘). 되돌리는 스위치는 없다.
+- 배포 때 한 번(표시 `wallet_draws_gift_0137` — `economy.wallet_draws_gift_0137()`): 안 쓴 BONUS · RUN 을 GIFT 로 옮기고 Genesis 는 쓴 것으로 → `draw_status` 의 gift · run · genesis 는 0,
+  모두 `draw_status_v2` 의 reward_left. 앱 웹3 판은 예전 줄을 남아 있을 때만 보이고, 연결 선물 알림은 `DrawStatus.linkGiftCount`, 러닝 알림은 `runToday` 로 센다.
+- 0066 의 초기화 함수(BONUS 10 · Genesis 1)는 표시로 한 번만 돌았다 — 다시 부르지 않는다. 서버 검사 "지갑 보상은 선물 상급 뽑기(0137)".
+
 ## 최신 — 함께 달리기 보너스 2판: 번개 2 ~ 8% · 크루 랜선 / 만나서 표 · 크루 레벨 · 번개 3분 뒤 출발 (2026-12-02, 서버 0136)
 
 [docs/together-bonus-v2-2026-12-02.md](docs/together-bonus-v2-2026-12-02.md) — 사용자 결정 표 · 경제 어림(랜선 · 번개는 크게 줄고 만나서 작은 무리만 조금 는다).
@@ -44,7 +96,7 @@
 - **시험 계정은 능력치 5판**(서버 0133 — `economy.test_accounts` 에 든 계정은 채운 거래가 끝날 때 저절로 5판 · 신발 포인트 한 번 되돌림, 전체 스위치는 꺼진 채). 다른 계정은 예전처럼 `stat_v5_tester`.
 - **대기실에서 남의 자리는 보이지 않는다**(사용자 결정 — 0132 `party_state` 는 남의 lat · lng 를 보내지 않는다. 오는 사람 거리 표시 없음).
 - **신발 탭** 시안 19장([docs/redesign/shoes-2026-12-01/README.md](docs/redesign/shoes-2026-12-01/README.md)) · **내 정보 탭** 17장([docs/redesign/profile-2026-12-01/README.md](docs/redesign/profile-2026-12-01/README.md)) — 앱에 들어갔다.
-  설정에서 뺀 것: 신체 정보(화면 · 길 지움, 저장된 값은 그대로) · 업적 · 알림함(내 정보 머리의 종). **모드(라이트 / 러너) 줄은 남긴다** — 라이트 / 프로를 새로 짤 때 바꾼다.
+  설정에서 뺀 것: 신체 정보(화면 · 길 지움, 저장된 값은 그대로) · 업적 · 알림함(내 정보 머리의 종). 모드(라이트 / 러너) 줄 · 첫 설정의 모드 단계는 2026-12-02 에 뺐다 — 첫 설정은 판 고르기 PRO / LITE(시안 7-3, `S2SetupScreens.kt` · LITE 잠금 `EditionChooser.LITE_OPEN`), 저장된 `runMode` 값은 그대로 두고 쓰지 않는다.
 - **라이트 / 프로(설계 중, 사용자와 정하는 중)**: 지금까지 만든 것이 프로(NFT 신발 · SUP · 뽑기 · 아이템 · 지갑). 라이트는 블록체인 없이 인앱결제 · 광고만.
   정한 것: 앱 하나 · **라이트 계정과 프로 계정은 따로**(기록 · 포인트 · 신발이 섞이지 않음) · 바꾸기는 내 정보에서만(위쪽 토글 · 고르는 시트 없음) ·
   라이트 아래 탭은 러닝 · 내 정보 둘(함께 뛰기 · 신발 탭 없음) · 혼자 러닝 + 번개러닝만(번개는 라이트끼리) · SUP 대신 포인트(바꿔 먹는 것) ·
@@ -796,6 +848,7 @@ X 주소 변형 · 끝 마침표 이메일은 보내기 전에 맞춘다, 법적
 ## 최신 — WEB3 지갑 연결: 지갑을 고르면 바로 (2026-10-18)
 
 [docs/wallet-connect-2026-10-18.md](docs/wallet-connect-2026-10-18.md) — 사용자 "WalletConnect 빼고 OKX · MetaMask · Rabby · GIWA(맨 위, 준비 중)".
+**2026-12-10 Rabby 뺌**(사용자 "두 개만" — 링크 복사 · 붙여 넣기 길도 지웠다): 지금은 MetaMask · OKX(+ 블록체인 판 GIWA "준비 중"). 앱 · 웹 · 아이폰 함께.
 "지갑 연결"은 모두 지갑 고르기 창(`WalletConnectSheet`) → 그 지갑 앱 안 브라우저로 연결 페이지(`wallet.html?l=계정.확인번호`, 10분 · 한 번) → 서명 한 번.
 로그인 토큰은 지갑 앱에 넘기지 않는다. 처음 연결은 2단계 인증 없음(서버 0067), 붙은 지갑 바꾸기 · 꺼내기는 그대로 2단계 인증.
 

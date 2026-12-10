@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-09 오늘의 활동 시트 다시 · 번개러닝 대기실 나가기 · 거리 먼저. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="dr_today_title">今天</string>
+    <string name="dr_minutes_value">%1$d分钟</string>
+    <string name="dr_all_day_sub">奖励只计算跑步步数</string>
+    <string name="dr_all_day_allow_short">查看</string>
+    <string name="dr_week_box_short">高级箱子</string>
+    <string name="dr_surge_short">步数冲刺 %1$s SUP</string>
+    <string name="dr_streak_row">连续 7天中%1$d天</string>
+    <string name="dr_steps_value">%1$s步</string>
+    <string name="flash_pick_km_first">请先选择距离</string>
+    <string name="flash_exit">退出</string>
+    <string name="flash_exit_title">要退出闪约跑吗？</string>
+    <string name="flash_exit_body">参与也会一并取消。</string>
+    <string name="flash_exit_body_mine">你发起的闪约跑帖子会保留。可以在帖子里取消。</string>
+</resources>

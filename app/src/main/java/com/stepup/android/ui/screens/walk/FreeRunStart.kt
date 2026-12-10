@@ -333,12 +333,14 @@ internal fun FreeRunShoeCheckContent(
                     state = if (wearing || onRepair == null) com.stepup.android.ui.components.ButtonState.Disabled
                         else com.stepup.android.ui.components.ButtonState.Idle,
                     modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-repair-primary"),
+                    large = true,
                 )
             } else if (wornOut && shoe != null && onRepair != null) {
                 com.stepup.android.ui.components.PrimaryButton(
                     stringResource(R.string.care_repair), { onRepair(shoe.id) },
                     state = if (wearing) com.stepup.android.ui.components.ButtonState.Disabled else com.stepup.android.ui.components.ButtonState.Idle,
                     modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-repair-primary"),
+                    large = true,
                 )
                 Text(
                     stringResource(R.string.v13_check_go_anyway), color = c.secondaryLabel, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
@@ -352,6 +354,7 @@ internal fun FreeRunShoeCheckContent(
                     stringResource(if (shoe != null) R.string.run_free_check_go else R.string.home_start_run), ask,
                     state = if (wearing) com.stepup.android.ui.components.ButtonState.Disabled else com.stepup.android.ui.components.ButtonState.Idle,
                     modifier = Modifier.fillMaxWidth().testTag("run-shoe-check-go"),
+                    large = true,
                 )
             }
         }

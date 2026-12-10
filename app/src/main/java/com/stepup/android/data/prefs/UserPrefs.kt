@@ -286,6 +286,21 @@ class UserPrefs(
         override suspend fun write(owner: String, seen: com.stepup.android.domain.RunnerSeen) = setRunnerSeen(owner, seen)
     }
 
+    // ── 스댕이 키우기 알림(기획서 17장 — 기기 알림, 계정마다 · 기본 꺼짐) ──
+
+    private fun pupNotifyKey(owner: String) = stringPreferencesKey("pup_notify:$owner")
+
+    /** [owner] 의 스댕이 알림 — 켬 true · 끔 false · 아직 묻지 않았으면 null */
+    suspend fun pupNotify(owner: String): Boolean? = when (store.data.first()[pupNotifyKey(owner)]) {
+        "on" -> true
+        "off" -> false
+        else -> null
+    }
+
+    suspend fun setPupNotify(owner: String, on: Boolean) {
+        store.edit { it[pupNotifyKey(owner)] = if (on) "on" else "off" }
+    }
+
     // ── 데모 모드 ────────────────────────────────────────────
 
     /**

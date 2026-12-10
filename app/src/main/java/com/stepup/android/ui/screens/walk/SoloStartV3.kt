@@ -471,6 +471,7 @@ internal fun SoloStartConfirmContent(
             PrimaryButton(
                 stringResource(R.string.solo_confirm_go), onGo, arrow = false,
                 modifier = Modifier.fillMaxWidth().testTag("run-start-confirm-go"),
+                large = true,
             )
             Spacer(Modifier.height(8.dp))
             Text(

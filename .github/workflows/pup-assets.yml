@@ -1,0 +1,68 @@
+# 스댕이 키우기 내려받기 묶음을 Supabase Storage 공개 버킷 pup-assets 에 올린다(기획서 25.10).
+#
+# 원본은 design/pup14/(tools/pup_assets.py import 가 만든 webp · 로티), 판은 design/pup14/VERSION.
+# 묶음 zip 들과 manifest.json 을 pup-assets/v<판>/ 에 올린다 — 앱은 pup_me 응답 client.assets_version 으로
+# 판을 알고 <앱의 Supabase 주소>/storage/v1/object/public/pup-assets/v<판>/ 에서 받는다.
+# 원본을 바꾸면 VERSION 을 올리고 서버 설정(pup_client 의 assets_version)도 함께 올린다(같은 판을 덮어쓰면
+# 이미 받은 폰은 옛 묶음을 그대로 쓴다).
+#
+# 비밀: SUPABASE_URL · SUPABASE_SERVICE_KEY(feed-collect 와 같은 것, production 환경). 없으면 묶기만 하고 끝난다.
+# 공개 저장소라 로그에는 묶음 이름 · 크기 · 응답 번호만 남긴다(키 · 운영 주소를 찍지 않는다).
+
+name: Pup assets upload
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - "main"
+    paths:
+      - "design/pup14/**"
+      - "tools/pup_assets.py"
+      - ".github/workflows/pup-assets.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: pup-assets
+  cancel-in-progress: false
+
+jobs:
+  upload:
+    runs-on: ubuntu-24.04
+    # 운영 비밀은 이 환경에만(main 전용)
+    environment: production
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Build bundles
+        run: |
+          python3 -I tools/pup_assets.py bundles --out "$RUNNER_TEMP/pup"
+      - name: Upload to Supabase Storage
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SUPABASE_URL:-}" ] || [ -z "${SUPABASE_SERVICE_KEY:-}" ]; then
+            echo "비밀이 없어 올리지 않았습니다(묶기만 확인)."
+            exit 0
+          fi
+          base="${SUPABASE_URL%/}/storage/v1"
+          auth=(-H "Authorization: Bearer ${SUPABASE_SERVICE_KEY}" -H "apikey: ${SUPABASE_SERVICE_KEY}")
+          # 버킷(공개 읽기 · 쓰기는 이 키만)이 없으면 만든다 — 이미 있으면 409/400 이라 넘어간다
+          code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${auth[@]}" -H 'Content-Type: application/json' \
+            -d '{"id":"pup-assets","name":"pup-assets","public":true,"file_size_limit":52428800}' "$base/bucket")
+          echo "bucket: $code"
+          dir=$(ls -d "$RUNNER_TEMP"/pup/v*)
+          ver=$(basename "$dir")
+          # 묶음 먼저, 목록은 마지막에(목록이 가리키는 zip 이 늘 먼저 있다)
+          for f in "$dir"/*.zip "$dir/manifest.json"; do
+            name=$(basename "$f")
+            case "$name" in *.zip) type=application/zip ;; *) type=application/json ;; esac
+            code=$(curl -sS -o /dev/null -w '%{http_code}' -X POST "${auth[@]}" -H "Content-Type: $type" \
+              -H 'x-upsert: true' -H 'cache-control: max-age=3600' --data-binary "@$f" "$base/object/pup-assets/$ver/$name")
+            echo "$ver/$name $(stat -c %s "$f") bytes: $code"
+            case "$code" in 2*) ;; *) echo "올리기 실패"; exit 1 ;; esac
+          done

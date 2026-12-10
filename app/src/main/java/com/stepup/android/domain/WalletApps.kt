@@ -4,6 +4,7 @@ import java.net.URLEncoder
 
 /**
  * WEB3 지갑 연결(2026-10-18 사용자 "WalletConnect 빼고 OKX · MetaMask · Rabby · GIWA(맨 위, 준비 중) 4개").
+ * 2026-12-10 Rabby 를 뺐다(사용자 "두 개만") — 앱 안 브라우저로 바로 여는 링크가 없어 링크를 복사해 붙여 넣어야 했다.
  *
  * 앱이 서버에서 일회용 확인 번호(10분)를 받아, 그 번호가 든 연결 페이지(web/wallet.html?l=계정.번호)를 지갑 앱 **안의 브라우저**로 연다.
  * 지갑 브라우저에는 지갑이 들어 있어 서명 한 번이면 어테스터가 확인해 붙인다. 로그인 토큰은 지갑 앱에 넘기지 않는다.
@@ -12,12 +13,10 @@ enum class WalletApp(val key: String, val packageName: String?, val ready: Boole
     /** GIWA Wallet — 맨 위, 아직 준비 중(누를 수 없다) */
     GIWA("giwa", null, ready = false),
     METAMASK("metamask", "io.metamask", ready = true),
-    OKX("okx", "com.okinc.okex.gp", ready = true),
-    /** Rabby 는 앱 브라우저로 바로 여는 공개 링크가 없다 — 링크를 복사하고 앱을 연다(브라우저에 붙여 넣기) */
-    RABBY("rabby", "com.debank.rabbymobile", ready = true);
+    OKX("okx", "com.okinc.okex.gp", ready = true);
 
     /**
-     * 연결 페이지를 이 지갑의 앱 안 브라우저로 여는 주소. null 이면 링크를 복사해 붙여 넣는 길.
+     * 연결 페이지를 이 지갑의 앱 안 브라우저로 여는 주소. null 이면 열 수 없다(GIWA — 준비 중).
      * 주소에는 일회용 확인 번호가 들어 있다 — 여는 쪽은 [packageName] 의 앱에만 보낸다(같은 주소 · okx:// 를 받겠다는 다른 앱이 가로채지 않게)
      */
     fun openUrl(page: String): String? = when (this) {
@@ -25,7 +24,7 @@ enum class WalletApp(val key: String, val packageName: String?, val ready: Boole
         METAMASK -> "https://link.metamask.io/dapp/" + page.removePrefix("https://")
         // OKX — okx://wallet/dapp/url?dappUrl={주소, 인코딩}
         OKX -> "okx://wallet/dapp/url?dappUrl=" + URLEncoder.encode(page, "UTF-8")
-        GIWA, RABBY -> null
+        GIWA -> null
     }
 
     /** 앱이 없을 때 — 플레이 스토어 */
@@ -33,7 +32,7 @@ enum class WalletApp(val key: String, val packageName: String?, val ready: Boole
 
     companion object {
         /**
-         * 지갑 고르기 창에 보일 지갑. 블록체인 판(WEB3)은 넷 다(GIWA 는 "준비 중"으로), 스토어 판은 준비된 지갑만 —
+         * 지갑 고르기 창에 보일 지갑. 블록체인 판(WEB3)은 셋 다(GIWA 는 "준비 중"으로), 스토어 판은 준비된 지갑만 —
          * 쓸 수 없는 "준비 중" 줄을 스토어 판에 두지 않는다.
          */
         fun shown(web3: Boolean): List<WalletApp> = if (web3) entries else entries.filter { it.ready }
