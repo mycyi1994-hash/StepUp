@@ -1,5 +1,14 @@
 # StepUp — 작업 메모
 
+## 최신 — 배경 움직임: 홈 카드 · 번개 카드 · 스댕이 배너 · 뽑기 무대 (2026-12-11, 앱만)
+
+사용자 "배경들이 애니메이션이 없어 밋밋하다" → 시안 캔버스(artifact "StepUp 배경 애니메이션 시안")에서 고른 안. 부품은 `ui/components/AmbientFx.kt`
+(`ambientOn` = 모션 줄이기 · 앱이 뒤면 끔 · `ambientClock` · `ambientBreath` · `ambientSweep`) — 무한 반복은 `rememberInfiniteTransition` 으로만, 글 · 버튼은 움직이지 않는다.
+- 홈 맨 위 카드(`HomeLevelCard`, 시안 1-D): 세 막대 안 빗금이 흐르고 카드 테두리가 보라빛으로 숨 쉰다.
+- 번개러닝 파란 카드(`FlashHeroCard`, 2-B + C): 바탕이 파랑 ↔ 보라 · 빛방울이 떠오름 · 들어가기 버튼 아래 점선 길을 참가자 색 동그라미(넷까지)가 달린다(`together-flash-lane`).
+- 스댕이 배너 · 준비 중 팝업(`PupSoon.kt`, 3): 구름 흐름 + 빛 훑기, 팝업은 잠든 스댕이 위 Z.
+- 뽑기 무대 상자(`StageBox`, 4): 뒤 빛줄기가 돌고 3초마다 덜컹하며 뚜껑 틈 빛(`stageJolt` · `stageLeak`). 흐린 상자는 가만히.
+
 ## 최신 — 뽑기 탭에서 바로 지갑 주소 연결 · 연결 완료 화면 다시 (2026-12-10, 앱만)
 
 사용자 "지갑 연결이 안 되어 있으면 바로 신발 › 뽑기 탭에서" · "플레이 판도 똑같이" · "연결 끝난 뒤 알림창이 너무 허접". iOS 와 같다(`claude/ios-app` 쪽).

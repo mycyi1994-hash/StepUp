@@ -1,5 +1,6 @@
 package com.stepup.android.ui.screens.pup
 
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,9 +24,15 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -44,6 +51,7 @@ import androidx.compose.ui.window.DialogProperties
 import com.stepup.android.R
 import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.PrimaryButton
+import com.stepup.android.ui.components.ambientSweep
 import com.stepup.android.ui.experience.feedbackClickable
 import com.stepup.android.ui.theme.StepUpColors
 
@@ -62,6 +70,9 @@ fun PupBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
     val dark = StepUpColors.dark
     val shape = RoundedCornerShape(22.dp)
     val label = stringResource(R.string.pup_banner_cd)
+    // 움직임(2026-12-11 시안 3) — 아래 구름이 흐르고 3초 남짓마다 빛이 지나간다
+    val on = com.stepup.android.ui.components.ambientOn()
+    val drift = com.stepup.android.ui.components.ambientClock(on, 20_000, "banner-clouds")
     Box(
         modifier.fillMaxWidth().aspectRatio(3.1f)
             .shadow(if (dark) 0.dp else 10.dp, shape, ambientColor = BannerBlue.copy(alpha = .35f), spotColor = BannerBlue.copy(alpha = .35f))
@@ -69,12 +80,20 @@ fun PupBanner(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .background(if (dark) BannerNight else BannerBlue)
             .feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = label }
+            .ambientSweep(on, periodMs = 3_200, color = Color.White.copy(alpha = .38f))
             .testTag("pup-banner"),
     ) {
         Image(
             painterResource(if (dark) R.drawable.pup_banner_night else R.drawable.pup_banner_day), null,
             Modifier.fillMaxSize(), contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
         )
+        if (on) {
+            Canvas(Modifier.fillMaxSize()) {
+                // 구름 둘 — 서로 다른 높이 · 반 바퀴 어긋나 흐른다(그림 아래쪽, 글 밑)
+                drawDriftCloud(drift.value, .86f, 1f, Color.White.copy(alpha = if (dark) .55f else .85f))
+                drawDriftCloud((drift.value + .5f) % 1f, .93f, .8f, Color.White.copy(alpha = if (dark) .45f else .75f))
+            }
+        }
         Column(
             Modifier.fillMaxHeight().fillMaxWidth(.62f).padding(start = 20.dp, end = 4.dp),
             verticalArrangement = Arrangement.Center,
@@ -110,11 +129,30 @@ fun PupSoonDialog(onDismiss: () -> Unit) {
                 .clip(RoundedCornerShape(28.dp)).background(card).testTag("pup-soon"),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Box(Modifier.fillMaxWidth().aspectRatio(2.2f)) {
+            // 움직임(2026-12-11 시안 3) — 잠든 스댕이 위로 Z 가 떠오르고 빛이 지나간다
+            val on = com.stepup.android.ui.components.ambientOn()
+            val zz = com.stepup.android.ui.components.ambientClock(on, 3_000, "soon-z")
+            Box(Modifier.fillMaxWidth().aspectRatio(2.2f).ambientSweep(on, periodMs = 3_200, color = Color.White.copy(alpha = .38f))) {
                 Image(
                     painterResource(R.drawable.pup_soon_cushion), null, Modifier.fillMaxSize(),
                     contentScale = ContentScale.Crop, alignment = Alignment.CenterEnd,
                 )
+                if (on) {
+                    // 스댕이 머리 위(그림의 오른쪽 · 위 30%) — Z 셋이 1초씩 어긋나 떠오르며 커지고 사라진다
+                    listOf("Z", "z", "Z").forEachIndexed { i, z ->
+                        Text(
+                            z, color = Color(0xFF3D74FA), fontSize = 18.sp, fontWeight = FontWeight.ExtraBold,
+                            modifier = Modifier.align(BiasAlignment(.24f, -.4f)).graphicsLayer {
+                                val p = (zz.value + i / 3f) % 1f
+                                translationX = 22.dp.toPx() * p
+                                translationY = -44.dp.toPx() * p
+                                val k = 1f + .4f * p
+                                scaleX = k; scaleY = k
+                                alpha = if (p < .2f) p / .2f else 1f - (p - .2f) / .8f
+                            },
+                        )
+                    }
+                }
                 // 그림 아래를 카드 색으로 녹인다
                 Box(
                     Modifier.fillMaxWidth().height(36.dp).align(Alignment.BottomCenter)
@@ -148,4 +186,15 @@ fun PupSoonDialog(onDismiss: () -> Unit) {
             }
         }
     }
+}
+
+/** 흐르는 구름 하나 — [p] 0 ~ 1 에 왼쪽 밖 → 오른쪽 밖, 밑면이 높이의 [y] 몫. [k] 는 크기 */
+private fun DrawScope.drawDriftCloud(p: Float, y: Float, k: Float, color: Color) {
+    val w = 64.dp.toPx() * k
+    val h = 20.dp.toPx() * k
+    val x = -w * 1.4f + (size.width + w * 2.8f) * p
+    val bottom = size.height * y
+    drawRoundRect(color, Offset(x, bottom - h), Size(w, h), CornerRadius(h / 2))
+    drawCircle(color, h * .78f, Offset(x + w * .38f, bottom - h * .95f))
+    drawCircle(color, h * .55f, Offset(x + w * .68f, bottom - h * .8f))
 }

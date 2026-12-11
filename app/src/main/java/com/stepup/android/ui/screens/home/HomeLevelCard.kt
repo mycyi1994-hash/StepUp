@@ -23,6 +23,9 @@ import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.State
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -30,6 +33,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -50,6 +58,9 @@ import com.stepup.android.domain.RunnerLevel
 import com.stepup.android.ui.components.RimKind
 import com.stepup.android.ui.components.StepUpUi
 import com.stepup.android.ui.components.stepUpRim
+import com.stepup.android.ui.components.ambientBreath
+import com.stepup.android.ui.components.ambientClock
+import com.stepup.android.ui.components.ambientOn
 import com.stepup.android.ui.experience.feedbackClickable
 import java.util.Locale
 
@@ -100,18 +111,44 @@ internal fun HomeLevelCard(
     val bg = if (dark) Brush.linearGradient(listOf(Color(0xFF16224A), Color(0xFF0F1829)))
     else Brush.linearGradient(listOf(Color(0xFFE9EEFF), Color(0xFFFFFFFF)))
     var levelSheet by rememberSaveable { mutableStateOf(false) }
+    // 움직임(2026-12-11 시안 1-D "차오르는 막대") — 막대 안 빗금이 흐르고, 카드 테두리가 보라빛으로 숨 쉰다
+    val on = ambientOn()
+    val stripe = ambientClock(on, 600, "level-stripe")
+    val ring = ambientBreath(on, 1_200, "level-ring")
+    val ringWidth = 1.5.dp
     Column(
         modifier.fillMaxWidth().clip(shape).background(bg).stepUpRim(shape, RimKind.Surface)
+            .drawWithContent {
+                drawContent()
+                if (on) {
+                    val r = 26.dp.toPx()
+                    val w = ringWidth.toPx()
+                    val a = .15f + .75f * ring.value
+                    // 안쪽 번짐 한 겹 + 선 한 겹(카드가 둥글게 잘려 있어 바깥 빛은 안쪽에 그린다)
+                    drawRoundRect(
+                        LevelCardInk.Violet.copy(alpha = a * .35f), topLeft = Offset(w * 2, w * 2),
+                        size = androidx.compose.ui.geometry.Size(size.width - w * 4, size.height - w * 4),
+                        cornerRadius = CornerRadius(r - w * 2), style = Stroke(w * 4),
+                    )
+                    drawRoundRect(
+                        LevelCardInk.VioletSoft.copy(alpha = a), topLeft = Offset(w / 2, w / 2),
+                        size = androidx.compose.ui.geometry.Size(size.width - w, size.height - w),
+                        cornerRadius = CornerRadius(r), style = Stroke(w),
+                    )
+                }
+            }
             .padding(18.dp).testTag("home-level-card"),
     ) {
-        if (level != null) {
-            LevelRow(level, onClick = { levelSheet = true })
-            Spacer(Modifier.height(16.dp))
-        }
-        // 두 칸은 같은 높이(한쪽에만 권한 줄 · 두 줄 글이 있어도)
-        Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EarnTile(earn, onOpenEarn, Modifier.weight(1f).fillMaxHeight())
-            StepsTile(today, needsPermission, onRequestPermission, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
+        CompositionLocalProvider(LocalBarStripe provides stripe.takeIf { on }) {
+            if (level != null) {
+                LevelRow(level, onClick = { levelSheet = true })
+                Spacer(Modifier.height(16.dp))
+            }
+            // 두 칸은 같은 높이(한쪽에만 권한 줄 · 두 줄 글이 있어도)
+            Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                EarnTile(earn, onOpenEarn, Modifier.weight(1f).fillMaxHeight())
+                StepsTile(today, needsPermission, onRequestPermission, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
+            }
         }
     }
     if (levelSheet && level != null) {
@@ -265,6 +302,29 @@ private fun Bar(fraction: Float, brush: Brush, height: Dp) {
     val track = if (StepUpUi.colors.dark) Color.White.copy(alpha = .16f) else Color(0xFFC9D2E3)
     Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(track)) {
         val f = fraction.coerceIn(0f, 1f)
-        if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).clip(CircleShape).background(brush))
+        if (f > 0f) {
+            val stripe = LocalBarStripe.current
+            Box(
+                Modifier.fillMaxWidth(f).height(height).clip(CircleShape).background(brush)
+                    .then(if (stripe != null) Modifier.drawWithContent { drawContent(); drawBarStripes(stripe.value) } else Modifier),
+            )
+        }
+    }
+}
+
+/** 막대 빗금의 시계(0 ~ 1) — 움직임이 꺼져 있으면 null(빗금 없음, 예전 막대 그대로) */
+private val LocalBarStripe = staticCompositionLocalOf<State<Float>?> { null }
+
+/** 채운 막대 위 흐르는 흰 빗금 — [phase] 한 바퀴에 빗금 한 칸만큼 오른쪽으로 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBarStripes(phase: Float) {
+    val gap = 12.dp.toPx()
+    val w = 5.dp.toPx()
+    val h = size.height
+    clipRect {
+        var x = -h - gap + gap * phase
+        while (x < size.width + h) {
+            drawLine(Color.White.copy(alpha = .35f), Offset(x, h), Offset(x + h, 0f), strokeWidth = w)
+            x += gap
+        }
     }
 }

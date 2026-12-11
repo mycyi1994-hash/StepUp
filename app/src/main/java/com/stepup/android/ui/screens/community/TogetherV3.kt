@@ -412,10 +412,21 @@ private fun FlashHeroCard(post: Post, now: Long, onEnter: () -> Unit, busy: Bool
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(28.dp)
     val left = post.meetAt - now
+    // 움직임(2026-12-11 시안 2-B + C) — 바탕색이 파랑과 보라 사이를 오가고 빛방울이 떠오른다, 버튼 아래 길을 참가자 색 동그라미가 달린다
+    val on = com.stepup.android.ui.components.ambientOn()
+    val hue = com.stepup.android.ui.components.ambientBreath(on, 6_000, "flash-hue")
+    val clock = com.stepup.android.ui.components.ambientClock(on, FlashCycleMs, "flash-cycle")
+    val base = c.primary
+    val faces = facesOf(post)
     Column(
-        Modifier.fillMaxWidth().clip(shape).background(c.primary).stepUpRim(shape, RimKind.Primary)
+        Modifier.fillMaxWidth().clip(shape)
+            .drawBehind {
+                drawRect(androidx.compose.ui.graphics.lerp(base, FlashViolet, hue.value))
+                if (on) drawFlashBokeh(clock.value)
+            }
+            .stepUpRim(shape, RimKind.Primary)
             .drawBehind { drawFlashStripes() }
-            .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 22.dp)
+            .padding(start = 22.dp, end = 22.dp, top = 22.dp, bottom = 12.dp)
             .testTag("together-flash-hero"),
     ) {
         Box(Modifier.fillMaxWidth()) {
@@ -455,7 +466,7 @@ private fun FlashHeroCard(post: Post, now: Long, onEnter: () -> Unit, busy: Bool
                         }
                     }
                     Column(horizontalAlignment = Alignment.End, modifier = Modifier.padding(bottom = 6.dp)) {
-                        FaceStack(facesOf(post), size = 34.dp, ring = c.primary)
+                        HueFaceStack(faces, base, hue)
                         Text(
                             if (post.capacity > 0) stringResource(R.string.tv3_people_hero, post.joinedCount, post.capacity)
                             else stringResource(R.string.d26_room_count, post.joinedCount, post.joinedCount),
@@ -483,6 +494,68 @@ private fun FlashHeroCard(post: Post, now: Long, onEnter: () -> Unit, busy: Bool
                 Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, tint = Color(0xFF1C3FAF), modifier = Modifier.size(22.dp))
             }
         }
+        // 함께 달리는 길 — 점선 길 위를 참가한 사람 색(얼굴 동그라미와 같은 색) 동그라미가 달린다(넷까지). 꺼져 있으면 제자리
+        val runnerColors = faces.take(4).map { faceColor(it) }
+        androidx.compose.foundation.Canvas(
+            Modifier.fillMaxWidth().padding(top = 6.dp).height(26.dp).testTag("together-flash-lane"),
+        ) { drawFlashLane(runnerColors, if (on) clock.value else null, 22.dp.toPx()) }
+    }
+}
+
+/** 번개 카드가 보라로 갈 때의 끝 색 */
+private val FlashViolet = Color(0xFF5A55F0)
+
+/** 빛방울 · 달리는 동그라미의 한 바퀴(이 안에서 각자 정수 번 돈다 — 바퀴가 끝날 때 튀지 않게) */
+private const val FlashCycleMs = 24_000
+
+/** 얼굴 동그라미 — 테두리 색이 바탕을 따라 바뀐다(이것만 다시 그린다) */
+@Composable
+private fun HueFaceStack(faces: List<String>, base: Color, hue: androidx.compose.runtime.State<Float>) {
+    FaceStack(faces, size = 34.dp, ring = androidx.compose.ui.graphics.lerp(base, FlashViolet, hue.value))
+}
+
+/** 아래에서 떠오르는 빛방울 여섯 — (가로 자리, 지름 dp, 한 바퀴에 오르는 번 수, 시작 몫) */
+private val FlashBokeh = listOf(
+    floatArrayOf(.10f, 26f, 6f, 0f), floatArrayOf(.30f, 14f, 5f, .2f), floatArrayOf(.52f, 34f, 4f, .1f),
+    floatArrayOf(.70f, 18f, 7f, .5f), floatArrayOf(.86f, 28f, 6f, .3f), floatArrayOf(.42f, 10f, 8f, .65f),
+)
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlashBokeh(t: Float) {
+    FlashBokeh.forEach { (x, d, laps, start) ->
+        val p = (t * laps + start) % 1f
+        val r = d.dp.toPx() / 2f * (.6f + .5f * p)
+        val y = size.height * (1.05f - 1.1f * p)
+        val a = .22f * kotlin.math.sin(Math.PI * p).toFloat()
+        drawCircle(Color.White.copy(alpha = a), r, Offset(size.width * x, y))
+    }
+}
+
+/** 달리는 사람마다 한 바퀴에 지나가는 번 수 · 시작 몫 */
+private val FlashRunnerPace = listOf(7f to 0f, 6f to .3f, 5f to .55f, 8f to .15f)
+
+/** 버튼 아래 길 — 점선 곡선 하나와 동그라미. [t] 가 null 이면 동그라미는 고르게 선다. [bleed] 만큼 카드 끝까지 넘친다 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlashLane(colors: List<Color>, t: Float?, bleed: Float) {
+    val w = size.width
+    val h = size.height
+    val path = androidx.compose.ui.graphics.Path().apply {
+        moveTo(-bleed, h * .62f)
+        cubicTo(w * .22f, h * .05f, w * .55f, h * .98f, w + bleed, h * .25f)
+    }
+    drawPath(
+        path, Color.White.copy(alpha = .4f),
+        style = androidx.compose.ui.graphics.drawscope.Stroke(
+            width = 2.dp.toPx(),
+            pathEffect = androidx.compose.ui.graphics.PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 8.dp.toPx())),
+        ),
+    )
+    val measure = androidx.compose.ui.graphics.PathMeasure().apply { setPath(path, false) }
+    val len = measure.length
+    val r = 7.dp.toPx()
+    colors.forEachIndexed { i, color ->
+        val p = if (t == null) (i + 1f) / (colors.size + 1f) else FlashRunnerPace[i].let { (laps, start) -> (t * laps + start) % 1f }
+        val at = measure.getPosition(len * p)
+        drawCircle(Color.White, r + 1.5.dp.toPx(), at)
+        drawCircle(color, r, at)
     }
 }
 

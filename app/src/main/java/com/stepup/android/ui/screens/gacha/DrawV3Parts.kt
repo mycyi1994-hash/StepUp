@@ -39,6 +39,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.ColorMatrix
 import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
@@ -70,6 +72,8 @@ import com.stepup.android.domain.ShoeCatalog
 import com.stepup.android.domain.ShoeTier
 import com.stepup.android.ui.components.LockCover
 import com.stepup.android.ui.components.StepUpUi
+import com.stepup.android.ui.components.ambientClock
+import com.stepup.android.ui.components.ambientOn
 import com.stepup.android.ui.components.cachedPainterResource
 import com.stepup.android.ui.components.label
 import com.stepup.android.ui.components.shoeModelImageRes
@@ -441,14 +445,100 @@ internal fun PremiumBoxArt(modifier: Modifier = Modifier) = BoxArt(DrawKind.PREM
 /** 무대 위 큰 상자 — 아래 고리 위에 상자 그림. [dim] 이면 흐리게(불러오는 중 · 실패) */
 @Composable
 internal fun StageBox(kind: DrawKind, modifier: Modifier = Modifier, dim: Boolean = false, maxWidth: Dp = 300.dp) {
+    // 움직임(2026-12-11 시안 4) — 상자 뒤 빛줄기가 천천히 돌고, 3초마다 상자가 덜컹하며 뚜껑 틈으로 빛이 샌다. 흐린 상자(dim)는 가만히
+    val on = ambientOn() && !dim
+    val spin = ambientClock(on, 12_000, "stage-rays")
+    val jolt = ambientClock(on, 3_000, "stage-jolt")
+    val rayTint = if (kind == DrawKind.PREMIUM) Color(0xFFE6DAFF) else Color.White
+    val maxPx = maxWidth
     // 상자 밑면이 고리 가운데에 앉는다 — 고리는 칸 높이의 80% 자리
-    BoxWithConstraints(modifier.stageRing(centerY = 0.80f, width = 0.40f, height = 34.dp)) {
+    BoxWithConstraints(
+        modifier
+            .drawBehind {
+                if (on) {
+                    val (center, w) = stageBoxGeometry(maxPx.toPx())
+                    drawStageRays(center, w * 1.05f, spin.value * 360f, rayTint)
+                }
+            }
+            .stageRing(centerY = 0.80f, width = 0.40f, height = 34.dp),
+    ) {
         val w = minOf(maxWidth, this.maxWidth * 0.84f, this.maxHeight * 1.2f)
         val h = w * (501f / 943f)
         val top = (this.maxHeight * 0.80f - h * 0.92f).coerceAtLeast(0.dp)
         BoxArt(
-            kind, Modifier.align(Alignment.TopCenter).padding(top = top).width(w), gray = dim,
+            kind,
+            Modifier.align(Alignment.TopCenter).padding(top = top).width(w)
+                .then(
+                    if (on) Modifier.graphicsLayer {
+                        val (deg, lift) = stageJolt(jolt.value)
+                        transformOrigin = TransformOrigin(.5f, 1f)
+                        rotationZ = deg
+                        translationY = -lift * 4.dp.toPx()
+                    } else Modifier,
+                ),
+            gray = dim,
             description = stringResource(R.string.draw_box_description),
         )
+        if (on) {
+            // 뚜껑 틈(상자 높이의 44% 자리)에서 새는 빛
+            Canvas(Modifier.align(Alignment.TopCenter).padding(top = top + h * .36f).width(w).height(h * .16f)) {
+                val a = stageLeak(jolt.value)
+                if (a > 0f) {
+                    drawOval(
+                        Brush.radialGradient(
+                            listOf(rayTint.copy(alpha = .95f * a), rayTint.copy(alpha = 0f)),
+                            center = Offset(size.width / 2, size.height / 2), radius = size.width / 2,
+                        ),
+                        topLeft = Offset.Zero, size = size,
+                    )
+                }
+            }
+        }
     }
+}
+
+/** 무대 칸 안 상자의 가운데 · 너비(px) — 위 [StageBox] 의 자리 셈과 같다 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.stageBoxGeometry(maxPx: Float): Pair<Offset, Float> {
+    val w = minOf(maxPx, size.width * 0.84f, size.height * 1.2f)
+    val h = w * (501f / 943f)
+    val top = (size.height * 0.80f - h * 0.92f).coerceAtLeast(0f)
+    return Offset(size.width / 2f, top + h / 2f) to w
+}
+
+/** 상자 뒤 빛줄기 열둘 — 가운데가 밝고 끝으로 옅어진다, [deg] 만큼 돌아 있다 */
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawStageRays(center: Offset, reach: Float, deg: Float, tint: Color) {
+    val brush = Brush.radialGradient(listOf(tint.copy(alpha = .26f), tint.copy(alpha = .1f), tint.copy(alpha = 0f)), center, reach)
+    val path = Path()
+    for (i in 0 until 12) {
+        val a0 = Math.toRadians((deg + i * 30f).toDouble())
+        val a1 = Math.toRadians((deg + i * 30f + 11f).toDouble())
+        path.moveTo(center.x, center.y)
+        path.lineTo(center.x + reach * kotlin.math.cos(a0).toFloat(), center.y + reach * kotlin.math.sin(a0).toFloat())
+        path.lineTo(center.x + reach * kotlin.math.cos(a1).toFloat(), center.y + reach * kotlin.math.sin(a1).toFloat())
+        path.close()
+    }
+    drawPath(path, brush)
+}
+
+/** 덜컹 — 3초 한 바퀴의 70% 까지 가만히, 그 뒤 좌우로 흔들리며 살짝 뜬다. (기울기 도, 뜬 몫 0 ~ 1) */
+internal fun stageJolt(p: Float): Pair<Float, Float> {
+    val keys = floatArrayOf(.70f, .74f, .78f, .82f, .86f, 1f)
+    val degs = floatArrayOf(0f, -3f, 3f, -2f, 1f, 0f)
+    val lifts = floatArrayOf(0f, 1f, 1f, 0f, 0f, 0f)
+    if (p <= keys[0]) return 0f to 0f
+    for (i in 1 until keys.size) {
+        if (p <= keys[i]) {
+            val f = (p - keys[i - 1]) / (keys[i] - keys[i - 1])
+            return (degs[i - 1] + (degs[i] - degs[i - 1]) * f) to (lifts[i - 1] + (lifts[i] - lifts[i - 1]) * f)
+        }
+    }
+    return 0f to 0f
+}
+
+/** 뚜껑 틈 빛의 세기 — 덜컹이 시작되면 켜졌다(78%) 잦아든다 */
+internal fun stageLeak(p: Float): Float = when {
+    p <= .68f -> 0f
+    p <= .78f -> (p - .68f) / .10f
+    p <= .90f -> 1f - .7f * (p - .78f) / .12f
+    else -> .3f * (1f - (p - .90f) / .10f)
 }
