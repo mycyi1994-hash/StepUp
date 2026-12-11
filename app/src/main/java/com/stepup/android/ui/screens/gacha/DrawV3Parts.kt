@@ -542,4 +542,3 @@ internal fun stageLeak(p: Float): Float = when {
     p <= .90f -> 1f - .7f * (p - .78f) / .12f
     else -> .3f * (1f - (p - .90f) / .10f)
 }
-}
