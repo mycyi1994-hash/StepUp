@@ -142,14 +142,11 @@ fun StoryMapScreen(
                         if (from == null) {
                             ""
                         } else {
-                            listOf(
-                                if (from.label.isBlank()) stringResource(R.string.story_area_unknown)
-                                else stringResource(R.string.story_area_around, from.label),
-                                stringResource(
-                                    if (from.manual) R.string.story_range_from_region else R.string.story_range_from_me,
-                                    rangeLabel(range),
-                                ),
-                            ).joinShown()
+                            val area = if (from.label.isBlank()) stringResource(R.string.story_area_unknown)
+                            else stringResource(R.string.story_area_around, from.label)
+                            // 전체면 범위 글이 없다 — 동네만
+                            if (range == com.stepup.android.domain.StoryRange.ALL) area
+                            else listOf(area, rangeBasisText(from, range)).joinShown()
                         }
                     }
                     if (sub.isNotEmpty()) {

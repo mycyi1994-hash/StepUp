@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 이야기 범위 메뉴(2026-12-11 최종안 — 전체 ▾ · 최신 · 인기) -->
+<resources>
+    <string name="story_range_all">全部</string>
+    <string name="story_range_basis">以%1$s为准</string>
+    <string name="story_range_basis_me">以我的位置为准</string>
+    <string name="story_range_basis_region">以所选地区为准</string>
+    <string name="story_range_change_area">更改地区</string>
+    <string name="story_range_open_map">在地图上查看</string>
+    <string name="story_sort_popular">热门</string>
+</resources>

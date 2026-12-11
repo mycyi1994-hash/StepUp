@@ -1,5 +1,18 @@
 # StepUp — 작업 메모
 
+## 최신 — 이야기 범위 메뉴 · 업적 2판 · 이번 주 챌린지 (2026-12-11, 서버 0144)
+
+시안 두 묶음(이야기 범위 · 긴급 퀘스트 / 챌린지 · 업적 D안 「리스트형」) → 사용자 "긴급 퀘스트 빼고 다 반영 · slop 티 나는 것 싹 지워". 긴급 퀘스트는 하지 않았다.
+- 이야기: 범위에 **전체**(`StoryRange.ALL` — 기본값, 메뉴 `MENU` 전체 · 3km · 1km · 500m) · 머리 왼쪽 "전체 ▾" 펼침 메뉴(`StoryRangeMenu` — 기준 줄 · 범위 · 기준 동네 바꾸기 · 지도로 보기)
+  · 오른쪽 최신 / 인기(`StorySort` — 인기는 받은 글 안에서 좋아요 → 댓글 → 최신, 서버 정렬 없음). 범위 시트 · 지도 원 버튼은 뺐다.
+- 업적 2판(`ui/screens/profile/AchievementsV2.kt`): 육각 메달(등급 색 · 단계 숫자) · 전체 N / 100 · 가장 가까운 다음 업적 한 칸 · 카테고리 줄 → 단계 화면(딴 날 · 다음 단계 진행).
+  딴 날은 이 폰에 계정마다(`UserPrefs` `achievement_dates:` — 이 판 전에 딴 것은 날짜 없음), 새 업적 시트(`AchievementNewHost` — 러닝 중 · 러너 레벨 알림 중엔 안 띄움), 내 정보 업적 칸에 최근 메달 셋.
+- 챌린지(서버 0144 `challenge_week` · `challenge_join` · `challenge_claim` · `challenge_history`, 끄기 `challenge_rule` "OFF"): 매주 넷(`economy.challenge_defs` — 배포 없이 값),
+  **혼자 러닝만**(무효 · 크루 · 번개 · 크루 체력 빼고), 참여 전 이번 주 기록 포함, 달성하면 일반 상자 하나(`box_grant 'CHALLENGE:<주>:<코드>'`) + 배지(받은 줄). 진행은 서버가 셈하고
+  앱은 달리는 중 · 끝 미리보기만(`domain/Challenges.kt` `ChallengePreview`). 앱: 러닝 시작의 혼자 러닝 카드 아래 줄(`ChallengeStartLine`) · `Routes.CHALLENGES`(`ui/screens/challenge/`) ·
+  달리는 중 신발 칸 아래 한 줄 · 마칠 때 "저장하면 달성". 값은 `data/repo/ChallengeStore`(동기화 때 다시 읽음). 서버 검사 `supabase/tests/challenge_test.sql`.
+  예전 러닝 챌린지 카드(10분 · 1km — `RunMenuLocks.CHALLENGE`)와는 다른 것이다.
+
 ## 최신 — 로그인 멈춤: DB 메모리 부족 · 체인 기록 워커 세션 7만 7천 개 (2026-12-11)
 
 12-11 17:57 ~ 18:00(KST) 로그인 · 데이터 요청이 답하지 않았다 — Supabase 가 Disk IO Budget 소진 메일을 보냈고 컴퓨트 NANO(0.5GB)에 메모리 약속 1.42GB(스왑).

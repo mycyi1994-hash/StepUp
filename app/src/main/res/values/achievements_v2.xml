@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 업적 2판(2026-12-11 시안 D안) -->
+<resources>
+    <string name="ach2_name">%1$s %2$s</string>
+    <string name="ach2_closest">Closest next achievement</string>
+    <string name="ach2_tiers">Tiers</string>
+    <string name="ach2_new">New achievement</string>
+    <string name="ach2_view">View achievements</string>
+    <string name="ach2_amt_steps">%1$s steps</string>
+    <string name="ach2_amt_km">%1$s km</string>
+    <string name="ach2_amt_runs">%1$s runs</string>
+    <string name="ach2_amt_days">%1$s days</string>
+    <string name="ach2_amt_sup">%1$s SUP</string>
+    <string name="ach2_amt_draws">%1$s draws</string>
+    <string name="ach2_amt_slots">%1$s slots</string>
+    <string name="ach2_amt_times">%1$s times</string>
+    <string name="ach2_amt_count">%1$s</string>
+    <string name="ach2_amt_level">Lv.%1$s</string>
+    <string name="ach2_goal_steps">%1$s steps total</string>
+    <string name="ach2_goal_km">%1$s km total</string>
+    <string name="ach2_goal_runs">%1$s runs</string>
+    <string name="ach2_goal_streak">Goal %1$s days in a row</string>
+    <string name="ach2_goal_sup">%1$s SUP earned</string>
+    <string name="ach2_goal_draws">%1$s draws</string>
+    <string name="ach2_goal_slots">%1$s collection slots</string>
+    <string name="ach2_goal_upgrade">%1$s level-ups</string>
+    <string name="ach2_goal_party">%1$s party runs</string>
+    <string name="ach2_goal_event">%1$s event rewards</string>
+    <string name="ach2_goal_crew">Join %1$s crews</string>
+    <string name="ach2_goal_post">%1$s posts</string>
+    <string name="ach2_goal_level">Shoe Lv.%1$s</string>
+</resources>

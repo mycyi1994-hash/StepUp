@@ -51,16 +51,32 @@ data class StoryDraft(
     val preview: String get() = text.trim().lineSequence().firstOrNull { it.isNotBlank() }.orEmpty().trim()
 }
 
-/** 주변 범위 — 기본 1km */
+/**
+ * 주변 범위 — 기본 전체(2026-12-11 이야기 범위 최종안 「전체 ▾」). 전체는 늘 맨 뒤(넓히기 차례 · 방금 올린 글 찾기).
+ * 메뉴 차례는 [MENU] — 넓은 것부터.
+ */
 enum class StoryRange(val meters: Int) {
     M500(500),
     KM1(1_000),
     KM3(3_000),
+    ALL(Int.MAX_VALUE),
     ;
 
     companion object {
-        val DEFAULT = KM1
+        val DEFAULT = ALL
+        val MENU = listOf(ALL, KM3, KM1, M500)
         fun of(name: String?): StoryRange = entries.firstOrNull { it.name == name } ?: DEFAULT
+    }
+}
+
+/** 목록 차례 — 최신(올린 시각) · 인기(좋아요 → 댓글 → 최신). 인기는 받아 둔 글 안에서 센다 */
+enum class StorySort {
+    LATEST,
+    POPULAR,
+    ;
+
+    companion object {
+        fun of(name: String?): StorySort = entries.firstOrNull { it.name == name } ?: LATEST
     }
 }
 
