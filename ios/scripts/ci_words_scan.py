@@ -14,10 +14,14 @@ App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" —
 평범한 말은 걸리지 않는다. 괜찮은 것은 ALLOW 에 까닭과 함께 적는다.
 
 `--expect 글자` 는 그 글자가 묶음의 실행 파일에서 **보여야 한다**는 뜻이다(여러 번 쓸 수 있다) — 검사가 실행 파일을 제대로 읽는지의 증거다.
-우리 코드의 글자(`chain_check_in`) · 우리 형 이름 · SDK 의 형 이름(`AuthClient`)이 보이는데 지갑 낱말은 없다면, 못 읽어서가 아니라 없어서다.
-하나라도 안 보이면 멈춘다(구역을 덜 읽고 "통과"라고 말하지 않게).
+우리 코드의 긴 글자(`stepupcrew.com/privacy.html`) · 우리 형 이름 · SDK 의 형 이름(`AuthClient`)이 보이는데 지갑 낱말은 없다면, 못 읽어서가 아니라 없어서다.
+하나라도 안 보이면 멈춘다(구역을 덜 읽고 "통과"라고 말하지 않게). 읽은 구역 이름도 적는다.
 
-usage: ci_words_scan.py APP_DIR [--report] [--expect 글자 ...]     (ios/ 에서나 어디서나 — 파이썬 표준 라이브러리만)
+`--sources 폴더` 는 그 폴더의 스위프트 소스에 적힌 글자("…")도 본다(여러 번 쓸 수 있다). 스위프트는 **15바이트 이하의 글자를 기계어 안의 숫자로**
+넣어서(작은 글자 최적화) 실행 파일에서는 이어진 글자로 보이지 않는다 — `chain_check_in` 이 그렇다. 묶음만 보면 짧은 글자를 놓치므로 소스도 함께 본다.
+(묶인 SDK 의 소스는 `ci_supabase.sh` 가 따로 본다.)
+
+usage: ci_words_scan.py APP_DIR [--report] [--expect 글자 ...] [--sources 폴더 ...]     (파이썬 표준 라이브러리만)
 끝 값: 1 = 낱말이 남았다 · 보여야 할 글자가 안 보인다(--report 면 늘 0), 2 = 쓰는 법
 """
 from __future__ import annotations
@@ -161,15 +165,15 @@ def flatten(value) -> list[str]:
     return []
 
 
-def texts_of(path: Path) -> list[str]:
-    """그 파일에서 볼 글들 — 설정 파일은 풀어서, 실행 파일 · 그 밖은 읽을 수 있는 글자 줄로. 그림 · 소리는 보지 않는다."""
+def texts_of(path: Path) -> tuple[list[str], bool]:
+    """(그 파일에서 볼 글들, 구역을 읽은 실행 파일인가) — 설정 파일은 풀어서, 실행 파일 · 그 밖은 읽을 수 있는 글자 줄로. 그림 · 소리는 보지 않는다."""
     suffix = path.suffix.lower()
     if suffix in MEDIA_SUFFIXES or path.name in SKIP_NAMES or SKIP_PARTS & set(path.parts):
-        return []
+        return [], False
     raw = path.read_bytes()
     if suffix in TEXT_SUFFIXES - {".json"}:
         try:
-            return flatten(plistlib.loads(raw))
+            return flatten(plistlib.loads(raw)), False
         except Exception:
             pass
     macho = raw[:4] in MACHO_MAGIC
@@ -179,7 +183,7 @@ def texts_of(path: Path) -> list[str]:
         try:
             regions = [r for one in macho_slices(raw) for r in macho_regions(one)]
         except (ValueError, struct.error, IndexError):
-            regions = [("", raw)]  # 모양을 못 읽으면 통째로 본다(덜 보는 쪽으로 틀리지 않는다)
+            regions = [("통째로", raw)]  # 모양을 못 읽으면 통째로 본다(덜 보는 쪽으로 틀리지 않는다)
     for label, data in regions:
         for m in RUN.finditer(data):
             run = m.group().decode("ascii")
@@ -193,7 +197,7 @@ def texts_of(path: Path) -> list[str]:
         at = raw.find(needle)
         if at >= 0:
             out.append(raw[max(0, at - 30):at + len(needle) + 30].decode("utf-8", errors="ignore"))
-    return out
+    return out, macho
 
 
 def scan(app: Path, expect: list[str] | None = None) -> tuple[list[tuple[str, str, str]], dict[str, str], list[str]]:
@@ -207,11 +211,11 @@ def scan(app: Path, expect: list[str] | None = None) -> tuple[list[tuple[str, st
             if not allowed(word, rel):
                 found.append((rel, word, "(파일 이름)"))
         seen: set[tuple[str, str]] = set()
-        lines = texts_of(path)
-        if lines and lines[0].startswith("{"):
-            # 실행 파일 — 읽은 구역 수와 글자 줄 수를 적고, 보여야 할 글자를 찾는다
-            labels = {LABEL.match(line).group() for line in lines if LABEL.match(line)}
-            binaries.append(f"{rel}: 구역 {len(labels)}개 · 글자 줄 {len(lines):,}개")
+        lines, macho = texts_of(path)
+        if macho:
+            # 실행 파일 — 글자가 나온 구역 이름과 글자 줄 수를 적고, 보여야 할 글자를 찾는다
+            labels = sorted({LABEL.match(line).group().strip()[1:-1] for line in lines if LABEL.match(line)})
+            binaries.append(f"{rel}: 글자 줄 {len(lines):,}개 · 구역 {len(labels)}개({' '.join(labels)})")
             for want in expect or []:
                 if want not in shown_in:
                     hit = next((line for line in lines if want in line), None)
@@ -225,6 +229,35 @@ def scan(app: Path, expect: list[str] | None = None) -> tuple[list[tuple[str, st
                 seen.add((word, shown))
                 found.append((rel, word, shown))
     return found, shown_in, binaries
+
+
+SWIFT_LITERAL = re.compile(r'"((?:[^"\\\n]|\\.)*)"')
+
+
+def scan_sources(folders: list[Path]) -> tuple[list[tuple[str, str, str]], int]:
+    """(스위프트 소스의 글자("…")에서 걸린 (파일:줄, 낱말, 글자), 본 글자 수). 줄 주석 안의 따옴표는 보지 않는다."""
+    found: list[tuple[str, str, str]] = []
+    count = 0
+    for folder in folders:
+        for path in sorted(folder.rglob("*.swift")):
+            block = False  # 여러 줄 글자(""" … """) 안인가
+            for number, line in enumerate(path.read_text(encoding="utf-8").splitlines(), 1):
+                if line.count('"""') % 2:
+                    block = not block
+                    continue
+                if block:
+                    count += 1
+                    found.extend((f"{path}:{number}", word, line.strip()[:140]) for word in hits_in(line) if not allowed(word, line))
+                    continue
+                for m in SWIFT_LITERAL.finditer(line):
+                    # 문자열 밖에 // 가 먼저 나왔으면 주석이다(URL 의 // 는 문자열 안이라 지워진 뒤 본다)
+                    if "//" in SWIFT_LITERAL.sub('""', line[:m.start()]):
+                        break
+                    count += 1
+                    for word in hits_in(m.group(1)):
+                        if not allowed(word, m.group(1)):
+                            found.append((f"{path}:{number}", word, m.group(1)[:140]))
+    return found, count
 
 
 def self_test() -> None:
@@ -250,6 +283,7 @@ def main() -> int:
     self_test()
     argv = sys.argv[1:]
     expect: list[str] = []
+    sources: list[Path] = []
     args: list[str] = []
     i = 0
     while i < len(argv):
@@ -257,15 +291,23 @@ def main() -> int:
             expect.append(argv[i + 1])
             i += 2
             continue
+        if argv[i] == "--sources" and i + 1 < len(argv):
+            sources.append(Path(argv[i + 1]))
+            i += 2
+            continue
         if not argv[i].startswith("--"):
             args.append(argv[i])
         i += 1
     report = "--report" in argv
-    if len(args) != 1 or not Path(args[0]).is_dir():
+    if len(args) != 1 or not Path(args[0]).is_dir() or any(not d.is_dir() for d in sources):
         print(__doc__)
         return 2
     app = Path(args[0])
     found, shown_in, binaries = scan(app, expect)
+    if sources:
+        in_sources, literals = scan_sources(sources)
+        found.extend(in_sources)
+        print(f"소스의 글자 {literals:,}개({' · '.join(str(d) for d in sources)}): 걸린 것 {len(in_sources)}개")
     files = sum(1 for p in app.rglob("*") if p.is_file())
     for line in binaries:
         print(f"실행 파일 {line}")

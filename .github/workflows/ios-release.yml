@@ -142,10 +142,12 @@ jobs:
       # 심사 2.5.19("숨겨진 기능 — 암호화폐 지갑")로 두 번 반려됐다 — 묶음에 그 낱말이 남았으면 올리지 않는다
       # (ios-release-check.yml 이 올릴 때마다 같은 검사를 돌린다 — 거기서 초록이면 여기서도 지나간다)
       - name: Words scan
-        # --expect: 우리 코드의 글자 · 우리 형 이름 · Supabase SDK 의 형 이름이 실행 파일에서 보여야 한다(검사가 제대로 읽었다는 증거)
+        # --expect: 우리 코드의 긴 글자 · 우리 형 이름 · Supabase SDK 의 형 이름이 실행 파일에서 보여야 한다(검사가 제대로 읽었다는 증거).
+        # --sources: 스위프트는 15바이트 이하 글자를 기계어 안에 숫자로 넣어 실행 파일에서는 안 보인다 — 소스의 글자도 함께 본다
         run: |
           python3 scripts/ci_words_scan.py "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" \
-            --expect chain_check_in --expect SupHistoryView --expect AuthClient
+            --expect stepupcrew.com/privacy.html --expect SupHistoryView --expect AuthClient \
+            --sources StepUp --sources StepUpLiveActivity
 
       - name: Export .ipa
         env:

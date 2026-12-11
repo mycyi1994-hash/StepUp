@@ -403,6 +403,7 @@ main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것�
   **새 화면에서 키를 변수로 만들어 부르면**(`L(prefix + name)`) 도구가 그 모양을 알아야 싣는다 — `swift_templates()` 가 보간 · 이어 붙이기를 읽는다. 빌드 뒤 화면에 키 이름이 그대로 보이면 이것이다.
 - 개인정보 매니페스트: 기타 금융 정보(지갑 주소) 뺌.
 - 낱말 검사 `ios/scripts/ci_words_scan.py`: 아카이브한 앱 묶음 전체에서 지갑 · 블록체인 · 거래소 낱말을 찾는다 — 예행(`ios-release-check.yml` 마지막 단계) · 올리기(`ios-release.yml` 아카이브 직후).
+  스위프트 소스의 글자도 본다(`--sources` — 짧은 글자는 실행 파일에 글자로 남지 않는다), 보여야 할 글자(`--expect`)가 안 보이면 통과로 치지 않는다.
   실행 파일은 Mach-O 구역을 읽어 기계어 · 서명은 빼고 본다. 첫 실행(커밋 72fe3014)에서 우리 코드 · 글은 통과했고 **Supabase SDK 의 것만** 걸렸다:
   `Web3Chain` · `Web3Credentials` · `ethereum` · `solana` · `web3_provider_disabled` · `web3_unsupported_chain`(2.54.0 부터 들어온 "Sign in with Web3" — 반려된 32.1 · 33.1 에도 들어 있었다).
 - Supabase SDK: 같은 판(2.55.8)에서 그 API 만 지운 사본을 쓴다 — `ios/scripts/ci_supabase.sh`(태그를 받아 커밋을 확인하고 `ios/patches/supabase-swift-2.55.8-no-web3.patch` 를 댄다, 지우기만 90줄)
