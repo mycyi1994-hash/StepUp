@@ -160,11 +160,11 @@ class CommunityStoriesTest {
             if (StepPermissions.hasLocation(context)) notes += "26-permission: location was granted — the prompt shows the locating state"
             tapTag("stories-choose-region")
         } else {
-            // 2026-11-07 — 목록 위 지역 줄은 범위 시트를 연다. 시트 안 "지역 변경 >"이 지역 고르기로 간다
-            notes += "26-permission: location already known — opened the range sheet from the area label instead"
+            // 2026-12-11 — 목록 위 "전체 ▾"가 범위 메뉴를 연다. 메뉴 아래 "기준 동네 바꾸기"가 지역 고르기로 간다
+            notes += "26-permission: location already known — opened the range menu instead"
             tapTag("stories-area")
             awaitTag("story-range-region")
-            shot("26-permission-range-sheet")
+            shot("26-permission-range-menu")
             tapTag("story-range-region")
         }
         awaitTag("story-region")
@@ -175,10 +175,13 @@ class CommunityStoriesTest {
 
         // ── 01 목록 · 02 펼침 ─────────────────────────────────────────
         awaitTag("story-row-301")
-        // 13차(S-168) — 지역 칩 · 거리 칩 한 줄
+        // 2026-12-11 — 기본은 전체. 메뉴 맨 위에 "여의도동 기준", 1km 를 고르면 바로 닫히고 좁혀진다
+        compose.onNode(hasTestTag("stories-distance") and hasText("전체", substring = true)).assertIsDisplayed()
+        tapTag("stories-area")
+        awaitTag("story-range-menu")
+        compose.onNodeWithText("여의도동 기준").assertIsDisplayed()
+        tapTag("story-range-KM1")
         compose.onNode(hasTestTag("stories-distance") and hasText("1km", substring = true)).assertIsDisplayed()
-        // UI 최종 통합안(2026-10-25) — 큰 제목 대신 목록 위 "여의도동 · 지역에서 1km" 한 줄(누르면 범위 시트 — 앞에 지역 이름이 붙어 글자 일부로 맞대어 본다)
-        compose.onNode(hasTestTag("stories-area") and hasText("여의도동", substring = true)).assertIsDisplayed()
         // 1km 밖(샛강, 약 1.05km)과 번개 글은 목록에 없다 — 끝(장소 없는 이전 글)까지 내려가 확인한다
         compose.onNodeWithTag("stories-list").performScrollToNode(hasTestTag("story-row-306"))
         compose.onAllNodesWithTag("story-row-305").assertCountEquals(0)
@@ -189,16 +192,14 @@ class CommunityStoriesTest {
         compose.onNodeWithTag("story-thumb-301").assertHasClickAction()
         shot("01-list", settle = 1_800)
 
-        // ── 17 범위 — 고르다 닫으면 그대로, "이 범위로 보기"를 눌러야 바뀐다 ───────────
-        tapTag("stories-area") // 지역 줄이 범위 시트를 연다(2026-11-07)
-        awaitTag("story-range-apply")
-        tapTag("story-range-M500")
+        // ── 17 범위 — 메뉴에서 고르면 바로 바뀐다(확인 버튼 없음) ───────────
+        tapTag("stories-area")
+        awaitTag("story-range-menu")
         shot("17-radius")
-        tapTag("story-sheet-close")
-        compose.onNode(hasTestTag("stories-distance") and hasText("1km", substring = true)).assertIsDisplayed()
-        tapTag("stories-area") // 지역 줄이 범위 시트를 연다(2026-11-07)
+        tapTag("story-range-M500")
+        compose.onNode(hasTestTag("stories-distance") and hasText("500m", substring = true)).assertIsDisplayed()
+        tapTag("stories-area")
         tapTag("story-range-KM3")
-        tapTag("story-range-apply")
         compose.onNode(hasTestTag("stories-distance") and hasText("3km", substring = true)).assertIsDisplayed()
         // 목록 → 상세 → 뒤로: 스크롤 위치와 범위가 그대로다
         openRow(305)
@@ -212,7 +213,8 @@ class CommunityStoriesTest {
         shot("17-radius-applied-3km", settle = 1_500)
 
         // ── 14 · 15 · 16 지도 → 장소 → 같은 화면 아래 목록이 그 장소로 걸러진다(CM05 · CM06) ─────────
-        tapTag("community-map") // 이야기 칸의 지도는 머리 지도 원 버튼(2026-11-07 — 목록 위 "지도 보기" 링크는 뺐다)
+        tapTag("stories-area") // 이야기 지도는 범위 메뉴 맨 아래(2026-12-11 — 머리 지도 원 버튼을 옮겼다)
+        tapTag("community-map")
         awaitTag("story-map")
         shot("14-map-overview", settle = 2_000)
         compose.onNodeWithTag("story-map-list").performScrollToNode(hasTestTag("story-thumb-302"))

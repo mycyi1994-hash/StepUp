@@ -235,6 +235,9 @@ object Routes {
     const val NOTICE = "notice/{id}"
     const val ACHIEVEMENTS = "achievements"
 
+    /** 이번 주 챌린지(서버 0144) — 러닝 시작의 챌린지 줄에서 */
+    const val CHALLENGES = "challenges"
+
     /** 업데이트 내역(2026-11-26 v12 S-339) — 설정 맨 아래 줄 · 업데이트 소식 창 「전체 보기」 */
     const val UPDATE_HISTORY = "settings/updates"
 
@@ -1275,6 +1278,10 @@ private fun MainScaffoldContent(
                         }
                     },
                     onGoals = { navController.navigate(Routes.RUN_GOALS) },
+                    onChallenges = { code ->
+                        com.stepup.android.ui.screens.challenge.ChallengeFocus.code = code
+                        navController.navigate(Routes.CHALLENGES) { launchSingleTop = true }
+                    },
                     onDiet = {
                         // 러닝 경험을 이미 골랐으면 러닝 방법으로 바로, 아니면 입력부터
                         navController.navigate(if (savedExperience != null) Routes.RUN_DIET_PLAN else Routes.RUN_DIET)
@@ -1546,6 +1553,18 @@ private fun MainScaffoldContent(
             }
             composable(Routes.ACHIEVEMENTS) {
                 AchievementsScreen(onBack = { navController.popBackStack() })
+            }
+            composable(Routes.CHALLENGES) {
+                com.stepup.android.ui.screens.challenge.ChallengesScreen(
+                    onBack = { navController.popBackStack() },
+                    // 지금 달리기 · 혼자 러닝 시작 — 러닝 시작 화면으로 돌아가 혼자 러닝(권한 안내 → 출발 전 확인)을 그대로 연다
+                    onStartSolo = {
+                        com.stepup.android.ui.screens.walk.RunMenuIntent.solo = true
+                        if (!navController.popBackStack(Routes.RUN_MENU, inclusive = false)) {
+                            navController.navigate(Routes.RUN_MENU) { launchSingleTop = true }
+                        }
+                    },
+                )
             }
             composable(Routes.UPDATE_HISTORY) {
                 com.stepup.android.ui.screens.settings.UpdateHistoryScreen(onBack = { navController.popBackStack() })
@@ -1947,6 +1966,13 @@ private fun MainScaffoldContent(
     com.stepup.android.ui.screens.profile.RunnerLevelNoticeHost(
         allowed = currentRoute in setOf(Screen.Run.route, Screen.Customize.route, Screen.Community.route, Screen.Bag.route, Screen.Profile.route) &&
             !(startTour && !firstGuideClosed) && pendingRun == null,
+    )
+
+    // 새 업적(2026-12-11 업적 시안 04) — 탭 첫 화면에서 한 번. 러닝 중 · 러너 레벨 알림이 떠 있으면 미룬다
+    com.stepup.android.ui.screens.profile.AchievementNewHost(
+        allowed = currentRoute in setOf(Screen.Run.route, Screen.Customize.route, Screen.Community.route, Screen.Bag.route, Screen.Profile.route) &&
+            !(startTour && !firstGuideClosed) && pendingRun == null,
+        onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) { launchSingleTop = true } },
     )
 
     // 첫 사용 안내(시안 02) — 러닝 홈에서만, 먼저 처리할 목적지(초대 링크 · 로그인 뒤 다시 열 초대)나 멈춘 러닝이 없을 때.

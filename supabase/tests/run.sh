@@ -26,6 +26,7 @@ if [ "$(id -u)" = "0" ]; then
   cp "$ROOT/supabase/tests/stub_auth.sql" "$RUNDIR/stub_auth.sql"
   cp "$ROOT/supabase/tests/coaching_test.sql" "$RUNDIR/coaching_test.sql"
   cp "$ROOT/supabase/tests/pup_test.sql" "$RUNDIR/pup_test.sql"
+  cp "$ROOT/supabase/tests/challenge_test.sql" "$RUNDIR/challenge_test.sql"
   cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
   chown postgres "$RUNDIR"/*.sql "$RUNDIR"/*.txt
   exec su postgres -c "RUNDIR='$RUNDIR' PGPORT='$PORT' PGBIN='$PGBIN' STANDALONE=1 bash '$ROOT/supabase/tests/run.sh'"
@@ -38,6 +39,7 @@ if [ "${STANDALONE:-0}" != "1" ]; then
   cp "$ROOT/supabase/tests/stub_auth.sql" "$RUNDIR/stub_auth.sql"
   cp "$ROOT/supabase/tests/coaching_test.sql" "$RUNDIR/coaching_test.sql"
   cp "$ROOT/supabase/tests/pup_test.sql" "$RUNDIR/pup_test.sql"
+  cp "$ROOT/supabase/tests/challenge_test.sql" "$RUNDIR/challenge_test.sql"
   cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
 fi
 
@@ -80,6 +82,8 @@ run -v rundir="$RUNDIR" -f "$RUNDIR/schema_test.sql"
 run -f "$RUNDIR/coaching_test.sql"
 # 스댕이 키우기(0140 ~ 0142) — 경제 · 미션 · 졸업 · 꾸미기 · 테마 방 · 친구 방
 run -f "$RUNDIR/pup_test.sql"
+# 이번 주 챌린지(0144) — 혼자 러닝만 · 참여 · 받기 한 번 · 지난 챌린지
+run -f "$RUNDIR/challenge_test.sql"
 # 코칭 워커 한 바퀴를 이 데이터베이스의 서버 함수에 붙여 본다(모의 공급자). node 가 없으면 못 본 것이라고 적는다
 echo "── AI 코칭 워커 ↔ 서버 함수 ─────────────────────────────────────"
 if command -v node >/dev/null 2>&1; then

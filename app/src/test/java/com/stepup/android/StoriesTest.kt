@@ -110,11 +110,13 @@ class StoriesTest {
         assertEquals("OTHER" to "", StoryReportReason.OTHER.serverReason to StoryReportReason.OTHER.note)
     }
 
-    @Test fun rangeDefaultsToOneKilometre() {
-        assertEquals(StoryRange.KM1, StoryRange.DEFAULT)
-        assertEquals(StoryRange.KM1, StoryRange.of(null))
-        assertEquals(StoryRange.KM1, StoryRange.of("nonsense"))
+    @Test fun rangeDefaultsToEverything() {
+        assertEquals(StoryRange.ALL, StoryRange.DEFAULT)
+        assertEquals(StoryRange.ALL, StoryRange.of(null))
+        assertEquals(StoryRange.ALL, StoryRange.of("nonsense"))
         assertEquals(StoryRange.KM3, StoryRange.of("KM3"))
+        // 메뉴는 넓은 것부터
+        assertEquals(listOf(StoryRange.ALL, StoryRange.KM3, StoryRange.KM1, StoryRange.M500), StoryRange.MENU)
     }
 
     @Test fun aNewPostWidensTheRangeOnlyAsFarAsNeeded() {
@@ -123,7 +125,10 @@ class StoriesTest {
         assertEquals(StoryRange.KM3, rangeToReveal(1_500.0, StoryRange.KM1))
         // 넓게 보고 있으면 좁히지 않는다
         assertEquals(StoryRange.KM3, rangeToReveal(300.0, StoryRange.KM3))
-        assertNull(rangeToReveal(5_000.0, StoryRange.KM1))
+        // 3km 밖이면 전체로 넓힌다(전체가 생겨 숨길 까닭이 없다)
+        assertEquals(StoryRange.ALL, rangeToReveal(5_000.0, StoryRange.KM1))
+        // 전체로 보고 있으면 멀어도 전체 그대로
+        assertEquals(StoryRange.ALL, rangeToReveal(50_000.0, StoryRange.ALL))
     }
 
     @Test fun draftPreviewIsItsFirstWrittenLine() {
@@ -172,6 +177,28 @@ class StoriesTest {
         val state = buildStoryList(posts, emptySet(), origin, StoryRange.KM3, null)
         assertEquals(listOf(4L, 1L, 3L, 2L), state.nearby.map { it.post.id })
         assertEquals("여의도공원", state.pins.first().place.name)
+    }
+
+    @Test fun everythingShowsAllPlacedStoriesNewestFirst() {
+        val state = buildStoryList(posts, emptySet(), origin, StoryRange.ALL, null)
+        assertEquals(listOf(4L, 1L, 3L, 2L), state.nearby.map { it.post.id })
+        // 기준점을 몰라도 전체는 보인다(거리는 비움)
+        val blind = buildStoryList(posts, emptySet(), null, StoryRange.ALL, null)
+        assertEquals(listOf(4L, 1L, 3L, 2L), blind.nearby.map { it.post.id })
+        assertNull(blind.nearby.first().meters)
+    }
+
+    @Test fun popularSortsByLikesThenCommentsThenNewest() {
+        val liked = posts.map {
+            when (it.id) {
+                3L -> it.copy(likes = 9)
+                2L -> it.copy(likes = 2, commentCount = 5)
+                1L -> it.copy(likes = 2, commentCount = 1)
+                else -> it
+            }
+        }
+        val state = buildStoryList(liked, emptySet(), origin, StoryRange.ALL, null, com.stepup.android.domain.StorySort.POPULAR)
+        assertEquals(listOf(3L, 2L, 1L, 4L), state.nearby.map { it.post.id })
     }
 
     @Test fun aChosenPlaceShowsItsPostsEvenOutsideTheRange() {

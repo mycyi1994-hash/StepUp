@@ -96,6 +96,7 @@ object AppChromePolicy {
         Destination(Routes.NOTIFICATIONS, Screen.Profile, Header.Detail),
         Destination(Routes.NOTICE, Screen.Profile, Header.Detail),
         Destination(Routes.ACHIEVEMENTS, Screen.Profile, Header.Detail),
+        Destination(Routes.CHALLENGES, Screen.Run, Header.Detail),
         // 스댕이 키우기 미리보기 — 방 그림이 머리까지 덮는다(자기 머리 · 하단 탭 없이)
         Destination(Routes.PUP, Screen.Run, Header.Form),
         // 스댕이 처음 시작 · 앨범(0140 확장판) — 방과 같이 자기 머리 · 하단 탭 없이

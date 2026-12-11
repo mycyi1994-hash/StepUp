@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 업적 2판(2026-12-11 시안 D안) -->
+<resources>
+    <string name="ach2_name">%1$s %2$s</string>
+    <string name="ach2_closest">次に近い実績</string>
+    <string name="ach2_tiers">段階</string>
+    <string name="ach2_new">新しい実績</string>
+    <string name="ach2_view">実績を見る</string>
+    <string name="ach2_amt_steps">%1$s歩</string>
+    <string name="ach2_amt_km">%1$s km</string>
+    <string name="ach2_amt_runs">%1$s回</string>
+    <string name="ach2_amt_days">%1$s日</string>
+    <string name="ach2_amt_sup">%1$s SUP</string>
+    <string name="ach2_amt_draws">%1$s回</string>
+    <string name="ach2_amt_slots">%1$s枠</string>
+    <string name="ach2_amt_times">%1$s回</string>
+    <string name="ach2_amt_count">%1$s個</string>
+    <string name="ach2_amt_level">Lv.%1$s</string>
+    <string name="ach2_goal_steps">累計%1$s歩</string>
+    <string name="ach2_goal_km">累計%1$s km</string>
+    <string name="ach2_goal_runs">ランニング%1$s回</string>
+    <string name="ach2_goal_streak">目標%1$s日連続</string>
+    <string name="ach2_goal_sup">累計%1$s SUP</string>
+    <string name="ach2_goal_draws">ガチャ%1$s回</string>
+    <string name="ach2_goal_slots">図鑑%1$s枠</string>
+    <string name="ach2_goal_upgrade">レベルアップ%1$s回</string>
+    <string name="ach2_goal_party">パーティーラン%1$s回完走</string>
+    <string name="ach2_goal_event">イベント報酬%1$s回</string>
+    <string name="ach2_goal_crew">クルー%1$s個に参加</string>
+    <string name="ach2_goal_post">投稿%1$s件</string>
+    <string name="ach2_goal_level">シューズLv.%1$s</string>
+</resources>
