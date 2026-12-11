@@ -13,8 +13,12 @@ App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" —
 낱말은 식별자를 낱말로 쪼개어 맞춘다(`Web3Credentials` → web · 3 · credentials, `okx://wallet` → okx · wallet) — `keychain` · `token` 같은
 평범한 말은 걸리지 않는다. 괜찮은 것은 ALLOW 에 까닭과 함께 적는다.
 
-usage: ci_words_scan.py APP_DIR [--report]     (ios/ 에서나 어디서나 — 파이썬 표준 라이브러리만)
-끝 값: 1 = 낱말이 남았다(--report 면 늘 0)
+`--expect 글자` 는 그 글자가 묶음의 실행 파일에서 **보여야 한다**는 뜻이다(여러 번 쓸 수 있다) — 검사가 실행 파일을 제대로 읽는지의 증거다.
+우리 코드의 글자(`chain_check_in`) · 우리 형 이름 · SDK 의 형 이름(`AuthClient`)이 보이는데 지갑 낱말은 없다면, 못 읽어서가 아니라 없어서다.
+하나라도 안 보이면 멈춘다(구역을 덜 읽고 "통과"라고 말하지 않게).
+
+usage: ci_words_scan.py APP_DIR [--report] [--expect 글자 ...]     (ios/ 에서나 어디서나 — 파이썬 표준 라이브러리만)
+끝 값: 1 = 낱말이 남았다 · 보여야 할 글자가 안 보인다(--report 면 늘 0), 2 = 쓰는 법
 """
 from __future__ import annotations
 
@@ -192,23 +196,35 @@ def texts_of(path: Path) -> list[str]:
     return out
 
 
-def scan(app: Path) -> list[tuple[str, str, str]]:
-    """(파일, 낱말, 걸린 줄) — 허락된 것은 뺀다."""
+def scan(app: Path, expect: list[str] | None = None) -> tuple[list[tuple[str, str, str]], dict[str, str], list[str]]:
+    """((파일, 낱말, 걸린 줄) — 허락된 것은 뺀다, 보여야 할 글자 → 그것이 보인 곳, 읽은 실행 파일 요약)."""
     found: list[tuple[str, str, str]] = []
+    shown_in: dict[str, str] = {}
+    binaries: list[str] = []
     for path in sorted(p for p in app.rglob("*") if p.is_file()):
         rel = str(path.relative_to(app))
         for word in hits_in(rel):
             if not allowed(word, rel):
                 found.append((rel, word, "(파일 이름)"))
         seen: set[tuple[str, str]] = set()
-        for line in texts_of(path):
+        lines = texts_of(path)
+        if lines and lines[0].startswith("{"):
+            # 실행 파일 — 읽은 구역 수와 글자 줄 수를 적고, 보여야 할 글자를 찾는다
+            labels = {LABEL.match(line).group() for line in lines if LABEL.match(line)}
+            binaries.append(f"{rel}: 구역 {len(labels)}개 · 글자 줄 {len(lines):,}개")
+            for want in expect or []:
+                if want not in shown_in:
+                    hit = next((line for line in lines if want in line), None)
+                    if hit:
+                        shown_in[want] = f"{rel} {LABEL.match(hit).group().strip() if LABEL.match(hit) else ''}"
+        for line in lines:
             for word in hits_in(LABEL.sub("", line)):
                 shown = line if len(line) <= 140 else line[:140] + "…"
                 if (word, shown) in seen or allowed(word, line):
                     continue
                 seen.add((word, shown))
                 found.append((rel, word, shown))
-    return found
+    return found, shown_in, binaries
 
 
 def self_test() -> None:
@@ -232,14 +248,33 @@ def self_test() -> None:
 
 def main() -> int:
     self_test()
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    report = "--report" in sys.argv
+    argv = sys.argv[1:]
+    expect: list[str] = []
+    args: list[str] = []
+    i = 0
+    while i < len(argv):
+        if argv[i] == "--expect" and i + 1 < len(argv):
+            expect.append(argv[i + 1])
+            i += 2
+            continue
+        if not argv[i].startswith("--"):
+            args.append(argv[i])
+        i += 1
+    report = "--report" in argv
     if len(args) != 1 or not Path(args[0]).is_dir():
         print(__doc__)
         return 2
     app = Path(args[0])
-    found = scan(app)
+    found, shown_in, binaries = scan(app, expect)
     files = sum(1 for p in app.rglob("*") if p.is_file())
+    for line in binaries:
+        print(f"실행 파일 {line}")
+    for want in expect:
+        print(f"보여야 할 글자 {want}: {shown_in.get(want, '안 보인다')}")
+    missing = [w for w in expect if w not in shown_in]
+    if missing:
+        print(f"::error::검사가 실행 파일을 제대로 읽지 못했다 — 보여야 할 글자가 안 보인다({', '.join(missing)}). 통과로 치지 않는다")
+        return 0 if report else 1
     if not found:
         print(f"낱말 검사 통과 — 파일 {files}개에 지갑 · 블록체인 · 거래소 낱말 없음")
         return 0
