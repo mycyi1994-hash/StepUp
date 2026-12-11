@@ -1,0 +1,129 @@
+# StepUp iOS — XcodeGen 설정. .xcodeproj 는 커밋하지 않는다(ios/README.md: brew install xcodegen → cd ios → xcodegen).
+name: StepUp
+
+options:
+  bundleIdPrefix: com.stepup
+  deploymentTarget:
+    iOS: "17.0"
+  developmentLanguage: en
+  createIntermediateGroups: true
+  groupSortPosition: top
+
+configFiles:
+  Debug: Config/Shared.xcconfig
+  Release: Config/Shared.xcconfig
+
+settings:
+  base:
+    SWIFT_VERSION: "5.0"
+    IPHONEOS_DEPLOYMENT_TARGET: "17.0"
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+    LOCALIZATION_PREFERS_STRING_CATALOGS: NO
+    SWIFT_EMIT_LOC_STRINGS: NO
+
+# 판은 정확히 고정한다(Package.resolved 는 만든 프로젝트 안에 생기므로 여기서 묶는다)
+packages:
+  Supabase:
+    url: https://github.com/supabase/supabase-swift
+    exactVersion: 2.55.8
+  GoogleSignIn:
+    url: https://github.com/google/GoogleSignIn-iOS
+    exactVersion: 9.2.0
+  Lottie:
+    # lottie-ios 의 공식 SPM 묶음(미리 빌드한 XCFramework — 받기 · 빌드가 빠르다)
+    url: https://github.com/airbnb/lottie-spm
+    exactVersion: 4.6.1
+  Firebase:
+    # 푸시만(FirebaseMessaging — 서버 push-send 가 FCM 하나로 보낸다). GoogleService-Info.plist 는 저장소에 넣지 않는다(없으면 푸시만 꺼짐)
+    url: https://github.com/firebase/firebase-ios-sdk
+    exactVersion: 12.8.0
+
+targets:
+  StepUp:
+    type: application
+    platform: iOS
+    sources:
+      - path: StepUp
+      # 잠금화면 현황의 모양(앱이 띄우고 위젯 확장이 그린다)
+      - path: StepUpLiveActivity/Shared
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STEPUP_BUNDLE_ID)
+        PRODUCT_NAME: StepUp
+        INFOPLIST_FILE: StepUp/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_ENTITLEMENTS: StepUp/StepUp.entitlements
+        CODE_SIGN_STYLE: Automatic
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        # 아이폰만(안드로이드도 폰 앱). 아이패드는 나중에 정한다
+        TARGETED_DEVICE_FAMILY: "1"
+    dependencies:
+      - package: Supabase
+        product: Supabase
+      - package: GoogleSignIn
+        product: GoogleSignIn
+      - package: Lottie
+        product: Lottie
+      - package: Firebase
+        product: FirebaseMessaging
+      - sdk: AuthenticationServices.framework
+      - sdk: CoreLocation.framework
+      - sdk: CoreMotion.framework
+      - sdk: UserNotifications.framework
+      - sdk: StoreKit.framework
+      - sdk: ActivityKit.framework
+      - sdk: BackgroundTasks.framework
+      - sdk: MapKit.framework
+      # 잠금화면 · 다이내믹 아일랜드 러닝 현황(Live Activity) — 앱 안에 담는다
+      - target: StepUpLiveActivity
+
+  # 잠금화면 러닝 현황(Live Activity) 위젯 확장 — 서명 없이도 빌드된다(CI 는 CODE_SIGNING_ALLOWED=NO)
+  StepUpLiveActivity:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: StepUpLiveActivity
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STEPUP_BUNDLE_ID).liveactivity
+        PRODUCT_NAME: StepUpLiveActivity
+        INFOPLIST_FILE: StepUpLiveActivity/Info.plist
+        GENERATE_INFOPLIST_FILE: NO
+        CODE_SIGN_STYLE: Automatic
+        TARGETED_DEVICE_FAMILY: "1"
+        SKIP_INSTALL: YES
+        APPLICATION_EXTENSION_API_ONLY: YES
+    dependencies:
+      - sdk: WidgetKit.framework
+      - sdk: SwiftUI.framework
+      - sdk: ActivityKit.framework
+
+  StepUpTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: StepUpTests
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: $(STEPUP_BUNDLE_ID).tests
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_HOST: $(BUILT_PRODUCTS_DIR)/StepUp.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/StepUp
+        BUNDLE_LOADER: $(TEST_HOST)
+    dependencies:
+      - target: StepUp
+
+schemes:
+  StepUp:
+    build:
+      targets:
+        StepUp: all
+        StepUpTests: [test]
+    run:
+      config: Debug
+    test:
+      config: Debug
+      gatherCoverageData: false
+      targets:
+        - StepUpTests
+    archive:
+      config: Release
