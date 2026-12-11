@@ -70,11 +70,10 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-01", today: "2026-12-02"), 0)
         XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-02", today: "2026-12-02"), 4)
         XCTAssertEqual(DrawStatus.seenOn(count: 3, day: nil, today: "2026-12-02"), 3)
-        let linked = DrawStatus(runToday: 2, walletLinked: true)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: linked), 2)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: nil, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 5, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: DrawStatus(runToday: 2, walletLinked: false)), 0)
+        let now = DrawStatus(runToday: 2)
+        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: now), 2)
+        XCTAssertEqual(DrawStatus.runChancesAdded(seen: nil, now: now), 0)
+        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 5, now: now), 0)
     }
 
     func testDrawMemoryRemembersRunChancesPerAccountAndDay() throws {
@@ -90,12 +89,9 @@ final class EconomyExtrasTests: XCTestCase {
     }
 
     func testDrawStatusReadsRunToday() {
-        let status = DrawStatus(JSONObject(["run_today": NSNumber(value: 2), "wallet_linked": NSNumber(value: true), "reward_left": NSNumber(value: 3)]))
+        let status = DrawStatus(JSONObject(["run_today": NSNumber(value: 2), "reward_left": NSNumber(value: 3)]))
         XCTAssertEqual(status.runToday, 2)
-        XCTAssertTrue(status.walletLinked)
         XCTAssertEqual(status.rewardLeft, 3)
-        XCTAssertEqual(status.giftOnLink, 0)
-        XCTAssertEqual(DrawStatus(JSONObject(["gift_on_link": NSNumber(value: 10)])).giftOnLink, 10)
     }
 
     // MARK: - 행운 · 경험치 병

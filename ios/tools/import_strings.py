@@ -11,14 +11,15 @@
 
 - iOS 에서만 다르게 쓰는 글은 `ios/tools/strings_ios.json`(언어 → 키 → 글, 안드로이드 서식 그대로)이 덮어쓴다 — 지금은 "베타"라는 말을 빼는 데 쓴다
   (App Store 심사 지침 2.2 — 베타라고 적힌 앱은 받지 않는다). iOS 화면이 쓰는 글에 그 말이 다시 들어오면 이 도구가 멈춘다.
-- 블록체인 판(안드로이드 WEB3)에만 있는 기능의 글 — NFT 발행 · 꺼내기(출금) · 체인 기록 · 지갑 보상 뽑기 — 은 iOS 코드가 부르지 않으면 넣지 않는다
-  (App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" — 2026-12-09 반려: 앱 파일 안의 쓰지 않는 지갑 · NFT 글).
-  iOS 화면이 그런 글을 부르면 이 도구가 멈춘다 — 화면 글을 strings_ios.json 으로 바꾸거나 CRYPTO_OK 에 까닭과 함께 더한다.
-  글은 네 언어 모두 보고, 부르지 않는 키는 이름(nft · wallet · chain …)으로도 뺀다. "부른다"는 글자 그대로 적힌 키와
-  코드가 만들어 부르는 꼴(끼워 넣기 `"shoe_" + 번호` · 서식 `"oldshoe_%@_%02d"` · 이어 붙이기 `"iv3_filter_" + x`)을 함께 본다(`swift_templates`).
-- iOS 에 없는 기능(스댕이 키우기 `pup_` · 라이트 판 `lite_` · `lsh_`)의 글도 iOS 코드가 부르지 않으면 넣지 않는다(`ABSENT_NAMES` —
-  같은 2.5.19: 앱 파일 안에 아직 없는 기능을 말하는 글을 남기지 않는다). 러닝 홈의 스댕이 배너 · "준비 중" 글처럼 화면이 부르는 것은 그대로.
-- 옛 신발 이름 키 `nft_<속성>_<번호>` 는 iOS 에서 `oldshoe_<속성>_<번호>` 로 옮긴다(`IOS_RENAME` — 앱 파일에 그 낱말을 남기지 않는다).
+- **iOS 코드가 부르는 글만 넣는다**(App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" — 2026-12-09 · 12-11 두 번 반려:
+  앱 파일 안의 지갑 · 체인 글). 안드로이드에만 있는 화면(지갑 · 거래소 · 체인 기록 · 스댕이 키우기 · 라이트 판 …)의 글은 iOS 묶음에 들어가지 않는다.
+  "부른다"는 글자 그대로 적힌 키와 코드가 만들어 부르는 꼴(끼워 넣기 `"shoe_" + 번호` · 서식 `"oldshoe_%@_%02d"` ·
+  이어 붙이기 `"iv3_filter_" + x`)을 함께 본다(`swift_templates`). 새 꼴로 키를 만들면 여기서 잡히는지 본다 — `L("…")` 로 글자 그대로 부른 키가
+  만든 파일에 없으면 이 도구가 멈춘다.
+- iOS 앱에는 지갑 · 블록체인 · 신발 거래 기능이 없다(2026-12-11 지갑 주소 연결까지 뺐다). iOS 화면이 부르는 글에 그런 말(`CRYPTO_WORDS` ·
+  `MARKET_WORDS`, 네 언어 모두)이 있거나 키 이름에 그런 낱말(`CRYPTO_NAMES`)이 있으면 이 도구가 멈춘다 — 글은 strings_ios.json 으로 바꾸고
+  이름은 `IOS_RENAME` 으로 옮긴다. 허락 목록은 없다.
+- `IOS_RENAME`: 옛 신발 이름 키 `nft_<속성>_<번호>` → `oldshoe_<속성>_<번호>`, SUP 내역 화면의 `…wallet…` 키 → `…sup…`(앱 파일에 그 낱말을 남기지 않는다).
 
 다시 돌리기: python3 ios/tools/import_strings.py (저장소 어디서든). --check 는 파일이 지금 안드로이드 문자열과 같은지만 본다.
 """
@@ -39,21 +40,26 @@ IOS_ONLY = ROOT / "ios/tools/strings_ios.json"
 SWIFT = [ROOT / "ios/StepUp", ROOT / "ios/StepUpLiveActivity"]
 # App Store 심사 지침 2.2 — 앱이 스스로 베타 · 시험판이라고 적으면 받지 않는다
 BETA_WORDS = re.compile(r"\bbeta\b|베타|ベータ|测试版|内测|公测|封闭测试|公开测试|测试邀请", re.IGNORECASE)
-# App Store 심사 지침 2.5.19 — iOS 에 없는 블록체인 기능(발행 · 출금 · 체인 · 지갑 보상)을 말하는 글(네 언어 모두 본다)
+# App Store 심사 지침 2.5.19 — iOS 에 없는 블록체인 기능(지갑 · 발행 · 출금 · 체인)을 말하는 글(네 언어 모두 본다)
 CRYPTO_WORDS = re.compile(
     r"web3|wallet|metamask|okx|rabby|blockchain|on-?chain|\bchain\b|\bnft|\bmint|withdraw|token|crypto|giwa|testnet|mainnet"
     r"|지갑|블록체인|체인|민팅|발행|출금|꺼내|토큰|가상자산"
     r"|ウォレット|ブロックチェーン|チェーン|ミント|出金|トークン|暗号資産|仮想通貨"
     r"|钱包|区块链|链上|铸造|提现|代币|加密货币|虚拟货币", re.IGNORECASE)
-# 부르지 않는 키는 이름으로도 뺀다(글에 낱말이 없어도 — "Connect for premium draws" 같은 지갑 보상 글)
-CRYPTO_NAMES = re.compile(r"(^|_)(nft|wallet|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet)(_|\.|$)")
-# iOS 에서만 다른 이름으로 옮기는 키(정규식 → 바꿀 글) — 옛 신발 이름: 안드로이드 nft_fire_01 → iOS oldshoe_fire_01
-IOS_RENAME = ((re.compile(r"^nft_((?:fire|water|wind|lightning)_\d\d)$"), r"oldshoe_\1"),)
-# iOS 화면이 부르는 글 가운데 위 낱말이 있어도 되는 것 — 지갑 주소 연결(스토어 판 기능, 심사 메모 · 설명에 적었다)과
-# 그 첫 연결 선물(뽑기 "기회 받는 방법"의 dv2_rules_first_link — 서버 0137 이 선물 상급 뽑기로 준다)만
-CRYPTO_OK = re.compile(r"^(wc_.*|wl_web3.*|wl_linked_.*|set_web3_wallet|set_wallet_.*|pv3_wallet_linked|dv2_rules_first_link|dv2_action_connect)$")
-# iOS 에 없는 기능의 글 — 부르지 않으면 뺀다(스댕이 키우기 · 라이트 판, 안드로이드도 테스트 판에만 연다)
-ABSENT_NAMES = re.compile(r"^(pup|lite|lsh)_")
+# 신발을 사고파는 거래소 — iOS 에 없는 기능(안드로이드도 거래는 쉬는 중)
+MARKET_WORDS = re.compile(
+    r"marketplace|\bmarket\b|\btrad(?:e|es|ed|ing)\b|\bbids?\b|\blistings?\b"
+    r"|거래|매물|입찰|시세|取引|マーケット|出品|入札|交易|市场|挂单|出价", re.IGNORECASE)
+# iOS 화면이 부르는 키는 이름에도 이 낱말이 없어야 한다(키 이름도 앱 파일에 글자로 남는다)
+CRYPTO_NAMES = re.compile(r"(^|_)(nft|wallet|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet|market)(_|\.|$)")
+# iOS 에서만 다른 이름으로 옮기는 키(정규식 → 바꿀 글) — 옛 신발 이름: 안드로이드 nft_fire_01 → iOS oldshoe_fire_01,
+# SUP 내역 화면(안드로이드 "지갑" 화면의 내역 부분)이 쓰는 키
+IOS_RENAME = (
+    (re.compile(r"^nft_((?:fire|water|wind|lightning)_\d\d)$"), r"oldshoe_\1"),
+    (re.compile(r"^me_path_wallet$"), "me_path_sup"),
+    (re.compile(r"^pv3_wallet_(have|earned|spent)$"), r"pv3_sup_\1"),
+    (re.compile(r"^set_wallet_linked$"), "set_account_linked"),
+)
 # iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
 # 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).
 TEMPLATE_KEYS = {
@@ -278,18 +284,31 @@ def beta_words(merged: dict[str, dict[str, str]]) -> list[str]:
     return out
 
 
-def crypto_keys(texts: dict[str, list[str]], used: set[str], templates: list[re.Pattern[str]]) -> tuple[set[str], list[str]]:
-    """블록체인 기능 글 · iOS 에 없는 기능의 글 — (iOS 가 부르지 않아 뺄 키, iOS 가 부르는데 허락되지 않은 키). texts: 키 → 네 언어의 글."""
-    drop: set[str] = set()
+def called(key: str, used: set[str], templates: list[re.Pattern[str]]) -> bool:
+    """iOS 코드가 부르는 키인가 — 글자 그대로(배열은 `이름.번호` 의 이름) 또는 만들어 부르는 꼴."""
+    return key.split(".")[0] in used or any(t.match(key) for t in templates)
+
+
+def hidden_words(texts: dict[str, list[str]], keep: set[str]) -> list[str]:
+    """iOS 가 부르는 글 가운데 iOS 에 없는 기능(지갑 · 블록체인 · 거래소)을 말하는 것. texts: 키 → 네 언어의 글."""
     bad: list[str] = []
-    for key, rows in texts.items():
-        worded = any(CRYPTO_WORDS.search(row) for row in rows)
-        if key.split(".")[0] in used or any(t.match(key) for t in templates):
-            if worded and not CRYPTO_OK.match(key):
-                bad.append(f"{key}: {rows[0]}")
-        elif worded or CRYPTO_NAMES.search(key) or ABSENT_NAMES.search(key):
-            drop.add(key)
-    return drop, sorted(bad)
+    for key in sorted(keep):
+        rows = texts[key]
+        hit = next((row for row in rows if CRYPTO_WORDS.search(row) or MARKET_WORDS.search(row)), None)
+        if hit is not None:
+            bad.append(f"{key}: {hit}")
+        elif CRYPTO_NAMES.search(key):
+            bad.append(f"{key}: 키 이름(IOS_RENAME 으로 옮긴다)")
+    return bad
+
+
+def swift_calls() -> set[str]:
+    """`L("키")` · `L("키", …)` 처럼 글자 그대로 부른 키 — 만든 파일에 꼭 있어야 한다."""
+    found: set[str] = set()
+    for folder in SWIFT:
+        for path in folder.rglob("*.swift"):
+            found.update(re.findall(r'\bL\(\s*"([A-Za-z0-9_.]+)"\s*[,)]', path.read_text(encoding="utf-8", errors="ignore")))
+    return found
 
 
 def build() -> dict[Path, str]:
@@ -306,18 +325,29 @@ def build() -> dict[Path, str]:
         if len(full[lang]) != len(rows):
             raise SystemExit("IOS_RENAME 이 두 키를 같은 이름으로 옮긴다")
         plurals_of[lang] = {**base_plurals, **plurals}
-    # 블록체인 글은 iOS 덮어쓰기를 적용한 네 언어의 글로 본다(바꾼 글은 걸리지 않게)
+    # iOS 코드가 부르는 글만 남긴다. 낱말은 iOS 덮어쓰기를 적용한 네 언어의 글로 본다(바꾼 글은 걸리지 않게)
+    used, templates = swift_keys(), swift_templates()
     texts = {key: [full[lang].get(key, "") for _, lang in LANGS] for key in full["en"]}
-    drop, bad = crypto_keys(texts, swift_keys(), swift_templates())
+    keep = {key for key in texts if called(key, used, templates)}
+    plural_keep = {key for key in base_plurals if called(key, used, templates)}
+    for key in sorted(plural_keep):
+        texts[key] = [form for _, lang in LANGS for form in plurals_of[lang][key].values()]
+    bad = hidden_words(texts, keep | plural_keep)
     if bad:
-        raise SystemExit("iOS 화면이 쓰는 글에 블록체인 판 기능 말이 있다(App Store 심사 2.5.19) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "
-                         + "\n  ".join(bad))
+        raise SystemExit("iOS 화면이 쓰는 글에 iOS 에 없는 기능(지갑 · 블록체인 · 거래소) 말이 있다(App Store 심사 2.5.19) — "
+                         "ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  " + "\n  ".join(bad))
+    missing = sorted(swift_calls() - keep - plural_keep)
+    if missing:
+        raise SystemExit("iOS 코드가 부르는데 안드로이드 문자열에 없는 키(이름을 바꿨으면 IOS_RENAME 에 더한다): " + ", ".join(missing))
+    stale = sorted(ios_key(k) for rows in ios_only.values() for k in rows if ios_key(k) not in keep)
+    if stale:
+        raise SystemExit(f"{IOS_ONLY.relative_to(ROOT)} — iOS 코드가 부르지 않는 키의 글(지운다): " + ", ".join(sorted(set(stale))))
     merged: dict[str, dict[str, str]] = {}
     for _, lang in LANGS:
         lproj = OUT / f"{lang}.lproj"
-        merged[lang] = {k: v for k, v in full[lang].items() if k not in drop}
+        merged[lang] = {k: v for k, v in full[lang].items() if k in keep}
         files[lproj / "Localizable.strings"] = render_strings(lang, merged[lang])
-        files[lproj / "Localizable.stringsdict"] = render_stringsdict(plurals_of[lang])
+        files[lproj / "Localizable.stringsdict"] = render_stringsdict({k: v for k, v in plurals_of[lang].items() if k in plural_keep})
     beta = beta_words(merged)
     if beta:
         raise SystemExit("iOS 화면이 쓰는 글에 '베타'가 있다(App Store 심사 2.2) — ios/tools/strings_ios.json 에 이 키의 글을 더한다:\n  "

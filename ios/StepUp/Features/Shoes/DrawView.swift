@@ -16,19 +16,11 @@ struct DrawView: View {
     @State private var historyOpen = false
 
     enum Sheet: String, Identifiable {
-        case odds, boxes, freeInfo, connect
+        case odds, boxes, freeInfo
         var id: String { rawValue }
     }
 
     private var draws: DrawStore { model.draws }
-
-    /// 다른 탭에서 연 상급 칸 링크(`drawPremium`) — 상급 칸을 고르고 수를 다시 읽는다
-    private func takePremiumLink() {
-        guard LinkRouter.shared.pending == .drawPremium else { return }
-        tab = .premium
-        LinkRouter.shared.consume()
-        Task { await draws.refresh() }
-    }
 
     /// 시트를 닫고 닫힌 뒤에 [next](다른 창을 바로 겹쳐 띄우지 않는다)
     private func then(_ next: @escaping () -> Void) {
@@ -44,13 +36,9 @@ struct DrawView: View {
             onCheck: { Task { await draws.checkPending() } },
             onBoxes: { sheet = .boxes }, onOdds: { sheet = .odds }, onFreeInfo: { sheet = .freeInfo },
             onReload: { Task { await draws.refresh() } }, onBuy: { shop = DrawShopRequest(ask: $0) }, onHistory: { historyOpen = true },
-            onRefresh: { await draws.refresh() }, onShop: { shop = DrawShopRequest(ask: nil) },
-            onConnect: { sheet = .connect }
+            onRefresh: { await draws.refresh() }, onShop: { shop = DrawShopRequest(ask: nil) }
         )
         .task { await draws.refresh() }
-        // 지갑 주소 연결 완료의 "상급 뽑기 하러 가기"(내 정보 · 설정에서 연결했을 때)
-        .onAppear { takePremiumLink() }
-        .onChange(of: LinkRouter.shared.pending) { _, _ in takePremiumLink() }
         .onChange(of: draws.busy) { _, busy in if busy { flowOpen = true } }
         .onChange(of: draws.outcome) { _, outcome in if outcome != nil { flowOpen = true } }
         .fullScreenCover(isPresented: $flowOpen, onDismiss: { draws.outcome = nil }) {
@@ -64,8 +52,6 @@ struct DrawView: View {
             })
         }
         .sheet(item: $sheet, onDismiss: {
-            // 지갑 고르기 창에서 돌아오면 첫 연결 선물이 들어왔을 수 있다
-            Task { await draws.refresh() }
             let next = afterSheet
             afterSheet = nil
             next?()
@@ -74,8 +60,6 @@ struct DrawView: View {
             case .odds: DrawOddsSheet(initialKind: tab)
             case .boxes: BoxSourcesSheet(onShop: { then { shop = DrawShopRequest(ask: nil) } })
             case .freeInfo: DrawFreeEmptySheet(onSeePremium: { then { tab = .premium } })
-            case .connect:
-                WalletConnectSheet(gift: draws.status?.giftOnLink ?? 0, onOpenDraw: { tab = .premium }).presentationDetents([.large])
             }
         }
         .fullScreenCover(item: $shop) { request in BoxShopView(ask: request.ask) }
@@ -108,8 +92,6 @@ struct DrawHomeContent: View {
     var onRefresh: () async -> Void = {}
     /// "SUP로 상자 사기" 제목 — 상자 사기 판(안드로이드 `onBuyBox(null)`)
     var onShop: () -> Void = {}
-    /// 상급 무대의 "지갑 주소 연결하고 N회 받기" — 지갑 고르기 창(안드로이드 블록체인 판 `DrawCardAction.Connect`)
-    var onConnect: () -> Void = {}
 
     var body: some View {
         GeometryReader { proxy in
@@ -246,12 +228,8 @@ struct DrawHomeContent: View {
             } else if kind == .free {
                 StagePill(text: L("dv2_action_free_info")) { onFreeInfo() }
                     .accessibilityIdentifier("draw-\(key)-action")
-            } else if !status.walletLinked && status.giftOnLink > 0 {
-                // 상급 기회가 없고 지갑 주소를 연결한 적이 없으면 여기서 바로 연결(안드로이드 블록체인 판 `PremiumMode.Connect`)
-                StagePill(text: L("dv2_action_connect", status.giftOnLink)) { onConnect() }
-                    .accessibilityIdentifier("draw-\(key)-connect")
             } else {
-                // 그 밖에 상급 기회가 없으면 받는 길로(기회 받는 방법의 상급 쪽 — 상급 상자)
+                // 상급 기회가 없으면 받는 길로(기회 받는 방법의 상급 쪽 — 상급 상자)
                 StagePill(text: L("dv2_rules_title")) { onOdds() }
                     .accessibilityIdentifier("draw-\(key)-action")
             }

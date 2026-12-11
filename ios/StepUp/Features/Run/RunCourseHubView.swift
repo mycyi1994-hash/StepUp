@@ -682,7 +682,7 @@ struct CourseRecorderCard: View {
             Spacer().frame(height: 12)
             CourseGroupedList(items: [CourseRecStep(id: 0, key: "")]) { _ in
                 HStack(spacing: 14) {
-                    Image(systemName: "bitcoinsign.circle").font(.system(size: 22)).foregroundStyle(StepUpColors.accentText)
+                    Image(systemName: "s.circle").font(.system(size: 22)).foregroundStyle(StepUpColors.accentText)
                     Text(CourseText.perKm).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.label)
                         .frame(maxWidth: .infinity, alignment: .leading)
                 }

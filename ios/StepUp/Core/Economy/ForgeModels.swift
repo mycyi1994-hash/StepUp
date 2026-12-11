@@ -167,8 +167,6 @@ enum ForgeXp {
         case "IN_ROOM": return "fxp_block_in_room"
         case "LOCKED": return "fxp_block_locked"
         case "NO_VALUE": return "fxp_block_no_value"
-        case "LISTED": return "upg_block_listed"
-        case "ON_CHAIN": return "upg_block_chain"
         case "EQUIPPED": return "upg_block_equipped"
         case "LEVEL": return "upg_block_level"
         default: return "upg_block_locked"

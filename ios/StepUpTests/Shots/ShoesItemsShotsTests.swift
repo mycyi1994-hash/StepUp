@@ -151,7 +151,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
     }
 
     private var drawStatus: DrawStatus {
-        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, runToday: 1, walletLinked: true)
+        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, runToday: 1)
     }
 
     private var boxStatus: BoxStatus? {
@@ -179,27 +179,14 @@ final class ShoesItemsShotsTests: ShotTestCase {
             }
             .background(StepUpColors.background)
         }
-        // 상급 기회 0 · 지갑 연결 전인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "지갑 주소 연결하고 10회 받기"
-        let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, giftOnLink: 10)
+        // 상급 기회 0 인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "기회 받는 방법"
+        let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7)
         shotBoth("SHOEB_03b_draw_premium_empty") {
             VStack(spacing: 0) {
                 ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
                 StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
                 DrawHomeContent(
                     status: fresh, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
-                    onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
-                )
-            }
-            .background(StepUpColors.background)
-        }
-        // 연결한 적 있고 상급 기회 0 — 무대의 버튼은 "기회 받는 방법"
-        let linkedEmpty = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, walletLinked: true)
-        shotBoth("SHOEB_03c_draw_premium_linked_empty") {
-            VStack(spacing: 0) {
-                ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
-                StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
-                DrawHomeContent(
-                    status: linkedEmpty, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
                     onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
                 )
             }
@@ -379,29 +366,6 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16).padding(.horizontal, -6)
             }
-        }
-        // 지갑 주소를 연결한 적 없는 계정 — 상급의 받는 길에 "지갑 주소 처음 연결 +10회"
-        shotBoth("SHOEB_05b_odds_link_gift") {
-            self.overDetail(list[1]) {
-                Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
-                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium, linkGift: 10)
-                    .padding(.top, 16).padding(.horizontal, -6)
-            }
-        }
-    }
-
-    // MARK: - 거래소 · 상자 사기(안드로이드 ShoeCareV3ShotsTest.Market · ShoesDrawShotsTest.Shop 견본)
-
-    @MainActor func testMarket() {
-        func q(_ rarity: String, _ model: Int, _ last: Double?) -> MarketQuote {
-            MarketQuote(key: MarketModelKey(faction: "NONE", rarity: rarity, variant: 0, modelId: model), supply: 10, lastPrice: last)
-        }
-        let board = MarketBoardState(loading: false, problem: nil,
-                                     quotes: [q("RARE", 1101, 84.2), q("EPIC", 1203, 420), q("RARE", 1108, 96.5), q("RARE", 1110, 12.8), q("RARE", 1112, nil)],
-                                     tradable: 48.2)
-        shotBoth("SHOE_C_18_market") {
-            MarketBoardContent(board: board, message: nil, listingName: { _ in nil }, onBack: {}, onOpenModel: { _ in },
-                               onCancelListing: { _ in }, onCancelBid: { _ in }, onRetry: {}, onConsumeMessage: {})
         }
     }
 

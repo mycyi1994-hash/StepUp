@@ -499,7 +499,6 @@ enum InboxText {
         switch type {
         case InboxType.rewardEarned: return "circle.circle"
         case InboxType.goalReached: return "trophy"
-        case InboxType.sneakerMinted: return "shoe"
         case InboxType.sneakerUpgraded: return "chart.line.uptrend.xyaxis"
         case InboxType.boostActivated: return "flame"
         case InboxType.crewJoined: return "shield"

@@ -21,7 +21,6 @@ struct InboxItem: Codable, Equatable, Identifiable, Sendable {
 enum InboxType {
     static let rewardEarned = "REWARD_EARNED"
     static let goalReached = "GOAL_REACHED"
-    static let sneakerMinted = "SNEAKER_MINTED"
     static let sneakerUpgraded = "SNEAKER_UPGRADED"
     static let boostActivated = "BOOST_ACTIVATED"
     static let crewJoined = "CREW_JOINED"

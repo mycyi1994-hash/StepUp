@@ -9,8 +9,6 @@ struct ShoeDetailView: View {
     @Environment(\.colorScheme) private var scheme
     let shoeId: Int64
     let openForge: () -> Void
-    /// ⋯ 신발 관리의 "신발 거래소"(안드로이드 `onOpenMarket` — 없으면 줄이 없다)
-    var openMarket: (() -> Void)?
 
     @State private var sheet: Sheet?
     @State private var wearing = false
@@ -70,7 +68,7 @@ struct ShoeDetailView: View {
         )
     }
 
-    /// ⋯ 신발 관리(안드로이드 `ManageSheet`) — 제목 25 · 이름 · 번호, 줄(수리 · 판매하기(거래 멈춤 — 늘 막힘) · 스탯 포인트)
+    /// ⋯ 신발 관리(안드로이드 `ManageSheet`) — 제목 25 · 이름 · 번호, 줄(수리 · 스탯 포인트 · 기록)
     private func manageSheet(_ shoe: ServerSneaker) -> some View {
         let pointsOn = shoe.inApp && (shoe.pointsFree > 0 || shoe.pointsRespec)
         return VStack(alignment: .leading, spacing: 10) {
@@ -81,20 +79,12 @@ struct ShoeDetailView: View {
             .padding(.trailing, 40)
             Spacer().frame(height: 2)
             manageRow(L("care_repair"), L("care_durability_now", "\(shoe.durabilityPercent)%"), enabled: shoe.repairable) { sheet = .repair }
-            manageRow(L("care_sell"), L("market_trading_paused_short"), enabled: false) {}
             if shoe.hasPoints {
                 let note: String = shoe.pointsFree > 0 ? L("points_manage_free", shoe.pointsFree)
                     : shoe.pointsRespec ? L("points_manage_respec") : L("v4s_points_manage_done", ["COMMON": 2, "RARE": 3, "EPIC": 4, "LEGENDARY": 5, "REDLINE": 6, "FINISH": 8][shoe.rarity.rawValue] ?? 2)
                 manageRow(L("points_title"), note, enabled: pointsOn) { sheet = .points }
             }
             manageRow(L("care_record"), nil, enabled: true) { sheet = .record }
-            // 시세판 입구 — 거래는 쉬는 중이어도 시세 · 거두기는 된다
-            if let openMarket {
-                manageRow(L("sv3c_market_title"), nil, enabled: true) {
-                    sheet = nil
-                    openMarket()
-                }
-            }
             Spacer(minLength: 0)
         }
         .padding(20)

@@ -9,8 +9,6 @@ struct ShoesTabView: View {
         case detail(Int64)
         case forge(Int64)
         case dex
-        case market
-        case marketModel(MarketModelKey)
     }
 
     @Environment(AppModel.self) private var model
@@ -41,20 +39,16 @@ struct ShoesTabView: View {
             .navigationDestination(for: Route.self) { route in
                 switch route {
                 case .detail(let id):
-                    ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) }, openMarket: { path.append(.market) })
+                    ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) })
                 case .forge(let id):
                     ShoeForgeView(targetId: id)
-                case .market:
-                    MarketBoardView(openModel: { path.append(.marketModel($0)) })
-                case .marketModel(let key):
-                    MarketModelView(key: key)
                 case .dex:
                     SneakerDexView(shoes: model.shoes.sneakers, name: { model.shoes.name($0) }, onOpen: { path.append(.detail($0)) })
                 }
             }
         }
         .task { await model.shoes.refresh() }
-        // 뽑기로 가는 링크(알림 · 지갑 주소 연결 완료) — 뽑기 칸을 연다. 상급 칸 고르기는 뽑기 화면이 받는다(`drawPremium`)
+        // 뽑기로 가는 링크(알림) — 뽑기 칸을 연다
         .onAppear { openDrawLink() }
         .onChange(of: LinkRouter.shared.pending) { _, _ in openDrawLink() }
         .onChange(of: scenePhase) { _, phase in
@@ -68,9 +62,6 @@ struct ShoesTabView: View {
             path = []
             section = .draw
             LinkRouter.shared.consume()
-        case .drawPremium:
-            path = []
-            section = .draw
         default: break
         }
     }

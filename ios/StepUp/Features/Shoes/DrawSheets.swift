@@ -14,8 +14,7 @@ struct DrawOddsSheet: View {
                 .accessibilityAddTraits(.isHeader)
             DrawRulesContent(
                 dailyTotal: draws.status?.dailyTotal ?? 0, odds: draws.odds,
-                premiumShown: DrawPanels.premiumShown, initialKind: initialKind,
-                linkGift: draws.status?.giftOnLink ?? 0
+                premiumShown: DrawPanels.premiumShown, initialKind: initialKind
             )
             .padding(.top, 16)
             .padding(.horizontal, -4)
@@ -26,14 +25,12 @@ struct DrawOddsSheet: View {
     }
 }
 
-/// 기회 받는 방법의 몸(상태 없는 그림 — 화면 캡처도 이것을 그린다). 스토어 판 — 러닝 줄은 없다.
-/// 상급의 "지갑 주소 처음 연결 +N회"는 서버가 아직 줄 수(`gift_on_link`)가 있을 때만(0137 — 선물로 들어온다)
+/// 기회 받는 방법의 몸(상태 없는 그림 — 화면 캡처도 이것을 그린다). 러닝 줄은 없다.
 struct DrawRulesContent: View {
     let dailyTotal: Int
     let odds: DrawOdds?
     let premiumShown: Bool
     let initialKind: DrawKind
-    var linkGift = 0
     @State private var picked: DrawKind?
 
     var body: some View {
@@ -51,7 +48,7 @@ struct DrawRulesContent: View {
                 .overlay(RoundedRectangle(cornerRadius: 22).stroke(StepUpColors.rim, lineWidth: 1))
             }
             let ways: [(String, String)] = premium
-                ? (linkGift > 0 ? [(L("dv2_rules_first_link"), L("dv2_count_plus", linkGift))] : []) + [(L("boxes_premium"), L("dv2_plus_one"))]
+                ? [(L("boxes_premium"), L("dv2_plus_one"))]
                 : (dailyTotal > 0 ? [(L("dv2_rules_daily"), L("dv2_count_plus", dailyTotal))] : []) + [(L("boxes_normal"), L("dv2_plus_one"))]
             HStack(spacing: 16) {
                 BoxArt(kind: kind).frame(width: 120)

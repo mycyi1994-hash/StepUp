@@ -352,7 +352,7 @@ private struct AchievementTile: View {
         case .DISTANCE: return "figure.walk"
         case .SESSIONS: return "trophy.fill"
         case .STREAK: return "flame.fill"
-        case .SUP: return "wallet.pass.fill"
+        case .SUP: return "s.circle.fill"
         case .MINT: return "sparkles"
         case .COLLECTION: return "rosette"
         case .UPGRADE: return "chart.line.uptrend.xyaxis"

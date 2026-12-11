@@ -70,7 +70,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP04() {
         let day: Int64 = 86_400_000
         // 안드로이드 장면 값(잔액 48.2 · 모은 312.4 · 쓴 264.2) — iOS 는 합을 줄에서 세므로 오래된 두 줄을 더해 같은 합을 만든다(화면 아래)
-        let rows: [WalletEntry] = [
+        let rows: [SupEntry] = [
             .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2, description: ""),
             .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1, description: ""),
             .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1, description: ""),
@@ -79,23 +79,10 @@ final class ProfileV3ShotsTests: ShotTestCase {
             .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1, description: ""),
             .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1, description: ""),
         ]
-        shotBoth("PROFILE_04_wallet") {
+        shotBoth("PROFILE_04_sup_history") {
             NavigationStack {
-                WalletContent(load: .ready(rows), web3: .linked, zone: TimeZone(identifier: "Asia/Seoul") ?? .current)
+                SupHistoryContent(load: .ready(rows), zone: TimeZone(identifier: "Asia/Seoul") ?? .current)
             }
-        }
-    }
-
-    @MainActor func testP04b() {
-        shotBoth("PROFILE_04b_wallet_connect") { self.sheet(WalletConnectContent(phase: .pick)) }
-        // 아직 지갑을 연결한 적 없는 계정 — 서버 gift_on_link 10 이면 첫 연결 선물 한 줄(0137)
-        shotBoth("PROFILE_04c_wallet_connect_gift") { self.sheet(WalletConnectContent(phase: .pick, gift: 10)) }
-        // 연결 완료 — 선물을 받았을 때(상급 뽑기 하러 가기 · 확인) · 연결한 적 있는 계정(확인만)
-        shotBoth("PROFILE_04d_wallet_linked_gift") {
-            self.sheet(WalletConnectContent(phase: .linked, picked: .metamask, linkedAddress: "0x1234…abcd", received: 10))
-        }
-        shotBoth("PROFILE_04e_wallet_linked") {
-            self.sheet(WalletConnectContent(phase: .linked, picked: .okx, linkedAddress: "0x9f3c…07e2"))
         }
     }
 
@@ -152,7 +139,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP13() {
         shotBoth("PROFILE_13_accounts") {
-            NavigationStack { ConnectedAccountsContent(signedIn: true, account: "runner@example.org", wallet: .linked) }
+            NavigationStack { ConnectedAccountsContent(signedIn: true, account: "runner@example.org") }
         }
     }
 

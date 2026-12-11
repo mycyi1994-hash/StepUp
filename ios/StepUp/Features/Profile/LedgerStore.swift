@@ -16,7 +16,7 @@ struct LedgerEntry: Decodable, Equatable, Identifiable, Sendable {
     var timestamp: Int64 { AccountTime.parse(occurredAt).map { Int64($0.timeIntervalSince1970 * 1000) } ?? 0 }
 }
 
-/// 원장 받기(안드로이드 `EconomyApi.ledgerPage` — 번호 순 1,000 줄씩) · 지갑 · 업적이 읽는다
+/// 원장 받기(안드로이드 `EconomyApi.ledgerPage` — 번호 순 1,000 줄씩) · SUP 내역 · 업적이 읽는다
 enum LedgerStore {
     /// 이 계정 원장 전부(최대 10쪽) — 못 받으면 nil
     @MainActor

@@ -9,7 +9,7 @@ struct ProfileView: View {
     @State private var path: [Route] = []
     @State private var showLevel = false
 
-    enum Route: Hashable { case settings, edit, inbox, achievements, wallet }
+    enum Route: Hashable { case settings, edit, inbox, achievements, sup }
 
     var body: some View {
         NavigationStack(path: $path) {
@@ -17,7 +17,7 @@ struct ProfileView: View {
                 profile: profile,
                 achievements: achievements.loaded ? (achievements.unlockedCount, achievements.list.count) : nil,
                 onAchievements: { path.append(.achievements) },
-                onWallet: { path.append(.wallet) },
+                onSupHistory: { path.append(.sup) },
                 onSettings: { path.append(.settings) },
                 onEdit: { path.append(.edit) },
                 onLevel: { showLevel = true },
@@ -42,7 +42,7 @@ struct ProfileView: View {
                 case .edit: ProfileEditView()
                 case .inbox: InboxView(onOpenSettings: { path.append(.settings) })
                 case .achievements: AchievementsView()
-                case .wallet: WalletView()
+                case .sup: SupHistoryView()
                 }
             }
             .sheet(isPresented: $showLevel) {
@@ -62,7 +62,7 @@ struct ProfileView: View {
     }
 }
 
-/// 내 정보 첫 화면 그림(안드로이드 `ProfileHome` — 머리 · 사진 줄 · 파란 빗금 카드 · 지갑 칸 · 최근 러닝)
+/// 내 정보 첫 화면 그림(안드로이드 `ProfileHome` — 머리 · 사진 줄 · 파란 빗금 카드 · SUP 칸 · 최근 러닝)
 struct ProfileHomeContent: View {
     let profile: ProfileModel
     /// 캡처용 — 머리 종의 안 읽은 알림 수
@@ -70,8 +70,8 @@ struct ProfileHomeContent: View {
     /// 업적(모은 수, 전체) — 모르면 nil("—")
     var achievements: (Int, Int)?
     var onAchievements: () -> Void = {}
-    /// 지갑 칸 → 지갑(안드로이드 `onOpenWallet`)
-    var onWallet: () -> Void = {}
+    /// SUP 칸 → SUP 내역
+    var onSupHistory: () -> Void = {}
     var onSettings: () -> Void = {}
     var onEdit: () -> Void = {}
     var onLevel: () -> Void = {}
@@ -86,7 +86,7 @@ struct ProfileHomeContent: View {
                     ProfileRow(profile: profile, onEdit: onEdit, onLevel: onLevel).padding(.top, 10)
                     RecordCard(records: profile.records, weekMeters: profile.weekMeters).padding(.top, 18)
                     HStack(spacing: 12) {
-                        WalletTile(balance: profile.loaded ? profile.balance : nil, action: onWallet)
+                        SupTile(balance: profile.loaded ? profile.balance : nil, action: onSupHistory)
                         AchievementTileHome(value: achievements, action: onAchievements)
                     }
                     .fixedSize(horizontal: false, vertical: true)
@@ -314,16 +314,16 @@ private struct PupBadge: View {
     }
 }
 
-/// 지갑 칸 — 색 칸 아이콘(46) · 이름(17 SemiBold) · 큰 숫자(30). 모서리 26, 안쪽 18
-private struct WalletTile: View {
+/// SUP 칸 — 색 칸 아이콘(46) · 이름(17 SemiBold) · 큰 숫자(30). 모서리 26, 안쪽 18
+private struct SupTile: View {
     let balance: Double?
     var action: () -> Void = {}
 
     var body: some View {
         Button(action: action) {
             VStack(alignment: .leading, spacing: 0) {
-                V3IconTile(systemImage: "wallet.pass", tint: .blue, size: 46)
-                Text(L("me_path_wallet")).runText(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 14)
+                V3IconTile(systemImage: "s.circle", tint: .blue, size: 46)
+                Text(L("me_path_sup")).runText(17, .semibold).foregroundStyle(StepUpColors.secondaryLabel).padding(.top, 14)
                 // 읽기 전에 "0 SUP"을 보이면 잔액이 사라진 것처럼 읽힌다
                 V3Number(value: balance.map(ProfileHomeContent.sup) ?? "—", unit: balance == nil ? nil : "SUP", size: 30, unitSize: 17)
                     .padding(.top, 4)
@@ -335,7 +335,7 @@ private struct WalletTile: View {
         }
         .buttonStyle(.plain)
         .accessibilityElement(children: .combine)
-        .accessibilityIdentifier("profile-wallet")
+        .accessibilityIdentifier("profile-sup")
     }
 }
 
