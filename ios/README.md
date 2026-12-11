@@ -8,6 +8,7 @@ App Store 에 낼 StepUp 의 iOS 앱(SwiftUI, iOS 17 이상). 안드로이드 **
 ```sh
 brew install xcodegen
 cd ios
+bash scripts/ci_supabase.sh   # Supabase SDK 사본(Vendor/ — 지갑 로그인 API 를 지운 것, project.yml 이 본다). 처음 한 번 · 판을 올릴 때
 xcodegen generate          # project.yml → StepUp.xcodeproj (커밋하지 않는다)
 open StepUp.xcodeproj
 ```

@@ -8,6 +8,8 @@ App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" —
 
 보는 것: 묶음 안 모든 파일의 이름, 글 · 설정 파일(.strings · .stringsdict · .plist · .xcprivacy · .json)의 내용,
 실행 파일(앱 · 위젯 확장 · 프레임워크)의 읽을 수 있는 글자. 그림 · 소리 · 글꼴은 이름만(압축된 바이트는 우연히 맞는다).
+실행 파일은 Mach-O 구역을 읽어 **기계어 구역과 서명은 빼고** 본다(기계어 바이트는 우연히 `okx` · `nft` 같은 세 글자를 만든다) —
+글자 · 형 이름 · 기호 이름이 사는 구역(`__cstring` · `__swift5_*` · `__objc_*` · `__const` · `__LINKEDIT` …)은 모두 본다. 걸린 줄 앞에 구역 이름을 적는다.
 낱말은 식별자를 낱말로 쪼개어 맞춘다(`Web3Credentials` → web · 3 · credentials, `okx://wallet` → okx · wallet) — `keychain` · `token` 같은
 평범한 말은 걸리지 않는다. 괜찮은 것은 ALLOW 에 까닭과 함께 적는다.
 
@@ -18,6 +20,7 @@ from __future__ import annotations
 
 import plistlib
 import re
+import struct
 import sys
 from pathlib import Path
 
@@ -45,8 +48,77 @@ SKIP_PARTS = {"_CodeSignature", "SC_Info"}
 SKIP_NAMES = {"embedded.mobileprovision", "CodeResources"}
 RUN = re.compile(rb"[\x20-\x7e]{5,}")
 TOKEN = re.compile(r"[A-Za-z0-9]+")
+LABEL = re.compile(r"^\{[^}]*\} ")
+# 스위프트 기호 이름(맹글링)의 연산자가 우연히 만드는 글자 — `…ActionOKXEfU_` 는 "열거형(O) · 던지는(K) · 새지 않는 함수(XE)"다.
+# 대문자 OKX 바로 뒤에 대문자 E 가 붙은 꼴만 지운다(`okx://` · `OKX Wallet` · `wallet_logo_okx` 는 그대로 걸린다)
+MANGLE_NOISE = re.compile(r"OKXE(?=[A-Za-z_])")
 PIECE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
-MACHO_MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xbe\xba\xfe\xca"}
+MACHO_MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca"}
+# 글자가 아닌 구역(기계어 · 되감기 표) — 이름으로, 그리고 구역 깃발(순수 기계어 · 기계어 섞임)로 뺀다
+CODE_SECTIONS = {"__text", "__stubs", "__stub_helper", "__auth_stubs", "__objc_stubs", "__unwind_info", "__eh_frame", "__gcc_except_tab"}
+LC_SEGMENT_64, LC_CODE_SIGNATURE = 0x19, 0x1D
+
+
+def macho_slices(raw: bytes) -> list[bytes]:
+    """여러 CPU 를 묶은 파일이면 조각마다, 아니면 통째로."""
+    magic = raw[:4]
+    if magic not in (b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf"):
+        return [raw]
+    wide = magic == b"\xca\xfe\xba\xbf"
+    (count,) = struct.unpack(">I", raw[4:8])
+    out, at = [], 8
+    for _ in range(count):
+        if wide:
+            _, _, offset, size, _, _ = struct.unpack(">iiQQII", raw[at:at + 32])
+            at += 32
+        else:
+            _, _, offset, size, _ = struct.unpack(">iiIII", raw[at:at + 20])
+            at += 20
+        out.append(raw[offset:offset + size])
+    return out
+
+
+def macho_regions(one: bytes) -> list[tuple[str, bytes]]:
+    """64비트 Mach-O 한 조각에서 볼 곳 — (구역 이름, 바이트). 기계어 · 0 으로 채우는 구역 · 서명은 뺀다. 모양이 다르면 ValueError."""
+    if one[:4] != b"\xcf\xfa\xed\xfe":
+        raise ValueError("64비트 Mach-O 가 아니다")
+    (commands,) = struct.unpack("<I", one[16:20])
+    regions: list[tuple[str, bytes]] = []
+    linkedit: tuple[int, int] | None = None
+    signature: int | None = None
+    at = 32
+    for _ in range(commands):
+        cmd, size = struct.unpack("<II", one[at:at + 8])
+        if size < 8:
+            raise ValueError("명령 크기가 이상하다")
+        if cmd == LC_SEGMENT_64:
+            segment = one[at + 8:at + 24].rstrip(b"\0").decode("ascii", "replace")
+            fileoff, filesize = struct.unpack("<QQ", one[at + 40:at + 56])
+            (sections,) = struct.unpack("<I", one[at + 64:at + 68])
+            if segment == "__LINKEDIT":
+                linkedit = (fileoff, fileoff + filesize)
+            p = at + 72
+            for _ in range(sections):
+                name = one[p:p + 16].rstrip(b"\0").decode("ascii", "replace")
+                (length,) = struct.unpack("<Q", one[p + 40:p + 48])
+                (offset,) = struct.unpack("<I", one[p + 48:p + 52])
+                (flags,) = struct.unpack("<I", one[p + 64:p + 68])
+                p += 80
+                zero_fill = flags & 0xFF in (0x1, 0xC, 0x12)
+                code = name in CODE_SECTIONS or flags & 0x80000400
+                if offset and length and not zero_fill and not code:
+                    regions.append((f"{segment},{name}", one[offset:offset + length]))
+        elif cmd == LC_CODE_SIGNATURE:
+            (signature,) = struct.unpack("<I", one[at + 8:at + 12])
+        at += size
+    if linkedit:
+        start, end = linkedit
+        if signature and start <= signature <= end:
+            end = signature
+        regions.append(("__LINKEDIT", one[start:end]))
+    if not regions:
+        raise ValueError("볼 구역이 없다")
+    return regions
 
 
 def pieces(text: str) -> list[str]:
@@ -61,7 +133,7 @@ def hits_in(text: str) -> list[str]:
     """그 글에서 걸린 낱말들."""
     found: list[str] = []
     # 통째로도 본다(소문자로 붙여 쓴 `web3` 는 쪼개면 web · 3)
-    words = pieces(text)
+    words = pieces(MANGLE_NOISE.sub(" ", text))
     for i, word in enumerate(words):
         if word in WORDS:
             found.append(word)
@@ -98,12 +170,19 @@ def texts_of(path: Path) -> list[str]:
             pass
     macho = raw[:4] in MACHO_MAGIC
     out: list[str] = []
-    for m in RUN.finditer(raw):
-        run = m.group().decode("ascii")
-        # 띄어쓰기 없는 긴 줄은 그림을 글자로 적은 것(base64) — 실행 파일의 긴 이름(맹글링)은 본다
-        if not macho and len(run) > 160 and " " not in run:
-            continue
-        out.append(run)
+    regions: list[tuple[str, bytes]] = [("", raw)]
+    if macho:
+        try:
+            regions = [r for one in macho_slices(raw) for r in macho_regions(one)]
+        except (ValueError, struct.error, IndexError):
+            regions = [("", raw)]  # 모양을 못 읽으면 통째로 본다(덜 보는 쪽으로 틀리지 않는다)
+    for label, data in regions:
+        for m in RUN.finditer(data):
+            run = m.group().decode("ascii")
+            # 띄어쓰기 없는 긴 줄은 그림을 글자로 적은 것(base64) — 실행 파일의 긴 이름(맹글링)은 본다
+            if not macho and len(run) > 160 and " " not in run:
+                continue
+            out.append(f"{{{label}}} {run}" if label else run)
     # 한글 · 일본어 · 중국어(UTF-8 그대로 들어 있다)
     for word in CJK:
         needle = word.encode("utf-8")
@@ -123,7 +202,7 @@ def scan(app: Path) -> list[tuple[str, str, str]]:
                 found.append((rel, word, "(파일 이름)"))
         seen: set[tuple[str, str]] = set()
         for line in texts_of(path):
-            for word in hits_in(line):
+            for word in hits_in(LABEL.sub("", line)):
                 shown = line if len(line) <= 140 else line[:140] + "…"
                 if (word, shown) in seen or allowed(word, line):
                     continue
@@ -142,6 +221,9 @@ def self_test() -> None:
     assert hits_in("NFTName nft_fire_01") == ["nft"]
     assert hits_in("지갑 주소 연결") == ["지갑"]
     assert hits_in("on-chain record / onChain / on_chain") == ["onchain"]
+    assert hits_in("OKX Wallet") == ["okx", "wallet"]
+    assert hits_in("$s4Auth15Web3CredentialsV5chainAA0C5ChainVvg") == ["web3"]
+    assert hits_in("_$sSlsE3mapySayqd__Gqd__7ElementQzKXEKlFSay11ProjectSpec10BreakpointV6ActionOKXEfU_") == []
     # 평범한 말은 걸리지 않는다
     for plain in ("keychain access group", "refresh_token accessToken", "CryptoKit SHA256", "chain_check_in", "mint_number",
                   "together", "jokx07bU0", "CommonCrypto", "blockquote", "CFNetwork", "infinite", "comment_text"):
