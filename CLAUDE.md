@@ -1,5 +1,11 @@
 # StepUp — 작업 메모
 
+## 최신 — 로그인 멈춤: DB 메모리 부족 · 체인 기록 워커 세션 7만 7천 개 (2026-12-11)
+
+12-11 17:57 ~ 18:00(KST) 로그인 · 데이터 요청이 답하지 않았다 — Supabase 가 Disk IO Budget 소진 메일을 보냈고 컴퓨트 NANO(0.5GB)에 메모리 약속 1.42GB(스왑).
+더 키운 것: 체인 기록 워커(`attester`)가 1 · 2분마다 비밀번호로 새로 로그인하고 닫지 않아 그 계정 세션이 77,257개(`auth.sessions` · `refresh_tokens` · `mfa_amr_claims` 67MB).
+이제 정기 작업이 끝나면 세션을 닫는다(`attesterLogout` — `/auth/v1/logout?scope=local`). 컴퓨트 올리기 · 쌓인 세션 지우기는 사용자가 대시보드 · SQL 창에서.
+
 ## 최신 — 배경 움직임: 홈 카드 · 번개 카드 · 스댕이 배너 · 뽑기 무대 (2026-12-11, 앱만)
 
 사용자 "배경들이 애니메이션이 없어 밋밋하다" → 시안 캔버스(artifact "StepUp 배경 애니메이션 시안")에서 고른 안. 부품은 `ui/components/AmbientFx.kt`

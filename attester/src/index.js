@@ -1,5 +1,5 @@
 import { clients } from './chain.js'
-import { getUser, rpc, HttpError } from './supabase.js'
+import { getUser, rpc, HttpError, attesterLogout } from './supabase.js'
 import { linkWallet, linkWalletRequest, executeOp } from './handlers.js'
 import { indexEvents, expireOps, reconcile, keepPaused } from './indexer.js'
 import { sneakerMetadata } from './meta.js'
@@ -173,38 +173,51 @@ export default {
   },
 
   async scheduled(event, env, ctx) {
-    // 컨트랙트 배포 전(주소가 비어 있을 때)에는 워커만 먼저 올려 둘 수 있게 아무것도 하지 않는다
-    if (!configured(env)) {
-      console.log('contracts not configured — skipping')
-      return
+    // 같은 인스턴스에서 겹쳐 도는 정기 작업이 모두 끝났을 때만 세션을 닫는다
+    scheduledRuns += 1
+    try {
+      await runScheduled(event, env, ctx)
+    } finally {
+      scheduledRuns -= 1
+      if (scheduledRuns === 0) await attesterLogout(env)
     }
-    // 체인 기록 보내기는 따로(2분마다). 짝수 분에는 1분 작업도 같이 뜬다 — 둘이 한꺼번에 공개 RPC 를 두드리면
-    // 워커들이 함께 쓰는 나가는 주소의 수 제한("over rate limit")에 걸리므로 조금 쉬었다가 시작한다.
-    if (event?.cron === JOBS_CRON) {
-      const delay = Math.max(Number(env.JOBS_START_DELAY_SEC ?? 30), 0) * 1000
-      const run = new Promise((resolve) => setTimeout(resolve, delay))
-        .then(() => runJobs(env, deps))
-        .then((out) => console.log(JSON.stringify({ jobs: out })))
-        .catch((e) => console.error('scheduled jobs error', e?.message))
-      ctx.waitUntil(run)
-      // 쉬는 동안 실행이 끝난 것으로 치지 않게 핸들러도 기다린다
-      await run
-      return
-    }
-    // 세 일을 따로 돌린다 — 앞의 일이 실패해도 대조(키가 샜는지 보는 일)는 매번 한다
-    const step = (name, fn) =>
-      fn(env, deps).catch((e) => {
-        console.error(`scheduled ${name} error`, e?.message)
-        return { error: true }
-      })
-    // 안전장치(다시 멈추기 · 대조)를 먼저 — 인덱서 · 만료가 요청 수를 다 써 버려도 매번 돈다
-    const run = async () => {
-      const guard = await step('guard', keepPaused)
-      const books = await step('reconcile', reconcile)
-      const events = await step('events', indexEvents)
-      const expiry = await step('expiry', expireOps)
-      console.log(JSON.stringify({ events, expiry, books, guard }))
-    }
-    ctx.waitUntil(run())
   },
+}
+
+let scheduledRuns = 0
+
+async function runScheduled(event, env, ctx) {
+  // 컨트랙트 배포 전(주소가 비어 있을 때)에는 워커만 먼저 올려 둘 수 있게 아무것도 하지 않는다
+  if (!configured(env)) {
+    console.log('contracts not configured — skipping')
+    return
+  }
+  // 체인 기록 보내기는 따로(2분마다). 짝수 분에는 1분 작업도 같이 뜬다 — 둘이 한꺼번에 공개 RPC 를 두드리면
+  // 워커들이 함께 쓰는 나가는 주소의 수 제한("over rate limit")에 걸리므로 조금 쉬었다가 시작한다.
+  if (event?.cron === JOBS_CRON) {
+    const delay = Math.max(Number(env.JOBS_START_DELAY_SEC ?? 30), 0) * 1000
+    const run = new Promise((resolve) => setTimeout(resolve, delay))
+      .then(() => runJobs(env, deps))
+      .then((out) => console.log(JSON.stringify({ jobs: out })))
+      .catch((e) => console.error('scheduled jobs error', e?.message))
+    ctx.waitUntil(run)
+    // 쉬는 동안 실행이 끝난 것으로 치지 않게 핸들러도 기다린다
+    await run
+    return
+  }
+  // 세 일을 따로 돌린다 — 앞의 일이 실패해도 대조(키가 샜는지 보는 일)는 매번 한다
+  const step = (name, fn) =>
+    fn(env, deps).catch((e) => {
+      console.error(`scheduled ${name} error`, e?.message)
+      return { error: true }
+    })
+  // 안전장치(다시 멈추기 · 대조)를 먼저 — 인덱서 · 만료가 요청 수를 다 써 버려도 매번 돈다
+  const run = async () => {
+    const guard = await step('guard', keepPaused)
+    const books = await step('reconcile', reconcile)
+    const events = await step('events', indexEvents)
+    const expiry = await step('expiry', expireOps)
+    console.log(JSON.stringify({ events, expiry, books, guard }))
+  }
+  await run()
 }
