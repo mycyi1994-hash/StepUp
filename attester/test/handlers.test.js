@@ -674,3 +674,29 @@ test('만료: 마진이 지나도 체인 시각이 기한 전이면(시퀀서가
   r = await run({ header: null, status: 'RESERVED' })
   assert.equal(r.out.expired, 1)
 })
+
+test('어테스터 로그인: 정기 작업 뒤 세션을 닫는다 — 역할 토큰이면 닫지 않는다', async () => {
+  const { rpc, attesterLogout, resetAttesterLogin } = await import('../src/supabase.js')
+  resetAttesterLogin()
+  const env = { SUPABASE_URL: 'https://s.test', SUPABASE_ANON_KEY: 'anon', ATTESTER_EMAIL: 'a@b', ATTESTER_PASSWORD: 'p' }
+  const calls = []
+  const fetchImpl = async (url, init) => {
+    calls.push({ url, auth: init?.headers?.authorization })
+    if (url.includes('/auth/v1/token')) return new Response(JSON.stringify({ access_token: 't1', expires_in: 3600 }))
+    if (url.includes('/auth/v1/logout')) return new Response(null, { status: 204 })
+    return new Response('"ok"')
+  }
+  // 로그인하지 않았으면 아무것도 보내지 않는다
+  assert.equal(await attesterLogout(env, fetchImpl), false)
+  assert.equal(calls.length, 0)
+  await rpc(env, 'attester_a', {}, fetchImpl)
+  assert.equal(await attesterLogout(env, fetchImpl), true)
+  const logout = calls.find((c) => c.url.includes('/auth/v1/logout'))
+  assert.ok(logout.url.endsWith('scope=local'))
+  assert.equal(logout.auth, 'Bearer t1')
+  // 닫은 뒤에는 새로 로그인한다
+  await rpc(env, 'attester_b', {}, fetchImpl)
+  assert.equal(calls.filter((c) => c.url.includes('/auth/v1/token')).length, 2)
+  resetAttesterLogin()
+  assert.equal(await attesterLogout({ ...env, ATTESTER_DB_JWT: 'jwt' }, fetchImpl), false)
+})

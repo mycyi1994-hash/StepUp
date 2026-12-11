@@ -85,6 +85,27 @@ async function login(env, fetchImpl) {
   return cached.token
 }
 
+/**
+ * 정기 작업이 끝나면 비밀번호 로그인으로 받은 세션을 닫는다. Cloudflare 의 정기 실행은 거의 매번 새 인스턴스라
+ * 메모리에 둔 토큰을 다시 쓰지 못한다 — 닫지 않으면 1 · 2분마다 auth.sessions · refresh_tokens 줄이 쌓여
+ * (2026-12-11 한 계정에 7만 7천 개) DB 메모리 · 디스크 읽기쓰기를 잡아먹었다. 실패해도 작업 결과에는 상관없다.
+ */
+export async function attesterLogout(env, fetchImpl = fetch) {
+  if (env.ATTESTER_DB_JWT) return false
+  const token = cached.token
+  cached = { token: null, until: 0 }
+  if (!token) return false
+  try {
+    const res = await fetchImpl(`${env.SUPABASE_URL}/auth/v1/logout?scope=local`, {
+      method: 'POST',
+      headers: { apikey: env.SUPABASE_ANON_KEY, authorization: `Bearer ${token}` },
+    })
+    return res.ok
+  } catch {
+    return false
+  }
+}
+
 /** 서버 함수가 규칙으로 거절한 코드 — 이유 문구는 우리가 쓴 한국어라 사용자에게 그대로 보여 줘도 된다 */
 const RULE_CODES = ['22023', '23514', '23505', '42501']
 
