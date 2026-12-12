@@ -413,3 +413,23 @@ main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것�
   예행(`ios-release-check.yml` 마지막 단계) · 올리기(`ios-release.yml` 아카이브 직후). `wallet` · `MetaMask` · `OKX` · 「지갑」은 막지 않는다(앱에 있는 기능이다).
   스위프트 소스의 글자도 본다(`--sources` — 15바이트 이하 글자는 실행 파일에 글자로 남지 않는다), 보여야 할 글자(`--expect`)가 안 보이면 통과로 치지 않는다.
   실행 파일은 Mach-O 구역을 읽어 기계어 · 서명은 빼고 본다.
+
+## 1.23.1 (33.2) 둘째 — 숨어 있던 것 전수 조사 (2026-12-12)
+
+사용자 "숨어 있는 기능 전부 조사해서 확실히 이번에 뿌리뽑게". 지갑 주소 연결은 그대로. 방법 둘 — ① 예행이 아카이브한 실행 파일의 글자를 넓은 낱말 목록으로 뽑아(`ios/scripts/ci_words_survey.py`,
+예행의 "Words survey" 단계 — 막지 않고 적기만) 걸린 묶음을 하나씩 "앱의 기능인가 · 남의 SDK 인가 · 남은 흔적인가"로 가름 ② 소스에서 앱 진입점(`@main` · 위젯 · 검사)부터 닿는 형 · 함수를 따라가 닿지 않는 것을 찾음.
+
+- **뺀 것**: 스댕이 방(iOS 에 없는 화면)의 소리 23개(`bgm_*.m4a` 4 · `sfx_*` 19)와 `AmbientScene` · `SoundPlayer.setAmbient` — 이제 앱에 든 소리(42개)는 `FeedbackCue` 가 부르는 것과 정확히 같다
+  (`import_sounds.py` 가 `FeedbackCue.swift` 에서 이름을 읽고, `EconomyExtrasTests.testEveryCueHasABundledSound` 가 묶음과 맞대어 본다). 닿지 않던 화면 조각 17개 · 함수 5개
+  (`CrewTabList` · `CrewRunResultCard` · `RunProblemCard` … · `EconomyAPI.forgeResult` · `StoryServer.commentDelete` …). SUP 내역 · 업적의 예전 종류(`SPEND_MINT` · `TRADE_BUY` · `TRADE_FEE` · `ESCROW_LOCK`).
+  **정적 `Set` · 배열의 글자는 짧아도 실행 파일(`__DATA,__data`)에 그대로 보인다** — "15바이트 이하는 안 보인다"는 한 글자씩 쓴 리터럴 이야기다.
+- **이름만 바꾼 것**: 도감 `SneakerDexView` → `ShoeGuideView` · 길 `.dex` → `.guide` · 글 키 `dex_*` → `guide_*`(영어 제목 "Shoe Collection") · `vault_*` → `closet_*` · `mintNumber` → `serialNumber` ·
+  업적 `MINT` → `DRAW` · `ledger_*` → `supline_*` · `SupLedger` → `SupHistoryRules` · `LedgerStore` → `SupRecordStore` · `SupCoin` → `SupMark` · `DemoCourses` → `ParkCourses` · `fxp_why_sell_unlocked` → `fxp_why_well_run`.
+  글 도구의 `IOS_RENAME` 이 안드로이드 키를 iOS 키로 바꾸고, `CRYPTO_NAMES` 가 그런 낱말이 든 키 이름을 막는다.
+- **달라진 동작 둘**(예전 시험 계정에만): SUP 내역의 "쓴 것" 합에 예전 거래 · 발행 줄이 들지 않는다(줄은 "기타 내역"으로 보인다) · 뽑기 업적 수에서 "거래로 산 신발"을 빼지 않는다.
+  가짜 위치 러닝 안내 글은 iOS 가 하는 대로(`strings_ios.json` 의 `finish_simulated`).
+- **낱말 검사**: 막는 낱말을 넓혔다(체인 · 발행 · 코인 · dex · vault · escrow · ledger · trade · sell · market · deposit … 과 한글 「거래 · 판매 · 결제 · 코인 · 토큰 · 테스트 · 데모 …」).
+  서버 이름 여섯과 구글 SDK 의 메서드 하나만 `ALLOW` 에 글자 통째로, 까닭과 함께. 새로 걸리면 낱말을 빼지 말고 그 줄을 `ALLOW` 에 적거나(남의 코드 · 서버 약속) 이름을 바꾼다(우리 코드).
+- **빼지 않고 심사 메모에 밝혀 적은 것**(APP-STORE.md 4-5 "Other things in this build …"): 러닝 코스(혼자 러닝 중 ⋯ › 코스 고르기 — 들어가는 길이 여기뿐) · 서버에서 받는 숫자 ·
+  계정마다 켜는 능력치 5판과 러너 레벨 카드 · 하루 한 번 앱 출석(`chain_check_in`) · "준비 중" 자리 둘(스댕이 키우기 배너 · LITE). 이것들이 바뀌면 메모도 함께.
+- 앱 밖: 지갑 앱이 여는 `wallet.html?l=` 은 새로 고치면 홈페이지 지갑 페이지(꺼내기 · 넣기)가 된다 — 연결만 하는 페이지로 따로 떼는 일은 main(홈페이지) 몫.
