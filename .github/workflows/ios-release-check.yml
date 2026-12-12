@@ -46,6 +46,10 @@ jobs:
       - name: Strings from Android
         run: python3 tools/import_strings.py
 
+      # 소리 이름마다 내는 곳이 있고, 실린 파일이 그 이름과 같은지 — 쓰지 않는 자료를 앱에 싣지 않는다(심사 2.5.19)
+      - name: Sounds match the code
+        run: python3 tools/import_sounds.py --check
+
       # ios-release.yml 과 같은 Xcode
       - name: Select Xcode
         run: |

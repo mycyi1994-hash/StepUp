@@ -1,63 +1,45 @@
 import Foundation
 
 /// 효과음 이름 — 안드로이드 `FeedbackCue`(ui/experience/ExperienceFeedback.kt)와 같은 이름, 파일은 배치표(design/sound-2026-11-26/sounds.csv)의 이름.
-/// iOS 앱에 있는 화면의 소리만 둔다(스댕이 방 소리 · 배경음은 그 화면이 iOS 에 없어 싣지 않는다).
+/// iOS 화면이 실제로 내는 소리만 둔다 — 내는 곳이 없는 이름은 두지 않는다(이름을 두면 그 파일이 앱에 실린다. 스댕이 방 소리 · 배경음도 없다).
 /// 파일은 `ios/tools/import_sounds.py` 가 res/raw 의 ogg 가운데 여기 적힌 이름만 Resources/Sounds 의 caf 로 바꾼 것.
 enum FeedbackCue: String, CaseIterable, Sendable {
     // 공통
-    case tap = "Tap", back = "Back", select = "Select", toggle = "Toggle", stepper = "Stepper"
-    case sheetOpen = "SheetOpen", sheetClose = "SheetClose", toast = "Toast"
-    case success = "Success", error = "Error", delete = "Delete", updateOpen = "UpdateOpen"
+    case tap = "Tap", select = "Select", stepper = "Stepper"
+    case success = "Success", error = "Error"
     // 러닝
-    case countdown = "Countdown", start = "Start", pause = "Pause", resume = "Resume", holdEnd = "HoldEnd"
     /// 경고(과속 · 오래 멈춤 · 신발 다 씀 · 크루에 혼자 남음)
     case runWarning = "RunWarning"
-    case runLock = "RunLock", finish = "Finish", stepBox = "StepBox", goalDone = "GoalDone"
+    case finish = "Finish"
     /// 1km 지날 때마다
     case lap = "Lap"
     // 신발
-    case shoeSwipe = "ShoeSwipe", equip = "Equip", repairDone = "RepairDone"
-    case upgradeCharge = "UpgradeCharge", upgradeSuccess = "UpgradeSuccess", upgradeFail = "UpgradeFail"
+    case equip = "Equip", repairDone = "RepairDone"
+    case upgradeCharge = "UpgradeCharge", upgradeSuccess = "UpgradeSuccess"
     case shoeLevelUp = "ShoeLevelUp"
     // 뽑기
     case drawShuffle = "DrawShuffle", drawFlip = "DrawFlip"
     case drawCommon = "DrawCommon", drawRare = "DrawRare", drawEpic = "DrawEpic"
-    // 아이템 · 지갑
+    // 아이템 · SUP
     case itemSet = "ItemSet", itemUse = "ItemUse", supReceive = "SupReceive"
-    // 함께 뛰기 · 내 정보
-    case crewReady = "CrewReady", crewJoin = "CrewJoin", chatIn = "ChatIn", like = "Like", achievement = "Achievement"
+    // 내 정보
+    case achievement = "Achievement"
 
     /// 파일 이름(확장자 없이 — Resources/Sounds/<이름>.caf)
     var file: String {
         switch self {
-        case .tap, .back: return "sfx_ui_tap"
+        case .tap: return "sfx_ui_tap"
         case .select: return "sfx_ui_tab"
-        case .toggle: return "sfx_ui_toggle"
         case .stepper: return "sfx_ui_stepper"
-        case .sheetOpen: return "sfx_ui_sheet_up"
-        case .sheetClose: return "sfx_ui_sheet_down"
-        case .toast: return "sfx_ui_toast"
         case .success: return "sfx_ui_success"
         case .error: return "sfx_ui_error"
-        case .delete: return "sfx_ui_delete"
-        case .updateOpen: return "sfx_update_open"
-        case .countdown: return "sfx_run_count_tick"
-        case .start: return "sfx_run_count_go"
-        case .pause: return "sfx_run_pause"
-        case .resume: return "sfx_run_resume"
-        case .holdEnd: return "sfx_run_hold_end"
         case .runWarning: return "sfx_run_warning"
-        case .runLock: return "sfx_run_lock"
         case .finish: return "sfx_run_finish"
-        case .stepBox: return "sfx_step_box"
-        case .goalDone: return "sfx_goal_done"
         case .lap: return "sfx_run_km"
-        case .shoeSwipe: return "sfx_shoe_swipe"
         case .equip: return "sfx_shoe_equip"
         case .repairDone: return "sfx_repair_done"
         case .upgradeCharge: return "sfx_upgrade_charge"
         case .upgradeSuccess: return "sfx_upgrade_success"
-        case .upgradeFail: return "sfx_upgrade_fail"
         case .shoeLevelUp: return "sfx_shoe_levelup"
         case .drawShuffle: return "sfx_gacha_shuffle"
         case .drawFlip: return "sfx_gacha_flip"
@@ -67,16 +49,12 @@ enum FeedbackCue: String, CaseIterable, Sendable {
         case .itemSet: return "sfx_item_set"
         case .itemUse: return "sfx_item_use"
         case .supReceive: return "sfx_sup_receive"
-        case .crewReady: return "sfx_crew_ready"
-        case .crewJoin: return "sfx_crew_join"
-        case .chatIn: return "sfx_chat_in"
-        case .like: return "sfx_like"
         case .achievement: return "sfx_achievement"
         }
     }
 
     /// 버튼 누름 소리 — 설정 "버튼 누름 소리"(기본 끔)가 켜져 있을 때만
-    var isTap: Bool { self == .tap || self == .back }
+    var isTap: Bool { self == .tap }
 
     /// 멈출 때까지 반복(뽑기 섞기)
     var loops: Bool { self == .drawShuffle }

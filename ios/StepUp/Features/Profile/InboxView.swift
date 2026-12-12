@@ -134,13 +134,9 @@ struct InboxView: View {
         .navigationDestination(item: $notice) { NoticeDetailContent(notice: $0) }
     }
 
-    /// 누른 알림 — 댓글은 그 글, 그 밖은 내용 시트(안드로이드 `GeneralSheet`)
+    /// 누른 알림 — 내용 시트(안드로이드 `GeneralSheet`)
     private func open(_ item: InboxItem) {
-        if item.type == InboxType.commentReply, let id = Int64(item.argExtra) {
-            LinkRouter.shared.open(.post(id))
-        } else {
-            sheet = item
-        }
+        sheet = item
     }
 }
 
@@ -471,54 +467,29 @@ struct NoticeDetailContent: View {
     }
 }
 
-/// 알림 글 · 아이콘 · 색(안드로이드 `messageFor` · `iconFor` · `tintFor`). 서버 경제라 적립 금액은 보이지 않는다(이벤트 받음만)
+/// 알림 글 · 아이콘 · 색(안드로이드 `messageFor` · `iconFor` · `tintFor`) — iOS 가 넣는 두 종류만
 enum InboxText {
     static var language: String { Locale.current.language.languageCode?.identifier ?? "ko" }
 
     static func message(_ item: InboxItem) -> String {
-        let amount = String(format: "%.2f", item.argAmount)
-        let steps = Int64(item.argText).map { $0.formatted(.number.locale(Locale(identifier: "en_US"))) } ?? item.argText
         switch item.type {
-        case InboxType.rewardEarned: return L("notif_reward_earned_plain", steps)
-        case InboxType.goalReached: return L("notif_goal_reached_plain", item.argText)
-        case InboxType.boostActivated: return L("notif_boost_activated")
         case InboxType.crewJoined: return L("notif_crew_joined", item.argText)
-        case InboxType.partyFinished: return L("notif_party_finished_plain", item.argText)
-        case InboxType.eventClaimed: return L("notif_event_claimed", item.argText, amount)
         case InboxType.partyMemberLeft: return L("notif_party_member_left", item.argText)
-        case InboxType.commentReply: return L("notif_comment_reply", item.argText)
-        case InboxType.courseComplete: return L("notif_course_complete_plain", item.argText)
-        case InboxType.crewInvite: return L("notif_crew_invite", item.argText)
-        case InboxType.partyInvite: return L("notif_party_invite", item.argText)
-        case InboxType.eventReward: return item.actioned ? L("notif_event_reward", item.argText, amount) : L("reward_prev_title")
         default: return L("notif_title")
         }
     }
 
     static func icon(_ type: String) -> String {
         switch type {
-        case InboxType.rewardEarned: return "circle.circle"
-        case InboxType.goalReached: return "trophy"
-        case InboxType.sneakerUpgraded: return "chart.line.uptrend.xyaxis"
-        case InboxType.boostActivated: return "flame"
         case InboxType.crewJoined: return "shield"
-        case InboxType.partyFinished: return "medal"
-        case InboxType.eventClaimed: return "checkmark.circle"
         case InboxType.partyMemberLeft: return "person.badge.minus"
-        case InboxType.crewInvite: return "person.2"
-        case InboxType.partyInvite: return "figure.run"
-        case InboxType.eventReward: return "gift"
-        case InboxType.commentReply: return "bubble.left"
-        case InboxType.courseComplete: return "flag"
         default: return "bell"
         }
     }
 
     static func tint(_ type: String) -> V3Tint {
         switch type {
-        case InboxType.crewJoined, InboxType.crewInvite, InboxType.partyInvite, InboxType.partyFinished, InboxType.partyMemberLeft: return .violet
-        case InboxType.rewardEarned, InboxType.goalReached, InboxType.eventClaimed, InboxType.eventReward, InboxType.courseComplete: return .green
-        case InboxType.commentReply: return .amber
+        case InboxType.crewJoined, InboxType.partyMemberLeft: return .violet
         default: return .blue
         }
     }

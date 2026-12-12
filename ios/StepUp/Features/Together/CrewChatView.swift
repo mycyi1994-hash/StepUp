@@ -22,7 +22,7 @@ enum ChatInk {
 }
 
 enum ChatRoomSheet: Identifiable {
-    case menu(ChatMessageRow), delete(ChatMessageRow), hide(ChatMessageRow), report(ChatMessageRow), reported, attach
+    case menu(ChatMessageRow), delete(ChatMessageRow), hide(ChatMessageRow), report(ChatMessageRow), reported
 
     var id: String {
         switch self {
@@ -31,7 +31,6 @@ enum ChatRoomSheet: Identifiable {
         case .hide(let m): return "hide\(m.id)"
         case .report(let m): return "report\(m.id)"
         case .reported: return "reported"
-        case .attach: return "attach"
         }
     }
 }
@@ -233,8 +232,6 @@ struct CrewChatView: View {
                     .multilineTextAlignment(.center).padding(.top, 8)
                 StoryButton(title: L("story_ok")) { sheet = nil }.padding(.top, 22)
             }
-        case .attach:
-            EmptyView()
         }
     }
 

@@ -7,7 +7,8 @@
   둘 다 튼다(시스템 소리는 caf · aif · wav 의 PCM 또는 IMA4 만, 30초 아래).
 
 쓰기: python3 ios/tools/import_sounds.py [--check]
-  --check: 바꾸지 않고, 코드가 적은 이름과 iOS 파일 이름이 같은지만 본다(빠진 · 남은 파일이면 1).
+  --check: 바꾸지 않고, 코드가 적은 이름과 iOS 파일 이름이 같은지(빠진 · 남은 파일이면 1), 이름마다 내는 곳이 있는지(없으면 1) 본다.
+    내는 곳이 없는 이름은 `FeedbackCue` 에서 지운다 — 이름만 있어도 그 파일이 앱에 실린다(쓰지 않는 자료).
 ffmpeg 가 필요하다(brew install ffmpeg / apt install ffmpeg).
 """
 import pathlib
@@ -25,6 +26,23 @@ CUES = ROOT / "ios/StepUp/Core/Sound/FeedbackCue.swift"
 def wanted() -> set[str]:
     """iOS 코드가 부르는 소리 이름 — `FeedbackCue.file` 의 return "sfx_…" 줄"""
     return set(re.findall(r'return "(sfx_[a-z0-9_]+)"', CUES.read_text(encoding="utf-8")))
+
+
+def unplayed() -> list[str]:
+    """이름은 있는데 iOS 코드 어디서도 내지 않는 소리 — `FeedbackCue.<이름>` · `play(.<이름>)` · `run(.<이름>)` · `stop(.<이름>)` ·
+    `FeedbackCue` 를 돌려주는 함수의 `return .<이름>` 가운데 하나도 없는 것."""
+    text = CUES.read_text(encoding="utf-8")
+    cases = re.findall(r'(\w+) = "[A-Z]\w*"', text.split("var file")[0])
+    used: set[str] = set()
+    for folder in (ROOT / "ios/StepUp", ROOT / "ios/StepUpLiveActivity"):
+        for path in folder.rglob("*.swift"):
+            body = path.read_text(encoding="utf-8", errors="ignore")
+            if path != CUES:
+                used.update(re.findall(r"FeedbackCue\.(\w+)", body))
+                used.update(re.findall(r"\b(?:play|run|stop)\(\.(\w+)", body))
+            for func in re.findall(r"-> FeedbackCue\??\s*\{(.*?)\n    \}", body, re.S):
+                used.update(re.findall(r"return \.(\w+)", func))
+    return [name for name in cases if name not in used]
 
 
 def target(src: pathlib.Path) -> pathlib.Path:
@@ -58,7 +76,10 @@ def main() -> int:
             print("missing", name)
         for name in extra:
             print("extra", name)
-        return 1 if missing or extra else 0
+        silent = unplayed()
+        for name in silent:
+            print("never played", name)
+        return 1 if missing or extra or silent else 0
     if shutil.which("ffmpeg") is None:
         print("ffmpeg not found", file=sys.stderr)
         return 1

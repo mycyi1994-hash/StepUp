@@ -17,7 +17,7 @@ final class EconomyExtrasTests: XCTestCase {
     }
 
     func testCueRulesMatchAndroid() {
-        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap, .back])
+        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap])
         XCTAssertEqual(FeedbackCue.allCases.filter(\.loops), [.drawShuffle])
         XCTAssertEqual(FeedbackCue.lap.file, "sfx_run_km")
         XCTAssertEqual(FeedbackCue.runWarning.file, "sfx_run_warning")

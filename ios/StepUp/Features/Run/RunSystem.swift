@@ -60,9 +60,9 @@ final class RunLiveActivity {
         guard activity == nil, ActivityAuthorizationInfo().areActivitiesEnabled else { return }
         let attributes = RunActivityAttributes(
             title: L("hv3_solo"),
-            timeLabel: L("lite_run_time"),
-            distanceLabel: L("lite_run_km"),
-            paceLabel: L("lite_run_pace"),
+            timeLabel: L("run_cell_time"),
+            distanceLabel: L("run_cell_km"),
+            paceLabel: L("run_cell_pace"),
             pausedLabel: L("run_status_paused"),
             pauseLabel: L("run_notif_pause"),
             resumeLabel: L("run_notif_resume")

@@ -141,7 +141,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP10() {
         shotBoth("PROFILE_10_sound") {
             NavigationStack {
-                ExperienceContent(sounds: .constant(true), ambience: .constant(false), tapSounds: .constant(false),
+                ExperienceContent(sounds: .constant(true), tapSounds: .constant(false),
                                   haptics: .constant(true), reducedMotion: .constant(false), weather: .constant(true))
             }
         }
@@ -163,11 +163,10 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP16() {
         let hour: Int64 = 3_600_000, day: Int64 = 86_400_000
         let items = [
-            InboxItem(id: 1, timestamp: now - 600_000, type: InboxType.partyInvite, argText: "퇴근런 크루", argAmount: 0, argExtra: "", read: false, actioned: false),
-            InboxItem(id: 2, timestamp: now - hour, type: InboxType.crewInvite, argText: "번개러닝", argAmount: 0, argExtra: "", read: false, actioned: false),
-            InboxItem(id: 3, timestamp: now - day, type: InboxType.eventClaimed, argText: "하루 목표", argAmount: 2.4, argExtra: "", read: true, actioned: true),
-            InboxItem(id: 4, timestamp: now - 87_000_000, type: InboxType.commentReply, argText: "민지", argAmount: 0, argExtra: "", read: true, actioned: false),
-            InboxItem(id: 5, timestamp: now - 3 * day, type: InboxType.courseComplete, argText: "한강 코스", argAmount: 0, argExtra: "", read: true, actioned: false),
+            InboxItem(id: 1, timestamp: now - 600_000, type: InboxType.partyMemberLeft, argText: "민지", argAmount: 0, argExtra: "", read: false, actioned: false),
+            InboxItem(id: 2, timestamp: now - hour, type: InboxType.crewJoined, argText: "퇴근런 크루", argAmount: 0, argExtra: "c1", read: false, actioned: false),
+            InboxItem(id: 3, timestamp: now - day, type: InboxType.partyMemberLeft, argText: "준호", argAmount: 0, argExtra: "", read: true, actioned: false),
+            InboxItem(id: 4, timestamp: now - 3 * day, type: InboxType.crewJoined, argText: "한강 새벽런", argAmount: 0, argExtra: "c2", read: true, actioned: false),
         ]
         shotBoth("PROFILE_16_inbox") {
             NavigationStack { InboxContent(tab: .inbox, items: items, unread: 2, notices: nil, now: self.now) }

@@ -128,9 +128,9 @@ final class SoundPlayer {
 
     private func haptic(_ cue: FeedbackCue) {
         switch cue {
-        case .tap, .back, .select, .toggle, .stepper, .shoeSwipe:
+        case .tap, .select, .stepper:
             UISelectionFeedbackGenerator().selectionChanged()
-        case .error, .delete, .upgradeFail:
+        case .error:
             UINotificationFeedbackGenerator().notificationOccurred(.error)
         case .lap, .runWarning:
             break

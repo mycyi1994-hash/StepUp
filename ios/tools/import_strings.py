@@ -16,6 +16,9 @@
   "부른다"는 글자 그대로 적힌 키와 코드가 만들어 부르는 꼴(끼워 넣기 `"shoe_" + 번호` · 서식 `"oldshoe_%@_%02d"` ·
   이어 붙이기 `"iv3_filter_" + x`)을 함께 본다(`swift_templates`). 새 꼴로 키를 만들면 여기서 잡히는지 본다 — `L("…")` 로 글자 그대로 부른 키가
   만든 파일에 없으면 이 도구가 멈춘다.
+  **꼴은 넓게 읽힌다** — `"shoe_" + 번호` 는 shoe_ 로 시작하는 모든 글을 쓰는 것으로 보여 iOS 에 없는 화면의 글이 딸려 온다(2026-12-12 에 27개).
+  꼴이 실제로 만드는 키를 `TEMPLATE_KEYS` 에 적는다(그림 이름처럼 글 키가 아닌 꼴은 아무것도 맞지 않게). 꼴을 더한 뒤에는 늘어난 키를 본다.
+- iOS 에 없는 판 · 화면의 이름으로 시작하는 키(`ABSENT_NAMES` — lite_ · market_ …)를 iOS 화면이 부르면 멈춘다 — 키 이름도 실행 파일에 글자로 남는다. `IOS_RENAME` 으로 옮긴다.
 - iOS 앱에는 블록체인 · 신발 거래 기능이 없다. iOS 화면이 부르는 글에 그런 말(`CRYPTO_WORDS` · `MARKET_WORDS`, 네 언어 모두)이 있거나
   키 이름에 그런 낱말(`CRYPTO_NAMES`)이 있으면 이 도구가 멈춘다 — 글은 strings_ios.json 으로 바꾸고 이름은 `IOS_RENAME` 으로 옮긴다.
 - **지갑 주소 연결은 iOS 에 있는 기능이다**(내 정보 › SUP 내역 › 지갑 주소 · 설정 › 연결된 계정 · 신발 › 뽑기 › 상급 — 화면에 보이고 App Store 설명 ·
@@ -75,12 +78,23 @@ IOS_RENAME = (
     (re.compile(r"^fxp_why_sell_unlocked$"), "fxp_why_well_run"),
     # SUP 내역 줄의 이름(안드로이드 `ledger_…`) — iOS 는 내역 줄이라고만 부른다
     (re.compile(r"^ledger_(bonus_goal|carried_over|earn_course|earn_event|earn_invite|earn_party|earn_walk|other|spend_boost|spend_draw|spend_repair|spend_upgrade)$"), r"supline_\1"),
+    # 러닝 기록 칸 이름 · 멈춘 러닝 되살리기 — 안드로이드는 이 글을 LITE 판 화면에서 먼저 써서 이름이 `lite_run_…` 이다.
+    # iOS 에는 LITE 판 화면이 없다(이름만 남으면 숨은 판처럼 읽힌다 — `ABSENT_NAMES`)
+    (re.compile(r"^lite_run_(km|pace|steps|time)$"), r"run_cell_\1"),
+    (re.compile(r"^lite_run_recovery_(body|finish|resume|title)$"), r"run_recovery_\1"),
 )
 # iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
 # 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).
 TEMPLATE_KEYS = {
     "_desc": r"set_theme_(system|light|dark)_desc",  # ThemeMode.descKey = titleKey + "_desc"
+    # 신발 모델 이름(shoe_1301 …) — 번호만 끼운다. 그대로 읽으면 shoe_ 로 시작하는 다른 화면의 글(iOS 에 없는 ⓘ 설명 · 내구도 알림 …)까지 실린다
+    r"shoe_\(modelId)": r"shoe_\d+",
+    r"shoe_\($0)": r"shoe_\d+",
+    r"shoe_\(model.id)": r"shoe_\d+",  # 그림 이름(도감) — 같은 번호
+    "item_": r"(?!)",  # 그림 이름(item_run_booster …)일 뿐 글 키가 아니다 — 그대로 읽으면 iOS 에 없는 "아이템칸"의 글이 실린다
 }
+# iOS 에 없는 판 · 화면의 이름으로 시작하는 키 — iOS 화면이 그 글을 쓰면 `IOS_RENAME` 으로 화면이 하는 일의 이름으로 옮긴다
+ABSENT_NAMES = re.compile(r"^(lite|market|pup_room|territory)_")
 
 # 안드로이드 서식 지정자(java.util.Formatter) — 위치 · 깃발 · 폭 · 정밀도 · 종류
 SPEC = re.compile(r"%(?:(\d+)\$)?([-#+ 0,(]*)(\d+)?(\.\d+)?([a-zA-Z%])")
@@ -315,7 +329,7 @@ def hidden_words(texts: dict[str, list[str]], keep: set[str]) -> list[str]:
             hit = next((row for row in rows if WALLET_WORDS.search(row)), None)
         if hit is not None:
             bad.append(f"{key}: {hit}")
-        elif CRYPTO_NAMES.search(key):
+        elif CRYPTO_NAMES.search(key) or ABSENT_NAMES.match(key):
             bad.append(f"{key}: 키 이름(IOS_RENAME 으로 옮긴다)")
     return bad
 
