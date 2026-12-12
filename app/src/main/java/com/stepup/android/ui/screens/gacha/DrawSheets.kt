@@ -219,11 +219,10 @@ internal fun PremiumChancesSheet(
             )
         },
     ) {
-        SheetLine(stringResource(R.string.dv2_link_gift), count(status.giftLeft))
-        SheetLine(stringResource(R.string.dv2_run_earned), count(status.runLeft))
-        if (status.rewardLeft > 0) {
-            SheetLine(stringResource(R.string.update_reward_line), count(status.rewardLeft), tag = "draw-sheet-reward")
-        }
+        // 0137 부터 지갑 보상도 선물(GIFT)로 들어온다 — 예전 줄(첫 연결 선물 · 러닝으로 받은 기회)은 남아 있을 때만
+        if (status.giftLeft > 0) SheetLine(stringResource(R.string.dv2_link_gift), count(status.giftLeft))
+        if (status.runLeft > 0) SheetLine(stringResource(R.string.dv2_run_earned), count(status.runLeft))
+        SheetLine(stringResource(R.string.update_reward_line), count(status.rewardLeft.coerceAtLeast(0)), tag = "draw-sheet-reward")
         RunDivider()
         SheetTotal(stringResource(R.string.dv2_premium_now), count(status.premiumLeft), "draw-sheet-premium-total")
         if (status.walletLinked) {

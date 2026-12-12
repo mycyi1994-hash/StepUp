@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 2026-12-09 오늘의 활동 시트 다시 · 번개러닝 대기실 나가기 · 거리 먼저. 네 언어를 함께 고친다 -->
+<resources>
+    <string name="dr_today_title">Today</string>
+    <string name="dr_minutes_value">%1$d min</string>
+    <string name="dr_all_day_sub">Rewards count run steps only</string>
+    <string name="dr_all_day_allow_short">Show</string>
+    <string name="dr_week_box_short">Premium box</string>
+    <string name="dr_surge_short">Step surge %1$s SUP</string>
+    <string name="dr_streak_row">Streak %1$d of 7 days</string>
+    <string name="dr_steps_value">%1$s steps</string>
+    <string name="flash_pick_km_first">Pick a distance first</string>
+    <string name="flash_exit">Leave</string>
+    <string name="flash_exit_title">Leave this flash run?</string>
+    <string name="flash_exit_body">Your spot in the run will be cancelled too.</string>
+    <string name="flash_exit_body_mine">Your flash run post stays up. You can cancel it from the post.</string>
+</resources>

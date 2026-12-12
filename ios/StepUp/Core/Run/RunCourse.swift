@@ -185,9 +185,9 @@ enum RunCourseGeo {
     }
 }
 
-// MARK: - 기본 코스(안드로이드 `DemoCourses` 판 3 — 큰 공원 안을 도는 고리)
+// MARK: - 기본 코스(안드로이드 `ParkCourses` 판 3 — 큰 공원 안을 도는 고리)
 
-struct DemoPark: Sendable {
+struct ParkLoop: Sendable {
     let name: String
     let area: String
     let center: GeoPoint
@@ -196,19 +196,19 @@ struct DemoPark: Sendable {
     let shape: [Double]
 
     func track() -> [GeoPoint] {
-        DemoCourses.parkLoop(center: center, radiusNorthM: halfNorthM * DemoCourses.fit, radiusEastM: halfEastM * DemoCourses.fit,
-                             shape: shape, spacingM: DemoCourses.spacingM)
+        ParkCourses.parkLoop(center: center, radiusNorthM: halfNorthM * ParkCourses.fit, radiusEastM: halfEastM * ParkCourses.fit,
+                             shape: shape, spacingM: ParkCourses.spacingM)
     }
 
     /// 이 공원 상자 안에 있는 좌표인가
     func contains(_ point: GeoPoint) -> Bool {
-        let north = (point.lat - center.lat) * DemoCourses.metersPerDegreeLat
-        let east = (point.lng - center.lng) * DemoCourses.metersPerDegreeLng(center.lat)
+        let north = (point.lat - center.lat) * ParkCourses.metersPerDegreeLat
+        let east = (point.lng - center.lng) * ParkCourses.metersPerDegreeLng(center.lat)
         return abs(north) <= halfNorthM && abs(east) <= halfEastM
     }
 }
 
-enum DemoCourses {
+enum ParkCourses {
     /// 데모 코스의 판 번호 — 좌표를 고치면 올린다(안드로이드와 같게)
     static let version = 3
     /// 기본 코스의 "만든 사람"
@@ -221,16 +221,16 @@ enum DemoCourses {
         metersPerDegreeLat * max(cos(lat * .pi / 180), 0.01)
     }
 
-    static let parks: [DemoPark] = [
-        DemoPark(name: "서울숲 순환", area: "성수", center: GeoPoint(lat: 37.5444, lng: 127.0374), halfNorthM: 380, halfEastM: 430,
+    static let parks: [ParkLoop] = [
+        ParkLoop(name: "서울숲 순환", area: "성수", center: GeoPoint(lat: 37.5444, lng: 127.0374), halfNorthM: 380, halfEastM: 430,
                  shape: [1.0, 0.93, 0.97, 0.89, 1.0, 0.92, 0.96, 0.9, 0.98, 0.91, 0.95, 0.94]),
-        DemoPark(name: "올림픽공원 순환", area: "송파", center: GeoPoint(lat: 37.5202, lng: 127.1216), halfNorthM: 420, halfEastM: 580,
+        ParkLoop(name: "올림픽공원 순환", area: "송파", center: GeoPoint(lat: 37.5202, lng: 127.1216), halfNorthM: 420, halfEastM: 580,
                  shape: [0.98, 1.0, 0.92, 0.95, 0.9, 1.0, 0.94, 0.97, 0.89, 0.96, 0.93, 0.99]),
-        DemoPark(name: "여의도공원 순환", area: "여의도", center: GeoPoint(lat: 37.5265, lng: 126.9240), halfNorthM: 480, halfEastM: 130,
+        ParkLoop(name: "여의도공원 순환", area: "여의도", center: GeoPoint(lat: 37.5265, lng: 126.9240), halfNorthM: 480, halfEastM: 130,
                  shape: [1.0, 0.96, 0.99, 0.94, 1.0, 0.97, 1.0, 0.95, 0.98, 0.93, 0.99, 0.96]),
-        DemoPark(name: "평화의공원 순환", area: "상암", center: GeoPoint(lat: 37.5700, lng: 126.8850), halfNorthM: 330, halfEastM: 430,
+        ParkLoop(name: "평화의공원 순환", area: "상암", center: GeoPoint(lat: 37.5700, lng: 126.8850), halfNorthM: 330, halfEastM: 430,
                  shape: [0.95, 1.0, 0.91, 0.97, 0.93, 0.99, 0.9, 0.96, 1.0, 0.92, 0.98, 0.94]),
-        DemoPark(name: "보라매공원 순환", area: "동작", center: GeoPoint(lat: 37.4928, lng: 126.9203), halfNorthM: 290, halfEastM: 340,
+        ParkLoop(name: "보라매공원 순환", area: "동작", center: GeoPoint(lat: 37.4928, lng: 126.9203), halfNorthM: 290, halfEastM: 340,
                  shape: [1.0, 0.92, 0.98, 0.9, 0.96, 0.94, 1.0, 0.91, 0.97, 0.93, 0.99, 0.95]),
     ]
 

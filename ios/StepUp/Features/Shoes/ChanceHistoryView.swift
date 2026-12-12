@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// 기회 내역(안드로이드 `ChanceHistoryPage` — 리디자인 17): 위에 남은 기회(무료 · 상급 — 상급은 보일 때만), 전체 / 무료 / 상급,
+/// 기회 내역(안드로이드 `ChanceHistoryPage` — 리디자인 17): 위에 남은 기회(무료 · 상급 — 상급도 늘, `DrawPanels`), 전체 / 무료 / 상급,
 /// 아래 날짜별 줄(서버 box_status 의 recent, 3일). 앱이 받은 내역만 — 쓴 기회 줄은 서버 내역이 없어 만들지 않는다.
 struct ChanceHistoryView: View {
     @Environment(AppModel.self) private var model
@@ -12,7 +12,7 @@ struct ChanceHistoryView: View {
         let status = model.draws.status
         ChanceHistoryContent(
             freeLeft: status?.freeLeft ?? 0, premiumLeft: status?.shownLeft(.premium) ?? 0,
-            premiumShown: (status?.rewardLeft ?? 0) > 0 || model.draws.pending?.kind == .premium,
+            premiumShown: DrawPanels.premiumShown,
             recent: model.draws.boxes?.recent, onKind: { info = $0 }, onClose: { dismiss() }
         )
         // 칸마다 그 기회의 출처 시트(안드로이드 FreeChancesSheet · PremiumChancesSheet) — 뽑기는 내역을 닫고 메인에서

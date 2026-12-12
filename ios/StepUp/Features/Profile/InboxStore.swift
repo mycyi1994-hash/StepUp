@@ -21,7 +21,6 @@ struct InboxItem: Codable, Equatable, Identifiable, Sendable {
 enum InboxType {
     static let rewardEarned = "REWARD_EARNED"
     static let goalReached = "GOAL_REACHED"
-    static let sneakerMinted = "SNEAKER_MINTED"
     static let sneakerUpgraded = "SNEAKER_UPGRADED"
     static let boostActivated = "BOOST_ACTIVATED"
     static let crewJoined = "CREW_JOINED"
@@ -85,13 +84,6 @@ final class InboxStore {
 
     func markRead(_ id: Int64) {
         guard let index = items.firstIndex(where: { $0.id == id }), !items[index].read else { return }
-        items[index].read = true
-        save()
-    }
-
-    func markActioned(_ id: Int64) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].actioned = true
         items[index].read = true
         save()
     }

@@ -1,0 +1,419 @@
+{
+ "sit": [
+  [
+   "morning",
+   "Morning check-in"
+  ],
+  [
+   "hungry",
+   "When hungry"
+  ],
+  [
+   "fed",
+   "After eating"
+  ],
+  [
+   "play",
+   "Playtime"
+  ],
+  [
+   "prewalk",
+   "Before a walk"
+  ],
+  [
+   "postwalk",
+   "After a walk"
+  ],
+  [
+   "rain",
+   "Rainy day"
+  ],
+  [
+   "cold",
+   "Cold day"
+  ],
+  [
+   "night",
+   "After 10 p.m."
+  ],
+  [
+   "back",
+   "Back after 3 days"
+  ],
+  [
+   "levelup",
+   "Just leveled up"
+  ],
+  [
+   "friend",
+   "Friend Sdaengi visits"
+  ]
+ ],
+ "lines": {
+  "1": {
+   "morning": [
+    "Wiggle wiggle",
+    "(tiny stretch)",
+    "Nngh"
+   ],
+   "hungry": [
+    "Whimper",
+    "Sniff, milk smell"
+   ],
+   "fed": [
+    "Slurp slurp",
+    "(round tummy)",
+    "Zzz..."
+   ],
+   "play": [
+    "Wiggle wiggle",
+    "(toes wiggle)"
+   ],
+   "prewalk": [
+    "(still dreaming)",
+    "Nngh?"
+   ],
+   "postwalk": [
+    "(sniffs, tail wag)",
+    "Sniff sniff"
+   ],
+   "rain": [
+    "(dives under blanket)",
+    "Pitter-patter"
+   ],
+   "cold": [
+    "(snug in blanket)",
+    "Shiver"
+   ],
+   "night": [
+    "Zzz...",
+    "(sleep-talk) Mmf"
+   ],
+   "back": [
+    "(eyes shut, tail wags)",
+    "Yip!"
+   ],
+   "levelup": [
+    "(eyes sparkle)",
+    "(tail shoots up)"
+   ],
+   "friend": [
+    "Sniff sniff?",
+    "(stares)"
+   ]
+  },
+  "2": {
+   "morning": [
+    "Hi!",
+    "Morning!",
+    "Sun!"
+   ],
+   "hungry": [
+    "Milk",
+    "Num-num!",
+    "Hungry"
+   ],
+   "fed": [
+    "Yummy!",
+    "More!",
+    "Burp"
+   ],
+   "play": [
+    "Jingle!",
+    "Again!",
+    "Hehe"
+   ],
+   "prewalk": [
+    "Outside?",
+    "Together!"
+   ],
+   "postwalk": [
+    "Fun!",
+    "Go again!"
+   ],
+   "rain": [
+    "Rain!",
+    "Scary"
+   ],
+   "cold": [
+    "Cold!",
+    "Hug!"
+   ],
+   "night": [
+    "Sleepy",
+    "Hush-a-bye"
+   ],
+   "back": [
+    "Tail wag!",
+    "You're here!"
+   ],
+   "levelup": [
+    "Big now!",
+    "Look at me!"
+   ],
+   "friend": [
+    "Friend!",
+    "Hi?"
+   ]
+  },
+  "3": {
+   "morning": [
+    "I'm up!",
+    "What's today?",
+    "It's morning!"
+   ],
+   "hungry": [
+    "Food, please",
+    "Tummy rumbling",
+    "Do I smell food?"
+   ],
+   "fed": [
+    "All done!",
+    "One more bowl?",
+    "I'm full"
+   ],
+   "play": [
+    "Grab the rope!",
+    "I won!",
+    "Again!"
+   ],
+   "prewalk": [
+    "Going out?",
+    "Teptep too?"
+   ],
+   "postwalk": [
+    "So many smells!",
+    "My paws feel cool"
+   ],
+   "rain": [
+    "I hear the rain",
+    "Look outside!"
+   ],
+   "cold": [
+    "My nose is cold",
+    "I love my blanket"
+   ],
+   "night": [
+    "Yawn, I'm sleepy",
+    "Let's play tomorrow"
+   ],
+   "back": [
+    "I waited for you!",
+    "My tail is wagging!"
+   ],
+   "levelup": [
+    "My fur got all curly",
+    "I grew, right?"
+   ],
+   "friend": [
+    "A friend's here!",
+    "Let's play!"
+   ]
+  },
+  "4": {
+   "morning": [
+    "Ball time today, right?",
+    "A bird outside!",
+    "Smells like a morning walk"
+   ],
+   "hungry": [
+    "My bowl is empty",
+    "I'll run at the kibble sound"
+   ],
+   "fed": [
+    "Best meal ever today",
+    "Full! Let's play ball"
+   ],
+   "play": [
+    "Throw the ball again!",
+    "I'll catch it this time",
+    "Just one more!"
+   ],
+   "prewalk": [
+    "Is this my first walk?",
+    "I'll get my leash!"
+   ],
+   "postwalk": [
+    "I stepped on leaves!",
+    "Farther next time"
+   ],
+   "rain": [
+    "I want to splash in puddles",
+    "Out when it stops"
+   ],
+   "cold": [
+    "My bandana keeps me warm",
+    "I can see my breath!"
+   ],
+   "night": [
+    "I played so much today",
+    "I'll catch balls in dreams"
+   ],
+   "back": [
+    "Let me sniff you",
+    "You're here!"
+   ],
+   "levelup": [
+    "My legs got longer!",
+    "Now I can go on walks"
+   ],
+   "friend": [
+    "Wanna share my ball?",
+    "First time at my place?"
+   ]
+  },
+  "5": {
+   "morning": [
+    "Where's today's walk route?",
+    "I practiced sit and stay",
+    "I waited by the door"
+   ],
+   "hungry": [
+    "I run better after eating",
+    "How much kibble today?"
+   ],
+   "fed": [
+    "All full, let's go out",
+    "Thanks for the meal!"
+   ],
+   "play": [
+    "I sat! Treat, please",
+    "One more round of tug!"
+   ],
+   "prewalk": [
+    "I brought my leash",
+    "How about 2 km today?"
+   ],
+   "postwalk": [
+    "Sniffed every pup in town",
+    "Great route today"
+   ],
+   "rain": [
+    "Indoor runs are good too",
+    "With a rain hood, let's go!"
+   ],
+   "cold": [
+    "It's freezing. Earmuffs?",
+    "Cold, but a short walk"
+   ],
+   "night": [
+    "Out early tomorrow",
+    "I counted all my steps"
+   ],
+   "back": [
+    "My tail is wagging!",
+    "Let's go out together!"
+   ],
+   "levelup": [
+    "I'm almost all grown up",
+    "Sparkly name tag"
+   ],
+   "friend": [
+    "Wanna come on a walk?",
+    "I'll show you my town"
+   ]
+  },
+  "6": {
+   "morning": [
+    "How many km today?",
+    "Stretch first",
+    "Got my wristband"
+   ],
+   "hungry": [
+    "Fuel up before the run",
+    "Kibble recharge!"
+   ],
+   "fed": [
+    "Full of energy!",
+    "I can do 5 km now"
+   ],
+   "play": [
+    "Let's stretch together",
+    "One, two! Big stretch"
+   ],
+   "prewalk": [
+    "Ready with Teptep",
+    "How about the Han River?"
+   ],
+   "postwalk": [
+    "Nice pace!",
+    "Drink water and rest"
+   ],
+   "rain": [
+    "Let's run indoors today",
+    "Fresh air after the rain"
+   ],
+   "cold": [
+    "Warm up and start slow",
+    "Scarf on, let's go"
+   ],
+   "night": [
+    "Run alarm set for tomorrow",
+    "Good run today"
+   ],
+   "back": [
+    "Run together again!",
+    "Start at 1 km, like before"
+   ],
+   "levelup": [
+    "Now I'm a real runner",
+    "I want to run with Teptep"
+   ],
+   "friend": [
+    "Wanna run together?",
+    "How many km did you run?"
+   ]
+  },
+  "7": {
+   "morning": [
+    "Together to the finish",
+    "Let's run today too",
+    "I put on my bib vest"
+   ],
+   "hungry": [
+    "Eat, then run together",
+    "Enough kibble today?"
+   ],
+   "fed": [
+    "Thanks! Let's go",
+    "All fueled up"
+   ],
+   "play": [
+    "High five!",
+    "New record, congrats!"
+   ],
+   "prewalk": [
+    "Like race prep",
+    "Let's map today's route"
+   ],
+   "postwalk": [
+    "Did it again today",
+    "One more for the shelf"
+   ],
+   "rain": [
+    "Rainy runs count too",
+    "It's okay to rest today"
+   ],
+   "cold": [
+    "Take winter runs slow",
+    "Dress warm, then go"
+   ],
+   "night": [
+    "Graduation is soon",
+    "Thanks for running with me"
+   ],
+   "back": [
+    "So happy to see you",
+    "Easy walk today"
+   ],
+   "levelup": [
+    "Almost time to graduate",
+    "Remember picking my gift?"
+   ],
+   "friend": [
+    "Next race together!",
+    "Wanna see my medal?"
+   ]
+  }
+ }
+}

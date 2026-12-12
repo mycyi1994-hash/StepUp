@@ -1,10 +1,12 @@
 # iOS 앱을 App Store 제출용으로 만들고(.ipa) TestFlight 에 올린다 — 손으로만 돈다(Actions › iOS release › Run workflow).
 #
-# 서명은 Xcode 자동 서명 + App Store Connect API 키 하나로 한다(인증서 · 프로필 파일을 저장소 · 비밀에 두지 않는다 —
-# -allowProvisioningUpdates 가 배포 인증서 · 앱 ID · 프로필을 애플 서버에서 만들고 받는다).
+# 서명은 App Store Connect API 키 하나로 한다(인증서 · 프로필 파일을 저장소 · 비밀에 두지 않는다 —
+# ios/scripts/asc_signing.py 가 실행마다 배포 인증서 · App Store 프로필을 만들어 수동 서명한다. 기기 등록은 필요 없다).
+# 애플 키 없이 미리 볼 수 있는 것(Release 아카이브 · 키체인 · 스크립트)은 ios-release-check.yml 이 올릴 때마다 돌려 본다 —
+# 이 파일이나 ios/scripts 를 고쳤으면 그 검사가 통과한 뒤에 여기 버튼을 누른다.
 # 필요한 비밀(Settings › Environments › app-store › Environment secrets — docs/ios/APP-STORE.md 2장):
 #   APPLE_TEAM_ID            애플 개발자 팀 ID(10자)
-#   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8   App Store Connect › 사용자 및 액세스 › 통합 › 팀 키(역할: 앱 관리자) — .p8 내용 그대로
+#   ASC_KEY_ID · ASC_ISSUER_ID · ASC_KEY_P8   App Store Connect › 사용자 및 액세스 › 통합 › 팀 키(역할: 관리자 — 인증서 · 프로필을 만든다) — .p8 내용 그대로
 #   GOOGLE_IOS_CLIENT_ID     (선택) 구글 iOS 클라이언트 ID — 기본은 ios/Config/Shared.xcconfig 의 값
 #   GOOGLE_SERVICE_INFO_PLIST_B64  (선택) Firebase iOS 설정 파일을 base64 로 — 없으면 푸시만 꺼진다
 # 저장소 변수(선택): STEPUP_APP_STORE_ID — App Store Connect › 앱 정보 › Apple ID(숫자)
@@ -14,9 +16,9 @@ on:
   workflow_dispatch:
     inputs:
       build_number:
-        description: "빌드 번호(올릴 때마다 커야 한다 — 같은 판 안에서 1, 2, 3 …)"
+        description: "빌드 번호 — 안드로이드 스토어 번호와 같은 수(1.23.1 은 33). 같은 판을 다시 올릴 때는 33.1, 33.2 …"
         required: true
-        default: "1"
+        default: "33"
       marketing_version:
         description: "보이는 판(비우면 ios/Config/Shared.xcconfig 의 MARKETING_VERSION)"
         required: false
@@ -35,8 +37,8 @@ concurrency:
 
 jobs:
   archive:
-    runs-on: macos-15
-    timeout-minutes: 60
+    runs-on: macos-26
+    timeout-minutes: 120
     environment: app-store
     defaults:
       run:
@@ -61,6 +63,12 @@ jobs:
       - name: Strings from Android
         run: python3 tools/import_strings.py
 
+      # App Store 는 2026-04-28 부터 Xcode 26(iOS 26 SDK) 이상으로 만든 빌드만 받는다 — 러너 기본값에 기대지 않고 고른다
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
       - name: Install XcodeGen
         run: brew install xcodegen
 
@@ -76,7 +84,9 @@ jobs:
           BN: ${{ inputs.build_number }}
         run: |
           set -euo pipefail
-          [[ "$BN" =~ ^[0-9]{1,6}$ ]] || { echo "::error::빌드 번호는 숫자"; exit 1; }
+          # 앞 정수가 서버의 강제 업데이트 번호와 맞대어진다(ios/README.md "판 번호") — 32 · 32.1 · 32.1.2 꼴
+          re='^[0-9]{1,4}(\.[0-9]{1,3}){0,2}$'
+          [[ "$BN" =~ $re ]] || { echo "::error::빌드 번호는 32 또는 32.1 같은 꼴"; exit 1; }
           {
             echo "DEVELOPMENT_TEAM = $TEAM"
             echo "CURRENT_PROJECT_VERSION = $BN"
@@ -88,55 +98,66 @@ jobs:
             fi
           } > Config/Secrets.xcconfig
           mkdir -p "$RUNNER_TEMP/keys"
-          printf '%s\n' "$P8" > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          # 붙여 넣을 때 섞인 CR 은 뗀다(애플 도구는 키 파일의 줄 끝에 까다롭다)
+          printf '%s\n' "$P8" | tr -d '\r' > "$RUNNER_TEMP/keys/AuthKey_$KID.p8"
           if [ -n "$GPLIST" ]; then echo "$GPLIST" | base64 --decode > StepUp/GoogleService-Info.plist; fi
+          # 배포 서명은 푸시 production(이 실행의 사본만 — 저장소의 파일은 개발용 그대로)
+          plutil -replace aps-environment -string production StepUp/StepUp.entitlements
+
+      # 배포 서명 재료를 App Store Connect API 로 만든다(scripts/asc_signing.py) — 자동 서명은 개발 서명으로 묶어
+      # 팀에 등록된 기기가 있어야 하고("Your team has no devices"), 자동 서명에 배포 인증서를 섞으면 Xcode 가 거절한다.
+      # 앞선 실행이 만든 "StepUp CI" 프로필 · 인증서는 지우고 새로 만든다(배포 인증서 개수 한도).
+      - name: Distribution signing
+        env:
+          ASC_KEY_ID: ${{ secrets.ASC_KEY_ID }}
+          ASC_ISSUER_ID: ${{ secrets.ASC_ISSUER_ID }}
+          MV: ${{ inputs.marketing_version }}
+          BN: ${{ inputs.build_number }}
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/venv"
+          "$RUNNER_TEMP/venv/bin/pip" install -q pyjwt==2.10.1 cryptography==44.0.2
+          APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          SIGN="$RUNNER_TEMP/signing"
+          export ASC_KEY_PATH="$RUNNER_TEMP/keys/AuthKey_$ASC_KEY_ID.p8"
+          # 빌드하기 전에(20분 뒤에야 드러날 실패를 먼저): App Store Connect 에 앱이 있는가 · 이 빌드 번호를 쓸 수 있는가
+          VER="$MV"; [ -n "$VER" ] || VER=$(sed -n 's/^MARKETING_VERSION *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_upload_check.py --preflight "$APP" "$VER" "$BN"
+          "$RUNNER_TEMP/venv/bin/python" scripts/asc_signing.py "$SIGN" "$APP" "run$GITHUB_RUN_ID"
+          bash scripts/ci_keychain.sh "$SIGN"
+          # 앱 · 위젯 확장만 수동 서명(패키지 대상은 건드리지 않는다) — project.yml 을 이 실행에서만 바꾼다
+          python3 scripts/ci_manual_signing.py "$SIGN/signing.json" "$APP"
+
+      # Supabase SDK 를 받아 "Sign in with Web3"(지갑 로그인) API 를 지운 사본을 만든다 — project.yml 이 이 폴더를 본다
+      # (심사 2.5.19 — 부르지 않는 SDK 코드도 실행 파일에 남는다. scripts/ci_supabase.sh 머리글)
+      - name: Supabase without Web3 sign-in
+        run: bash scripts/ci_supabase.sh
 
       - name: Generate project
         run: xcodegen generate
 
       - name: Archive
-        env:
-          KID: ${{ secrets.ASC_KEY_ID }}
-          ISS: ${{ secrets.ASC_ISSUER_ID }}
+        run: bash scripts/ci_archive.sh "$RUNNER_TEMP/StepUp.xcarchive"
+
+      # 심사 2.5.19("숨겨진 기능 — 암호화폐 지갑")로 두 번 반려됐다 — 묶음에 앱에 없는 기능(지갑 로그인 SDK 코드 · 블록체인 · 거래소)의 낱말이 남았으면 올리지 않는다
+      # (ios-release-check.yml 이 올릴 때마다 같은 검사를 돌린다 — 거기서 초록이면 여기서도 지나간다)
+      - name: Words scan
+        # --expect: 우리 코드의 긴 글자 · 우리 형 이름 · Supabase SDK 의 형 이름이 실행 파일에서 보여야 한다(검사가 제대로 읽었다는 증거).
+        # --sources: 스위프트는 15바이트 이하 글자를 기계어 안에 숫자로 넣어 실행 파일에서는 안 보인다 — 소스의 글자도 함께 본다
         run: |
-          set -o pipefail
-          xcodebuild archive \
-            -project StepUp.xcodeproj -scheme StepUp -configuration Release \
-            -destination 'generic/platform=iOS' \
-            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
-            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" \
-            | tee "$RUNNER_TEMP/archive.log" | grep -E "error:|warning: .*sign|\*\* ARCHIVE" || true
-          test -d "$RUNNER_TEMP/StepUp.xcarchive" || { tail -60 "$RUNNER_TEMP/archive.log"; exit 1; }
+          python3 scripts/ci_words_scan.py "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" \
+            --expect stepupcrew.com/privacy.html --expect SupHistoryView --expect AuthClient \
+            --sources StepUp --sources StepUpLiveActivity
 
       - name: Export .ipa
         env:
           TEAM: ${{ secrets.APPLE_TEAM_ID }}
-          KID: ${{ secrets.ASC_KEY_ID }}
-          ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
-          set -o pipefail
-          cat > "$RUNNER_TEMP/ExportOptions.plist" <<PLIST
-          <?xml version="1.0" encoding="UTF-8"?>
-          <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-          <plist version="1.0"><dict>
-            <key>method</key><string>app-store-connect</string>
-            <key>destination</key><string>export</string>
-            <key>teamID</key><string>$TEAM</string>
-            <key>signingStyle</key><string>automatic</string>
-            <key>uploadSymbols</key><true/>
-            <key>manageAppVersionAndBuildNumber</key><false/>
-          </dict></plist>
-          PLIST
-          xcodebuild -exportArchive \
-            -archivePath "$RUNNER_TEMP/StepUp.xcarchive" \
-            -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
-            -exportPath "$RUNNER_TEMP/export" \
-            -allowProvisioningUpdates \
-            -authenticationKeyPath "$RUNNER_TEMP/keys/AuthKey_$KID.p8" \
-            -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" | tail -20
+          set -euo pipefail
+          APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          bash scripts/ci_export.sh "$RUNNER_TEMP/StepUp.xcarchive" "$RUNNER_TEMP/signing/signing.json" "$APP" "$TEAM"
           ls -la "$RUNNER_TEMP/export"
+          ls "$RUNNER_TEMP"/export/*.ipa > /dev/null
 
       - name: Keep .ipa
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -145,16 +166,89 @@ jobs:
           path: ${{ runner.temp }}/export/*.ipa
           retention-days: 14
 
+      # 올리기: altool 로 .ipa 를 보내고(새 꼴 → 예전 꼴), 안 되면 xcodebuild 의 내보내기(destination upload)로 한 번 더.
+      # 그 뒤 애플 쪽 상태를 직접 읽는다(scripts/asc_upload_check.py) — 도구가 성공이라 해도 애플이 처리하다 버리는 일이 있다.
       - name: Upload to TestFlight
         if: ${{ inputs.upload }}
         env:
           KID: ${{ secrets.ASC_KEY_ID }}
           ISS: ${{ secrets.ASC_ISSUER_ID }}
         run: |
+          # 러너의 셸은 bash -e 다 — 도구가 실패해도 다음 길 · 애플 쪽 확인으로 가야 하므로 끈다
+          set +e; set -uo pipefail
+          APP=$(sed -n 's/^STEPUP_BUNDLE_ID *= *//p' Config/Shared.xcconfig | tr -d ' ')
+          ARCHIVE="$RUNNER_TEMP/StepUp.xcarchive"
+          PLIST="$ARCHIVE/Products/Applications/StepUp.app/Info.plist"
+          VER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$PLIST")
+          BLD=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$PLIST")
+          IPA=$(ls "$RUNNER_TEMP"/export/*.ipa 2> /dev/null | head -1)
+          KEY="$RUNNER_TEMP/keys/AuthKey_$KID.p8"
+          if [ -z "$VER" ] || [ -z "$BLD" ] || [ ! -f "$IPA" ]; then echo "::error::올릴 빌드를 찾지 못함"; exit 1; fi
+          echo "올리는 빌드: $VER ($BLD)"
           mkdir -p ~/.appstoreconnect/private_keys
-          cp "$RUNNER_TEMP/keys/AuthKey_$KID.p8" ~/.appstoreconnect/private_keys/
-          xcrun altool --upload-app -t ios -f "$(ls "$RUNNER_TEMP"/export/*.ipa | head -1)" --apiKey "$KID" --apiIssuer "$ISS"
+          cp "$KEY" ~/.appstoreconnect/private_keys/
+          ALL="$RUNNER_TEMP/upload-all.log"; : > "$ALL"
+          # 이 번호가 이미 올라가 있다는 답(앞의 도구가 실은 올렸을 때 뒤의 도구가 받는다)
+          DUP='already been used|already been uploaded|must be higher|previously uploaded|[Rr]edundant [Bb]inary|ITMS-4238|ITMS-90189|ITMS-90061'
+          show() { sed -E 's/eyJ[A-Za-z0-9_.-]{20,}/<jwt>/g' "$1" | tail -40; }
+          # 한 도구는 20분까지(멈추면 끊고 다음 길로)
+          run_tool() {
+            local label="$1"; shift
+            echo "::group::$label"
+            perl -e 'alarm shift; exec @ARGV' 1200 "$@" > "$RUNNER_TEMP/tool.log" 2>&1
+            local rc=$?
+            show "$RUNNER_TEMP/tool.log"
+            echo "::endgroup::"
+            echo "$label — 끝 값 $rc"
+            cat "$RUNNER_TEMP/tool.log" >> "$ALL"
+            # 끝 값이 0 이어도 올리기 오류를 적었으면 실패로 본다(예전 altool 의 버릇)
+            if [ "$rc" -eq 0 ] && grep -qE "ERROR ITMS-|Failed to upload|Upload failed|\*\*\* Error" "$RUNNER_TEMP/tool.log"; then rc=1; fi
+            return "$rc"
+          }
+          export API_PRIVATE_KEYS_DIR="$RUNNER_TEMP/keys"
+          status=failed
+          if run_tool "altool --upload-package" xcrun altool --upload-package "$IPA" --api-key "$KID" --api-issuer "$ISS"; then
+            status=ok
+          elif grep -qE "$DUP" "$ALL"; then
+            status=maybe
+          elif run_tool "altool --upload-app" xcrun altool --upload-app -f "$IPA" -t ios --apiKey "$KID" --apiIssuer "$ISS"; then
+            status=ok
+          elif grep -qE "$DUP" "$ALL"; then
+            status=maybe
+          else
+            plutil -replace destination -string upload "$RUNNER_TEMP/ExportOptions.plist"
+            for extra in "" "-allowProvisioningUpdates"; do
+              rm -rf "$RUNNER_TEMP/upload"
+              if run_tool "xcodebuild 로 올리기 $extra" xcodebuild -exportArchive \
+                  -archivePath "$ARCHIVE" \
+                  -exportOptionsPlist "$RUNNER_TEMP/ExportOptions.plist" \
+                  -exportPath "$RUNNER_TEMP/upload" \
+                  -authenticationKeyPath "$KEY" \
+                  -authenticationKeyID "$KID" -authenticationKeyIssuerID "$ISS" $extra; then
+                status=ok; break
+              fi
+              if grep -qE "$DUP" "$ALL"; then status=maybe; break; fi
+            done
+          fi
+
+          # 애플 쪽 상태 — 도구가 모두 실패했으면 짧게만 본다
+          wait=1200; [ "$status" = failed ] && wait=90
+          ASC_KEY_ID="$KID" ASC_ISSUER_ID="$ISS" ASC_KEY_PATH="$KEY" \
+            "$RUNNER_TEMP/venv/bin/python" scripts/asc_upload_check.py "$APP" "$VER" "$BLD" "$wait"
+          chk=$?
+          echo "올리기 $status · 애플 확인 $chk"
+          case "$status/$chk" in
+            */0)  echo "### iOS $VER ($BLD) — 애플이 받았습니다" >> "$GITHUB_STEP_SUMMARY" ;;
+            */2)  exit 1 ;;
+            ok/*) echo "::warning::올리기는 성공했지만 애플 쪽 상태는 아직 확인하지 못했습니다 — 10 ~ 30분 뒤 TestFlight 를 봅니다"
+                  echo "### iOS $VER ($BLD) — 올렸습니다(애플 처리 확인 전)" >> "$GITHUB_STEP_SUMMARY" ;;
+            maybe/*) echo "::error::이 빌드 번호($BLD)는 이미 쓰였다고 애플이 답했습니다 — build_number 를 올려(예: 32.1) 다시 실행하세요"; exit 1 ;;
+            *)    echo "::error::올리지 못했습니다 — 위 도구들의 로그를 봅니다"; exit 1 ;;
+          esac
+          exit 0
 
       - name: Clean keys
         if: always()
-        run: rm -rf "$RUNNER_TEMP/keys" ~/.appstoreconnect Config/Secrets.xcconfig StepUp/GoogleService-Info.plist
+        run: |
+          security delete-keychain "$RUNNER_TEMP/signing.keychain-db" 2>/dev/null || true
+          rm -rf "$RUNNER_TEMP/keys" "$RUNNER_TEMP/signing" ~/.appstoreconnect Config/Secrets.xcconfig StepUp/GoogleService-Info.plist

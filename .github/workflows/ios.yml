@@ -28,7 +28,7 @@ concurrency:
 
 jobs:
   build-test:
-    runs-on: macos-15
+    runs-on: macos-26
     timeout-minutes: 40
     defaults:
       run:
@@ -42,8 +42,19 @@ jobs:
       - name: Strings from Android
         run: python3 tools/import_strings.py
 
+      # 올리기(ios-release.yml)와 같은 Xcode — App Store 는 Xcode 26(iOS 26 SDK) 이상만 받는다
+      - name: Select Xcode
+        run: |
+          sudo xcode-select -s /Applications/Xcode_26.6.app
+          xcodebuild -version
+
       - name: Install XcodeGen
         run: brew install xcodegen
+
+      # Supabase SDK 를 받아 "Sign in with Web3"(지갑 로그인) API 를 지운 사본을 만든다 — project.yml 이 이 폴더를 본다
+      # (심사 2.5.19 — 부르지 않는 SDK 코드도 실행 파일에 남는다. scripts/ci_supabase.sh 머리글)
+      - name: Supabase without Web3 sign-in
+        run: bash scripts/ci_supabase.sh
 
       - name: Generate project
         run: xcodegen generate

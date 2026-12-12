@@ -612,22 +612,26 @@ private fun NearbyCrewCard(card: CrewCard, actions: RunStartActions) {
 /** 혼자 러닝 한 줄 — 누르면 지금의 혼자 러닝 흐름(권한 안내 → 출발 전 확인) */
 @Composable
 private fun SoloRow(onClick: () -> Unit) {
+    // 2026-12-09 테스터 "혼자 러닝 버튼도 작다" — 줄을 키우고(58 → 76) 아이콘 · 글자도 크게, 끝 화살표는 파란 원
     val c = StepUpUi.colors
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(24.dp)
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 58.dp).clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
-            .feedbackClickable(role = Role.Button, onClick = onClick).padding(horizontal = 16.dp).testTag("run-menu-free"),
+        Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
+            .feedbackClickable(role = Role.Button, onClick = onClick).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
+            .testTag("run-menu-free"),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            Modifier.size(38.dp).clip(RoundedCornerShape(11.dp)).background(c.primary.copy(alpha = 0.12f)),
+            Modifier.size(48.dp).clip(RoundedCornerShape(14.dp)).background(c.primary.copy(alpha = 0.14f)),
             contentAlignment = Alignment.Center,
-        ) { Icon(Icons.AutoMirrored.Filled.DirectionsRun, contentDescription = null, tint = c.accentText, modifier = Modifier.size(22.dp)) }
+        ) { Icon(Icons.AutoMirrored.Filled.DirectionsRun, contentDescription = null, tint = c.accentText, modifier = Modifier.size(28.dp)) }
         Spacer(Modifier.width(14.dp))
-        Text(stringResource(R.string.hv3_solo), style = v3Text(18.sp, c.label, FontWeight.ExtraBold), maxLines = 1)
-        Spacer(Modifier.width(12.dp))
-        Text(stringResource(R.string.hv3_solo_sub), style = v3Text(15.sp, c.secondaryLabel), maxLines = 1, modifier = Modifier.weight(1f))
-        Icon(Icons.Filled.ChevronRight, contentDescription = null, tint = c.tertiaryLabel, modifier = Modifier.size(22.dp))
+        Column(Modifier.weight(1f)) {
+            Text(stringResource(R.string.hv3_solo), style = v3Text(20.sp, c.label, FontWeight.ExtraBold), maxLines = 1)
+            Text(stringResource(R.string.hv3_solo_sub), style = v3Text(14.sp, c.secondaryLabel), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        com.stepup.android.ui.components.ArrowCircle(circle = c.primary, arrow = c.onPrimary, size = 40.dp)
     }
 }
 

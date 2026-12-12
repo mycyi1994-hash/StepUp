@@ -117,6 +117,11 @@ final class TogetherServer {
         try await call { client in try await client.rpc("join_flash", params: ["p_post_id": AnyJSON.integer(Int(postId))]).execute().value }
     }
 
+    /// 번개 참여 취소 — 취소 뒤 인원. 이미 빠졌으면 그대로(다시 보내도 된다)
+    func leaveFlash(_ postId: Int64) async throws -> Int {
+        try await call { client in try await client.rpc("leave_flash", params: ["p_post_id": AnyJSON.integer(Int(postId))]).execute().value }
+    }
+
     // MARK: - 대기실
 
     func partyState(_ partyId: Int64) async throws -> PartyStateRow {
@@ -150,6 +155,16 @@ final class TogetherServer {
             "p_lat": lat.map { .double($0) } ?? .null,
             "p_lng": lng.map { .double($0) } ?? .null,
         ])
+    }
+
+    /// 달리는 동안 내 위치 · 거리를 같이 뛰는 사람에게 보일지(0037)
+    func partyShare(_ partyId: Int64, share: Bool) async throws {
+        try await callVoid("party_share", ["p_party": .integer(Int(partyId)), "p_share": .bool(share)])
+    }
+
+    /// 화면용 거리 보고 — 적립 계산에는 쓰이지 않는다(0037)
+    func partyLive(_ partyId: Int64, km: Double) async throws {
+        try await callVoid("party_live", ["p_party": .integer(Int(partyId)), "p_km": .double(min(300, max(0, km)))])
     }
 
     /// 출발을 놓쳤다 — 달리지 않은 오늘 크루 러닝을 푼다(0109)

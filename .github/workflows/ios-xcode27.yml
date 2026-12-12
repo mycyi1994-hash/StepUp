@@ -1,0 +1,119 @@
+# iOS 앱을 Xcode 27(iOS 27 SDK)로 미리 빌드해 본다 — App Store 는 2027년 4월부터 iOS 27 SDK 이상으로 만든 빌드만 받는다(ITMS-90725).
+#
+# 올리기(ios-release.yml) · 예행(ios-release-check.yml) · 검사(ios.yml)는 Xcode 26.6 그대로 둔다.
+# 여기는 새 Xcode 에서 깨지는 것을 미리 보는 자리다:
+#   · 시뮬레이터 빌드 · 단위 검사(ios.yml 과 같은 명령)
+#   · Release · 기기용 아카이브(서명 없이 — scripts/ci_archive.sh)와 그 앱이 iOS 27 SDK 로 만들어졌는가
+# 비밀을 쓰지 않는다. 모두 통과하면 위 워크플로 셋의 러너 · Xcode 를 이 값으로 바꾼다(docs/ios/APP-STORE.md 3장).
+name: iOS Xcode 27
+
+on:
+  push:
+    branches:
+      - "claude/**"
+      - "main"
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios-xcode27.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-xcode27-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    # Xcode 27 은 macos-26 러너에 없다 — 깃허브가 따로 둔 러너(macOS 27)
+    runs-on: xcode-27
+    timeout-minutes: 50
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Strings from Android
+        run: python3 tools/import_strings.py
+
+      - name: Select Xcode
+        run: |
+          ls -d /Applications/Xcode*.app
+          sudo xcode-select -s /Applications/Xcode_27.2.app
+          xcodebuild -version
+          xcodebuild -showsdks | grep -i "iphoneos" || true
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      # Supabase SDK 를 받아 "Sign in with Web3"(지갑 로그인) API 를 지운 사본을 만든다 — project.yml 이 이 폴더를 본다
+      # (심사 2.5.19 — 부르지 않는 SDK 코드도 실행 파일에 남는다. scripts/ci_supabase.sh 머리글)
+      - name: Supabase without Web3 sign-in
+        run: bash scripts/ci_supabase.sh
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Pick simulator
+        id: sim
+        run: |
+          # 이 러너의 Xcode 에 있는 첫 아이폰 시뮬레이터(이름은 Xcode 판마다 달라 박아 두지 않는다)
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, items in sorted(devices.items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in items:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("아이폰 시뮬레이터가 없습니다")
+          ')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project StepUp.xcodeproj \
+            -scheme StepUp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            build test
+
+      # 올리기와 같은 모양의 설정(팀 · 빌드 번호는 자리 값) — 이 실행의 사본만(ios-release-check.yml 과 같다)
+      - name: Write config
+        run: |
+          set -euo pipefail
+          printf 'DEVELOPMENT_TEAM = REHEARSAL0\nCURRENT_PROJECT_VERSION = 33\n' > Config/Secrets.xcconfig
+          plutil -replace aps-environment -string production StepUp/StepUp.entitlements
+          xcodegen generate
+
+      - name: Archive without signing
+        run: bash scripts/ci_archive.sh "$RUNNER_TEMP/StepUp.xcarchive" CODE_SIGNING_ALLOWED=NO
+
+      - name: Built with the iOS 27 SDK
+        run: |
+          set -euo pipefail
+          python3 - "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" <<'EOF'
+          import plistlib, sys
+          from pathlib import Path
+          app = Path(sys.argv[1])
+          bad = []
+          for name, bundle in (("앱", app), ("위젯 확장", app / "PlugIns/StepUpLiveActivity.appex")):
+              info = plistlib.loads((bundle / "Info.plist").read_bytes())
+              sdk = str(info.get("DTSDKName", ""))
+              print(f"{name}: DTXcode={info.get('DTXcode')!r} DTSDKName={sdk!r} MinimumOSVersion={info.get('MinimumOSVersion')!r}")
+              if not sdk.startswith("iphoneos27"):
+                  bad.append(name)
+          if bad:
+              print(f"::error::iOS 27 SDK 로 만들어지지 않았다: {', '.join(bad)}")
+              sys.exit(1)
+          print("iOS 27 SDK 확인 통과")
+          EOF

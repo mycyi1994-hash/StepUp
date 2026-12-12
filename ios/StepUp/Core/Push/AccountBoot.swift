@@ -19,6 +19,7 @@ struct AccountBoot: ViewModifier {
                 await PushManager.shared.start(service: model.service)
                 // 방금 움직임 답이 나왔다 — 러닝 홈이 건너뛴 오늘 걸음을 다시 읽는다
                 if asked { await model.run.refreshHome() }
+                await DailyCheckIn.run(model: model)
             }
             .onChange(of: router.requestedTab) { _, request in
                 if let request { selection = request.tab }
@@ -26,7 +27,37 @@ struct AccountBoot: ViewModifier {
             .onChange(of: scenePhase) { _, phase in
                 guard phase == .active else { return }
                 AccountPrefs.noteAppOpen()
-                Task { await PushManager.shared.start(service: model.service) }
+                Task {
+                    await PushManager.shared.start(service: model.service)
+                    await DailyCheckIn.run(model: model)
+                }
             }
+    }
+}
+
+/// 앱 출석 · 판 알리기(안드로이드 `EconomySync` 의 `checkIn` · `reportAppVersion`) — 계정 · 한국 날짜에 한 번. 실패하면 다음에 앱을 열 때 다시.
+/// 출석은 보상이 없다(서버가 그날 앱을 연 것을 남긴다).
+@MainActor
+enum DailyCheckIn {
+    private static let checkInKey = "daily_check_in"
+    private static let reportKey = "app_version_reported"
+
+    static func run(model: AppModel, defaults: UserDefaults = .standard) async {
+        guard let owner = model.service.currentUserID else { return }
+        let day = RunGameDay.of(EconomyTime.nowMillis())
+        let api = model.shoes.api
+        let checkIn = "\(owner):\(day)"
+        if defaults.string(forKey: checkInKey) != checkIn, case .ok = await api.checkIn() {
+            defaults.set(checkIn, forKey: checkInKey)
+        }
+        let info = Bundle.main.infoDictionary
+        let name = info?["CFBundleShortVersionString"] as? String ?? ""
+        // 빌드 번호 "33"(또는 "33.1") — 스토어 번호는 앞의 정수(안드로이드 versionCode % 1000 과 같은 수)
+        let build = AppVersion.storeNumber(bundleVersion: info?["CFBundleVersion"] as? String)
+        guard build > 0 else { return }
+        let report = "\(owner):\(day):\(build)"
+        if defaults.string(forKey: reportKey) != report, case .ok = await api.reportAppVersion(code: build, name: "\(name) iOS") {
+            defaults.set(report, forKey: reportKey)
+        }
     }
 }

@@ -24,10 +24,13 @@ struct DrawStatus: Equatable, Sendable {
     var walletLinked: Bool
     /// 처음 준 가입 선물 수(0 이면 가입 선물이 없던 예전 계정 — 무료 기회 시트에 그 줄을 두지 않는다)
     var signupGranted: Int = 0
+    /// 지갑 주소를 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link` — 연결한 적이 있으면 0). 0137 부터 선물(GIFT)로 들어와 이 앱도 쓴다
+    var giftOnLink: Int = 0
 
     init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0,
-         runToday: Int = 0, walletLinked: Bool = false, signupGranted: Int = 0) {
+         runToday: Int = 0, walletLinked: Bool = false, signupGranted: Int = 0, giftOnLink: Int = 0) {
         self.signupGranted = signupGranted
+        self.giftOnLink = giftOnLink
         self.dailyLeft = dailyLeft
         self.dailyTotal = dailyTotal
         self.signupLeft = signupLeft
@@ -48,6 +51,7 @@ struct DrawStatus: Equatable, Sendable {
         runToday = o.int("run_today") ?? 0
         walletLinked = o.bool("wallet_linked") ?? false
         signupGranted = o.int("signup_granted") ?? 0
+        giftOnLink = o.int("gift_on_link") ?? 0
     }
 
     /// 러닝으로 늘어난 상급 기회 — 같은 계정에서 마지막으로 본 오늘 지급 수보다 늘었을 때만(처음 보는 수는 알리지 않는다). 안드로이드 `runChancesAdded`
@@ -76,6 +80,12 @@ struct DrawStatus: Equatable, Sendable {
 
     /// 지금 한 번 뽑을 수 있는가 — 상급은 선물이 있을 때만(지갑 혜택은 스토어 판에 없다)
     func canDraw(_ kind: DrawKind) -> Bool { kind == .free ? freeLeft > 0 : rewardLeft > 0 }
+}
+
+/// 상급 뽑기 칸은 늘 보인다(안드로이드 블록체인 판 `premiumPanelShown` 처럼 — 기회가 0 이어도 무대 탭 · 기회 받는 방법 · 기회 내역에).
+/// 기회가 있을 때만 보이면 새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겨 "지갑이 상급 뽑기를 연다"로 읽힌다(2026-12-10 사용자 "상급뽑기가 있어야함").
+enum DrawPanels {
+    static let premiumShown = true
 }
 
 /// 등급별 확률(`draw_odds`, 0077 — 뽑기가 실제로 쓰는 표, 천분율)
@@ -159,8 +169,8 @@ enum DrawStop: Equatable, Sendable {
 
     static func of(rejection reason: String) -> DrawStop {
         if reason.contains("무료 뽑기가 남아 있지") { return .noFree }
-        if reason.contains("상급 뽑기가 남아 있지") || reason.contains("먼저 지갑을 연결") ||
-            reason.contains("발행 한도") || reason.contains("체인 작업을 잠시 멈췄") { return .noPremium }
+        if reason.contains("상급 뽑기가 남아 있지") || reason.contains("을 연결해 주세요") ||
+            reason.contains("한도가 찼습니다") || reason.contains("작업을 잠시 멈췄") { return .noPremium }
         return .other
     }
 

@@ -275,6 +275,7 @@ B2 2차(같은 날 — "Not done" 끝까지):
 상자 받는 곳의 하루 걸음 상자 카드(iOS 에 서버 하루 걸음이 없다) · 무료 · 상급 기회 출처 시트(기회 내역 칸 · 무료 안내는 기회 받는 방법으로) ·
 강화 결과의 효율 · 착화감 막대 끝(등급 최고값 대신 `ShoeGradeTops.fallback`) · 경험치 병 미리보기(통 크기를 모른다 — `my_shoe_xp` 는 % 만) · 꽃가루 자리(같은 씨앗이지만 난수기가 달라 자리가 다르다).
 지갑 연결 시트(SHOEB_19)는 스토어 판 뽑기에 입구가 없어 만들지 않았다.
+**2026-12-11: 아래 4차의 신발 거래소(`MarketViews.swift` · `MarketAPI.swift`)와 지갑 주소 연결은 iOS 앱에서 지웠다**(심사 2.5.19 두 번째 반려 — APP-STORE.md 5장). 캡처 `SHOE_C_18_market` · `PROFILE_04b_wallet_connect` 도 없다.
 
 ### 4차(2026-12-02, 일꾼 A2) — 거래소 · 상자 사기 · 기회 시트 · 남은 캡처
 
@@ -359,3 +360,76 @@ B2 2차(같은 날 — "Not done" 끝까지):
 - 시트 높이는 내용만큼(`fitSheet`) — 손맛은 iOS 시트.
 
 서버에 필요한 것: 없음.
+
+## 1.23.1 (33) — 안드로이드 1.23.1 과 기능 맞춤 (2026-12-10)
+
+main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것을 옮겼다. 서버는 그대로다.
+- 러닝 홈: 오늘의 활동 시트 A안(큰 걸음 / 목표 · 상자 눈금 막대 `RewardTrackA` · 이번 주 · 연속 · 목표 바꾸기, ⓘ 보상 받는 법 `RewardRulesSheet`) ·
+  적립 시간 창(`EarnTimeSheet`) · 홈 카드 칸 끝 파란 › · 빈 막대 진하게.
+- 큰 주 버튼(`PrimaryButton(large:)` 66 · 글자 20) — 러닝 시작 · 이 신발로 출발 · 수리 · 출발 확인. 혼자 러닝 줄 76. 달리는 중 일시정지 · 정지 반반 72(정지는 "종료" 글자).
+- 달리는 중 기록 카드: 시간은 윗줄 혼자, 거리 · 페이스는 아랫줄 반반.
+- 업적의 누적 거리는 그 계정의 러닝(무효 빼고).
+- SUP 알약 폭 고정(148) · 종 없는 탭도 종 자리를 비움. 모든 번개러닝 목록이 비면 스댕이 카드(`FlashEmptyCard`).
+- 번개 대기실 "나가기"(묻고 방에서 나오며 참여도 취소 — `leave_flash`, 내가 연 번개는 글이 남음) · 거리를 고르기 전 준비 못 함 · 준비 마감 막대 지움 ·
+  번개 상세 ⋯(좋아요 · 번개 취소 · 참여 취소).
+- 함께 달리는 사람 창(`RunTogetherSheet` — 트랙 카드를 누르면, 안드로이드 CR10): 공유를 켠 사람의 거리 · 내 위치 공유 켜기 · 끄기(`party_share` · `party_live`, 기본 끔 · 다음 방에서도).
+- 러너 배지 "러너 Lv10"(`RunnerBadges` — 크루원 명단 · 대기실 명단, `runner_badges`).
+- 앱 출석 `chain_check_in` · 판 알리기 `app_client_report`(계정 · 한국 날짜에 한 번 — `DailyCheckIn`).
+- 업데이트 내역 1.23.1 한 줄(키 `pn_1231_icon`, 글은 `ios/tools/strings_ios.json` 의 iOS 판). 스댕이 키우기 · 라이트 글(`pup_` · `lite_` · `lsh_`)은 옮기지 않는다(`ABSENT_NAMES`).
+- 옮기지 않은 것: 스댕이 키우기(스토어 판은 "준비 중") · LITE(테스트 판 전용).
+- 상급 뽑기 칸(뽑기 탭 · 기회 받는 방법 · 기회 내역 · 아이템 탭 상자)은 늘 보인다(`DrawPanels.premiumShown` — 안드로이드 `PREMIUM_PANEL_SHOWN`, 2026-12-10 사용자 "상급뽑기가 있어야함"). 예전엔 상급 기회가 있을 때만 보여
+  새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겼다("지갑이 상급 뽑기를 연다" — 3.1.1 로 읽힘). 기회가 0 이면 무대 버튼은 "기회 받는 방법"(상급 쪽 — 상급 상자 · 지갑 주소 처음 연결),
+  그래서 심사 메모 · 답장의 "Shoes › Draw › How to get chances" 도 새 계정에서 보인다. 안드로이드 스토어 판도 같은 날 늘 보이게 바꿨다(main 따로 PR).
+- 뽑기 탭 상급 무대에서 바로 지갑 주소 연결(2026-12-10 사용자 "지갑 연결이 안 되어 있으면 바로 신발 › 뽑기 탭에서"): 상급 기회 0 · 연결한 적 없는 계정은 무대 버튼이
+  "지갑 주소 연결하고 10회 받기"(`dv2_action_connect` iOS 글 — 안드로이드 블록체인 판 `PremiumMode.Connect`) → 지갑 고르기 창(`WalletConnectSheet`), 창을 닫으면 뽑기 현황을 다시 읽는다.
+  연결한 적 있으면 예전처럼 "기회 받는 방법". 이 버튼은 빌드 33 에 없어 **33.1 로 다시 올려 낸다**.
+- 지갑 주소 연결 완료 화면 다시(2026-12-10 사용자 "연결 끝난 뒤 알림창이 너무 허접", 안드로이드도 같게 — main 따로 PR): 글 세 줄 → 지갑 로고 위 파란 체크(튀어나오는 연출 ·
+  모션 줄이기면 없음) · "지갑 주소를 연결했어요" · 이름 | 값 카드(지갑 · 주소) · "내 지갑 주소가 맞는지 확인해 주세요" · 받은 선물 카드(보라 점무늬 — 서버의 선물 칸 수가 연결 전보다
+  늘어난 만큼만, `WalletLinkAPI.snapshot`) · 선물이 있으면 "상급 뽑기 하러 가기"(내 정보 · 설정에서 열었으면 `AppLink.drawPremium` 으로 신발 › 뽑기 › 상급, 뽑기 탭이면 그 칸) · 확인.
+  글 `wc_done_*`(안드로이드 `wallet_connect.xml` 에 함께 — iOS 는 그것을 옮긴다). 알림 링크 `draw` 도 이제 뽑기 칸을 연다(예전엔 신발 탭까지만).
+
+## 1.23.1 (33.2) — 지갑 주소 연결은 그대로 · 묶음에 숨어 있던 셋을 뺌 (2026-12-12)
+
+1.23.1 (33.1) 이 12-11 에 2.5.19("숨겨진 기능 — 암호화폐 지갑")로 다시 반려됐다(두 번째). 반려된 두 빌드(32.1 · 33.1)를 그 커밋에서 다시 지어 묶음 안을 맞대어 보니
+앱의 기능이 아닌데 들어 있던 것이 셋이었다 — 그것을 뺀다. **지갑 주소 연결은 남긴다**(사용자 결정 2026-12-12 "지갑 연결은 있어야함" — 화면에 보이고 설명 · 메모에 적는 기능이다.
+12-11 에 한 번 통째로 뺐다가 되살렸다 — 커밋 72fe3014 가 뺀 것 가운데 지갑 주소 연결만 33.1 모양으로). 서버 · 안드로이드는 그대로다. 제출 글 · 차례는 APP-STORE.md(3장 · 4-3 · 4-4 · 4-5 · 4-5-1 · 5장).
+
+- **뺀 것 ① Supabase SDK 의 지갑 로그인 코드**: 같은 판(2.55.8)에서 "Sign in with Web3" API 만 지운 사본을 쓴다 — `ios/scripts/ci_supabase.sh`(태그를 받아 커밋을 확인하고
+  `ios/patches/supabase-swift-2.55.8-no-web3.patch` 를 댄다, 지우기만 90줄) → `ios/Vendor/supabase-swift`(커밋하지 않는다), `project.yml` 의 Supabase 는 `path`.
+  워크플로 넷이 프로젝트를 만들기 전에 돌린다. 판을 올릴 때는 TAG · SHA · 패치를 함께. 반려된 32.1 · 33.1 의 실행 파일에는 `Web3Chain` · `Web3Credentials` · `ethereum` · `solana` ·
+  `web3_provider_disabled` · `web3_unsupported_chain` 이 들어 있었다(SDK 2.54.0 부터).
+- **뺀 것 ② 꺼 둔 신발 거래소**: `MarketViews.swift` · `MarketAPI.swift` · 신발 상세의 "판매" · "신발 거래소" 줄 · 글 87개. 상자 사기 판의 머리는 `ShopPageHeader`(`BoxShopView.swift`).
+- **뺀 것 ③ 쓰지 않는 글**: `import_strings.py` 는 **iOS 코드가 부르는 키만** 싣는다(글자 그대로 쓴 키 + 이어 붙여 만드는 키 모양 — 7,313 → 2,586). 체인 기록 글(`ca_*` 53개)이 여기서 빠졌다.
+  원장의 민팅 · 거래 · 맡김 · 체인 줄은 "기타 내역"(`ledger_other`)으로 보인다("쓴 SUP" 합계는 안드로이드와 같다 — `SPEND_MINT` 포함). 신발의 `chainState` → `place`(서버 칸 이름 `chain_state` 는 그대로 읽는다).
+  **새 화면에서 키를 변수로 만들어 부르면**(`L(prefix + name)`) 도구가 그 모양을 알아야 싣는다 — `swift_templates()` 가 보간 · 이어 붙이기를 읽는다. 빌드 뒤 화면에 키 이름이 그대로 보이면 이것이다.
+- **지갑 주소 연결(있다)**: `Features/Profile/WalletAddressLink.swift`(지갑 고르기 창 `WalletAddressSheet` · 완료 화면 · MetaMask / OKX 링크 · 서버 `wallet_link_challenge` · `my_wallet`) ·
+  SUP 내역의 지갑 주소 줄(`WalletAddressRow`) · 연결된 계정의 지갑 주소 카드 · 뽑기 상급 무대의 "지갑 주소 연결하고 N회 받기" · 기회 받는 방법의 "지갑 주소 처음 연결" 줄 · `AppLink.drawPremium`.
+  33.1 과 같은 화면 · 같은 글이다. 이름만 고쳤다 — 형 `WalletAddress*`, 글 키 `wl_address*` · `set_wallet_address` · `set_wallet_link`, 화면 표지 `wallet-address-*` · `wl-address`
+  (web3 · WalletConnect 는 앱에 없는 기능 · 다른 SDK 의 이름이라 쓰지 않는다 — 낱말 검사가 그 이름을 막는다). 개인정보 매니페스트에 기타 금융 정보(지갑 주소).
+- 이름: `WalletView` → `SupHistoryView` · `WalletLedger` → `SupLedger`(SUP 내역 화면의 형은 모두 `Sup*`), 길 `Route.sup`, 캡처 `PROFILE_04_sup_history`. 아이콘은 `s.circle`.
+- 글 도구의 규칙: iOS 가 부르는 글에 블록체인 · 거래소 낱말(`CRYPTO_WORDS` · `MARKET_WORDS`)이 있으면 멈춘다. **지갑이라는 말(`WALLET_WORDS`)은 지갑 주소 연결 화면의 키(`WALLET_KEYS`)에서만** —
+  다른 화면의 글에 들어오면 멈춘다. `L("…")` 로 부른 키가 없거나 `strings_ios.json` 의 키를 아무도 부르지 않아도 멈춘다. iOS 글 `shoe_rename_body` · `fxp_why_sell_unlocked`(거래소 말 없이).
+- 낱말 검사 `ios/scripts/ci_words_scan.py`: 아카이브한 앱 묶음 전체에서 **앱에 없는 기능의 낱말**(web3 · WalletConnect · 이더리움 · 솔라나 · 체인 · NFT · 거래소 · 출금 …)을 찾는다 —
+  예행(`ios-release-check.yml` 마지막 단계) · 올리기(`ios-release.yml` 아카이브 직후). `wallet` · `MetaMask` · `OKX` · 「지갑」은 막지 않는다(앱에 있는 기능이다).
+  스위프트 소스의 글자도 본다(`--sources` — 15바이트 이하 글자는 실행 파일에 글자로 남지 않는다), 보여야 할 글자(`--expect`)가 안 보이면 통과로 치지 않는다.
+  실행 파일은 Mach-O 구역을 읽어 기계어 · 서명은 빼고 본다.
+
+## 1.23.1 (33.2) 둘째 — 숨어 있던 것 전수 조사 (2026-12-12)
+
+사용자 "숨어 있는 기능 전부 조사해서 확실히 이번에 뿌리뽑게". 지갑 주소 연결은 그대로. 방법 둘 — ① 예행이 아카이브한 실행 파일의 글자를 넓은 낱말 목록으로 뽑아(`ios/scripts/ci_words_survey.py`,
+예행의 "Words survey" 단계 — 막지 않고 적기만) 걸린 묶음을 하나씩 "앱의 기능인가 · 남의 SDK 인가 · 남은 흔적인가"로 가름 ② 소스에서 앱 진입점(`@main` · 위젯 · 검사)부터 닿는 형 · 함수를 따라가 닿지 않는 것을 찾음.
+
+- **뺀 것**: 스댕이 방(iOS 에 없는 화면)의 소리 23개(`bgm_*.m4a` 4 · `sfx_*` 19)와 `AmbientScene` · `SoundPlayer.setAmbient` — 이제 앱에 든 소리(42개)는 `FeedbackCue` 가 부르는 것과 정확히 같다
+  (`import_sounds.py` 가 `FeedbackCue.swift` 에서 이름을 읽고, `EconomyExtrasTests.testEveryCueHasABundledSound` 가 묶음과 맞대어 본다). 닿지 않던 화면 조각 17개 · 함수 5개
+  (`CrewTabList` · `CrewRunResultCard` · `RunProblemCard` … · `EconomyAPI.forgeResult` · `StoryServer.commentDelete` …). SUP 내역 · 업적의 예전 종류(`SPEND_MINT` · `TRADE_BUY` · `TRADE_FEE` · `ESCROW_LOCK`).
+  **정적 `Set` · 배열의 글자는 짧아도 실행 파일(`__DATA,__data`)에 그대로 보인다** — "15바이트 이하는 안 보인다"는 한 글자씩 쓴 리터럴 이야기다.
+- **이름만 바꾼 것**: 도감 `SneakerDexView` → `ShoeGuideView` · 길 `.dex` → `.guide` · 글 키 `dex_*` → `guide_*`(영어 제목 "Shoe Collection") · `vault_*` → `closet_*` · `mintNumber` → `serialNumber` ·
+  업적 `MINT` → `DRAW` · `ledger_*` → `supline_*` · `SupLedger` → `SupHistoryRules` · `LedgerStore` → `SupRecordStore` · `SupCoin` → `SupMark` · `DemoCourses` → `ParkCourses` · `fxp_why_sell_unlocked` → `fxp_why_well_run`.
+  글 도구의 `IOS_RENAME` 이 안드로이드 키를 iOS 키로 바꾸고, `CRYPTO_NAMES` 가 그런 낱말이 든 키 이름을 막는다.
+- **달라진 동작 둘**(예전 시험 계정에만): SUP 내역의 "쓴 것" 합에 예전 거래 · 발행 줄이 들지 않는다(줄은 "기타 내역"으로 보인다) · 뽑기 업적 수에서 "거래로 산 신발"을 빼지 않는다.
+  가짜 위치 러닝 안내 글은 iOS 가 하는 대로(`strings_ios.json` 의 `finish_simulated`).
+- **낱말 검사**: 막는 낱말을 넓혔다(체인 · 발행 · 코인 · dex · vault · escrow · ledger · trade · sell · market · deposit … 과 한글 「거래 · 판매 · 결제 · 코인 · 토큰 · 테스트 · 데모 …」).
+  서버 이름 여섯과 구글 SDK 의 메서드 하나만 `ALLOW` 에 글자 통째로, 까닭과 함께. 새로 걸리면 낱말을 빼지 말고 그 줄을 `ALLOW` 에 적거나(남의 코드 · 서버 약속) 이름을 바꾼다(우리 코드).
+- **빼지 않고 심사 메모에 밝혀 적은 것**(APP-STORE.md 4-5 "Also in this build …"): 러닝 코스(혼자 러닝 중 ⋯ › 코스 고르기 — 들어가는 길이 여기뿐) · 서버에서 받는 숫자 ·
+  계정마다 켜는 능력치 5판과 러너 레벨 카드 · 하루 한 번 앱 출석(`chain_check_in`) · "준비 중" 자리 둘(스댕이 키우기 배너 · LITE). 이것들이 바뀌면 메모도 함께.
+- 앱 밖: 지갑 앱이 여는 `wallet.html?l=` 은 새로 고치면 홈페이지 지갑 페이지(꺼내기 · 넣기)가 된다 — 연결만 하는 페이지로 따로 떼는 일은 main(홈페이지) 몫.

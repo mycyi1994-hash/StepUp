@@ -5,7 +5,7 @@ import SwiftUI
 enum AchievementGrade: CaseIterable { case bronze, silver, gold, platinum, diamond }
 
 enum AchievementCategory: String, CaseIterable {
-    case STEPS, DISTANCE, SESSIONS, STREAK, SUP, MINT, COLLECTION, UPGRADE, PARTY, EVENT, CREW, POST, LEVEL
+    case STEPS, DISTANCE, SESSIONS, STREAK, SUP, DRAW, COLLECTION, UPGRADE, PARTY, EVENT, CREW, POST, LEVEL
 
     var tiers: [Double] {
         switch self {
@@ -14,7 +14,7 @@ enum AchievementCategory: String, CaseIterable {
         case .SESSIONS: return [1, 3, 10, 25, 50, 100, 180, 250, 365, 500]
         case .STREAK: return [2, 3, 5, 7, 14, 21, 30, 60]
         case .SUP: return [50, 200, 500, 1e3, 2.5e3, 5e3, 1e4, 2e4, 3.5e4, 6e4]
-        case .MINT: return [1, 2, 3, 5, 8, 12, 20, 30]
+        case .DRAW: return [1, 2, 3, 5, 8, 12, 20, 30]
         case .COLLECTION: return [2, 5, 9, 14, 21, 30, 40, 52]
         case .UPGRADE: return [1, 3, 7, 15, 25, 40, 60, 90]
         case .PARTY: return [1, 3, 7, 15, 30, 60, 100]
@@ -32,7 +32,7 @@ struct AchievementMetrics: Equatable {
     var sessions: Double = 0
     var streak: Double = 0
     var supEarned: Double = 0
-    var mints: Double = 0
+    var draws: Double = 0
     var collectionSlots: Double = 0
     var upgrades: Double = 0
     var partyRuns: Double = 0
@@ -48,7 +48,7 @@ struct AchievementMetrics: Equatable {
         case .SESSIONS: return sessions
         case .STREAK: return streak
         case .SUP: return supEarned
-        case .MINT: return mints
+        case .DRAW: return draws
         case .COLLECTION: return collectionSlots
         case .UPGRADE: return upgrades
         case .PARTY: return partyRuns
@@ -96,8 +96,9 @@ enum AchievementBook {
         }
     }
 
-    static func drawCount(paidDraws: Int, grantsUsed: Int, drawnShoes: Int, purchases: Int) -> Int {
-        max(max(0, paidDraws) + max(0, grantsUsed), drawnShoes - max(0, purchases), 0)
+    /// 뽑은 횟수 — 서버가 확인한 뽑기(SUP 로 한 것 + 기회로 한 것)와 뽑아서 가진 신발 수 가운데 큰 쪽
+    static func drawCount(paidDraws: Int, grantsUsed: Int, drawnShoes: Int) -> Int {
+        max(max(0, paidDraws) + max(0, grantsUsed), drawnShoes, 0)
     }
 
     // MARK: 계정마다 최고값(이 폰에)
@@ -144,11 +145,12 @@ final class AchievementsModel {
         metrics.sessions = Double(runs.count)
         let steps = runs.reduce(0.0) { $0 + Double($1.countedSteps) }
         metrics.steps = steps
-        metrics.km = steps * 0.762 / 1000
+        // 누적 거리는 그 계정 러닝의 거리(무효 빼고 — 안드로이드 `observeRunTotalsFor`, 2026-12-09). 걸음 × 보폭이 아니다
+        metrics.km = runs.reduce(0.0) { $0 + max(0, $1.distanceMeters) } / 1000
         metrics.streak = Double(model.run.home.rewards?.streakBest ?? 0)
         var trusted: Set<AchievementCategory> = [.SESSIONS]
 
-        async let ledgerRead = LedgerStore.fetchAll(service: service)
+        async let ledgerRead = SupRecordStore.fetchAll(service: service)
         async let grantsRead = Self.grantsUsed(service: service)
         async let forgeRead = Self.forgeSuccesses(service: service)
         async let crewsRead = try? TogetherServer(service: service).crews()
@@ -161,16 +163,15 @@ final class AchievementsModel {
             let earnedKinds: Set<String> = ["EARN_WALK", "BONUS_GOAL", "EARN_EVENT", "EARN_PARTY", "EARN_COURSE", "EARN_INVITE"]
             metrics.supEarned = ledger.filter { $0.amount > 0 && earnedKinds.contains($0.kind) }.reduce(0) { $0 + $1.amount }
             let count = { (kinds: Set<String>) in ledger.filter { kinds.contains($0.kind) }.count }
-            metrics.mints = Double(AchievementBook.drawCount(
+            metrics.draws = Double(AchievementBook.drawCount(
                 paidDraws: count(["SPEND_DRAW"]), grantsUsed: grants,
-                drawnShoes: shoes.filter { AchievementBook.drawOrigins.contains($0.origin) }.count,
-                purchases: count(["TRADE_BUY", "ESCROW_LOCK"])))
+                drawnShoes: shoes.filter { AchievementBook.drawOrigins.contains($0.origin) }.count))
             metrics.upgrades = Double(max(count(["SPEND_UPGRADE"]), forge ?? 0))
             metrics.partyRuns = Double(count(["EARN_PARTY"]))
             metrics.eventClaims = Double(count(["EARN_EVENT"]))
             metrics.collectionSlots = Double(Set(shoes.map { "\($0.modelId ?? 0):\($0.faction):\($0.rarity):\($0.variant)" }).count)
             metrics.maxSneakerLevel = Double(shoes.map(\.level).max() ?? 0)
-            trusted.formUnion([.SUP, .MINT, .UPGRADE, .PARTY, .EVENT, .COLLECTION, .LEVEL])
+            trusted.formUnion([.SUP, .DRAW, .UPGRADE, .PARTY, .EVENT, .COLLECTION, .LEVEL])
         }
         if let crews {
             metrics.crews = Double(crews.filter { $0.joined == true }.count)
@@ -220,7 +221,7 @@ struct AchievementsContent: View {
             switch self {
             case .all: return nil
             case .run: return [.STEPS, .DISTANCE, .SESSIONS, .STREAK, .SUP, .EVENT]
-            case .shoes: return [.MINT, .COLLECTION, .UPGRADE, .LEVEL]
+            case .shoes: return [.DRAW, .COLLECTION, .UPGRADE, .LEVEL]
             case .crew: return [.PARTY, .CREW, .POST]
             }
         }
@@ -334,7 +335,7 @@ private struct AchievementTile: View {
         case .SESSIONS: return L("ach_goal_sessions", n)
         case .STREAK: return L("ach_goal_streak", n)
         case .SUP: return L("ach_goal_sup", n)
-        case .MINT: return L("ach_goal_draw_all", n)
+        case .DRAW: return L("ach_goal_draw_all", n)
         case .COLLECTION: return L("ach_goal_collection", n)
         case .UPGRADE: return L("ach_goal_upgrade", n)
         case .PARTY: return L("ach_goal_party", n)
@@ -351,8 +352,8 @@ private struct AchievementTile: View {
         case .DISTANCE: return "figure.walk"
         case .SESSIONS: return "trophy.fill"
         case .STREAK: return "flame.fill"
-        case .SUP: return "wallet.pass.fill"
-        case .MINT: return "sparkles"
+        case .SUP: return "s.circle.fill"
+        case .DRAW: return "sparkles"
         case .COLLECTION: return "rosette"
         case .UPGRADE: return "chart.line.uptrend.xyaxis"
         case .PARTY: return "bolt.fill"

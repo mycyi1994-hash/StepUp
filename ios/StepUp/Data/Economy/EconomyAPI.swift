@@ -19,22 +19,22 @@ final class EconomyAPI: ItemsServer {
         Self.map(await call("economy_bootstrap")) { _ in () }
     }
 
+    /// 앱 출석(0078 `chain_check_in`) — 계정 · 한국 날짜에 한 번(서버도 하루 한 번만 받는다). 보상은 없다
+    func checkIn() async -> ServerAnswer<Void> {
+        Self.map(await call("chain_check_in")) { _ in () }
+    }
+
+    /// 이 앱의 판을 서버에 알린다(0116 `app_client_report`) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다
+    func reportAppVersion(code: Int, name: String) async -> ServerAnswer<Void> {
+        Self.map(await call("app_client_report", ["p_version_code": code, "p_version_name": name])) { _ in () }
+    }
+
     func economy() async -> ServerAnswer<EconomyState> {
         Self.map(await call("my_economy")) { JSONObject(data: $0).flatMap { EconomyState($0) } }
     }
 
     func sneakers() async -> ServerAnswer<[ServerSneaker]> {
         Self.map(await call("my_sneakers")) { data in JSONObject.rows(data)?.compactMap { ServerSneaker($0) } }
-    }
-
-    /// 신발마다 다음 레벨까지 %(0118 `my_shoe_xp`) — 서버에 없으면 빈 표
-    func shoeXp() async -> ServerAnswer<[Int64: Double]> {
-        switch await shoeXpRows() {
-        case .ok(let rows): return .ok(rows.pct)
-        case .retry(let reason): return .retry(reason)
-        case .rejected(let reason): return .rejected(reason)
-        case .signInRequired: return .signInRequired
-        }
     }
 
     /// `my_shoe_xp` 한 번 — 신발마다 % 와 통(지금 경험치 · 다음 레벨까지 필요한 양, 안드로이드 `ShoeXp`). 서버에 없으면 빈 표
@@ -156,13 +156,6 @@ final class EconomyAPI: ItemsServer {
     func forgeAdd(key: String, target: Int64, materials: [Int64], quote: String) async -> ServerAnswer<ForgeXp.Answer<ForgeXp.Result>> {
         Self.map(await call("forge_xp_add", ["p_key": key, "p_target": target, "p_materials": materials, "p_quote": quote])) {
             JSONObject(data: $0).flatMap(ForgeXp.result)
-        }
-    }
-
-    /// 같은 요청 번호의 결과 — 서버에 기록이 없으면 nil
-    func forgeResult(key: String) async -> ServerAnswer<ForgeXp.Answer<ForgeXp.Result>?> {
-        Self.map(await call("forge_xp_result", ["p_key": key])) { data in
-            .some(JSONObject(data: data).flatMap(ForgeXp.result))
         }
     }
 

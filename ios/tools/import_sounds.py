@@ -1,15 +1,17 @@
 #!/usr/bin/env python3
-"""안드로이드 효과음 · 배경음(app/src/main/res/raw/*.ogg)을 iOS 가 트는 형식으로 바꾼다 — 이름은 그대로.
+"""안드로이드 효과음(app/src/main/res/raw/*.ogg) 가운데 iOS 앱이 트는 것만 iOS 형식으로 바꾼다 — 이름은 그대로.
 
+- 싣는 것은 `FeedbackCue.swift` 가 이름을 적은 효과음뿐이다. iOS 앱에 없는 화면의 소리(스댕이 방 효과음 · 배경음 bgm_*)는
+  싣지 않는다 — 쓰지 않는 기능의 자료를 묶음에 남기지 않는다(App Store 2.5.19). 그 화면을 iOS 에 만들 때 이름을 더하면 따라온다.
 - 효과음 sfx_*.ogg → Resources/Sounds/sfx_*.caf(IMA4 ADPCM). AVAudioPlayer 와 시스템 소리(AudioServices — 화면이 꺼진 러닝 중 1km · 경고)
   둘 다 튼다(시스템 소리는 caf · aif · wav 의 PCM 또는 IMA4 만, 30초 아래).
-- 배경음 bgm_*.ogg → Resources/Sounds/bgm_*.m4a(AAC 128k) — 길어서 압축.
 
 쓰기: python3 ios/tools/import_sounds.py [--check]
-  --check: 바꾸지 않고, 안드로이드 목록과 iOS 파일 이름이 같은지만 본다(빠진 · 남은 파일이면 1).
+  --check: 바꾸지 않고, 코드가 적은 이름과 iOS 파일 이름이 같은지만 본다(빠진 · 남은 파일이면 1).
 ffmpeg 가 필요하다(brew install ffmpeg / apt install ffmpeg).
 """
 import pathlib
+import re
 import shutil
 import subprocess
 import sys
@@ -17,18 +19,20 @@ import sys
 ROOT = pathlib.Path(__file__).resolve().parents[2]
 SRC = ROOT / "app/src/main/res/raw"
 OUT = ROOT / "ios/StepUp/Resources/Sounds"
+CUES = ROOT / "ios/StepUp/Core/Sound/FeedbackCue.swift"
+
+
+def wanted() -> set[str]:
+    """iOS 코드가 부르는 소리 이름 — `FeedbackCue.file` 의 return "sfx_…" 줄"""
+    return set(re.findall(r'return "(sfx_[a-z0-9_]+)"', CUES.read_text(encoding="utf-8")))
 
 
 def target(src: pathlib.Path) -> pathlib.Path:
-    ext = ".m4a" if src.stem.startswith("bgm_") else ".caf"
-    return OUT / (src.stem + ext)
+    return OUT / (src.stem + ".caf")
 
 
 def convert(src: pathlib.Path, dst: pathlib.Path) -> None:
-    if dst.suffix == ".caf":
-        codec = ["-c:a", "adpcm_ima_qt", "-ar", "44100", "-f", "caf"]
-    else:
-        codec = ["-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart"]
+    codec = ["-c:a", "adpcm_ima_qt", "-ar", "44100", "-f", "caf"]
     subprocess.run(
         ["ffmpeg", "-hide_banner", "-loglevel", "error", "-y", "-i", str(src), "-map_metadata", "-1", *codec, str(dst)],
         check=True,
@@ -36,9 +40,15 @@ def convert(src: pathlib.Path, dst: pathlib.Path) -> None:
 
 
 def main() -> int:
-    sources = sorted(SRC.glob("*.ogg"))
+    names = wanted()
+    sources = sorted(s for s in SRC.glob("*.ogg") if s.stem in names)
     if not sources:
         print(f"no ogg files in {SRC}", file=sys.stderr)
+        return 1
+    lost = sorted(names - {s.stem for s in sources})
+    for name in lost:
+        print("no android sound for", name, file=sys.stderr)
+    if lost:
         return 1
     expected = {target(s).name for s in sources}
     if "--check" in sys.argv:

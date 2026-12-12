@@ -497,9 +497,9 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawFlashStripes() 
     }
 }
 
-/** 열린 번개러닝이 없을 때 — 스댕이 그림 위 한 줄 */
+/** 열린 번개러닝이 없을 때 — 스댕이 그림 위 한 줄(번개러닝 칸 · 모든 번개러닝 목록) */
 @Composable
-private fun FlashEmptyCard() {
+internal fun FlashEmptyCard() {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(28.dp)
     val dark = com.stepup.android.ui.theme.StepUpColors.dark

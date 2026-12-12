@@ -1,7 +1,7 @@
 import XCTest
 @testable import StepUp
 
-/// 안드로이드 `RunCourseTest` · `DemoCoursesTest` 와 같은 값
+/// 안드로이드 `RunCourseTest` · 기본 코스 검사 와 같은 값
 final class RunCourseTests: XCTestCase {
     private func course(id: Int64 = 1, km: Double = 5, mine: Bool = false, points: [GeoPoint] = []) -> RunCourse {
         RunCourse(id: id, name: "c", area: "a", distanceKm: km, elevationM: 0, points: points, author: "", mine: mine,
@@ -62,9 +62,9 @@ final class RunCourseTests: XCTestCase {
         XCTAssertEqual(normalized[1].1, 0, accuracy: 1e-9)
     }
 
-    func testDemoCoursesStayInsideParks() {
-        XCTAssertEqual(DemoCourses.parks.count, 5)
-        for park in DemoCourses.parks {
+    func testParkCoursesStayInsideParks() {
+        XCTAssertEqual(ParkCourses.parks.count, 5)
+        for park in ParkCourses.parks {
             let track = park.track()
             XCTAssertGreaterThan(track.count, 20, park.name)
             XCTAssertEqual(track.first, track.last, park.name)
@@ -107,7 +107,7 @@ final class RunCourseTests: XCTestCase {
         let defaults = UserDefaults(suiteName: "courses-\(UUID().uuidString)") ?? .standard
         let store = CourseStore(api: nil, directory: dir, defaults: defaults)
         XCTAssertEqual(store.courses.count, 5)
-        XCTAssertTrue(store.courses.allSatisfy { $0.author == DemoCourses.author && $0.shared && !$0.mine })
+        XCTAssertTrue(store.courses.allSatisfy { $0.author == ParkCourses.author && $0.shared && !$0.mine })
         let first = store.courses[0]
         store.toggleSelect(first.id)
         XCTAssertEqual(store.selected?.id, first.id)

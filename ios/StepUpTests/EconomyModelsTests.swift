@@ -74,8 +74,8 @@ final class EconomyModelsTests: XCTestCase {
         XCTAssertEqual(ShoeArt.imageName(modelId: nil, rarity: .common, variant: 2), "sneaker_fire_12")
         XCTAssertEqual(ShoeArt.imageName(modelId: nil, rarity: .common, variant: 9), "sneaker_fire_13")
         XCTAssertEqual(ShoeArt.legacyIndex(rarity: .finish, variant: 1), 2)
-        XCTAssertEqual(ShoeArt.nameKey(modelId: nil, faction: "NONE", rarity: .common, variant: 0), "nft_fire_10")
-        XCTAssertEqual(ShoeArt.nameKey(modelId: nil, faction: "WATER", rarity: .rare, variant: 1), "nft_water_07")
+        XCTAssertEqual(ShoeArt.nameKey(modelId: nil, faction: "NONE", rarity: .common, variant: 0), "oldshoe_fire_10")
+        XCTAssertEqual(ShoeArt.nameKey(modelId: nil, faction: "WATER", rarity: .rare, variant: 1), "oldshoe_water_07")
         XCTAssertEqual(ShoeArt.nameKey(modelId: 1330, faction: "NONE", rarity: .finish, variant: 0), "shoe_1330")
         // 앱이 모르는 새 모델 — 다른 신발 이름을 쓰지 않는다
         XCTAssertNil(ShoeArt.nameKey(modelId: 1401, faction: "NONE", rarity: .finish, variant: 0))

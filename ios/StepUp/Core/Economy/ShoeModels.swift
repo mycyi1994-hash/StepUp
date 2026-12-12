@@ -46,13 +46,12 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
     let equipped: Bool
     /// STARTER · FREE_DRAW · BONUS_DRAW · IMPORT · MINT …
     let origin: String
-    let chainState: String
+    /// 신발이 있는 곳 — 앱 안이면 "APP"
+    let place: String
     /// OWNED · LISTED …
     let status: String
-    let mintNumber: Int64
+    let serialNumber: Int64
     let modelId: Int?
-    let kmRun: Double
-    let lockKm: Double
     /// 남은 · 최대 내구도(1분 달리면 5 줄어든다)
     let durabilityNow: Int
     let durabilityMax: Int
@@ -82,12 +81,10 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
         durabilityPct = o.double("durability") ?? 0
         equipped = o.bool("equipped") ?? false
         origin = o.string("origin") ?? ""
-        chainState = o.string("chain_state") ?? "APP"
+        place = o.string("chain_state") ?? "APP"
         status = o.string("status") ?? "OWNED"
-        mintNumber = o.int64("mint_number") ?? 0
+        serialNumber = o.int64("mint_number") ?? 0
         modelId = o.int("model_id")
-        kmRun = o.double("km_run") ?? 0
-        lockKm = o.double("lock_km") ?? 0
         durabilityNow = o.int("durability_now") ?? 0
         durabilityMax = o.int("durability_max") ?? 0
         pointsTotal = o.int("points_total") ?? 0
@@ -129,13 +126,13 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
         return Int((100 / (1 - saving)).rounded())
     }
 
-    /// 포인트가 있는 신발(예전 · 체인에서 들여온 신발은 없다)
+    /// 포인트가 있는 신발(예전에 들여온 신발은 없다)
     var hasPoints: Bool { origin != "IMPORT" && origin != "MINT" }
 
     var atMaxLevel: Bool { level >= maxLevel }
 
     /// 앱 안에 있고 내 것 — 신기 · 수리 · 강화를 할 수 있는 신발
-    var inApp: Bool { status == "OWNED" && chainState == "APP" }
+    var inApp: Bool { status == "OWNED" && place == "APP" }
 }
 
 /// 신발 그림 · 이름 — 새 도감(model_id)이면 그 모델, 아니면 예전 도감(속성 × 변형, 0066 뒤의 'NONE' 은 불 그림 · 이름).
@@ -177,7 +174,7 @@ enum ShoeArt {
         if let modelId {
             return knownModel(modelId) ? "shoe_\(modelId)" : nil
         }
-        return String(format: "nft_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
+        return String(format: "oldshoe_%@_%02d", legacyFaction(faction), legacyIndex(rarity: rarity, variant: variant))
     }
 }
 

@@ -82,6 +82,8 @@ enum StepUpMetrics {
     static let titleGutter: CGFloat = 20
     static let rowMinHeight: CGFloat = 64
     static let buttonHeight: CGFloat = 54
+    /// 큰 주 버튼(러닝 시작 · 이 신발로 출발 · 수리 · 출발 확인 — 안드로이드 `StepUpUi.LargeButtonHeight`)
+    static let largeButtonHeight: CGFloat = 66
     static let smallButtonHeight: CGFloat = 32
     static let posterRadius: CGFloat = 24
     static let groupedRadius: CGFloat = 16

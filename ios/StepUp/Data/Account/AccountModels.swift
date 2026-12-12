@@ -216,6 +216,8 @@ struct PatchRelease: Sendable {
     let notes: [PatchNote]
 
     static let all: [PatchRelease] = [
+        // 1.23.1 — 안드로이드 키 그대로(글은 iOS 판 — ios/tools/strings_ios.json, 안드로이드 12-09 테스터 피드백 · 함께 달리는 사람)
+        PatchRelease(version: "1.23.1", date: "2026.12.10", notes: [PatchNote("pn_1231_icon", true)]),
         PatchRelease(version: "1.23.0", date: "2026.12.01", notes: [
             PatchNote("pn_123_together", true), PatchNote("pn_123_crew", false), PatchNote("pn_123_shoe", false), PatchNote("pn_123_me", false), PatchNote("pn_123_codes", false),
         ]),

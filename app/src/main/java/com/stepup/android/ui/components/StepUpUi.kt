@@ -297,6 +297,8 @@ object StepUpUi {
     val RowMinHeight = 64.dp
     val ButtonHeight = 54.dp
     val SmallButtonHeight = 32.dp
+    /** 화면의 큰 주 행동(러닝 시작 · 혼자 러닝 출발 · 이 신발로 출발 — 2026-12-09 테스터 "러닝 시작 버튼이 너무 작다") */
+    val LargeButtonHeight = 66.dp
     val PosterRadius = 24.dp
     val GroupedRadius = 16.dp
     val FieldRadius = 14.dp
@@ -484,6 +486,8 @@ fun PrimaryButton(
     tappableWhenDone: Boolean = false,
     look: PrimaryButtonLook? = null,
     trailing: (@Composable () -> Unit)? = null,
+    /** 큰 주 버튼 — 높이 66 · 글자 20(러닝을 여는 버튼) */
+    large: Boolean = false,
 ) {
     val c = StepUpUi.colors
     val type = StepUpUi.type
@@ -509,8 +513,8 @@ fun PrimaryButton(
     }
     // 앞 아이콘이 있으면 끝 원 화살표는 두지 않는다 — 둘 다 있으면 표시가 두 개였다(▶ … →, 2026-11-28 디자인 점검)
     val withArrow = (trailing != null || (arrow && icon == null)) && shown == ButtonState.Idle
-    val height = look?.height ?: StepUpUi.ButtonHeight
-    val textStyle = look?.textStyle ?: type.button
+    val height = look?.height ?: if (large) StepUpUi.LargeButtonHeight else StepUpUi.ButtonHeight
+    val textStyle = look?.textStyle ?: if (large) type.button.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold) else type.button
     val clickable = shown == ButtonState.Idle ||
         (tappableWhenDone && (shown == ButtonState.Done || shown == ButtonState.Waiting))
     Box(
@@ -563,16 +567,17 @@ fun PrimaryButton(
                             else -> ArrowCircle(
                                 circle = if (onPhoto) c.photoArrowCircle else Color.White,
                                 arrow = if (onPhoto) Color.White else c.primary,
+                                size = if (large) height - 16.dp else 40.dp,
                             )
                         }
                     }
                 } else {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (icon != null) {
-                            Icon(icon, null, tint = fg, modifier = Modifier.size(20.dp))
+                            Icon(icon, null, tint = fg, modifier = Modifier.size(if (large) 24.dp else 20.dp))
                             Spacer(Modifier.width(8.dp))
                         }
-                        Text(text, style = type.button, color = fg, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(text, style = if (large) textStyle else type.button, color = fg, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)
                     }
                 }
                 ButtonState.Disabled -> Text(text, style = type.button, color = fg, textAlign = TextAlign.Center, maxLines = 2, overflow = TextOverflow.Ellipsis)

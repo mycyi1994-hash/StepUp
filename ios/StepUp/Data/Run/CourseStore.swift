@@ -336,24 +336,24 @@ final class CourseStore {
     /// 기본 코스를 심는다 — 판이 다르면 **기본 코스만** 갈아 끼운다(내가 만든 코스는 그대로)
     private func ensureSeeded() {
         var file = readFile()
-        if file.seedVersion == DemoCourses.version && !file.courses.isEmpty {
+        if file.seedVersion == ParkCourses.version && !file.courses.isEmpty {
             courses = file.courses
             return
         }
-        if file.seedVersion != DemoCourses.version {
-            file.courses.removeAll { !$0.mine && $0.author == DemoCourses.author && $0.id < RunCourse.serverIdBase && $0.shared }
+        if file.seedVersion != ParkCourses.version {
+            file.courses.removeAll { !$0.mine && $0.author == ParkCourses.author && $0.id < RunCourse.serverIdBase && $0.shared }
             if selectedId >= 0 && !file.courses.contains(where: { $0.id == selectedId }) { setSelected(-1) }
         }
         let now = Int64(Date().timeIntervalSince1970 * 1000)
-        for park in DemoCourses.parks {
+        for park in ParkCourses.parks {
             let points = park.track()
             let km = RunCourseGeo.trackDistanceKm(points)
             file.courses.append(RunCourse(id: file.nextId, name: park.name, area: park.area, distanceKm: km, elevationM: Int(km * 8),
-                                          points: points, author: DemoCourses.author, mine: false, shared: true,
+                                          points: points, author: ParkCourses.author, mine: false, shared: true,
                                           likes: 0, liked: false, runCount: 0, createdAt: now))
             file.nextId += 1
         }
-        file.seedVersion = DemoCourses.version
+        file.seedVersion = ParkCourses.version
         save(file)
     }
 

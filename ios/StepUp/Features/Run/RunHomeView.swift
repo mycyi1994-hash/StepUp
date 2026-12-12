@@ -11,6 +11,7 @@ struct RunHomeView: View {
     let onStart: () -> Void
 
     @State private var todayShown = false
+    @State private var earnShown = false
     @State private var levelInfoShown = false
     @State private var pupSoon = false
     @State private var repairShoe: ServerSneaker?
@@ -31,7 +32,7 @@ struct RunHomeView: View {
             balance: model.shoes.economy?.balance,
             actions: RunHomeActions(
                 onStart: onStart, onLevel: { levelInfoShown = true }, onPermission: openSettings,
-                onDetails: { todayShown = true }, onOpenShoe: { RunTabLinks.openShoes() },
+                onDetails: { todayShown = true }, onEarn: { earnShown = true }, onOpenShoe: { RunTabLinks.openShoes() },
                 onRepair: { repairShoe = model.shoes.equipped }, onOpenItems: { RunTabLinks.open("items") },
                 onOpenShoes: { RunTabLinks.openShoes() }, onPup: { pupSoon = true }
             )
@@ -46,6 +47,10 @@ struct RunHomeView: View {
         .animation(.easeOut(duration: 0.15), value: pupSoon)
         .sheet(isPresented: $todayShown) {
             RunTodaySheet().environment(model)
+        }
+        .sheet(isPresented: $earnShown) {
+            // 적립 시간 칸 › — 적립 시간 창(안드로이드 `EarnTimeSheet`, 2026-12-09)
+            EarnTimeSheet(earn: earnTime, level: home.runnerLevel)
         }
         .sheet(isPresented: $levelInfoShown) {
             if let level = home.runnerLevel { RunnerLevelSheet(level: level) }
@@ -90,6 +95,8 @@ struct RunHomeActions {
     var onLevel: () -> Void = {}
     var onPermission: () -> Void = {}
     var onDetails: () -> Void = {}
+    /// 적립 시간 칸 — 적립 시간 창(없으면 오늘의 활동)
+    var onEarn: (() -> Void)? = nil
     var onOpenShoe: () -> Void = {}
     var onRepair: () -> Void = {}
     var onOpenItems: () -> Void = {}
@@ -126,7 +133,8 @@ struct RunHomeContent: View {
                         VStack(alignment: .leading, spacing: 0) {
                             Spacer().frame(height: 6)
                             HomeLevelCard(level: level, earn: earn, today: today, needsPermission: needsPermission,
-                                          onLevel: actions.onLevel, onRequestPermission: actions.onPermission, onOpenDetails: actions.onDetails)
+                                          onLevel: actions.onLevel, onRequestPermission: actions.onPermission, onOpenDetails: actions.onDetails,
+                                          onOpenEarn: actions.onEarn)
                             Spacer().frame(height: 14)
                             HomeShoeSection(shoe: shoe, name: shoeName, v5: v5, urgent: urgent, runItem: runItem, rules: rules,
                                             onOpenShoe: actions.onOpenShoe, onRepair: actions.onRepair,
@@ -138,7 +146,7 @@ struct RunHomeContent: View {
                         .padding(.horizontal, StepUpMetrics.gutter)
                     }
                     .scrollIndicators(.hidden)
-                    PrimaryButton(title: L(running ? "home_continue_run" : "home_start_run"), action: actions.onStart)
+                    PrimaryButton(title: L(running ? "home_continue_run" : "home_start_run"), large: true, action: actions.onStart)
                         .accessibilityIdentifier("home-start-run")
                         .padding(.horizontal, StepUpMetrics.gutter)
                         .padding(.top, 8)
@@ -189,7 +197,8 @@ private enum LevelCardInk {
     static let violetSoft = Color(red: 0xA6 / 255, green: 0x8B / 255, blue: 1)
     static let energy = StepUpColors.pair(light: 0xFF3D74FA, dark: 0xFF6E9BFF)
     static let steps = StepUpColors.pair(light: 0xFF1FB57E, dark: 0xFF4CD5A0)
-    static let track = StepUpColors.pair(light: 0xFFDFE4EE, dark: 0xFF20283D)
+    /// 빈 막대도 보이게(2026-12-09 테스터 "막대가 잘 안 보인다") — 예전 #DFE4EE · #20283D 는 칸 바탕과 거의 같았다
+    static let track = StepUpColors.pair(light: 0xFFC9D2E3, dark: 0x29FFFFFF)
 }
 
 struct HomeLevelCard: View {
@@ -200,6 +209,8 @@ struct HomeLevelCard: View {
     let onLevel: () -> Void
     let onRequestPermission: () -> Void
     let onOpenDetails: () -> Void
+    /// 적립 시간 칸 — 적립 시간 창(없으면 오늘의 활동)
+    var onOpenEarn: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -211,7 +222,7 @@ struct HomeLevelCard: View {
                 Spacer().frame(height: 16)
             }
             HStack(alignment: .top, spacing: 10) {
-                EarnTile(earn: earn, onClick: onOpenDetails)
+                EarnTile(earn: earn, onClick: onOpenEarn ?? onOpenDetails)
                 StepsTile(today: today, needsPermission: needsPermission, onRequestPermission: onRequestPermission, onClick: onOpenDetails)
             }
             .fixedSize(horizontal: false, vertical: true)
@@ -268,6 +279,9 @@ private struct LevelRow: View {
                         .accessibilityIdentifier("home-runner-level-next")
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
+                Spacer().frame(width: 6)
+                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(StepUpColors.accentText)
+                    .frame(width: 20, height: 20)
             }
             .contentShape(RoundedRectangle(cornerRadius: 18))
         }
@@ -287,7 +301,7 @@ private struct EarnTile: View {
             BigNumber(value: minutes.map(String.init) ?? "—", unit: minutes == nil ? nil : L("hc1_min_unit"))
                 .accessibilityIdentifier("home-earn-time-value")
             Spacer().frame(height: 8)
-            RoundBar(fraction: minutes == nil ? 0 : earn.fraction, fill: AnyShapeStyle(LevelCardInk.energy), track: LevelCardInk.track, height: 6)
+            RoundBar(fraction: minutes == nil ? 0 : earn.fraction, fill: AnyShapeStyle(LevelCardInk.energy), track: LevelCardInk.track, height: 9)
             Spacer().frame(height: 6)
             if let foot = foot(minutes) {
                 Text(foot).ktext(12).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
@@ -317,7 +331,7 @@ private struct StepsTile: View {
             Spacer().frame(height: 8)
             let goal = today.goal.flatMap { $0 > 0 ? $0 : nil }
             let fraction = (today.steps != nil && goal != nil) ? min(1, max(0, Double(today.steps!) / Double(goal!))) : 0
-            RoundBar(fraction: fraction, fill: AnyShapeStyle(LevelCardInk.steps), track: LevelCardInk.track, height: 6)
+            RoundBar(fraction: fraction, fill: AnyShapeStyle(LevelCardInk.steps), track: LevelCardInk.track, height: 9)
             Spacer().frame(height: 6)
             if needsPermission {
                 Button(action: onRequestPermission) {
@@ -348,6 +362,10 @@ private struct HomeTile<Content: View>: View {
             HStack(spacing: 5) {
                 Image(systemName: systemImage).font(.system(size: 13)).foregroundStyle(StepUpColors.secondaryLabel).frame(width: 15, height: 15)
                 Text(title).ktext(13, .semibold).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                // 누를 수 있다는 표시(2026-12-09 테스터 "칸을 누를 수 있는지 몰랐다") — 두 칸 모두 파란 ›
+                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(StepUpColors.accentText)
+                    .frame(width: 20, height: 20)
             }
             Spacer().frame(height: 4)
             content()

@@ -1,14 +1,16 @@
 import SwiftUI
 import UIKit
 
-// MARK: - 오늘의 활동(안드로이드 HomeScreen.kt TodayActivity · TodayRewards · RewardTrack)
+// MARK: - 오늘의 활동(안드로이드 HomeScreen.kt TodayActivity · TodayRewards · RewardTrackA · RewardRulesSheet · EarnTimeSheet)
 
-/// 오늘의 활동 시트 — 오늘의 보상(0118)이 있으면 러닝 걸음 · 목표 · 막대 · 하루 전체 걸음 · 이번 주 · 연속 · 목표 바꾸기,
-/// 없으면 하루 걸음 · 목표 · 막대. 아래 거리 | 러닝 시간, 오늘의 SUP(서버 확인 값), "더 보기"(최근 7일 · 에너지), 확인.
+/// 오늘의 활동 시트(2026-12-09 셋째 — 안드로이드 A안, 사용자 "설명 문구 다 지워"). 오늘의 보상(0118)이 있으면 큰 걸음 / 목표 · 상자 눈금 막대
+/// (누르면 말풍선) · 이번 주 · 연속 두 줄 · 목표 바꾸기만, 제목 옆 ⓘ = 보상 받는 법([RewardRulesSheet]).
+/// 없으면 예전처럼 하루 걸음 · 목표 · 막대 · 거리 | 러닝 시간 · 오늘의 SUP(서버 확인 값) · "더 보기"(최근 7일 · 에너지).
 struct RunTodaySheet: View {
     @Environment(AppModel.self) private var model
     @Environment(\.dismiss) private var dismiss
     @State private var goalSheet = false
+    @State private var rulesSheet = false
     @State private var week: [Int]?
 
     private var home: RunHomeModel { model.run.home }
@@ -21,21 +23,33 @@ struct RunTodaySheet: View {
         RunSheetPanel(onClose: { dismiss() }) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(L("home_activity_title")).ktext(24, .extraBold).foregroundStyle(RunTone.text)
-                        .accessibilityAddTraits(.isHeader)
-                    Spacer().frame(height: 12)
-                    if let bar {
-                        rewards(bar, daily: home.rewards, allDay: allDay)
-                    } else {
-                        plain(allDay)
+                    HStack(spacing: 4) {
+                        Text(L("home_activity_title")).ktext(24, .extraBold).foregroundStyle(RunTone.text)
+                            .accessibilityAddTraits(.isHeader)
+                        if bar != nil {
+                            Button { rulesSheet = true } label: {
+                                Image(systemName: "info.circle").font(.system(size: 20, weight: .regular)).foregroundStyle(RunTone.label)
+                                    .frame(width: 36, height: 36)
+                                    .contentShape(Circle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel(L("dr_rules_title"))
+                            .accessibilityIdentifier("home-activity-rules")
+                        }
                     }
                     Spacer().frame(height: 12)
-                    statRow(runs, allDay: bar == nil ? allDay : allDay)
-                    Spacer().frame(height: 12)
-                    supRow(runs)
-                    Text(L("home_activity_sup_note")).runText(13).foregroundStyle(RunTone.label)
-                        .frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4)
-                    more(allDay)
+                    if let bar {
+                        rewards(bar, daily: home.rewards)
+                    } else {
+                        plain(allDay)
+                        Spacer().frame(height: 12)
+                        statRow(runs, allDay: allDay)
+                        Spacer().frame(height: 12)
+                        supRow(runs)
+                        Text(L("home_activity_sup_note")).runText(13).foregroundStyle(RunTone.label)
+                            .frame(maxWidth: .infinity, alignment: .trailing).padding(.top, 4)
+                        more(allDay)
+                    }
                 }
                 .accessibilityIdentifier("home-activity")
             }
@@ -47,6 +61,9 @@ struct RunTodaySheet: View {
         .runSheetChrome()
         .sheet(isPresented: $goalSheet, onDismiss: { Task { await home.refresh() } }) {
             RunGoalSheet().environment(model)
+        }
+        .sheet(isPresented: $rulesSheet) {
+            if let bar { RewardRulesSheet(bar: bar, daily: home.rewards) }
         }
         .task { week = await model.run.dailySteps.lastSevenDays() }
     }
@@ -69,78 +86,59 @@ struct RunTodaySheet: View {
         }
     }
 
-    @ViewBuilder private func rewards(_ bar: RunDailyBar, daily: RunDailyRewards?, allDay: Int?) -> some View {
-        RunBigNumber(value: bar.known ? RunGrouped.text(bar.rewardSteps) : "—", unit: L("home_steps_unit"), size: 56, unitSize: 22)
-            .frame(maxWidth: .infinity)
-            .accessibilityIdentifier("home-activity-steps")
-        Text(L("dr_sheet_today", bar.goal > 0 ? RunGrouped.text(bar.goal) : "—")).runText(15).foregroundStyle(RunTone.label)
-            .multilineTextAlignment(.center).frame(maxWidth: .infinity)
-        if let next = daily?.goalNext, bar.known {
-            Text(L("dr_goal_next", RunGrouped.text(next))).ktext(13, .semibold).foregroundStyle(RunTone.cobaltText)
-                .frame(maxWidth: .infinity).padding(.top, 2)
+    /// 오늘의 보상(안드로이드 `TodayRewards`) — 모든 수는 서버 상태 그대로
+    @ViewBuilder private func rewards(_ bar: RunDailyBar, daily: RunDailyRewards?) -> some View {
+        HStack(alignment: .firstTextBaseline, spacing: 0) {
+            Text(bar.known ? RunGrouped.text(bar.rewardSteps) : "—").font(StepUpFont.number(60)).foregroundStyle(RunTone.text)
+                .lineLimit(1)
+                .accessibilityIdentifier("home-activity-steps")
+            Text(" / " + (bar.goal > 0 ? RunGrouped.text(bar.goal) : "—")).ktext(18, .semibold).foregroundStyle(RunTone.label)
+                .lineLimit(1)
+                .accessibilityIdentifier("home-activity-goal")
         }
-        Spacer().frame(height: 12)
-        RewardTrack(bar: bar, hole: RunTone.sheet)
-        Spacer().frame(height: 6)
-        Text(RewardLine.text(bar)).ktext(13).foregroundStyle(RunTone.label)
-        Spacer().frame(height: 8)
-        HStack {
-            Text(L("dr_all_day_label")).ktext(15, .semibold).foregroundStyle(RunTone.text).frame(maxWidth: .infinity, alignment: .leading)
-            Text(allDay.map { RunGrouped.text($0) } ?? "—").ktext(15, .semibold).foregroundStyle(RunTone.label)
-        }
-        Text(L("dr_all_day_note")).ktext(12).foregroundStyle(RunTone.muted)
+        .minimumScaleFactor(0.5)
+        .frame(maxWidth: .infinity)
+        .padding(.top, 6)
+        Spacer().frame(height: 22)
+        RewardTrackA(bar: bar, hole: RunTone.sheet)
+            .zIndex(1)
         if let daily, bar.known {
-            Spacer().frame(height: 12)
-            RunDivider()
-            Spacer().frame(height: 10)
-            Text(L("dr_week_title")).ktext(16, .bold).foregroundStyle(RunTone.text)
-            if daily.weekTarget > 0 {
-                weekRow(L("dr_week_box", RunGrouped.text(daily.weekTarget)),
-                        daily.weekGot ? L("boxes_got") : L("boxes_steps_progress", RunGrouped.text(min(daily.stepsWeek, daily.weekTarget)), RunGrouped.text(daily.weekTarget)),
-                        daily.weekGot ? 1 : Double(daily.stepsWeek) / Double(daily.weekTarget))
-            }
-            if let target = daily.surgeTarget, target > 0, let reward = daily.surgeReward {
-                let steps = min(daily.surgeSteps ?? 0, target)
-                weekRow(L("dr_surge", RunGrouped.text(target), RunDailyBar.supText(reward)),
-                        daily.surgeClaimed ? L("boxes_got") : L("boxes_steps_progress", RunGrouped.text(steps), RunGrouped.text(target)),
-                        daily.surgeClaimed ? 1 : Double(steps) / Double(target))
-            }
-            if let streak = daily.streak {
-                Spacer().frame(height: 10)
-                Text(L("dr_streak_title")).ktext(16, .bold).foregroundStyle(RunTone.text)
-                let done = max(0, daily.goalPaid != nil ? streak : streak - 1)
-                let inWeek = done == 0 ? 0 : (done - 1) % 7 + 1
-                weekRow(L("dr_streak_week", inWeek),
-                        daily.streakBoxIn.map { $0 <= 0 ? L("dr_streak_box_today") : L("dr_streak_box_in", $0) } ?? "",
-                        Double(inWeek) / 7)
-                if let best = daily.streakBest, best > 0 {
-                    Text(L("dr_streak_best", best)).ktext(13).foregroundStyle(RunTone.label)
+            let weekRow = daily.weekTarget > 0
+            if weekRow || daily.streak != nil {
+                Spacer().frame(height: 18)
+                VStack(spacing: 0) {
+                    if weekRow {
+                        SheetRow(label: L("dr_week_title"),
+                                 value: daily.weekGot ? L("boxes_got")
+                                     : "\(RunGrouped.text(min(daily.stepsWeek, daily.weekTarget))) / \(RunGrouped.text(daily.weekTarget))",
+                                 tag: "home-activity-week", last: daily.streak == nil)
+                    }
+                    if let streak = daily.streak {
+                        SheetRow(label: L("dr_streak_label"),
+                                 value: L("dr_streak_value", Self.streakInWeek(streak, paidToday: daily.goalPaid != nil)),
+                                 tag: "home-activity-streak", last: true)
+                    }
                 }
+                .padding(.horizontal, 16).padding(.vertical, 2)
+                .runPanel()
+                .accessibilityIdentifier("home-activity-week-group")
             }
         }
         Spacer().frame(height: 10)
         Button { goalSheet = true } label: {
-            HStack {
-                Text(L("dr_goal_change")).ktext(15, .semibold).foregroundStyle(RunTone.cobaltText).frame(maxWidth: .infinity, alignment: .leading)
-                Image(systemName: "chevron.right").font(.system(size: 13, weight: .semibold)).foregroundStyle(RunTone.label)
-            }
-            .padding(.vertical, 10)
-            .contentShape(Rectangle())
+            Text(L("dr_goal_change")).ktext(15, .bold).foregroundStyle(RunTone.cobaltText)
+                .frame(maxWidth: .infinity)
+                .padding(.vertical, 12)
+                .contentShape(RoundedRectangle(cornerRadius: 12))
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier("home-activity-change-goal")
     }
 
-    private func weekRow(_ label: String, _ value: String, _ fraction: Double) -> some View {
-        VStack(alignment: .leading, spacing: 4) {
-            HStack {
-                Text(label).ktext(14, .medium).foregroundStyle(RunTone.text).frame(maxWidth: .infinity, alignment: .leading)
-                if !value.isEmpty { Text(value).ktext(13, .semibold).foregroundStyle(RunTone.label) }
-            }
-            RunMeter(fraction: fraction, height: 6)
-        }
-        .padding(.top, 8)
-        .accessibilityElement(children: .combine)
+    /// 이번 주 칸의 연속 날(안드로이드 `DailyRewardsBar.streakInWeek`) — 오늘 받았으면 오늘까지, 아직이면 어제까지 · 7일마다 다시
+    static func streakInWeek(_ streak: Int, paidToday: Bool) -> Int {
+        let done = max(0, paidToday ? streak : streak - 1)
+        return done == 0 ? 0 : (done - 1) % 7 + 1
     }
 
     /// 거리 | 러닝 시간 — 묶음 면(안드로이드 `RunStatRow(framed = true, valueSize = 30.sp)`)
@@ -182,93 +180,250 @@ struct RunTodaySheet: View {
     }
 }
 
-/// 막대 아래 한 줄(안드로이드 `rewardLineText`)
-enum RewardLine {
-    static func text(_ bar: RunDailyBar) -> String {
-        guard bar.known else { return L("dr_loading") }
-        var head = ""
-        if let next = bar.next {
-            let left = RunGrouped.text(next.stepsLeft)
-            let sup = next.bonus.map { RunDailyBar.supText($0) }
-            if next.box && next.goal, let sup { head = L("dr_next_box_goal", left, sup) }
-            else if next.goal, let sup { head = L("dr_next_goal", left, sup) }
-            else if next.goal { head = L("dr_next_goal_plain", left) }
-            else { head = L("dr_next_box", left) }
-        } else if bar.waiting {
-            head = L("dr_waiting")
-        } else if bar.allGot {
-            head = L("dr_all_got")
+/// 시트의 카드 안 한 줄(안드로이드 `SheetRow`) — 이름(왼쪽) · 값(오른쪽), [last] 가 아니면 아래 가는 선
+struct SheetRow: View {
+    let label: String
+    let value: String
+    let tag: String
+    var last = false
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack(spacing: 12) {
+                Text(label).ktext(15, .medium).foregroundStyle(RunTone.text).frame(maxWidth: .infinity, alignment: .leading)
+                if !value.isEmpty {
+                    Text(value).ktext(15, .bold).foregroundStyle(RunTone.text).lineLimit(1).multilineTextAlignment(.trailing)
+                        .accessibilityIdentifier("\(tag)-value")
+                }
+            }
+            .padding(.vertical, 14)
+            .accessibilityElement(children: .combine)
+            .accessibilityIdentifier(tag)
+            if !last { RunDivider() }
         }
-        var tail: String?
-        if let streak = bar.streak, streak >= 2 {
-            tail = bar.goalPaid != nil ? L("dr_streak_today", streak) : L("dr_streak_if", streak)
-        }
-        return TextJoin.shown([head.isEmpty ? nil : head, tail])
     }
 }
 
-/// 보상 막대(안드로이드 `RewardTrack`) — 구간 같은 너비 · 진한 = 확인된 걸음 · 옅은 = 확인 중 · 받은 눈금 ✓, 아래 눈금 글
-struct RewardTrack: View {
-    let bar: RunDailyBar
-    let hole: Color
+/// 시트의 묶음 카드(안드로이드 `SheetGroup`) — 위 작은 제목 · 안에 이름 | 값 줄
+struct SheetGroup<Content: View>: View {
+    let title: String?
+    let tag: String
+    @ViewBuilder let content: () -> Content
 
     var body: some View {
-        VStack(spacing: 6) {
-            Canvas { context, size in
-                let r: CGFloat = 9
-                let h: CGFloat = 8
-                let w = max(1, size.width - 2 * r)
-                let top = size.height / 2 - h / 2
-                func capsule(_ width: CGFloat) -> Path { Path(roundedRect: CGRect(x: r, y: top, width: width, height: h), cornerRadius: h / 2) }
-                context.fill(capsule(w), with: .color(StepUpColors.separator))
-                if bar.pendingFraction > bar.confirmedFraction {
-                    context.fill(capsule(w * bar.pendingFraction), with: .color(StepUpColors.primary.opacity(0.3)))
-                }
-                if bar.confirmedFraction > 0 { context.fill(capsule(w * bar.confirmedFraction), with: .color(StepUpColors.primary)) }
-                let cy = size.height / 2
-                for slot in bar.slots {
-                    let x = r + w * slot.position
-                    let circle = Path(ellipseIn: CGRect(x: x - r, y: cy - r, width: 2 * r, height: 2 * r))
-                    if slot.got {
-                        context.fill(circle, with: .color(StepUpColors.primary))
-                        var check = Path()
-                        check.move(to: CGPoint(x: x - r * 0.42, y: cy + r * 0.02))
-                        check.addLine(to: CGPoint(x: x - r * 0.1, y: cy + r * 0.34))
-                        check.addLine(to: CGPoint(x: x + r * 0.46, y: cy - r * 0.32))
-                        context.stroke(check, with: .color(.white), style: StrokeStyle(lineWidth: 2, lineCap: .round, lineJoin: .round))
-                    } else {
-                        context.fill(circle, with: .color(hole))
-                        context.stroke(Path(ellipseIn: CGRect(x: x - r + 1, y: cy - r + 1, width: 2 * r - 2, height: 2 * r - 2)),
-                                       with: .color(StepUpColors.tertiaryLabel), lineWidth: 2)
-                    }
-                }
+        VStack(alignment: .leading, spacing: 0) {
+            if let title {
+                Text(title).ktext(17, .bold).foregroundStyle(RunTone.text)
+                    .padding(.leading, 4).padding(.bottom, 8)
+                    .accessibilityAddTraits(.isHeader)
             }
-            .frame(height: 18)
-            HStack(spacing: 0) {
-                ForEach(bar.slots, id: \.steps) { slot in
-                    let reward = Self.reward(slot, bar)
-                    let got = slot.got && bar.known
-                    VStack(alignment: .trailing, spacing: 0) {
-                        Text(RunGrouped.text(slot.steps)).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
-                        Text(got ? reward + " ✓" : reward).font(StepUpFont.sans(13, .semibold)).foregroundStyle(got ? StepUpColors.accentText : StepUpColors.label)
-                            .lineLimit(2).multilineTextAlignment(.trailing)
-                    }
-                    .frame(maxWidth: .infinity, alignment: .trailing)
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(L(got ? "dr_tick_got_cd" : "dr_tick_open_cd", RunGrouped.text(slot.steps), reward))
-                }
-            }
-            .padding(.leading, 18)
+            VStack(spacing: 0, content: content)
+                .padding(.horizontal, 16).padding(.vertical, 2)
+                .runPanel()
+                .accessibilityIdentifier(tag)
         }
-        .accessibilityIdentifier("home-reward-bar")
     }
+}
 
+/// 눈금의 보상 글 — 상자 · +N SUP · 둘 다(목표 4,000 = 둘째 상자). 금액을 모르면 "목표"(안드로이드 `tickReward`)
+enum RewardTick {
     static func reward(_ slot: RunDailyBar.Slot, _ bar: RunDailyBar) -> String {
         let amount = (slot.got ? bar.goalPaid : nil) ?? bar.goalBonus
         let sup = amount.map { RunDailyBar.supText($0) }
         if slot.box && slot.goal { return sup.map { L("dr_tick_box_goal", $0) } ?? L("dr_tick_box_goal_plain") }
         if slot.goal { return sup.map { L("dr_tick_goal", $0) } ?? L("dr_tick_goal_plain") }
         return L("dr_tick_box")
+    }
+}
+
+/// 오늘의 활동 막대(안드로이드 `RewardTrackA`) — 눈금 자리에 상자 그림(받았으면 파란 체크), 아래는 걸음 수만.
+/// 진한 구간 = 서버가 확인한 걸음, 옅은 구간 = 확인 중. 눈금을 누르면 그 자리 아래 말풍선 한 줄("2,000보 상자"), 다시 누르면 닫힌다.
+struct RewardTrackA: View {
+    let bar: RunDailyBar
+    let hole: Color
+    @State private var open: Int?
+    @State private var bubbleWidth: CGFloat = 0
+
+    private let node: CGFloat = 28
+
+    var body: some View {
+        GeometryReader { proxy in
+            let width = proxy.size.width
+            let half = node / 2
+            let inner = max(1, width - node)
+            ZStack(alignment: .topLeading) {
+                Canvas { context, size in
+                    let h: CGFloat = 8
+                    let w = max(1, size.width - node)
+                    let top = size.height / 2 - h / 2
+                    func capsule(_ length: CGFloat) -> Path { Path(roundedRect: CGRect(x: half, y: top, width: length, height: h), cornerRadius: h / 2) }
+                    context.fill(capsule(w), with: .color(StepUpColors.separator))
+                    if bar.pendingFraction > bar.confirmedFraction {
+                        context.fill(capsule(w * bar.pendingFraction), with: .color(StepUpColors.primary.opacity(0.3)))
+                    }
+                    if bar.confirmedFraction > 0 { context.fill(capsule(w * bar.confirmedFraction), with: .color(StepUpColors.primary)) }
+                }
+                .frame(width: width, height: node)
+                .accessibilityHidden(true)
+                ForEach(Array(bar.slots.enumerated()), id: \.offset) { _, slot in
+                    Text(RunGrouped.text(slot.steps)).stepUpText(StepUpType.caption).foregroundStyle(StepUpColors.secondaryLabel)
+                        .lineLimit(1).fixedSize()
+                        .position(x: half + inner * slot.position, y: node + 6 + 9)
+                        .accessibilityHidden(true)
+                }
+                ForEach(Array(bar.slots.enumerated()), id: \.offset) { index, slot in
+                    tick(index, slot)
+                        .offset(x: inner * slot.position)
+                }
+                if let open, open < bar.slots.count {
+                    let slot = bar.slots[open]
+                    let center = half + inner * slot.position
+                    bubble(slot)
+                        .background(GeometryReader { b in
+                            Color.clear
+                                .onAppear { bubbleWidth = b.size.width }
+                                .onChange(of: b.size.width) { _, w in bubbleWidth = w }
+                        })
+                        .offset(x: min(max(0, center - bubbleWidth / 2), max(0, width - bubbleWidth)), y: node + 26)
+                        .onTapGesture { self.open = nil }
+                }
+            }
+        }
+        .frame(height: node + 6 + 18)
+        .onChange(of: bar.slots) { _, _ in open = nil }
+        .accessibilityIdentifier("home-reward-bar")
+    }
+
+    private func tick(_ index: Int, _ slot: RunDailyBar.Slot) -> some View {
+        let got = slot.got && bar.known
+        let reward = RewardTick.reward(slot, bar)
+        return Button { open = open == index ? nil : index } label: {
+            ZStack {
+                Circle().fill(got ? StepUpColors.primary : hole)
+                if !got { Circle().strokeBorder(StepUpColors.separator, lineWidth: 2) }
+                Image(systemName: got ? "checkmark" : "gift")
+                    .font(.system(size: 14, weight: got ? .bold : .regular))
+                    .foregroundStyle(got ? StepUpColors.onPrimary : StepUpColors.tertiaryLabel)
+            }
+            .frame(width: node, height: node)
+            .contentShape(Circle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(L(got ? "dr_tick_got_cd" : "dr_tick_open_cd", RunGrouped.text(slot.steps), reward))
+        .accessibilityIdentifier("home-reward-tick-\(slot.steps)")
+    }
+
+    private func bubble(_ slot: RunDailyBar.Slot) -> some View {
+        let got = slot.got && bar.known
+        let text = L("dr_tick_bubble", RunGrouped.text(slot.steps), RewardTick.reward(slot, bar))
+        return Text(got ? text + " ✓" : text)
+            .font(StepUpFont.sans(13, .semibold)).foregroundStyle(.white)
+            .lineLimit(1).fixedSize()
+            .padding(.horizontal, 12).padding(.vertical, 9)
+            .background(RoundedRectangle(cornerRadius: 12).fill(Color(red: 0x10 / 255, green: 0x19 / 255, blue: 0x2C / 255)))
+            .accessibilityIdentifier("home-reward-bubble")
+    }
+}
+
+/// 보상 받는 법 — 오늘의 활동 제목 옆 ⓘ(안드로이드 `RewardRulesSheet`). 오늘(눈금마다 걸음 | 보상) · 이번 주(상급 상자 · 스텝 서지) · 연속 상자.
+/// 서버가 준 줄만 그린다.
+struct RewardRulesSheet: View {
+    let bar: RunDailyBar
+    let daily: RunDailyRewards?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        RunSheetPanel(onClose: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("dr_rules_title")).ktext(22, .extraBold).foregroundStyle(RunTone.text)
+                    .padding(.trailing, 40)
+                    .accessibilityAddTraits(.isHeader)
+                if !bar.slots.isEmpty {
+                    Spacer().frame(height: 16)
+                    SheetGroup(title: L("dr_today_title"), tag: "home-rules-today") {
+                        ForEach(Array(bar.slots.enumerated()), id: \.offset) { index, slot in
+                            SheetRow(label: L("dr_steps_value", RunGrouped.text(slot.steps)), value: RewardTick.reward(slot, bar),
+                                     tag: "home-rules-tick-\(slot.steps)", last: index == bar.slots.count - 1)
+                        }
+                    }
+                }
+                if let daily {
+                    let rows = weekRows(daily)
+                    if !rows.isEmpty {
+                        Spacer().frame(height: 16)
+                        SheetGroup(title: L("dr_week_title"), tag: "home-rules-week-group") {
+                            ForEach(Array(rows.enumerated()), id: \.offset) { index, row in
+                                SheetRow(label: row.label, value: row.value, tag: row.tag, last: index == rows.count - 1)
+                            }
+                        }
+                    }
+                }
+                Spacer().frame(height: 18)
+                PrimaryButton(title: L("common_ok")) { dismiss() }
+                    .accessibilityIdentifier("home-reward-rules-ok")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("home-reward-rules")
+        .fitSheet()
+    }
+
+    private func weekRows(_ daily: RunDailyRewards) -> [(label: String, value: String, tag: String)] {
+        var rows: [(label: String, value: String, tag: String)] = []
+        if daily.weekTarget > 0 {
+            rows.append((L("dr_steps_value", RunGrouped.text(daily.weekTarget)), L("dr_week_box_short"), "home-rules-week"))
+        }
+        if let target = daily.surgeTarget, target > 0, let reward = daily.surgeReward {
+            rows.append((L("dr_steps_value", RunGrouped.text(Int(target))), L("dr_tick_goal", RunDailyBar.supText(reward)), "home-rules-surge"))
+        }
+        if daily.streak != nil {
+            rows.append((L("dr_rules_streak"), L("dr_tick_box"), "home-rules-streak"))
+        }
+        return rows
+    }
+}
+
+/// 적립 시간 — 홈 카드의 오늘 적립 남은 시간 칸 ›(안드로이드 `EarnTimeSheet`). 남은 분 / 하루 분 · 막대,
+/// 러너 레벨이 켜져 있으면 다음 레벨의 하루 분.
+struct EarnTimeSheet: View {
+    let earn: HomeEarnTime
+    let level: RunnerLevel?
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        RunSheetPanel(onClose: { dismiss() }) {
+            VStack(alignment: .leading, spacing: 0) {
+                Text(L("hc1_earn_left")).ktext(22, .extraBold).foregroundStyle(RunTone.text)
+                    .padding(.trailing, 40)
+                    .accessibilityAddTraits(.isHeader)
+                HStack(alignment: .firstTextBaseline, spacing: 0) {
+                    Text(earn.minutesLeft.map(String.init) ?? "—").font(StepUpFont.number(60)).foregroundStyle(RunTone.text)
+                        .lineLimit(1)
+                        .accessibilityIdentifier("home-earn-sheet-left")
+                    Text(earn.dailyMinutes.map { " / " + L("dr_minutes_value", $0) } ?? " " + L("hc1_min_unit"))
+                        .ktext(18, .semibold).foregroundStyle(RunTone.label).lineLimit(1)
+                }
+                .minimumScaleFactor(0.5)
+                .frame(maxWidth: .infinity)
+                .padding(.top, 20)
+                Spacer().frame(height: 18)
+                RunMeter(fraction: earn.minutesLeft != nil ? earn.fraction : 0, height: 10)
+                if let next = level.flatMap({ $0.enabled ? $0.nextEnergyMinutes : nil }),
+                   let now = earn.dailyMinutes ?? level?.energyMinutes, next > now {
+                    Spacer().frame(height: 18)
+                    SheetRow(label: L("et_next_level"), value: L("dr_minutes_value", next), tag: "home-earn-next", last: true)
+                        .padding(.horizontal, 16).padding(.vertical, 2)
+                        .runPanel()
+                        .accessibilityIdentifier("home-earn-sheet-next")
+                }
+                Spacer().frame(height: 20)
+                PrimaryButton(title: L("common_ok")) { dismiss() }
+                    .accessibilityIdentifier("home-earn-sheet-ok")
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .accessibilityIdentifier("home-earn-sheet")
+        .fitSheet()
     }
 }
 
