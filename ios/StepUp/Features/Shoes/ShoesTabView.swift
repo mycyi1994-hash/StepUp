@@ -48,7 +48,7 @@ struct ShoesTabView: View {
             }
         }
         .task { await model.shoes.refresh() }
-        // 뽑기로 가는 링크(알림) — 뽑기 칸을 연다
+        // 뽑기로 가는 링크(알림 · 지갑 주소 연결 완료) — 뽑기 칸을 연다. 상급 칸 고르기는 뽑기 화면이 받는다(`drawPremium`)
         .onAppear { openDrawLink() }
         .onChange(of: LinkRouter.shared.pending) { _, _ in openDrawLink() }
         .onChange(of: scenePhase) { _, phase in
@@ -62,6 +62,9 @@ struct ShoesTabView: View {
             path = []
             section = .draw
             LinkRouter.shared.consume()
+        case .drawPremium:
+            path = []
+            section = .draw
         default: break
         }
     }

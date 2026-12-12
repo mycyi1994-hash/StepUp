@@ -1,20 +1,24 @@
 #!/usr/bin/env python3
-"""아카이브한 앱 묶음에 iOS 앱에 없는 기능(지갑 · 블록체인 · 신발 거래소)의 낱말이 남았는지 본다.
+"""아카이브한 앱 묶음에 iOS 앱에 없는 기능(블록체인 · 신발 거래소 · 지갑으로 로그인하는 SDK 코드)의 낱말이 남았는지 본다.
 
 App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" — 2026-12-09 · 12-11 두 번 반려("암호화폐 지갑 기능이 들어 있다").
 애플은 올린 빌드의 실행 파일 · 글 · 설정을 훑는다. 화면에서 뺀 것만으로는 모자라고 묶음 안에 글자로 남은 것도 없어야 한다:
 우리 코드의 글자, 옮겨 온 안드로이드 문자열, 그리고 **정적으로 묶인 SDK 의 코드**(예: Supabase Auth 의 "Sign in with Web3" —
 실행 파일 안에 들어가 "앱의 코드"로 잡힌다).
 
+**지갑 주소 연결은 iOS 앱에 있는 기능이다**(화면에 보이고 App Store 설명 · 심사 메모에 적는다) — `wallet` · `MetaMask` · `OKX` · 「지갑」은 막지 않는다.
+막는 것은 앱에 없는 것: 지갑 로그인(web3 · SIWE …) · WalletConnect · 체인 · NFT · 거래소 · 출금. 지갑이라는 말이 그 화면 밖의 글에 들어오는 것은
+글 도구(`ios/tools/import_strings.py` 의 `WALLET_KEYS`)가 막는다.
+
 보는 것: 묶음 안 모든 파일의 이름, 글 · 설정 파일(.strings · .stringsdict · .plist · .xcprivacy · .json)의 내용,
 실행 파일(앱 · 위젯 확장 · 프레임워크)의 읽을 수 있는 글자. 그림 · 소리 · 글꼴은 이름만(압축된 바이트는 우연히 맞는다).
 실행 파일은 Mach-O 구역을 읽어 **기계어 구역과 서명은 빼고** 본다(기계어 바이트는 우연히 `okx` · `nft` 같은 세 글자를 만든다) —
 글자 · 형 이름 · 기호 이름이 사는 구역(`__cstring` · `__swift5_*` · `__objc_*` · `__const` · `__LINKEDIT` …)은 모두 본다. 걸린 줄 앞에 구역 이름을 적는다.
-낱말은 식별자를 낱말로 쪼개어 맞춘다(`Web3Credentials` → web · 3 · credentials, `okx://wallet` → okx · wallet) — `keychain` · `token` 같은
+낱말은 식별자를 낱말로 쪼개어 맞춘다(`Web3Credentials` → web · 3 · credentials, `WalletConnectKit` → wallet · connect · kit) — `keychain` · `token` 같은
 평범한 말은 걸리지 않는다. 괜찮은 것은 ALLOW 에 까닭과 함께 적는다.
 
 `--expect 글자` 는 그 글자가 묶음의 실행 파일에서 **보여야 한다**는 뜻이다(여러 번 쓸 수 있다) — 검사가 실행 파일을 제대로 읽는지의 증거다.
-우리 코드의 긴 글자(`stepupcrew.com/privacy.html`) · 우리 형 이름 · SDK 의 형 이름(`AuthClient`)이 보이는데 지갑 낱말은 없다면, 못 읽어서가 아니라 없어서다.
+우리 코드의 긴 글자(`stepupcrew.com/privacy.html`) · 우리 형 이름 · SDK 의 형 이름(`AuthClient`)이 보이는데 막는 낱말은 없다면, 못 읽어서가 아니라 없어서다.
 하나라도 안 보이면 멈춘다(구역을 덜 읽고 "통과"라고 말하지 않게). 읽은 구역 이름도 적는다.
 
 `--sources 폴더` 는 그 폴더의 스위프트 소스에 적힌 글자("…")도 본다(여러 번 쓸 수 있다). 스위프트는 **15바이트 이하의 글자를 기계어 안의 숫자로**
@@ -34,15 +38,15 @@ from pathlib import Path
 
 # 낱말 하나(쪼갠 뒤 소문자로 같을 때)
 WORDS = {
-    "wallet", "wallets", "metamask", "okx", "rabby", "walletconnect", "blockchain", "onchain", "nft", "nfts",
+    "rabby", "walletconnect", "blockchain", "onchain", "nft", "nfts",
     "bitcoin", "ethereum", "solana", "siwe", "siws", "testnet", "mainnet", "cryptocurrency", "cryptocurrencies",
     "web3", "marketplace", "withdraw", "withdrawal", "withdrawals", "giwa",
 }
 # 이어진 낱말(쪼갠 차례 그대로)
 PAIRS = {("web", "3"), ("on", "chain"), ("block", "chain"), ("wallet", "connect"), ("crypto", "currency"), ("test", "net"), ("main", "net")}
 # 한글 · 일본어 · 중국어는 글자 그대로
-CJK = ["지갑", "블록체인", "거래소", "출금", "민팅", "가상자산", "암호화폐", "ウォレット", "ブロックチェーン", "暗号資産", "仮想通貨",
-       "钱包", "区块链", "提现", "加密货币", "虚拟货币"]
+CJK = ["블록체인", "거래소", "출금", "민팅", "가상자산", "암호화폐", "ブロックチェーン", "暗号資産", "仮想通貨",
+       "区块链", "提现", "加密货币", "虚拟货币"]
 # 걸려도 되는 것 — (걸린 낱말, 그 줄에 있어야 하는 글(정규식), 까닭)
 ALLOW: list[tuple[str, str, str]] = [
 ]
@@ -57,9 +61,6 @@ SKIP_NAMES = {"embedded.mobileprovision", "CodeResources"}
 RUN = re.compile(rb"[\x20-\x7e]{5,}")
 TOKEN = re.compile(r"[A-Za-z0-9]+")
 LABEL = re.compile(r"^\{[^}]*\} ")
-# 스위프트 기호 이름(맹글링)의 연산자가 우연히 만드는 글자 — `…ActionOKXEfU_` 는 "열거형(O) · 던지는(K) · 새지 않는 함수(XE)"다.
-# 대문자 OKX 바로 뒤에 대문자 E 가 붙은 꼴만 지운다(`okx://` · `OKX Wallet` · `wallet_logo_okx` 는 그대로 걸린다)
-MANGLE_NOISE = re.compile(r"OKXE(?=[A-Za-z_])")
 PIECE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
 MACHO_MAGIC = {b"\xcf\xfa\xed\xfe", b"\xce\xfa\xed\xfe", b"\xca\xfe\xba\xbe", b"\xca\xfe\xba\xbf", b"\xbe\xba\xfe\xca"}
 # 글자가 아닌 구역(기계어 · 되감기 표) — 이름으로, 그리고 구역 깃발(순수 기계어 · 기계어 섞임)로 뺀다
@@ -141,7 +142,7 @@ def hits_in(text: str) -> list[str]:
     """그 글에서 걸린 낱말들."""
     found: list[str] = []
     # 통째로도 본다(소문자로 붙여 쓴 `web3` 는 쪼개면 web · 3)
-    words = pieces(MANGLE_NOISE.sub(" ", text))
+    words = pieces(text)
     for i, word in enumerate(words):
         if word in WORDS:
             found.append(word)
@@ -264,15 +265,16 @@ def self_test() -> None:
     assert hits_in("Web3Credentials") == ["web3"]
     assert hits_in("signInWithWeb3") == ["web3"]
     assert hits_in("grant_type=web3") == ["web3"]
-    assert hits_in("okx://wallet/dapp/url?dappUrl=") == ["okx", "wallet"]
-    assert hits_in("https://link.metamask.io/dapp/") == ["metamask"]
-    assert hits_in("wallet_logo_okx.webp") == ["okx", "wallet"]
     assert hits_in("NFTName nft_fire_01") == ["nft"]
-    assert hits_in("지갑 주소 연결") == ["지갑"]
     assert hits_in("on-chain record / onChain / on_chain") == ["onchain"]
-    assert hits_in("OKX Wallet") == ["okx", "wallet"]
     assert hits_in("$s4Auth15Web3CredentialsV5chainAA0C5ChainVvg") == ["web3"]
-    assert hits_in("_$sSlsE3mapySayqd__Gqd__7ElementQzKXEKlFSay11ProjectSpec10BreakpointV6ActionOKXEfU_") == []
+    assert hits_in("WalletConnectKit wallet_connect WALLETCONNECT") == ["walletconnect"]
+    assert hits_in("Sign in with Ethereum / Solana (SIWE)") == ["ethereum", "siwe", "solana"]
+    assert hits_in("신발 거래소 · 출금 · 블록체인") == ["거래소", "블록체인", "출금"]
+    # 지갑 주소 연결(앱에 있는 기능)의 글은 걸리지 않는다
+    for ours in ("okx://wallet/dapp/url?dappUrl=", "https://link.metamask.io/dapp/", "wallet_logo_okx.webp", "지갑 주소 연결", "OKX Wallet",
+                 "WalletAddressSheet", "wallet-address-check", "Connect a wallet", "ウォレットアドレス", "钱包地址"):
+        assert hits_in(ours) == [], (ours, hits_in(ours))
     # 평범한 말은 걸리지 않는다
     for plain in ("keychain access group", "refresh_token accessToken", "CryptoKit SHA256", "chain_check_in", "mint_number",
                   "together", "jokx07bU0", "CommonCrypto", "blockquote", "CFNetwork", "infinite", "comment_text"):
@@ -318,7 +320,7 @@ def main() -> int:
         print(f"::error::검사가 실행 파일을 제대로 읽지 못했다 — 보여야 할 글자가 안 보인다({', '.join(missing)}). 통과로 치지 않는다")
         return 0 if report else 1
     if not found:
-        print(f"낱말 검사 통과 — 파일 {files}개에 지갑 · 블록체인 · 거래소 낱말 없음")
+        print(f"낱말 검사 통과 — 파일 {files}개에 블록체인 · 거래소 · 지갑 로그인 낱말 없음")
         return 0
     by_file: dict[str, list[tuple[str, str]]] = {}
     for rel, word, line in found:

@@ -15,7 +15,13 @@
     "set_faq_a_stopped": "Earnings depend on your remaining energy and activity checks. Please check your runs and SUP history. If you ran enough to earn but see nothing, contact us.",
     "pn_1231_icon": "A simpler Today's activity screen and bigger main buttons. You can now leave a flash run lobby, and see who you're running with during a group run.",
     "shoe_rename_body": "Only changes on this phone. Others still see the original name (%1$s).",
-    "fxp_why_sell_unlocked": "You have run a lot in this pair"
+    "fxp_why_sell_unlocked": "You have run a lot in this pair",
+    "set_web3_wallet": "Wallet address",
+    "wl_web3": "Wallet address",
+    "wl_linked_title": "Wallet address",
+    "wl_web3_unlinked": "Get %1$d premium draws when you first link",
+    "dv2_rules_first_link": "First wallet address link",
+    "dv2_action_connect": "Link a wallet address, get %1$d draws"
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -33,7 +39,13 @@
     "set_faq_a_stopped": "남은 에너지와 활동 확인 결과에 따라 적립이 달라질 수 있어요. 러닝 기록과 SUP 내역을 확인해 주세요. 적립될 만큼 달렸는데도 내역이 없다면 문의해 주세요.",
     "pn_1231_icon": "오늘의 활동 화면을 간단하게 바꾸고 주요 버튼을 키웠어요. 번개러닝 대기실에서 나갈 수 있고, 같이 달리는 중에는 함께 달리는 사람을 볼 수 있어요.",
     "shoe_rename_body": "이 폰에서만 바뀌어요. 다른 사람에게는 원래 이름(%1$s)이 보여요.",
-    "fxp_why_sell_unlocked": "많이 달린 신발이에요"
+    "fxp_why_sell_unlocked": "많이 달린 신발이에요",
+    "set_web3_wallet": "지갑 주소",
+    "wl_web3": "지갑 주소",
+    "wl_linked_title": "지갑 주소",
+    "wl_web3_unlinked": "처음 연결하면 상급 뽑기 %1$d회를 드려요",
+    "dv2_rules_first_link": "지갑 주소 처음 연결",
+    "dv2_action_connect": "지갑 주소 연결하고 %1$d회 받기"
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -51,7 +63,13 @@
     "set_faq_a_stopped": "残りのエナジーや活動の確認結果によって獲得が変わることがあります。ランの記録とSUP履歴をご確認ください。獲得できるだけ走ったのに履歴がない場合はお問い合わせください。",
     "pn_1231_icon": "今日のアクティビティ画面をシンプルにし、主なボタンを大きくしました。フラッシュランの待機室から退出でき、一緒に走っている間は一緒に走る人を確認できます。",
     "shoe_rename_body": "この端末でのみ変わります。ほかの人には元の名前(%1$s)が表示されます。",
-    "fxp_why_sell_unlocked": "たくさん走ったシューズです"
+    "fxp_why_sell_unlocked": "たくさん走ったシューズです",
+    "set_web3_wallet": "ウォレットアドレス",
+    "wl_web3": "ウォレットアドレス",
+    "wl_linked_title": "ウォレットアドレス",
+    "wl_web3_unlinked": "初めて連携すると上級ガチャ%1$d回をプレゼント",
+    "dv2_rules_first_link": "ウォレットアドレスを初めて連携",
+    "dv2_action_connect": "ウォレットアドレスを連携して%1$d回もらう"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -69,6 +87,12 @@
     "set_faq_a_stopped": "获得会因剩余能量和活动核验结果而不同。请查看跑步记录和 SUP 记录。如果跑够了却没有获得记录，请联系我们。",
     "pn_1231_icon": "今日活动页面更简洁，主要按钮更大。现在可以退出闪约跑等候室，一起跑步时也能查看一起跑的人。",
     "shoe_rename_body": "只在这台手机上更改。其他人仍会看到原名（%1$s）。",
-    "fxp_why_sell_unlocked": "这是跑了很多的鞋子"
+    "fxp_why_sell_unlocked": "这是跑了很多的鞋子",
+    "set_web3_wallet": "钱包地址",
+    "wl_web3": "钱包地址",
+    "wl_linked_title": "钱包地址",
+    "wl_web3_unlinked": "首次关联可获得%1$d次高级抽取",
+    "dv2_rules_first_link": "首次关联钱包地址",
+    "dv2_action_connect": "关联钱包地址领取%1$d次"
   }
 }

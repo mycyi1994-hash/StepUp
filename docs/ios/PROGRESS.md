@@ -388,23 +388,28 @@ main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것�
   늘어난 만큼만, `WalletLinkAPI.snapshot`) · 선물이 있으면 "상급 뽑기 하러 가기"(내 정보 · 설정에서 열었으면 `AppLink.drawPremium` 으로 신발 › 뽑기 › 상급, 뽑기 탭이면 그 칸) · 확인.
   글 `wc_done_*`(안드로이드 `wallet_connect.xml` 에 함께 — iOS 는 그것을 옮긴다). 알림 링크 `draw` 도 이제 뽑기 칸을 연다(예전엔 신발 탭까지만).
 
-## 1.23.1 (33.2) — 지갑 · 거래소 · 체인 글을 iOS 앱에서 모두 뺌 (2026-12-11)
+## 1.23.1 (33.2) — 지갑 주소 연결은 그대로 · 묶음에 숨어 있던 셋을 뺌 (2026-12-12)
 
-1.23.1 (33.1) 이 12-11 에 2.5.19("숨겨진 기능 — 암호화폐 지갑")로 다시 반려됐다(두 번째). 지갑 주소 연결을 남기고 설명에 적는 길은 통하지 않았다 — iOS 앱에서 통째로 뺀다.
-서버 · 안드로이드는 그대로다. 제출 글 · 차례는 APP-STORE.md(3장 · 4-3 · 4-4 · 4-5 · 4-5-1 · 5장).
+1.23.1 (33.1) 이 12-11 에 2.5.19("숨겨진 기능 — 암호화폐 지갑")로 다시 반려됐다(두 번째). 반려된 두 빌드(32.1 · 33.1)를 그 커밋에서 다시 지어 묶음 안을 맞대어 보니
+앱의 기능이 아닌데 들어 있던 것이 셋이었다 — 그것을 뺀다. **지갑 주소 연결은 남긴다**(사용자 결정 2026-12-12 "지갑 연결은 있어야함" — 화면에 보이고 설명 · 메모에 적는 기능이다.
+12-11 에 한 번 통째로 뺐다가 되살렸다 — 커밋 72fe3014 가 뺀 것 가운데 지갑 주소 연결만 33.1 모양으로). 서버 · 안드로이드는 그대로다. 제출 글 · 차례는 APP-STORE.md(3장 · 4-3 · 4-4 · 4-5 · 4-5-1 · 5장).
 
-- 지갑 주소 연결 없음: `WalletConnect.swift` · 지갑 로고 · 연결된 계정의 지갑 카드 · SUP 내역의 지갑 줄 · 뽑기 무대의 연결 버튼 · 기회 받는 방법의 연결 줄 · `AppLink.drawPremium`.
-  상급 뽑기 기회가 0 이면 무대 버튼은 늘 "기회 받는 방법". 첫 연결 선물(서버 0137)은 그대로라 안드로이드 · 홈페이지에서 연결한 계정의 선물 뽑기는 아이폰에서도 보이고 쓸 수 있다.
-- 신발 거래소 없음: `MarketViews.swift` · `MarketAPI.swift` · 신발 상세의 "판매" · "신발 거래소" 줄. 상자 사기 판의 머리는 `ShopPageHeader`(`BoxShopView.swift`).
-- 이름: `WalletView` → `SupHistoryView` · `WalletLedger` → `SupLedger`(형 이름 모두 `Sup*`), 길 `Route.sup`, 캡처 `PROFILE_04_sup_history`. 신발의 `chainState` → `place`(서버 칸 이름 `chain_state` 는 그대로 읽는다).
-  원장의 민팅 · 거래 · 맡김 · 체인 줄은 "기타"(`ledger_other`)로 보이고, "쓴 SUP" 합계에서 옛 민팅 값(`SPEND_MINT`)은 세지 않는다. 아이콘은 `s.circle`.
-- 문자열: `import_strings.py` 는 **iOS 코드가 부르는 키만** 싣는다(글자 그대로 쓴 키 + 이어 붙여 만드는 키 모양 — 7,313 → 2,549). 쓰는 글에 지갑 · 블록체인 · 거래소 낱말이 있거나,
-  `L("…")` 로 부른 키가 없거나, `strings_ios.json` 의 키를 아무도 부르지 않으면 멈춘다. 허용 목록(`CRYPTO_OK`)은 없앴다. iOS 글 둘을 더했다(`shoe_rename_body` · `fxp_why_sell_unlocked` — 거래소 말 없이).
+- **뺀 것 ① Supabase SDK 의 지갑 로그인 코드**: 같은 판(2.55.8)에서 "Sign in with Web3" API 만 지운 사본을 쓴다 — `ios/scripts/ci_supabase.sh`(태그를 받아 커밋을 확인하고
+  `ios/patches/supabase-swift-2.55.8-no-web3.patch` 를 댄다, 지우기만 90줄) → `ios/Vendor/supabase-swift`(커밋하지 않는다), `project.yml` 의 Supabase 는 `path`.
+  워크플로 넷이 프로젝트를 만들기 전에 돌린다. 판을 올릴 때는 TAG · SHA · 패치를 함께. 반려된 32.1 · 33.1 의 실행 파일에는 `Web3Chain` · `Web3Credentials` · `ethereum` · `solana` ·
+  `web3_provider_disabled` · `web3_unsupported_chain` 이 들어 있었다(SDK 2.54.0 부터).
+- **뺀 것 ② 꺼 둔 신발 거래소**: `MarketViews.swift` · `MarketAPI.swift` · 신발 상세의 "판매" · "신발 거래소" 줄 · 글 87개. 상자 사기 판의 머리는 `ShopPageHeader`(`BoxShopView.swift`).
+- **뺀 것 ③ 쓰지 않는 글**: `import_strings.py` 는 **iOS 코드가 부르는 키만** 싣는다(글자 그대로 쓴 키 + 이어 붙여 만드는 키 모양 — 7,313 → 2,586). 체인 기록 글(`ca_*` 53개)이 여기서 빠졌다.
+  원장의 민팅 · 거래 · 맡김 · 체인 줄은 "기타 내역"(`ledger_other`)으로 보인다("쓴 SUP" 합계는 안드로이드와 같다 — `SPEND_MINT` 포함). 신발의 `chainState` → `place`(서버 칸 이름 `chain_state` 는 그대로 읽는다).
   **새 화면에서 키를 변수로 만들어 부르면**(`L(prefix + name)`) 도구가 그 모양을 알아야 싣는다 — `swift_templates()` 가 보간 · 이어 붙이기를 읽는다. 빌드 뒤 화면에 키 이름이 그대로 보이면 이것이다.
-- 개인정보 매니페스트: 기타 금융 정보(지갑 주소) 뺌.
-- 낱말 검사 `ios/scripts/ci_words_scan.py`: 아카이브한 앱 묶음 전체에서 지갑 · 블록체인 · 거래소 낱말을 찾는다 — 예행(`ios-release-check.yml` 마지막 단계) · 올리기(`ios-release.yml` 아카이브 직후).
-  스위프트 소스의 글자도 본다(`--sources` — 짧은 글자는 실행 파일에 글자로 남지 않는다), 보여야 할 글자(`--expect`)가 안 보이면 통과로 치지 않는다.
-  실행 파일은 Mach-O 구역을 읽어 기계어 · 서명은 빼고 본다. 첫 실행(커밋 72fe3014)에서 우리 코드 · 글은 통과했고 **Supabase SDK 의 것만** 걸렸다:
-  `Web3Chain` · `Web3Credentials` · `ethereum` · `solana` · `web3_provider_disabled` · `web3_unsupported_chain`(2.54.0 부터 들어온 "Sign in with Web3" — 반려된 32.1 · 33.1 에도 들어 있었다).
-- Supabase SDK: 같은 판(2.55.8)에서 그 API 만 지운 사본을 쓴다 — `ios/scripts/ci_supabase.sh`(태그를 받아 커밋을 확인하고 `ios/patches/supabase-swift-2.55.8-no-web3.patch` 를 댄다, 지우기만 90줄)
-  → `ios/Vendor/supabase-swift`(커밋하지 않는다), `project.yml` 의 Supabase 는 `path`. 워크플로 넷이 프로젝트를 만들기 전에 돌린다. 판을 올릴 때는 TAG · SHA · 패치를 함께.
+- **지갑 주소 연결(있다)**: `Features/Profile/WalletAddressLink.swift`(지갑 고르기 창 `WalletAddressSheet` · 완료 화면 · MetaMask / OKX 링크 · 서버 `wallet_link_challenge` · `my_wallet`) ·
+  SUP 내역의 지갑 주소 줄(`WalletAddressRow`) · 연결된 계정의 지갑 주소 카드 · 뽑기 상급 무대의 "지갑 주소 연결하고 N회 받기" · 기회 받는 방법의 "지갑 주소 처음 연결" 줄 · `AppLink.drawPremium`.
+  33.1 과 같은 화면 · 같은 글이다. 이름만 고쳤다 — 형 `WalletAddress*`, 글 키 `wl_address*` · `set_wallet_address` · `set_wallet_link`, 화면 표지 `wallet-address-*` · `wl-address`
+  (web3 · WalletConnect 는 앱에 없는 기능 · 다른 SDK 의 이름이라 쓰지 않는다 — 낱말 검사가 그 이름을 막는다). 개인정보 매니페스트에 기타 금융 정보(지갑 주소).
+- 이름: `WalletView` → `SupHistoryView` · `WalletLedger` → `SupLedger`(SUP 내역 화면의 형은 모두 `Sup*`), 길 `Route.sup`, 캡처 `PROFILE_04_sup_history`. 아이콘은 `s.circle`.
+- 글 도구의 규칙: iOS 가 부르는 글에 블록체인 · 거래소 낱말(`CRYPTO_WORDS` · `MARKET_WORDS`)이 있으면 멈춘다. **지갑이라는 말(`WALLET_WORDS`)은 지갑 주소 연결 화면의 키(`WALLET_KEYS`)에서만** —
+  다른 화면의 글에 들어오면 멈춘다. `L("…")` 로 부른 키가 없거나 `strings_ios.json` 의 키를 아무도 부르지 않아도 멈춘다. iOS 글 `shoe_rename_body` · `fxp_why_sell_unlocked`(거래소 말 없이).
+- 낱말 검사 `ios/scripts/ci_words_scan.py`: 아카이브한 앱 묶음 전체에서 **앱에 없는 기능의 낱말**(web3 · WalletConnect · 이더리움 · 솔라나 · 체인 · NFT · 거래소 · 출금 …)을 찾는다 —
+  예행(`ios-release-check.yml` 마지막 단계) · 올리기(`ios-release.yml` 아카이브 직후). `wallet` · `MetaMask` · `OKX` · 「지갑」은 막지 않는다(앱에 있는 기능이다).
+  스위프트 소스의 글자도 본다(`--sources` — 15바이트 이하 글자는 실행 파일에 글자로 남지 않는다), 보여야 할 글자(`--expect`)가 안 보이면 통과로 치지 않는다.
+  실행 파일은 Mach-O 구역을 읽어 기계어 · 서명은 빼고 본다.

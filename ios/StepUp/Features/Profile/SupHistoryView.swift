@@ -1,21 +1,25 @@
 import Observation
 import SwiftUI
 
-// SUP 내역(docs/redesign/profile-2026-12-01 04): 파란 빗금 잔액 카드(가진 · 모은 · 쓴 SUP, "SUP 안내 ›") →
-// 이용 내역(전체 · 적립 · 사용, 최근순, 줄을 누르면 그 줄의 상세).
+// SUP 내역(안드로이드 `WalletScreen` · `WalletContent` 3판 — docs/redesign/profile-2026-12-01 04): 파란 빗금 잔액 카드(가진 · 모은 · 쓴 SUP, "SUP 안내 ›") →
+// 지갑 주소 연결 줄(스토어 판 — 연결 · 연결됨만) → 이용 내역(전체 · 적립 · 사용, 최근순, 줄을 누르면 그 줄의 상세).
 // 숫자는 서버 원장(`sup_ledger`) 그대로다. 읽기 전에는 0 을 보이지 않는다.
 
-/// SUP 내역 값(서버 원장)
+/// SUP 내역 값(서버 원장 · 지갑 주소 연결 상태)
 @MainActor
 @Observable
 final class SupHistoryModel {
     enum Load: Equatable { case loading, ready([SupEntry]), failed }
 
     var load: Load = .loading
+    var linkState: WalletAddressState = .checking
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link`, 연결 전에만)
+    var linkGift = 0
     /// 읽은 줄은 그대로 두고 새로 읽기만 실패했다(안드로이드 `stale`)
     var stale = false
 
     func reload(service: SupabaseService) async {
+        await refreshAddress(service: service)
         let fetched = await fetch(service: service)
         if let fetched {
             load = .ready(fetched)
@@ -24,6 +28,22 @@ final class SupHistoryModel {
             stale = true
         } else {
             load = .failed
+        }
+    }
+
+    func refreshAddress(service: SupabaseService) async {
+        guard service.currentUserID != nil else {
+            linkState = .signedOut
+            return
+        }
+        if linkState != .linked, linkState != .notLinked { linkState = .checking }
+        let read = await WalletAddressAPI(service: service).status()
+        linkGift = read.gift
+        switch read.linked {
+        case .linked: linkState = .linked
+        case .notLinked: linkState = .notLinked
+        case .signIn: linkState = .signedOut
+        case .offline: linkState = .unknown
         }
     }
 
@@ -55,19 +75,25 @@ struct SupHistoryView: View {
     @State private var history = SupHistoryModel()
     @State private var filter: SupFilter = .all
     @State private var shown = SupLedger.page
+    @State private var connectOpen = false
 
     var body: some View {
         SupHistoryContent(
-            load: history.load, stale: history.stale, filter: filter, shown: shown,
+            load: history.load, stale: history.stale, linkState: history.linkState, linkGift: history.linkGift, filter: filter, shown: shown,
             onFilter: { next in
                 guard next != filter else { return }
                 filter = next
                 shown = SupLedger.page
             },
             onMore: { shown += SupLedger.page },
-            onReload: { Task { await history.reload(service: model.service) } }
+            onReload: { Task { await history.reload(service: model.service) } },
+            onRetryAddress: { Task { await history.refreshAddress(service: model.service) } },
+            onConnect: { connectOpen = true }
         )
         .task { await history.reload(service: model.service) }
+        .sheet(isPresented: $connectOpen, onDismiss: { Task { await history.refreshAddress(service: model.service) } }) {
+            WalletAddressSheet(gift: history.linkGift).presentationDetents([.large])
+        }
     }
 }
 
@@ -75,15 +101,21 @@ struct SupHistoryView: View {
 struct SupHistoryContent: View {
     let load: SupHistoryModel.Load
     var stale = false
+    let linkState: WalletAddressState
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 연결 전 줄에만)
+    var linkGift = 0
     var filter: SupFilter = .all
     var shown = SupLedger.page
     var onFilter: (SupFilter) -> Void = { _ in }
     var onMore: () -> Void = {}
     var onReload: () -> Void = {}
+    var onRetryAddress: () -> Void = {}
+    var onConnect: () -> Void = {}
     /// 일시를 보이는 시간대(캡처는 안드로이드 장면과 같은 서울)
     var zone: TimeZone = .current
 
     @State private var infoOpen = false
+    @State private var linkedOpen = false
     @State private var opened: SupEntry?
 
     var body: some View {
@@ -108,6 +140,7 @@ struct SupHistoryContent: View {
         .toolbar(.hidden, for: .navigationBar)
         .sheet(item: $opened) { entry in SupEntrySheet(entry: entry).presentationDetents([.medium]) }
         .sheet(isPresented: $infoOpen) { SupInfoSheet().presentationDetents([.medium]) }
+        .sheet(isPresented: $linkedOpen) { WalletAddressLinkedSheet().presentationDetents([.medium]) }
     }
 
     private var entries: [SupEntry]? {
@@ -117,6 +150,14 @@ struct SupHistoryContent: View {
 
     @ViewBuilder private var list: some View {
         SupBalanceCard(totals: entries.map(SupLedger.totals), onInfo: { infoOpen = true }).padding(.top, 8)
+        WalletAddressRow(state: linkState, gift: linkGift, onTap: {
+            switch linkState {
+            case .notLinked: onConnect()
+            case .linked: linkedOpen = true
+            default: break
+            }
+        }, onRetry: onRetryAddress)
+        .padding(.top, 14)
         SupHistoryHead(filter: filter, onFilter: onFilter).padding(.top, 24).padding(.bottom, 6)
         if let entries {
             if stale {
@@ -258,6 +299,80 @@ struct SupBalanceCard: View {
             }
         }
         .accessibilityElement(children: .combine)
+    }
+}
+
+/// 지갑 주소 연결 줄 — 연결 전이면 지갑 고르기, 연결됐으면 연결 안내. 읽지 못했으면 아래 "다시 확인"
+struct WalletAddressRow: View {
+    let state: WalletAddressState
+    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값) — 있으면 연결 전 줄이 그것을 말한다
+    var gift = 0
+    var onTap: () -> Void = {}
+    var onRetry: () -> Void = {}
+
+    private var clickable: Bool { state == .notLinked || state == .linked }
+
+    private var stateText: String {
+        switch state {
+        case .checking: return L("wl_address_checking")
+        case .signedOut: return L("wl_address_signed_out")
+        case .notLinked: return gift > 0 ? L("wl_address_unlinked", gift) : L("wl_address_unlinked_plain")
+        case .linked: return L("wl_address_linked")
+        case .unknown: return L("wl_address_unknown")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 0) {
+            Button(action: onTap) { row }
+                .buttonStyle(.plain)
+                .allowsHitTesting(clickable)
+                .accessibilityIdentifier("wl-address")
+            if state == .unknown {
+                Button(action: onRetry) {
+                    Text(L("wl_address_retry")).runText(15, .semibold).foregroundStyle(SupInk.accent)
+                        .frame(minHeight: 48).contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .padding(.leading, 62)
+                .accessibilityIdentifier("wl-address-retry")
+            }
+        }
+        .frame(maxWidth: .infinity)
+        .v3Box()
+    }
+
+    private var row: some View {
+        HStack(spacing: 0) {
+            Image(systemName: "wallet.bifold").font(.system(size: 22, weight: .regular)).foregroundStyle(SupInk.accent)
+                .frame(width: 26, height: 26)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(L("wl_address")).runText(17, .semibold).foregroundStyle(SupInk.text)
+                HStack(spacing: 6) {
+                    if state == .linked {
+                        Image(systemName: "checkmark").font(.system(size: 13, weight: .bold)).foregroundStyle(SupInk.accent)
+                    }
+                    Text(stateText).runText(14, .regular).foregroundStyle(state == .linked ? SupInk.accent : SupInk.secondary)
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(.leading, 18)
+            // 연결할 수 있는 지갑 로고 셋(겹쳐서)
+            ZStack(alignment: .leading) {
+                ForEach(Array(WalletApp.allCases.enumerated()), id: \.offset) { index, app in
+                    WalletLogo(app: app, size: 22).padding(.leading, CGFloat(index * 15))
+                }
+            }
+            .frame(width: 52, height: 22, alignment: .leading)
+            .padding(.trailing, 6)
+            if clickable {
+                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold)).foregroundStyle(SupInk.secondary)
+                    .frame(width: 24, height: 24)
+            }
+        }
+        .padding(.horizontal, 18)
+        .frame(minHeight: 84)
+        .contentShape(Rectangle())
     }
 }
 
@@ -449,6 +564,27 @@ struct SupInfoSheet: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } actions: {
             PrimaryButton(title: L("wl_ok"), arrow: false) { dismiss() }
+        }
+    }
+}
+
+/// 연결됨 — 지갑 주소 연결만 하는 판. 뽑기 · 지갑 페이지(출금) 길 없이 연결됐다는 것만
+struct WalletAddressLinkedSheet: View {
+    @Environment(\.dismiss) private var dismiss
+
+    var body: some View {
+        StepUpSheet(title: L("wl_linked_title")) {
+            VStack(alignment: .leading, spacing: 12) {
+                HStack(spacing: 14) {
+                    Image(systemName: "checkmark").font(.system(size: 18, weight: .bold)).foregroundStyle(SupInk.accent)
+                        .frame(width: 42, height: 42).background(Circle().fill(SupInk.surface))
+                    Text(L("wl_linked_head")).runText(18, .semibold).foregroundStyle(SupInk.text)
+                }
+                Text(L("wl_linked_plain_body")).runText(15, .regular).foregroundStyle(SupInk.secondary)
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+        } actions: {
+            PrimaryButton(title: L("common_close"), arrow: false) { dismiss() }
         }
     }
 }

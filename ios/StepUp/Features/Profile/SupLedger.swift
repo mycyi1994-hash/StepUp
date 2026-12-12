@@ -42,8 +42,8 @@ enum SupLedger {
     /// 모은 것 — 러닝 · 목표 · 이벤트 · 파티 · 코스 · 초대 보상만(안드로이드 `RewardDao.observeTotals`)
     static let earnedTypes: Set<String> = ["EARN_WALK", "BONUS_GOAL", "EARN_EVENT", "EARN_PARTY", "EARN_COURSE", "EARN_INVITE"]
 
-    /// 쓴 것 — 뽑기 · 강화 · 부스터 · 수리, 그리고 예전 원장의 구매 · 수수료 줄(합계가 안드로이드와 같게)
-    static let spentTypes: Set<String> = ["SPEND_UPGRADE", "SPEND_BOOST", "SPEND_DRAW", "SPEND_REPAIR", "TRADE_BUY", "TRADE_FEE"]
+    /// 쓴 것 — 뽑기 · 강화 · 부스터 · 수리, 그리고 예전 원장의 줄(합계가 안드로이드 `RewardDao.observeTotals` 와 같게)
+    static let spentTypes: Set<String> = ["SPEND_MINT", "SPEND_UPGRADE", "SPEND_BOOST", "SPEND_DRAW", "SPEND_REPAIR", "TRADE_BUY", "TRADE_FEE"]
 
     static func totals(_ rows: [SupEntry]) -> SupTotals {
         var balance = 0.0, earned = 0.0, spent = 0.0
