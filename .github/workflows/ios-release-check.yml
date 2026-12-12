@@ -240,3 +240,14 @@ jobs:
           python3 scripts/ci_words_scan.py "$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app" \
             --expect stepupcrew.com/privacy.html --expect SupHistoryView --expect AuthClient \
             --sources StepUp --sources StepUpLiveActivity
+
+      # 참고용(막지 않는다): 넓은 낱말 목록으로 묶음에 무엇이 들어 있는지 적는다 — 낱말 검사의 목록에 무엇을 더 넣을지 이것을 보고 정한다.
+      # 실행 파일이 기대는 시스템 프레임워크 목록도 함께(결제 · 건강 · 광고처럼 쓰지 않는 기능의 프레임워크가 묶였는지)
+      - name: Words survey
+        if: always()
+        run: |
+          APP="$RUNNER_TEMP/StepUp.xcarchive/Products/Applications/StepUp.app"
+          echo "##### 기대는 프레임워크"
+          otool -L "$APP/StepUp" | sed 1d | awk '{print $1}' || true
+          otool -L "$APP/PlugIns/StepUpLiveActivity.appex/StepUpLiveActivity" | sed 1d | awk '{print $1}' || true
+          python3 scripts/ci_words_survey.py "$APP" --sources StepUp --sources StepUpLiveActivity

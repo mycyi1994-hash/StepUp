@@ -59,6 +59,7 @@ MEDIA_SUFFIXES = {".png", ".jpg", ".jpeg", ".webp", ".heic", ".gif", ".pdf", ".o
 SKIP_PARTS = {"_CodeSignature", "SC_Info"}
 SKIP_NAMES = {"embedded.mobileprovision", "CodeResources"}
 RUN = re.compile(rb"[\x20-\x7e]{5,}")
+EMBEDDED = re.compile(rb'"data:[^"]{0,64};base64,[^"]*"')
 TOKEN = re.compile(r"[A-Za-z0-9]+")
 LABEL = re.compile(r"^\{[^}]*\} ")
 PIECE = re.compile(r"[A-Z]+(?=[A-Z][a-z])|[A-Z]?[a-z]+|[A-Z]+|[0-9]+")
@@ -172,6 +173,9 @@ def texts_of(path: Path) -> tuple[list[str], bool]:
     if suffix in MEDIA_SUFFIXES or path.name in SKIP_NAMES or SKIP_PARTS & set(path.parts):
         return [], False
     raw = path.read_bytes()
+    if suffix == ".json":
+        # 로티에 박아 넣은 그림(data:…;base64,…)은 글자가 아니다 — 압축된 바이트가 우연히 짧은 낱말을 만든다
+        raw = EMBEDDED.sub(b'""', raw)
     if suffix in TEXT_SUFFIXES - {".json"}:
         try:
             return flatten(plistlib.loads(raw)), False
