@@ -101,7 +101,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
 
     @MainActor func testP05() {
         // 안드로이드 장면 값(steps 60,000 · 42.3km · 18번 · 연속 4 · 312 SUP · 뽑기 10 · 크루 1 · 글 1 · 신발 Lv2)
-        let list = AchievementBook.build(AchievementMetrics(steps: 60_000, km: 42.3, sessions: 18, streak: 4, supEarned: 312, mints: 10,
+        let list = AchievementBook.build(AchievementMetrics(steps: 60_000, km: 42.3, sessions: 18, streak: 4, supEarned: 312, draws: 10,
                                                            crews: 1, posts: 1, maxSneakerLevel: 2))
         shotBoth("PROFILE_05_achievements") { NavigationStack { AchievementsContent(list: list, group: .all) } }
     }

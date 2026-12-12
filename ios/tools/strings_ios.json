@@ -21,7 +21,9 @@
     "wl_linked_title": "Wallet address",
     "wl_web3_unlinked": "Get %1$d premium draws when you first link",
     "dv2_rules_first_link": "First wallet address link",
-    "dv2_action_connect": "Link a wallet address, get %1$d draws"
+    "dv2_action_connect": "Link a wallet address, get %1$d draws",
+    "dex_title": "Shoe Collection",
+    "finish_simulated": "Runs with a simulated location aren't rewarded."
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -45,7 +47,9 @@
     "wl_linked_title": "지갑 주소",
     "wl_web3_unlinked": "처음 연결하면 상급 뽑기 %1$d회를 드려요",
     "dv2_rules_first_link": "지갑 주소 처음 연결",
-    "dv2_action_connect": "지갑 주소 연결하고 %1$d회 받기"
+    "dv2_action_connect": "지갑 주소 연결하고 %1$d회 받기",
+    "dex_title": "신발 도감",
+    "finish_simulated": "가짜 위치가 섞인 러닝은 적립하지 않아요."
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -69,7 +73,9 @@
     "wl_linked_title": "ウォレットアドレス",
     "wl_web3_unlinked": "初めて連携すると上級ガチャ%1$d回をプレゼント",
     "dv2_rules_first_link": "ウォレットアドレスを初めて連携",
-    "dv2_action_connect": "ウォレットアドレスを連携して%1$d回もらう"
+    "dv2_action_connect": "ウォレットアドレスを連携して%1$d回もらう",
+    "dex_title": "シューズ図鑑",
+    "finish_simulated": "偽の位置情報を含むランは付与されません。"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -93,6 +99,8 @@
     "wl_linked_title": "钱包地址",
     "wl_web3_unlinked": "首次关联可获得%1$d次高级抽取",
     "dv2_rules_first_link": "首次关联钱包地址",
-    "dv2_action_connect": "关联钱包地址领取%1$d次"
+    "dv2_action_connect": "关联钱包地址领取%1$d次",
+    "dex_title": "跑鞋图鉴",
+    "finish_simulated": "含有虚假位置的跑步不会发放奖励。"
   }
 }

@@ -46,7 +46,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
                     shoes: list, equipped: list.first { $0.equipped },
                     name: { ShoesStore.modelName($0) },
                     stats: { ShoeStats.v3($0, tops: ShoeGradeTops.fallback, v5: self.v5($0)) },
-                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}, onOpenDex: {}
+                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}, onOpenGuide: {}
                 )
             }
             .background(StepUpColors.background)
@@ -86,10 +86,10 @@ final class ShoesItemsShotsTests: ShotTestCase {
         }
     }
 
-    @MainActor func testDex() {
+    @MainActor func testGuide() {
         let list = shoes
-        shotBoth("SHOES_A_13_dex") {
-            SneakerDexView(shoes: list, name: { ShoesStore.modelName($0) }, onOpen: { _ in })
+        shotBoth("SHOES_A_13_guide") {
+            ShoeGuideView(shoes: list, name: { ShoesStore.modelName($0) }, onOpen: { _ in })
                 .ignoresSafeArea(edges: .top)
         }
     }

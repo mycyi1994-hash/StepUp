@@ -1,7 +1,7 @@
 import Foundation
 
 /// 서버 원장 한 줄(`sup_ledger` — 안드로이드 `LedgerEntryRow` · 폰 원장 `RewardEntity` 의 사본)
-struct LedgerEntry: Decodable, Equatable, Identifiable, Sendable {
+struct SupRecord: Decodable, Equatable, Identifiable, Sendable {
     let id: Int64
     let kind: String
     let amount: Double
@@ -17,14 +17,14 @@ struct LedgerEntry: Decodable, Equatable, Identifiable, Sendable {
 }
 
 /// 원장 받기(안드로이드 `EconomyApi.ledgerPage` — 번호 순 1,000 줄씩) · SUP 내역 · 업적이 읽는다
-enum LedgerStore {
+enum SupRecordStore {
     /// 이 계정 원장 전부(최대 10쪽) — 못 받으면 nil
     @MainActor
-    static func fetchAll(service: SupabaseService, pages: Int = 10) async -> [LedgerEntry]? {
-        var all: [LedgerEntry] = []
+    static func fetchAll(service: SupabaseService, pages: Int = 10) async -> [SupRecord]? {
+        var all: [SupRecord] = []
         var after: Int64 = 0
         for _ in 0..<pages {
-            let page: [LedgerEntry]? = try? await service.send { client in
+            let page: [SupRecord]? = try? await service.send { client in
                 try await client.from("sup_ledger").select("id,kind,amount,description,occurred_at")
                     .gt("id", value: Int(after)).order("id", ascending: true).limit(1000).execute().value
             }

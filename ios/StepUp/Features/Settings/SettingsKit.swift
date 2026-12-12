@@ -187,36 +187,6 @@ struct V3NavRow: View {
     }
 }
 
-/// 길로 들어가는 줄(NavigationLink 판)
-struct V3LinkRow<Destination: View>: View {
-    let title: String
-    var value: String?
-    var systemImage: String?
-    var tint: V3Tint = .blue
-    @ViewBuilder let destination: () -> Destination
-
-    var body: some View {
-        NavigationLink(destination: destination) {
-            HStack(spacing: 14) {
-                if let systemImage { V3IconTile(systemImage: systemImage, tint: tint) }
-                V3Texts(title: title)
-                if let value {
-                    Text(value).runText(17, .medium).foregroundStyle(StepUpColors.secondaryLabel)
-                        .lineLimit(1).frame(maxWidth: 170, alignment: .trailing)
-                }
-                Image(systemName: "chevron.right").font(.system(size: 15, weight: .semibold))
-                    .foregroundStyle(StepUpColors.tertiaryLabel).frame(width: 24, height: 24)
-            }
-            .padding(.leading, 20)
-            .padding(.trailing, 16)
-            .padding(.vertical, 12)
-            .frame(minHeight: systemImage != nil ? 72 : 62)
-            .contentShape(Rectangle())
-        }
-        .buttonStyle(.plain)
-    }
-}
-
 /// 스위치 모양 — 58 × 34, 켜짐 파란 길 · 오른쪽 흰 점(28), 꺼짐 회색 길
 struct V3Switch: View {
     let checked: Bool
@@ -542,34 +512,5 @@ struct BlueNotice: View {
         .padding(.vertical, 18)
         .background(RoundedRectangle(cornerRadius: 16).fill(RunTone.listFace))
         .accessibilityElement(children: actionLabel == nil ? .combine : .contain)
-    }
-}
-
-/// 짧은 오류 — 제목 16 Bold 빨강 · 본문 15 Medium
-struct BlueInlineError: View {
-    let title: String
-    var body_: String?
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(title).runText(16, .bold).foregroundStyle(RunTone.dangerText)
-            if let body_ { Text(body_).runText(15, .medium).foregroundStyle(RunTone.label) }
-        }
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .padding(.horizontal, 4)
-        .accessibilityElement(children: .combine)
-    }
-}
-
-/// 처리 중 한 줄 — 도는 표시와 글
-struct SavingLine: View {
-    let text: String
-
-    var body: some View {
-        HStack(spacing: 12) {
-            ProgressView().tint(RunTone.cyan)
-            Text(text).runText(15, .medium).foregroundStyle(RunTone.label)
-        }
-        .padding(.horizontal, 4)
     }
 }

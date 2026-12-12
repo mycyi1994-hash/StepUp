@@ -615,7 +615,7 @@ struct SupPill: View {
         // 긴 잔액은 글자만 줄인다(알약 폭은 그대로 — 안드로이드 2026-12-09)
         let size: CGFloat = amount.count > 9 ? 12 : 14
         HStack(spacing: 5) {
-            SupCoin().frame(width: 20, height: 20)
+            SupMark().frame(width: 20, height: 20)
             Text("\(amount) SUP")
                 .font(StepUpFont.sans(size, .semibold))
                 .tracking(-0.03 * size)
@@ -639,8 +639,8 @@ struct SupPill: View {
     static let width: CGFloat = 148
 }
 
-/// SUP 동전 — 흰 테두리 파란 원 안의 S(안드로이드 `SupCoin`)
-struct SupCoin: View {
+/// SUP 동전 — 흰 테두리 파란 원 안의 S(안드로이드 `SupMark`)
+struct SupMark: View {
     var body: some View {
         ZStack {
             Circle().fill(LinearGradient(colors: [ShoePalette.rgb(0xEAF3FF), ShoePalette.rgb(0x9EC4FF)], startPoint: .topLeading, endPoint: .bottomTrailing))
@@ -686,8 +686,8 @@ struct BoxArt: View {
 
 // MARK: - V12 카드 · 뒷면(뽑는 중 격자)
 
-/// 레벨 동전(안드로이드 `LevelCoin`)
-struct LevelCoin: View {
+/// 레벨 동전(안드로이드 `LevelMark`)
+struct LevelMark: View {
     let level: Int
     let size: CGFloat
 
@@ -737,7 +737,7 @@ struct V12ShoeCard: View {
                     Spacer()
                     HStack {
                         Spacer()
-                        LevelCoin(level: shoe.level, size: 18)
+                        LevelMark(level: shoe.level, size: 18)
                     }
                 }
                 .padding(6) }
@@ -750,7 +750,7 @@ struct V12ShoeCard: View {
                             .padding(.horizontal, 7).padding(.vertical, 2)
                             .background(RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.82)))
                         Spacer()
-                        Text(String(format: "No. %04lld", shoe.mintNumber))
+                        Text(String(format: "No. %04lld", shoe.serialNumber))
                             .font(StepUpFont.sans(14, .semibold))
                             .foregroundStyle(Color.white.opacity(0.78))
                     }

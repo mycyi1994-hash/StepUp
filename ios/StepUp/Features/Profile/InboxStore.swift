@@ -88,13 +88,6 @@ final class InboxStore {
         save()
     }
 
-    func markActioned(_ id: Int64) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].actioned = true
-        items[index].read = true
-        save()
-    }
-
     func remove(_ id: Int64) {
         items.removeAll { $0.id == id }
         save()

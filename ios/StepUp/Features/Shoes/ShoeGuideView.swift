@@ -2,7 +2,7 @@ import SwiftUI
 
 /// 신발 도감(안드로이드 `SneakerDexContent`) — 머리(← 신발 도감), 파란 카드(모은 모델 N / 70 · 흰 막대), 거르기 칩(전체 · 등급 모은/전체 · 보유 · 미보유),
 /// 3칸 격자(가진 모델은 그림 · 이름 — 누르면 그 신발, 없는 모델은 회색 그림자 + "아직 없어요"). 같은 모델을 여럿 가졌으면 레벨이 가장 높은 것.
-struct SneakerDexView: View {
+struct ShoeGuideView: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(\.colorScheme) private var scheme
     let shoes: [ServerSneaker]
@@ -31,7 +31,7 @@ struct SneakerDexView: View {
                         .frame(width: 48, height: 48)
                 }
                 .accessibilityLabel(L("cd_back"))
-                Text(L("dex_title")).ui(20, .extraBold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                Text(L("guide_title")).ui(20, .extraBold).foregroundStyle(StepUpColors.label).lineLimit(1)
                     .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
             }
             .frame(minHeight: 64)
@@ -41,7 +41,7 @@ struct SneakerDexView: View {
                     progress(ownedCount, Self.models.count)
                     ScrollView(.horizontal, showsIndicators: false) {
                         HStack(spacing: 8) {
-                            chip(L("dex_filter_all"), "\(ownedCount)/\(Self.models.count)", rarityFilter == nil && ownedFilter == nil) {
+                            chip(L("guide_filter_all"), "\(ownedCount)/\(Self.models.count)", rarityFilter == nil && ownedFilter == nil) {
                                 rarityFilter = nil
                                 ownedFilter = nil
                             }
@@ -51,12 +51,12 @@ struct SneakerDexView: View {
                                     rarityFilter = rarityFilter == r ? nil : r
                                 }
                             }
-                            chip(L("dex_filter_owned"), nil, ownedFilter == true) { ownedFilter = ownedFilter == true ? nil : true }
-                            chip(L("dex_filter_missing"), nil, ownedFilter == false) { ownedFilter = ownedFilter == false ? nil : false }
+                            chip(L("guide_filter_owned"), nil, ownedFilter == true) { ownedFilter = ownedFilter == true ? nil : true }
+                            chip(L("guide_filter_missing"), nil, ownedFilter == false) { ownedFilter = ownedFilter == false ? nil : false }
                         }
                     }
                     if slots.isEmpty {
-                        Text(L("dex_empty")).ui(15).foregroundStyle(StepUpColors.secondaryLabel).multilineTextAlignment(.center)
+                        Text(L("guide_empty")).ui(15).foregroundStyle(StepUpColors.secondaryLabel).multilineTextAlignment(.center)
                             .frame(maxWidth: .infinity).padding(26).v3Card()
                     }
                     ForEach(Array(stride(from: 0, to: slots.count, by: 3)), id: \.self) { start in
@@ -83,7 +83,7 @@ struct SneakerDexView: View {
     /// 파란 카드(둥근 28, #2453E6 · 옅은 빗금 34 / 14) — 모은 모델(16 SemiBold 88%) · 수 60 + " / 70" 28(75%) · 막대 10
     private func progress(_ owned: Int, _ total: Int) -> some View {
         VStack(alignment: .leading, spacing: 0) {
-            Text(L("sv3a_dex_collected")).ui(16, .semibold).foregroundStyle(Color.white.opacity(0.88))
+            Text(L("sv3a_guide_collected")).ui(16, .semibold).foregroundStyle(Color.white.opacity(0.88))
             Spacer().frame(height: 4)
             HStack(alignment: .firstTextBaseline, spacing: 0) {
                 Text("\(owned)").font(StepUpFont.number(60)).foregroundStyle(.white)
@@ -147,7 +147,7 @@ struct SneakerDexView: View {
                 }
                 .aspectRatio(1.4, contentMode: .fit)
                 Spacer().frame(height: 8)
-                Text(has ? title : L("sv3a_dex_missing")).ui(15, has ? .bold : .semibold)
+                Text(has ? title : L("sv3a_guide_missing")).ui(15, has ? .bold : .semibold)
                     .foregroundStyle(has ? StepUpColors.label : StepUpColors.tertiaryLabel).lineLimit(1)
                     .padding(.horizontal, 4).padding(.vertical, 2)
             }
@@ -164,6 +164,6 @@ struct SneakerDexView: View {
         }
         .buttonStyle(.plain)
         .disabled(!has)
-        .accessibilityLabel([title, has ? model.rarity.title : L("sv3a_dex_missing")].joinedShown())
+        .accessibilityLabel([title, has ? model.rarity.title : L("sv3a_guide_missing")].joinedShown())
     }
 }

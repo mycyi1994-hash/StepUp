@@ -815,7 +815,7 @@ struct RunShareSheet: View {
         let track = RunTrack.decode(run.track).map(\.geo)
         let face: ShareCards.ShoeFace? = shoe.map { s in
             ShareCards.ShoeFace(art: BundleImage.visible(ShoeArt.imageName(modelId: s.modelId, faction: s.faction, rarity: s.rarity, variant: s.variant)),
-                                tier: L(s.rarity.nameKey), number: String(format: "No. %04lld", s.mintNumber),
+                                tier: L(s.rarity.nameKey), number: String(format: "No. %04lld", s.serialNumber),
                                 name: shoeName ?? "", rim: s.rarity.v12Rim)
         }
         let steps = RunV3Reward.grouped(run.countedSteps)

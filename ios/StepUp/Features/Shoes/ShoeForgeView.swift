@@ -543,7 +543,7 @@ struct ForgeDoneContent: View {
                 Text(name).ui(21, .bold).foregroundStyle(StepUpColors.label).lineLimit(3)
                 HStack(spacing: 8) {
                     GradeChip(rarity: shoe.rarity)
-                    Text(String(format: "No. %04lld", shoe.mintNumber)).ui(14, .medium).monospacedDigit().foregroundStyle(StepUpColors.secondaryLabel)
+                    Text(String(format: "No. %04lld", shoe.serialNumber)).ui(14, .medium).monospacedDigit().foregroundStyle(StepUpColors.secondaryLabel)
                 }
                 Text(L("upg_level_of", result.levelAfter, maxLevel)).ui(22, .bold).monospacedDigit().foregroundStyle(StepUpColors.accentText)
             }

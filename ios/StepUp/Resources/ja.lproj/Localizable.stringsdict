@@ -3,20 +3,6 @@
 <!-- ios/tools/import_strings.py 가 만든 파일. 손으로 고치지 않는다 -->
 <plist version="1.0">
 <dict>
-	<key>run_overspeed_ban</key>
-	<dict>
-		<key>NSStringLocalizedFormatKey</key>
-		<string>%#@n@</string>
-		<key>n</key>
-		<dict>
-			<key>NSStringFormatSpecTypeKey</key>
-			<string>NSStringPluralRuleType</string>
-			<key>NSStringFormatValueTypeKey</key>
-			<string>lld</string>
-			<key>other</key>
-			<string>速度超過でランが止まりました。%lld分後にまた走れます。</string>
-		</dict>
-	</dict>
 	<key>run_rec_runs_unit</key>
 	<dict>
 		<key>NSStringLocalizedFormatKey</key>

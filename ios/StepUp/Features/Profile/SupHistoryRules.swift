@@ -32,7 +32,7 @@ enum SupFilter: Int, CaseIterable, Sendable {
     }
 }
 
-enum SupLedger {
+enum SupHistoryRules {
     /// 한 번에 보이는 줄 수(안드로이드 `RewardsViewModel.PAGE`)
     static let page = 30
 
@@ -42,8 +42,8 @@ enum SupLedger {
     /// 모은 것 — 러닝 · 목표 · 이벤트 · 파티 · 코스 · 초대 보상만(안드로이드 `RewardDao.observeTotals`)
     static let earnedTypes: Set<String> = ["EARN_WALK", "BONUS_GOAL", "EARN_EVENT", "EARN_PARTY", "EARN_COURSE", "EARN_INVITE"]
 
-    /// 쓴 것 — 뽑기 · 강화 · 부스터 · 수리, 그리고 예전 원장의 줄(합계가 안드로이드 `RewardDao.observeTotals` 와 같게)
-    static let spentTypes: Set<String> = ["SPEND_MINT", "SPEND_UPGRADE", "SPEND_BOOST", "SPEND_DRAW", "SPEND_REPAIR", "TRADE_BUY", "TRADE_FEE"]
+    /// 쓴 것 — 뽑기 · 강화 · 부스터 · 수리(이 앱에 있는 쓰임새만). 이 앱에 없는 기능의 예전 줄은 "기타 내역"으로만 보이고 합계에 넣지 않는다
+    static let spentTypes: Set<String> = ["SPEND_UPGRADE", "SPEND_BOOST", "SPEND_DRAW", "SPEND_REPAIR"]
 
     static func totals(_ rows: [SupEntry]) -> SupTotals {
         var balance = 0.0, earned = 0.0, spent = 0.0
@@ -56,7 +56,7 @@ enum SupLedger {
     }
 
     /// 서버 줄 → 내역 줄. 끝까지 받았으면 줄의 합이 잔고, 다 못 받았으면 맨 앞에 나머지 합 한 줄(안드로이드 `EconomySync.ledgerRows`)
-    static func mirror(_ rows: [LedgerEntry], balance: Double?, complete: Bool) -> [SupEntry] {
+    static func mirror(_ rows: [SupRecord], balance: Double?, complete: Bool) -> [SupEntry] {
         let mirrored = rows.map {
             SupEntry(id: $0.id, timestamp: $0.timestamp, type: $0.kind, amount: $0.amount, description: $0.description ?? "")
         }
@@ -113,18 +113,18 @@ enum SupLedger {
     /// 원장 종류 이름 — 이 앱에 없는 기능의 줄 · 모르는 종류는 "기타 내역"
     static func labelKey(_ type: String) -> String {
         switch type {
-        case "EARN_WALK": return "ledger_earn_walk"
-        case "BONUS_GOAL": return "ledger_bonus_goal"
-        case "SPEND_UPGRADE": return "ledger_spend_upgrade"
-        case "SPEND_BOOST": return "ledger_spend_boost"
-        case "EARN_EVENT": return "ledger_earn_event"
-        case "EARN_PARTY": return "ledger_earn_party"
-        case "SPEND_DRAW": return "ledger_spend_draw"
-        case "SPEND_REPAIR": return "ledger_spend_repair"
-        case "EARN_COURSE": return "ledger_earn_course"
-        case "EARN_INVITE": return "ledger_earn_invite"
-        case carriedOver: return "ledger_carried_over"
-        default: return "ledger_other"
+        case "EARN_WALK": return "supline_earn_walk"
+        case "BONUS_GOAL": return "supline_bonus_goal"
+        case "SPEND_UPGRADE": return "supline_spend_upgrade"
+        case "SPEND_BOOST": return "supline_spend_boost"
+        case "EARN_EVENT": return "supline_earn_event"
+        case "EARN_PARTY": return "supline_earn_party"
+        case "SPEND_DRAW": return "supline_spend_draw"
+        case "SPEND_REPAIR": return "supline_spend_repair"
+        case "EARN_COURSE": return "supline_earn_course"
+        case "EARN_INVITE": return "supline_earn_invite"
+        case carriedOver: return "supline_carried_over"
+        default: return "supline_other"
         }
     }
 

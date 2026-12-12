@@ -74,7 +74,7 @@ struct ShoeDetailView: View {
         return VStack(alignment: .leading, spacing: 10) {
             VStack(alignment: .leading, spacing: 4) {
                 Text(L("care_manage_title")).font(StepUpFont.sans(25, .extraBold)).tracking(-0.02 * 25).foregroundStyle(StepUpColors.label)
-                Text(store.name(shoe) + " " + String(format: "No. %04lld", shoe.mintNumber)).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
+                Text(store.name(shoe) + " " + String(format: "No. %04lld", shoe.serialNumber)).ui(15, .medium).foregroundStyle(StepUpColors.secondaryLabel)
             }
             .padding(.trailing, 40)
             Spacer().frame(height: 2)
@@ -245,7 +245,7 @@ struct ShoeDetailContent: View {
                     LevelText(level: shoe.level, color: StepUpColors.secondaryLabel, size: 20)
                 }
                 Spacer().frame(height: 6)
-                Text(String(format: "No.%04lld", shoe.mintNumber)).uiNum(16).foregroundStyle(StepUpColors.tertiaryLabel)
+                Text(String(format: "No.%04lld", shoe.serialNumber)).uiNum(16).foregroundStyle(StepUpColors.tertiaryLabel)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             LevelRing(level: shoe.level, maxed: shoe.atMaxLevel, pct: xpPct)

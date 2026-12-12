@@ -1,7 +1,8 @@
 import Foundation
 
-/// 효과음 이름 — 안드로이드 `FeedbackCue`(ui/experience/ExperienceFeedback.kt)와 1 : 1, 파일은 배치표(design/sound-2026-11-26/sounds.csv)의 이름.
-/// 파일은 `ios/tools/import_sounds.py` 가 res/raw 의 ogg 를 Resources/Sounds 의 caf 로 바꾼 것.
+/// 효과음 이름 — 안드로이드 `FeedbackCue`(ui/experience/ExperienceFeedback.kt)와 같은 이름, 파일은 배치표(design/sound-2026-11-26/sounds.csv)의 이름.
+/// iOS 앱에 있는 화면의 소리만 둔다(스댕이 방 소리 · 배경음은 그 화면이 iOS 에 없어 싣지 않는다).
+/// 파일은 `ios/tools/import_sounds.py` 가 res/raw 의 ogg 가운데 여기 적힌 이름만 Resources/Sounds 의 caf 로 바꾼 것.
 enum FeedbackCue: String, CaseIterable, Sendable {
     // 공통
     case tap = "Tap", back = "Back", select = "Select", toggle = "Toggle", stepper = "Stepper"
@@ -25,12 +26,6 @@ enum FeedbackCue: String, CaseIterable, Sendable {
     case itemSet = "ItemSet", itemUse = "ItemUse", supReceive = "SupReceive"
     // 함께 뛰기 · 내 정보
     case crewReady = "CrewReady", crewJoin = "CrewJoin", chatIn = "ChatIn", like = "Like", achievement = "Achievement"
-    // 스댕이 키우기
-    case pupCall = "PupCall", pupTouch = "PupTouch", pupEatMilk = "PupEatMilk", pupEatBowl = "PupEatBowl"
-    case pupPlay = "PupPlay", pupPlayBall = "PupPlayBall", pupYawn = "PupYawn", pupSleep = "PupSleep"
-    case pupLeash = "PupLeash", pupSteps = "PupSteps", pupWalked = "PupWalked", pupGift = "PupGift"
-    case pupDress = "PupDress", pupMedal = "PupMedal", pupGrow = "PupGrow", pupLevelUp = "PupLevelUp"
-    case pupGraduate = "PupGraduate", pupName = "PupName", pupTap = "PupTap"
 
     /// 파일 이름(확장자 없이 — Resources/Sounds/<이름>.caf)
     var file: String {
@@ -77,35 +72,14 @@ enum FeedbackCue: String, CaseIterable, Sendable {
         case .chatIn: return "sfx_chat_in"
         case .like: return "sfx_like"
         case .achievement: return "sfx_achievement"
-        case .pupCall: return "sfx_call"
-        case .pupTouch: return "sfx_touch"
-        case .pupEatMilk: return "sfx_eat_milk"
-        case .pupEatBowl: return "sfx_eat_bowl"
-        case .pupPlay: return "sfx_play"
-        case .pupPlayBall: return "sfx_play_ball"
-        case .pupYawn: return "sfx_yawn"
-        case .pupSleep: return "sfx_sleep"
-        case .pupLeash: return "sfx_leash"
-        case .pupSteps: return "sfx_steps"
-        case .pupWalked: return "sfx_walked"
-        case .pupGift: return "sfx_gift"
-        case .pupDress: return "sfx_dress"
-        case .pupMedal: return "sfx_medal"
-        case .pupGrow: return "sfx_grow"
-        case .pupLevelUp: return "sfx_levelup"
-        case .pupGraduate: return "sfx_graduate"
-        case .pupName: return "sfx_name"
-        case .pupTap: return "sfx_pup_tap"
         }
     }
 
     /// 버튼 누름 소리 — 설정 "버튼 누름 소리"(기본 끔)가 켜져 있을 때만
-    var isTap: Bool { self == .tap || self == .back || self == .pupTap }
+    var isTap: Bool { self == .tap || self == .back }
 
-    /// 멈출 때까지 반복(뽑기 섞기 · 스댕이 잠)
-    var loops: Bool { self == .drawShuffle || self == .pupSleep }
-
-    var gain: Float { self == .pupSleep ? 0.5 : 1 }
+    /// 멈출 때까지 반복(뽑기 섞기)
+    var loops: Bool { self == .drawShuffle }
 
     /// 뽑기 결과 공개 — 등급에 맞는 것 하나(에픽 이상은 모두 에픽 소리)
     static func reveal(_ rarity: ShoeRarity) -> FeedbackCue {
@@ -113,23 +87,6 @@ enum FeedbackCue: String, CaseIterable, Sendable {
         case .common: return .drawCommon
         case .rare: return .drawRare
         default: return .drawEpic
-        }
-    }
-}
-
-/// 배경음 — 스댕이 방에서만(단계별, 끊김 없이 반복). 안드로이드 `AmbientScene`
-enum AmbientScene: String, CaseIterable, Sendable {
-    case pupLv1to2 = "bgm_lv1_2"
-    case pupLv3to5 = "bgm_lv3_5"
-    case pupLv6to7 = "bgm_lv6_7"
-    case pupRoom = "bgm_room_common"
-
-    static func pupRoom(stage: Int?) -> AmbientScene {
-        switch stage {
-        case 1, 2: return .pupLv1to2
-        case 3, 4, 5: return .pupLv3to5
-        case 6, 7: return .pupLv6to7
-        default: return .pupRoom
         }
     }
 }

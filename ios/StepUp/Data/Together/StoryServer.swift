@@ -80,10 +80,6 @@ extension TogetherServer {
         try await call { client in try await client.rpc("story_runs").execute().value }
     }
 
-    func commentDelete(_ commentId: Int64) async throws {
-        try await callVoid("comment_delete", ["p_comment": .integer(Int(commentId))])
-    }
-
     /// 신고(사유 · 메모) — 동네 이야기의 "개인정보 노출"은 OTHER + PRIVACY
     func report(type: String, target: String, reason: String, note: String) async throws {
         try await callVoid("content_report", ["p_type": .string(type), "p_target": .string(target), "p_reason": .string(reason), "p_note": .string(note)])

@@ -8,7 +8,7 @@ struct ShoesTabView: View {
     enum Route: Hashable {
         case detail(Int64)
         case forge(Int64)
-        case dex
+        case guide
     }
 
     @Environment(AppModel.self) private var model
@@ -29,7 +29,7 @@ struct ShoesTabView: View {
 
                 switch section {
                 case .mine:
-                    MyShoesView(open: { path.append(.detail($0)) }, openDex: { path.append(.dex) })
+                    MyShoesView(open: { path.append(.detail($0)) }, openGuide: { path.append(.guide) })
                 case .draw:
                     DrawView(openShoe: { path.append(.detail($0)) })
                 }
@@ -42,8 +42,8 @@ struct ShoesTabView: View {
                     ShoeDetailView(shoeId: id, openForge: { path.append(.forge(id)) })
                 case .forge(let id):
                     ShoeForgeView(targetId: id)
-                case .dex:
-                    SneakerDexView(shoes: model.shoes.sneakers, name: { model.shoes.name($0) }, onOpen: { path.append(.detail($0)) })
+                case .guide:
+                    ShoeGuideView(shoes: model.shoes.sneakers, name: { model.shoes.name($0) }, onOpen: { path.append(.detail($0)) })
                 }
             }
         }
@@ -111,7 +111,7 @@ struct MyShoesView: View {
     @State private var sortOpen = false
     @State private var repairId: Int64?
     let open: (Int64) -> Void
-    var openDex: (() -> Void)?
+    var openGuide: (() -> Void)?
 
     private var store: ShoesStore { model.shoes }
 
@@ -146,7 +146,7 @@ struct MyShoesView: View {
 
     private var ready: some View {
         MyShoesList(shoes: store.sneakers, equipped: store.equipped, name: { store.name($0) }, stats: { store.stats($0) },
-                    sort: sort, filter: $filter, onOpen: open, onRepair: { repairId = $0 }, onSort: { sortOpen = true }, onOpenDex: openDex)
+                    sort: sort, filter: $filter, onOpen: open, onRepair: { repairId = $0 }, onSort: { sortOpen = true }, onOpenGuide: openGuide)
     }
 
     /// 정렬 시트(안드로이드 `RunSheet` 안 — 제목 22 ExtraBold, 줄 52 · 고른 줄 파랑 Bold + ✓)
@@ -191,7 +191,7 @@ struct MyShoesList: View {
     let onOpen: (Int64) -> Void
     let onRepair: (Int64) -> Void
     let onSort: () -> Void
-    var onOpenDex: (() -> Void)?
+    var onOpenGuide: (() -> Void)?
 
     var body: some View {
         let shown = sort.sorted(shoes.filter { filter == nil || $0.rarity == filter })
@@ -224,17 +224,17 @@ struct MyShoesList: View {
                 Text(L("my_shoes_owned")).ui(20, .extraBold).foregroundStyle(StepUpColors.label)
                     .accessibilityAddTraits(.isHeader)
                 Text("\(shoes.count)").uiNum(20).foregroundStyle(StepUpColors.accentText)
-                    .accessibilityIdentifier("vault-count")
+                    .accessibilityIdentifier("closet-count")
             }
             .accessibilityElement(children: .combine)
             Spacer()
-            if let onOpenDex {
-                Button(action: onOpenDex) {
-                    Text(L("dex_title")).ui(14, .semibold).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
+            if let onOpenGuide {
+                Button(action: onOpenGuide) {
+                    Text(L("guide_title")).ui(14, .semibold).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(1)
                         .padding(10).frame(minHeight: 40).contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityIdentifier("shoe-open-dex")
+                .accessibilityIdentifier("shoe-open-guide")
             }
             Button(action: onSort) {
                 HStack(spacing: 0) {
@@ -247,7 +247,7 @@ struct MyShoesList: View {
                 .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
-            .accessibilityIdentifier("vault-sort")
+            .accessibilityIdentifier("closet-sort")
         }
         .padding(.leading, StepUpMetrics.gutter)
         .padding(.trailing, 8)
@@ -262,7 +262,7 @@ struct MyShoesList: View {
         return ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
                 ForEach(Array(counts.enumerated()), id: \.offset) { pair in
-                    MineChip(label: pair.element.0?.title ?? L("vault_filter_all"), count: pair.element.1, on: pair.element.0 == filter) {
+                    MineChip(label: pair.element.0?.title ?? L("closet_filter_all"), count: pair.element.1, on: pair.element.0 == filter) {
                         filter = pair.element.0
                     }
                 }

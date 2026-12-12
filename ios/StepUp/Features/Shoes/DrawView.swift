@@ -533,7 +533,7 @@ struct DrawResultView: View {
                     GradeChip(rarity: shoe.rarity, inverted: true, big: true)
                     Text(name).font(StepUpFont.sans(32, .extraBold)).foregroundStyle(white)
                         .multilineTextAlignment(.center).lineLimit(2).lineSpacing(6).padding(.top, 12)
-                    NumText(text: String(format: "No.%04lld", shoe.mintNumber), numSize: 18, color: white.opacity(0.72), unitSize: 16)
+                    NumText(text: String(format: "No.%04lld", shoe.serialNumber), numSize: 18, color: white.opacity(0.72), unitSize: 16)
                         .padding(.top, 6)
                 }
                 .accessibilityElement(children: .combine)

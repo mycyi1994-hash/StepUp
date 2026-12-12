@@ -56,7 +56,8 @@ MARKET_WORDS = re.compile(
     r"marketplace|\bmarket\b|\btrad(?:e|es|ed|ing)\b|\bbids?\b|\blistings?\b"
     r"|거래|매물|입찰|시세|取引|マーケット|出品|入札|交易|市场|挂单|出价", re.IGNORECASE)
 # iOS 화면이 부르는 키는 이름에도 이 낱말이 없어야 한다(키 이름도 앱 파일에 글자로 남는다)
-CRYPTO_NAMES = re.compile(r"(^|_)(nft|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet|market)(_|\.|$)")
+CRYPTO_NAMES = re.compile(r"(^|_)(nft|web3|chain|onchain|mint|minted|minting|token|tokens|withdraw|withdrawal|giwa|testnet|mainnet|market"
+                          r"|dex|vault|sell|trade|trading|escrow|swap|stake|staking|coin|coins|bid|bids|listing|listings|deposit)(_|\.|$)")
 # iOS 에서만 다른 이름으로 옮기는 키(정규식 → 바꿀 글) — 옛 신발 이름: 안드로이드 nft_fire_01 → iOS oldshoe_fire_01,
 # SUP 내역 화면(안드로이드 "지갑" 화면의 내역 부분)이 쓰는 키, 지갑 주소 줄(안드로이드 `…web3…`)의 키
 IOS_RENAME = (
@@ -67,6 +68,13 @@ IOS_RENAME = (
     (re.compile(r"^set_web3_wallet$"), "set_wallet_address"),
     (re.compile(r"^set_wallet_connect$"), "set_wallet_link"),
     (re.compile(r"^wl_web3((?:_[a-z_]+)?)$"), r"wl_address\1"),
+    # 신발 도감 · 내 신발 목록 · 강화 재료 줄 — 키 이름의 dex(탈중앙 거래소로 읽힌다) · vault · sell 을 화면이 하는 일의 이름으로
+    (re.compile(r"^dex_(empty|filter_all|filter_missing|filter_owned|title)$"), r"guide_\1"),
+    (re.compile(r"^sv3a_dex_(collected|missing)$"), r"sv3a_guide_\1"),
+    (re.compile(r"^vault_filter_all$"), "closet_filter_all"),
+    (re.compile(r"^fxp_why_sell_unlocked$"), "fxp_why_well_run"),
+    # SUP 내역 줄의 이름(안드로이드 `ledger_…`) — iOS 는 내역 줄이라고만 부른다
+    (re.compile(r"^ledger_(bonus_goal|carried_over|earn_course|earn_event|earn_invite|earn_party|earn_walk|other|spend_boost|spend_draw|spend_repair|spend_upgrade)$"), r"supline_\1"),
 )
 # iOS 코드가 만들어 부르는 꼴 가운데 그대로 읽으면 너무 넓은 것 — 꼴(코드의 글자 그대로) → 실제로 만드는 키(정규식).
 # 여기 없는 꼴은 꼴 그대로 본다(신발 번호를 끼워 넣는 "shoe_…" → shoe_ 로 시작하는 모든 키를 쓰는 것으로).

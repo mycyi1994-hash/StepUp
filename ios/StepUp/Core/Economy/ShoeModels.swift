@@ -50,7 +50,7 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
     let place: String
     /// OWNED · LISTED …
     let status: String
-    let mintNumber: Int64
+    let serialNumber: Int64
     let modelId: Int?
     /// 남은 · 최대 내구도(1분 달리면 5 줄어든다)
     let durabilityNow: Int
@@ -83,7 +83,7 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
         origin = o.string("origin") ?? ""
         place = o.string("chain_state") ?? "APP"
         status = o.string("status") ?? "OWNED"
-        mintNumber = o.int64("mint_number") ?? 0
+        serialNumber = o.int64("mint_number") ?? 0
         modelId = o.int("model_id")
         durabilityNow = o.int("durability_now") ?? 0
         durabilityMax = o.int("durability_max") ?? 0

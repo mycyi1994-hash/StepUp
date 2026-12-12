@@ -7,8 +7,10 @@ App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" —
 실행 파일 안에 들어가 "앱의 코드"로 잡힌다).
 
 **지갑 주소 연결은 iOS 앱에 있는 기능이다**(화면에 보이고 App Store 설명 · 심사 메모에 적는다) — `wallet` · `MetaMask` · `OKX` · 「지갑」은 막지 않는다.
-막는 것은 앱에 없는 것: 지갑 로그인(web3 · SIWE …) · WalletConnect · 체인 · NFT · 거래소 · 출금. 지갑이라는 말이 그 화면 밖의 글에 들어오는 것은
-글 도구(`ios/tools/import_strings.py` 의 `WALLET_KEYS`)가 막는다.
+막는 것은 앱에 없는 것: 지갑 로그인(web3 · SIWE …) · WalletConnect · 체인 · 발행(mint) · 코인 · NFT · 거래소(dex · trade · sell · market …) · 출금 · 입금.
+지갑이라는 말이 그 화면 밖의 글에 들어오는 것은 글 도구(`ios/tools/import_strings.py` 의 `WALLET_KEYS`)가 막는다.
+낱말 목록은 `ci_words_survey.py`(넓은 조사)가 실제 묶음에서 0번이라고 본 낱말들이다 — SDK 를 올린 뒤 평범한 뜻으로 걸리면 ALLOW 에 그 줄을 까닭과 함께 적는다
+(낱말을 목록에서 빼지 않는다).
 
 보는 것: 묶음 안 모든 파일의 이름, 글 · 설정 파일(.strings · .stringsdict · .plist · .xcprivacy · .json)의 내용,
 실행 파일(앱 · 위젯 확장 · 프레임워크)의 읽을 수 있는 글자. 그림 · 소리 · 글꼴은 이름만(압축된 바이트는 우연히 맞는다).
@@ -22,7 +24,7 @@ App Store 심사 지침 2.5.19 "숨겨진 · 잠든 · 설명 없는 기능" —
 하나라도 안 보이면 멈춘다(구역을 덜 읽고 "통과"라고 말하지 않게). 읽은 구역 이름도 적는다.
 
 `--sources 폴더` 는 그 폴더의 스위프트 소스에 적힌 글자("…")도 본다(여러 번 쓸 수 있다). 스위프트는 **15바이트 이하의 글자를 기계어 안의 숫자로**
-넣어서(작은 글자 최적화) 실행 파일에서는 이어진 글자로 보이지 않는다 — `chain_check_in` 이 그렇다. 묶음만 보면 짧은 글자를 놓치므로 소스도 함께 본다.
+넣어서(작은 글자 최적화) 실행 파일에서는 이어진 글자로 보이지 않는다 — 서버 함수 이름 같은 짧은 글자가 그렇다. 묶음만 보면 짧은 글자를 놓치므로 소스도 함께 본다.
 (묶인 SDK 의 소스는 `ci_supabase.sh` 가 따로 본다.)
 
 usage: ci_words_scan.py APP_DIR [--report] [--expect 글자 ...] [--sources 폴더 ...]     (파이썬 표준 라이브러리만)
@@ -38,17 +40,38 @@ from pathlib import Path
 
 # 낱말 하나(쪼갠 뒤 소문자로 같을 때)
 WORDS = {
-    "rabby", "walletconnect", "blockchain", "onchain", "nft", "nfts",
+    # 지갑 로그인 · 체인 · 토큰
+    "rabby", "walletconnect", "blockchain", "onchain", "offchain", "sidechain", "nft", "nfts",
     "bitcoin", "ethereum", "solana", "siwe", "siws", "testnet", "mainnet", "cryptocurrency", "cryptocurrencies",
-    "web3", "marketplace", "withdraw", "withdrawal", "withdrawals", "giwa",
+    "web3", "giwa", "chain", "chains", "mint", "mints", "minted", "minting", "minter", "coin", "coins", "stablecoin",
+    "stake", "staking", "staked", "airdrop", "airdrops", "defi", "dapps", "ether", "gwei", "usdt", "usdc", "matic", "klay", "kaia",
+    "mnemonic", "keystore", "secp", "keccak", "solidity", "txhash", "faucet", "jsonrpc", "infura", "alchemy", "thirdweb", "privy",
+    "opensea", "uniswap", "binance", "coinbase", "upbit", "bithumb", "okex", "trezor", "reown", "arbitrum", "aptos", "kaikas", "klip",
+    # 거래소 · 돈으로 바꾸기
+    "marketplace", "withdraw", "withdrawal", "withdrawals", "dex", "vault", "vaults", "escrow", "ledger", "ledgers",
+    "trade", "trades", "trading", "trader", "sell", "seller", "sold", "market", "markets", "listing", "listings",
+    "auction", "orderbook", "payout", "cashout", "deposit", "deposits", "fiat", "paywall",
+    # 숨은 문
+    "backdoor", "killswitch",
 }
 # 이어진 낱말(쪼갠 차례 그대로)
-PAIRS = {("web", "3"), ("on", "chain"), ("block", "chain"), ("wallet", "connect"), ("crypto", "currency"), ("test", "net"), ("main", "net")}
+PAIRS = {("web", "3"), ("on", "chain"), ("off", "chain"), ("block", "chain"), ("wallet", "connect"), ("crypto", "currency"),
+         ("test", "net"), ("main", "net"), ("erc", "20"), ("erc", "721"), ("erc", "1155"), ("seed", "phrase")}
 # 한글 · 일본어 · 중국어는 글자 그대로
-CJK = ["블록체인", "거래소", "출금", "민팅", "가상자산", "암호화폐", "ブロックチェーン", "暗号資産", "仮想通貨",
-       "区块链", "提现", "加密货币", "虚拟货币"]
-# 걸려도 되는 것 — (걸린 낱말, 그 줄에 있어야 하는 글(정규식), 까닭)
+CJK = ["블록체인", "거래", "출금", "입금", "민팅", "발행", "가상자산", "암호화폐", "체인", "코인", "토큰", "환전", "현금", "시세", "매물",
+       "입찰", "판매", "결제", "테스트", "데모", "디버그", "관리자",
+       "ブロックチェーン", "暗号資産", "仮想通貨", "チェーン", "トークン", "コイン",
+       "区块链", "提现", "加密货币", "虚拟货币", "代币", "上链"]
+# 걸려도 되는 것 — (걸린 낱말, 그 줄에 있어야 하는 글(정규식), 까닭). 서버가 정한 이름은 앱이 바꿀 수 없다 — 글자 통째로 같을 때만 허락한다.
+# 앱 묶음의 줄은 앞에 `{구역} ` 이 붙고 소스의 글자는 그대로다.
 ALLOW: list[tuple[str, str, str]] = [
+    ("chain", r"(?:^|\} )chain_check_in$", "서버 함수 이름 — 하루 한 번 앱을 열었다고 알린다(심사 메모에 적는다). 화면도 지갑도 없다"),
+    ("chain", r"(?:^|\} )chain_state$", "서버가 주는 신발 줄의 칸 이름 — 앱은 그 신발이 앱 안에 있는지(APP)만 본다"),
+    ("chain", r"chainOnQueue:chainedFulfill:chainedReject:", "구글 SDK 의 약속 라이브러리(FBLPromises) 메서드 이름 — 이어 부르기"),
+    ("mint", r"(?:^|\} )mint_number$", "서버가 주는 신발 줄의 칸 이름 — 화면의 일련번호(No. 0042)"),
+    ("mint", r"(?:^|\} )MINT$", "서버가 주는 신발 출처 값 — 포인트가 없는 예전 신발을 가린다"),
+    ("ledger", r"(?:^|\} )sup_ledger$", "서버 표 이름 — SUP 내역(모은 것 · 쓴 것)을 읽는다"),
+    ("sell", r"(?:^|\} )SELL_UNLOCKED$", "서버가 주는 강화 재료 경고 값 — 화면 글은 「많이 달린 신발이에요」"),
 ]
 
 TEXT_SUFFIXES = {".strings", ".stringsdict", ".plist", ".xcprivacy", ".json"}
@@ -270,19 +293,33 @@ def self_test() -> None:
     assert hits_in("signInWithWeb3") == ["web3"]
     assert hits_in("grant_type=web3") == ["web3"]
     assert hits_in("NFTName nft_fire_01") == ["nft"]
-    assert hits_in("on-chain record / onChain / on_chain") == ["onchain"]
-    assert hits_in("$s4Auth15Web3CredentialsV5chainAA0C5ChainVvg") == ["web3"]
+    assert hits_in("on-chain record / onChain / on_chain") == ["chain", "onchain"]
+    assert hits_in("$s4Auth15Web3CredentialsV5chainAA0C5ChainVvg") == ["chain", "web3"]
     assert hits_in("WalletConnectKit wallet_connect WALLETCONNECT") == ["walletconnect"]
     assert hits_in("Sign in with Ethereum / Solana (SIWE)") == ["ethereum", "siwe", "solana"]
-    assert hits_in("신발 거래소 · 출금 · 블록체인") == ["거래소", "블록체인", "출금"]
+    assert hits_in("신발 거래소 · 출금 · 블록체인") == ["거래", "블록체인", "체인", "출금"]
     # 지갑 주소 연결(앱에 있는 기능)의 글은 걸리지 않는다
     for ours in ("okx://wallet/dapp/url?dappUrl=", "https://link.metamask.io/dapp/", "wallet_logo_okx.webp", "지갑 주소 연결", "OKX Wallet",
                  "WalletAddressSheet", "wallet-address-check", "Connect a wallet", "ウォレットアドレス", "钱包地址"):
         assert hits_in(ours) == [], (ours, hits_in(ours))
     # 평범한 말은 걸리지 않는다
-    for plain in ("keychain access group", "refresh_token accessToken", "CryptoKit SHA256", "chain_check_in", "mint_number",
-                  "together", "jokx07bU0", "CommonCrypto", "blockquote", "CFNetwork", "infinite", "comment_text"):
+    for plain in ("keychain access group", "refresh_token accessToken", "CryptoKit SHA256", "serial_number",
+                  "together", "jokx07bU0", "CommonCrypto", "blockquote", "CFNetwork", "infinite", "comment_text",
+                  "marketing", "selling", "index", "codex", "listed", "mistake", "coincide", "chained", "ethernet"):
         assert hits_in(plain) == [], (plain, hits_in(plain))
+    # 예전에 들어 있던 이름들은 걸린다
+    assert hits_in("SneakerDexView dex_filter_owned") == ["dex"]
+    assert hits_in("vault_filter_all SPEND_MINT ESCROW_LOCK TRADE_BUY") == ["escrow", "mint", "trade", "vault"]
+    assert hits_in("LedgerEntry SupCoin mintNumber") == ["coin", "ledger", "mint"]
+    assert hits_in("ERC-20 / erc721 / seed phrase / killswitch") == ["erc20", "erc721", "killswitch", "seedphrase"]
+    assert hits_in("부스트 구매 · 테스트용 걸음 · 코인 · 판매") == ["코인", "테스트", "판매"]
+    # 서버가 정한 이름은 글자 통째로 같을 때만 허락한다
+    for word, ok in (("chain", "chain_check_in"), ("chain", "{__TEXT,__cstring} chain_state"), ("mint", "mint_number"), ("mint", "MINT"),
+                     ("ledger", "sup_ledger"), ("sell", "SELL_UNLOCKED"), ("chain", "{__TEXT,__objc_methname} chainOnQueue:chainedFulfill:chainedReject:")):
+        assert word in hits_in(LABEL.sub("", ok)) and allowed(word, ok), (word, ok)
+    for word, no in (("chain", "chain_check_in_v2"), ("chain", "my_chain_state"), ("mint", "mint_number_of"), ("mint", "SPEND_MINT"),
+                     ("ledger", "sup_ledger_rows"), ("sell", "SELL_UNLOCKED_AT"), ("chain", "chainId")):
+        assert word in hits_in(no) and not allowed(word, no), (word, no)
 
 
 def main() -> int:
@@ -324,7 +361,7 @@ def main() -> int:
         print(f"::error::검사가 실행 파일을 제대로 읽지 못했다 — 보여야 할 글자가 안 보인다({', '.join(missing)}). 통과로 치지 않는다")
         return 0 if report else 1
     if not found:
-        print(f"낱말 검사 통과 — 파일 {files}개에 블록체인 · 거래소 · 지갑 로그인 낱말 없음")
+        print(f"낱말 검사 통과 — 파일 {files}개에 블록체인 · 거래소 · 지갑 로그인 낱말 없음(허락한 서버 이름 {len(ALLOW)}개는 ALLOW 에 까닭과 함께)")
         return 0
     by_file: dict[str, list[tuple[str, str]]] = {}
     for rel, word, line in found:

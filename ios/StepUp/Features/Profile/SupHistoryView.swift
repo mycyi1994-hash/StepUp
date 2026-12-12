@@ -49,11 +49,11 @@ final class SupHistoryModel {
 
     /// 원장 전부(번호 순 1,000 줄씩, 최대 10쪽) — 다 못 받았으면 잔고와의 차이를 한 줄로(안드로이드 `EconomySync`)
     private func fetch(service: SupabaseService) async -> [SupEntry]? {
-        var all: [LedgerEntry] = []
+        var all: [SupRecord] = []
         var after: Int64 = 0
         var complete = false
         for _ in 0..<10 {
-            let page: [LedgerEntry]? = try? await service.send { client in
+            let page: [SupRecord]? = try? await service.send { client in
                 try await client.from("sup_ledger").select("id,kind,amount,description,occurred_at")
                     .gt("id", value: Int(after)).order("id", ascending: true).limit(1000).execute().value
             }
@@ -66,7 +66,7 @@ final class SupHistoryModel {
             after = last.id
         }
         let balance = complete ? nil : await AccountAPI(service: service).balance()
-        return SupLedger.mirror(all, balance: balance, complete: complete)
+        return SupHistoryRules.mirror(all, balance: balance, complete: complete)
     }
 }
 
@@ -74,7 +74,7 @@ struct SupHistoryView: View {
     @Environment(AppModel.self) private var model
     @State private var history = SupHistoryModel()
     @State private var filter: SupFilter = .all
-    @State private var shown = SupLedger.page
+    @State private var shown = SupHistoryRules.page
     @State private var connectOpen = false
 
     var body: some View {
@@ -83,9 +83,9 @@ struct SupHistoryView: View {
             onFilter: { next in
                 guard next != filter else { return }
                 filter = next
-                shown = SupLedger.page
+                shown = SupHistoryRules.page
             },
-            onMore: { shown += SupLedger.page },
+            onMore: { shown += SupHistoryRules.page },
             onReload: { Task { await history.reload(service: model.service) } },
             onRetryAddress: { Task { await history.refreshAddress(service: model.service) } },
             onConnect: { connectOpen = true }
@@ -105,7 +105,7 @@ struct SupHistoryContent: View {
     /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 연결 전 줄에만)
     var linkGift = 0
     var filter: SupFilter = .all
-    var shown = SupLedger.page
+    var shown = SupHistoryRules.page
     var onFilter: (SupFilter) -> Void = { _ in }
     var onMore: () -> Void = {}
     var onReload: () -> Void = {}
@@ -149,7 +149,7 @@ struct SupHistoryContent: View {
     }
 
     @ViewBuilder private var list: some View {
-        SupBalanceCard(totals: entries.map(SupLedger.totals), onInfo: { infoOpen = true }).padding(.top, 8)
+        SupBalanceCard(totals: entries.map(SupHistoryRules.totals), onInfo: { infoOpen = true }).padding(.top, 8)
         WalletAddressRow(state: linkState, gift: linkGift, onTap: {
             switch linkState {
             case .notLinked: onConnect()
@@ -165,7 +165,7 @@ struct SupHistoryContent: View {
                     .frame(maxWidth: .infinity, alignment: .leading).padding(14)
                     .background(RoundedRectangle(cornerRadius: 14).fill(SupInk.surface)).padding(.top, 12)
             }
-            rows(SupLedger.filtered(entries, filter))
+            rows(SupHistoryRules.filtered(entries, filter))
         } else {
             SupHistorySkeleton()
         }
@@ -178,7 +178,7 @@ struct SupHistoryContent: View {
             let visible = Array(all.prefix(shown))
             let more = all.count > visible.count
             ForEach(Array(visible.enumerated()), id: \.element.id) { index, entry in
-                SupLedgerRow(entry: entry, first: index == 0, last: index == visible.count - 1 && !more, zone: zone) { opened = entry }
+                SupEntryRow(entry: entry, first: index == 0, last: index == visible.count - 1 && !more, zone: zone) { opened = entry }
             }
             if more {
                 Color.clear.frame(height: 24).onAppear(perform: onMore)
@@ -266,8 +266,8 @@ struct SupBalanceCard: View {
                 }
                 balanceLine
                 HStack(spacing: 24) {
-                    total(L("pv3_sup_earned"), totals.map { SupLedger.amountText($0.earned, signed: false) })
-                    total(L("pv3_sup_spent"), totals.map { SupLedger.amountText($0.spent, signed: false) })
+                    total(L("pv3_sup_earned"), totals.map { SupHistoryRules.amountText($0.earned, signed: false) })
+                    total(L("pv3_sup_spent"), totals.map { SupHistoryRules.amountText($0.spent, signed: false) })
                 }
                 .padding(.top, 12)
             }
@@ -279,7 +279,7 @@ struct SupBalanceCard: View {
 
     @ViewBuilder private var balanceLine: some View {
         if let totals {
-            let text = SupLedger.amountText(totals.balance, signed: false)
+            let text = SupHistoryRules.amountText(totals.balance, signed: false)
             let size: CGFloat = text.count > 10 ? 44 : (text.count > 7 ? 54 : 64)
             V3Number(value: text, unit: L("wl_unit"), color: .white, unitColor: .white, size: size, unitSize: 24)
                 .padding(.top, 4)
@@ -412,7 +412,7 @@ private struct SupHistoryHead: View {
 }
 
 /// 원장 한 줄 — 종류(18 Bold) · 일시(15) · 금액(24, 적립은 파랑). 줄들이 한 카드로 이어진다
-struct SupLedgerRow: View {
+struct SupEntryRow: View {
     let entry: SupEntry
     var first = false
     var last = false
@@ -428,11 +428,11 @@ struct SupLedgerRow: View {
                 if !first { Rectangle().fill(V3.divider).frame(height: 1).padding(.horizontal, 20) }
                 HStack(spacing: 12) {
                     VStack(alignment: .leading, spacing: 4) {
-                        Text(L(SupLedger.labelKey(entry.type))).runText(18, .bold, height: 1.3).foregroundStyle(SupInk.text)
-                        Text(SupLedger.dateText(entry.timestamp, zone: zone)).runText(15, .medium).foregroundStyle(StepUpColors.tertiaryLabel)
+                        Text(L(SupHistoryRules.labelKey(entry.type))).runText(18, .bold, height: 1.3).foregroundStyle(SupInk.text)
+                        Text(SupHistoryRules.dateText(entry.timestamp, zone: zone)).runText(15, .medium).foregroundStyle(StepUpColors.tertiaryLabel)
                     }
                     .frame(maxWidth: .infinity, alignment: .leading)
-                    Text(SupLedger.amountText(entry.amount, signed: true)).numberText(24)
+                    Text(SupHistoryRules.amountText(entry.amount, signed: true)).numberText(24)
                         .foregroundStyle(entry.amount > 0 ? StepUpColors.accentText : SupInk.text).lineLimit(1)
                 }
                 .padding(.horizontal, 20)
@@ -446,8 +446,8 @@ struct SupLedgerRow: View {
         .buttonStyle(.plain)
         .padding(.top, first ? 6 : 0)
         .accessibilityElement(children: .ignore)
-        .accessibilityLabel(L("wl_row_cd", L(SupLedger.labelKey(entry.type)), SupLedger.dateText(entry.timestamp),
-                              "\(L(SupLedger.kindKey(entry.amount))) \(SupLedger.amountText(abs(entry.amount), signed: false))"))
+        .accessibilityLabel(L("wl_row_cd", L(SupHistoryRules.labelKey(entry.type)), SupHistoryRules.dateText(entry.timestamp),
+                              "\(L(SupHistoryRules.kindKey(entry.amount))) \(SupHistoryRules.amountText(abs(entry.amount), signed: false))"))
         .accessibilityAddTraits(.isButton)
     }
 }
@@ -522,15 +522,15 @@ struct SupEntrySheet: View {
     var body: some View {
         StepUpSheet(title: L("wl_detail_title")) {
             VStack(alignment: .leading, spacing: 12) {
-                Text(L(SupLedger.labelKey(entry.type))).runText(17, .semibold).foregroundStyle(SupInk.text)
+                Text(L(SupHistoryRules.labelKey(entry.type))).runText(17, .semibold).foregroundStyle(SupInk.text)
                 HStack(alignment: .firstTextBaseline, spacing: 12) {
-                    Text(SupLedger.amountText(entry.amount, signed: true)).font(StepUpFont.sans(52, .semibold))
+                    Text(SupHistoryRules.amountText(entry.amount, signed: true)).font(StepUpFont.sans(52, .semibold))
                         .foregroundStyle(entry.amount > 0 ? SupInk.accent : SupInk.text).lineLimit(1).minimumScaleFactor(0.5)
                     Text(L("wl_unit")).runText(20, .semibold).foregroundStyle(SupInk.secondary)
                 }
                 Rectangle().fill(SupInk.divider).frame(height: 1)
-                line(L("wl_detail_kind"), L(SupLedger.kindKey(entry.amount)), bold: true)
-                line(L("wl_detail_time"), SupLedger.dateText(entry.timestamp, full: true))
+                line(L("wl_detail_kind"), L(SupHistoryRules.kindKey(entry.amount)), bold: true)
+                line(L("wl_detail_time"), SupHistoryRules.dateText(entry.timestamp, full: true))
                 if !entry.description.trimmingCharacters(in: .whitespaces).isEmpty {
                     Text(L("wl_detail_note")).runText(15, .regular).foregroundStyle(SupInk.secondary)
                     Text(entry.description).runText(16, .regular, height: 1.45).foregroundStyle(SupInk.text)

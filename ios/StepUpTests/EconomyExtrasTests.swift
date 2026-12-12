@@ -9,21 +9,21 @@ final class EconomyExtrasTests: XCTestCase {
         for cue in FeedbackCue.allCases {
             XCTAssertNotNil(Bundle.main.url(forResource: cue.file, withExtension: "caf"), "\(cue) → \(cue.file).caf")
         }
-        for scene in AmbientScene.allCases {
-            XCTAssertNotNil(Bundle.main.url(forResource: scene.rawValue, withExtension: "m4a"), scene.rawValue)
-        }
+        // 싣는 소리는 이름이 있는 것뿐 — iOS 에 없는 화면(스댕이 방)의 소리 · 배경음은 묶음에 없다
+        let names = Set(FeedbackCue.allCases.map(\.file))
+        let shipped = (Bundle.main.urls(forResourcesWithExtension: "caf", subdirectory: nil) ?? []).map { $0.deletingPathExtension().lastPathComponent }
+        XCTAssertEqual(Set(shipped), names)
+        XCTAssertEqual(Bundle.main.urls(forResourcesWithExtension: "m4a", subdirectory: nil) ?? [], [])
     }
 
     func testCueRulesMatchAndroid() {
-        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap, .back, .pupTap])
-        XCTAssertEqual(FeedbackCue.allCases.filter(\.loops), [.drawShuffle, .pupSleep])
+        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap, .back])
+        XCTAssertEqual(FeedbackCue.allCases.filter(\.loops), [.drawShuffle])
         XCTAssertEqual(FeedbackCue.lap.file, "sfx_run_km")
         XCTAssertEqual(FeedbackCue.runWarning.file, "sfx_run_warning")
         XCTAssertEqual(FeedbackCue.reveal(.common), .drawCommon)
         XCTAssertEqual(FeedbackCue.reveal(.rare), .drawRare)
         XCTAssertEqual(FeedbackCue.reveal(.finish), .drawEpic)
-        XCTAssertEqual(AmbientScene.pupRoom(stage: 4), .pupLv3to5)
-        XCTAssertEqual(AmbientScene.pupRoom(stage: nil), .pupRoom)
     }
 
     func testSoundGate() {
