@@ -1,0 +1,40 @@
+# 긴급 퀘스트 깨우기(0145, 2026-12-14) — 저녁 19 ~ 23시(한국 시각) 5분마다 서버의 urgent_quest_tick 을 부른다.
+# 서버에는 cron 이 없어서, 퀘스트가 열리는 때 · 출발하는 때의 푸시를 보내는 일을 앱이 물을 때와 여기서 한다.
+# 매일 숫자와 같은 열쇠(비밀 STATS_KEY — select economy.stats_key_new('actions'))를 쓴다. 열쇠가 없으면 아무것도 하지 않는다.
+#
+# 이 저장소는 공개다 — 몇 명에게 보냈는지 같은 숫자는 로그에 남기지 않고 HTTP 코드만 본다.
+# GitHub 의 예약 실행은 몇 분씩 늦게 뜨기도 한다 — 더 정확히 하려면 Supabase 의 pg_cron 으로 1분마다(docs/운영-배포후-할일.md).
+name: Urgent quest tick
+
+on:
+  schedule:
+    # 10 ~ 13시 UTC = 19 ~ 22시 KST(22시대 출발 · 마감까지)
+    - cron: '*/5 10-13 * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: urgent-quest-tick
+  cancel-in-progress: false
+
+jobs:
+  tick:
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 3
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Tick
+        env:
+          STATS_KEY: ${{ secrets.STATS_KEY }}
+          SUPABASE_URL: https://pupjzcmybuoyhzfwrsdf.supabase.co
+        run: |
+          set -euo pipefail
+          if [ -z "$STATS_KEY" ]; then echo "STATS_KEY 가 없어 건너뜁니다."; exit 0; fi
+          key=$(grep -oE "sb_publishable_[A-Za-z0-9_-]+" web/wallet-config.js | head -1)
+          code=$(curl -s -o /dev/null -w '%{http_code}' --max-time 60 -X POST "$SUPABASE_URL/rest/v1/rpc/urgent_quest_tick" \
+            -H "apikey: $key" -H "authorization: Bearer $key" -H "x-stats-key: $STATS_KEY" -H 'content-type: application/json' -d '{}')
+          echo "HTTP $code"
+          [ "$code" = 200 ] || { echo "::error::깨우지 못했습니다 (HTTP $code)"; exit 1; }

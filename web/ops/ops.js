@@ -20,7 +20,8 @@
     REWARD_DOUBLE: { name: '보상 2배권', desc: function (v) { return '고른 러닝 1회 적립 ×' + v; }, when: '출발 전에 고름' },
     ENERGY_DRINK: { name: '에너지 드링크', desc: function (v) { return '고른 러닝 1회 에너지를 ' + Math.round(v * 100) + '%만 씀'; }, when: '출발 전에 고름' },
     DURABILITY_RESET: { name: '내구도 초기화권', desc: function () { return '신은 신발 내구도를 가득'; }, when: '바로 사용' },
-    ENERGY_RESET: { name: '하루 할당량 초기화권', desc: function () { return '오늘 쓴 에너지를 되돌려 가득'; }, when: '바로 사용' }
+    ENERGY_RESET: { name: '하루 할당량 초기화권', desc: function () { return '오늘 쓴 에너지를 되돌려 가득'; }, when: '바로 사용' },
+    QUEST_BOX: { name: '프리미엄 상자', desc: function () { return '긴급 퀘스트 완주 상자 — 열면 아이템과 러너 경험치'; }, when: '가방에서 열기' }
   };
   var TARGETS = { EMAILS: '이메일', ALL: '전체', RUNNERS_7D: '최근 7일 달린 사람' };
 
@@ -307,12 +308,13 @@
   }
 
   // ── 탭 ──
-  var TABS = [['tabGrant', 'paneGrant'], ['tabEvent', 'paneEvent'], ['tabApply', 'paneApply'], ['tabEcon', 'paneEcon'], ['tabLog', 'paneLog']];
+  var TABS = [['tabGrant', 'paneGrant'], ['tabEvent', 'paneEvent'], ['tabApply', 'paneApply'], ['tabQuest', 'paneQuest'], ['tabEcon', 'paneEcon'], ['tabLog', 'paneLog']];
   TABS.forEach(function (t) {
     $(t[0]).addEventListener('click', function () {
       TABS.forEach(function (x) { $(x[0]).setAttribute('aria-selected', String(x === t)); $(x[1]).hidden = x !== t; });
       if (t[0] === 'tabLog') refresh();
       if (t[0] === 'tabEcon') loadEcon();
+      if (t[0] === 'tabQuest') loadQuest();
       if (t[0] === 'tabApply') applySummary();
     });
   });
@@ -681,6 +683,135 @@
     }, function (e) { if (e.denied) { leave(problem(e)); return; } say($('econMsg'), 'err', problem(e)); })
       .then(function () { busy = false; });
   }
+
+  // ── 긴급 퀘스트 (0145 ops_urgent_quest · _fire · _cancel · _set · ops_quest_box_set) ──
+  var QUEST_LABELS = {
+    urgent_quest_open_from: '여는 때 — 몇 시부터(한국 시각)', urgent_quest_open_to: '여는 때 — 몇 시 전까지',
+    urgent_quest_recruit_min: '모집 시간 — 가장 짧게(분)', urgent_quest_recruit_max: '모집 시간 — 가장 길게(분)',
+    urgent_quest_km: '완주 거리(km)', urgent_quest_limit_min: '완주 제한 시간(분)', urgent_quest_late_min: '출발 뒤 늦게 와도 되는 시간(분)',
+    urgent_quest_xp_mult: '러너 경험치 배수', urgent_quest_min_version: 'ON 일 때 앱 판(스토어 번호) 이상',
+    quest_box_item_rolls: '상자 하나의 아이템 수', quest_box_xp_min: '상자 하나의 러너 걸음 — 가장 적게', quest_box_xp_max: '상자 하나의 러너 걸음 — 가장 많게'
+  };
+  var QUEST_STATE = { OPEN: ['live', '모집 중'], RUNNING: ['live', '달리는 중'], ENDED: ['off', '끝남'] };
+  var quest = null;
+  function loadQuest() {
+    var box = $('questNow');
+    rpc('ops_urgent_quest', { p_token: token }).then(function (r) {
+      quest = r; box.textContent = '';
+      if (!r || !r.ok) { box.appendChild(el('div', { class: 'empty', text: '불러오지 못했어요.' })); return; }
+      var radio = document.querySelector('input[name=questRule][value="' + r.rule + '"]');
+      if (radio) radio.checked = true;
+      box.appendChild(kv('지금', r.rule === 'ON' ? '모두(ON)' : r.rule === 'TEST' ? '시험(TEST)' : '꺼짐', '켜져 있어야 열리고 푸시도 갑니다'));
+      var t = r.today || {};
+      if (t.open_at) {
+        var row = kv('오늘 저절로', when(t.open_at) + ' 열림 · ' + when(t.start_at) + ' 출발', t.cancelled ? '거둠' : '시각은 앱에 열릴 때까지 보이지 않아요');
+        if (!t.cancelled && new Date(t.start_at) > new Date()) {
+          var cb = el('button', { class: 'btn danger small', type: 'button', text: '오늘 것 거두기' });
+          cb.addEventListener('click', function () { cancelQuest(t.id, '오늘 저절로 열릴 긴급 퀘스트를 거둬요'); });
+          row.appendChild(cb);
+        }
+        box.appendChild(row);
+      }
+      var c = r.current;
+      if (c) {
+        var m = QUEST_STATE[c.state] || ['off', c.state];
+        var left = el('div', {}, [el('b', {}, [el('span', { class: 'tag ' + m[0], text: m[1] }), (c.auto ? '저절로 연 퀘스트' : '지금 연 퀘스트 · ' + (c.created_by || ''))]),
+          el('span', { text: when(c.open_at) + ' 열림 · ' + when(c.start_at) + ' 출발 · ' + (+c.km) + 'km · 참여 ' + num(c.joined) + '명 · 완주 ' + num(c.finished) + '명'
+            + ' · 여는 푸시 ' + (c.pushed_open_at ? when(c.pushed_open_at) : '아직') + ' · 출발 푸시 ' + (c.pushed_start_at ? when(c.pushed_start_at) : '아직') })]);
+        var kids = [left];
+        if (c.state !== 'ENDED') {
+          var xb = el('button', { class: 'btn danger small', type: 'button', text: '거두기' });
+          xb.addEventListener('click', function () { cancelQuest(c.id, '진행 중인 긴급 퀘스트를 거둬요'); });
+          kids.push(xb);
+        }
+        box.appendChild(el('div', { class: 'li' }, kids));
+      } else {
+        box.appendChild(el('div', { class: 'empty', text: '지금 열린 긴급 퀘스트가 없어요.' }));
+      }
+      var list = $('questSettings'); list.textContent = '';
+      Object.keys(QUEST_LABELS).forEach(function (k) {
+        var v = (r.settings || {})[k];
+        var b = el('button', { class: 'btn ghost', type: 'button', text: '바꾸기' });
+        b.addEventListener('click', function () { editQuestSetting(k, v); });
+        list.appendChild(el('div', { class: 'li' }, [el('div', null, [el('b', { text: QUEST_LABELS[k] }), el('span', { text: k + ' = ' + JSON.stringify(v) })]), b]));
+      });
+      var tbl = $('questBox'); tbl.textContent = '';
+      var have = {};
+      (r.box || []).forEach(function (x) { have[x.kind] = x; });
+      (r.kinds || []).forEach(function (k) {
+        var x = have[k] || { weight: 0, qty: 1 };
+        var w = el('input', { type: 'number', min: '0', max: '10000', step: '1', value: String(x.weight), 'data-w': k, 'aria-label': itemName(k) + ' 무게', style: 'width:96px' });
+        var q = el('input', { type: 'number', min: '1', max: '10', step: '1', value: String(x.qty), 'data-q': k, 'aria-label': itemName(k) + ' 개수', style: 'width:76px' });
+        tbl.appendChild(el('div', { class: 'li' }, [el('div', null, [el('b', { text: itemName(k) }), el('span', { text: '무게 · 개수' })]),
+          el('div', { class: 'row' }, [w, q])]));
+      });
+      var hist = $('questHistory'); hist.textContent = '';
+      if (!(r.history || []).length) hist.appendChild(el('div', { class: 'empty', text: '아직 없어요.' }));
+      (r.history || []).forEach(function (h) {
+        hist.appendChild(el('div', { class: 'li' }, [el('div', null, [
+          el('b', {}, [h.cancelled ? el('span', { class: 'tag off', text: '거둠' }) : null, dayOf(h.open_at) + (h.auto ? '' : ' · 지금 열기')]),
+          el('span', { text: when(h.open_at) + ' 열림 · ' + when(h.start_at) + ' 출발 · 참여 ' + num(h.joined) + '명 · 완주 ' + num(h.finished) + '명' })])]));
+      });
+    }, function (e) { if (e.denied) leave(problem(e)); else { box.textContent = ''; box.appendChild(el('div', { class: 'empty', text: problem(e) })); } });
+  }
+  function questDone(r, okText) {
+    if (!r) return;
+    if (!r.ok) { if (r.logged_out) { leave(r.message); return; } say($('questMsg'), 'err', r.message || '처리하지 못했어요.'); return; }
+    say($('questMsg'), 'ok', okText(r));
+    loadQuest();
+  }
+  function questRun(o, okText) {
+    if (busy) return;
+    busy = true; say($('questMsg'), '', '');
+    runAction(o).then(function (r) { questDone(r, okText); },
+      function (e) { if (e.denied) { leave(problem(e)); return; } say($('questMsg'), 'err', problem(e)); })
+      .then(function () { busy = false; });
+  }
+  function cancelQuest(id, title) {
+    questRun({ big: true, title: title + ' — 운영자 키를 한 번 더', body: '참여한 사람의 화면에서 사라지고, 이 퀘스트로 달린 러닝은 평소 러닝으로 셉니다.', yes: '거두기',
+      send: function (pass) { return rpc('ops_urgent_quest_cancel', { p_token: token, p_quest: id, p_confirm: pass || null }); } },
+      function () { return '거뒀어요.'; });
+  }
+  function editQuestSetting(key, cur) {
+    var now = JSON.stringify(cur);
+    var raw = window.prompt(QUEST_LABELS[key] + '\n지금: ' + now + '\n새 값(숫자)', now);
+    if (raw === null || raw.trim() === now) return;
+    var value = Number(raw.trim());
+    if (!isFinite(value)) { say($('questMsg'), 'err', '숫자로 넣어 주세요.'); return; }
+    questRun({ big: true, title: '긴급 퀘스트 설정을 바꿔요 — 운영자 키를 한 번 더', body: QUEST_LABELS[key] + '\n' + now + ' → ' + value, yes: '바꾸기',
+      send: function (pass) { return rpc('ops_urgent_quest_set', { p_token: token, p_setting: key, p_value: value, p_confirm: pass || null }); } },
+      function (r) { return QUEST_LABELS[key] + ' → ' + JSON.stringify(r.value); });
+  }
+  $('questRuleBtn').addEventListener('click', function () {
+    var v = (document.querySelector('input[name=questRule]:checked') || {}).value;
+    if (!v || (quest && quest.rule === v)) { say($('questMsg'), '', '바뀐 것이 없어요.'); return; }
+    var body = v === 'ON' ? '새 판 앱을 쓰는 모두에게 매일 열리고 푸시가 갑니다.' : v === 'TEST' ? '시험 계정과 테스트 APK 를 쓰는 사람에게만 열립니다.' : '아무에게도 열리지 않습니다.';
+    questRun({ big: true, title: '긴급 퀘스트를 ' + (v === 'ON' ? '모두에게 켜요' : v === 'TEST' ? '시험으로 켜요' : '꺼요') + ' — 운영자 키를 한 번 더', body: body, yes: '저장',
+      send: function (pass) { return rpc('ops_urgent_quest_set', { p_token: token, p_setting: 'urgent_quest_rule', p_value: v, p_confirm: pass || null }); } },
+      function () { return '켜기를 ' + v + ' 로 바꿨어요.'; });
+  });
+  $('questFireBtn').addEventListener('click', function () {
+    var m = Math.min(60, Math.max(1, parseInt($('questRecruit').value, 10) || 5));
+    questRun({ big: true, title: '긴급 퀘스트를 지금 열어요 — 운영자 키를 한 번 더', body: '지금 열고 ' + m + '분 뒤 00초에 출발합니다. 열린 사람 모두에게 여는 푸시가 갑니다.', yes: '지금 열기',
+      send: function (pass) { return rpc('ops_urgent_quest_fire', { p_token: token, p_recruit_min: m, p_confirm: pass || null }); } },
+      function (r) { return '열었어요. ' + when(r.start_at) + ' 출발 · 푸시 ' + num(r.pushed) + '명'; });
+  });
+  $('questBoxBtn').addEventListener('click', function () {
+    var rows = [];
+    document.querySelectorAll('#questBox [data-w]').forEach(function (w) {
+      var k = w.getAttribute('data-w');
+      var q = document.querySelector('#questBox [data-q="' + k + '"]');
+      rows.push({ kind: k, weight: Math.max(0, parseInt(w.value, 10) || 0), qty: Math.min(10, Math.max(1, parseInt(q.value, 10) || 1)) });
+    });
+    if (!rows.some(function (x) { return x.weight > 0; })) { say($('questMsg'), 'err', '무게가 0 보다 큰 아이템이 하나는 있어야 해요.'); return; }
+    var total = rows.reduce(function (s, x) { return s + x.weight; }, 0);
+    var body = rows.filter(function (x) { return x.weight > 0; }).map(function (x) {
+      return itemName(x.kind) + ' ' + x.qty + '개 ' + Math.round(x.weight * 1000 / total) / 10 + '%';
+    }).join('\n');
+    questRun({ big: true, title: '프리미엄 상자 표를 바꿔요 — 운영자 키를 한 번 더', body: body, yes: '저장',
+      send: function (pass) { return rpc('ops_quest_box_set', { p_token: token, p_rows: rows, p_confirm: pass || null }); } },
+      function () { return '상자 표를 저장했어요.'; });
+  });
 
   // 이 탭에서 이미 로그인했으면 이어서(세션 번호만 — 끝났으면 로그인 화면)
   var saved = '';

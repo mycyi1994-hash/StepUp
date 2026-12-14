@@ -10791,7 +10791,8 @@ insert into public.notify_prefs (user_id, event_news) values ('10600000-0000-000
 on conflict (user_id) do update set event_news = false;
 delete from public.push_outbox;
 do $$ begin
-  perform pg_temp.ok((select count(*) = 5 from economy.item_kinds where enabled), '아이템 종류 다섯(0106)');
+  -- 0145 의 프리미엄 상자(QUEST_BOX — 가방에 드는 상자)는 빼고 센다
+  perform pg_temp.ok((select count(*) = 5 from economy.item_kinds where enabled and kind <> 'QUEST_BOX'), '아이템 종류 다섯(0106)');
   perform pg_temp.ok(not has_table_privilege('authenticated', 'economy.item_batches', 'select')
                      and not has_table_privilege('anon', 'public.user_items', 'select')
                      and not has_table_privilege('authenticated', 'public.user_items', 'insert')
@@ -10833,7 +10834,7 @@ begin
   perform pg_temp.ok(jsonb_array_length(r) = 1 and (r->0->'items'->>'RUN_BOOSTER')::int = 2 and r->0->>'name' = '아이템러너',
     '운영자 사람 찾기 — 이메일 일부 · 가진 아이템(0106)');
   r := public.ops_overview(v_key);
-  perform pg_temp.ok(r->>'actor' = '검사 운영자' and jsonb_array_length(r->'kinds') = 5 and jsonb_array_length(r->'batches') >= 5,
+  perform pg_temp.ok(r->>'actor' = '검사 운영자' and jsonb_array_length(r->'kinds') = 6 /* 0145 프리미엄 상자 포함 */ and jsonb_array_length(r->'batches') >= 5,
     '운영자 한눈에 — 종류 · 최근 지급(0106)');
 end $$;
 reset role;
@@ -10860,7 +10861,7 @@ declare
 begin
   perform public.sneaker_equip(v_shoe);
   r := public.items_me();
-  perform pg_temp.ok(jsonb_array_length(r->'items') = 5 and r->'event' = 'null'::jsonb
+  perform pg_temp.ok(jsonb_array_length(r->'items') = 6 /* 0145 프리미엄 상자 포함 */ and r->'event' = 'null'::jsonb
                      and (select (x->>'qty')::int from jsonb_array_elements(r->'items') x where x->>'kind' = 'RUN_BOOSTER') = 2
                      and (select x->>'mode' from jsonb_array_elements(r->'items') x where x->>'kind' = 'ENERGY_RESET') = 'NOW',
     '내 가방 — 종류 · 개수 · 쓰는 때(0106)');
