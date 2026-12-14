@@ -1,15 +1,14 @@
 import Foundation
 
-/// 서버 원장 한 줄(`sup_ledger` — 안드로이드 `LedgerEntryRow` · 폰 원장 `RewardEntity` 의 사본)
+/// 서버 원장 한 줄(`ios_sup_history` — 안드로이드 `LedgerEntryRow` · 폰 원장 `RewardEntity` 의 사본)
 struct SupRecord: Decodable, Equatable, Identifiable, Sendable {
     let id: Int64
     let kind: String
     let amount: Double
-    let description: String?
     let occurredAt: String
 
     enum CodingKeys: String, CodingKey {
-        case id, kind, amount, description
+        case id, kind, amount
         case occurredAt = "occurred_at"
     }
 
@@ -25,7 +24,7 @@ enum SupRecordStore {
         var after: Int64 = 0
         for _ in 0..<pages {
             let page: [SupRecord]? = try? await service.send { client in
-                try await client.from("sup_ledger").select("id,kind,amount,description,occurred_at")
+                try await client.from("ios_sup_history").select("id,kind,amount,occurred_at")
                     .gt("id", value: Int(after)).order("id", ascending: true).limit(1000).execute().value
             }
             guard let page else { return nil }

@@ -1282,7 +1282,7 @@
 "post_unlike_action" = "Remove like";
 "post_write" = "Write";
 "price_sup" = "%1$@ SUP";
-"privacy_data_body" = "When you sign in, your runs (including GPS routes), daily step totals, SUP history, posts and crew activity are kept on the StepUp server, so the server can compute rewards and crews, rankings and courses can be shared. No advertising ID is collected. You can delete your account any time under Connected Accounts.";
+"privacy_data_body" = "When you sign in, your runs (including GPS routes), daily step totals, SUP history, posts and crew activity are kept on the StepUp server, so the server can compute rewards and crews, rankings and courses can be shared. No advertising ID is collected. You can delete your account any time under Connected Accounts. If you choose to link, we also store your public address and the time of linking.";
 "profile_distance_hero" = "Distance run so far";
 "profile_row_edit" = "Edit profile";
 "profile_tab_settings" = "Settings";
@@ -2265,10 +2265,12 @@
 "supline_earn_party" = "Party run reward";
 "supline_earn_walk" = "Walk & run reward";
 "supline_other" = "Other";
+"supline_reversal" = "External transfer reversal";
 "supline_spend_boost" = "Boost purchase";
 "supline_spend_draw" = "Sneaker draw";
 "supline_spend_repair" = "Sneaker repair";
 "supline_spend_upgrade" = "Shoe upgrade";
+"supline_transfer" = "SUP transfer with an external service";
 "support_email" = "stepupofficial@stepupcrew.com";
 "sv3a_guide_collected" = "Models collected";
 "sv3a_guide_missing" = "Not yet";
@@ -2480,6 +2482,7 @@
 "wc_not_yet_body" = "Not connected yet. Finish signing in %1$@, then check again.";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "Choose another wallet";
+"wc_profile_scope" = "Linking is optional. Sign in your external wallet to verify your public address. First-link draws and the shoes you receive are tied to your account. They cannot be transferred or redeemed for cash.";
 "wc_title" = "Connect a wallet";
 "wc_waiting_body" = "Tap “Connect wallet” on the page that opened in %1$@, then sign. Come back here when you’re done.";
 "wc_waiting_title" = "Sign in %1$@";
@@ -2494,7 +2497,6 @@
 "wl_date_pattern" = "MM.dd HH:mm";
 "wl_date_year_pattern" = "yyyy.MM.dd HH:mm";
 "wl_detail_kind" = "Type";
-"wl_detail_note" = "Note";
 "wl_detail_time" = "Date";
 "wl_detail_title" = "Details";
 "wl_empty_body" = "SUP you earn will show up here.";
@@ -2512,7 +2514,7 @@
 "wl_kind_other" = "Other";
 "wl_kind_spent" = "Spent";
 "wl_linked_head" = "Your wallet is connected";
-"wl_linked_plain_body" = "Your wallet address is linked to this STEPUP account. StepUp never holds your keys or moves your assets.";
+"wl_linked_plain_body" = "This address is for account verification only. Linking here does not register a recipient on the web. StepUp never receives your private key.";
 "wl_linked_title" = "Wallet address";
 "wl_no_earned_body" = "SUP you earn will be listed here.";
 "wl_no_earned_title" = "No earnings yet";

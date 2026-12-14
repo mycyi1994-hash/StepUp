@@ -23,7 +23,11 @@
     "dv2_action_connect": "Link a wallet address, get %1$d draws",
     "dex_title": "Shoe Collection",
     "finish_simulated": "Runs with a simulated location aren't rewarded.",
-    "privacy_data_body": "When you sign in, your runs (including GPS routes), daily step totals, SUP history, posts and crew activity are kept on the StepUp server, so the server can compute rewards and crews, rankings and courses can be shared. No advertising ID is collected. You can delete your account any time under Connected Accounts."
+    "privacy_data_body": "When you sign in, your runs (including GPS routes), daily step totals, SUP history, posts and crew activity are kept on the StepUp server, so the server can compute rewards and crews, rankings and courses can be shared. No advertising ID is collected. You can delete your account any time under Connected Accounts. If you choose to link, we also store your public address and the time of linking.",
+    "wc_profile_scope": "Linking is optional. Sign in your external wallet to verify your public address. First-link draws and the shoes you receive are tied to your account. They cannot be transferred or redeemed for cash.",
+    "supline_transfer": "SUP transfer with an external service",
+    "supline_reversal": "External transfer reversal",
+    "wl_linked_plain_body": "This address is for account verification only. Linking here does not register a recipient on the web. StepUp never receives your private key."
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -49,7 +53,11 @@
     "dv2_action_connect": "지갑 주소 연결하고 %1$d회 받기",
     "dex_title": "신발 도감",
     "finish_simulated": "가짜 위치가 섞인 러닝은 적립하지 않아요.",
-    "privacy_data_body": "로그인하면 러닝 기록(GPS 경로 포함), 걸음 합계, SUP 내역, 글과 크루 활동이 StepUp 서버에 보관돼요. 서버가 적립을 직접 계산하고, 크루, 랭킹, 코스를 함께 쓰기 위해서예요. 광고 식별자는 모으지 않아요. 계정은 연결된 계정 화면에서 언제든 지울 수 있어요."
+    "privacy_data_body": "로그인하면 러닝 기록(GPS 경로 포함), 걸음 합계, SUP 내역, 글과 크루 활동이 StepUp 서버에 보관돼요. 서버가 적립을 직접 계산하고, 크루, 랭킹, 코스를 함께 쓰기 위해서예요. 광고 식별자는 모으지 않아요. 계정은 연결된 계정 화면에서 언제든 지울 수 있어요. 선택한 경우 외부 공개 주소와 연결 시각도 저장해요.",
+    "wc_profile_scope": "연결은 선택 사항이에요. 외부 지갑에서 서명해 공개 주소만 확인해요. 첫 연결 선물과 그 신발은 이 계정에서만 쓸 수 있어요. 다른 사람에게 보내거나 돈으로 바꿀 수 없어요.",
+    "supline_transfer": "외부 서비스와의 SUP 이동",
+    "supline_reversal": "외부 서비스 이동 취소",
+    "wl_linked_plain_body": "이 주소는 계정 확인용이에요. 웹에서 자산을 받을 주소로 등록되지 않아요. StepUp은 개인키를 받지 않아요."
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -75,7 +83,11 @@
     "dv2_action_connect": "ウォレットアドレスを連携して%1$d回もらう",
     "dex_title": "シューズ図鑑",
     "finish_simulated": "偽の位置情報を含むランは付与されません。",
-    "privacy_data_body": "ログインすると、ラン記録（GPSルートを含む）、歩数の合計、SUP履歴、投稿とクルー活動がStepUpサーバーに保管されます。サーバーが付与を直接計算し、クルー、ランキング、コースを共有するためです。広告IDは収集しません。アカウントは連携アカウント画面からいつでも削除できます。"
+    "privacy_data_body": "ログインすると、ラン記録（GPSルートを含む）、歩数の合計、SUP履歴、投稿とクルー活動がStepUpサーバーに保管されます。サーバーが付与を直接計算し、クルー、ランキング、コースを共有するためです。広告IDは収集しません。アカウントは連携アカウント画面からいつでも削除できます。 連携した場合は公開アドレスと連携日時も保存します。",
+    "wc_profile_scope": "連携は任意です。外部ウォレットで署名して公開アドレスを確認します。初回特典と獲得したシューズはアカウント専用で、譲渡や換金はできません。",
+    "supline_transfer": "外部サービスとのSUP移動",
+    "supline_reversal": "外部サービスとの移動の取消",
+    "wl_linked_plain_body": "アカウント確認用のアドレスです。ウェブの受取先には登録されません。StepUpは秘密鍵を受け取りません。"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -101,6 +113,10 @@
     "dv2_action_connect": "关联钱包地址领取%1$d次",
     "dex_title": "跑鞋图鉴",
     "finish_simulated": "含有虚假位置的跑步不会发放奖励。",
-    "privacy_data_body": "登录后，跑步记录（含 GPS 路线）、每日步数、SUP 记录、帖子和跑团活动会保存在 StepUp 服务器上，以便服务器直接计算奖励，并共享跑团、排行和路线。不收集广告标识符。可随时在已连接账户中删除账户。"
+    "privacy_data_body": "登录后，跑步记录（含 GPS 路线）、每日步数、SUP 记录、帖子和跑团活动会保存在 StepUp 服务器上，以便服务器直接计算奖励，并共享跑团、排行和路线。不收集广告标识符。可随时在已连接账户中删除账户。如果选择关联，我们还会保存公开地址和关联时间。",
+    "wc_profile_scope": "关联完全自愿。请在外部钱包中签名以验证公开地址。首次关联赠送的抽取次数和抽到的鞋仅限本账号使用，无法转让或兑换现金。",
+    "supline_transfer": "与外部服务之间的SUP转移",
+    "supline_reversal": "外部转移已撤销",
+    "wl_linked_plain_body": "此地址仅供账号验证，不会注册为网页版的收款地址。StepUp 不会接收你的私钥。"
   }
 }

@@ -126,7 +126,7 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertEqual(pour.poured, 1_200)
         func shoe(_ id: Int64, level: Int, origin: String = "FREE_DRAW", status: String = "OWNED") -> ServerSneaker? {
             ServerSneaker(JSONObject(["id": NSNumber(value: id), "level": NSNumber(value: level), "max_level": NSNumber(value: 20),
-                                      "origin": origin, "status": status, "chain_state": "APP"]))
+                                      "origin": origin, "status": status, "place": "APP"]))
         }
         let shoes = [shoe(1, level: 3), shoe(2, level: 20), shoe(3, level: 5, origin: "IMPORT"), shoe(4, level: 2, status: "LISTED")].compactMap { $0 }
         XCTAssertEqual(BottlePour.targets(shoes).map(\.id), [1])

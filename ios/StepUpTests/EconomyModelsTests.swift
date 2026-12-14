@@ -43,7 +43,7 @@ final class EconomyModelsTests: XCTestCase {
     private let sneakerJSON = #"""
     [{"id": 41, "faction": "NONE", "rarity": "EPIC", "variant": 1, "level": 3, "max_level": 26,
       "efficiency_bps": 2500, "comfort_bps": 2000, "durability": 60, "equipped": true, "origin": "FREE_DRAW",
-      "chain_state": "APP", "status": "OWNED", "mint_number": 12, "model_id": 1203, "km_run": 1.5, "lock_km": 5,
+      "place": "APP", "status": "OWNED", "serial_number": 12, "model_id": 1203, "km_run": 1.5, "lock_km": 5,
       "durability_now": 600, "durability_max": 1000, "points_total": 6, "points_free": 2, "points_efficiency": 2,
       "points_comfort": 1, "points_durability": 1, "points_respec": false, "repair_cost_per_unit": 0.0123}]
     """#

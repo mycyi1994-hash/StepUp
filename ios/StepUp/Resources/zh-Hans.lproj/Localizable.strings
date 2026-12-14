@@ -1282,7 +1282,7 @@
 "post_unlike_action" = "取消点赞";
 "post_write" = "发帖";
 "price_sup" = "%1$@ SUP";
-"privacy_data_body" = "登录后，跑步记录（含 GPS 路线）、每日步数、SUP 记录、帖子和跑团活动会保存在 StepUp 服务器上，以便服务器直接计算奖励，并共享跑团、排行和路线。不收集广告标识符。可随时在已连接账户中删除账户。";
+"privacy_data_body" = "登录后，跑步记录（含 GPS 路线）、每日步数、SUP 记录、帖子和跑团活动会保存在 StepUp 服务器上，以便服务器直接计算奖励，并共享跑团、排行和路线。不收集广告标识符。可随时在已连接账户中删除账户。如果选择关联，我们还会保存公开地址和关联时间。";
 "profile_distance_hero" = "累计跑步距离";
 "profile_row_edit" = "编辑资料";
 "profile_tab_settings" = "设置";
@@ -2265,10 +2265,12 @@
 "supline_earn_party" = "组队跑奖励";
 "supline_earn_walk" = "步行和跑步奖励";
 "supline_other" = "其他";
+"supline_reversal" = "外部转移已撤销";
 "supline_spend_boost" = "购买加成";
 "supline_spend_draw" = "运动鞋抽取";
 "supline_spend_repair" = "运动鞋修理";
 "supline_spend_upgrade" = "鞋子升级";
+"supline_transfer" = "与外部服务之间的SUP转移";
 "support_email" = "stepupofficial@stepupcrew.com";
 "sv3a_guide_collected" = "已收集型号";
 "sv3a_guide_missing" = "尚未获得";
@@ -2480,6 +2482,7 @@
 "wc_not_yet_body" = "尚未连接。请在 %1$@ 中完成签名后再次确认。";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "选择其他钱包";
+"wc_profile_scope" = "关联完全自愿。请在外部钱包中签名以验证公开地址。首次关联赠送的抽取次数和抽到的鞋仅限本账号使用，无法转让或兑换现金。";
 "wc_title" = "连接钱包";
 "wc_waiting_body" = "在 %1$@ 中打开的页面点击“连接钱包”并签名。完成后回到本应用。";
 "wc_waiting_title" = "请在 %1$@ 中签名";
@@ -2494,7 +2497,6 @@
 "wl_date_pattern" = "MM.dd HH:mm";
 "wl_date_year_pattern" = "yyyy.MM.dd HH:mm";
 "wl_detail_kind" = "类别";
-"wl_detail_note" = "内容";
 "wl_detail_time" = "时间";
 "wl_detail_title" = "记录详情";
 "wl_empty_body" = "获得的 SUP 会显示在这里。";
@@ -2512,7 +2514,7 @@
 "wl_kind_other" = "其他";
 "wl_kind_spent" = "使用";
 "wl_linked_head" = "钱包已连接";
-"wl_linked_plain_body" = "此 STEPUP 账号已关联钱包地址。StepUp 不会获取你的私钥，也不会转移你的资产。";
+"wl_linked_plain_body" = "此地址仅供账号验证，不会注册为网页版的收款地址。StepUp 不会接收你的私钥。";
 "wl_linked_title" = "钱包地址";
 "wl_no_earned_body" = "获得 SUP 后会记录在这里。";
 "wl_no_earned_title" = "没有获得记录";

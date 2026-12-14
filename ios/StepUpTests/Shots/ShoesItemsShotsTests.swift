@@ -12,7 +12,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
             "id": NSNumber(value: id), "faction": "NONE", "rarity": rarity, "variant": NSNumber(value: 0), "level": NSNumber(value: level),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: eff), "comfort_bps": NSNumber(value: comfort),
             "durability": NSNumber(value: Double(now) * 100 / Double(max)), "equipped": NSNumber(value: equipped), "origin": "FREE_DRAW",
-            "chain_state": "APP", "status": "OWNED", "mint_number": NSNumber(value: 5_000 + id % 100), "model_id": NSNumber(value: model),
+            "place": "APP", "status": "OWNED", "serial_number": NSNumber(value: 5_000 + id % 100), "model_id": NSNumber(value: model),
             "durability_now": NSNumber(value: now), "durability_max": NSNumber(value: max), "points_total": NSNumber(value: 0),
             "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
@@ -310,8 +310,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
         ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_601), "faction": "NONE", "rarity": "EPIC", "variant": NSNumber(value: 0), "level": NSNumber(value: level),
             "max_level": NSNumber(value: 26), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
-            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
-            "status": "OWNED", "mint_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP",
+            "status": "OWNED", "serial_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
             "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "points_total": NSNumber(value: points),
             "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
@@ -427,8 +427,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
             return model == nil ? ServerSneaker(JSONObject(["id": NSNumber(value: id), "faction": "NONE", "rarity": rarity,
                 "variant": NSNumber(value: 0), "level": NSNumber(value: 1), "max_level": NSNumber(value: 20),
                 "efficiency_bps": NSNumber(value: 1_500), "comfort_bps": NSNumber(value: 600), "durability": NSNumber(value: 100),
-                "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP", "status": "OWNED",
-                "mint_number": NSNumber(value: 5_021), "durability_now": NSNumber(value: 130), "durability_max": NSNumber(value: 130),
+                "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP", "status": "OWNED",
+                "serial_number": NSNumber(value: 5_021), "durability_now": NSNumber(value: 130), "durability_max": NSNumber(value: 130),
                 "points_total": NSNumber(value: 0), "repair_cost_per_unit": NSNumber(value: 0.12)]))! : s
         }
         func result(_ s: ServerSneaker) -> some View {
@@ -455,8 +455,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
         let target = try XCTUnwrap(ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_501), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 4),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
-            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
-            "status": "OWNED", "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1_112),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP",
+            "status": "OWNED", "serial_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1_112),
             "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "durability_base": NSNumber(value: 280),
             "points_total": NSNumber(value: 6), "points_free": NSNumber(value: 6), "repair_cost_per_unit": NSNumber(value: 0.12),
         ])))

@@ -19,11 +19,6 @@ final class EconomyAPI: ItemsServer {
         Self.map(await call("economy_bootstrap")) { _ in () }
     }
 
-    /// 앱 출석(0078 `chain_check_in`) — 계정 · 한국 날짜에 한 번(서버도 하루 한 번만 받는다). 보상은 없다
-    func checkIn() async -> ServerAnswer<Void> {
-        Self.map(await call("chain_check_in")) { _ in () }
-    }
-
     /// 이 앱의 판을 서버에 알린다(0116 `app_client_report`) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다
     func reportAppVersion(code: Int, name: String) async -> ServerAnswer<Void> {
         Self.map(await call("app_client_report", ["p_version_code": code, "p_version_name": name])) { _ in () }
@@ -34,7 +29,7 @@ final class EconomyAPI: ItemsServer {
     }
 
     func sneakers() async -> ServerAnswer<[ServerSneaker]> {
-        Self.map(await call("my_sneakers")) { data in JSONObject.rows(data)?.compactMap { ServerSneaker($0) } }
+        Self.map(await call("ios_my_sneakers")) { data in JSONObject.rows(data)?.compactMap { ServerSneaker($0) } }
     }
 
     /// `my_shoe_xp` 한 번 — 신발마다 % 와 통(지금 경험치 · 다음 레벨까지 필요한 양, 안드로이드 `ShoeXp`). 서버에 없으면 빈 표
@@ -76,13 +71,9 @@ final class EconomyAPI: ItemsServer {
         return Self.map(answer) { data in .some(JSONObject(data: data).flatMap { PointsPreview($0) }) }
     }
 
-    /// 뽑기 현황 — 2판(0112)이 없으면 예전 draw_status
+    /// 지갑 주소 연결 선물은 계정에 귀속된다. 다른 플랫폼의 지급 조건으로 대체하지 않는다.
     func drawStatus() async -> ServerAnswer<DrawStatus> {
-        let v2 = await call("draw_status_v2")
-        if case .rejected(let reason) = v2, isMissingServerFunction(reason) {
-            return Self.map(await call("draw_status")) { JSONObject(data: $0).map { DrawStatus($0) } }
-        }
-        return Self.map(v2) { JSONObject(data: $0).map { DrawStatus($0) } }
+        Self.map(await call("ios_draw_status")) { JSONObject(data: $0).map { DrawStatus($0) } }
     }
 
     func drawOdds() async -> ServerAnswer<DrawOdds> {
@@ -120,7 +111,7 @@ final class EconomyAPI: ItemsServer {
 
     /// 상급 뽑기 — 스토어 판은 선물(GIFT)이 있을 때만 부른다
     func drawPremium() async -> ServerAnswer<Int64> {
-        Self.map(await call("premium_draw")) { Self.scalarInt64($0) }
+        Self.map(await call("ios_premium_draw")) { Self.scalarInt64($0) }
     }
 
     /// 상자 사기(0116) — 남은 잔고

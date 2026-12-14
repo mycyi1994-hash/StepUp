@@ -4,7 +4,7 @@ import XCTest
 /// SUP 내역 · 날씨 효과 — 안드로이드 `RewardDao.observeTotals` · `amountText` · `WeatherSource` 와 같은 값
 final class SupHistoryRulesTests: XCTestCase {
     private func entry(_ id: Int64, _ t: Int64, _ type: String, _ amount: Double) -> SupEntry {
-        SupEntry(id: id, timestamp: t, type: type, amount: amount, description: "")
+        SupEntry(id: id, timestamp: t, type: type, amount: amount)
     }
 
     func testTotalsCountOnlyEarnAndSpendKinds() {
@@ -38,7 +38,7 @@ final class SupHistoryRulesTests: XCTestCase {
     }
 
     func testMirrorAddsCarriedOverOnlyWhenIncomplete() {
-        let rows = [SupRecord(id: 7, kind: "EARN_WALK", amount: 5, description: nil, occurredAt: "2026-12-01T00:00:00+00:00")]
+        let rows = [SupRecord(id: 7, kind: "EARN_WALK", amount: 5, occurredAt: "2026-12-01T00:00:00+00:00")]
         XCTAssertEqual(SupHistoryRules.mirror(rows, balance: 20, complete: true).count, 1)
         let partial = SupHistoryRules.mirror(rows, balance: 20, complete: false)
         XCTAssertEqual(partial.count, 2)
@@ -48,6 +48,8 @@ final class SupHistoryRulesTests: XCTestCase {
     }
 
     func testKindLabels() {
+        XCTAssertEqual(SupHistoryRules.labelKey("ACCOUNT_TRANSFER"), "supline_transfer")
+        XCTAssertEqual(SupHistoryRules.labelKey("ACCOUNT_REVERSAL"), "supline_reversal")
         XCTAssertEqual(SupHistoryRules.labelKey("EARN_WALK"), "supline_earn_walk")
         // 이 앱에 없는 기능의 줄(예전 원장)은 "기타 내역"
         XCTAssertEqual(SupHistoryRules.labelKey("TRADE_SELL"), "supline_other")

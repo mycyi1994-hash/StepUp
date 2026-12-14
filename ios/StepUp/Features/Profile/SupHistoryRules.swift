@@ -9,7 +9,6 @@ struct SupEntry: Equatable, Identifiable, Sendable {
     let timestamp: Int64
     let type: String
     let amount: Double
-    let description: String
 }
 
 /// 잔액 · 모은 것 · 쓴 것(안드로이드 `RewardTotals`)
@@ -58,13 +57,13 @@ enum SupHistoryRules {
     /// 서버 줄 → 내역 줄. 끝까지 받았으면 줄의 합이 잔고, 다 못 받았으면 맨 앞에 나머지 합 한 줄(안드로이드 `EconomySync.ledgerRows`)
     static func mirror(_ rows: [SupRecord], balance: Double?, complete: Bool) -> [SupEntry] {
         let mirrored = rows.map {
-            SupEntry(id: $0.id, timestamp: $0.timestamp, type: $0.kind, amount: $0.amount, description: $0.description ?? "")
+            SupEntry(id: $0.id, timestamp: $0.timestamp, type: $0.kind, amount: $0.amount)
         }
         guard !complete, let balance else { return mirrored }
         let gap = balance - mirrored.reduce(0) { $0 + $1.amount }
         if abs(gap) < 0.00005 { return mirrored }
         let first = mirrored.map(\.timestamp).min() ?? Int64(Date().timeIntervalSince1970 * 1000)
-        return [SupEntry(id: 0, timestamp: first - 1, type: carriedOver, amount: gap, description: "이전 기록 합계")] + mirrored
+        return [SupEntry(id: 0, timestamp: first - 1, type: carriedOver, amount: gap)] + mirrored
     }
 
     /// 최근순(같은 시각이면 번호 큰 것 먼저) · 거른 줄
@@ -123,6 +122,8 @@ enum SupHistoryRules {
         case "SPEND_REPAIR": return "supline_spend_repair"
         case "EARN_COURSE": return "supline_earn_course"
         case "EARN_INVITE": return "supline_earn_invite"
+        case "ACCOUNT_TRANSFER": return "supline_transfer"
+        case "ACCOUNT_REVERSAL": return "supline_reversal"
         case carriedOver: return "supline_carried_over"
         default: return "supline_other"
         }

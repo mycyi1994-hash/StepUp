@@ -20,7 +20,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
         JSONObject.rows(Data(#"""
         [{"id": 9401, "faction": "NONE", "rarity": "RARE", "variant": 0, "level": 6, "max_level": 20,
           "efficiency_bps": 2500, "comfort_bps": 2000, "durability": 22, "equipped": true, "origin": "FREE_DRAW",
-          "chain_state": "APP", "status": "OWNED", "mint_number": 1284, "model_id": 1112, "km_run": 1.5, "lock_km": 5,
+          "place": "APP", "status": "OWNED", "serial_number": 1284, "model_id": 1112, "km_run": 1.5, "lock_km": 5,
           "durability_now": 220, "durability_max": 1000, "points_total": 6, "points_free": 2, "points_efficiency": 2,
           "points_comfort": 1, "points_durability": 1, "points_respec": false, "repair_cost_per_unit": 0.0123}]
         """#.utf8))?.compactMap { ServerSneaker($0) }.first

@@ -346,7 +346,8 @@ def swift_calls() -> set[str]:
 def build() -> dict[Path, str]:
     files: dict[Path, str] = {}
     base_strings, base_plurals = read_lang(RES / "values")
-    ios_only = read_ios_only(set(base_strings))
+    # iOS 계정 전용 주소 확인과 원장 표시. 네 언어 모두 있어야 하고 사용하지 않는 키는 거부한다.
+    ios_only = read_ios_only(set(base_strings) | {"wc_profile_scope", "supline_transfer", "supline_reversal"})
     # 언어마다: 기본(en) 글 위에 그 언어 글, 그 위에 iOS 에서만 다른 글 — 키는 iOS 이름으로
     full: dict[str, dict[str, str]] = {}
     plurals_of: dict[str, dict[str, dict[str, str]]] = {}

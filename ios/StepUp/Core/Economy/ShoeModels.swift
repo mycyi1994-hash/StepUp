@@ -81,9 +81,9 @@ struct ServerSneaker: Identifiable, Equatable, Sendable {
         durabilityPct = o.double("durability") ?? 0
         equipped = o.bool("equipped") ?? false
         origin = o.string("origin") ?? ""
-        place = o.string("chain_state") ?? "APP"
+        place = o.string("place") ?? "APP"
         status = o.string("status") ?? "OWNED"
-        serialNumber = o.int64("mint_number") ?? 0
+        serialNumber = o.int64("serial_number") ?? 0
         modelId = o.int("model_id")
         durabilityNow = o.int("durability_now") ?? 0
         durabilityMax = o.int("durability_max") ?? 0

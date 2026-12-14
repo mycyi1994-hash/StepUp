@@ -9,9 +9,7 @@ enum DrawKind: String, Codable, Sendable, CaseIterable {
     var origin: String { self == .free ? "FREE_DRAW" : "BONUS_DRAW" }
 }
 
-/// 뽑기 현황(`draw_status_v2`, 0112 · 0137) — 모두 남은 수. 수를 주고 줄이는 것은 서버다.
-///
-/// 스토어 판(안드로이드 `WEB3 = false`)과 같게 상급은 선물(GIFT — `reward_left`)만 본다. 0137 부터 지갑 보상도 선물로 들어온다.
+/// 서버가 계산한 뽑기 현황. rewardLeft에는 계정에 귀속된 첫 연결 선물이 포함된다.
 struct DrawStatus: Equatable, Sendable {
     var dailyLeft: Int
     var dailyTotal: Int
@@ -24,8 +22,9 @@ struct DrawStatus: Equatable, Sendable {
     var walletLinked: Bool
     /// 처음 준 가입 선물 수(0 이면 가입 선물이 없던 예전 계정 — 무료 기회 시트에 그 줄을 두지 않는다)
     var signupGranted: Int = 0
-    /// 지갑 주소를 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link` — 연결한 적이 있으면 0). 0137 부터 선물(GIFT)로 들어와 이 앱도 쓴다
+    /// 지갑 주소를 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link` — 연결한 적이 있으면 0).
     var giftOnLink: Int = 0
+    var linkGiftLeft: Int = 0
 
     init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0,
          runToday: Int = 0, walletLinked: Bool = false, signupGranted: Int = 0, giftOnLink: Int = 0) {
@@ -51,6 +50,7 @@ struct DrawStatus: Equatable, Sendable {
         runToday = o.int("run_today") ?? 0
         walletLinked = o.bool("wallet_linked") ?? false
         signupGranted = o.int("signup_granted") ?? 0
+        linkGiftLeft = o.int("link_gift_left") ?? 0
         giftOnLink = o.int("gift_on_link") ?? 0
     }
 

@@ -3,7 +3,7 @@ import SwiftUI
 
 // SUP 내역(안드로이드 `WalletScreen` · `WalletContent` 3판 — docs/redesign/profile-2026-12-01 04): 파란 빗금 잔액 카드(가진 · 모은 · 쓴 SUP, "SUP 안내 ›") →
 // 지갑 주소 연결 줄(스토어 판 — 연결 · 연결됨만) → 이용 내역(전체 · 적립 · 사용, 최근순, 줄을 누르면 그 줄의 상세).
-// 숫자는 서버 원장(`sup_ledger`) 그대로다. 읽기 전에는 0 을 보이지 않는다.
+// 숫자는 서버 원장(`ios_sup_history`) 그대로다. 읽기 전에는 0 을 보이지 않는다.
 
 /// SUP 내역 값(서버 원장 · 지갑 주소 연결 상태)
 @MainActor
@@ -54,7 +54,7 @@ final class SupHistoryModel {
         var complete = false
         for _ in 0..<10 {
             let page: [SupRecord]? = try? await service.send { client in
-                try await client.from("sup_ledger").select("id,kind,amount,description,occurred_at")
+                try await client.from("ios_sup_history").select("id,kind,amount,occurred_at")
                     .gt("id", value: Int(after)).order("id", ascending: true).limit(1000).execute().value
             }
             guard let page else { return nil }
@@ -531,10 +531,6 @@ struct SupEntrySheet: View {
                 Rectangle().fill(SupInk.divider).frame(height: 1)
                 line(L("wl_detail_kind"), L(SupHistoryRules.kindKey(entry.amount)), bold: true)
                 line(L("wl_detail_time"), SupHistoryRules.dateText(entry.timestamp, full: true))
-                if !entry.description.trimmingCharacters(in: .whitespaces).isEmpty {
-                    Text(L("wl_detail_note")).runText(15, .regular).foregroundStyle(SupInk.secondary)
-                    Text(entry.description).runText(16, .regular, height: 1.45).foregroundStyle(SupInk.text)
-                }
             }
         } actions: {
             PrimaryButton(title: L("wl_ok"), arrow: false) { dismiss() }

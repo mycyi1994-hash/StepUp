@@ -1,9 +1,8 @@
 import SwiftUI
 import UIKit
 
-// 지갑 주소 연결(안드로이드 `domain/WalletApps.kt` · `ui/screens/rewards/WalletConnectSheet.kt`) — 스토어 판 범위(`WALLET_LINK`)만:
-// 지갑 앱을 고르면 서버에서 10분짜리 일회용 확인 번호를 받아 연결 페이지(wallet.html?l=계정.번호)를 그 지갑 앱 안 브라우저로 연다 → 서명 한 번.
-// 앱으로 돌아오면 서버(`draw_status_v2` 의 wallet_linked)에 다시 물어 붙은 것을 본 뒤에만 "연결했어요". 이 앱에는 주소 연결만 있다 — 꺼내기 · 넣기 화면은 없다. 처음 연결하면 서버가 선물 상급 뽑기를 준다(0137).
+// iOS 전용 공개 주소 확인. 지갑 앱에서 한 번 서명하고, 앱 복귀 후 서버에서 연결과 선물을 확인한다.
+// 서명 목적, 일회용 번호, 연결 주소, 첫 연결 선물은 웹의 자산 이동과 분리한다.
 
 /// 지갑 주소 줄의 상태 — 서버가 아는 연결만(읽지 못했으면 `unknown`, 연결 안 됨으로 단정하지 않는다)
 enum WalletAddressState: Equatable, Sendable {
@@ -48,8 +47,8 @@ struct WalletAddressRequest: Equatable, Sendable {
     let user: String
     let nonce: String
 
-    /// 웹 지갑 페이지(안드로이드 `WALLET_LINK_URL` 기본값과 같다 — 공개 주소)
-    static let pageBase = "https://stepupcrew.com/wallet.html"
+    /// 주소 확인 전용 페이지
+    static let pageBase = "https://stepupcrew.com/link-address"
 
     /// 연결 페이지 주소 — 꼴이 맞지 않으면 nil
     func pageURL(_ base: String = WalletAddressRequest.pageBase) -> String? {
@@ -60,10 +59,12 @@ struct WalletAddressRequest: Equatable, Sendable {
         return "\(page)?l=\(user).\(nonce)"
     }
 
-    /// 서버 economy.wallet_link_message 문장에서 읽는다
+    /// iOS 전용 서명 문장만 받는다
     static func parse(_ message: String) -> WalletAddressRequest? {
-        guard let user = first(#"계정: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"#, in: message),
+        guard message.hasPrefix("STEPUP iOS · 계정 주소 확인\n"),
+              let user = first(#"계정: ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})"#, in: message),
               let nonce = first(#"확인 번호: ([0-9a-f]{32})"#, in: message) else { return nil }
+        guard message == "STEPUP iOS · 계정 주소 확인\n계정: \(user)\n확인 번호: \(nonce)\n" else { return nil }
         return WalletAddressRequest(user: user, nonce: nonce)
     }
 
@@ -99,9 +100,9 @@ struct WalletAddressAPI {
     enum Challenge: Equatable { case message(String), signIn, needsMfa, failed, offline }
     enum Linked: Equatable { case linked, notLinked, signIn, offline }
 
-    /// 지갑 연결 문장(0025 · 0067) — 처음 연결은 2단계 인증이 필요 없다
+    /// 첫 연결용 서명 문장
     func challenge() async -> Challenge {
-        switch await service.rpcRaw("wallet_link_challenge", body: Data("{}".utf8)) {
+        switch await service.rpcRaw("ios_wallet_challenge", body: Data("{}".utf8)) {
         case .ok(let data):
             if let text = try? JSONDecoder().decode(String.self, from: data) { return .message(text) }
             return .failed
@@ -111,10 +112,10 @@ struct WalletAddressAPI {
         }
     }
 
-    /// 서버가 아는 연결(`draw_status_v2` 의 wallet_linked)
+    /// 서버가 아는 연결(`ios_draw_status` 의 wallet_linked)
     func linked() async -> Linked { await status().linked }
 
-    /// 연결과 첫 연결 선물(`draw_status_v2` 의 wallet_linked · gift_on_link — 처음 연결하면 받을 선물 상급 뽑기 수, 연결한 적이 있으면 0)
+    /// 연결과 첫 연결 선물(`ios_draw_status` 의 wallet_linked · gift_on_link — 처음 연결하면 받을 선물 상급 뽑기 수, 연결한 적이 있으면 0)
     func status() async -> (linked: Linked, gift: Int) {
         switch await EconomyAPI(service: service).drawStatus() {
         case .ok(let status):
@@ -125,20 +126,19 @@ struct WalletAddressAPI {
         }
     }
 
-    /// 연결 여부와 첫 연결 선물이 들어가는 칸의 수(`gift_left` + `reward_left` — 안드로이드 `DrawStatus.linkGiftCount`, 못 읽으면 nil).
-    /// 연결 전 · 뒤의 수 차이가 서버가 실제로 넣어 준 선물이다
+    /// 일반 선물이나 다른 기기에서 받은 보상은 연결 선물 수에 포함하지 않는다.
     func snapshot() async -> (linked: Linked, giftCount: Int?) {
         switch await EconomyAPI(service: service).drawStatus() {
         case .ok(let status):
-            return (linked: status.walletLinked ? .linked : .notLinked, giftCount: max(0, status.giftLeft) + max(0, status.rewardLeft))
+            return (linked: status.walletLinked ? .linked : .notLinked, giftCount: max(0, status.linkGiftLeft))
         case .signInRequired: return (linked: .signIn, giftCount: nil)
         default: return (linked: .offline, giftCount: nil)
         }
     }
 
-    /// 붙은 주소(`my_wallet`) — 서버가 준 것만
+    /// 붙은 주소(`ios_wallet_address`) — 서버가 준 것만
     func address() async -> String? {
-        guard case .ok(let data) = await service.rpcRaw("my_wallet", body: Data("{}".utf8)) else { return nil }
+        guard case .ok(let data) = await service.rpcRaw("ios_wallet_address", body: Data("{}".utf8)) else { return nil }
         return JSONObject.rows(data)?.first?.string("address")
     }
 }
@@ -279,6 +279,7 @@ struct WalletAddressContent: View {
         switch phase {
         case .pick, .busy:
             title(L("wc_title"))
+            bodyText(L("wc_profile_scope"))
             if gift > 0 { bodyText(L("wl_address_unlinked", gift)).accessibilityIdentifier("wallet-address-gift") }
             WalletTileGrid(busy: phase == .busy ? picked : nil, enabled: phase == .pick, onPick: onPick).padding(.top, 16)
             Color.clear.frame(height: 8)

@@ -39,8 +39,8 @@ final class RunShotsTests: ShotTestCase {
         ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_401), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 1),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 500), "comfort_bps": NSNumber(value: 300),
-            "durability": NSNumber(value: 75.0), "equipped": NSNumber(value: true), "origin": "FREE", "chain_state": "APP", "status": "OWNED",
-            "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
+            "durability": NSNumber(value: 75.0), "equipped": NSNumber(value: true), "origin": "FREE", "place": "APP", "status": "OWNED",
+            "serial_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
             "durability_now": NSNumber(value: 225), "durability_max": NSNumber(value: 300), "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
     }
@@ -97,8 +97,8 @@ final class RunShotsTests: ShotTestCase {
         ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_401), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 6),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 900), "comfort_bps": NSNumber(value: 300),
-            "durability": NSNumber(value: 62.0), "equipped": NSNumber(value: true), "origin": "FREE", "chain_state": "APP", "status": "OWNED",
-            "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
+            "durability": NSNumber(value: 62.0), "equipped": NSNumber(value: true), "origin": "FREE", "place": "APP", "status": "OWNED",
+            "serial_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
             "durability_now": NSNumber(value: 186), "durability_max": NSNumber(value: 300), "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
     }
@@ -134,8 +134,8 @@ final class RunShotsTests: ShotTestCase {
         ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_401), "faction": "NONE", "rarity": "COMMON", "variant": NSNumber(value: 0), "level": NSNumber(value: 1),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 500), "comfort_bps": NSNumber(value: 300),
-            "durability": NSNumber(value: 75.0), "equipped": NSNumber(value: true), "origin": "FREE", "chain_state": "APP", "status": "OWNED",
-            "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
+            "durability": NSNumber(value: 75.0), "equipped": NSNumber(value: true), "origin": "FREE", "place": "APP", "status": "OWNED",
+            "serial_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1112),
             "durability_now": NSNumber(value: 225), "durability_max": NSNumber(value: 300), "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
     }
