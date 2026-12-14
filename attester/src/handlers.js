@@ -10,6 +10,7 @@ import {
   claimMessage,
   releaseMessage,
   walletLinkMessage,
+  iosProfileMessage,
 } from './typed.js'
 
 /**
@@ -41,15 +42,24 @@ export async function linkWallet(request, env, deps) {
  * 확인 번호는 로그인한 앱만 받는다(wallet_link_challenge, 10분 · 한 번만). 서명은 "그 계정 + 그 번호" 문장이어야 하고,
  * 서버는 번호가 그 계정에 막 준 것인지 다시 본다. 그래서 지갑 브라우저에 로그인 토큰을 넘기지 않아도 된다.
  */
-export async function linkWalletRequest(request, env, deps) {
+export function linkWalletRequest(request, env, deps) {
+  return signedLinkRequest(request, env, deps, 'wallet')
+}
+
+// 서명 목적은 워커의 경로가 정한다. 앱의 주소 확인으로는 가스 지급이나 웹 지갑 등록을 하지 않는다.
+export function linkIosProfile(request, env, deps) {
+  return signedLinkRequest(request, env, deps, 'ios-profile')
+}
+
+async function signedLinkRequest(request, env, deps, purpose) {
   const body = await request.json().catch(() => null)
   const user = String(body?.user ?? '')
   if (!UUID.test(user)) throw new HttpError(400, '요청이 올바르지 않습니다')
   if (await deps.limitUser?.(env, user)) throw new HttpError(429, '요청이 너무 많습니다. 잠시 뒤에 다시 해 주세요')
-  return finishLink(env, deps, user.toLowerCase(), body)
+  return finishLink(env, deps, user.toLowerCase(), body, purpose)
 }
 
-async function finishLink(env, deps, userId, body) {
+async function finishLink(env, deps, userId, body, purpose = 'wallet') {
   const address = String(body?.address ?? '')
   const nonce = String(body?.nonce ?? '')
   const signature = String(body?.signature ?? '')
@@ -57,10 +67,17 @@ async function finishLink(env, deps, userId, body) {
     throw new HttpError(400, '요청이 올바르지 않습니다')
   }
 
-  const ok = await verifyMessage({ address, message: walletLinkMessage(userId, nonce), signature })
+  const message = purpose === 'ios-profile' ? iosProfileMessage(userId, nonce) : walletLinkMessage(userId, nonce)
+  const ok = await verifyMessage({ address, message, signature })
   if (!ok) throw new HttpError(400, '지갑 서명이 맞지 않습니다')
 
-  const first = await deps.rpc(env, 'attester_wallet_link', { p_user: userId, p_address: address, p_nonce: nonce })
+  const args = { p_user: userId, p_address: address, p_nonce: nonce }
+  if (purpose === 'ios-profile') {
+    const linked = await deps.rpc(env, 'attester_ios_profile_link', args)
+    if (typeof linked !== 'boolean') throw new HttpError(502, '주소 확인 결과를 받지 못했습니다')
+    return { ok: true }
+  }
+  const first = await deps.rpc(env, 'attester_wallet_link', args)
 
   // 새 지갑에 가스 조금 — 앱으로 넣기(deposit)는 사용자가 직접 보내는 거래라서.
   // 계정의 첫 지갑에만, 이미 가스가 있는 지갑에는 보내지 않는다(주소를 바꿔 가며 빼 가지

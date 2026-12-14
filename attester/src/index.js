@@ -1,6 +1,6 @@
 import { clients } from './chain.js'
 import { getUser, rpc, HttpError, attesterLogout } from './supabase.js'
-import { linkWallet, linkWalletRequest, executeOp } from './handlers.js'
+import { linkWallet, linkWalletRequest, linkIosProfile, executeOp } from './handlers.js'
 import { indexEvents, expireOps, reconcile, keepPaused } from './indexer.js'
 import { sneakerMetadata } from './meta.js'
 import { JOBS_CRON, runJobs } from './jobs.js'
@@ -140,7 +140,8 @@ export default {
         return metadataResponse(request, env, ctx, url, meta[2], meta[1])
       }
 
-      if (request.method === 'POST' && !configured(env)) {
+      const profileLink = request.method === 'POST' && url.pathname === '/v2/profile/link'
+      if (request.method === 'POST' && !profileLink && !configured(env)) {
         return json(request, env, { ok: false, error: '아직 준비 중입니다' }, 503)
       }
 
@@ -148,6 +149,7 @@ export default {
         return json(request, env, { ok: false, error: '요청이 너무 많습니다. 잠시 뒤에 다시 해 주세요' }, 429)
       }
 
+      if (profileLink) return json(request, env, await linkIosProfile(request, env, deps))
       if (url.pathname === '/v2/wallet/link' && request.method === 'POST') {
         return json(request, env, await linkWallet(request, env, deps))
       }
