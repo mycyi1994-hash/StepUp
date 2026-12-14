@@ -59813,6 +59813,10 @@ begin
   if v_bound then
     update public.market_sneakers set withdrawable = false where id = v_id;
     insert into economy.ios_bound_shoes(sneaker_id) values (v_id);
+    -- 업적은 draw_grants.used를 읽는다. 이미 사용한 한 회만 발급과 사용에 함께 기록해
+    -- 신발을 강화 재료로 써도 누적 횟수가 유지된다. 다른 플랫폼의 사용 가능 잔액은 그대로다.
+    insert into public.draw_grants as g (user_id,kind,granted,used) values (v_user,'GIFT',1,1)
+    on conflict (user_id,kind) do update set granted = g.granted + 1, used = g.used + 1;
   end if;
   perform set_config('stepup.ios_drawing', coalesce(v_prev,''), true);
   return v_id;

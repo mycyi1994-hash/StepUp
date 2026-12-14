@@ -61,6 +61,8 @@ begin
     shoe := public.ios_premium_draw();
     assert (select link_gift_left = 10-i and reward_left = 10-i from public.ios_draw_status());
   end loop;
+  assert (select used = 10 and granted = used from public.draw_grants where user_id = auth.uid() and kind = 'GIFT');
+  assert (select reward_left = 0 from public.draw_status_v2());
   perform set_config('test.ios_shoe',shoe::text,true);
   select s into row_data from public.ios_my_sneakers() s where (s->>'id')::bigint = shoe;
   assert row_data ?& array['place','serial_number','level','equipped','repair_cost_per_unit'];
@@ -121,11 +123,15 @@ values (auth.uid(),now()-interval '1 hour',now(),3600,3000,2200,'CLEAN',2200);
 do $$ begin
   assert not exists (select 1 from public.premium_run_progress where user_id = auth.uid());
   assert (select reward_left = 0 from public.ios_draw_status());
-  insert into public.draw_grants(user_id,kind,granted) values(auth.uid(),'GIFT',1);
+  update public.market_sneakers set status = 'BURNED', owner_id = null, equipped = false
+   where id = (select min(sneaker_id) from economy.ios_bound_shoes where sneaker_id <> current_setting('test.ios_shoe')::bigint);
+  assert (select used = 10 and granted = used from public.draw_grants where user_id = auth.uid() and kind = 'GIFT');
+  update public.draw_grants set granted = granted + 1 where user_id = auth.uid() and kind = 'GIFT';
   perform public.ios_premium_draw();
   assert (select reward_left = 0 from public.ios_draw_status());
   assert not exists (select 1 from public.chain_jobs where user_id = auth.uid() and kind = 'VAULT_MINT');
-  raise notice '  OK   0145 웹 재연결·거리 보상 없음·일반 선물 사용';
+  assert (select used = 11 and granted = used from public.draw_grants where user_id = auth.uid() and kind = 'GIFT');
+  raise notice '  OK   0145 웹 재연결·거리 보상 없음·강화 재료 소모 후 업적 보존·일반 선물 사용';
 end $$;
 
 -- 이전 웹 이용자가 iOS에 처음 연결하는 경우
