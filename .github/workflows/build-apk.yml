@@ -160,7 +160,8 @@ jobs:
   # main 에 들어간 빌드만 폰에 올린다 — 쓰기 권한과 테스트 APK 서명 키는 이 작업에만 있다.
   publish:
     needs: build
-    if: github.ref == 'refs/heads/main' && (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+    # 서버·웹 전용 배포도 빌드와 테스트는 돌리되, 표시한 푸시에서는 테스트 APK와 업데이트 알림을 유지한다.
+    if: github.ref == 'refs/heads/main' && (github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && !contains(github.event.head_commit.message, '[server-web-only]')))
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     permissions:
