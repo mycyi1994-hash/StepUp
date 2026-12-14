@@ -153,6 +153,39 @@ begin
   call pg_temp.must_fail(format('select public.urgent_quest_join(%s, true)', q.id), '열리지 않은 사람은 참여할 수 없다');
 end $$;
 
+-- 다른 함께 뛰기와 겹치지 않게(0147)
+do $$
+declare
+  a uuid := 'c5000000-0000-0000-0000-000000000001';
+  b uuid := 'c5000000-0000-0000-0000-000000000002';
+  c uuid := 'c5000000-0000-0000-0000-000000000003';
+  q economy.urgent_quests;
+  v_post bigint;
+begin
+  select * into q from economy.urgent_quests where day = economy.game_day(now()) and auto;
+  insert into public.posts (author_id, category, title, meet_at, capacity)
+  values (c, 'FLASH', 'uq-guard', now() + interval '30 minutes', 10) returning id into v_post;
+  call pg_temp.must_fail(format('insert into public.flash_participants (post_id, user_id) values (%s, %L)', v_post, a),
+    '퀘스트에 참여한 사람은 번개에 들어갈 수 없다');
+  insert into public.flash_participants (post_id, user_id) values (v_post, c);
+  perform pg_temp.ok(exists (select 1 from public.flash_participants where post_id = v_post and user_id = c), '참여하지 않은 사람은 번개에 그대로 들어간다');
+
+  -- 퀘스트 시간과 겹치는 번개에 들어가 있으면 퀘스트에 참여할 수 없다
+  perform pg_temp.as_user(b);
+  perform public.urgent_quest_join(q.id, false);
+  insert into public.flash_participants (post_id, user_id) values (v_post, b);
+  call pg_temp.must_fail(format('select public.urgent_quest_join(%s, true)', q.id), '겹치는 번개에 참가했으면 퀘스트에 참여할 수 없다');
+  delete from public.flash_participants where post_id = v_post and user_id = b;
+  perform public.urgent_quest_join(q.id, true);
+  perform pg_temp.ok(economy.urgent_quest_busy(b) = q.id, '번개를 나오면 다시 참여한다');
+
+  -- 끄면 예전처럼
+  update public.economy_settings set value = 'false' where key = 'urgent_quest_guard';
+  perform pg_temp.ok(economy.urgent_quest_busy(a) is null, '끄면 막지 않는다');
+  update public.economy_settings set value = 'true' where key = 'urgent_quest_guard';
+  delete from public.posts where id = v_post;
+end $$;
+
 -- 출발 · 퀘스트 러닝 · 완주
 
 do $$

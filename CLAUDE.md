@@ -9,6 +9,8 @@
 - 서버에 cron 이 없다 — 여는 · 출발 푸시는 `economy.urgent_quest_tick`(앱이 물을 때 · 운영자 "지금 열기" · `.github/workflows/urgent-quest-tick.yml` + 비밀 `STATS_KEY`).
 - 앱: 카드 `ui/screens/community/UrgentQuestUi.kt` · 출발 · 달리는 중 · 결과 `ui/screens/walk/UrgentQuestRun.kt`(`UrgentQuestStartHost` 는 앱 맨 위) · 출발 알람 `service/UrgentQuestAlert.kt` ·
   값 `data/repo/UrgentQuestStore.kt`(참여한 퀘스트 창을 폰에 — 결과 화면이 서버 답 전에도 안다). 운영자 페이지 "긴급 퀘스트" 탭. 서버 검사 `supabase/tests/urgent_quest_test.sql`.
+- 폰 시험 뒤(서버 0147): 참여한 퀘스트가 끝나기 전엔 대기실 · 번개 참가를 서버가 막고(트리거 · 끄기 `urgent_quest_guard` false), 그 반대면 퀘스트 참여를 거절 — **`public.urgent_quest_join` 은 0147 이 마지막 정의다**.
+  로그아웃하면 출발 전 참여를 취소 · 참여하면 아래 "참여했어요" 줄 · 출발 뒤 참여자 카드는 "퀘스트 진행 중" + "지금 출발하기"(문서 맨 아래).
 
 ## 최신 — 이야기 범위 메뉴 · 업적 2판 · 이번 주 챌린지 (2026-12-11, 서버 0144)
 

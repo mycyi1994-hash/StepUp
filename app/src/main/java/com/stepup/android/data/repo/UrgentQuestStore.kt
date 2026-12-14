@@ -104,6 +104,17 @@ object UrgentQuestStore {
         return saved.takeIf { it.covers(startedAt) }
     }
 
+    /**
+     * 로그아웃 전 — 이 계정이 참여한 퀘스트가 아직 출발 전이면 참여를 취소한다(2026-12-14 사용자: 로그아웃한 계정이 참여 인원에 남았다).
+     * 로그인이 남아 있을 때 부른다. 끊겼으면 그대로 넘어간다(서버에는 참여가 남는다).
+     */
+    suspend fun leaveBeforeSignOut() {
+        val a = api ?: return
+        val q = quest ?: refresh()?.takeIf { it.enabled }?.quest ?: return
+        if (!q.isJoined || System.currentTimeMillis() >= q.startLocal) return
+        if (a.join(q.id, false) is ChallengeResult.Ok) forget(q.id)
+    }
+
     fun forgetAccount() {
         _state.value = null
         prefs?.edit()?.clear()?.apply()

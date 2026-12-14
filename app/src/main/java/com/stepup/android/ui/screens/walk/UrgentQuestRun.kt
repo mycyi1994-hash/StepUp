@@ -322,6 +322,9 @@ fun UrgentQuestStartHost(onRunStarted: () -> Unit) {
     }
 }
 
+/** 긴급 퀘스트 카드의 "지금 출발하기" — 저절로 출발하지 못한 퀘스트를 다시 켜 보게 한다(앱 맨 위 [UrgentQuestStartHost] 가 켠다) */
+internal fun requestQuestStart() = QuestRunStart.retry()
+
 /** 이미 러닝을 켠(켜려 한) 퀘스트 — 앱이 살아 있는 동안 */
 private object QuestRunStart {
     @Volatile var handled: Long? = null
@@ -329,5 +332,9 @@ private object QuestRunStart {
 
     fun mark(questId: Long) {
         handled = questId
+    }
+
+    fun retry() {
+        handled = null
     }
 }

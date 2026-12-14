@@ -26,12 +26,6 @@
     <string name="uq_notify">긴급 퀘스트 알림</string>
     <string name="uq_notify_setting_t">긴급 퀘스트</string>
     <string name="uq_notify_setting_s">퀘스트가 열리면 알려 드려요</string>
-    <string name="uq_row_start">출발</string>
-    <string name="uq_row_distance">거리</string>
-    <string name="uq_row_limit">완주 시간</string>
-    <string name="uq_row_limit_value">출발 뒤 %1$d분 안</string>
-    <string name="uq_row_energy">체력</string>
-    <string name="uq_row_energy_value">쓰지 않아요</string>
     <string name="uq_box_name">프리미엄 상자</string>
     <string name="item_name_quest_box">프리미엄 상자</string>
     <string name="uq_box_effect">열면 아이템과 러너 경험치가 나와요</string>
@@ -56,4 +50,11 @@
     <string name="uq_result_done">완주!</string>
     <string name="uq_result_not_done">완주하지 못했어요</string>
     <string name="uq_start_blocked">다른 러닝 중이라 긴급 퀘스트와 함께 출발하지 못했어요</string>
+    <string name="uq_detail_body">%1$s에 다 같이 출발해요. 출발하고 %2$d분 안에 %3$skm를 달리면 프리미엄 상자를 받아요.</string>
+    <string name="uq_detail_free">체력은 쓰지 않아요.</string>
+    <string name="uq_joined_bar">참여했어요. %1$s에 저절로 출발해요</string>
+    <string name="uq_in_progress">퀘스트 진행 중</string>
+    <string name="uq_start_now">지금 출발하기</string>
+    <string name="uq_join_busy_room">다른 함께 뛰기 대기실에 있어요. 거기서 나온 뒤에 참여할 수 있어요</string>
+    <string name="uq_join_busy_flash">이 시간에 참가한 번개러닝이 있어요. 번개 참가를 취소한 뒤에 참여할 수 있어요</string>
 </resources>

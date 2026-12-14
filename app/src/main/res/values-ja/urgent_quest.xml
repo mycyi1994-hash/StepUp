@@ -26,12 +26,6 @@
     <string name="uq_notify">緊急クエストの通知</string>
     <string name="uq_notify_setting_t">緊急クエスト</string>
     <string name="uq_notify_setting_s">クエストが始まるとお知らせします</string>
-    <string name="uq_row_start">スタート</string>
-    <string name="uq_row_distance">距離</string>
-    <string name="uq_row_limit">完走時間</string>
-    <string name="uq_row_limit_value">スタートから%1$d分以内</string>
-    <string name="uq_row_energy">体力</string>
-    <string name="uq_row_energy_value">使いません</string>
     <string name="uq_box_name">プレミアムボックス</string>
     <string name="item_name_quest_box">プレミアムボックス</string>
     <string name="uq_box_effect">開けるとアイテムとランナー経験値が出ます</string>
@@ -56,4 +50,11 @@
     <string name="uq_result_done">完走!</string>
     <string name="uq_result_not_done">完走できませんでした</string>
     <string name="uq_start_blocked">別のラン中のため、緊急クエストと一緒にスタートできませんでした</string>
+    <string name="uq_detail_body">%1$sにみんなで一斉にスタートします。スタートから%2$d分以内に%3$skm走るとプレミアムボックスがもらえます。</string>
+    <string name="uq_detail_free">体力は使いません。</string>
+    <string name="uq_joined_bar">参加しました。%1$sに自動でスタートします</string>
+    <string name="uq_in_progress">クエスト進行中</string>
+    <string name="uq_start_now">今すぐスタート</string>
+    <string name="uq_join_busy_room">ほかの一緒に走るロビーにいます。退出してから参加できます</string>
+    <string name="uq_join_busy_flash">この時間に参加中のフラッシュランがあります。参加を取り消してから参加できます</string>
 </resources>

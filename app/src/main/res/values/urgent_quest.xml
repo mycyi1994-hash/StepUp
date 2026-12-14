@@ -26,12 +26,6 @@
     <string name="uq_notify">Urgent quest alerts</string>
     <string name="uq_notify_setting_t">Urgent quests</string>
     <string name="uq_notify_setting_s">Tells you when a quest opens</string>
-    <string name="uq_row_start">Start</string>
-    <string name="uq_row_distance">Distance</string>
-    <string name="uq_row_limit">Time to finish</string>
-    <string name="uq_row_limit_value">Within %1$d min of the start</string>
-    <string name="uq_row_energy">Energy</string>
-    <string name="uq_row_energy_value">Not used</string>
     <string name="uq_box_name">Premium box</string>
     <string name="item_name_quest_box">Premium box</string>
     <string name="uq_box_effect">Open it for items and runner XP</string>
@@ -56,4 +50,11 @@
     <string name="uq_result_done">Finished!</string>
     <string name="uq_result_not_done">Didn\'t finish</string>
     <string name="uq_start_blocked">Another run is going, so you couldn\'t start the urgent quest with everyone</string>
+    <string name="uq_detail_body">Everyone starts together at %1$s. Run %3$s km within %2$d min of the start to get a premium box.</string>
+    <string name="uq_detail_free">No energy is used.</string>
+    <string name="uq_joined_bar">You\'re in. It starts on its own at %1$s</string>
+    <string name="uq_in_progress">Quest in progress</string>
+    <string name="uq_start_now">Start now</string>
+    <string name="uq_join_busy_room">You\'re in another group run lobby. Leave it first to join</string>
+    <string name="uq_join_busy_flash">You joined a flash run at this time. Cancel it first to join</string>
 </resources>

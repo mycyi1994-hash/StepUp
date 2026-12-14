@@ -73,6 +73,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.stepup.android.R
 import com.stepup.android.data.repo.BoardSyncState
 import com.stepup.android.domain.Post
+import com.stepup.android.domain.UrgentQuestPhase
 import com.stepup.android.ui.components.ButtonState
 import com.stepup.android.ui.components.PrimaryButton
 import com.stepup.android.ui.components.RimKind
@@ -321,9 +322,14 @@ internal fun FlashRunsTab(
     val quest = rememberUrgentQuest()
     val (joining, joinQuest) = rememberQuestJoin()
     val wantsJoin = questWantsJoin(quest, now)
+    val questDetail = rememberSaveable { mutableStateOf(false) }
     FlashRunsBody(
-        urgent = quest?.let { q -> { UrgentQuestSection(q, now, onJoinRequest = joinQuest) } },
+        urgent = quest?.let { q -> { UrgentQuestSection(q, now, onJoinRequest = joinQuest, detailState = questDetail) } },
         questJoin = if (wantsJoin) joinQuest else null,
+        questJoined = quest?.takeIf { q ->
+            q.isJoined && (q.phase(now) == UrgentQuestPhase.RECRUIT || q.phase(now) == UrgentQuestPhase.LAST_MINUTE)
+        }?.let { q -> { QuestJoinedBar(q, onClick = { questDetail.value = true }) } },
+        questBusy = quest?.let { q -> q.me?.recorded == false && now < q.deadlineLocal } == true,
         questJoining = joining,
         flashes = flashes,
         now = now,
@@ -373,6 +379,10 @@ internal fun FlashRunsBody(
     /** 모집 중인 긴급 퀘스트에 아직 참여하지 않았다 — 아래 주 버튼이 "참여하기" */
     questJoin: (() -> Unit)? = null,
     questJoining: Boolean = false,
+    /** 모집 중인 긴급 퀘스트에 참여했다 — 아래 주 버튼 자리에 "참여했어요" 줄 */
+    questJoined: (@Composable () -> Unit)? = null,
+    /** 참여한 긴급 퀘스트가 아직 끝나지 않았다 — 번개를 열 수 없으니(서버 0147) "번개러닝 열기"를 두지 않는다 */
+    questBusy: Boolean = false,
 ) {
     val hero = flashes.firstOrNull { it.meetAt > now } ?: flashes.firstOrNull()
     val rest = flashes.filter { it.id != hero?.id }
@@ -391,7 +401,8 @@ internal fun FlashRunsBody(
                 }
                 if (hero != null) {
                     item(key = "hero-${hero.id}") { FlashHeroCard(hero, now, onEnter = { onEnter(hero) }, busy = entering == hero.id) }
-                } else if (sync == BoardSyncState.Ready) {
+                } else if (sync == BoardSyncState.Ready && urgent == null) {
+                    // 긴급 퀘스트가 떠 있으면 "열린 번개러닝이 없어요"는 두지 않는다(2026-12-14 사용자)
                     item(key = "empty") { FlashEmptyCard() }
                 }
                 if (rest.isNotEmpty()) {
@@ -410,14 +421,16 @@ internal fun FlashRunsBody(
                     }
                 }
             }
-            if (questJoin != null) {
+            if (questJoined != null) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp, bottom = 12.dp)) { questJoined() }
+            } else if (questJoin != null) {
                 PrimaryButton(
                     stringResource(R.string.uq_join), onClick = questJoin,
                     state = if (questJoining) ButtonState.Loading else ButtonState.Idle,
                     modifier = Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp, bottom = 12.dp)
                         .testTag("urgent-join"),
                 )
-            } else PrimaryButton(
+            } else if (!questBusy) PrimaryButton(
                 stringResource(R.string.tv3_open_flash), onClick = onOpen,
                 state = if (opening) ButtonState.Loading else ButtonState.Idle,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp, bottom = 12.dp)
