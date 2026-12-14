@@ -2,11 +2,11 @@ import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { privateKeyToAccount, generatePrivateKey } from 'viem/accounts'
 import { verifyTypedData } from 'viem'
-import { linkWallet, linkWalletRequest, executeOp } from '../src/handlers.js'
+import { linkWallet, linkWalletRequest, linkIosProfile, executeOp } from '../src/handlers.js'
 import { HttpError } from '../src/supabase.js'
 import { toServerEvent, indexEvents, expireOps, pauseAll, keepPaused } from '../src/indexer.js'
 import { NONCE_CLASH, ALREADY_KNOWN, nonceBackoffMs } from '../src/handlers.js'
-import { walletLinkMessage, RELEASE_TYPES, releaseDomain } from '../src/typed.js'
+import { walletLinkMessage, iosProfileMessage, RELEASE_TYPES, releaseDomain } from '../src/typed.js'
 
 const USER = { id: 'f1f1f1f1-f1f1-f1f1-f1f1-f1f1f1f1f1f1' }
 const OP = '11111111-2222-3333-4444-555555555555'
@@ -34,7 +34,7 @@ function fakeDeps({ payload, rpcCalls = [], submitted = [], firstWallet = null }
     rpc: async (_env, fn, args) => {
       rpcCalls.push([fn, args])
       if (fn === 'attester_op_payload') return payload ? [payload] : []
-      if (fn === 'attester_wallet_link') return firstWallet
+      if (fn === 'attester_wallet_link' || fn === 'attester_ios_profile_link') return firstWallet
       return null
     },
     clients: () => ({
@@ -673,4 +673,21 @@ test('만료: 마진이 지나도 체인 시각이 기한 전이면(시퀀서가
   // 서명 전 작업은 체인에 있을 수 없다 — 체인 시각과 상관없이 되돌린다
   r = await run({ header: null, status: 'RESERVED' })
   assert.equal(r.out.expired, 1)
+})
+
+test('iOS 주소 확인은 전용 문장과 RPC만 쓴다. 첫 연결에도 가스 지급이나 자산 호출이 없다', async () => {
+  const wallet = privateKeyToAccount(generatePrivateKey())
+  const nonce = 'd'.repeat(32)
+  const input = { user: USER.id, address: wallet.address, nonce }
+  const signature = await wallet.signMessage({ message: iosProfileMessage(USER.id, nonce) })
+  const webSig = await wallet.signMessage({ message: walletLinkMessage(USER.id, nonce) })
+  const deps = fakeDeps({ firstWallet: true })
+  deps.clients = () => assert.fail('no transaction client')
+  assert.deepEqual(await linkIosProfile(req({ ...input, signature }, ''), { DRIP_WEI: '500' }, deps), { ok: true })
+  assert.deepEqual(deps.rpcCalls, [['attester_ios_profile_link', { p_user: USER.id, p_address: wallet.address, p_nonce: nonce }]])
+  await assert.rejects(linkWalletRequest(req({ ...input, signature }), env, deps), e => e.status === 400)
+  await assert.rejects(linkIosProfile(req({ ...input, signature: webSig }), env, deps), e => e.status === 400)
+  assert.equal(deps.rpcCalls.length, 1)
+  await assert.rejects(linkIosProfile(req({ ...input, signature }), env, fakeDeps()), e => e.status === 502)
+  await assert.rejects(linkIosProfile(req({ ...input, signature }), env, { limitUser: async () => true }), e => e.status === 429)
 })
