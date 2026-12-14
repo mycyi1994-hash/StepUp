@@ -264,6 +264,13 @@
       "verification": "Android 14/15 record captures on final source; see stage 8 report for limits"
     },
     {
+      "id": "Routes.CHALLENGES",
+      "parent": "Run",
+      "chrome": "Detail",
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
       "id": "Routes.UPDATE_HISTORY",
       "parent": "Profile",
       "chrome": "Detail",
@@ -882,6 +889,13 @@
       "verification": "pending"
     },
     {
+      "id": "ChallengesScreen",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/challenge/ChallengeScreens.kt",
+      "line": 91,
+      "implementation": "pending",
+      "verification": "pending"
+    },
+    {
       "id": "CoachingHomeScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/coaching/CoachingHomeScreen.kt",
       "line": 142,
@@ -1412,7 +1426,7 @@
     {
       "id": "MysteryBoxScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/gacha/MysteryBoxScreen.kt",
-      "line": 83,
+      "line": 84,
       "implementation": "신발 뽑기 디자인 26장(2026-09-28 전달본): 무료 · 상급 글자 탭 하나씩의 메인(DrawHome.kt), 안내창(DrawSheets.kt), 흐름(DrawFlowScreens.kt), 하단 탭 위 짧은 알림 — 수 · 연결 상태 · 결과는 서버 값만(v2 규칙 그대로) — see docs/redesign/shoe-draw-v3/README.md",
       "verification": "ShoeDrawTabsDesignTest (Experience QA community suite, screen-gallery/shoe-draw-v3/: in-app example server 03→01→15→17→09→10→02→16→04→06, 12 · 23 · 13 · 14 · 26 · 20, 22→21, device sizes 360×800 · 390×844 · 412×915 · font 1.3 · light with zero-scroll checks, direct scenes 05 · 07 · 08 · 11 · 18 · 19 · 22 · 24 · 25 · 26 + light · large font · 320dp) + ShoeDrawTest (rules, screen-gallery/shoe-draw/) + ShoeDrawHomeTest · ShoeDrawFlowTest (unit); local compile only — emulator run pending CI",
       "evidence": "docs/redesign/shoe-draw-v3/README.md"
@@ -1420,7 +1434,7 @@
     {
       "id": "HomeScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt",
-      "line": 110,
+      "line": 112,
       "implementation": "S2 batch 1 (PR #27): see docs/redesign/s2/STATUS.md",
       "verification": "443d4fb: Experience QA run 36298258448 passed (Android 15); home 390dp normal and home background-next captures reviewed by Claude — both show new home_bg photos (Gamcheon, Jamsil haze); the 30-photo set replaced the six s2_bg scenes (design/home-photos/README.md)",
       "evidence": "CHARACTER-FREE-STAGE2-2026-09-25-KO.md",
@@ -1555,7 +1569,7 @@
     {
       "id": "AchievementsScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/profile/AchievementsScreen.kt",
-      "line": 296,
+      "line": 314,
       "implementation": "record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md",
       "verification": "Android 14/15 record captures on final source; see stage 8 report for limits",
       "notes": "shared component finish; see SHARED-COMPONENT-FINISH-2026-09-24-KO.md; native verification pending"
@@ -1595,21 +1609,21 @@
     {
       "id": "PupAlbumMoreScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt",
-      "line": 81,
+      "line": 85,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupFriendsScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt",
-      "line": 58,
+      "line": 62,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupFriendRoomScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt",
-      "line": 138,
+      "line": 142,
       "implementation": "pending",
       "verification": "pending"
     },
@@ -1630,21 +1644,21 @@
     {
       "id": "PupBasketScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
-      "line": 138,
+      "line": 139,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupNameScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
-      "line": 227,
+      "line": 267,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupGiftScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt",
-      "line": 287,
+      "line": 327,
       "implementation": "pending",
       "verification": "pending"
     },
@@ -1665,28 +1679,28 @@
     {
       "id": "PupStageUpScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
-      "line": 87,
+      "line": 89,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupGraduateScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
-      "line": 128,
+      "line": 130,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupRenameScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
-      "line": 252,
+      "line": 296,
       "implementation": "pending",
       "verification": "pending"
     },
     {
       "id": "PupAlbumScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt",
-      "line": 284,
+      "line": 328,
       "implementation": "pending",
       "verification": "pending"
     },
@@ -1896,14 +1910,14 @@
     {
       "id": "RunGoalsScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt",
-      "line": 340,
+      "line": 362,
       "implementation": "Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md",
       "verification": "f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them."
     },
     {
       "id": "RunGoalHistoryScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt",
-      "line": 395,
+      "line": 417,
       "implementation": "Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md",
       "verification": "f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them."
     },
@@ -1947,6 +1961,13 @@
       "verification": "pending"
     },
     {
+      "kind": "Popup",
+      "owner": "StoryFeedHead",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/community/stories/StoriesTab.kt",
+      "line": 787,
+      "verification": "pending"
+    },
+    {
       "kind": "DialogPanel",
       "owner": "InviteDialog",
       "source": "app/src/main/java/com/stepup/android/ui/screens/events/EventsScreen.kt",
@@ -1964,7 +1985,14 @@
       "kind": "Dialog",
       "owner": "DrawFullPage",
       "source": "app/src/main/java/com/stepup/android/ui/screens/gacha/DrawV3Parts.kt",
-      "line": 399,
+      "line": 403,
+      "verification": "pending"
+    },
+    {
+      "kind": "Popup",
+      "owner": "RewardTrackA",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt",
+      "line": 712,
       "verification": "pending"
     },
     {
@@ -2025,9 +2053,16 @@
     },
     {
       "kind": "Dialog",
+      "owner": "PupPhotoStrip",
+      "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt",
+      "line": 329,
+      "verification": "pending"
+    },
+    {
+      "kind": "Dialog",
       "owner": "PupSoonDialog",
       "source": "app/src/main/java/com/stepup/android/ui/screens/pup/PupSoon.kt",
-      "line": 107,
+      "line": 126,
       "verification": "pending"
     },
     {
