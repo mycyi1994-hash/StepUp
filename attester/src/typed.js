@@ -208,3 +208,8 @@ export function statsSyncMessage(p) {
     deadline: BigInt(p.deadline_unix),
   }
 }
+
+// iOS의 선택적 계정 주소 확인. 웹의 수령 주소 등록 문장과 호환되지 않는다(0145).
+export function iosProfileMessage(user, nonce) {
+  return 'STEPUP iOS · 계정 주소 확인\n계정: ' + user + '\n확인 번호: ' + nonce + '\n'
+}
