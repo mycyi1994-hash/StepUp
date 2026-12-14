@@ -20,3 +20,54 @@
 | 보상 | 완주하면 **프리미엄 상자**(긴급 퀘스트 전용, 새 상자) 하나 — 아이템 위주 + 러너 경험치. SUP 없음 | 사용자 |
 | 알림 | 열릴 때 푸시 · 출발 시각 푸시(참여한 사람). 끄기 = 탭의 "긴급 퀘스트 알림" · 설정 › 알림 | 사용자 "좋아" |
 | 운영자 페이지 | "긴급 퀘스트" 탭 — 오늘 상태 · 지금 발동(시험) · 끄기 · 프리미엄 상자 표 고치기. 아이템 지급에 프리미엄 상자 | 사용자 |
+
+## 만든 것
+
+### 서버 0145 (`supabase/migrations/0145_urgent_quest.sql`)
+
+- 켜기 `urgent_quest_rule`: **OFF**(기본, 아무에게도 안 보임) · **TEST**(시험 계정 + 테스트 APK 를 마지막으로 쓴 계정에만) · **ON**(스토어 번호 `urgent_quest_min_version` 34 이상의 앱 + 시험하는 사람).
+  시험하는 사람 = `economy.test_accounts` 또는 `app_clients.version_name` 이 `-test` 로 끝나는 계정(`economy.urgent_quest_tester`) — 테스트 APK(debug · qa)는 동기화 때 판 이름 끝에 `-test` 를 붙여 알린다.
+  스토어 판 · 스토어 미리보기 판은 붙이지 않는다.
+- 그날의 퀘스트(`economy.urgent_quests`)는 그날 처음 물을 때 만든다(서버에 cron 이 없다). 여는 때 · 모집 길이는 그때 굴려 적고, 여는 때 전에는 앱에 보내지 않는다.
+- 앱 함수: `urgent_quest_now()` · `urgent_quest_join(퀘스트, 참여)` · `urgent_quest_ping(퀘스트, km)`(마지막 1분 · 달리는 중 — "보고 있다") ·
+  `urgent_quest_notify_set(켬)` · `urgent_quest_result(러닝 시작 시각)` · `quest_box_open(요청 번호)`. 거절은 23514(까닭 글).
+- 퀘스트 러닝은 **평소 혼자 러닝으로 올린다** — `record_session` 껍데기(0131 본문 + 아래)가 참여한 사람의 출발 2분 전 ~ 늦은 출발 끝(`urgent_quest_late_min` 10분) 안에
+  시작한 러닝이면 `economy.urgent_quest_settle` 이 쓴 에너지 · 닳은 내구도 · SUP 를 되돌리고(`energy_pool 'QUEST'`) 완주(거리 · 시간)를 본다.
+  완주하면 가방에 `QUEST_BOX` 하나, 그 러닝의 보상 걸음 × (배수 − 1) 만큼 러너 걸음을 더 준다(`economy.runner_bonus_steps` — 하루 48,000 상한 밖).
+  **`public.record_session` 은 0145 가 마지막 정의다** — 다시 고칠 때 0145 를 복사한다. 이번 주 챌린지(0144)는 QUEST 러닝을 세지 않는다.
+- 프리미엄 상자 `quest_box_open`: 아이템 `quest_box_item_rolls`(2)번 굴림(표 `economy.quest_box_table` — 운영자 페이지에서 고침) + 러너 걸음 3,000 ~ 8,000.
+  같은 요청 번호면 같은 답(replay). 예전 앱은 모르는 아이템을 가방에서 숨긴다.
+- 푸시: 여는 알림 `QUEST_OPEN`(모집 마감 1분 전까지 · 알림 끈 사람 빼고 · 퀘스트가 열리는 사람에게만) · 출발 알림 `QUEST_START`(참여했고 아직 러닝 소식이 없는 사람). 링크 `quest`.
+  보내는 일은 `economy.urgent_quest_tick` — 앱이 `urgent_quest_now` 를 물을 때 · 운영자 "지금 열기" · `urgent_quest_tick`(머리글 `x-stats-key`, GitHub Actions `urgent-quest-tick.yml` 19 ~ 23시 5분마다).
+- 운영자: `ops_urgent_quest` · `ops_urgent_quest_fire(모집 분)` · `ops_urgent_quest_cancel` · `ops_urgent_quest_set(설정, 값)` · `ops_quest_box_set(표)` — 큰 일은 키를 한 번 더.
+- 서버 검사 `supabase/tests/urgent_quest_test.sql`.
+
+### 운영자 페이지 "긴급 퀘스트" 탭 (`web/ops/`)
+
+오늘 퀘스트(여는 때 · 출발 · 참여 · 완주) · 켜기(OFF / TEST / ON) · 지금 열기(모집 N분 — 시험용, 진행 중인 퀘스트가 없을 때 · 하루 몇 번이든) · 끄기 · 설정 열둘 · 프리미엄 상자 표.
+아이템 지급에도 프리미엄 상자가 있다(전부터 있던 "아이템 지급" 그대로 — 종류에서 고른다).
+
+### 앱
+
+- 데이터 `domain/UrgentQuest.kt` · `data/remote/UrgentQuestApi.kt` · `data/repo/UrgentQuestStore.kt`(동기화 때 다시 읽음 · 참여한 퀘스트의 창을 폰에 적어 둔다 — 결과 화면이 서버 답 전에도 퀘스트 러닝인지 안다).
+- 번개러닝 탭 맨 위 카드(`ui/screens/community/UrgentQuestUi.kt`): 모집 중 노랑(사이렌 · 남은 시간 · 막대) → 참여하면 파랑 → 마지막 1분 검은 띠 "마감 임박"과 노랑 ↔ 빨강 테두리 → 출발 뒤 달리는 · 완주 인원.
+  아래 주 버튼이 모집 중이면 "참여하기"(번개 만들기 대신). 보상 줄 → 상자 안내, 출발 뒤에는 알림 켜기 줄. 자세히 시트(출발 · 거리 · 완주 시간 · 체력 · 보상).
+- 출발(`ui/screens/walk/UrgentQuestRun.kt` `UrgentQuestStartHost` — 앱 맨 위): 출발 6초 전 출발 연출(`CrewLaunch`) → 출발 시각에 혼자 러닝을 켠다. 늦은 출발 창 안에 돌아오면 그때.
+  앱이 뒤면 출발 알람(`service/UrgentQuestAlert.kt` — AlarmManager, 채널 `urgent_quest`, 앞이면 울리지 않음) + 서버 출발 푸시.
+- 달리는 중: 신발 칸 · 챌린지 줄 대신 노란 카드(남은 거리 · 순위 · 막대). 결과: 보상 · 신발 칸 대신 완주 · 순위 · 더 받은 경험치 · "상자 열기"(서버가 퀘스트로 보지 않으면 예전 결과).
+- 아이템 탭: 프리미엄 상자 카드(가진 때만) · "열기" → 상자 시트(나온 아이템 · 러너 경험치 · 하나 더). 설정 › 알림 "긴급 퀘스트"(서버가 켠 사람에게만).
+- 글 `res/values*/urgent_quest.xml`(4개 언어) · 그림 `drawable-nodpi/quest_*.webp`(시안). 검사 `UrgentQuestTest`.
+
+### 시안과 다른 점
+
+- 시안의 "대기실 열기" 버튼과 칩 줄은 두지 않았다 — 출발은 저절로(누를 것 없음), 알약 칩 줄은 앱 디자인 규칙(StepUpUi)이 막는다.
+- 달리는 중 화면 위 "긴급 퀘스트" 칩은 두지 않았다 — 노란 카드가 그 자리.
+- 퀘스트 러닝은 번개 대기실을 거치지 않는 혼자 러닝 모양이다(서버가 출발 시각 창으로 가른다) — 번개 인원 보너스 · 대기실 명단은 없다.
+
+## 시험하는 법
+
+1. 배포(0145 · push-send 다시 올리기 · 운영자 페이지).
+2. 테스트 APK(이 판 이후)를 깔고 로그인 — 동기화 때 서버에 "-test" 판이 적힌다. 또는 시험 계정.
+3. 운영자 페이지 › 긴급 퀘스트 › 켜기 **TEST** → "지금 열기"(모집 2 ~ 5분). TEST 는 시험하는 사람에게만 보이고 푸시도 그들에게만 간다 — 스토어 앱 사용자는 아무것도 받지 않는다.
+4. 번개러닝 탭 맨 위 카드 → 참여 → 앱을 뒤로 보내 두면 출발 시각에 알람 · 푸시, 앞이면 출발 연출 뒤 러닝. 3km(또는 설정 `urgent_quest_km` 을 0.5 로 낮춰) → 결과 · 상자.
+5. 끝나면 운영자 페이지에서 끄기 · 다시 OFF. 하루 한 번 저절로 열리는 것은 TEST 로 둔 날 19 ~ 22시에 본다.

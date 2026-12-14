@@ -164,7 +164,11 @@ fun ChallengeFinishLines(km: Double?, modifier: Modifier = Modifier) {
 private fun soloRunStart(): Long? {
     val flow = remember {
         com.stepup.android.service.WalkSessionService.state
-            .map { if (it.group == com.stepup.android.service.RunGroup.NONE && it.startedAt > 0L) it.startedAt else null }
+            // 긴급 퀘스트 러닝(0145)은 챌린지에 들지 않는다(서버도 energy_pool QUEST 를 뺀다)
+            .map {
+                if (it.group == com.stepup.android.service.RunGroup.NONE && it.startedAt > 0L &&
+                    !com.stepup.android.data.repo.UrgentQuestStore.isQuestRun(it.startedAt)) it.startedAt else null
+            }
             .distinctUntilChanged()
     }
     val start by flow.collectAsState(initial = null)

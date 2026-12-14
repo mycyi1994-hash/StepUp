@@ -139,6 +139,8 @@ internal fun RunV3Result(
     deleting: Boolean = false,
     onRetryDelete: (() -> Unit)? = null,
     onDeleteBack: () -> Unit = {},
+    /** 긴급 퀘스트 러닝(0145) — 보상 · 신발 칸 대신 이 칸(완주 · 순위 · 상자) */
+    quest: (@Composable () -> Unit)? = null,
 ) {
     val c = StepUpUi.colors
     val t = runTone()
@@ -234,11 +236,13 @@ internal fun RunV3Result(
                         }
                     }
                 }
-                if (reward != null) {
+                if (quest != null) {
+                    quest()
+                } else if (reward != null) {
                     SectionTitle(stringResource(R.string.result_reward))
                     RewardCard(reward, rows, sentence, accent, onReason, onHistory)
                 }
-                if (shoe != null) {
+                if (shoe != null && quest == null) {
                     Spacer(Modifier.height(12.dp))
                     RunShoeCard(shoe, shoePercent, onRepair = onShoeRepair)
                 }
