@@ -214,7 +214,7 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | HomeScreen | app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt:112 | S2 batch 1 (PR #27): see docs/redesign/s2/STATUS.md | 443d4fb: Experience QA run 36298258448 passed (Android 15); home 390dp normal and home background-next captures reviewed by Claude — both show new home_bg photos (Gamcheon, Jamsil haze); the 30-photo set replaced the six s2_bg scenes (design/home-photos/README.md) |
 | InviteScreen | app/src/main/java/com/stepup/android/ui/screens/invite/InviteScreen.kt:154 | pending | pending |
 | BagScreen | app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt:94 | pending | pending |
-| BagUsedScreen | app/src/main/java/com/stepup/android/ui/screens/items/BagV3.kt:594 | pending | pending |
+| BagUsedScreen | app/src/main/java/com/stepup/android/ui/screens/items/BagV3.kt:602 | pending | pending |
 | ItemsScreen | app/src/main/java/com/stepup/android/ui/screens/items/ItemsScreen.kt:93 | S2 batch C (PR #30): see docs/redesign/s2/STATUS.md | 148d684: Experience QA run 36236519563 passed (Android 15); this screen is not in the PR capture set — S2 layout not visually verified on device |
 | ShoeUpgradeScreen | app/src/main/java/com/stepup/android/ui/screens/items/ShoeUpgradeScreen.kt:152 | 신발 강화 — 파란 톤 v4 강화 전달본 UP01–UP15 · UP18(UP16 없음, UP17 은 2026-10-04 재료 규칙으로 없어짐): see docs/redesign/blue-v4-2026-10/IMPLEMENTATION-REPORT.md · docs/redesign/shoe-upgrade-2026-10-01/README.md — 재료 신발 3개 · 확률(0054 forge_*, 규칙 forge-v2) | ShoeUpgradeDesignTest (Experience QA community suite, screen-gallery/shoe-upgrade/) + ShoeForgeTest (unit) + supabase/tests forge block: device run pending |
 | SneakerDetailScreen | app/src/main/java/com/stepup/android/ui/screens/items/SneakerDetailScreen.kt:151 | 보유 신발 상세 v1(2026-09-28 전달본): see docs/redesign/shoe-detail-v1/README.md — detail (ShoeDetailContent) | ShoeDetailDesignTest (Experience QA community suite, screen-gallery/shoe-detail-v1/) + ShoeDetailModelTest (unit): device run pending |
@@ -294,7 +294,7 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | DrawFullPage | Dialog | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawV3Parts.kt:403 | pending |
 | RewardTrackA | Popup | app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt:712 | pending |
 | InviteScreen | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/invite/InviteScreen.kt:207 | pending |
-| FullScreenLayer | Dialog | app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt:439 | pending |
+| FullScreenLayer | Dialog | app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt:456 | pending |
 | CopiesDialog | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/items/ItemsScreen.kt:543 | pending |
 | XpBottleScreen | Dialog | app/src/main/java/com/stepup/android/ui/screens/items/XpBottle.kt:115 | pending |
 | LbSheetHost | ModalBottomSheet | app/src/main/java/com/stepup/android/ui/screens/leaderboard/LeaderboardScreen.kt:1064 | pending |
