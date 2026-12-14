@@ -1,0 +1,32 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 업적 2판(2026-12-11 시안 D안) -->
+<resources>
+    <string name="ach2_name">%1$s %2$s</string>
+    <string name="ach2_closest">最接近的下一个成就</string>
+    <string name="ach2_tiers">阶段</string>
+    <string name="ach2_new">新成就</string>
+    <string name="ach2_view">查看成就</string>
+    <string name="ach2_amt_steps">%1$s步</string>
+    <string name="ach2_amt_km">%1$s km</string>
+    <string name="ach2_amt_runs">%1$s次</string>
+    <string name="ach2_amt_days">%1$s天</string>
+    <string name="ach2_amt_sup">%1$s SUP</string>
+    <string name="ach2_amt_draws">%1$s次</string>
+    <string name="ach2_amt_slots">%1$s格</string>
+    <string name="ach2_amt_times">%1$s次</string>
+    <string name="ach2_amt_count">%1$s个</string>
+    <string name="ach2_amt_level">Lv.%1$s</string>
+    <string name="ach2_goal_steps">累计%1$s步</string>
+    <string name="ach2_goal_km">累计%1$s km</string>
+    <string name="ach2_goal_runs">跑步%1$s次</string>
+    <string name="ach2_goal_streak">目标连续%1$s天</string>
+    <string name="ach2_goal_sup">累计%1$s SUP</string>
+    <string name="ach2_goal_draws">抽取%1$s次</string>
+    <string name="ach2_goal_slots">图鉴%1$s格</string>
+    <string name="ach2_goal_upgrade">升级%1$s次</string>
+    <string name="ach2_goal_party">派对跑完赛%1$s次</string>
+    <string name="ach2_goal_event">活动奖励%1$s次</string>
+    <string name="ach2_goal_crew">加入%1$s个跑团</string>
+    <string name="ach2_goal_post">帖子%1$s篇</string>
+    <string name="ach2_goal_level">跑鞋Lv.%1$s</string>
+</resources>

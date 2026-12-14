@@ -49,6 +49,7 @@ fun ProfileScreen(
     val recent by viewModel.recent.collectAsStateWithLifecycle()
     val runnerLevel by viewModel.runnerLevel.collectAsStateWithLifecycle()
     val achievementList by achievementsModel.achievements.collectAsStateWithLifecycle()
+    val achievementDates by achievementsModel.dates.collectAsStateWithLifecycle()
     // 크루 러닝 줄의 크루 이름 — 크루 목록(서버)에서. 모르는 크루면 "크루 러닝"
     val crews by remember { ServiceLocator.crewCards.cards }.collectAsStateWithLifecycle()
     var runnerInfo by rememberSaveable { mutableStateOf(false) }
@@ -88,6 +89,7 @@ fun ProfileScreen(
                     crewOf = { id -> crews.firstOrNull { it.id == id }?.let { RecordCrew(it.name, it.bg) } },
                     onOpenRun = onOpenRun,
                     achievements = achievementList.takeIf { it.isNotEmpty() }?.let { list -> list.count { it.unlocked } to list.size },
+                    recentMedals = com.stepup.android.domain.AchievementBook.recent(achievementList, achievementDates, 3),
                     runnerLevel = runnerLevel,
                     onOpenRunnerLevel = { runnerInfo = true },
                     onOpenAchievements = onOpenAchievements,

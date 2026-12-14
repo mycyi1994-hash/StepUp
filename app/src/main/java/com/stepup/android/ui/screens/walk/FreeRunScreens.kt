@@ -625,6 +625,10 @@ private fun FreeRunMapLive(
                 Spacer(Modifier.height(12.dp))
                 RunShoeStrip(shoe, numbers.durability)
             }
+            // 이번 주 챌린지(시안 08) — 달성에 가장 가까운 하나(혼자 러닝 · 참여한 것만)
+            com.stepup.android.ui.screens.challenge.ChallengeRunLine(
+                (numbers.distance as? FreeDistance.Km)?.km, Modifier.padding(top = 12.dp),
+            )
             Spacer(Modifier.height(14.dp))
             if (locked) {
                 // 자리만 — 위 덮개 위에 "길게 눌러 해제"를 같은 자리에 그린다
@@ -1111,6 +1115,8 @@ internal fun ColumnScope.FreeFinishSheetContent(
     RunSheetText(stringResource(R.string.run_finish_title))
     Spacer(Modifier.height(6.dp))
     FreeTimeDistance(time, distance, Modifier.align(Alignment.Start).testTag("run-end-line"))
+    // 이번 주 챌린지(시안 09) — 저장하면 달성 · 이번 러닝으로 움직인 것
+    com.stepup.android.ui.screens.challenge.ChallengeFinishLines((distance as? FreeDistance.Km)?.km, Modifier.padding(top = 14.dp))
     Spacer(Modifier.height(18.dp))
     FreeRunButton(stringResource(R.string.run_free_save_finish), onSave, Modifier.fillMaxWidth().testTag("run-end-save"))
     Spacer(Modifier.height(10.dp))

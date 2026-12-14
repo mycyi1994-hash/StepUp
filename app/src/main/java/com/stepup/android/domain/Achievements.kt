@@ -228,4 +228,71 @@ object AchievementBook {
             val value = part.substringAfter('=', "").trim().toDoubleOrNull()
             if (id.isEmpty() || value == null || !value.isFinite() || value <= 0.0) null else id to value
         }.toMap()
+
+    // ── 딴 날짜 · 새 업적(2026-12-11 업적 시안) ─────────────────────────
+
+    /** 업적 하나의 열쇠 — "DISTANCE:4"(티어는 0부터) */
+    fun key(category: AchievementCategory, tier: Int): String = "${category.id}:$tier"
+
+    fun key(achievement: Achievement): String = key(achievement.category, achievement.tier)
+
+    /** 날짜를 모르는 업적(날짜를 적기 전에 딴 것) */
+    const val UNKNOWN_DAY: Long = 0L
+
+    /**
+     * 열린 업적 가운데 날짜가 없는 것에 날짜를 붙인다 — [dates] 가 null 이면(이 계정에서 처음 세는 때) 이미 열린 것은 모두
+     * 날짜 모름([UNKNOWN_DAY]), 아니면 [today](epoch day). 돌려주는 것은 새로 붙인 것만.
+     */
+    fun stamp(book: List<Achievement>, dates: Map<String, Long>?, today: Long): Map<String, Long> =
+        book.filter { it.unlocked && (dates == null || key(it) !in dates) }
+            .associate { key(it) to if (dates == null) UNKNOWN_DAY else today }
+
+    /** 저장 글자 — "DISTANCE:4=20431;STEPS:0=0" */
+    fun encodeDates(dates: Map<String, Long>): String =
+        dates.entries.sortedBy { it.key }.joinToString(";") { "${it.key}=${it.value}" }
+
+    /** [encodeDates] 를 되읽는다. 적은 적이 없으면 null(처음 세는 때) */
+    fun decodeDates(raw: String?): Map<String, Long>? {
+        if (raw == null) return null
+        return raw.split(';').mapNotNull { part ->
+            val id = part.substringBefore('=', "").trim()
+            val day = part.substringAfter('=', "").trim().toLongOrNull()
+            if (id.isEmpty() || day == null || day < 0) null else id to day
+        }.toMap()
+    }
+
+    /** 카테고리 하나의 지금 모습 — 딴 마지막 티어(없으면 null) · 다음 티어(다 땄으면 null) */
+    data class Track(
+        val category: AchievementCategory,
+        val tiers: List<Achievement>,
+    ) {
+        val reached: Achievement? get() = tiers.lastOrNull { it.unlocked }
+        val next: Achievement? get() = tiers.firstOrNull { !it.unlocked }
+        val unlockedCount: Int get() = tiers.count { it.unlocked }
+        val current: Double get() = tiers.firstOrNull()?.current ?: 0.0
+        /** 다음 티어까지의 진행 — 다 땄으면 1 */
+        val progress: Float get() = next?.progress ?: 1f
+    }
+
+    fun tracks(book: List<Achievement>): List<Track> =
+        book.groupBy { it.category }.map { (category, tiers) -> Track(category, tiers.sortedBy { it.tier }) }
+
+    /** 전체 목록 차례 — 진행률 높은 순(다 딴 카테고리는 맨 뒤), 같으면 카테고리 차례 */
+    fun byProgress(tracks: List<Track>): List<Track> =
+        tracks.sortedWith(compareBy<Track> { it.next == null }.thenByDescending { it.progress }.thenBy { it.category.ordinal })
+
+    /** 가장 가까운 다음 업적 — 아직 안 딴 다음 티어 가운데 진행률이 가장 높은 것. 모두 0 이면 첫 카테고리의 다음 */
+    fun closest(tracks: List<Track>): Achievement? =
+        tracks.mapNotNull { it.next }.sortedWith(compareByDescending<Achievement> { it.progress }.thenBy { it.category.ordinal }).firstOrNull()
+
+    /** 최근 딴 차례 — 날짜가 큰 것부터(모르는 날짜는 뒤), 같은 날이면 높은 티어 · 높은 등급 */
+    fun recent(book: List<Achievement>, dates: Map<String, Long>, limit: Int): List<Achievement> =
+        book.filter { it.unlocked }
+            .sortedWith(
+                compareByDescending<Achievement> { dates[key(it)] ?: UNKNOWN_DAY }
+                    .thenByDescending { it.grade.ordinal }
+                    .thenByDescending { it.tier },
+            )
+            .take(limit)
 }
+

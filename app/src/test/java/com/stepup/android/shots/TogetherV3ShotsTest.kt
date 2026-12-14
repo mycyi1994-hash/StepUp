@@ -185,7 +185,7 @@ class TogetherV3ShotsTest {
                     Column(Modifier.fillMaxSize()) {
                         LazyColumn(Modifier.fillMaxWidth().weight(1f), contentPadding = PaddingValues(horizontal = 16.dp)) {
                             item {
-                                StoryFeedHead(StoryOrigin(GeoPoint(37.55, 126.91), "마포구", manual = true), StoryRange.KM1, {}, {})
+                                StoryFeedHead(StoryOrigin(GeoPoint(37.55, 126.91), "마포구", manual = true), StoryRange.KM1, com.stepup.android.domain.StorySort.LATEST, {}, {}, {}, {})
                             }
                             items(posts, key = { it.id }) { post ->
                                 StoryFeedCard(

@@ -232,10 +232,15 @@ class AchievementsViewModel(
         val trusted = combine(prefs.economyOwnerFlow.distinctUntilChanged(), crewsLoaded, postsLoaded) { economyOwner, crews, posts ->
             AchievementBook.trusted(economyMine = RecordingOwner.userId(who) == economyOwner, crewsLoaded = crews, postsLoaded = posts)
         }
-        combine(current, trusted, prefs.achievementBest(who).distinctUntilChanged()) { m, trust, best ->
+        combine(
+            current, trusted, prefs.achievementBest(who).distinctUntilChanged(), prefs.achievementDates(who).distinctUntilChanged(),
+        ) { m, trust, best, dates ->
             val raised = AchievementBook.raised(m, best, trust)
             if (raised.isNotEmpty()) prefs.raiseAchievementBest(who, raised)
             val book = AchievementBook.build(m, AchievementBook.mergeBest(best, raised))
+            // 딴 날 — 이 계정에서 처음 세는 때는 이미 열린 것을 날짜 모름으로(알리지 않는다), 그 뒤로 새로 열린 것은 오늘로 · 새 업적 알림
+            val stamps = AchievementBook.stamp(book, dates, java.time.LocalDate.now().toEpochDay())
+            if (stamps.isNotEmpty()) prefs.stampAchievements(who, stamps, announce = dates != null)
             // 새로 열린 업적이 있으면 소리 한 번(sfx_achievement) — 이 폰에서 처음 세는 때(최고값이 비었다)는 울리지 않는다
             val opened = raised.any { (id, value) ->
                 val before = best[id] ?: 0.0
@@ -248,6 +253,24 @@ class AchievementsViewModel(
             book
         }
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    private val ownerNow = owner.distinctUntilChanged().stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    /** 업적마다 딴 날(epoch day, 0 = 모름) */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val dates: StateFlow<Map<String, Long>> = owner.distinctUntilChanged().flatMapLatest { who ->
+        prefs.achievementDates(who).map { it.orEmpty() }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyMap())
+
+    /** 아직 알리지 않은 새 업적 — 딴 차례 */
+    @OptIn(ExperimentalCoroutinesApi::class)
+    val fresh: StateFlow<List<String>> = owner.distinctUntilChanged().flatMapLatest { who -> prefs.achievementNew(who) }
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
+
+    fun freshSeen() {
+        val who = ownerNow.value ?: return
+        viewModelScope.launch { prefs.clearAchievementNew(who) }
+    }
 
     companion object {
         val Factory = viewModelFactory {
@@ -283,112 +306,23 @@ private data class EconomyCounts(
     val eventClaims: Int,
 )
 
-/** 업적 묶음(위 칩) — 전체 · 러닝 · 신발 · 크루 */
-internal enum class AchievementGroup(val categories: Set<AchievementCategory>?) {
-    ALL(null),
-    RUN(setOf(AchievementCategory.STEPS, AchievementCategory.DISTANCE, AchievementCategory.SESSIONS, AchievementCategory.STREAK,
-        AchievementCategory.SUP, AchievementCategory.EVENT)),
-    SHOES(setOf(AchievementCategory.MINT, AchievementCategory.COLLECTION, AchievementCategory.UPGRADE, AchievementCategory.LEVEL)),
-    CREW(setOf(AchievementCategory.PARTY, AchievementCategory.CREW, AchievementCategory.POST)),
-    ;
-
-    fun has(a: Achievement): Boolean = categories == null || a.category in categories
-}
-
+/**
+ * 업적(2026-12-11 시안 D안) — 전체(02) · 한 가지(03). 한 가지는 같은 화면 안에서 열고 뒤로 가기로 닫는다.
+ * 새 업적 시트의 "업적 보기"로 오면 그 카테고리를 바로 연다([AchievementFocus]).
+ */
 @Composable
 fun AchievementsScreen(
     onBack: () -> Unit = {},
     viewModel: AchievementsViewModel = viewModel(factory = AchievementsViewModel.Factory),
 ) {
     val achievements by viewModel.achievements.collectAsStateWithLifecycle()
-    var group by rememberSaveable { mutableStateOf(AchievementGroup.ALL) }
-    AchievementsContent(achievements, group, onGroup = { group = it }, onBack = onBack)
-}
-
-/**
- * 업적 3판(2026-12-01 — docs/redesign/profile-2026-12-01 05) — 모은 업적 카드(반원 게이지 · N / 전체), 묶음 칩, 업적 카드
- * (아이콘 칸 · 목표 · 지금 / 목표 · 막대 — 이룬 것은 초록). 값은 [AchievementsViewModel] 이 센 실제 값이다.
- */
-@Composable
-internal fun AchievementsContent(
-    achievements: List<Achievement>,
-    group: AchievementGroup,
-    onGroup: (AchievementGroup) -> Unit,
-    onBack: () -> Unit = {},
-) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val unlocked = achievements.count { it.unlocked }
-    val visible = achievements.filter { group.has(it) }
-    com.stepup.android.ui.components.BluePage(title = stringResource(R.string.v12_achievements), onBack = onBack) {
-        item(key = "summary") {
-            Row(
-                Modifier.fillMaxWidth().v3Card(v3Face(), v3Edge(), 28.dp).padding(horizontal = 22.dp, vertical = 22.dp)
-                    .semantics(mergeDescendants = true) {}.testTag("ach-summary"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                val fraction = if (achievements.isEmpty()) 0f else unlocked.toFloat() / achievements.size
-                ArcGauge(fraction, Modifier.size(width = 110.dp, height = 72.dp))
-                Spacer(Modifier.width(22.dp))
-                Column {
-                    Text(stringResource(R.string.pv3_ach_earned), style = runTextStyle(16.sp, c.secondaryLabel, FontWeight.SemiBold))
-                    V3Number(
-                        if (achievements.isEmpty()) "—" else unlocked.toString(),
-                        if (achievements.isEmpty()) null else "/ ${achievements.size}", c.label, c.tertiaryLabel, 44.sp, 24.sp,
-                    )
-                }
-            }
-        }
-        item(key = "chips") {
-            Row(Modifier.fillMaxWidth().padding(top = 2.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                AchievementGroup.entries.forEach { g ->
-                    val on = g == group
-                    Box(
-                        Modifier.heightIn(min = 46.dp).clip(RoundedCornerShape(50))
-                            .background(if (on) c.label else v3Face())
-                            .border(1.dp, if (on) c.label else v3Edge(), RoundedCornerShape(50))
-                            .feedbackClickable(role = androidx.compose.ui.semantics.Role.Tab) { onGroup(g) }
-                            .padding(horizontal = 18.dp).testTag("ach-group-${g.name.lowercase()}"),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Text(
-                            stringResource(
-                                when (g) {
-                                    AchievementGroup.ALL -> R.string.post_cat_all
-                                    AchievementGroup.RUN -> R.string.pv3_ach_run
-                                    AchievementGroup.SHOES -> R.string.pv3_ach_shoes
-                                    AchievementGroup.CREW -> R.string.pv3_ach_crew
-                                },
-                            ),
-                            style = runTextStyle(16.sp, if (on) (if (c.dark) Color.Black else Color.White) else c.label, FontWeight.Bold),
-                        )
-                    }
-                }
-            }
-        }
-        items(visible.size, key = { visible[it].category.name + visible[it].tier }) { index ->
-            AchievementTile(achievement = visible[index])
-        }
-    }
-}
-
-/** 반원 게이지 — 회색 반원 위 파란 호, 가운데 "%" */
-@Composable
-private fun ArcGauge(fraction: Float, modifier: Modifier) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val track = c.fill
-    val bar = c.primary
-    Box(modifier, contentAlignment = Alignment.BottomCenter) {
-        Canvas(Modifier.fillMaxSize()) {
-            val stroke = 12.dp.toPx()
-            val d = minOf(size.width, size.height * 2f) - stroke
-            val topLeft = androidx.compose.ui.geometry.Offset((size.width - d) / 2f, stroke / 2f)
-            val arc = androidx.compose.ui.geometry.Size(d, d)
-            drawArc(track, 180f, 180f, false, topLeft, arc, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            if (fraction > 0f) {
-                drawArc(bar, 180f, 180f * fraction, false, topLeft, arc, style = Stroke(stroke, cap = androidx.compose.ui.graphics.StrokeCap.Round))
-            }
-        }
-        V3Number((fraction * 100).roundToInt().toString(), "%", c.label, c.label, 26.sp, 15.sp)
+    val dates by viewModel.dates.collectAsStateWithLifecycle()
+    var open by rememberSaveable { mutableStateOf(AchievementFocus.take()) }
+    val track = open?.let { id -> AchievementBook.tracks(achievements).firstOrNull { it.category.id == id } }
+    if (track != null) {
+        AchievementTrackPage(track, dates, onBack = { open = null })
+    } else {
+        AchievementsHome(achievements, onOpen = { open = it.id }, onBack = onBack)
     }
 }
 
@@ -412,105 +346,3 @@ fun AchievementGrade.tint(): Color = when (this) {
     AchievementGrade.PLATINUM -> Color(0xFF2FA898)
     AchievementGrade.DIAMOND -> Color(0xFF8B4DE8)
 }
-
-@Composable
-private fun AchievementCategory.label(): String = stringResource(
-    when (this) {
-        AchievementCategory.STEPS -> R.string.ach_cat_steps
-        AchievementCategory.DISTANCE -> R.string.ach_cat_distance
-        AchievementCategory.SESSIONS -> R.string.ach_cat_sessions
-        AchievementCategory.STREAK -> R.string.ach_cat_streak
-        AchievementCategory.SUP -> R.string.ach_cat_sup
-        // 두 판 모두 뽑기(2026-11-04) — 세는 것은 서버가 처리한 모든 뽑기(무료 · 상급)다
-        AchievementCategory.MINT -> R.string.ach_cat_draw_store
-        AchievementCategory.COLLECTION -> R.string.ach_cat_collection
-        AchievementCategory.UPGRADE -> R.string.ach_cat_upgrade
-        AchievementCategory.PARTY -> R.string.ach_cat_party
-        AchievementCategory.EVENT -> R.string.ach_cat_event
-        AchievementCategory.CREW -> R.string.ach_cat_crew
-        AchievementCategory.POST -> R.string.ach_cat_post
-        AchievementCategory.LEVEL -> R.string.ach_cat_level
-    }
-)
-
-/** 임계값을 넣은 목표 설명 */
-@Composable
-private fun Achievement.goalText(): String {
-    val n = "%,d".format(threshold.toLong())
-    return when (category) {
-        AchievementCategory.STEPS -> stringResource(R.string.ach_goal_steps, n)
-        AchievementCategory.DISTANCE -> stringResource(R.string.ach_goal_distance, n)
-        AchievementCategory.SESSIONS -> stringResource(R.string.ach_goal_sessions, n)
-        AchievementCategory.STREAK -> stringResource(R.string.ach_goal_streak, n)
-        AchievementCategory.SUP -> stringResource(R.string.ach_goal_sup, n)
-        AchievementCategory.MINT -> stringResource(R.string.ach_goal_draw_all, n)
-        AchievementCategory.COLLECTION -> stringResource(R.string.ach_goal_collection, n)
-        AchievementCategory.UPGRADE -> stringResource(R.string.ach_goal_upgrade, n)
-        AchievementCategory.PARTY -> stringResource(R.string.ach_goal_party, n)
-        AchievementCategory.EVENT -> stringResource(R.string.ach_goal_event, n)
-        AchievementCategory.CREW -> stringResource(R.string.ach_goal_crew, n)
-        AchievementCategory.POST -> stringResource(R.string.ach_goal_post, n)
-        AchievementCategory.LEVEL -> stringResource(R.string.ach_goal_level, n)
-    }
-}
-
-private fun categoryIcon(category: AchievementCategory): ImageVector = when (category) {
-    AchievementCategory.STEPS -> Icons.Filled.BarChart
-    AchievementCategory.DISTANCE -> Icons.AutoMirrored.Filled.DirectionsWalk
-    AchievementCategory.SESSIONS -> Icons.Filled.EmojiEvents
-    AchievementCategory.STREAK -> Icons.Filled.Whatshot
-    AchievementCategory.SUP -> Icons.Filled.AccountBalanceWallet
-    AchievementCategory.MINT -> Icons.Filled.AutoAwesome
-    AchievementCategory.COLLECTION -> Icons.Filled.WorkspacePremium
-    AchievementCategory.UPGRADE -> Icons.Filled.TrendingUp
-    AchievementCategory.PARTY -> Icons.Filled.Bolt
-    AchievementCategory.EVENT -> Icons.Filled.Redeem
-    AchievementCategory.CREW -> Icons.Filled.Groups
-    AchievementCategory.POST -> Icons.Filled.Forum
-    AchievementCategory.LEVEL -> Icons.Filled.Shield
-}
-
-/** 업적 카드 — 아이콘 칸(이룬 것은 초록) · 목표 · 지금 / 목표 · 막대(진행 파랑, 연속 보라, 이룸 초록) */
-@Composable
-private fun AchievementTile(achievement: Achievement, modifier: Modifier = Modifier) {
-    val c = com.stepup.android.ui.components.StepUpUi.colors
-    val done = achievement.unlocked
-    val green = Color(0xFF14B88A)
-    val barColor = when {
-        done -> green
-        achievement.category == AchievementCategory.STREAK -> Color(0xFF7B5CFF)
-        else -> c.primary
-    }
-    Row(
-        modifier.fillMaxWidth().v3Card(v3Face(), v3Edge(), 26.dp).padding(horizontal = 18.dp, vertical = 16.dp)
-            .semantics(mergeDescendants = true) {}
-            .testTag("ach-${achievement.category.name.lowercase()}-${achievement.tier}"),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        V3IconTile(
-            if (done) categoryIcon(achievement.category) else Icons.Filled.Lock,
-            if (done) V3Tint.Green else V3Tint.Gray, size = 52.dp,
-        )
-        Spacer(Modifier.width(16.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                Text(achievement.goalText(), style = runTextStyle(18.sp, c.label, FontWeight.Bold), maxLines = 2,
-                    modifier = Modifier.weight(1f))
-                Spacer(Modifier.width(8.dp))
-                Text(
-                    "${progressNumber(minOf(achievement.current, achievement.threshold))} / ${progressNumber(achievement.threshold)}",
-                    style = com.stepup.android.ui.components.StepUpUi.type.numberStat.copy(fontSize = 17.sp, lineHeight = 20.sp),
-                    color = c.secondaryLabel, maxLines = 1,
-                )
-            }
-            Spacer(Modifier.height(10.dp))
-            Box(Modifier.fillMaxWidth().height(8.dp).clip(RoundedCornerShape(4.dp)).background(c.fill)) {
-                Box(Modifier.fillMaxWidth(achievement.progress).height(8.dp).clip(RoundedCornerShape(4.dp)).background(barColor))
-            }
-        }
-    }
-}
-
-/** 진행 숫자 — 정수면 쉼표, 아니면 소수 한 자리(거리) */
-private fun progressNumber(v: Double): String =
-    if (v == Math.floor(v)) String.format(java.util.Locale.ROOT, "%,d", v.toLong()) else String.format(java.util.Locale.ROOT, "%,.1f", v)

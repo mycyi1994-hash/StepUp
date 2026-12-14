@@ -408,6 +408,8 @@ object ServiceLocator {
             store = userPrefs.runnerSeenStore,
             owner = { sessionHolder.recordingOwner() },
         )
+        // 이번 주 챌린지(0144) — 서버에 함수가 없으면 입구를 숨긴다
+        com.stepup.android.data.repo.ChallengeStore.api = com.stepup.android.data.remote.ChallengeApi(server)
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
         val pupApi = com.stepup.android.data.remote.PupApi(server)
         pup = com.stepup.android.data.repo.PupRepository(
@@ -456,6 +458,8 @@ object ServiceLocator {
                     shoeRules.refreshBoxes()
                     // 러너 레벨(0121) — 러닝을 올린 뒤의 동기화에서도 다시 읽어 레벨이 올랐으면 한 번 알린다
                     runCatching { runnerLevel.refresh() }
+                    // 이번 주 챌린지(0144) — 러닝을 올린 뒤 진행 · 달성을 다시 읽는다
+                    runCatching { com.stepup.android.data.repo.ChallengeStore.refresh() }
                     // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
                     runCatching { pup.refresh() }
                     // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
@@ -629,6 +633,7 @@ object ServiceLocator {
                 crewRepository.resetForAccount()
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
+                com.stepup.android.data.repo.ChallengeStore.forgetAccount()
                 pup.forgetAccount()
                 pupDeco.forgetAccount()
                 com.stepup.android.ui.screens.pup.PupMore.repository.forgetAccount()

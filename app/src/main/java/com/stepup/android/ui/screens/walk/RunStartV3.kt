@@ -115,6 +115,8 @@ internal data class RunStartActions(
     val onOpenFlash: () -> Unit = {},
     /** 크루 한 줄 — 크루 보기 */
     val onOpenCrew: (crewId: String) -> Unit = {},
+    /** 이번 주 챌린지 — 코드가 있으면 그 챌린지, 없으면 목록 */
+    val onChallenges: (code: String?) -> Unit = {},
 )
 
 /** 크루 보라 · 번개 파랑 카드의 면 · 아래 두께 */
@@ -134,6 +136,7 @@ internal fun RunStartV3Body(
     modifier: Modifier = Modifier,
     entering: Long? = null,
     opening: Boolean = false,
+    challenges: com.stepup.android.domain.ChallengeWeek? = null,
 ) {
     val density = LocalDensity.current
     var lowerPx by remember { mutableStateOf(0) }
@@ -165,7 +168,7 @@ internal fun RunStartV3Body(
                     val shown = flashes.filter { it.id != (crew as? StartCrew.FirstTime)?.flash?.id }
                     if (shown.isNotEmpty()) FlashListCard(shown, now, if (crew is StartCrew.NoCrew) 1 else 2, actions.onEnterFlash)
                 }
-                SoloRow(actions.onSolo)
+                SoloRow(actions.onSolo, challenges, actions.onChallenges)
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(gap)) {
                     LinkCard(stringResource(R.string.hv3_records), Icons.Outlined.BarChart, "run-menu-records", actions.onRecords, Modifier.weight(1f))
                     LinkCard(stringResource(R.string.hv3_crew_rank), Icons.Outlined.EmojiEvents, "run-menu-leaderboard", actions.onRanking, Modifier.weight(1f))
@@ -611,12 +614,28 @@ private fun NearbyCrewCard(card: CrewCard, actions: RunStartActions) {
 
 /** 혼자 러닝 한 줄 — 누르면 지금의 혼자 러닝 흐름(권한 안내 → 출발 전 확인) */
 @Composable
-private fun SoloRow(onClick: () -> Unit) {
+private fun SoloRow(
+    onClick: () -> Unit,
+    challenges: com.stepup.android.domain.ChallengeWeek? = null,
+    onChallenges: (String?) -> Unit = {},
+) {
     // 2026-12-09 테스터 "혼자 러닝 버튼도 작다" — 줄을 키우고(58 → 76) 아이콘 · 글자도 크게, 끝 화살표는 파란 원
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(24.dp)
+    // 챌린지 줄(2026-12-11 시안 01 · 05)은 혼자 러닝과 한 카드 — 혼자 러닝 기록만 세므로
+    Column(Modifier.fillMaxWidth().clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)) {
+        SoloRowTop(onClick)
+        if (challenges != null && challenges.challenges.isNotEmpty()) {
+            com.stepup.android.ui.screens.challenge.ChallengeStartLine(challenges, onChallenges)
+        }
+    }
+}
+
+@Composable
+private fun SoloRowTop(onClick: () -> Unit) {
+    val c = StepUpUi.colors
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 76.dp).clip(shape).background(c.card).stepUpRim(shape, RimKind.Surface)
+        Modifier.fillMaxWidth().heightIn(min = 76.dp)
             .feedbackClickable(role = Role.Button, onClick = onClick).padding(start = 16.dp, end = 12.dp, top = 10.dp, bottom = 10.dp)
             .testTag("run-menu-free"),
         verticalAlignment = Alignment.CenterVertically,

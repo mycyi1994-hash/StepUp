@@ -2,7 +2,7 @@
 
 Source inventory, not completion proof. A function may serve multiple routes/states. All rows require actual runtime review.
 
-120 registered navigation routes; 144 screen functions; 25 overlay declarations. These counts are different measures, not completed screens.
+121 registered navigation routes; 145 screen functions; 28 overlay declarations. These counts are different measures, not completed screens.
 
 ## Routes
 
@@ -42,6 +42,7 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | Routes.NOTIFICATIONS | Profile | Detail | 알림·공지 v1(2026-09-28): see docs/redesign/notifications-v1/README.md — 내 알림 · 공지 두 메뉴, 연 알림만 읽음, 종류별 내용 시트 · 초대 단계 | NotificationsDesignTest (Experience QA community suite, screen-gallery/notifications-v1/) + NotificationPersistenceTest · NotificationNavigationTest: Experience QA 147 · 148 passed (PR #48) |
 | Routes.NOTICE | Profile | Detail | 알림·공지 v1(2026-09-28): app announcement detail (server table 0043, cached copy) — see docs/redesign/notifications-v1/README.md | AnnouncementRepositoryTest (unit) + NotificationsDesignTest scenes 16 · 16b · 19; server rules in supabase/tests (0043): Experience QA 147 · 148 passed (PR #48) |
 | Routes.ACHIEVEMENTS | Profile | Detail | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
+| Routes.CHALLENGES | Run | Detail | pending | pending |
 | Routes.UPDATE_HISTORY | Profile | Detail | pending | pending |
 | Routes.PUP | Run | Form | pending | pending |
 | Routes.PUP_INTRO | Run | Form | pending | pending |
@@ -135,6 +136,7 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 |---|---|---|---|
 | AccessCodeScreen | app/src/main/java/com/stepup/android/ui/screens/access/AccessScreens.kt:101 | pending | pending |
 | BetaCodesScreen | app/src/main/java/com/stepup/android/ui/screens/access/AccessScreens.kt:302 | pending | pending |
+| ChallengesScreen | app/src/main/java/com/stepup/android/ui/screens/challenge/ChallengeScreens.kt:91 | pending | pending |
 | CoachingHomeScreen | app/src/main/java/com/stepup/android/ui/screens/coaching/CoachingHomeScreen.kt:142 | pending | pending |
 | CoachingConsentScreen | app/src/main/java/com/stepup/android/ui/screens/coaching/CoachingSetupScreens.kt:136 | pending | pending |
 | CoachingGoalsScreen | app/src/main/java/com/stepup/android/ui/screens/coaching/CoachingSetupScreens.kt:242 | pending | pending |
@@ -208,8 +210,8 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | DrawOpeningScreen | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawFlowScreens.kt:114 | 신발 뽑기 디자인 — 05 상자 열기(결과를 받은 뒤에만 · 제목 줄의 건너뛰기 · 뚜껑 색 무료 라벤더 / 상급 오프화이트 · 동작 줄이기 0.2초) — see docs/redesign/shoe-draw-v3/README.md | ShoeDrawTabsDesignTest (screen-gallery/shoe-draw-v3/) + ShoeDrawTest; emulator run pending CI |
 | DrawResultScreen | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawFlowScreens.kt:155 | 신발 뽑기 디자인 — 06 · 07 · 08 결과(서버가 준 신발, 등급 프레임 무대는 남은 높이만큼, 이름 끝 작은 등급 배지, 뽑은 뒤 서버에서 다시 읽은 남은 수) — see docs/redesign/shoe-draw-v3/README.md | ShoeDrawTabsDesignTest (screen-gallery/shoe-draw-v3/) + ShoeDrawTest; emulator run pending CI |
 | DrawCheckScreen | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawFlowScreens.kt:323 | 신발 뽑기 디자인 — 19 결과 확인 지연(시계 배지, 새로 뽑지 않고 서버 목록 · 현황을 다시 읽는다) — see docs/redesign/shoe-draw-v3/README.md | ShoeDrawTabsDesignTest (screen-gallery/shoe-draw-v3/) + ShoeDrawTest; emulator run pending CI |
-| MysteryBoxScreen | app/src/main/java/com/stepup/android/ui/screens/gacha/MysteryBoxScreen.kt:83 | 신발 뽑기 디자인 26장(2026-09-28 전달본): 무료 · 상급 글자 탭 하나씩의 메인(DrawHome.kt), 안내창(DrawSheets.kt), 흐름(DrawFlowScreens.kt), 하단 탭 위 짧은 알림 — 수 · 연결 상태 · 결과는 서버 값만(v2 규칙 그대로) — see docs/redesign/shoe-draw-v3/README.md | ShoeDrawTabsDesignTest (Experience QA community suite, screen-gallery/shoe-draw-v3/: in-app example server 03→01→15→17→09→10→02→16→04→06, 12 · 23 · 13 · 14 · 26 · 20, 22→21, device sizes 360×800 · 390×844 · 412×915 · font 1.3 · light with zero-scroll checks, direct scenes 05 · 07 · 08 · 11 · 18 · 19 · 22 · 24 · 25 · 26 + light · large font · 320dp) + ShoeDrawTest (rules, screen-gallery/shoe-draw/) + ShoeDrawHomeTest · ShoeDrawFlowTest (unit); local compile only — emulator run pending CI |
-| HomeScreen | app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt:110 | S2 batch 1 (PR #27): see docs/redesign/s2/STATUS.md | 443d4fb: Experience QA run 36298258448 passed (Android 15); home 390dp normal and home background-next captures reviewed by Claude — both show new home_bg photos (Gamcheon, Jamsil haze); the 30-photo set replaced the six s2_bg scenes (design/home-photos/README.md) |
+| MysteryBoxScreen | app/src/main/java/com/stepup/android/ui/screens/gacha/MysteryBoxScreen.kt:84 | 신발 뽑기 디자인 26장(2026-09-28 전달본): 무료 · 상급 글자 탭 하나씩의 메인(DrawHome.kt), 안내창(DrawSheets.kt), 흐름(DrawFlowScreens.kt), 하단 탭 위 짧은 알림 — 수 · 연결 상태 · 결과는 서버 값만(v2 규칙 그대로) — see docs/redesign/shoe-draw-v3/README.md | ShoeDrawTabsDesignTest (Experience QA community suite, screen-gallery/shoe-draw-v3/: in-app example server 03→01→15→17→09→10→02→16→04→06, 12 · 23 · 13 · 14 · 26 · 20, 22→21, device sizes 360×800 · 390×844 · 412×915 · font 1.3 · light with zero-scroll checks, direct scenes 05 · 07 · 08 · 11 · 18 · 19 · 22 · 24 · 25 · 26 + light · large font · 320dp) + ShoeDrawTest (rules, screen-gallery/shoe-draw/) + ShoeDrawHomeTest · ShoeDrawFlowTest (unit); local compile only — emulator run pending CI |
+| HomeScreen | app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt:112 | S2 batch 1 (PR #27): see docs/redesign/s2/STATUS.md | 443d4fb: Experience QA run 36298258448 passed (Android 15); home 390dp normal and home background-next captures reviewed by Claude — both show new home_bg photos (Gamcheon, Jamsil haze); the 30-photo set replaced the six s2_bg scenes (design/home-photos/README.md) |
 | InviteScreen | app/src/main/java/com/stepup/android/ui/screens/invite/InviteScreen.kt:154 | pending | pending |
 | BagScreen | app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt:94 | pending | pending |
 | BagUsedScreen | app/src/main/java/com/stepup/android/ui/screens/items/BagV3.kt:594 | pending | pending |
@@ -227,25 +229,25 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | NoticeDetailScreen | app/src/main/java/com/stepup/android/ui/screens/notifications/NoticeDetailScreen.kt:64 | 알림·공지 v1(2026-09-28): announcement detail 16 · 19 — see docs/redesign/notifications-v1/README.md | NotificationsDesignTest scenes 16 · 16b · 19: Experience QA 147 · 148 passed (PR #48) |
 | NotificationsScreen | app/src/main/java/com/stepup/android/ui/screens/notifications/NotificationsScreen.kt:136 | 알림·공지 v1(2026-09-28): see docs/redesign/notifications-v1/README.md — 내 알림 · 공지 두 메뉴, 연 알림만 읽음, 종류별 내용 시트 · 초대 단계 | NotificationsDesignTest (Experience QA community suite, screen-gallery/notifications-v1/) + NotificationPersistenceTest · NotificationNavigationTest: Experience QA 147 · 148 passed (PR #48) |
 | GuideReplayScreen | app/src/main/java/com/stepup/android/ui/screens/onboarding/OnboardingScreens.kt:126 | 시작·로그인·첫 사용 v1(2026-09-28 전달본): see docs/redesign/onboarding-v1/README.md — scene 20 | OnboardingDesignTest (Experience QA secondary suite, screen-gallery/onboarding-v1/) + OnboardingRulesTest (unit) — compiled locally; device run pending |
-| AchievementsScreen | app/src/main/java/com/stepup/android/ui/screens/profile/AchievementsScreen.kt:296 | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
+| AchievementsScreen | app/src/main/java/com/stepup/android/ui/screens/profile/AchievementsScreen.kt:314 | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
 | AnalyticsScreen | app/src/main/java/com/stepup/android/ui/screens/profile/AnalyticsScreen.kt:140 | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
 | HistoryMapScreen | app/src/main/java/com/stepup/android/ui/screens/profile/HistoryMapScreen.kt:138 | record/wallet visual pass; see CHARACTER-FREE-STAGE8-2026-09-25-KO.md | Android 14/15 record captures on final source; see stage 8 report for limits |
 | ProfileEditScreen | app/src/main/java/com/stepup/android/ui/screens/profile/ProfileEditScreen.kt:187 | 프로필 수정 v1(2026-09-28 전달본): scenes 01–11, saved notice 12 on the profile — see docs/redesign/profile-edit-v1/README.md | ProfileEditDesignTest (Experience QA community suite, screen-gallery/profile-edit-v1/) + AvatarPhotoStoreTest: Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | ProfileScreen | app/src/main/java/com/stepup/android/ui/screens/profile/ProfileScreen.kt:30 | 내 정보 첫 화면 러닝 패스(2026-09-27): see docs/redesign/profile-running-path/README.md; first screen in ProfileHome.kt, card in ui/components/RunningPathCard.kt | ProfileRunningPathTest (Experience QA community suite, screen-gallery/profile-running-path/): five buttons and states 11-17 — see README 상태 |
-| PupAlbumMoreScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt:81 | pending | pending |
-| PupFriendsScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:58 | pending | pending |
-| PupFriendRoomScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:138 | pending | pending |
+| PupAlbumMoreScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt:85 | pending | pending |
+| PupFriendsScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:62 | pending | pending |
+| PupFriendRoomScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupFriends.kt:142 | pending | pending |
 | PupStatusScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt:137 | pending | pending |
 | PupLoadingScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupHost.kt:170 | pending | pending |
-| PupBasketScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:138 | pending | pending |
-| PupNameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:227 | pending | pending |
-| PupGiftScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:287 | pending | pending |
+| PupBasketScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:139 | pending | pending |
+| PupNameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:267 | pending | pending |
+| PupGiftScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupIntroFlow.kt:327 | pending | pending |
 | PupRoomScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupRoomScreen.kt:81 | pending | pending |
 | PupScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupScreen.kt:163 | pending | pending |
-| PupStageUpScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:87 | pending | pending |
-| PupGraduateScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:128 | pending | pending |
-| PupRenameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:252 | pending | pending |
-| PupAlbumScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:284 | pending | pending |
+| PupStageUpScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:89 | pending | pending |
+| PupGraduateScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:130 | pending | pending |
+| PupRenameScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:296 | pending | pending |
+| PupAlbumScreen | app/src/main/java/com/stepup/android/ui/screens/pup/PupStages.kt:328 | pending | pending |
 | RecordStatsScreen | app/src/main/java/com/stepup/android/ui/screens/records/RecordStatsScreen.kt:94 | 내 러닝 기록(2026-09-28 전달본): stats 04 · 05 · 06 · 15 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | RecordsScreen | app/src/main/java/com/stepup/android/ui/screens/records/RecordsScreen.kt:112 | 내 러닝 기록(2026-09-28 전달본): list 01 · 02 · 03 · 07–10 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
 | RunRecordScreen | app/src/main/java/com/stepup/android/ui/screens/records/RunRecordScreen.kt:74 | 내 러닝 기록(2026-09-28 전달본): detail 11 · 13 · 14 · 16 — see docs/redesign/running-records/README.md | RecordsDesignTest (Experience QA community suite, screen-gallery/running-records/): Experience QA run 36350039338 (e8a1021) passed (PR #49) |
@@ -274,8 +276,8 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | DietPlanScreen | app/src/main/java/com/stepup/android/ui/screens/walk/DietScreens.kt:511 | Designer handoff part C (diet mode): see design/handoff-2026-09-27/IMPLEMENTATION.md | f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them. |
 | CourseRecommendScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunCourseScreens.kt:85 | pending | pending |
 | RunStartMenuScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt:101 | 시작·로그인·첫 사용 v1(2026-09-28 전달본): see docs/redesign/onboarding-v1/README.md — scene 12 + run permission sheets 13~19 | OnboardingDesignTest (Experience QA secondary suite, screen-gallery/onboarding-v1/) + OnboardingRulesTest (unit) — compiled locally; device run pending; RunStartFlowTest |
-| RunGoalsScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt:340 | Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md | f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them. |
-| RunGoalHistoryScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt:395 | Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md | f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them. |
+| RunGoalsScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt:362 | Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md | f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them. |
+| RunGoalHistoryScreen | app/src/main/java/com/stepup/android/ui/screens/walk/RunFlowScreens.kt:417 | Designer handoff part A (PR #41): see design/handoff-2026-09-27/IMPLEMENTATION.md | f8c207f: Experience QA run 36309869227 passed (Android 15); explore 360/390/390-large captures reviewed by Claude (390 normal: menu, goals, 10-min/1-km runs, past challenges, diet input/keypad, plan, walk part, routine done). Dialogs are asserted by tag but live in their own window, so the Compose captures do not show them. |
 | RunScreen | app/src/main/java/com/stepup/android/ui/screens/walk/WalkScreen.kt:170 | character-free native layout implemented; see CHARACTER-FREE-STAGE2-2026-09-25-KO.md | 29bb16b: build and Android 14/15 primary-scene tests/captures passed; four required review fixes verified by Claude; see CHARACTER-FREE-STAGE6-2026-09-25-KO.md |
 
 ## Dialog / sheet / menu declarations
@@ -286,9 +288,11 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | ReportDialog | AlertDialog | app/src/main/java/com/stepup/android/ui/screens/community/BoardParts.kt:140 | pending |
 | CommentSheet | Dialog | app/src/main/java/com/stepup/android/ui/screens/community/CommentSheet.kt:178 | pending |
 | CrewSheet | ModalBottomSheet | app/src/main/java/com/stepup/android/ui/screens/community/crew/CrewUi.kt:765 | pending |
+| StoryFeedHead | Popup | app/src/main/java/com/stepup/android/ui/screens/community/stories/StoriesTab.kt:787 | pending |
 | InviteDialog | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/events/EventsScreen.kt:426 | pending |
 | DrawSheetFrame | Dialog | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawBlueParts.kt:251 | pending |
-| DrawFullPage | Dialog | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawV3Parts.kt:399 | pending |
+| DrawFullPage | Dialog | app/src/main/java/com/stepup/android/ui/screens/gacha/DrawV3Parts.kt:403 | pending |
+| RewardTrackA | Popup | app/src/main/java/com/stepup/android/ui/screens/home/HomeScreen.kt:712 | pending |
 | InviteScreen | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/invite/InviteScreen.kt:207 | pending |
 | FullScreenLayer | Dialog | app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt:439 | pending |
 | CopiesDialog | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/items/ItemsScreen.kt:543 | pending |
@@ -297,7 +301,8 @@ Source inventory, not completion proof. A function may serve multiple routes/sta
 | TestAccountDialog | AlertDialog | app/src/main/java/com/stepup/android/ui/screens/login/TestAccountLogin.kt:54 | pending |
 | BidDialog | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/market/MarketModelScreen.kt:366 | pending |
 | AskDialog | DialogPanel | app/src/main/java/com/stepup/android/ui/screens/market/MarketModelScreen.kt:393 | pending |
-| PupSoonDialog | Dialog | app/src/main/java/com/stepup/android/ui/screens/pup/PupSoon.kt:107 | pending |
+| PupPhotoStrip | Dialog | app/src/main/java/com/stepup/android/ui/screens/pup/PupAlbumMore.kt:329 | pending |
+| PupSoonDialog | Dialog | app/src/main/java/com/stepup/android/ui/screens/pup/PupSoon.kt:126 | pending |
 | ReviewPromptDialog | Dialog | app/src/main/java/com/stepup/android/ui/screens/review/ReviewPromptDialog.kt:63 | pending |
 | UpdateNewsDialog | Dialog | app/src/main/java/com/stepup/android/ui/screens/settings/PatchNotesUi.kt:128 | pending |
 | LobbyHeader | DropdownMenu | app/src/main/java/com/stepup/android/ui/screens/walk/CrewLobby.kt:614 | pending |

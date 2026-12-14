@@ -45,8 +45,8 @@ import com.stepup.android.ui.screens.access.BetaCodesContent
 import com.stepup.android.ui.screens.notifications.InboxLoad
 import com.stepup.android.ui.screens.notifications.NotificationsContent
 import com.stepup.android.ui.screens.notifications.NotificationsUi
-import com.stepup.android.ui.screens.profile.AchievementGroup
-import com.stepup.android.ui.screens.profile.AchievementsContent
+import com.stepup.android.ui.screens.profile.AchievementsHome
+import com.stepup.android.ui.screens.profile.AchievementTrackPage
 import com.stepup.android.ui.screens.profile.ProfileEditContent
 import com.stepup.android.ui.screens.profile.ProfileEditUi
 import com.stepup.android.ui.screens.profile.ProfileHome
@@ -196,8 +196,23 @@ class ProfileV3ShotsTest {
     @Composable
     private fun Achievements() {
         val list = AchievementBook.build(AchievementMetrics(steps = 60_000, km = 42.3, sessions = 18, streak = 4, supEarned = 312.0, mints = 10, crews = 1, posts = 1, maxSneakerLevel = 2))
-        AchievementsContent(list, AchievementGroup.ALL, onGroup = {})
+        AchievementsHome(list, onOpen = {}, onBack = {})
     }
+
+    private fun achBook() = AchievementBook.build(
+        AchievementMetrics(steps = 60_000, km = 102.4, sessions = 31, streak = 4, supEarned = 48.2, mints = 10, crews = 1, posts = 1, maxSneakerLevel = 3),
+    )
+
+    @Composable
+    private fun AchievementTrack() {
+        val track = AchievementBook.tracks(achBook()).first { it.category == com.stepup.android.domain.AchievementCategory.DISTANCE }
+        val today = java.time.LocalDate.of(2026, 12, 10).toEpochDay()
+        AchievementTrackPage(track, mapOf("DISTANCE:0" to today - 73, "DISTANCE:1" to today - 70, "DISTANCE:4" to today), onBack = {})
+    }
+
+    @Test fun p05b_light() = compose.shot("PROFILE_05b_achievement_track", false, size) { AchievementTrack() }
+    @Test fun p05b_dark() = compose.shot("PROFILE_05b_achievement_track", true, size) { AchievementTrack() }
+
 
     @Test fun p05_light() = compose.shot("PROFILE_05_achievements", false, size) { Achievements() }
     @Test fun p05_dark() = compose.shot("PROFILE_05_achievements", true, size) { Achievements() }

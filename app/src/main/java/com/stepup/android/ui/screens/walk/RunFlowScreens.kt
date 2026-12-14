@@ -125,10 +125,20 @@ fun RunStartMenuScreen(
     onOpenFlashLobby: (postId: Long) -> Unit = {},
     /** 번개러닝 열기를 서버가 아직 모를 때 — 예전 번개 글쓰기 */
     onComposeFlash: () -> Unit = {},
+    /** 이번 주 챌린지(0144) — 고른 챌린지 코드(없으면 목록) */
+    onChallenges: (code: String?) -> Unit = {},
 ) {
     // 한 번 고른 혼자 러닝 — 권한 안내를 지나는 동안(회전 · 설정 다녀오기 포함) 이 값 하나로 잇는다
     var freeRunPending by rememberSaveable { mutableStateOf(false) }
     val balance by ServiceLocator.rewardRepository.balance.collectAsState(initial = null)
+    // 챌린지 화면의 "지금 달리기"로 돌아왔으면 혼자 러닝을 바로 연다
+    LaunchedEffect(Unit) { if (RunMenuIntent.take()) freeRunPending = true }
+    // 이번 주 챌린지(0144) — 혼자 러닝 아래 한 줄. 화면에 올 때마다 다시 읽는다
+    val challengeWeek by com.stepup.android.data.repo.ChallengeStore.week.collectAsState()
+    androidx.lifecycle.compose.LifecycleResumeEffect(Unit) {
+        val job = kotlinx.coroutines.MainScope().launch { runCatching { com.stepup.android.data.repo.ChallengeStore.refresh() } }
+        onPauseOrDispose { job.cancel() }
+    }
 
     // 크루 — 함께 뛰기 › 크루와 같은 목록 · 같은 방 읽기(보이는 동안 10초마다)
     val crewList: com.stepup.android.ui.screens.community.crew.CrewListViewModel =
@@ -245,6 +255,7 @@ fun RunStartMenuScreen(
             balance = balance,
             onOpenWallet = onOpenWallet,
             onLeaderboard = onLeaderboard,
+            challenges = challengeWeek,
             crew = state,
             flashes = flashes,
             now = now,
@@ -260,6 +271,7 @@ fun RunStartMenuScreen(
                 onEnterFlash = enterFlash,
                 onOpenFlash = openFlash,
                 onOpenCrew = onOpenCrew,
+                onChallenges = onChallenges,
             ),
         )
         com.stepup.android.ui.screens.community.FlashFullToast(
@@ -308,6 +320,8 @@ internal fun RunStartMenuContent(
     now: Long = System.currentTimeMillis(),
     entering: Long? = null,
     opening: Boolean = false,
+    /** 이번 주 챌린지 — 없으면(서버가 껐거나 0144 전) 줄을 두지 않는다 */
+    challenges: com.stepup.android.domain.ChallengeWeek? = null,
     actions: RunStartActions = RunStartActions(
         onSolo = onFreeRun, onRecords = onRecords, onRanking = { onLeaderboard?.invoke() },
         onFindCrew = { onCrew?.invoke() },
@@ -322,9 +336,17 @@ internal fun RunStartMenuContent(
     ) {
         RunStartV3Body(
             crew = crew, flashes = flashes, now = now, actions = actions, entering = entering, opening = opening,
+            challenges = challenges,
             modifier = Modifier.weight(1f),
         )
     }
+}
+
+/** 챌린지 화면의 "지금 달리기" — 러닝 시작 화면이 돌아왔을 때 혼자 러닝을 한 번 연다 */
+object RunMenuIntent {
+    @Volatile var solo: Boolean = false
+
+    fun take(): Boolean = solo.also { solo = false }
 }
 
 /** 러닝 시작 메뉴에서 아직 열지 않은 곳(2026-10-27) — 혼자 러닝 · 크루만 연다. false 로 바꾸면 다시 열린다 */

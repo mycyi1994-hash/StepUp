@@ -29,6 +29,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material.icons.filled.Refresh
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Lock
@@ -48,6 +49,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
@@ -73,6 +75,7 @@ import com.stepup.android.data.repo.StoryNotice
 import com.stepup.android.domain.StoryOrigin
 import com.stepup.android.domain.StoryPlace
 import com.stepup.android.domain.StoryRange
+import com.stepup.android.domain.StorySort
 import com.stepup.android.ui.StepPermissions
 import com.stepup.android.ui.components.RunSheetPanel
 import com.stepup.android.ui.components.RunSpinner
@@ -121,6 +124,7 @@ fun StoriesTab(
     val list = remember(allList, query) { allList.matching(query) }
     val sync by viewModel.sync.collectAsStateWithLifecycle()
     val range by viewModel.range.collectAsStateWithLifecycle()
+    val sort by viewModel.sort.collectAsStateWithLifecycle()
     val filter by viewModel.placeFilter.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val draft by viewModel.draft.collectAsStateWithLifecycle()
@@ -129,7 +133,6 @@ fun StoriesTab(
     // 게시했다고 고른 지역 · 범위 · 필터를 바꾸지 않고, 필터 밖의 글을 목록에 억지로 넣지 않는다(예전 reveal 은 범위를 넓혔다)
     val revealId = (notice as? StoryNotice.Posted)?.postId
 
-    var showRange by rememberSaveable { mutableStateOf(false) }
     var showResume by rememberSaveable { mutableStateOf(false) }
     // 새 글은 지금 보는 장소(목록에서 직접 고른 장소)를 먼저 넣어 둔다 — 없으면 비워 두고 고르게 한다
     val writeNew = {
@@ -158,12 +161,14 @@ fun StoriesTab(
                 list = list,
                 sync = sync,
                 range = range,
+                sort = sort,
                 filter = filter,
                 onOpenPost = onOpenPost,
                 onOpenMap = onOpenMap,
                 onClearFilter = { viewModel.filterPlace(null) },
-                onOpenRange = { showRange = true },
                 onSetRange = viewModel::setRange,
+                onSetSort = viewModel::setSort,
+                onChangeRegion = onOpenRegion,
                 onRetry = viewModel::refresh,
                 onWrite = startWriting,
                 onWiden = { nextRange(range)?.let(viewModel::setRange) },
@@ -192,15 +197,6 @@ fun StoriesTab(
         }
     }
 
-    if (showRange) {
-        StoryRangeSheet(
-            current = range,
-            origin = origin,
-            onApply = { viewModel.setRange(it); showRange = false },
-            onChangeRegion = { showRange = false; onOpenRegion() },
-            onDismiss = { showRange = false },
-        )
-    }
     val pendingDraft = draft
     if (showResume && pendingDraft != null) {
         val t = runTone()
@@ -237,7 +233,8 @@ fun StoriesTab(
 private fun nextRange(range: StoryRange): StoryRange? = when (range) {
     StoryRange.M500 -> StoryRange.KM1
     StoryRange.KM1 -> StoryRange.KM3
-    StoryRange.KM3 -> null
+    StoryRange.KM3 -> StoryRange.ALL
+    StoryRange.ALL -> null
 }
 
 /** 큰 제목 — "도화동 / 주변 이야기" */
@@ -333,12 +330,14 @@ private fun StoryListBody(
     list: StoryListState,
     sync: BoardSyncState,
     range: StoryRange,
+    sort: StorySort,
     filter: StoryPlace?,
     onOpenPost: (Long) -> Unit,
     onOpenMap: (StoryPlace?) -> Unit,
     onClearFilter: () -> Unit,
-    onOpenRange: () -> Unit,
     onSetRange: (StoryRange) -> Unit,
+    onSetSort: (StorySort) -> Unit,
+    onChangeRegion: () -> Unit,
     onRetry: () -> Unit,
     onWrite: () -> Unit,
     onWiden: () -> Unit,
@@ -374,7 +373,10 @@ private fun StoryListBody(
                 contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 24.dp),
             ) {
                 item(key = "head") {
-                    StoryFeedHead(origin, range, onOpenRange = onOpenRange, onOpenMap = { onOpenMap(null) })
+                    StoryFeedHead(
+                        origin, range, sort, onRange = onSetRange, onSort = onSetSort,
+                        onChangeRegion = onChangeRegion, onOpenMap = { onOpenMap(null) },
+                    )
                 }
                 if (filter != null) item(key = "section") { StorySectionTitle(filter, list.nearby.size, onClearFilter) }
                 // 이미 보이는 글이 있는데 새로 받기만 실패했다 — 글은 두고 따로 알린다(CM35)
@@ -588,58 +590,23 @@ fun rangeLabel(range: StoryRange): String = stringResource(
         StoryRange.M500 -> R.string.story_range_500
         StoryRange.KM1 -> R.string.story_range_1k
         StoryRange.KM3 -> R.string.story_range_3k
+        StoryRange.ALL -> R.string.story_range_all
     },
 )
 
-/**
- * 범위 변경(CM02) — 고르는 동안은 임시 선택, "이 범위로 보기"를 눌러야 바뀐다. 닫으면 원래 범위.
- * 위에 지금 기준 지역과 "지역 변경 >"(지역 검색).
- */
+/** 지도 머리 한 줄 — "내 위치에서 1km 이내". 전체면 범위 글 없이 기준만 */
 @Composable
-fun StoryRangeSheet(
-    current: StoryRange,
-    origin: StoryOrigin?,
-    onApply: (StoryRange) -> Unit,
-    onChangeRegion: () -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val t = runTone()
-    var picked by rememberSaveable { mutableStateOf(current) }
-    StorySheet(title = stringResource(R.string.story_blue_range_title), onDismiss = onDismiss) {
-        Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(stringResource(R.string.story_blue_current_area), style = runTextStyle(14.sp, t.label, FontWeight.Medium))
-                Text(
-                    origin?.label?.takeIf { it.isNotBlank() } ?: stringResource(R.string.story_area_unknown),
-                    style = runTextStyle(24.sp, t.text, FontWeight.ExtraBold), maxLines = 1, overflow = TextOverflow.Ellipsis,
-                )
-            }
-            StoryLink(stringResource(R.string.story_blue_change_area), onChangeRegion, Modifier.testTag("story-range-region"))
-        }
-        Spacer(Modifier.height(10.dp))
-        StoryDivider()
-        StoryRange.entries.forEach { option ->
-            StoryRadioRow(
-                label = rangeLabel(option),
-                hint = stringResource(
-                    when {
-                        option == current -> R.string.story_blue_range_current
-                        option == StoryRange.M500 -> R.string.story_blue_range_500_hint
-                        option == StoryRange.KM1 -> R.string.story_blue_range_1k_hint
-                        else -> R.string.story_blue_range_3k_hint
-                    },
-                ),
-                selected = picked == option,
-                onClick = { picked = option },
-                modifier = Modifier.testTag("story-range-${option.name}"),
-                large = true,
-            )
-            if (option != StoryRange.entries.last()) StoryDivider()
-        }
-        Spacer(Modifier.height(16.dp))
-        StoryButton(stringResource(R.string.story_range_apply), { onApply(picked) }, Modifier.testTag("story-range-apply"))
-    }
+fun rangeBasisText(origin: StoryOrigin, range: StoryRange): String = when {
+    range == StoryRange.ALL -> menuBasis(origin)
+    else -> stringResource(if (origin.manual) R.string.story_range_from_region else R.string.story_range_from_me, rangeLabel(range))
+}
+
+/** 범위 메뉴 맨 위 작은 글 — "망원동 기준". 동네 이름을 모르면 "내 위치 기준" */
+@Composable
+private fun menuBasis(origin: StoryOrigin): String = when {
+    origin.label.isNotBlank() -> stringResource(R.string.story_range_basis, origin.label)
+    origin.manual -> stringResource(R.string.story_range_basis_region)
+    else -> stringResource(R.string.story_range_basis_me)
 }
 
 /** 한 가지만 고르는 줄 — 범위 · 신고 사유. 고르면 파란 원과 흰 체크 */
@@ -779,52 +746,135 @@ private fun StoryListState.matching(query: String): StoryListState {
 }
 
 /**
- * 커뮤니티 위 한 줄(2026-12-01 community-01) — 왼쪽 "📍 마포구 ›"(누르면 범위 시트 — 안에 지역 변경), 오른쪽 "최신".
- * 인기순은 서버에 정렬이 없어 두지 않는다(목록은 서버가 준 최신 순서 그대로).
+ * 커뮤니티 위 한 줄(2026-12-11 이야기 범위 최종안) — 왼쪽 "전체 ▾"(누르면 바로 아래 작은 메뉴), 오른쪽 최신 · 인기.
+ * 좁힌 범위면 글자와 ▾ 가 파랑. 메뉴에서 고르면 바로 닫히고 목록이 바뀐다(확인 버튼 없음).
+ * 메뉴 아래쪽은 기준 동네 바꾸기와 이야기 지도(예전 머리의 지도 원 버튼을 옮겼다).
  */
 @Composable
-internal fun StoryFeedHead(origin: StoryOrigin, range: StoryRange, onOpenRange: () -> Unit, onOpenMap: () -> Unit) {
+internal fun StoryFeedHead(
+    origin: StoryOrigin,
+    range: StoryRange,
+    sort: StorySort,
+    onRange: (StoryRange) -> Unit,
+    onSort: (StorySort) -> Unit,
+    onChangeRegion: () -> Unit,
+    onOpenMap: () -> Unit,
+) {
     val c = com.stepup.android.ui.components.StepUpUi.colors
-    Row(Modifier.fillMaxWidth().padding(top = 10.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
+    var open by rememberSaveable { mutableStateOf(false) }
+    val narrowed = range != StoryRange.ALL
+    val tint = if (narrowed || open) c.accentText else c.label
+    Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.weight(1f)) {
-        Row(
-            Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
-                .feedbackClickable(role = Role.Button, onClick = onOpenRange).padding(horizontal = 4.dp)
-                .testTag("stories-area"),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Icon(Icons.Outlined.LocationOn, null, tint = androidx.compose.ui.graphics.Color(0xFF7B5CFF), modifier = Modifier.size(24.dp))
-            Spacer(Modifier.width(6.dp))
-            Text(
-                origin.label.ifBlank {
-                    stringResource(if (origin.manual) R.string.story_range_from_region else R.string.story_range_from_me, rangeLabel(range))
-                },
-                style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(fontSize = 18.sp, fontWeight = FontWeight.ExtraBold),
-                color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false),
-            )
-            // 지금 범위 — 이름 옆 흐린 글자(누르면 같은 범위 시트)
-            if (origin.label.isNotBlank()) {
-                Spacer(Modifier.width(6.dp))
+            Row(
+                Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(12.dp))
+                    .feedbackClickable(role = Role.Button, onClick = { open = !open }).padding(horizontal = 4.dp)
+                    .testTag("stories-area"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
                 Text(
-                    rangeLabel(range), style = com.stepup.android.ui.components.StepUpUi.type.rowSubtitle.copy(fontSize = 15.sp),
-                    color = c.secondaryLabel, maxLines = 1, modifier = Modifier.testTag("stories-distance"),
+                    rangeLabel(range),
+                    style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(fontSize = 20.sp, fontWeight = FontWeight.ExtraBold),
+                    color = tint, maxLines = 1, modifier = Modifier.testTag("stories-distance"),
+                )
+                Spacer(Modifier.width(4.dp))
+                Icon(
+                    if (open) Icons.Filled.KeyboardArrowUp else Icons.Filled.KeyboardArrowDown, null,
+                    tint = tint, modifier = Modifier.size(22.dp),
                 )
             }
-            Spacer(Modifier.width(2.dp))
-            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, null, tint = c.secondaryLabel, modifier = Modifier.size(20.dp))
+            if (open && !com.stepup.android.ui.components.LockCover.hidesWindows()) {
+                androidx.compose.ui.window.Popup(
+                    alignment = Alignment.TopStart,
+                    offset = androidx.compose.ui.unit.IntOffset(0, with(LocalDensity.current) { 52.dp.roundToPx() }),
+                    onDismissRequest = { open = false },
+                    properties = androidx.compose.ui.window.PopupProperties(focusable = true),
+                ) {
+                    StoryRangeMenu(
+                        basis = menuBasis(origin),
+                        current = range,
+                        onPick = { open = false; onRange(it) },
+                        onChangeRegion = { open = false; onChangeRegion() },
+                        onOpenMap = { open = false; onOpenMap() },
+                    )
+                }
+            }
         }
-        }
-        // 이야기 지도 — 예전 머리의 지도 원 버튼(머리는 찾기 하나만 둔다)
-        com.stepup.android.ui.components.CircleIconButton(
-            Icons.Outlined.Map, stringResource(R.string.community_map_title), onOpenMap, modifier = Modifier.testTag("community-map"),
-        )
-        Spacer(Modifier.width(4.dp))
-        Text(
-            stringResource(R.string.tv3_latest),
-            style = com.stepup.android.ui.components.StepUpUi.type.smallButton.copy(fontSize = 15.sp),
-            color = c.segmentOn,
-            modifier = Modifier.clip(RoundedCornerShape(50)).background(c.segmentThumb).padding(horizontal = 18.dp, vertical = 10.dp)
-                .testTag("stories-latest"),
-        )
+        StorySortTab(stringResource(R.string.tv3_latest), sort == StorySort.LATEST, { onSort(StorySort.LATEST) }, "stories-latest")
+        StorySortTab(stringResource(R.string.story_sort_popular), sort == StorySort.POPULAR, { onSort(StorySort.POPULAR) }, "stories-popular")
     }
+}
+
+/** 최신 · 인기 — 고른 쪽만 진한 글자 */
+@Composable
+private fun StorySortTab(label: String, on: Boolean, onClick: () -> Unit, tag: String) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Text(
+        label,
+        style = com.stepup.android.ui.components.StepUpUi.type.smallButton.copy(fontSize = 16.sp, fontWeight = FontWeight.ExtraBold),
+        color = if (on) c.label else c.tertiaryLabel,
+        modifier = Modifier.heightIn(min = 48.dp).clip(RoundedCornerShape(10.dp))
+            .feedbackClickable(role = Role.Tab, cue = FeedbackCue.Select, onClick = onClick)
+            .semantics { selected = on }
+            .padding(horizontal = 10.dp, vertical = 13.dp).testTag(tag),
+    )
+}
+
+/** 범위 메뉴 — 폭 224 · 모서리 16. 맨 위 기준 글, 전체 · 3km · 1km · 500m(한 줄 48), 구분선 아래 기준 동네 바꾸기 · 이야기 지도 */
+@Composable
+private fun StoryRangeMenu(
+    basis: String,
+    current: StoryRange,
+    onPick: (StoryRange) -> Unit,
+    onChangeRegion: () -> Unit,
+    onOpenMap: () -> Unit,
+) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    val shape = RoundedCornerShape(16.dp)
+    Column(
+        Modifier.width(224.dp)
+            .shadow(16.dp, shape, clip = false)
+            .clip(shape).background(c.elevated).border(1.dp, c.separator, shape)
+            .padding(vertical = 8.dp).testTag("story-range-menu"),
+    ) {
+        Text(
+            basis, style = com.stepup.android.ui.components.StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp),
+            color = c.secondaryLabel, maxLines = 1, overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 4.dp),
+        )
+        StoryRange.MENU.forEach { option ->
+            val on = option == current
+            Row(
+                Modifier.fillMaxWidth().height(48.dp)
+                    .feedbackClickable(role = Role.RadioButton, cue = FeedbackCue.Select, onClick = { onPick(option) })
+                    .semantics { selected = on }
+                    .padding(horizontal = 20.dp).testTag("story-range-${option.name}"),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    rangeLabel(option),
+                    style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(
+                        fontSize = 17.sp, fontWeight = if (on) FontWeight.ExtraBold else FontWeight.SemiBold,
+                    ),
+                    color = if (on) c.accentText else c.label, modifier = Modifier.weight(1f),
+                )
+                if (on) Icon(Icons.Filled.Check, null, tint = c.accentText, modifier = Modifier.size(20.dp))
+            }
+        }
+        Box(Modifier.padding(vertical = 6.dp).fillMaxWidth().height(1.dp).background(c.separator))
+        StoryMenuLink(stringResource(R.string.story_range_change_area), onChangeRegion, "story-range-region")
+        StoryMenuLink(stringResource(R.string.story_range_open_map), onOpenMap, "community-map")
+    }
+}
+
+@Composable
+private fun StoryMenuLink(label: String, onClick: () -> Unit, tag: String) {
+    val c = com.stepup.android.ui.components.StepUpUi.colors
+    Text(
+        label, style = com.stepup.android.ui.components.StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+        color = c.secondaryLabel, maxLines = 1,
+        modifier = Modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .feedbackClickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 20.dp, vertical = 12.dp).testTag(tag),
+    )
 }

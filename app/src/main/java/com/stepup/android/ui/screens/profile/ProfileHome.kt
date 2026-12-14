@@ -113,6 +113,8 @@ internal fun ProfileHome(
     onOpenRun: (Long) -> Unit = {},
     /** 업적(모은 수 to 전체) — 모르면 null */
     achievements: Pair<Int, Int>? = null,
+    /** 최근 딴 업적 셋(업적 칸 오른쪽 위 메달) */
+    recentMedals: List<com.stepup.android.domain.Achievement> = emptyList(),
     /** 러너 레벨(서버 0121) — 서버가 주지 않으면 null(칩 · 막대를 두지 않는다) */
     runnerLevel: RunnerLevel? = null,
     onOpenRunnerLevel: () -> Unit = {},
@@ -142,6 +144,7 @@ internal fun ProfileHome(
             HomeTile(
                 Icons.Outlined.EmojiEvents, V3Tint.Amber, stringResource(R.string.v12_achievements), onOpenAchievements,
                 Modifier.weight(1f).fillMaxHeight().testTag("profile-achievements"),
+                trailing = { RecentMedals(recentMedals) },
             ) {
                 val c = StepUpUi.colors
                 if (achievements == null) {
@@ -402,6 +405,7 @@ private fun HomeTile(
     label: String,
     onClick: () -> Unit,
     modifier: Modifier,
+    trailing: @Composable () -> Unit = {},
     value: @Composable () -> Unit,
 ) {
     val c = StepUpUi.colors
@@ -409,7 +413,11 @@ private fun HomeTile(
         modifier.v3Card(v3Face(), v3Edge(), 26.dp).feedbackClickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) {}.padding(horizontal = 18.dp, vertical = 18.dp),
     ) {
-        V3IconTile(icon, tint, size = 46.dp)
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            V3IconTile(icon, tint, size = 46.dp)
+            Spacer(Modifier.weight(1f))
+            trailing()
+        }
         Spacer(Modifier.height(14.dp))
         Text(label, style = runTextStyle(17.sp, c.secondaryLabel, FontWeight.SemiBold))
         Spacer(Modifier.height(4.dp))

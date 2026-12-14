@@ -18,6 +18,7 @@ import com.stepup.android.domain.StoryDraft
 import com.stepup.android.domain.StoryOrigin
 import com.stepup.android.domain.StoryPlace
 import com.stepup.android.domain.StoryRange
+import com.stepup.android.domain.StorySort
 import com.stepup.android.domain.haversineMeters
 import com.stepup.android.domain.storyPlace
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -136,6 +137,15 @@ class StoriesViewModel(
         saved[KEY_RANGE] = next.name
     }
 
+    /** 최신 · 인기 */
+    val sort: StateFlow<StorySort> = saved.getStateFlow(KEY_SORT, StorySort.LATEST.name)
+        .map { StorySort.of(it) }
+        .stateIn(viewModelScope, SharingStarted.Eagerly, StorySort.of(saved.get<String>(KEY_SORT)))
+
+    fun setSort(next: StorySort) {
+        saved[KEY_SORT] = next.name
+    }
+
     private val filterName = saved.getStateFlow(KEY_FILTER_NAME, "")
     private val filterAddress = saved.getStateFlow(KEY_FILTER_ADDRESS, "")
     private val filterLat = saved.getStateFlow(KEY_FILTER_LAT, Double.NaN)
@@ -166,9 +176,9 @@ class StoriesViewModel(
         .stateIn(viewModelScope, SharingStarted.Eagerly, emptySet())
 
     val list: StateFlow<StoryListState> = combine(
-        repository.posts, hidden, origin, range, placeFilter,
-    ) { posts, hiddenIds, from, currentRange, filter ->
-        buildStoryList(posts, hiddenIds, from, currentRange, filter)
+        combine(repository.posts, hidden, origin) { p, h, o -> Triple(p, h, o) }, range, placeFilter, sort,
+    ) { (posts, hiddenIds, from), currentRange, filter, order ->
+        buildStoryList(posts, hiddenIds, from, currentRange, filter, order)
     }.stateIn(viewModelScope, SharingStarted.Eagerly, StoryListState())
 
     /** 지도 전체 화면의 목록 — 범위 안의 모든 글 · 장소(목록의 장소 필터와 상관없이). 지도 화면은 자기 안에서 장소를 거른다 */
@@ -244,6 +254,7 @@ class StoriesViewModel(
 
     companion object {
         private const val KEY_RANGE = "story_range"
+        private const val KEY_SORT = "story_sort"
         private const val KEY_FILTER_NAME = "story_filter_name"
         private const val KEY_FILTER_ADDRESS = "story_filter_address"
         private const val KEY_FILTER_LAT = "story_filter_lat"
@@ -276,15 +287,29 @@ internal fun buildStoryList(
     from: StoryOrigin?,
     range: StoryRange,
     filter: StoryPlace?,
+    sort: StorySort = StorySort.LATEST,
 ): StoryListState {
     val visiblePosts = posts.filter { it.isVisibleStory(hidden) }
     val withPlace = visiblePosts.mapNotNull { post ->
         val place = post.storyPlace ?: return@mapNotNull null
         StoryItem(post, place, from?.let { haversineMeters(it.point, place.point) })
     }
-    val inRange = if (from == null) emptyList() else withPlace.filter { (it.meters ?: Double.MAX_VALUE) <= range.meters }
-    val shown = (if (filter != null) withPlace.filter { it.place?.key == filter.key } else inRange)
-        .sortedByDescending { it.post.createdAt }
+    // 전체는 기준점을 몰라도 모든 장소 글이다(거리는 모르면 비워 둔다)
+    val inRange = when {
+        range == StoryRange.ALL -> withPlace
+        from == null -> emptyList()
+        else -> withPlace.filter { (it.meters ?: Double.MAX_VALUE) <= range.meters }
+    }
+    val shown = (if (filter != null) withPlace.filter { it.place?.key == filter.key } else inRange).let { items ->
+        when (sort) {
+            StorySort.LATEST -> items.sortedByDescending { it.post.createdAt }
+            StorySort.POPULAR -> items.sortedWith(
+                compareByDescending<StoryItem> { it.post.likes }
+                    .thenByDescending { it.post.commentCount }
+                    .thenByDescending { it.post.createdAt },
+            )
+        }
+    }
     val pinSource = if (filter != null) (inRange + shown).distinctBy { it.post.id } else inRange
     val pins = pinSource.groupBy { it.place!!.key }.map { (_, items) ->
         StoryPin(items.first().place!!, items.size, items.first().meters)
@@ -300,6 +325,6 @@ internal fun buildStoryList(
 /** 동네 이야기에 들어가는 글 — 전체 게시판의 번개가 아닌 글 중 숨기지 않은 것 */
 internal fun Post.isVisibleStory(hidden: Set<Long>): Boolean = !isFlash && crewId.isEmpty() && id !in hidden
 
-/** 방금 올린 글의 장소가 들어오는 가장 좁은 범위 — 지금 범위보다 좁히지 않는다. 3km 밖이면 null */
+/** 방금 올린 글의 장소가 들어오는 가장 좁은 범위 — 지금 범위보다 좁히지 않는다. 전체면 늘 전체 */
 internal fun rangeToReveal(awayMeters: Double, current: StoryRange): StoryRange? =
     StoryRange.entries.firstOrNull { it.meters >= current.meters && awayMeters <= it.meters }

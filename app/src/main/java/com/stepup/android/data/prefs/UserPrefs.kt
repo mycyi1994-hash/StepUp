@@ -1171,10 +1171,43 @@ class UserPrefs(
         }
     }
 
-    /** 계정을 지웠을 때 — 이 폰에 남은 업적 최고값을 지운다 */
+    private fun achievementDatesKey(owner: String) = stringPreferencesKey("achievement_dates:$owner")
+    private fun achievementNewKey(owner: String) = stringPreferencesKey("achievement_new:$owner")
+
+    /** 업적마다 딴 날(epoch day, 0 = 모름). 적은 적이 없으면 null — 그때 이미 열린 업적은 날짜 모름으로 적는다 */
+    fun achievementDates(owner: String): Flow<Map<String, Long>?> =
+        store.data.map { com.stepup.android.domain.AchievementBook.decodeDates(it[achievementDatesKey(owner)]) }
+
+    /**
+     * 딴 날을 적는다 — 이미 적힌 날은 덮지 않는다. [announce] 가 참이면(처음 세는 때가 아니면) 새 업적 알림 목록에도 넣는다.
+     */
+    suspend fun stampAchievements(owner: String, stamps: Map<String, Long>, announce: Boolean) {
+        store.edit {
+            val now = com.stepup.android.domain.AchievementBook.decodeDates(it[achievementDatesKey(owner)]).orEmpty()
+            val fresh = stamps.filterKeys { key -> key !in now }
+            it[achievementDatesKey(owner)] = com.stepup.android.domain.AchievementBook.encodeDates(now + fresh)
+            if (announce && fresh.isNotEmpty()) {
+                val pending = it[achievementNewKey(owner)].orEmpty().split(';').filter { key -> key.isNotBlank() }
+                it[achievementNewKey(owner)] = (pending + fresh.keys).distinct().joinToString(";")
+            }
+        }
+    }
+
+    /** 아직 알리지 않은 새 업적(열쇠 "DISTANCE:4") — 딴 차례 */
+    fun achievementNew(owner: String): Flow<List<String>> =
+        store.data.map { prefs -> prefs[achievementNewKey(owner)].orEmpty().split(';').filter { it.isNotBlank() } }
+
+    /** 새 업적 알림을 닫았다 — 그때까지 쌓인 것을 모두 본 것으로 */
+    suspend fun clearAchievementNew(owner: String) {
+        store.edit { it.remove(achievementNewKey(owner)) }
+    }
+
+    /** 계정을 지웠을 때 — 이 폰에 남은 업적 최고값 · 딴 날 · 새 업적 알림을 지운다 */
     suspend fun clearAchievementBest() {
         store.edit { prefs ->
-            prefs.asMap().keys.filter { it.name.startsWith("achievement_best:") }.forEach { key -> prefs.remove(key) }
+            prefs.asMap().keys.filter {
+                it.name.startsWith("achievement_best:") || it.name.startsWith("achievement_dates:") || it.name.startsWith("achievement_new:")
+            }.forEach { key -> prefs.remove(key) }
         }
     }
 
