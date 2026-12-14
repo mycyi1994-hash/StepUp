@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- 긴급 퀘스트(서버 0145 — 2026-12-14) -->
+<!-- 긴급 퀘스트(서버 0146 — 2026-12-14) -->
 <resources>
     <string name="uq_title">%1$s公里紧急任务</string>
     <string name="uq_pill">紧急任务</string>

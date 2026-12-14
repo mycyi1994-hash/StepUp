@@ -317,7 +317,7 @@ internal fun FlashRunsTab(
         }
     }
     BoardNoticeToast(viewModel)
-    // 긴급 퀘스트(0145) — 서버가 이 사람에게 열었고 지금 퀘스트가 있을 때만 맨 위에. 모집 중이고 참여 전이면 아래 주 버튼이 "참여하기"
+    // 긴급 퀘스트(0146) — 서버가 이 사람에게 열었고 지금 퀘스트가 있을 때만 맨 위에. 모집 중이고 참여 전이면 아래 주 버튼이 "참여하기"
     val quest = rememberUrgentQuest()
     val (joining, joinQuest) = rememberQuestJoin()
     val wantsJoin = questWantsJoin(quest, now)

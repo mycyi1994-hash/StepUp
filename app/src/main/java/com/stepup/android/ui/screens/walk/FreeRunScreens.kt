@@ -621,7 +621,7 @@ private fun FreeRunMapLive(
                 LiveCell(stringResource(if (numbers.average) R.string.run_label_pace else R.string.run_pace), pace, "/km", LiveTags.pace, Modifier.weight(1f))
                 LiveCell(stringResource(if (numbers.average) R.string.run_label_speed else R.string.run_current_speed), speed, stringResource(R.string.run_speed_unit), LiveTags.speed, Modifier.weight(1f))
             }
-            // 긴급 퀘스트 러닝(0145) — 신발 칸 · 챌린지 줄 대신 노란 카드(남은 거리 · 순위). 신발 · 체력은 쓰지 않는다
+            // 긴급 퀘스트 러닝(0146) — 신발 칸 · 챌린지 줄 대신 노란 카드(남은 거리 · 순위). 신발 · 체력은 쓰지 않는다
             val questRun = rememberQuestRun()
             if (questRun != null) {
                 UrgentQuestRunCard((numbers.distance as? FreeDistance.Km)?.km, questRun.second, Modifier.padding(top = 12.dp))

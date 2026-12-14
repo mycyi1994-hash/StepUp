@@ -410,7 +410,7 @@ object ServiceLocator {
         )
         // 이번 주 챌린지(0144) — 서버에 함수가 없으면 입구를 숨긴다
         com.stepup.android.data.repo.ChallengeStore.api = com.stepup.android.data.remote.ChallengeApi(server)
-        // 긴급 퀘스트(0145) — 서버가 이 사람에게 열지 않았거나 함수가 없으면 카드를 그리지 않는다
+        // 긴급 퀘스트(0146) — 서버가 이 사람에게 열지 않았거나 함수가 없으면 카드를 그리지 않는다
         com.stepup.android.data.repo.UrgentQuestStore.attach(app)
         com.stepup.android.data.repo.UrgentQuestStore.api = com.stepup.android.data.remote.UrgentQuestApi(server)
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
@@ -463,14 +463,14 @@ object ServiceLocator {
                     runCatching { runnerLevel.refresh() }
                     // 이번 주 챌린지(0144) — 러닝을 올린 뒤 진행 · 달성을 다시 읽는다
                     runCatching { com.stepup.android.data.repo.ChallengeStore.refresh() }
-                    // 긴급 퀘스트(0145) — 오늘 퀘스트 · 참여 · 결과
+                    // 긴급 퀘스트(0146) — 오늘 퀘스트 · 참여 · 결과
                     runCatching { com.stepup.android.data.repo.UrgentQuestStore.refresh() }
                     // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
                     runCatching { pup.refresh() }
                     // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
                     runCatching { statV5.refresh() }
                     // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
-                    // 테스트 판(debug · qa)은 이름 끝에 "-test" — 서버가 긴급 퀘스트 시험(TEST)을 테스트 APK 에만 열 때 본다(0145)
+                    // 테스트 판(debug · qa)은 이름 끝에 "-test" — 서버가 긴급 퀘스트 시험(TEST)을 테스트 APK 에만 열 때 본다(0146)
                     economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, reportedVersionName())
                 }
             },

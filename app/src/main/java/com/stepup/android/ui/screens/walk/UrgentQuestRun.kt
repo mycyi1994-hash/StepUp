@@ -70,7 +70,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
 /*
- * 긴급 퀘스트 러닝(2026-12-14 시안 06 · 07, 서버 0145).
+ * 긴급 퀘스트 러닝(2026-12-14 시안 06 · 07, 서버 0146).
  * 퀘스트 러닝은 혼자 러닝이다(모임 표시 없음) — 서버가 출발 창(출발 2분 전 ~ 늦은 출발 끝)에 시작한 참여자의 러닝을 퀘스트 러닝으로 본다.
  * 앱도 같은 창으로 알아본다(UrgentQuestStore.questOf). 체력 · 신발 · SUP 는 서버가 되돌린다 — 달리는 중 신발 칸 · 챌린지 줄 · 결과의 SUP 칸은 두지 않는다.
  */

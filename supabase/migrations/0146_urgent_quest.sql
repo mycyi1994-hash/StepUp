@@ -1,4 +1,4 @@
--- 0145 긴급 퀘스트 (2026-12-14) — docs/urgent-quest-2026-12-14.md
+-- 0146 긴급 퀘스트 (2026-12-14) — docs/urgent-quest-2026-12-14.md
 --
 -- 사용자 결정: 하루 한 번 한국 시각 19 ~ 22시 사이에 저절로 열린다 · 함께 뛰기 › 번개러닝 맨 위 · 모집 15 ~ 30분(무작위) ·
 -- 참여한 사람은 마감 분 00초에 함께 출발 · 3km 를 1시간 안에(걸어도 된다) · 모두 번개러닝(각자 자리에서) ·
@@ -588,7 +588,7 @@ declare
   v5 boolean := economy.stat_v5_for(auth.uid());
   v_quest bigint;
 begin
-  -- 0145: 긴급 퀘스트 러닝(참여한 사람의 출발 무렵 러닝, 처음 올릴 때만) — 에너지 · 내구도 · SUP 를 되돌린다
+  -- 0146: 긴급 퀘스트 러닝(참여한 사람의 출발 무렵 러닝, 처음 올릴 때만) — 에너지 · 내구도 · SUP 를 되돌린다
   if auth.uid() is not null
      and not exists (select 1 from public.walk_sessions w where w.user_id = auth.uid() and w.started_at = p_started_at) then
     v_quest := economy.urgent_quest_run_of(auth.uid(), p_started_at);

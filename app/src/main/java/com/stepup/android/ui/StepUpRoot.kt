@@ -661,7 +661,7 @@ private fun MainScaffoldContent(
             // 거래소 매물을 돌려받음(MARKET_RECLAIMED) — 신발 탭, 업데이트 보상(UPDATE_REWARD) — 신발 뽑기(0112)
             InviteLinks.PushTarget.Shoes -> navController.switchTab(Screen.Customize)
             InviteLinks.PushTarget.Draw -> navController.switchTab(Screen.Draw)
-            // 긴급 퀘스트(QUEST_OPEN · QUEST_START, 0145) — 함께 뛰기 › 번개러닝 맨 위 카드. 출발한 퀘스트면 아래 출발 맡은 곳이 러닝을 켠다
+            // 긴급 퀘스트(QUEST_OPEN · QUEST_START, 0146) — 함께 뛰기 › 번개러닝 맨 위 카드. 출발한 퀘스트면 아래 출발 맡은 곳이 러닝을 켠다
             InviteLinks.PushTarget.Quest -> {
                 com.stepup.android.ui.screens.community.TogetherFocus.requested = true
                 navController.switchTab(Screen.Community)
@@ -1960,7 +1960,7 @@ private fun MainScaffoldContent(
         },
     )
 
-    // 긴급 퀘스트 출발(0145) — 참여한 퀘스트의 모집이 끝나는 분 00초에 어느 화면에 있든 혼자 러닝을 켜고 러닝 화면으로
+    // 긴급 퀘스트 출발(0146) — 참여한 퀘스트의 모집이 끝나는 분 00초에 어느 화면에 있든 혼자 러닝을 켜고 러닝 화면으로
     com.stepup.android.ui.screens.walk.UrgentQuestStartHost(
         onRunStarted = {
             com.stepup.android.ui.screens.events.ChallengeRunFocus.clear()

@@ -102,7 +102,7 @@
             android:exported="false"
             android:foregroundServiceType="health|location" />
 
-        <!-- 긴급 퀘스트 출발 알람(0145) — 이 앱이 맞춘 알람만 받는다 -->
+        <!-- 긴급 퀘스트 출발 알람(0146) — 이 앱이 맞춘 알람만 받는다 -->
         <receiver
             android:name=".service.UrgentQuestAlarmReceiver"
             android:exported="false" />

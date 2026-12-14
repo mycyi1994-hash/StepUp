@@ -1,4 +1,4 @@
--- 긴급 퀘스트(0145) — 켜기 · 그날의 퀘스트 · 참여 · 퀘스트 러닝(에너지 · 내구도 · SUP 되돌림) · 완주 · 경험치 2배 · 상자 · 운영자
+-- 긴급 퀘스트(0146) — 켜기 · 그날의 퀘스트 · 참여 · 퀘스트 러닝(에너지 · 내구도 · SUP 되돌림) · 완주 · 경험치 2배 · 상자 · 운영자
 --
 --   supabase/tests/run.sh 가 challenge_test.sql 다음에 돌린다(같은 데이터베이스, 새 세션).
 
@@ -41,7 +41,7 @@ returns text language sql as $$
   from generate_series(0, p_secs, 5) i
 $$;
 
-\echo '── 긴급 퀘스트(0145) ────────────────────────────────────────'
+\echo '── 긴급 퀘스트(0146) ────────────────────────────────────────'
 
 insert into auth.users (id, email, raw_app_meta_data) values
   ('c5000000-0000-0000-0000-000000000001', 'uq-a@test', '{"provider":"google"}'),

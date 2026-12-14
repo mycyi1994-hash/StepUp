@@ -64,7 +64,7 @@ object InviteLinks {
         /** 앱 업데이트 보상(뽑기 · 상급 뽑기)이 왔다는 알림 — 신발 뽑기(`draw`, 서버 0112 UPDATE_REWARD) */
         data object Draw : PushTarget
 
-        /** 긴급 퀘스트가 열렸다 · 출발했다는 알림 — 함께 뛰기 › 번개러닝(`quest`, 서버 0145 QUEST_OPEN · QUEST_START) */
+        /** 긴급 퀘스트가 열렸다 · 출발했다는 알림 — 함께 뛰기 › 번개러닝(`quest`, 서버 0146 QUEST_OPEN · QUEST_START) */
         data object Quest : PushTarget
     }
 

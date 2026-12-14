@@ -139,7 +139,7 @@ internal fun RunV3Result(
     deleting: Boolean = false,
     onRetryDelete: (() -> Unit)? = null,
     onDeleteBack: () -> Unit = {},
-    /** 긴급 퀘스트 러닝(0145) — 보상 · 신발 칸 대신 이 칸(완주 · 순위 · 상자) */
+    /** 긴급 퀘스트 러닝(0146) — 보상 · 신발 칸 대신 이 칸(완주 · 순위 · 상자) */
     quest: (@Composable () -> Unit)? = null,
 ) {
     val c = StepUpUi.colors

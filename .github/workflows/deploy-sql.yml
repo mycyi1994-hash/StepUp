@@ -84,6 +84,7 @@ jobs:
       - name: Supabase 에 적용
         env:
           SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+          PREVIOUS_SHA: ${{ github.event.before }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
             echo "::warning::SUPABASE_DB_URL 비밀이 없어 건너뜁니다. setup.sql 을 SQL Editor 에 직접 붙여넣으세요."
@@ -97,8 +98,18 @@ jobs:
           # 연결 문자열은 로그에 찍지 않는다(비밀번호가 들어 있다).
           # 2026-12-07: 체인 기록 일꾼이 밀린 기록을 몰아 쓰는 동안 deadlock 이 세 번 연달아 났다 — 여섯 번 · 45초로 늘렸다.
           # 낮에 여섯 번 모두 같은 자리(crews)에서 엇갈려 새벽(한국 03시)에 다시 돌렸다 — 바쁜 낮 배포가 막히면 새벽에.
+          sql_args=(-f supabase/setup.sql)
+          # 0143 적용을 확인한 main → 0145 한 번만. 전체 파일을 재실행하며 Android 테이블을 오래 잠그지 않는다.
+          # 위의 setup.sql 검사와 테스트는 그대로 거친다. 다음 버전과 수동 실행은 종전대로 전체 설치.
+          if [[ "$PREVIOUS_SHA" == "9edcabda2935fc5c82ba5003aa1cdf4da2741c12" &&
+                "$(git hash-object supabase/setup.sql)" == "bcb491df3ee3ecc9ca0c95415212a62f3cf0caf3" ]]; then
+            echo "0145 단독 적용 · 잠금 대기 최대 1초"
+            sql_args=(-1 -c "SET LOCAL lock_timeout = '1s'; SET LOCAL statement_timeout = '15s';
+          $(cat supabase/migrations/0145_ios_wallet_profile.sql)
+          NOTIFY pgrst, 'reload schema';")
+          fi
           for attempt in 1 2 3 4 5 6; do
-            if PGCONNECT_TIMEOUT=20 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q -f supabase/setup.sql 2> psql-error.txt; then
+            if PGCONNECT_TIMEOUT=20 psql "$SUPABASE_DB_URL" -v ON_ERROR_STOP=1 -q "${sql_args[@]}" 2> psql-error.txt; then
               echo "적용했습니다: $(git log -1 --format=%h -- supabase/setup.sql)"
               exit 0
             fi

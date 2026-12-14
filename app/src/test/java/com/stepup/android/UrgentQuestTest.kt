@@ -16,7 +16,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.OffsetDateTime
 
-/** 긴급 퀘스트(서버 0145) — 서버 답 읽기 · 시계 차이 · 때 · 퀘스트 러닝 창 · 테스트 판 표시 */
+/** 긴급 퀘스트(서버 0146) — 서버 답 읽기 · 시계 차이 · 때 · 퀘스트 러닝 창 · 테스트 판 표시 */
 class UrgentQuestTest {
 
     private fun ms(s: String) = OffsetDateTime.parse(s).toInstant().toEpochMilli()

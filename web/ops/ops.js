@@ -684,7 +684,7 @@
       .then(function () { busy = false; });
   }
 
-  // ── 긴급 퀘스트 (0145 ops_urgent_quest · _fire · _cancel · _set · ops_quest_box_set) ──
+  // ── 긴급 퀘스트 (0146 ops_urgent_quest · _fire · _cancel · _set · ops_quest_box_set) ──
   var QUEST_LABELS = {
     urgent_quest_open_from: '여는 때 — 몇 시부터(한국 시각)', urgent_quest_open_to: '여는 때 — 몇 시 전까지',
     urgent_quest_recruit_min: '모집 시간 — 가장 짧게(분)', urgent_quest_recruit_max: '모집 시간 — 가장 길게(분)',

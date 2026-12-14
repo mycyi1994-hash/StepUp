@@ -7,7 +7,7 @@ import com.stepup.android.domain.UrgentQuestResult
 import java.time.Instant
 
 /**
- * 긴급 퀘스트(서버 0145). 서버에 함수가 없으면 [ChallengeResult.Missing] — 카드를 그리지 않는다.
+ * 긴급 퀘스트(서버 0146). 서버에 함수가 없으면 [ChallengeResult.Missing] — 카드를 그리지 않는다.
  * 거절 · 끊김 모양은 챌린지와 같은 [ChallengeResult] 를 쓴다.
  */
 class UrgentQuestApi(private val server: StepUpServer) {

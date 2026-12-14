@@ -106,7 +106,7 @@ fun BagScreen(
     var selected by remember { mutableStateOf<ItemKind?>(null) }
     // 시트가 쓰기 단계인가(카드의 "쓰기" · 자세히의 "쓰기") — 아니면 자세히
     var useStep by remember { mutableStateOf(false) }
-    // 프리미엄 상자 열기 시트(긴급 퀘스트 — 0145)
+    // 프리미엄 상자 열기 시트(긴급 퀘스트 — 0146)
     var questBox by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
@@ -169,7 +169,7 @@ fun BagScreen(
     val cards: List<BagCard>? = when {
         current != null -> ItemKind.entries.mapNotNull { kind ->
             val item = current.items.firstOrNull { it.kind == kind } ?: BagItem(kind, null, 0)
-            // 프리미엄 상자(긴급 퀘스트 — 0145)는 가진 때만 칸이 생긴다
+            // 프리미엄 상자(긴급 퀘스트 — 0146)는 가진 때만 칸이 생긴다
             if (kind.isBox && item.qty <= 0) return@mapNotNull null
             BagCard.Item(item, noShoe = kind == ItemKind.DURABILITY_RESET && shoe == null && item.qty > 0)
         } + boxCards
@@ -191,7 +191,7 @@ fun BagScreen(
             },
             onAction = { card ->
                 when (card) {
-                    // 프리미엄 상자 — 쓰지 않고 연다(0145 quest_box_open)
+                    // 프리미엄 상자 — 쓰지 않고 연다(0146 quest_box_open)
                     is BagCard.Item -> if (card.item.kind.isBox) questBox = true
                     else { selected = card.item.kind; useStep = true; request = null; message = null }
                     is BagCard.Box -> {

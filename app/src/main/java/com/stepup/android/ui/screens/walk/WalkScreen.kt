@@ -2828,7 +2828,7 @@ private fun SoloResultV3(
     // 패널티 · 신발 줄은 위 알림 줄이 말한다 — 보상 칸에서 다시 적지 않는다
     val reward = finishReward(session, lastServerPoints, lastUpload, voidText)
         .let { r -> r.copy(notes = r.notes.filter { it != penalty && it != shoeNote }) }
-    // 긴급 퀘스트 러닝(0145) — 보상 · 신발 칸 대신 완주 · 순위 · 상자. 서버가 퀘스트로 보지 않았으면 예전 결과로 돌아간다
+    // 긴급 퀘스트 러닝(0146) — 보상 · 신발 칸 대신 완주 · 순위 · 상자. 서버가 퀘스트로 보지 않았으면 예전 결과로 돌아간다
     var notQuest by remember(session.lastStartedAt) { mutableStateOf(false) }
     val questOf = remember(session.lastStartedAt) { com.stepup.android.data.repo.UrgentQuestStore.questOf(session.lastStartedAt) }
         ?.takeIf { !notQuest }

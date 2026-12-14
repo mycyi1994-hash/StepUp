@@ -262,7 +262,7 @@ async function send(
         data: { title, body, link, kind },
         // 크루 채팅은 방마다 알림 하나 — 같은 방의 새 알림이 앞의 것을 바꾼다
         android: {
-          // 긴급 퀘스트(quest, 0145)도 하나 — 앱이 띄운 출발 알림(QuestStartAlert)과 같은 tag
+          // 긴급 퀘스트(quest, 0146)도 하나 — 앱이 띄운 출발 알림(QuestStartAlert)과 같은 tag
           // 방 출발 알림(room/…, 0117)도 방마다 하나 — 앱이 띄운 "출발했어요" 알림(CrewStartAlert)과 같은 tag 로 겹치지 않게
           notification: { channel_id: "community", ...(link.startsWith("crew-chat/") || link.startsWith("room/") || link === "quest" ? { tag: link } : {}) },
         },

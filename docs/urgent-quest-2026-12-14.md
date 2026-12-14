@@ -23,7 +23,7 @@
 
 ## 만든 것
 
-### 서버 0145 (`supabase/migrations/0145_urgent_quest.sql`)
+### 서버 0146 (`supabase/migrations/0146_urgent_quest.sql`)
 
 - 켜기 `urgent_quest_rule`: **OFF**(기본, 아무에게도 안 보임) · **TEST**(시험 계정 + 테스트 APK 를 마지막으로 쓴 계정에만) · **ON**(스토어 번호 `urgent_quest_min_version` 34 이상의 앱 + 시험하는 사람).
   시험하는 사람 = `economy.test_accounts` 또는 `app_clients.version_name` 이 `-test` 로 끝나는 계정(`economy.urgent_quest_tester`) — 테스트 APK(debug · qa)는 동기화 때 판 이름 끝에 `-test` 를 붙여 알린다.
@@ -34,7 +34,7 @@
 - 퀘스트 러닝은 **평소 혼자 러닝으로 올린다** — `record_session` 껍데기(0131 본문 + 아래)가 참여한 사람의 출발 2분 전 ~ 늦은 출발 끝(`urgent_quest_late_min` 10분) 안에
   시작한 러닝이면 `economy.urgent_quest_settle` 이 쓴 에너지 · 닳은 내구도 · SUP 를 되돌리고(`energy_pool 'QUEST'`) 완주(거리 · 시간)를 본다.
   완주하면 가방에 `QUEST_BOX` 하나, 그 러닝의 보상 걸음 × (배수 − 1) 만큼 러너 걸음을 더 준다(`economy.runner_bonus_steps` — 하루 48,000 상한 밖).
-  **`public.record_session` 은 0145 가 마지막 정의다** — 다시 고칠 때 0145 를 복사한다. 이번 주 챌린지(0144)는 QUEST 러닝을 세지 않는다.
+  **`public.record_session` 은 0146 가 마지막 정의다** — 다시 고칠 때 0146 를 복사한다. 이번 주 챌린지(0144)는 QUEST 러닝을 세지 않는다.
 - 프리미엄 상자 `quest_box_open`: 아이템 `quest_box_item_rolls`(2)번 굴림(표 `economy.quest_box_table` — 운영자 페이지에서 고침) + 러너 걸음 3,000 ~ 8,000.
   같은 요청 번호면 같은 답(replay). 예전 앱은 모르는 아이템을 가방에서 숨긴다.
 - 푸시: 여는 알림 `QUEST_OPEN`(모집 마감 1분 전까지 · 알림 끈 사람 빼고 · 퀘스트가 열리는 사람에게만) · 출발 알림 `QUEST_START`(참여했고 아직 러닝 소식이 없는 사람). 링크 `quest`.
@@ -66,7 +66,7 @@
 
 ## 시험하는 법
 
-1. 배포(0145 · push-send 다시 올리기 · 운영자 페이지).
+1. 배포(0146 · push-send 다시 올리기 · 운영자 페이지).
 2. 테스트 APK(이 판 이후)를 깔고 로그인 — 동기화 때 서버에 "-test" 판이 적힌다. 또는 시험 계정.
 3. 운영자 페이지 › 긴급 퀘스트 › 켜기 **TEST** → "지금 열기"(모집 2 ~ 5분). TEST 는 시험하는 사람에게만 보이고 푸시도 그들에게만 간다 — 스토어 앱 사용자는 아무것도 받지 않는다.
 4. 번개러닝 탭 맨 위 카드 → 참여 → 앱을 뒤로 보내 두면 출발 시각에 알람 · 푸시, 앞이면 출발 연출 뒤 러닝. 3km(또는 설정 `urgent_quest_km` 을 0.5 로 낮춰) → 결과 · 상자.
