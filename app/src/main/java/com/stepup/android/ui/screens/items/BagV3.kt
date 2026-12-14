@@ -113,8 +113,8 @@ internal sealed interface BagCard {
     fun inFilter(filter: BagFilter): Boolean = when (filter) {
         BagFilter.ALL -> true
         BagFilter.RUN -> this is Item && item.kind.runPick
-        BagFilter.NOW -> this is Item && !item.kind.runPick
-        BagFilter.BOX -> this is Box
+        BagFilter.NOW -> this is Item && !item.kind.runPick && !item.kind.isBox
+        BagFilter.BOX -> this is Box || (this is Item && item.kind.isBox)
     }
 }
 
@@ -142,6 +142,7 @@ internal fun shortEffect(kind: ItemKind, value: Double?): String = when (kind) {
     }
     ItemKind.DURABILITY_RESET -> stringResource(R.string.iv3_eff_durability)
     ItemKind.ENERGY_RESET -> stringResource(R.string.iv3_eff_energy_full)
+    ItemKind.QUEST_BOX -> stringResource(R.string.uq_box_short)
 }
 
 /** 자세히 시트의 한 문장 — 모든 아이템은 개인 러닝(혼자)에만 쓴다 */
@@ -155,6 +156,7 @@ internal fun itemDescription(kind: ItemKind, value: Double?): String = when (kin
     }
     ItemKind.DURABILITY_RESET -> stringResource(R.string.iv3_desc_durability)
     ItemKind.ENERGY_RESET -> stringResource(R.string.iv3_desc_energy)
+    ItemKind.QUEST_BOX -> stringResource(R.string.uq_box_effect)
 }
 
 internal fun boxArt(kind: DrawKind): Int = if (kind == DrawKind.PREMIUM) R.drawable.draw_box_closed_premium else R.drawable.draw_box_closed_free
@@ -169,6 +171,7 @@ internal fun itemTint(kind: ItemKind): Color = when (kind) {
     ItemKind.ENERGY_DRINK -> Color(0xFF4C8DFF)
     ItemKind.DURABILITY_RESET -> Color(0xFFFF6B6B)
     ItemKind.ENERGY_RESET -> Color(0xFF9B87FF)
+    ItemKind.QUEST_BOX -> Color(0xFFFDD043)
 }
 
 // ── 탭 본문(items-01 · 08) ──────────────────────────────────────────
@@ -318,7 +321,7 @@ private fun BagCardView(card: BagCard, modifier: Modifier, onClick: () -> Unit, 
     }
     Column(
         modifier.clip(shape).background(if (c.dark) c.card else Color.White).stepUpRim(shape, RimKind.Surface)
-            .feedbackClickable(enabled = !unknown && card is BagCard.Item, role = Role.Button, onClick = onClick)
+            .feedbackClickable(enabled = !unknown && card is BagCard.Item && (has || !card.item.kind.isBox), role = Role.Button, onClick = onClick)
             .padding(start = 8.dp, end = 8.dp, top = 10.dp, bottom = 10.dp).testTag(tag),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
@@ -357,6 +360,11 @@ private fun BagCardView(card: BagCard, modifier: Modifier, onClick: () -> Unit, 
             card is BagCard.Item && card.noShoe -> CardButton(
                 stringResource(R.string.v13_bag_pick_shoe), CardButtonStyle.Blue, enabled = true, onClick = onOpenShoes,
                 tag = "bag-pick-shoe",
+            )
+            // 프리미엄 상자(긴급 퀘스트) — 상자처럼 "열기"
+            card is BagCard.Item && card.item.kind.isBox -> CardButton(
+                stringResource(R.string.iv3_open), CardButtonStyle.Violet, enabled = has, onClick = onAction,
+                tag = "bag-card-open-${card.item.kind.id}",
             )
             card is BagCard.Item && !card.item.kind.runPick -> CardButton(
                 stringResource(R.string.v12_bag_use), CardButtonStyle.Blue, enabled = has, onClick = onAction,

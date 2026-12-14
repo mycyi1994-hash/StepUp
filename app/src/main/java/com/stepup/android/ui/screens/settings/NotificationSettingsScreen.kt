@@ -242,6 +242,8 @@ fun NotificationSettingsContent(
                             )
                             // 스댕이 키우기 알림(이 폰의 일꾼 — 기본 꺼짐). 스댕이 화면이 열린 사람에게만 보인다
                             com.stepup.android.ui.screens.pup.PupNotifySettingRow(subLook, subEnabled)
+                            // 긴급 퀘스트 알림(서버 0146 — 열림 푸시). 서버가 켠 사람에게만 보인다
+                            com.stepup.android.ui.screens.community.UrgentQuestNotifySettingRow(subLook, subEnabled)
                         }
                     }
                     when {

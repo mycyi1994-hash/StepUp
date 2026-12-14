@@ -317,7 +317,14 @@ internal fun FlashRunsTab(
         }
     }
     BoardNoticeToast(viewModel)
+    // 긴급 퀘스트(0146) — 서버가 이 사람에게 열었고 지금 퀘스트가 있을 때만 맨 위에. 모집 중이고 참여 전이면 아래 주 버튼이 "참여하기"
+    val quest = rememberUrgentQuest()
+    val (joining, joinQuest) = rememberQuestJoin()
+    val wantsJoin = questWantsJoin(quest, now)
     FlashRunsBody(
+        urgent = quest?.let { q -> { UrgentQuestSection(q, now, onJoinRequest = joinQuest) } },
+        questJoin = if (wantsJoin) joinQuest else null,
+        questJoining = joining,
         flashes = flashes,
         now = now,
         sync = sync,
@@ -361,6 +368,11 @@ internal fun FlashRunsBody(
     onOpen: () -> Unit,
     fullOf: String?,
     onFullShown: () -> Unit,
+    /** 긴급 퀘스트 묶음(맨 위) — 없으면 null */
+    urgent: (@Composable () -> Unit)? = null,
+    /** 모집 중인 긴급 퀘스트에 아직 참여하지 않았다 — 아래 주 버튼이 "참여하기" */
+    questJoin: (() -> Unit)? = null,
+    questJoining: Boolean = false,
 ) {
     val hero = flashes.firstOrNull { it.meetAt > now } ?: flashes.firstOrNull()
     val rest = flashes.filter { it.id != hero?.id }
@@ -371,6 +383,9 @@ internal fun FlashRunsBody(
                 contentPadding = PaddingValues(start = StepUpUi.Gutter, end = StepUpUi.Gutter, top = 18.dp, bottom = 12.dp),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
             ) {
+                if (urgent != null) {
+                    item(key = "urgent") { urgent() }
+                }
                 if (sync != BoardSyncState.Ready && flashes.isEmpty()) {
                     item(key = "sync") { BoardSyncCard(sync, onRetry = onRetry, compact = true) }
                 }
@@ -395,7 +410,14 @@ internal fun FlashRunsBody(
                     }
                 }
             }
-            PrimaryButton(
+            if (questJoin != null) {
+                PrimaryButton(
+                    stringResource(R.string.uq_join), onClick = questJoin,
+                    state = if (questJoining) ButtonState.Loading else ButtonState.Idle,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp, bottom = 12.dp)
+                        .testTag("urgent-join"),
+                )
+            } else PrimaryButton(
                 stringResource(R.string.tv3_open_flash), onClick = onOpen,
                 state = if (opening) ButtonState.Loading else ButtonState.Idle,
                 modifier = Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 6.dp, bottom = 12.dp)

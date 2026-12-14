@@ -134,6 +134,7 @@ dialog form{margin:0}
       <button role="tab" id="tabGrant" aria-selected="true" aria-controls="paneGrant" type="button">아이템 지급</button>
       <button role="tab" id="tabEvent" aria-selected="false" aria-controls="paneEvent" type="button">보상 이벤트</button>
       <button role="tab" id="tabApply" aria-selected="false" aria-controls="paneApply" type="button">바로 적용</button>
+      <button role="tab" id="tabQuest" aria-selected="false" aria-controls="paneQuest" type="button">긴급 퀘스트</button>
       <button role="tab" id="tabEcon" aria-selected="false" aria-controls="paneEcon" type="button">경제</button>
       <button role="tab" id="tabLog" aria-selected="false" aria-controls="paneLog" type="button">기록</button>
     </div>
@@ -257,6 +258,38 @@ dialog form{margin:0}
       </form>
     </section>
 
+    <!-- 긴급 퀘스트 (0146) — 지금 상태 · 켜기 · 지금 열기 · 설정 · 프리미엄 상자 표 -->
+    <section class="card" id="paneQuest" role="tabpanel" aria-labelledby="tabQuest" hidden>
+      <h2>긴급 퀘스트</h2>
+      <p class="hint">하루 한 번 19 ~ 22시 사이에 저절로 열립니다. TEST 는 시험 계정과 테스트 APK 를 쓰는 사람에게만, ON 은 새 판 앱을 쓰는 모두에게 열립니다. 오늘 열리는 시각은 여기서만 보입니다.</p>
+      <div class="list" id="questNow"><div class="empty">불러오는 중…</div></div>
+      <span class="f" id="lblQuestRule">켜기</span>
+      <div class="seg" role="radiogroup" aria-labelledby="lblQuestRule" id="questRule">
+        <label class="pick"><input type="radio" name="questRule" value="OFF">끔</label>
+        <label class="pick"><input type="radio" name="questRule" value="TEST">시험(TEST)</label>
+        <label class="pick"><input type="radio" name="questRule" value="ON">모두(ON)</label>
+      </div>
+      <div class="actions"><button class="btn ghost" id="questRuleBtn" type="button">켜기 저장</button></div>
+      <h2 style="margin-top:24px">지금 열기</h2>
+      <p class="hint">시험할 때 씁니다. 지금 열고 정한 분 뒤 00초에 함께 출발합니다. 여는 푸시도 바로 갑니다. 진행 중인 퀘스트가 있으면 열지 않습니다.</p>
+      <div class="row">
+        <div style="flex:1;min-width:140px">
+          <label class="f" for="questRecruit">모집 시간 (분, 1 ~ 60)</label>
+          <input id="questRecruit" type="number" inputmode="numeric" min="1" max="60" step="1" value="5">
+        </div>
+      </div>
+      <div class="actions"><button class="btn" id="questFireBtn" type="button">지금 열기</button></div>
+      <h2 style="margin-top:24px">설정</h2>
+      <div class="list" id="questSettings"></div>
+      <h2 style="margin-top:24px">프리미엄 상자</h2>
+      <p class="hint">상자 하나를 열 때 아이템을 정한 횟수만큼 무게대로 고르고, 러너 경험치(걸음)를 범위 안에서 줍니다. 무게 0 은 나오지 않습니다. 운영자가 상자를 주려면 아이템 지급에서 프리미엄 상자를 고르세요.</p>
+      <div class="list" id="questBox"></div>
+      <div class="actions"><button class="btn ghost" id="questBoxBtn" type="button">상자 표 저장</button></div>
+      <div class="msg" id="questMsg" role="status" hidden></div>
+      <h2 style="margin-top:24px">지난 퀘스트</h2>
+      <div class="list" id="questHistory"></div>
+    </section>
+
     <!-- 경제 (0116) — 현황 · 설정 -->
     <section class="card" id="paneEcon" role="tabpanel" aria-labelledby="tabEcon" hidden>
       <h2>경제 현황 <span class="hint" style="font-weight:400">지난 7일 · 개인 러닝</span></h2>
@@ -305,6 +338,6 @@ dialog form{margin:0}
   </form>
 </dialog>
 
-<script src="/ops/ops.js?v=20261207a"></script>
+<script src="/ops/ops.js?v=20261214a"></script>
 </body>
 </html>

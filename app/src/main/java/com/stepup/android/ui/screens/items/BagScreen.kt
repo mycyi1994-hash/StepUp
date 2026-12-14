@@ -106,6 +106,8 @@ fun BagScreen(
     var selected by remember { mutableStateOf<ItemKind?>(null) }
     // 시트가 쓰기 단계인가(카드의 "쓰기" · 자세히의 "쓰기") — 아니면 자세히
     var useStep by remember { mutableStateOf(false) }
+    // 프리미엄 상자 열기 시트(긴급 퀘스트 — 0146)
+    var questBox by remember { mutableStateOf(false) }
     var using by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
     // 한 번 누른 사용 — 응답을 잃고 다시 눌러도 같은 번호면 서버가 한 번만 쓴다. 다른 아이템을 고르면 새 번호
@@ -165,12 +167,14 @@ fun BagScreen(
         )
     }
     val cards: List<BagCard>? = when {
-        current != null -> ItemKind.entries.map { kind ->
+        current != null -> ItemKind.entries.mapNotNull { kind ->
             val item = current.items.firstOrNull { it.kind == kind } ?: BagItem(kind, null, 0)
+            // 프리미엄 상자(긴급 퀘스트 — 0146)는 가진 때만 칸이 생긴다
+            if (kind.isBox && item.qty <= 0) return@mapNotNull null
             BagCard.Item(item, noShoe = kind == ItemKind.DURABILITY_RESET && shoe == null && item.qty > 0)
         } + boxCards
         // 못 읽었으면 칸만(수 "–", 누르지 못함)
-        failed -> ItemKind.entries.map { BagCard.Item(BagItem(it, null, -1)) } + boxCards
+        failed -> ItemKind.entries.filter { !it.isBox }.map { BagCard.Item(BagItem(it, null, -1)) } + boxCards
         else -> null
     }
     val total = current?.let { bag -> bag.total + boxCards.sumOf { it.qty.coerceAtLeast(0) } }
@@ -180,11 +184,16 @@ fun BagScreen(
         BagBodyV3(
             cards = cards, total = total, filter = filter, onFilter = { filter = it },
             onCard = { card ->
-                if (card is BagCard.Item) { selected = card.item.kind; useStep = false; request = null; message = null }
+                when {
+                    card is BagCard.Item && card.item.kind.isBox -> questBox = true
+                    card is BagCard.Item -> { selected = card.item.kind; useStep = false; request = null; message = null }
+                }
             },
             onAction = { card ->
                 when (card) {
-                    is BagCard.Item -> { selected = card.item.kind; useStep = true; request = null; message = null }
+                    // 프리미엄 상자 — 쓰지 않고 연다(0146 quest_box_open)
+                    is BagCard.Item -> if (card.item.kind.isBox) questBox = true
+                    else { selected = card.item.kind; useStep = true; request = null; message = null }
                     is BagCard.Box -> {
                         // 장면을 닫은 뒤에 온 거절(시작 안 됨)이 남아 있으면 새로 연 장면이 바로 "멈춤"으로 뜬다 — 열 때 지운다
                         if (drawNotice is DrawNotice.NotStarted) draw.consumeNotice()
@@ -232,6 +241,14 @@ fun BagScreen(
                 t.retry?.invoke()
             }
         }
+    }
+
+    if (questBox) {
+        com.stepup.android.ui.screens.community.QuestBoxSheet(
+            have = current?.qty(ItemKind.QUEST_BOX) ?: 0,
+            onDismiss = { questBox = false },
+            onOpened = { scope.launch { load() } },
+        )
     }
 
     // ── 자세히 · 쓰기 시트 ──
@@ -543,6 +560,7 @@ internal fun itemArt(kind: ItemKind): Int = when (kind) {
     ItemKind.ENERGY_DRINK -> R.drawable.item_energy_drink
     ItemKind.DURABILITY_RESET -> R.drawable.item_durability_reset
     ItemKind.ENERGY_RESET -> R.drawable.item_energy_reset
+    ItemKind.QUEST_BOX -> R.drawable.quest_box
 }
 
 private fun itemGlow(kind: ItemKind): Color = when (kind) {
@@ -551,6 +569,7 @@ private fun itemGlow(kind: ItemKind): Color = when (kind) {
     ItemKind.ENERGY_DRINK -> Color(0xFF2882FF)
     ItemKind.DURABILITY_RESET -> Color(0xFFFF5050)
     ItemKind.ENERGY_RESET -> Color(0xFF5A78FF)
+    ItemKind.QUEST_BOX -> Color(0xFFFDD043)
 }
 
 /** 효과 글자색 — 빛 색을 밝게(어두운 칸 위에서 읽히게) */
@@ -566,6 +585,7 @@ internal fun itemName(kind: ItemKind): String = stringResource(
         ItemKind.ENERGY_DRINK -> R.string.item_name_energy_drink
         ItemKind.DURABILITY_RESET -> R.string.item_name_durability_reset
         ItemKind.ENERGY_RESET -> R.string.item_name_energy_reset
+        ItemKind.QUEST_BOX -> R.string.item_name_quest_box
     },
 )
 
@@ -576,6 +596,7 @@ internal fun effectText(kind: ItemKind, value: Double?): String = when (kind) {
     ItemKind.ENERGY_DRINK -> stringResource(R.string.item_effect_energy, ((value ?: .5) * 100).toInt())
     ItemKind.DURABILITY_RESET -> stringResource(R.string.item_effect_durability)
     ItemKind.ENERGY_RESET -> stringResource(R.string.item_effect_energy_reset)
+    ItemKind.QUEST_BOX -> stringResource(R.string.uq_box_effect)
 }
 
 /** 1.5 → "1.5", 2.0 → "2" */

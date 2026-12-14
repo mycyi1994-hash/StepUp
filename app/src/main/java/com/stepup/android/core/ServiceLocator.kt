@@ -410,6 +410,9 @@ object ServiceLocator {
         )
         // 이번 주 챌린지(0144) — 서버에 함수가 없으면 입구를 숨긴다
         com.stepup.android.data.repo.ChallengeStore.api = com.stepup.android.data.remote.ChallengeApi(server)
+        // 긴급 퀘스트(0146) — 서버가 이 사람에게 열지 않았거나 함수가 없으면 카드를 그리지 않는다
+        com.stepup.android.data.repo.UrgentQuestStore.attach(app)
+        com.stepup.android.data.repo.UrgentQuestStore.api = com.stepup.android.data.remote.UrgentQuestApi(server)
         // 스댕이 키우기 = 출석(0129) — 서버에 함수가 없으면 입구를 숨긴다
         val pupApi = com.stepup.android.data.remote.PupApi(server)
         pup = com.stepup.android.data.repo.PupRepository(
@@ -460,12 +463,15 @@ object ServiceLocator {
                     runCatching { runnerLevel.refresh() }
                     // 이번 주 챌린지(0144) — 러닝을 올린 뒤 진행 · 달성을 다시 읽는다
                     runCatching { com.stepup.android.data.repo.ChallengeStore.refresh() }
+                    // 긴급 퀘스트(0146) — 오늘 퀘스트 · 참여 · 결과
+                    runCatching { com.stepup.android.data.repo.UrgentQuestStore.refresh() }
                     // 스댕이 키우기 = 출석(0129) — 켜져 있으면 러닝 홈 · 내 정보에 입구가 열리고 "오늘 밥을 주세요"
                     runCatching { pup.refresh() }
                     // 능력치 대격변(0130) — 규칙(V4 · V5) · 신발마다 행운 · 착화감 · 손상
                     runCatching { statV5.refresh() }
                     // 이 앱의 판(스토어 번호) — 운영자가 아이템을 줄 때 가방이 있는 판인지 본다(0116). 테스트 판은 데이터베이스 판 × 1000 을 뺀다
-                    economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, BuildConfig.VERSION_NAME)
+                    // 테스트 판(debug · qa)은 이름 끝에 "-test" — 서버가 긴급 퀘스트 시험(TEST)을 테스트 APK 에만 열 때 본다(0146)
+                    economyApi.reportAppVersion(BuildConfig.VERSION_CODE % 1000, reportedVersionName())
                 }
             },
             // 신발마다 강화 경험치 통(0118 my_shoe_xp) — 신발 카드 · 상세의 "다음 레벨까지 N%"
@@ -634,6 +640,9 @@ object ServiceLocator {
                 // 앞 계정의 러너 레벨 · 알림도(새 계정은 동기화 때 다시 읽는다)
                 runnerLevel.forgetAccount()
                 com.stepup.android.data.repo.ChallengeStore.forgetAccount()
+                com.stepup.android.data.repo.UrgentQuestStore.forgetAccount()
+                // 앞 계정이 참여한 긴급 퀘스트의 출발 알람도 거둔다
+                runCatching { com.stepup.android.service.UrgentQuestAlert.cancel(appContext) }
                 pup.forgetAccount()
                 pupDeco.forgetAccount()
                 com.stepup.android.ui.screens.pup.PupMore.repository.forgetAccount()
@@ -737,4 +746,10 @@ object ServiceLocator {
             prefs = userPrefs,
         )
     }
+
+    /** 서버에 알리는 앱 이름 — 테스트 판은 끝에 "-test"(서버 economy.urgent_quest_tester 가 본다) */
+    internal fun reportedVersionName(name: String = BuildConfig.VERSION_NAME, testTools: Boolean = BuildConfig.TEST_TOOLS): String =
+        if (testTools && !name.endsWith(TEST_NAME_SUFFIX)) name + TEST_NAME_SUFFIX else name
+
+    internal const val TEST_NAME_SUFFIX = "-test"
 }

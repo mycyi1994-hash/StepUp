@@ -19,7 +19,13 @@ enum class ItemKind(val id: String, val group: String, val runPick: Boolean) {
     DURABILITY_RESET("DURABILITY_RESET", "DURABILITY", false),
 
     /** 하루 할당량 초기화권 — 오늘 쓴 에너지를 되돌린다(바로 쓴다) */
-    ENERGY_RESET("ENERGY_RESET", "DAILY", false);
+    ENERGY_RESET("ENERGY_RESET", "DAILY", false),
+
+    /** 프리미엄 상자 — 긴급 퀘스트를 완주하면 하나(서버 0146). 쓰지 않고 연다(quest_box_open — 아이템 몇 개 + 러너 경험치) */
+    QUEST_BOX("QUEST_BOX", "BOX", false);
+
+    /** 가방에서 "열기"로 여는 상자(item_use 로 쓰지 않는다) */
+    val isBox: Boolean get() = group == "BOX"
 
     companion object {
         fun of(id: String?): ItemKind? = entries.firstOrNull { it.id == id }

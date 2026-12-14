@@ -1457,7 +1457,7 @@
     {
       "id": "BagUsedScreen",
       "source": "app/src/main/java/com/stepup/android/ui/screens/items/BagV3.kt",
-      "line": 594,
+      "line": 602,
       "implementation": "pending",
       "verification": "pending"
     },
@@ -2006,7 +2006,7 @@
       "kind": "Dialog",
       "owner": "FullScreenLayer",
       "source": "app/src/main/java/com/stepup/android/ui/screens/items/BagScreen.kt",
-      "line": 439,
+      "line": 456,
       "verification": "pending"
     },
     {

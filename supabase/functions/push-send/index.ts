@@ -33,28 +33,32 @@ const ITEM_NAME: Record<string, Record<string, string>> = {
     "REWARD_DOUBLE": "보상 2배권",
     "ENERGY_DRINK": "에너지 드링크",
     "DURABILITY_RESET": "내구도 초기화권",
-    "ENERGY_RESET": "하루 할당량 초기화권"
+    "ENERGY_RESET": "하루 할당량 초기화권",
+    "QUEST_BOX": "프리미엄 상자"
   },
   "en": {
     "RUN_BOOSTER": "Run Booster",
     "REWARD_DOUBLE": "Double Reward Ticket",
     "ENERGY_DRINK": "Energy Drink",
     "DURABILITY_RESET": "Durability Reset",
-    "ENERGY_RESET": "Daily Energy Reset"
+    "ENERGY_RESET": "Daily Energy Reset",
+    "QUEST_BOX": "Premium Box"
   },
   "ja": {
     "RUN_BOOSTER": "ランブースター",
     "REWARD_DOUBLE": "報酬2倍券",
     "ENERGY_DRINK": "エナジードリンク",
     "DURABILITY_RESET": "耐久度リセット券",
-    "ENERGY_RESET": "1日エナジーリセット券"
+    "ENERGY_RESET": "1日エナジーリセット券",
+    "QUEST_BOX": "プレミアムボックス"
   },
   "zh": {
     "RUN_BOOSTER": "跑步加速器",
     "REWARD_DOUBLE": "奖励双倍券",
     "ENERGY_DRINK": "能量饮料",
     "DURABILITY_RESET": "耐久度重置券",
-    "ENERGY_RESET": "每日能量重置券"
+    "ENERGY_RESET": "每日能量重置券",
+    "QUEST_BOX": "高级宝箱"
   }
 };
 const itemName = (lang: string, kind: string) => (ITEM_NAME[lang] ?? ITEM_NAME.ko)[kind] ?? ({ ko: "아이템", en: "an item", ja: "アイテム", zh: "道具" }[lang] ?? "아이템");
@@ -72,6 +76,8 @@ const TEXT: Record<string, Record<string, (a: Record<string, string>) => [string
       `구매 입찰에 묶였던 ${a.sup} SUP를 돌려드렸어요`)],
     UPDATE_REWARD: (a) => ["업데이트 선물이 도착했어요 🎁", `신발 뽑기 ${a.free}회와 상급 뽑기 ${a.premium}회를 받았어요. 뽑기에서 확인해 보세요`],
     REWARD_RULES: (a) => ["러닝 상자 · 목표 보너스 기준이 바뀌었어요", `밖에서 달린 걸음으로 세요(경로가 남아야 해요). 닳은 신발로도 걸음은 다 세고 적립만 줄어요. 하루 목표는 4,000보부터, 바꾸면 다음 날부터예요(지금 목표 ${a.goal}보)`],
+    QUEST_OPEN: (a) => ["긴급 퀘스트가 열렸어요 🚨", `${a.min}분 안에 참여하면 함께 출발해요. ${a.km}km를 완주하면 프리미엄 상자를 받아요`],
+    QUEST_START: (a) => ["긴급 퀘스트 출발!", `지금 열면 바로 달려요. ${a.km}km를 1시간 안에 완주해 보세요`],
     ITEM_GRANTED: (a) => ["아이템이 도착했어요 🎁", `${itemName("ko", a.item)} ${a.qty}개를 받았어요. 아이템에서 확인해 보세요`],
     REWARD_EVENT: (a) => [`지금부터 ${a.hours}시간 보상 ${a.mult}배 🔥`, `${a.title} — 지금 달리면 적립이 ${a.mult}배예요`],
     WALLET_LINKED: (a) => ["지갑이 연결됐어요 🔐", `${a.address} 지갑이 계정에 연결됐어요. 본인이 아니라면 바로 고객센터에 알려 주세요`],
@@ -99,6 +105,8 @@ const TEXT: Record<string, Record<string, (a: Record<string, string>) => [string
       `We returned the ${a.sup} SUP held in your bids`)],
     UPDATE_REWARD: (a) => ["Your update gift arrived 🎁", `You got ${a.free} shoe ${plural(a.free, "draw", "draws")} and ${a.premium} premium ${plural(a.premium, "draw", "draws")}. Check them in Draw`],
     REWARD_RULES: (a) => ["Run boxes and the goal bonus now count differently", `Steps from outdoor runs with a recorded route count. A worn-out shoe still counts every step — it only earns less. Daily goals start at 4,000 steps and changes apply from the next day (your goal: ${a.goal})`],
+    QUEST_OPEN: (a) => ["An urgent quest is open 🚨", `Join within ${a.min} min to start together. Finish ${a.km} km for a Premium Box`],
+    QUEST_START: (a) => ["Urgent quest, go!", `Open the app to start now. Finish ${a.km} km within an hour`],
     ITEM_GRANTED: (a) => ["An item arrived 🎁", `You received ${a.qty} × ${itemName("en", a.item)}. Check it in Items`],
     REWARD_EVENT: (a) => [`${a.mult}x rewards for the next ${a.hours}h 🔥`, `${a.title} — run now and earn ${a.mult}x`],
     WALLET_LINKED: (a) => ["Wallet linked 🔐", `Wallet ${a.address} was linked to your account. If this wasn't you, contact support now`],
@@ -125,6 +133,8 @@ const TEXT: Record<string, Record<string, (a: Record<string, string>) => [string
       `購入入札で預かっていた${a.sup} SUPをお返ししました`)],
     UPDATE_REWARD: (a) => ["アップデートのプレゼントが届きました 🎁", `シューズガチャ${a.free}回と上級ガチャ${a.premium}回を受け取りました。ガチャで確認してください`],
     REWARD_RULES: (a) => ["ランボックスと目標ボーナスの数え方が変わりました", `屋外で走った歩数(ルートの記録が必要です)で数えます。すり減ったシューズでも歩数はすべて数え、獲得だけが減ります。1日の目標は4,000歩から、変更は翌日から反映されます(今の目標 ${a.goal}歩)`],
+    QUEST_OPEN: (a) => ["緊急クエストが始まりました 🚨", `${a.min}分以内に参加すると一緒にスタートします。${a.km}kmを完走するとプレミアムボックスがもらえます`],
+    QUEST_START: (a) => ["緊急クエスト、スタート！", `今開けばすぐ走れます。${a.km}kmを1時間以内に完走しましょう`],
     ITEM_GRANTED: (a) => ["アイテムが届きました 🎁", `${itemName("ja", a.item)}を${a.qty}個受け取りました。アイテムで確認してください`],
     REWARD_EVENT: (a) => [`今から${a.hours}時間、報酬${a.mult}倍 🔥`, `${a.title} — 今走ると獲得が${a.mult}倍です`],
     WALLET_LINKED: (a) => ["ウォレットを連携しました 🔐", `ウォレット ${a.address} がアカウントに連携されました。心当たりがない場合はすぐにサポートへご連絡ください`],
@@ -151,6 +161,8 @@ const TEXT: Record<string, Record<string, (a: Record<string, string>) => [string
       `出价冻结的 ${a.sup} SUP 已退还给你`)],
     UPDATE_REWARD: (a) => ["更新礼物已到账 🎁", `你获得了 ${a.free} 次鞋子抽取和 ${a.premium} 次高级抽取，请在抽取中查看`],
     REWARD_RULES: (a) => ["跑步宝箱和目标奖励的计算方式已更改", `按户外跑步的步数计算（需要记录到路线）。鞋子磨损后步数照常计算，只是获得的奖励会减少。每日目标从 4,000 步起，修改后从第二天开始生效（当前目标 ${a.goal} 步）`],
+    QUEST_OPEN: (a) => ["紧急任务开启了 🚨", `${a.min} 分钟内参加即可一起出发。完成 ${a.km} 公里可获得高级宝箱`],
+    QUEST_START: (a) => ["紧急任务出发！", `现在打开即可开跑。请在 1 小时内完成 ${a.km} 公里`],
     ITEM_GRANTED: (a) => ["道具已到账 🎁", `你收到了 ${a.qty} 个${itemName("zh", a.item)}，请在道具中查看`],
     REWARD_EVENT: (a) => [`接下来 ${a.hours} 小时奖励 ${a.mult} 倍 🔥`, `${a.title} — 现在跑步可获得 ${a.mult} 倍奖励`],
     WALLET_LINKED: (a) => ["钱包已绑定 🔐", `钱包 ${a.address} 已绑定到你的账户。如非本人操作，请立即联系客服`],
@@ -250,8 +262,9 @@ async function send(
         data: { title, body, link, kind },
         // 크루 채팅은 방마다 알림 하나 — 같은 방의 새 알림이 앞의 것을 바꾼다
         android: {
+          // 긴급 퀘스트(quest, 0146)도 하나 — 앱이 띄운 출발 알림(QuestStartAlert)과 같은 tag
           // 방 출발 알림(room/…, 0117)도 방마다 하나 — 앱이 띄운 "출발했어요" 알림(CrewStartAlert)과 같은 tag 로 겹치지 않게
-          notification: { channel_id: "community", ...(link.startsWith("crew-chat/") || link.startsWith("room/") ? { tag: link } : {}) },
+          notification: { channel_id: "community", ...(link.startsWith("crew-chat/") || link.startsWith("room/") || link === "quest" ? { tag: link } : {}) },
         },
         // iOS(0139 — FCM 토큰을 받은 iOS 앱): 소리 · 같은 방 묶음. 안드로이드 토큰에는 쓰이지 않는다
         apns: {
