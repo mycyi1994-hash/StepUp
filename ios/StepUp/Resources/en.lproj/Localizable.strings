@@ -2474,7 +2474,7 @@
 "wc_done_to_draw" = "Go to premium draw";
 "wc_done_wallet" = "Wallet";
 "wc_error_failed" = "Something went wrong. Please try again.";
-"wc_error_mfa" = "A wallet is already linked. Changing it needs two-step verification on the wallet page.";
+"wc_error_mfa" = "An address is already linked. Check the link status again. Changing the address requires two-step verification.";
 "wc_error_offline" = "Check your internet connection and try again.";
 "wc_error_sign_in" = "Please sign in to STEPUP first.";
 "wc_error_title" = "Couldn’t start";
@@ -2482,7 +2482,7 @@
 "wc_not_yet_body" = "Not connected yet. Finish signing in %1$@, then check again.";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "Choose another wallet";
-"wc_profile_scope" = "Linking is optional. Sign in your external wallet to verify your public address. First-link draws and the shoes you receive are tied to your account. They cannot be transferred or redeemed for cash.";
+"wc_profile_scope" = "Linking is optional. Sign a message in your external wallet to verify your public address. First-link draws and the shoes you receive are tied to your account. They cannot be transferred or redeemed for cash.";
 "wc_title" = "Connect a wallet";
 "wc_waiting_body" = "Tap “Connect wallet” on the page that opened in %1$@, then sign. Come back here when you’re done.";
 "wc_waiting_title" = "Sign in %1$@";

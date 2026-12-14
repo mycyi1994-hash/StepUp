@@ -71,13 +71,13 @@ final class ProfileV3ShotsTests: ShotTestCase {
         let day: Int64 = 86_400_000
         // 안드로이드 장면 값(잔액 48.2 · 모은 312.4 · 쓴 264.2) — iOS 는 합을 줄에서 세므로 오래된 두 줄을 더해 같은 합을 만든다(화면 아래)
         let rows: [SupEntry] = [
-            .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2, description: ""),
-            .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1, description: ""),
-            .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1, description: ""),
-            .init(id: 4, timestamp: now - 3 * day, type: "BONUS_GOAL", amount: 2.4, description: ""),
-            .init(id: 5, timestamp: now - 4 * day, type: "EARN_WALK", amount: 18.6, description: ""),
-            .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1, description: ""),
-            .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1, description: ""),
+            .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2),
+            .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1),
+            .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1),
+            .init(id: 4, timestamp: now - 3 * day, type: "BONUS_GOAL", amount: 2.4),
+            .init(id: 5, timestamp: now - 4 * day, type: "EARN_WALK", amount: 18.6),
+            .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1),
+            .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1),
         ]
         shotBoth("PROFILE_04_sup_history") {
             NavigationStack {

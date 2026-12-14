@@ -2474,7 +2474,7 @@
 "wc_done_to_draw" = "去高级抽取";
 "wc_done_wallet" = "钱包";
 "wc_error_failed" = "出现问题，请重试。";
-"wc_error_mfa" = "已连接钱包。更换钱包需要在钱包页面进行两步验证。";
+"wc_error_mfa" = "已关联地址，请重新确认关联状态。更换地址需进行两步验证。";
 "wc_error_offline" = "请检查网络连接后重试。";
 "wc_error_sign_in" = "请先登录 STEPUP。";
 "wc_error_title" = "无法开始";

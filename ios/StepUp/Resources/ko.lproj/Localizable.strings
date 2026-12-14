@@ -2474,7 +2474,7 @@
 "wc_done_to_draw" = "상급 뽑기 하러 가기";
 "wc_done_wallet" = "지갑";
 "wc_error_failed" = "문제가 생겼어요. 다시 해 주세요.";
-"wc_error_mfa" = "이미 연결된 지갑이 있어요. 지갑을 바꾸려면 지갑 페이지에서 2단계 인증이 필요해요.";
+"wc_error_mfa" = "이미 주소가 연결돼 있어요. 연결 상태를 다시 확인해 주세요. 주소 변경에는 2단계 인증이 필요해요.";
 "wc_error_offline" = "인터넷 연결을 확인하고 다시 해 주세요.";
 "wc_error_sign_in" = "먼저 STEPUP에 로그인해 주세요.";
 "wc_error_title" = "시작하지 못했어요";
