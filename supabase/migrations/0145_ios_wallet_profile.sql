@@ -289,7 +289,12 @@ begin
   if exists (select 1 from economy.ios_bound_shoes where sneaker_id = old.id) and (
       new.id is distinct from old.id or new.withdrawable or new.token_id is not null or
       new.chain_state is distinct from 'APP' or new.status not in ('OWNED','BURNED') or
-      (new.owner_id is distinct from old.owner_id and not (new.owner_id is null and new.status = 'BURNED'))
+      -- 계정 삭제 시 기존 FK의 ON DELETE SET NULL은 허용한다. 비워진 신발은 다시 배정할 수 없다.
+      (new.owner_id is distinct from old.owner_id and not (
+        new.owner_id is null and (new.status = 'BURNED' or not exists (
+          select 1 from auth.users where id = old.owner_id
+        ))
+      ))
   ) then
     raise exception '계정에 귀속된 신발입니다' using errcode = '23514';
   end if;
@@ -305,6 +310,8 @@ create trigger ios_bound_shoe_guard before update of id, owner_id, status, chain
 create or replace function economy.ios_job_guard() returns trigger
 language plpgsql security definer set search_path = public, economy as $$
 begin
+  -- 참조한 신발이 삭제되면 기존 작업의 외래 키 정리는 허용한다.
+  if tg_op = 'UPDATE' and new.sneaker_id is null then return new; end if;
   if economy.request_platform() = 'ios' or current_setting('stepup.ios_drawing', true) = 'on'
      or (new.sneaker_id is not null and exists (
        select 1 from economy.ios_bound_shoes where sneaker_id = new.sneaker_id

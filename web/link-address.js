@@ -42,14 +42,22 @@ function start() {
     status.textContent = 'Start verification from the StepUp app.'
   }
   if (!request) return
-  const provider = window.ethereum || window.okxwallet
-  if (!provider?.request) {
-    status.textContent = en ? 'Open from StepUp in MetaMask or OKX Wallet.' : 'StepUp에서 MetaMask 또는 OKX Wallet으로 열어 주세요.'
-    return
+  function ready() {
+    const provider = window.ethereum || window.okxwallet
+    if (!provider?.request || !button.hidden || button.disabled) return
+    status.textContent = ''
+    button.hidden = false
   }
-  status.textContent = ''
-  button.hidden = false
+  ready()
+  if (button.hidden) {
+    status.textContent = en ? 'Open from StepUp in MetaMask or OKX Wallet.' : 'StepUp에서 MetaMask 또는 OKX Wallet으로 열어 주세요.'
+    // 외부 앱에 따라 공급자가 페이지보다 늦게 준비될 수 있다. 클릭 전에는 어떤 요청도 보내지 않는다.
+    window.addEventListener('ethereum#initialized', ready, { once: true })
+    window.addEventListener('load', ready, { once: true })
+    window.setTimeout(ready, 1500)
+  }
   button.addEventListener('click', async () => {
+    const provider = window.ethereum || window.okxwallet
     button.disabled = true
     status.textContent = en ? 'Confirm the message in your wallet.' : '지갑에서 확인 문장에 서명해 주세요.'
     try {

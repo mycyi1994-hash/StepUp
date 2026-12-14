@@ -38,3 +38,18 @@ test('profile confirmation matches worker message and uses only a personal signa
   await assert.rejects(verifyProfile({ user, nonce }, provider, async () => Response.json({ ok: false })))
   await assert.rejects(verifyProfile({ user, nonce }, provider, async () => new Response(null, { status: 400 })))
 })
+
+test('the profile URL, verification route, message and browser policy stay in sync', () => {
+  const read = path => readFileSync(new URL(path, import.meta.url), 'utf8')
+  const swift = read('../../ios/StepUp/Features/Profile/WalletAddressLink.swift')
+  const worker = read('../../attester/src/index.js')
+  const sql = read('../../supabase/migrations/0145_ios_wallet_profile.sql')
+  const html = read('../link-address.html')
+  const headers = read('../_headers')
+  assert.ok(swift.includes('https://stepupcrew.com/link-address'))
+  assert.doesNotMatch(swift, /wallet\.html/)
+  assert.ok(worker.includes("url.pathname === '/v2/profile/link'"))
+  assert.ok(sql.includes(profileMessage('', '').split('\n')[0]))
+  assert.match(html, /name="referrer" content="no-referrer"/)
+  assert.match(headers, /\/link-address\*\n[^\n]*\n[^\n]*no-store\n[^\n]*connect-src https:\/\/stepup-attester\.gana003\.workers\.dev\/v2\/profile\/link;/)
+})

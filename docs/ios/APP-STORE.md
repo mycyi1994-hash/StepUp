@@ -3,6 +3,10 @@
 iOS 앱을 App Store 에 내는 차례. 빌드 · 서명 · 업로드는 GitHub 의 Mac(워크플로 `iOS release`)이 하고, 사람은 애플 쪽 계정 · 설정과 App Store Connect 의 글 · 그림만 한다.
 비밀(키)은 저장소 · 채팅에 올리지 않는다 — GitHub › Settings › Environments › `app-store` 의 비밀에만.
 
+## 주소 확인 전용 버전 (0145 이후)
+
+이 문서는 제출 준비용이다. 33.2에 이미 반영됐다는 뜻은 아니다. [배포 순서와 실기기 검증](WALLET-PROFILE.md)을 마친 뒤 4-5의 문구를 실제 제출본과 대조한다. 앱에서 지갑 기능의 위치와 첫 연결 10회 조건을 공개하고 심사자와 일반 이용자에게 같은 기능을 제공한다.
+
 ## 1. 한 번만 (사람)
 
 1. **Apple Developer Program 가입**(연 99달러) — developer.apple.com/programs. 회사로 내면 D-U-N-S 번호가 필요하다(며칠 걸린다).
@@ -91,7 +95,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 | 연락처 정보 › 이름 · 이메일 주소 | 로그인 계정 |
 | 사용자 콘텐츠 › 기타 사용자 콘텐츠 | 글 · 댓글 · 크루 채팅 |
 | 식별자 › 사용자 ID · 기기 ID | 계정 · 푸시 토큰 |
-| 사용 데이터 › 제품 상호작용 | 앱 출석 · 앱 판(목적: 앱 기능 · 분석) |
+| 사용 데이터 › 제품 상호작용 | 앱 버전과 최근 버전 보고 시각(앱 기능 · 분석) |
 | 금융 정보 › 기타 금융 정보 | 연결한 지갑 주소(공개 주소 — 지갑 주소를 연결한 사람만 · `PrivacyInfo.xcprivacy` 와 같게) |
 
 ### 4-4. 버전 정보 (한국어 — 다른 언어는 4-6)
@@ -101,12 +105,12 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - **프로모션 텍스트(170)**: `번개러닝을 한 번에 열고, 크루와 만나서 또는 랜선으로 함께 달려요. 달린 만큼 러닝화가 자라요.`
 - **키워드(100, 쉼표)**: `러닝,달리기,러닝크루,크루,번개러닝,조깅,걸음,만보기,러닝앱,마라톤,운동,GPS,페이스`
 - **설명**: Play 의 자세한 설명과 같게(`design/store-2026-12/listing.md`, main 쪽) — 단 "Google 계정 로그인이 필요합니다"는 **"Google 또는 Apple 계정으로 로그인합니다"** 로 바꾼다.
-  그리고 **맨 끝에 지갑 주소 연결 한 단락을 둔다**(2.5.19 — 앱에 있는 기능은 설명에 적는다. 33.1 때 넣은 것 그대로 — 지웠으면 다시 넣는다):
-  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소). MetaMask · OKX 지갑에서 서명 한 번으로 주소만 연결하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다. 처음 연결하면 상급 뽑기 10회를 선물로 드려요(앱 안 아이템).`
-  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address). You sign once in MetaMask or OKX to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency. Your first link adds 10 free premium shoe draws (in-app items).`
-  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス）。MetaMask・OKX で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。初めて連携すると、上級ガチャ10回をプレゼントします（アプリ内アイテム）。`
-  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址）。只需在 MetaMask 或 OKX 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。首次关联可获得 10 次高级抽取（应用内道具）。`
-  설명에 적는 지갑 이야기는 이 단락뿐이다 — 프로모션 텍스트 · 키워드 · 스크린샷에는 코인 · NFT · 블록체인 말을 두지 않는다.
+  그리고 **맨 끝에 지갑 주소 연결 한 단락을 둔다**(2.5.19 — 앱에 있는 기능은 설명에 적는다. 첫 연결 혜택과 사용 범위 포함):
+  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소). MetaMask · OKX 지갑에서 서명 한 번으로 주소만 연결하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다. 처음 연결하면 상급 뽑기 10회를 드려요. 이 선물과 그 신발은 계정에 귀속되며 양도하거나 출금할 수 없어요.`
+  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address). You sign once in MetaMask or OKX to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency. Your first link adds 10 free premium shoe draws. These draws and the shoes they produce are bound to your account and cannot be transferred or withdrawn.`
+  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス）。MetaMask・OKX で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。初めて連携すると、上級ガチャ10回をプレゼントします（アプリ内アイテム）。 この特典と獲得したシューズはアカウント専用で、譲渡や出金はできません。`
+  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址）。只需在 MetaMask 或 OKX 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。首次关联可获得 10 次高级抽取（应用内道具）。 此奖励和由此抽到的鞋仅限本账号使用，不能转让或提现。`
+  초기 연결 전 화면과 서명 후 받은 횟수가 보이는 실제 화면을 함께 제출한다. 계정 식별자와 일회용 요청 번호가 자료에 남지 않게 한다.
 - **스크린샷**: 6.9형 아이폰 `design/appstore-2026-12/screens/ko_1.png` ~ `ko_7.png`(1290×2796).
   지금 것은 안드로이드 화면 캡처로 만든 임시본이다 — iOS 화면이 안드로이드와 똑같이 맞으면 iOS 캡처로 바꾼다(애플은 실제 앱 화면을 요구한다).
 
@@ -120,53 +124,21 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
   > Access code (the service is invite-only for now): enter `<코드>` when the app asks for it after sign-in. ← `access_mode` 가 OPEN 이면 이 줄을 지운다.
   > Running shoes are in-app items from draws. Draws are earned by running or opened from boxes bought with SUP points earned in the app; nothing is bought with real money. Odds are shown in Shoes › Draw › How to get chances › Odds by grade.
   > SUP points are in-app points earned by walking and running. In the iOS app they are only spent inside the app (boxes, shoe repairs); the app has no way to buy, sell, transfer or withdraw them.
-  > Optional wallet-address link, the only wallet-related feature. Where: Me › SUP history › Wallet address; Me › Settings › Connected accounts; Shoes › Draw › Premium draw ("Link a wallet address, get 10 draws" if never linked). The user picks MetaMask or OKX; that wallet app opens our web page (stepupcrew.com/wallet.html) with one "Connect wallet" button (in Korean: 지갑 연결하기), and the user signs one message to prove the address is theirs. It is a signature, not a transaction. We store only the public address. The app never holds or asks for private keys or seed phrases and cannot send, receive, buy, sell or exchange any cryptocurrency or NFT. Reward: the first link gives 10 free premium shoe draws, in-app items with no monetary value that cannot be bought with real money, sold or transferred. Linking is not required for anything: premium draws are also earned by running and from boxes bought with SUP points. The feature is described at the end of the App Description. StepUP is published by Grabit Corp., an organization account (Guideline 3.1.5(i)).
-  > Outside the iOS app: (a) Opened in a browser instead of from the app, the same web address is our website's wallet page. After a website login with two-step verification, website users can move SUP points or shoe items to and from a public test network (test tokens, no monetary value). The iOS app has no screen or button for this. Our Terms and Privacy Policy (Me › Settings › Privacy & permissions) describe it. (b) Our server writes pseudonymous activity records (draws, shoe upgrades and repairs, runs, group-run attendance, daily step goal, daily app attendance) to a public test network as an audit log, as the Privacy Policy explains. The iOS app performs no blockchain operation.
-  > Also in this build: (1) Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. Users can pick a built-in park loop, record a course from a run and share it on a public course board (name, area, route) with likes and a leaderboard; finishing someone else's course gives a few SUP points once a day. (2) Numbers loaded from our server: draw odds, box prices and limits, the link reward count, the minimum supported version ("Update required" screen) and announced time-limited reward multipliers. (3) Switched on from our server: a newer shoe-stat rule set, per account (a fourth stat "Luck", an XP item, a "damaged" state cleared by repair), adds rows to the existing shoe screens; a runner-level row on the Run and Me tabs appears when the server returns a level. No new tabs, purchases or external services. (4) Once a day the app reports "app opened" and its version to our server. (5) Visible placeholders that do nothing yet: the "Raise Sdaengi, coming soon" banner on the Run tab and the locked LITE option in first-time setup.
-  > Changes in 1.23.1 (33.2) since the last review: we audited the whole binary and removed what was present but not a feature: "Sign in with Web3" code inside the Supabase Auth SDK (never called), a switched-off shoe-marketplace screen, unused text from our Android project, unused audio, a settings switch that did nothing, and unused code. Details are in our Resolution Center reply. Our release build now fails if such leftovers reappear.
+  > Optional wallet address verification is visible under Me › SUP history › Wallet address and Me › Settings › Connected accounts. An eligible account also sees it in Shoes › Draw › Premium draw. Running and ordinary draws work without a wallet.
+  >
+  > Choose MetaMask or OKX Wallet on a device with that app installed. Its browser opens https://stepupcrew.com/link-address with a one-time request. The page only requests a personal message signature to prove control of a public address. An absent or expired request cannot open another service. Return to StepUP to check the result. StepUP does not receive a private key or seed phrase.
+  >
+  > On the first eligible link across platforms, the server grants 10 free premium shoe draws. No purchase, asset ownership, balance or transaction is required. These draws and resulting shoes are tied to the account. They cannot be sold, transferred, withdrawn, minted as NFTs or exchanged for cryptocurrency. There is no extra distance-based wallet reward for iOS runs.
+  >
+  > This flow does not register or change a withdrawal destination. We also operate a separate web service with test-network transfers. The account and SUP history are shared, so movements made elsewhere can appear in iOS history. Existing web destinations stay in place. The iOS app has no transfer controls. Our terms and privacy policy describe both services. Other versions may record pseudonymous activity on a test network. This iOS client no longer sends a blockchain check-in, and its requests do not enqueue blockchain activity.
+  >
+  > Also in this build: (1) Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. Users can pick a built-in park loop, record a course from a run and share it on a public course board (name, area, route) with likes and a leaderboard; finishing someone else's course gives a few SUP points once a day. (2) Numbers loaded from our server: draw odds, box prices and limits, the link reward count, the minimum supported version ("Update required" screen) and announced time-limited reward multipliers. (3) Switched on from our server: a newer shoe-stat rule set, per account (a fourth stat "Luck", an XP item, a "damaged" state cleared by repair), adds rows to the existing shoe screens; a runner-level row on the Run and Me tabs appears when the server returns a level. No new tabs, purchases or external services. (4) The app reports its version to our server, normally once per day. (5) Visible placeholders that do nothing yet: the "Raise Sdaengi, coming soon" banner on the Run tab and the locked LITE option in first-time setup.
 
-**메모 칸은 4,000자까지다**(지금 약 3,900자 — 줄을 더할 때는 다른 줄을 줄인다. 자세한 "무엇을 뺐나"는 해결 센터 답장에 있다).
-메모의 "Outside the iOS app …" · "Also in this build …" 단락은 빼지 않는다 — 지갑 앱이 여는 주소(`wallet.html`)는 앱이 넘긴 연결 요청(`?l=`)이 있을 때만 "지갑 연결하기" 한 장을 보이고, 그냥 열면 홈페이지 지갑 페이지(로그인 · 2단계 인증 뒤 꺼내기 · 넣기)다.
-앱의 약관 · 개인정보처리방침 줄이 여는 글에도 지갑 연결 · 시험망 꺼내기 · 활동 기록(블록체인)이 적혀 있다. 심사자가 그것을 보고 "앱에 숨긴 기능"으로 읽지 않게 우리가 먼저 적는다(사실과 다른 답은 2.3.1(b) 계정 정지 사유 — 없는 척하지 않는다).
+### 4-5-1. 해결 센터 답장 초안
 
-### 4-5-1. 2.5.19 반려 답장 (해결 센터 — 2026-12-11 두 번째 반려 1.23.1 (33.1) 에 · 1.23.1 (33.2) 로 낼 때)
+빌드 번호는 실제 제출한 값으로 적는다. 접근 코드가 필요한 경우 App Store Connect의 비공개 심사 메모에서만 제공한다. 실제 화면의 위치와 첫 연결 조건을 그대로 남긴다.
 
-App Store Connect › 앱 › 버전 › 해결 센터(App Review 메시지)에 영어로. **빌드 33.2 를 붙이고 4-3 · 4-4 · 4-5 를 확인한 뒤에** 보낸다:
-
-> Hello, thank you for the review.
->
-> We audited the whole binary again (our code, the linked SDKs, text, audio and file names) and removed everything that was present but was not a feature of the app. In version 1.23.1 (33.2):
->
-> 1. "Sign in with Web3" code (sign-in with an Ethereum or Solana wallet) inside a third-party backend SDK, Supabase Auth, which is linked into the app. Our app never called it, but the code and its symbols were in the binary. We now build the SDK without that code.
-> 2. A shoe-marketplace screen that was switched off (its buttons were disabled), together with its networking code and text.
-> 3. Unused localized text carried over from our Android project, describing blockchain records and the marketplace. The app now ships only the text its code refers to.
-> 4. Audio that no screen in this version plays, including files and playback code for "Raise Sdaengi" (shown in the app as "Coming soon"), and a "Background music" setting that had no effect.
-> 5. View code and three server calls that nothing in the app used, and leftover internal names from the removed marketplace (transaction-type codes and identifiers).
->
-> Our release build now checks the whole bundle and fails if such leftovers reappear.
->
-> Our previous reply said that all unused text had been removed in build 33.1. That was incomplete: some of it remained. It is removed now. ← 12-09 반려 때 4-5-1 의 예전 답장을 실제로 보냈을 때만 둔다. 보내지 않았으면 이 줄을 지운다.
->
-> The app has one wallet-related feature. It is visible in the app and documented: an optional wallet-address link.
->
-> - Where: Me › SUP history › Wallet address; Me › Settings › Connected accounts; Shoes › Draw › Premium draw ("Link a wallet address, get 10 draws" while the account has never linked one).
-> - What it does: the user chooses MetaMask or OKX; that wallet app opens our web page in its own browser, the page shows one "Connect wallet" button (the page is in Korean: 지갑 연결하기), and the user signs one message to prove they own the address. It is a signature, not a transaction. We store only the public address.
-> - What it does not do: the iOS app never holds or asks for private keys or seed phrases, and it has no function to send, receive, buy, sell or exchange cryptocurrency or NFTs. SUP points are in-app points; the iOS app has no way to buy, sell, transfer or withdraw them.
-> - Linking reward: the first time an account links a wallet address, it receives 10 free premium shoe draws (Shoes › Draw › Premium draw). These are in-app items with no monetary value; they cannot be bought with real money, sold or transferred. Linking does not unlock anything that is otherwise unavailable: premium draws are also earned by running (each premium box from weekly steps, streak or level rewards adds one) and a premium box can be bought with SUP points in Shoes › Draw › Buy boxes.
-> - Where it is documented: the last paragraph of the App Description, the App Review notes, and App Privacy (Other Financial Info: the linked public address).
-> - StepUP is published by Grabit Corp. under an organization developer account (Guideline 3.1.5(i)).
->
-> For completeness, outside the iOS app: opened directly in a browser instead of from the app, the same web address is the wallet page of our website. After a website login with two-step verification, it lets website users move SUP points or shoe items to and from a public test network; test-network tokens are for testing and have no monetary value. The iOS app has no screen or button for this. Our server also writes pseudonymous activity records to a public test network as an audit log, as our Privacy Policy explains. The iOS app performs no blockchain operation.
->
-> The App Review notes also list the things a reviewer may not come across right away (where courses are, which numbers come from our server, a stat rule set that is rolled out per account, the daily "app opened" report, and two "coming soon" placeholders).
->
-> If the wallet-address link itself is what the review considers hidden functionality, please tell us which part, and we will address it.
->
-> Thank you.
-
-"We now build the SDK without that code" 줄은 낱말 검사(`ios/scripts/ci_words_scan.py`)가 그 코드가 묶음에 없음을 확인한 빌드에만 쓴다(5장).
-두 번의 반려문은 "암호화폐 지갑 기능"이라고만 했다 — 애플이 무엇을 보고 그렇게 말했는지는 확인되지 않았다(지갑 주소 연결 화면인지, 위 셋인지). 답장의 마지막 문장이 그것을 묻는다.
-첫 답장 초안(2026-12-09)은 "쓰지 않는 글을 모두 뺐다"고 했지만 33.1 에는 체인 기록 글 53개 · 거래소 글 87개가 남아 있었다 — 그 답장을 보냈다면 이번 답장의 "Our previous reply …" 줄이 바로잡는다.
+> We replaced the shared wallet page with a dedicated address verification page and separated the signature, one-time request and stored address from web transfers. The optional feature and its 10-draw first-link reward remain visible. The new reward cannot be used through the web minting flow, and the resulting shoes cannot be transferred or withdrawn. Please see the paths and reproduction steps in Review Notes. If the link or its incentive still raises a concern, please identify the screen or behavior so that we can address it directly.
 
 ### 4-6. 다른 언어
 
@@ -189,5 +161,5 @@ App Store Connect › 버전 › 오른쪽 위 언어 › 영어(미국) · 일�
 | 2.5.4 백그라운드 위치 | 달리는 동안만 · 정확한 위치 꺼져 있으면 시작하지 않음 · 사용 목적 글 4개 언어 |
 | 5.1.2 개인정보 매니페스트 | `PrivacyInfo.xcprivacy` 있음 |
 | 수출 규정(암호화) | `ITSAppUsesNonExemptEncryption = false`(일반 HTTPS 만) — 제출 때 묻지 않는다 |
-| 2.5.19 숨긴 기능 (2026-12-09 · 12-11 두 번 반려 — "cryptocurrency wallet functionality") | **지갑 주소 연결은 iOS 앱에 있는 기능이다**(사용자 결정 2026-12-12 — 3.1.5(i): 조직 계정). 화면 세 곳(내 정보 › SUP 내역 › 지갑 주소 · 설정 › 연결된 계정 · 신발 › 뽑기 › 상급)에 보이고 설명 끝 단락 · 심사 메모 · 개인정보(기타 금융 정보)에 적는다 — **이 셋이 App Store Connect 에 실제로 들어가 있어야 한다**(빌드에 있는데 적지 않은 기능이 2.5.19 다). **뺀 것은 묶음에 들어 있었지만 앱의 기능이 아니던 것들**(먼저 셋 — 12-12 전수 조사로 ④ ~ ⑧ 을 더 뺐다, 아래)(반려된 32.1 · 33.1 을 다시 지어 맞대어 본 것): ① 묶인 Supabase SDK 의 "Sign in with Web3" 코드(`Web3Credentials` · `ethereum` · `solana` … — `ios/scripts/ci_supabase.sh` 가 그 API 를 지운 사본을 만든다) ② 꺼 둔 신발 거래소(`MarketViews.swift` · `MarketAPI.swift` · 신발 상세의 "판매" 줄 · 글 87개) ③ 쓰지 않는 글 — 체인 기록(`ca_*` 53개) · 거래소 · 원장의 민팅 · 거래 줄(→ "기타 내역"). `import_strings.py` 는 **iOS 코드가 부르는 키만** 싣는다. 함께 고친 이름: SUP 내역 화면의 형 · 파일(`SupHistoryView` · `SupHistoryRules` · `SupRecordStore`), 지갑 주소 연결의 형 · 키(`WalletAddress*` · `wl_address*` · `set_wallet_address` — web3 · WalletConnect 라는 이름을 쓰지 않는다: 앱에 없는 기능 · 다른 SDK 의 이름이다), 비트코인 아이콘. **지키는 것 둘**: `import_strings.py` — iOS 가 부르는 글에 블록체인 · 거래소 말이 있으면 멈추고, 지갑이라는 말은 지갑 주소 연결 화면의 키(`WALLET_KEYS`)에서만 받는다. `ios/scripts/ci_words_scan.py` — 아카이브한 앱 묶음 전체(실행 파일 · 글 · 설정 · 파일 이름)와 스위프트 소스의 글자(`--sources`)에서 앱에 없는 기능의 낱말(web3 · WalletConnect · 체인 · NFT · 거래소 · 출금 …)을 찾아 예행(`iOS release check`)과 올리기(`iOS release` — 아카이브 직후)에서 멈춘다. 검사가 실행 파일을 제대로 읽었다는 증거로 보여야 할 글자 셋(`--expect`)과 읽은 구역 이름을 로그에 남긴다. 코드에 남는 서버 이름 여섯(`chain_check_in` — 앱 출석 · `chain_state` · `mint_number` 칸 · 출처 값 `MINT` · 표 `sup_ledger` · 강화 재료 경고 `SELL_UNLOCKED`)과 구글 SDK 의 `chainOnQueue…` 는 서버 약속 · 남의 코드라 그대로다 — 낱말 검사의 `ALLOW` 에 글자 통째로 같을 때만, 까닭과 함께 허락한다. **2026-12-12 전수 조사**(사용자 "숨어 있는 기능 전부 조사해서 뿌리뽑게"): 아카이브한 실행 파일의 글자를 넓은 낱말 목록으로 뽑아(`ios/scripts/ci_words_survey.py` — 예행의 "Words survey" 단계, 막지 않고 적기만) 하나씩 맞대어 보고, 소스에서 닿지 않는 코드를 찾아 뺐다: ④ 스댕이 방(iOS 에 없는 화면)의 소리 23개 · 배경음 재생 코드(앱에 든 소리 = `FeedbackCue` 가 부르는 소리 — `import_sounds.py` · 단위 검사가 지킨다) ⑤ 어디서도 부르지 않던 화면 조각 17개 · 함수 5개(서버 함수 `forge_xp_result` · `comment_delete` 호출 포함) ⑥ SUP 내역 · 업적이 알던 예전 거래 · 발행 종류(`SPEND_MINT` · `TRADE_BUY` · `TRADE_FEE` · `ESCROW_LOCK` — 정적 표의 글자는 실행 파일에 그대로 보인다) ⑦ 이름: 도감 `dex` → `guide`(영어 제목 "Shoe Dex" → "Shoe Collection" — dex 는 탈중앙 거래소로 읽힌다) · 보관함 `vault` → `closet` · `mintNumber` → `serialNumber` · 글 키 `ledger_*` → `supline_*` · `SupCoin` → `SupMark` · `DemoCourses` → `ParkCourses` ⑧ 가짜 위치 러닝 글(안드로이드 시험 도구의 "테스트용 걸음 흉내" → iOS 가 실제로 하는 "가짜 위치가 섞인 러닝은 적립하지 않아요"). **2차 훑기(같은 날 — 사용자 "다시 한번 쭉 훑어봐 특히 숨겨진 기능")**: ⑨ 설정 › 소리의 「배경음」 스위치(iOS 에는 배경음이 나오는 화면이 없다 — 누를 수는 있는데 아무 일도 하지 않는 스위치였다) ⑩ 들어가는 길이 없던 크루 레벨 화면(서버 함수 `crew_level` 호출 포함) · 채팅 창의 빈 첨부 자리 ⑪ 이름만 있고 내는 곳이 없던 소리 21개(파일 20개 — 앱에 든 소리는 22개. `import_sounds.py --check` 가 "이름마다 내는 곳이 있는지"도 보고 예행 · 올리기에서 돈다) ⑫ 글 도구의 꼴이 넓어 딸려 온 글 27개("아이템칸 — 곧 열려요" · 능력치 ⓘ 설명 · 신발 내구도 알림 … — `TEMPLATE_KEYS` 로 `shoe_<번호>` 만 받고 그림 이름 `item_` 은 글 키로 보지 않는다) ⑬ 알림함이 알던 안드로이드 알림 종류 11개(초대 · 이벤트 보상 · 부스트 … — iOS 가 넣는 것은 크루 가입 · 함께 뛰던 사람이 나감 둘뿐) ⑭ 업데이트 내역에서 iOS 에 없는 것을 말하던 줄 넷(잠금화면 내구도 막대 · 배터리 「제한 없음」 · 능력치 ⓘ · 능력치 지수와 별) · 개인정보 안내의 「땅따먹기」 · 글 키 이름 `lite_run_*` → `run_cell_*` · `run_recovery_*`(LITE 판 화면은 iOS 에 없다 — `ABSENT_NAMES` 가 그런 이름을 막는다). 낱말 검사는 이제 체인 · 발행 · 코인 · 거래 · 입출금 · 숨은 문 낱말(조사에서 0번이던 것들)과 한글 「거래 · 판매 · 결제 · 코인 · 토큰 · 테스트 · 데모 …」를 넓게 막는다 — SDK 를 올린 뒤 평범한 뜻으로 걸리면 낱말을 빼지 말고 `ALLOW` 에 그 줄을 적는다. **빼지 않고 메모에 밝혀 적은 것**(숨은 것이 아니라 심사자가 바로 못 볼 수 있는 것 — 메모의 "Also in this build …" 단락): 러닝 코스(혼자 러닝 중 ⋯ › 러닝 정보 › 코스 고르기 — 기본 코스 · 코스 녹화 · 공개 게시판 · 좋아요 · 순위 · 남의 코스 완주 보상. 들어가는 길이 여기뿐이라 심사자가 못 볼 수 있다) · 서버에서 받는 숫자(확률 · 상자 값 · 연결 선물 수 · 최소 판 · 보상 이벤트 배수) · 계정마다 켜는 능력치 5판(행운 · 경험치 병 · 손상)과 러너 레벨 카드 · 하루 한 번 앱 출석 · "준비 중" 자리 둘(스댕이 키우기 배너 · LITE). 5판 · 러너 레벨을 모든 계정에 켜거나 스댕이 방 · LITE 를 열면 그 줄을 함께 고친다(새 기능은 메모에 적어야 한다). **글로 숨기지 않는다** — 낱말을 쪼개거나 암호화해 검사를 피하면 그것이 숨긴 기능이다. **답장 · 메모에는 iOS 앱이 하는 일만, 서버가 실제로 하는 그대로 적는다** — 운영 서버는 지갑 주소를 처음 연결하면 선물 상급 뽑기 10회(0137 `attester_wallet_link` → GIFT)를 주고, 앱은 서버 `gift_on_link` 를 읽어 SUP 내역의 지갑 주소 줄 · 연결된 계정 카드 · 지갑 고르기 창 · 뽑기 "기회 받는 방법"에 "처음 연결하면 상급 뽑기 N회"를 보인다. 상급 뽑기 칸은 기회가 0 이어도 늘 보인다(`DrawPanels`). 숫자를 바꾸면 설명 · 메모 · 답장을 함께. 상급 뽑기는 지갑 없이도 받는다(주간 걸음 · 연속 · 레벨 상급 상자, SUP 로 산 상급 상자) — 3.1.1 은 "지갑으로 기능을 여는 것"을 막으므로 메모 · 답장에 "연결해야만 되는 것은 없다"를 적었다. 지갑 앱이 여는 `stepupcrew.com/wallet.html` 은 연결 요청(`?l=`)이 있을 때 "지갑 연결하기" 한 장만 보이지만, 그냥 열면 홈페이지 지갑 페이지(꺼내기 · 넣기)이고 서버는 아이폰 사용자의 활동도 시험망에 가명으로 기록한다 — "SUP 는 어디서도 꺼낼 수 없다" · "블록체인과 상관없다"고 쓰지 않는다(사실과 다른 답은 2.3.1(b) 계정 정지 사유). **확인되지 않은 것**: 애플이 무엇을 보고 "지갑 기능"이라 했는지(반려문은 두 번 모두 같은 한 줄). 33.2 가 또 반려되면 답장으로 어느 부분인지 먼저 묻는다 — 추측으로 다시 내지 않는다. **앱 밖에 남은 것(홈페이지 — main 몫)**: `terms.html` · `privacy.html` 의 지갑 연결 · SUP 출금 글, 홈 첫 화면의 "SUP 는 GIWA 네트워크를 기반으로 해요" — 심사자가 볼 수 있다. 메모 · 답장의 "outside the iOS app" 단락이 먼저 밝힌다 |
+| 2.5.19 기능 공개 | 지갑 주소 확인, 최초 10회, 별도 웹 서비스와의 관계를 4-4와 4-5에 명시한다. 심사자가 기능을 재현할 수 있게 계정 상태와 필요한 외부 앱도 설명한다. |
 | 2.2 베타 · 시험판 | 앱이 스스로 "베타"라고 적으면 받지 않는다 — iOS 화면이 쓰는 글에서는 그 말을 뺐다(`ios/tools/strings_ios.json` 이 iOS 에서만 바꾸고, 다시 들어오면 `import_strings.py` 가 멈춘다). 스토어 글 · 심사 메모에도 "베타"라고 쓰지 않는다(초대 코드가 필요한 앱이라고 쓴다) |

@@ -155,4 +155,19 @@ begin
   assert (select link_gift_left = 0 and wallet_linked and reward_left = 10 from public.ios_draw_status());
   raise notice '  OK   0145 주소 중복·만료·기존 웹 연결과 지급 내역 보존';
 end $$;
+-- 계정 삭제 시 기존 스키마가 신발을 계정과 분리한다. 귀속된 신발도 삭제를 막으면 안 된다.
+select set_config('request.jwt.claims','{}',true);
+select set_config('request.jwt.claim.sub','10000000-1111-4000-8000-000000000145',true);
+delete from auth.users where id = auth.uid();
+do $$ declare shoe bigint := current_setting('test.ios_shoe')::bigint;
+begin
+  assert not exists (select 1 from economy.ios_profile_links where user_id = auth.uid());
+  assert (select user_id is null from economy.ios_address_history where address = '0x'||repeat('1',40));
+  assert (select owner_id is null from public.market_sneakers where id = shoe);
+  begin
+    update public.market_sneakers set owner_id = '20000000-1111-4000-8000-000000000145' where id = shoe;
+    raise exception 'reassigned';
+  exception when check_violation then null; end;
+  raise notice '  OK   0145 계정 삭제·주소 분리·신발 재배정 거절';
+end $$;
 rollback;
