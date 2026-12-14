@@ -299,15 +299,25 @@ internal fun UrgentQuestCard(quest: UrgentQuest, now: Long, onClick: () -> Unit,
 private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(28.dp)
-    // 참여했고 아직 퀘스트 러닝을 올리지 않은 사람 — "참여 마감" · 우는 스댕이 대신 진행 중(탈락처럼 보였다 — 2026-12-14 사용자)
-    val mine = !ended && quest.me?.let { !it.recorded } == true
+    // 참여했고 아직 퀘스트 러닝을 올리지 않은 사람 — "참여 마감" · 우는 스댕이 대신 진행 중(탈락처럼 보였다 — 2026-12-14 사용자).
+    // 출발을 놓쳤으면(늦은 출발 창이 지났고 이 폰이 퀘스트 러닝을 켜지 않음) 진행 중이 아니다
+    val ranHere = com.stepup.android.data.repo.UrgentQuestStore.ranLocally(quest.id)
+    val mine = !ended && quest.stillMine(now, ranHere)
+    val doneNow = !ended && quest.me?.done == true
     Column(
         modifier.fillMaxWidth().clip(shape).background(if (c.dark) c.card else Color.White).stepUpRim(shape, RimKind.Surface)
             .pressable(onClick = onClick).testTag(if (ended) "urgent-card-ended" else if (mine) "urgent-card-mine" else "urgent-card-closed"),
     ) {
-        Row(Modifier.fillMaxWidth().background(if (mine) c.primary else QuestInk).padding(horizontal = 22.dp, vertical = 12.dp)) {
+        Row(Modifier.fillMaxWidth().background(if (mine || doneNow) c.primary else QuestInk).padding(horizontal = 22.dp, vertical = 12.dp)) {
             Text(
-                stringResource(if (ended) R.string.uq_ended else if (mine) R.string.uq_in_progress else R.string.uq_closed),
+                stringResource(
+                    when {
+                        ended -> R.string.uq_ended
+                        mine -> R.string.uq_in_progress
+                        doneNow -> R.string.uq_me_done
+                        else -> R.string.uq_closed
+                    },
+                ),
                 color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
             )
         }
@@ -331,7 +341,7 @@ private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClic
                     )
                 }
             }
-            Image(painterResource(if (mine) R.drawable.quest_pup_run else R.drawable.quest_pup_sad), null, Modifier.align(Alignment.TopEnd).size(110.dp))
+            Image(painterResource(if (mine || quest.me?.done == true) R.drawable.quest_pup_run else R.drawable.quest_pup_sad), null, Modifier.align(Alignment.TopEnd).size(110.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -356,14 +366,15 @@ private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClic
                     me.done && me.rank != null -> stringResource(R.string.uq_me_done_rank, me.rank, quest.joined)
                     me.done -> stringResource(R.string.uq_me_done)
                     me.recorded -> stringResource(R.string.uq_me_not_done)
-                    quest.canStartLate(now) -> stringResource(R.string.uq_me_late, clockLeft(quest.lateUntilLocal - now) ?: "")
+                    quest.canStartLate(now) && !ranHere -> stringResource(R.string.uq_me_late, clockLeft(quest.lateUntilLocal - now) ?: "")
+                    !mine && !ranHere && !ended -> stringResource(R.string.uq_me_missed)
                     else -> stringResource(R.string.uq_me_joined)
                 },
                 color = c.secondaryLabel, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 22.dp).testTag("urgent-me"),
             )
             // 저절로 출발하지 못했고(권한 · 다른 러닝 · 앱이 꺼져 있었음) 아직 늦은 출발 시간이면 손으로 출발
             val running = com.stepup.android.service.WalkSessionService.state.collectAsStateWithLifecycle().value.isActive
-            if (!me.recorded && !running && quest.canStartLate(now)) {
+            if (!me.recorded && !running && !ranHere && quest.canStartLate(now)) {
                 Spacer(Modifier.height(14.dp))
                 PrimaryButton(
                     stringResource(R.string.uq_start_now), { com.stepup.android.ui.screens.walk.requestQuestStart() },

@@ -43,7 +43,9 @@ fun BoardNoticeToast(viewModel: CommunityViewModel) {
     val text = when (val shown = notice) {
         null -> null
         // 서버가 거절한 이유(정원 마감 · 도배 제한 등)는 그대로 — "연결하지 못했어요"로 뭉뚱그리지 않는다
-        is BoardNotice.Rejected -> shown.reason
+        // 긴급 퀘스트 중이라 번개 참가 · 열기를 막았다(0147) — 서버 글 대신 이 폰 언어로
+        is BoardNotice.Rejected ->
+            if (com.stepup.android.domain.isUrgentQuestBusyReason(shown.reason)) stringResource(R.string.uq_busy_together) else shown.reason
         else -> stringResource(shown.messageRes())
     }
     LaunchedEffect(notice) {

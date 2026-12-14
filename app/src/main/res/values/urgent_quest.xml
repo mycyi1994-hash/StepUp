@@ -23,6 +23,7 @@
     <string name="uq_me_not_done">You didn\'t finish this time</string>
     <string name="uq_me_late">You can still start. %1$s left</string>
     <string name="uq_me_joined">Your result shows once your run is saved</string>
+    <string name="uq_me_missed">You missed the start time</string>
     <string name="uq_notify">Urgent quest alerts</string>
     <string name="uq_notify_setting_t">Urgent quests</string>
     <string name="uq_notify_setting_s">Tells you when a quest opens</string>
@@ -57,4 +58,7 @@
     <string name="uq_start_now">Start now</string>
     <string name="uq_join_busy_room">You\'re in another group run lobby. Leave it first to join</string>
     <string name="uq_join_busy_flash">You joined a flash run at this time. Cancel it first to join</string>
+    <string name="uq_busy_together">You\'re in the urgent quest. You can join group runs after the quest ends</string>
+    <string name="uq_busy_title">You\'re in the urgent quest</string>
+    <string name="uq_busy_body">You can join group runs after the quest ends.</string>
 </resources>

@@ -76,6 +76,17 @@ class UrgentQuestTest {
         assertFalse(q.copy(me = null).covers(q.startAt))
     }
 
+    @Test fun `출발을 놓치면 퀘스트가 더는 내 일이 아니다 — 이 폰이 퀘스트 러닝을 켰으면 끝날 때까지`() {
+        val q = UrgentQuestNow.parse(now)!!.quest!!
+        assertTrue(q.stillMine(q.startLocal - 1, ranHere = false))
+        assertTrue(q.stillMine(q.lateUntilLocal - 1, ranHere = false))
+        assertFalse("늦은 출발 창이 지났고 달리지 않았으면 풀린다", q.stillMine(q.lateUntilLocal, ranHere = false))
+        assertTrue("이 폰이 퀘스트 러닝을 켰으면 마감까지", q.stillMine(q.lateUntilLocal, ranHere = true))
+        assertFalse(q.stillMine(q.deadlineLocal, ranHere = true))
+        assertFalse("올렸으면 끝", q.copy(me = q.me!!.copy(recorded = true)).stillMine(q.startLocal, ranHere = true))
+        assertFalse("참여하지 않았으면 아니다", q.copy(me = null).stillMine(q.startLocal, ranHere = false))
+    }
+
     @Test fun `결과 · 상자 답`() {
         assertEquals(UrgentQuestResult(false), UrgentQuestResult.parse("""{"quest":false}"""))
         val r = UrgentQuestResult.parse(

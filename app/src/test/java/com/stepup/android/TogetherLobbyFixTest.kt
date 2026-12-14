@@ -55,6 +55,10 @@ class TogetherLobbyFixTest {
         assertEquals(PartyProblem.NOT_MEMBER, joinProblem("크루원만 들어갈 수 있습니다"))
         assertEquals(PartyProblem.REMOVED, joinProblem("진행자가 내보낸 방입니다"))
         assertEquals(PartyProblem.FLASH_CLOSED, openRefusal("flash_lobby_closed"))
+        // 긴급 퀘스트 중이라 막힘(0147 트리거의 글) — "내보냈어요"가 아니다
+        val quest = "긴급 퀘스트에 참여 중이에요. 퀘스트가 끝난 뒤에 함께 뛰기에 들어갈 수 있어요"
+        assertEquals(PartyProblem.QUEST_BUSY, openRefusal(quest))
+        assertEquals(PartyProblem.QUEST_BUSY, joinProblem(quest))
         assertEquals(PartyProblem.NOT_MEMBER, openRefusal("크루원이나 번개 참가자만 들어갈 수 있습니다"))
         assertEquals(PartyProblem.REMOVED, openRefusal("진행자가 내보낸 방입니다"))
     }

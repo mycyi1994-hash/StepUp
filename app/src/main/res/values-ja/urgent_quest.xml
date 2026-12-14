@@ -23,6 +23,7 @@
     <string name="uq_me_not_done">今回は完走できませんでした</string>
     <string name="uq_me_late">まだスタートできます。残り%1$s</string>
     <string name="uq_me_joined">ランを保存すると結果が表示されます</string>
+    <string name="uq_me_missed">出発時間に間に合いませんでした</string>
     <string name="uq_notify">緊急クエストの通知</string>
     <string name="uq_notify_setting_t">緊急クエスト</string>
     <string name="uq_notify_setting_s">クエストが始まるとお知らせします</string>
@@ -57,4 +58,7 @@
     <string name="uq_start_now">今すぐスタート</string>
     <string name="uq_join_busy_room">ほかの一緒に走るロビーにいます。退出してから参加できます</string>
     <string name="uq_join_busy_flash">この時間に参加中のフラッシュランがあります。参加を取り消してから参加できます</string>
+    <string name="uq_busy_together">緊急クエストに参加中です。クエストが終わってから一緒に走るに参加できます</string>
+    <string name="uq_busy_title">緊急クエストに参加中です</string>
+    <string name="uq_busy_body">クエストが終わってから一緒に走るに参加できます。</string>
 </resources>

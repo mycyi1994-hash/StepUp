@@ -669,6 +669,7 @@ private fun liteLobbyProblem(problem: PartyProblem, readyTimeout: Boolean): Pair
     PartyProblem.START_BLOCKED -> stringResource(R.string.lite_flash_start_blocked) to true
     PartyProblem.FULL -> stringResource(R.string.lite_flash_full) to true
     PartyProblem.SIGN_IN -> stringResource(R.string.lite_flash_sign_in) to true
+    PartyProblem.QUEST_BUSY -> stringResource(R.string.uq_busy_together) to true
     else -> stringResource(R.string.lite_flash_failed) to (problem.keepsRoom.not())
 }
 

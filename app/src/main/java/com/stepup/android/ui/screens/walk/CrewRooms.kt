@@ -404,6 +404,8 @@ internal sealed interface CreateProblem {
      * 진행자만 있는 방이 목록에 남았다(2026-11-18 점검)
      */
     data object Running : CreateProblem
+    /** 긴급 퀘스트에 참여 중이다(서버 0147) */
+    data object QuestBusy : CreateProblem
     data class Rejected(val reason: String) : CreateProblem
 }
 
@@ -513,6 +515,7 @@ internal fun CrewRoomCreateLegacyScreen(crewId: String, onBack: () -> Unit, onCr
                     is ServerResult.Ok -> onCreated(result.value)
                     is ServerResult.Retry -> problem = CreateProblem.Network
                     is ServerResult.Rejected -> problem = when {
+                        com.stepup.android.domain.isUrgentQuestBusyReason(result.reason) -> CreateProblem.QuestBusy
                         result.reason.contains("crew_run_done_today") -> CreateProblem.DoneToday
                         result.reason.contains("room_options_invalid") -> CreateProblem.Options
                         else -> CreateProblem.Rejected(result.reason)
@@ -754,6 +757,7 @@ internal fun CrewRoomCreateContent(
             CreateProblem.Network -> CrewError(stringResource(R.string.crew5_create_failed_network), tag = "crew-create-network")
             CreateProblem.Options -> CrewError(stringResource(R.string.d26_create_invalid), tag = "crew-create-options")
             CreateProblem.Running -> CrewError(stringResource(R.string.tlf_create_running), tag = "crew-create-running")
+            CreateProblem.QuestBusy -> CrewError(stringResource(R.string.uq_busy_together), tag = "crew-create-quest")
             is CreateProblem.Rejected -> CrewError(stringResource(R.string.crew5_create_failed, problem.reason), tag = "crew-create-failed")
         }
         Spacer(Modifier.height(12.dp))

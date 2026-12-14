@@ -23,6 +23,7 @@
     <string name="uq_me_not_done">这次没能完赛</string>
     <string name="uq_me_late">还可以出发，剩余%1$s</string>
     <string name="uq_me_joined">保存跑步后即可看到结果</string>
+    <string name="uq_me_missed">错过了出发时间</string>
     <string name="uq_notify">紧急任务通知</string>
     <string name="uq_notify_setting_t">紧急任务</string>
     <string name="uq_notify_setting_s">任务开放时通知你</string>
@@ -57,4 +58,7 @@
     <string name="uq_start_now">立即出发</string>
     <string name="uq_join_busy_room">你在其他一起跑的等候室里。退出后才能参加</string>
     <string name="uq_join_busy_flash">这个时间你已报名闪电跑。取消报名后才能参加</string>
+    <string name="uq_busy_together">你正在参加紧急任务。任务结束后才能加入一起跑</string>
+    <string name="uq_busy_title">你正在参加紧急任务</string>
+    <string name="uq_busy_body">任务结束后才能加入一起跑。</string>
 </resources>

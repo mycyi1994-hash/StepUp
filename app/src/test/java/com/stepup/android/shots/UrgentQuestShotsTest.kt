@@ -59,4 +59,14 @@ class UrgentQuestShotsTest {
             questBusy = true,
         )
     }
+
+    /** 출발 뒤 — 늦은 출발 창도 지났는데 달리지 않았다(출발을 놓침 · 함께 뛰기는 다시 열림) */
+    @Test fun startedMissed() = compose.shot("QUEST_started_missed", true, size) {
+        val q = quest(true).copy(state = UrgentQuestState.RUNNING, startAt = now - 20 * 60_000, lateUntil = now - 10 * 60_000, running = 1)
+        FlashRunsBody(
+            flashes = emptyList(), now = now, sync = BoardSyncState.Ready, onRetry = {}, onEnter = {}, entering = null,
+            onAllFlashes = {}, opening = false, onOpen = {}, fullOf = null, onFullShown = {},
+            urgent = { UrgentQuestSection(q, now, onJoinRequest = {}) },
+        )
+    }
 }

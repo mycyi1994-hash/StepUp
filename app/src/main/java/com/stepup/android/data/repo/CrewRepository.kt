@@ -207,7 +207,10 @@ enum class PartyProblem {
     COURSE_CHANGED,
 
     /** 번개러닝 대기실이 닫혔다 — 모이는 시각이 한 시간 넘게 지났다(서버 0117 flash_lobby_closed) */
-    FLASH_CLOSED;
+    FLASH_CLOSED,
+
+    /** 긴급 퀘스트에 참여 중이라 대기실에 들어가지 못한다(서버 0147) — 퀘스트가 끝난 뒤에 */
+    QUEST_BUSY;
 
     /** 방에는 그대로 있다 — 방 위 안내일 뿐이다(다음에 무언가를 누르면 지운다) */
     val keepsRoom: Boolean get() = this == FAILED || this == NEED_TWO || this == DONE_TODAY || this == COURSE_CHANGED
@@ -2021,6 +2024,7 @@ internal fun pollRefusal(reason: String): PartyProblem = when {
  * 크루원(번개 참가자)이 아니다 · 그 밖(진행자가 내보냈다).
  */
 internal fun openRefusal(reason: String): PartyProblem = when {
+    com.stepup.android.domain.isUrgentQuestBusyReason(reason) -> PartyProblem.QUEST_BUSY
     reason.contains("flash_lobby_closed") -> PartyProblem.FLASH_CLOSED
     // 바로 연 번개가 이미 출발했다 — 새 대기실을 열지 않는다(0132)
     reason.contains("room_started") -> PartyProblem.STARTED
@@ -2174,6 +2178,7 @@ private fun ServerResult<*>.asJoinProblem(): PartyProblem = when (this) {
 }
 
 internal fun joinProblem(reason: String): PartyProblem = when {
+    com.stepup.android.domain.isUrgentQuestBusyReason(reason) -> PartyProblem.QUEST_BUSY
     reason.contains("room_full") -> PartyProblem.FULL
     reason.contains("room_started") -> PartyProblem.STARTED
     reason.contains("room_closed") -> PartyProblem.CLOSED

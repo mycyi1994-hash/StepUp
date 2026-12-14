@@ -329,7 +329,7 @@ internal fun FlashRunsTab(
         questJoined = quest?.takeIf { q ->
             q.isJoined && (q.phase(now) == UrgentQuestPhase.RECRUIT || q.phase(now) == UrgentQuestPhase.LAST_MINUTE)
         }?.let { q -> { QuestJoinedBar(q, onClick = { questDetail.value = true }) } },
-        questBusy = quest?.let { q -> q.me?.recorded == false && now < q.deadlineLocal } == true,
+        questBusy = quest?.stillMine(now, com.stepup.android.data.repo.UrgentQuestStore.ranLocally(quest.id)) == true,
         questJoining = joining,
         flashes = flashes,
         now = now,
