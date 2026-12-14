@@ -717,6 +717,7 @@ internal fun ProblemNotice(
             PartyProblem.DONE_TODAY -> R.string.tlf_done_today
             PartyProblem.COURSE_CHANGED -> R.string.tlf_course_changed
             PartyProblem.FLASH_CLOSED -> R.string.tlf_flash_lobby_closed
+            PartyProblem.QUEST_BUSY -> R.string.uq_busy_together
         },
     )
     // 방이 닫혔거나 빠졌으면 다시 열기, 연결이 끊긴 동안이면 지금 다시 묻기(나가기만 있으면 기다리거나 떠나야 했다)

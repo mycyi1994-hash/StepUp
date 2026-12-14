@@ -27,6 +27,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
@@ -136,8 +137,14 @@ internal fun questClock(): Long {
  * 참여 · 취소는 여기서 한다. 참여할 때 출발에 필요한 권한(걸음 · 정확한 위치 · 알림)을 함께 묻는다.
  */
 @Composable
-internal fun UrgentQuestSection(quest: UrgentQuest, now: Long, onJoinRequest: () -> Unit) {
-    var detail by rememberSaveable { mutableStateOf(false) }
+internal fun UrgentQuestSection(
+    quest: UrgentQuest,
+    now: Long,
+    onJoinRequest: () -> Unit,
+    /** 자세히 시트가 열렸는가 — 아래 "참여했어요" 줄도 이것을 연다 */
+    detailState: MutableState<Boolean> = rememberSaveable { mutableStateOf(false) },
+) {
+    var detail by detailState
     var boxInfo by rememberSaveable { mutableStateOf(false) }
     val phase = quest.phase(now)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -166,13 +173,25 @@ internal fun rememberQuestJoin(): Pair<Boolean, () -> Unit> {
     var busy by remember { mutableStateOf(false) }
     val closed = stringResource(R.string.uq_join_closed)
     val failed = stringResource(R.string.uq_join_failed)
+    val busyRoom = stringResource(R.string.uq_join_busy_room)
+    val busyFlash = stringResource(R.string.uq_join_busy_flash)
     val join: () -> Unit = {
         if (!busy) {
             busy = true
             scope.launch {
                 when (val r = UrgentQuestStore.join(true)) {
                     is ChallengeResult.Ok -> com.stepup.android.service.UrgentQuestAlert.schedule(context, r.value)
-                    is ChallengeResult.Refused -> Toast.makeText(context, if (r.reason.contains("모집")) closed else failed, Toast.LENGTH_SHORT).show()
+                    // 서버(0147) 까닭은 아는 것만 앱 글로 — 다른 함께 뛰기와 겹침
+                    is ChallengeResult.Refused -> Toast.makeText(
+                        context,
+                        when {
+                            r.reason.contains("모집") -> closed
+                            r.reason.contains("대기실") -> busyRoom
+                            r.reason.contains("번개러닝") -> busyFlash
+                            else -> failed
+                        },
+                        Toast.LENGTH_LONG,
+                    ).show()
                     else -> Toast.makeText(context, failed, Toast.LENGTH_SHORT).show()
                 }
                 busy = false
@@ -222,11 +241,18 @@ internal fun UrgentQuestCard(quest: UrgentQuest, now: Long, onClick: () -> Unit,
                         Column(Modifier.fillMaxWidth(.66f)) {
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 if (joined) {
-                                    Box(Modifier.size(22.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Rounded.Check, null, tint = StepUpUi.colors.primary, modifier = Modifier.size(16.dp))
+                                    // 참여한 것이 한눈에 — 흰 알약 안 체크 · "참여했어요"
+                                    Row(
+                                        Modifier.clip(RoundedCornerShape(50)).background(Color.White)
+                                            .padding(start = 8.dp, end = 14.dp, top = 6.dp, bottom = 6.dp).testTag("urgent-joined-pill"),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Box(Modifier.size(24.dp).clip(CircleShape).background(StepUpUi.colors.primary), contentAlignment = Alignment.Center) {
+                                            Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(17.dp))
+                                        }
+                                        Spacer(Modifier.width(7.dp))
+                                        Text(stringResource(R.string.uq_joined), color = StepUpUi.colors.primary, fontSize = 18.sp, fontWeight = FontWeight.ExtraBold)
                                     }
-                                    Spacer(Modifier.width(8.dp))
-                                    Text(stringResource(R.string.uq_joined), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
                                 } else if (!last) {
                                     Box(Modifier.size(9.dp).clip(CircleShape).background(QuestRed))
                                     Spacer(Modifier.width(7.dp))
@@ -273,12 +299,27 @@ internal fun UrgentQuestCard(quest: UrgentQuest, now: Long, onClick: () -> Unit,
 private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClick: () -> Unit, modifier: Modifier) {
     val c = StepUpUi.colors
     val shape = RoundedCornerShape(28.dp)
+    // 참여했고 아직 퀘스트 러닝을 올리지 않은 사람 — "참여 마감" · 우는 스댕이 대신 진행 중(탈락처럼 보였다 — 2026-12-14 사용자).
+    // 출발을 놓쳤으면(늦은 출발 창이 지났고 이 폰이 퀘스트 러닝을 켜지 않음) 진행 중이 아니다
+    val ranHere = com.stepup.android.data.repo.UrgentQuestStore.ranLocally(quest.id)
+    val mine = !ended && quest.stillMine(now, ranHere)
+    val doneNow = !ended && quest.me?.done == true
     Column(
         modifier.fillMaxWidth().clip(shape).background(if (c.dark) c.card else Color.White).stepUpRim(shape, RimKind.Surface)
-            .pressable(onClick = onClick).testTag(if (ended) "urgent-card-ended" else "urgent-card-closed"),
+            .pressable(onClick = onClick).testTag(if (ended) "urgent-card-ended" else if (mine) "urgent-card-mine" else "urgent-card-closed"),
     ) {
-        Row(Modifier.fillMaxWidth().background(QuestInk).padding(horizontal = 22.dp, vertical = 12.dp)) {
-            Text(stringResource(if (ended) R.string.uq_ended else R.string.uq_closed), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold)
+        Row(Modifier.fillMaxWidth().background(if (mine || doneNow) c.primary else QuestInk).padding(horizontal = 22.dp, vertical = 12.dp)) {
+            Text(
+                stringResource(
+                    when {
+                        ended -> R.string.uq_ended
+                        mine -> R.string.uq_in_progress
+                        doneNow -> R.string.uq_me_done
+                        else -> R.string.uq_closed
+                    },
+                ),
+                color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold,
+            )
         }
         Box(Modifier.fillMaxWidth().padding(start = 22.dp, end = 14.dp, top = 16.dp, bottom = 20.dp)) {
             Column(Modifier.fillMaxWidth(.7f)) {
@@ -300,7 +341,7 @@ private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClic
                     )
                 }
             }
-            Image(painterResource(R.drawable.quest_pup_sad), null, Modifier.align(Alignment.TopEnd).size(110.dp))
+            Image(painterResource(if (mine || quest.me?.done == true) R.drawable.quest_pup_run else R.drawable.quest_pup_sad), null, Modifier.align(Alignment.TopEnd).size(110.dp))
         }
         Row(Modifier.fillMaxWidth().padding(horizontal = 22.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -325,11 +366,21 @@ private fun AfterStartCard(quest: UrgentQuest, now: Long, ended: Boolean, onClic
                     me.done && me.rank != null -> stringResource(R.string.uq_me_done_rank, me.rank, quest.joined)
                     me.done -> stringResource(R.string.uq_me_done)
                     me.recorded -> stringResource(R.string.uq_me_not_done)
-                    quest.canStartLate(now) -> stringResource(R.string.uq_me_late, clockLeft(quest.lateUntilLocal - now) ?: "")
+                    quest.canStartLate(now) && !ranHere -> stringResource(R.string.uq_me_late, clockLeft(quest.lateUntilLocal - now) ?: "")
+                    !mine && !ranHere && !ended -> stringResource(R.string.uq_me_missed)
                     else -> stringResource(R.string.uq_me_joined)
                 },
                 color = c.secondaryLabel, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 22.dp).testTag("urgent-me"),
             )
+            // 저절로 출발하지 못했고(권한 · 다른 러닝 · 앱이 꺼져 있었음) 아직 늦은 출발 시간이면 손으로 출발
+            val running = com.stepup.android.service.WalkSessionService.state.collectAsStateWithLifecycle().value.isActive
+            if (!me.recorded && !running && !ranHere && quest.canStartLate(now)) {
+                Spacer(Modifier.height(14.dp))
+                PrimaryButton(
+                    stringResource(R.string.uq_start_now), { com.stepup.android.ui.screens.walk.requestQuestStart() },
+                    Modifier.fillMaxWidth().padding(horizontal = 22.dp).testTag("urgent-start-now"),
+                )
+            }
         }
         Spacer(Modifier.height(20.dp))
     }
@@ -456,20 +507,19 @@ private fun UrgentQuestDetailSheet(quest: UrgentQuest, now: Long, onDismiss: () 
     var leaving by remember { mutableStateOf(false) }
     val failed = stringResource(R.string.uq_join_failed)
     RunSheet(onDismiss = onDismiss, modifier = Modifier.testTag("urgent-detail")) {
+        // 줄 표 대신 상자 그림 · 제목 · 두 문장
+        Image(painterResource(R.drawable.quest_box), null, Modifier.fillMaxWidth().height(120.dp).padding(vertical = 4.dp))
         RunSheetText(questTitle(quest.km))
-        Spacer(Modifier.height(12.dp))
-        val start = Instant.ofEpochMilli(quest.startLocal).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
-        listOf(
-            stringResource(R.string.uq_row_start) to start,
-            stringResource(R.string.uq_row_distance) to "${kmText(quest.km)}km",
-            stringResource(R.string.uq_row_limit) to stringResource(R.string.uq_row_limit_value, quest.limitMin),
-            stringResource(R.string.uq_row_energy) to stringResource(R.string.uq_row_energy_value),
-            stringResource(R.string.uq_reward_label) to stringResource(R.string.uq_reward_box),
-        ).forEach { (name, value) ->
-            Row(Modifier.fillMaxWidth().heightIn(min = 46.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(name, color = c.secondaryLabel, fontSize = 16.sp, modifier = Modifier.weight(1f))
-                Text(value, color = c.label, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            stringResource(R.string.uq_detail_body, questStartText(quest), quest.limitMin, kmText(quest.km)),
+            color = c.label, fontSize = 17.sp, lineHeight = 25.sp, modifier = Modifier.testTag("urgent-detail-body"),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(stringResource(R.string.uq_detail_free), color = c.secondaryLabel, fontSize = 15.sp)
+        if (quest.isJoined) {
+            Spacer(Modifier.height(16.dp))
+            QuestJoinedLine(quest)
         }
         Spacer(Modifier.height(14.dp))
         val phase = quest.phase(now)
@@ -584,6 +634,47 @@ internal fun QuestBoxSheet(have: Int, onDismiss: () -> Unit, onOpened: () -> Uni
 // ── 글 ──────────────────────────────────────────────────────────────
 
 /** "3km 긴급 퀘스트" */
+/** 출발 시각 "HH:mm"(이 폰의 시간대) */
+internal fun questStartText(quest: UrgentQuest): String =
+    Instant.ofEpochMilli(quest.startLocal).atZone(ZoneId.systemDefault()).format(DateTimeFormatter.ofPattern("HH:mm"))
+
+/** 체크 · "참여했어요. HH:mm에 저절로 출발해요" — 자세히 시트 안 */
+@Composable
+private fun QuestJoinedLine(quest: UrgentQuest) {
+    val c = StepUpUi.colors
+    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.testTag("urgent-detail-joined")) {
+        Box(Modifier.size(24.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(17.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(stringResource(R.string.uq_joined_bar, questStartText(quest)), color = c.accentText, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * 번개러닝 칸 아래 — 모집 중이고 참여했으면 주 버튼 자리에 "참여했어요. HH:mm에 저절로 출발해요"(누르면 자세히 — 취소는 거기서).
+ * 참여했는지 바로 알게 — 이 자리가 "번개러닝 열기"로 바뀌면 참여가 됐는지 헷갈렸다(2026-12-14 사용자).
+ */
+@Composable
+internal fun QuestJoinedBar(quest: UrgentQuest, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = StepUpUi.colors
+    val shape = RoundedCornerShape(50)
+    Row(
+        modifier.fillMaxWidth().heightIn(min = 66.dp).clip(shape).background(c.primary.copy(alpha = if (c.dark) .22f else .12f))
+            .border(2.dp, c.primary, shape).pressable(onClick = onClick).padding(horizontal = 20.dp).testTag("urgent-joined-bar"),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.size(28.dp).clip(CircleShape).background(c.primary), contentAlignment = Alignment.Center) {
+            Icon(Icons.Rounded.Check, null, tint = Color.White, modifier = Modifier.size(19.dp))
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            stringResource(R.string.uq_joined_bar, questStartText(quest)), color = c.label, fontSize = 17.sp,
+            fontWeight = FontWeight.ExtraBold, maxLines = 2, modifier = Modifier.weight(1f),
+        )
+    }
+}
+
 @Composable
 internal fun questTitle(km: Double): String = stringResource(R.string.uq_title, kmText(km))
 

@@ -29,6 +29,13 @@ object UrgentQuestStore {
     @Volatile
     private var prefs: SharedPreferences? = null
 
+    @Volatile
+    private var appContext: Context? = null
+
+    /** 계정이 바뀔 때마다 하나 오른다 — 앞 계정의 늦게 온 답을 버린다 */
+    @Volatile
+    private var generation = 0
+
     private val _state = MutableStateFlow<UrgentQuestNow?>(null)
     val state: StateFlow<UrgentQuestNow?> = _state.asStateFlow()
 
@@ -37,6 +44,7 @@ object UrgentQuestStore {
     private val lock = Mutex()
 
     fun attach(context: Context) {
+        appContext = context.applicationContext
         prefs = context.applicationContext.getSharedPreferences(PREFS, Context.MODE_PRIVATE)
     }
 
@@ -44,6 +52,20 @@ object UrgentQuestStore {
     fun set(value: UrgentQuestNow?) {
         _state.value = value
         value?.quest?.let(::remember)
+        value?.takeIf { it.enabled }?.quest?.let(::keepAlarm)
+    }
+
+    /**
+     * 출발 알람을 서버 값에 맞춘다 — 참여했고 출발 전이면 다시 맞추고(재부팅 · 다른 기기에서 참여), 모집 중인데 참여하지 않았으면 거둔다
+     * (다른 기기에서 취소). 참여할 때 한 번만 맞추면 재부팅하면 알람이 사라졌다
+     */
+    private fun keepAlarm(q: UrgentQuest) {
+        val ctx = appContext ?: return
+        if (System.currentTimeMillis() >= q.startLocal) return
+        runCatching {
+            if (q.isJoined) com.stepup.android.service.UrgentQuestAlert.schedule(ctx, q)
+            else com.stepup.android.service.UrgentQuestAlert.cancel(ctx)
+        }
     }
 
     /** 지금 퀘스트 — 서버가 열지 않았으면 null */
@@ -52,8 +74,12 @@ object UrgentQuestStore {
     suspend fun refresh(): UrgentQuestNow? {
         val a = api ?: return _state.value
         if (missing) return null
+        val gen = generation
         return lock.withLock {
-            when (val r = a.now()) {
+            val r = a.now()
+            // 기다리는 사이 로그아웃했다 — 앞 계정의 퀘스트를 되살리지 않는다
+            if (gen != generation) return@withLock null
+            when (r) {
                 is ChallengeResult.Ok -> set(r.value)
                 ChallengeResult.Missing -> { missing = true; _state.value = null }
                 else -> Unit
@@ -104,17 +130,43 @@ object UrgentQuestStore {
         return saved.takeIf { it.covers(startedAt) }
     }
 
+    /**
+     * 로그아웃 전 — 이 계정이 참여한 퀘스트가 아직 출발 전이면 참여를 취소한다(2026-12-14 사용자: 로그아웃한 계정이 참여 인원에 남았다).
+     * 로그인이 남아 있을 때 부른다. 끊겼으면 그대로 넘어간다(서버에는 참여가 남는다).
+     */
+    suspend fun leaveBeforeSignOut() {
+        val a = api ?: return
+        val q = quest ?: refresh()?.takeIf { it.enabled }?.quest ?: return
+        if (!q.isJoined || System.currentTimeMillis() >= q.startLocal) return
+        if (a.join(q.id, false) is ChallengeResult.Ok) forget(q.id)
+    }
+
     fun forgetAccount() {
+        generation++
+        missing = false
         _state.value = null
         prefs?.edit()?.clear()?.apply()
+        // 앞 계정이 맞춘 출발 알람도 거둔다(다음 계정에게 울리지 않게)
+        appContext?.let { ctx -> runCatching { com.stepup.android.service.UrgentQuestAlert.cancel(ctx) } }
     }
+
+    /**
+     * 이 퀘스트의 러닝을 이 폰에서 켰다 — 앱이 다시 떠도 · 러닝을 멈춘 뒤 서버 답(recorded)이 오기 전에도 두 번째로 켜지 않게(점검).
+     * 계정이 바뀌면 [forgetAccount] 가 지운다
+     */
+    fun markRan(questId: Long) {
+        prefs?.edit()?.putLong(K_RAN, questId)?.apply()
+    }
+
+    fun ranLocally(questId: Long): Boolean = questId > 0 && prefs?.getLong(K_RAN, 0L) == questId
 
     private suspend fun card(call: suspend (UrgentQuestApi, UrgentQuest) -> ChallengeResult<UrgentQuest>): ChallengeResult<UrgentQuest> {
         val a = api ?: return ChallengeResult.Failed
         val q = quest ?: return ChallengeResult.Failed
+        val gen = generation
         return lock.withLock {
             val r = call(a, q)
-            if (r is ChallengeResult.Ok) {
+            if (r is ChallengeResult.Ok && gen == generation) {
                 _state.value = _state.value?.copy(quest = r.value)
                 remember(r.value)
             }
@@ -131,7 +183,7 @@ object UrgentQuestStore {
 
     private fun forget(id: Long) {
         val p = prefs ?: return
-        if (p.getLong(K_ID, 0L) == id) p.edit().clear().apply()
+        if (p.getLong(K_ID, 0L) == id) p.edit().remove(K_ID).remove(K_START).remove(K_DEADLINE).remove(K_LATE).remove(K_KM).remove(K_LIMIT).apply()
     }
 
     private const val PREFS = "stepup_urgent_quest"
@@ -141,4 +193,5 @@ object UrgentQuestStore {
     private const val K_LATE = "late_until"
     private const val K_KM = "km"
     private const val K_LIMIT = "limit_min"
+    private const val K_RAN = "ran_quest"
 }

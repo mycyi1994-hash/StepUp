@@ -261,7 +261,10 @@ fun UrgentQuestStartHost(onRunStarted: () -> Unit) {
                 }.filterNotNull().first()
             }
             pendingStart = null
-            if (ok == true || WalkSessionService.state.value.isActive) goRun()
+            if (ok == true || WalkSessionService.state.value.isActive) {
+                UrgentQuestStore.markRan(questId)
+                goRun()
+            }
             else Toast.makeText(context, startFailed, Toast.LENGTH_LONG).show()
         }
     }
@@ -279,7 +282,7 @@ fun UrgentQuestStartHost(onRunStarted: () -> Unit) {
             while (true) {
                 val now = System.currentTimeMillis()
                 val q = UrgentQuestStore.quest
-                if (q != null && q.isJoined && QuestRunStart.handled != q.id) {
+                if (q != null && q.isJoined && QuestRunStart.handled != q.id && !UrgentQuestStore.ranLocally(q.id)) {
                     val toStart = q.startLocal - now
                     // 출발 무렵에는 자주 다시 읽는다(서버가 거두었는지 · 참여 인원)
                     if (toStart in -60_000L..90_000L && now - lastRefresh > 10_000L) {
@@ -298,7 +301,10 @@ fun UrgentQuestStartHost(onRunStarted: () -> Unit) {
                         val run = WalkSessionService.state.value
                         when {
                             // 이미 퀘스트 창 안에서 시작한 러닝이 있다(손으로 켰다 · 되살렸다) — 그 러닝이 퀘스트 러닝이다
-                            run.isActive && UrgentQuestStore.isQuestRun(run.startedAt) -> QuestRunStart.mark(q.id)
+                            run.isActive && UrgentQuestStore.isQuestRun(run.startedAt) -> {
+                                QuestRunStart.mark(q.id)
+                                UrgentQuestStore.markRan(q.id)
+                            }
                             run.isActive -> {
                                 QuestRunStart.mark(q.id)
                                 CrewLaunch.end(-q.id)
@@ -322,6 +328,9 @@ fun UrgentQuestStartHost(onRunStarted: () -> Unit) {
     }
 }
 
+/** 긴급 퀘스트 카드의 "지금 출발하기" — 저절로 출발하지 못한 퀘스트를 다시 켜 보게 한다(앱 맨 위 [UrgentQuestStartHost] 가 켠다) */
+internal fun requestQuestStart() = QuestRunStart.retry()
+
 /** 이미 러닝을 켠(켜려 한) 퀘스트 — 앱이 살아 있는 동안 */
 private object QuestRunStart {
     @Volatile var handled: Long? = null
@@ -329,5 +338,9 @@ private object QuestRunStart {
 
     fun mark(questId: Long) {
         handled = questId
+    }
+
+    fun retry() {
+        handled = null
     }
 }

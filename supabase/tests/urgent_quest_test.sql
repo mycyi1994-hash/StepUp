@@ -153,6 +153,57 @@ begin
   call pg_temp.must_fail(format('select public.urgent_quest_join(%s, true)', q.id), '열리지 않은 사람은 참여할 수 없다');
 end $$;
 
+-- 다른 함께 뛰기와 겹치지 않게(0147)
+do $$
+declare
+  a uuid := 'c5000000-0000-0000-0000-000000000001';
+  b uuid := 'c5000000-0000-0000-0000-000000000002';
+  c uuid := 'c5000000-0000-0000-0000-000000000003';
+  q economy.urgent_quests;
+  v_post bigint;
+  v_later bigint;
+begin
+  select * into q from economy.urgent_quests where day = economy.game_day(now()) and auto;
+  insert into public.posts (author_id, category, title, meet_at, capacity)
+  values (c, 'FLASH', 'uq-guard', now() + interval '30 minutes', 10) returning id into v_post;
+  call pg_temp.must_fail(format('insert into public.flash_participants (post_id, user_id) values (%s, %L)', v_post, a),
+    '퀘스트에 참여한 사람은 번개에 들어갈 수 없다');
+  insert into public.flash_participants (post_id, user_id) values (v_post, c);
+  perform pg_temp.ok(exists (select 1 from public.flash_participants where post_id = v_post and user_id = c), '참여하지 않은 사람은 번개에 그대로 들어간다');
+  -- 퀘스트가 끝난 뒤에 모이는 번개는 참가해 둘 수 있다
+  insert into public.posts (author_id, category, title, meet_at, capacity)
+  values (c, 'FLASH', 'uq-guard-later', q.start_at + make_interval(mins => q.limit_min + 10), 10) returning id into v_later;
+  insert into public.flash_participants (post_id, user_id) values (v_later, a);
+  perform pg_temp.ok(exists (select 1 from public.flash_participants where post_id = v_later and user_id = a), '퀘스트가 끝난 뒤의 번개는 참가해 둘 수 있다');
+  -- 이미 든 줄을 다시 쓰는 것(on conflict)은 막지 않는다
+  insert into public.flash_participants (post_id, user_id) values (v_later, a) on conflict (post_id, user_id) do nothing;
+  perform pg_temp.ok(true, '같은 번개 다시 참가(on conflict)는 막지 않는다');
+  delete from public.posts where id = v_later;
+
+  -- 퀘스트 시간과 겹치는 번개에 들어가 있으면 퀘스트에 참여할 수 없다
+  perform pg_temp.as_user(b);
+  perform public.urgent_quest_join(q.id, false);
+  insert into public.flash_participants (post_id, user_id) values (v_post, b);
+  call pg_temp.must_fail(format('select public.urgent_quest_join(%s, true)', q.id), '겹치는 번개에 참가했으면 퀘스트에 참여할 수 없다');
+  delete from public.flash_participants where post_id = v_post and user_id = b;
+  perform public.urgent_quest_join(q.id, true);
+  perform pg_temp.ok(economy.urgent_quest_busy(b) = q.id, '번개를 나오면 다시 참여한다');
+
+  -- 늦은 출발 창이 지나면 달리는 중 소식이 있었던 사람만 묶인다(출발을 놓친 사람은 풀린다)
+  update economy.urgent_quests set open_at = now() - interval '3 hours', start_at = now() - make_interval(mins => q.late_min + 1) where id = q.id;
+  perform pg_temp.ok(economy.urgent_quest_busy(a) is null, '출발을 놓친 사람은 늦은 출발 창 뒤 풀린다');
+  update economy.urgent_quest_members set seen_at = now() where quest_id = q.id and user_id = a;
+  perform pg_temp.ok(economy.urgent_quest_busy(a) = q.id, '달리는 중인 사람은 퀘스트가 끝날 때까지 묶인다');
+  update economy.urgent_quest_members set seen_at = null where quest_id = q.id and user_id = a;
+  update economy.urgent_quests set open_at = q.open_at, start_at = q.start_at where id = q.id;
+
+  -- 끄면 예전처럼
+  update public.economy_settings set value = 'false' where key = 'urgent_quest_guard';
+  perform pg_temp.ok(economy.urgent_quest_busy(a) is null, '끄면 막지 않는다');
+  update public.economy_settings set value = 'true' where key = 'urgent_quest_guard';
+  delete from public.posts where id = v_post;
+end $$;
+
 -- 출발 · 퀘스트 러닝 · 완주
 
 do $$
@@ -221,6 +272,11 @@ begin
   perform pg_temp.ok((select qty from public.user_items where user_id = a and kind = 'QUEST_BOX') = 1
       and economy.runner_steps_of(a) = v_steps_before + 2 * w.reward_steps and economy.balance_of(a) = v_bal,
     '같은 러닝을 다시 올려도 상자 · 경험치는 한 번');
+  -- 같은 러닝을 동시에 두 번 정산해도(올리기가 겹침) 상자는 하나
+  perform economy.urgent_quest_settle(q.id, w.id, '{}'::jsonb);
+  perform pg_temp.ok((select qty from public.user_items where user_id = a and kind = 'QUEST_BOX') = 1
+      and economy.runner_steps_of(a) = v_steps_before + 2 * w.reward_steps,
+    '정산을 두 번 불러도 상자 · 경험치는 한 번(0147)');
 
   -- b: 2km 만(못 채움) — 그래도 SUP · 에너지 없음, 경험치 2배는 준다, 상자 없음
   perform pg_temp.as_user(b);
@@ -231,6 +287,21 @@ begin
   perform pg_temp.ok(j ->> 'done' = 'false' and j ->> 'box' = 'false' and (j ->> 'xp_steps')::int > 0
       and r.points_awarded = 0 and economy.balance_of(b) = v_bal,
     format('3km 를 못 채우면 상자 없음 · 경험치 2배는 그대로 (%s)', j));
+
+  -- 완주 시간은 출발 ~ 끝 실제 시간(앱이 보낸 달린 시간이 짧아도) — 3.6km 를 75분에 걸쳐 끝내면 완주가 아니다(0147)
+  -- (c 를 참여시키고 퀘스트를 90분 전 출발로 잠깐 옮긴다)
+  perform pg_temp.as_user(c);
+  insert into economy.urgent_quest_members (quest_id, user_id) values (q.id, c) on conflict do nothing;
+  update economy.urgent_quests set start_at = date_trunc('minute', now()) - interval '90 minutes', open_at = date_trunc('minute', now()) - interval '110 minutes'
+   where id = q.id;
+  select * into r from public.record_session(date_trunc('minute', now()) - interval '88 minutes', date_trunc('minute', now()) - interval '13 minutes', 4800, 1300,
+                                             pg_temp.track(date_trunc('minute', now()) - interval '88 minutes', 1300, 0.000025), 0, 1, '', false);
+  j := public.urgent_quest_result(date_trunc('minute', now()) - interval '88 minutes');
+  perform pg_temp.ok(j ->> 'quest' = 'true' and j ->> 'done' = 'false' and j ->> 'box' = 'false',
+    format('완주는 실제 걸린 시간으로 본다 (%s, 거리 %sm)', j, (select distance_meters from public.walk_sessions where id = r.session_id)));
+  delete from economy.urgent_quest_members where quest_id = q.id and user_id = c;
+  update economy.urgent_quests set start_at = q.start_at, open_at = q.open_at where id = q.id;
+  perform pg_temp.as_user(b);
 
   -- 퀘스트 창 밖에서 시작한 러닝은 평소처럼
   select * into r from public.record_session(v_at + interval '20 minutes', v_at + interval '1800 seconds', 2600, 600,
@@ -290,6 +361,11 @@ begin
   perform pg_temp.ok(j ->> 'code' = 'confirm_required', '지금 열기는 키를 한 번 더');
   j := public.ops_urgent_quest_fire(v_tok, 5, v_key);
   perform pg_temp.ok(j ->> 'code' = 'busy', format('진행 중인 퀘스트가 있으면 열지 않는다 (%s)', j));
+  update economy.urgent_quests set open_at = date_trunc('minute', now()) + interval '20 minutes',
+         start_at = date_trunc('minute', now()) + interval '40 minutes'
+   where day = economy.game_day(now()) and auto;
+  j := public.ops_urgent_quest_fire(v_tok, 5, v_key);
+  perform pg_temp.ok(j ->> 'code' = 'overlap', format('오늘 저절로 열 퀘스트와 겹치면 열지 않는다 (%s)', j));
   update economy.urgent_quests set start_at = now() - interval '2 hours', open_at = now() - interval '3 hours'
    where day = economy.game_day(now()) and auto;
   j := public.ops_urgent_quest_fire(v_tok, 5, v_key);

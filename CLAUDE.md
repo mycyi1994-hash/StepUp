@@ -5,10 +5,14 @@
 [docs/urgent-quest-2026-12-14.md](docs/urgent-quest-2026-12-14.md) — 시안(긴급 퀘스트 수정본) + 사용자 규칙: 하루 한 번 19 ~ 22시 무작위로 열림 · 번개러닝 탭 맨 위 · 모집 15 ~ 30분 ·
 참여한 사람은 마감 분 00초에 저절로 출발 · 출발 뒤 1시간 안에 3km(걸어도 됨) · 체력(에너지 · 내구도) · SUP 를 쓰지도 주지도 않음 · 러너 경험치 2배 · 완주하면 프리미엄 상자(`QUEST_BOX` — 아이템 + 러너 경험치).
 - 켜기 `urgent_quest_rule` OFF(기본) · TEST(시험 계정 + 테스트 APK — 앱이 `BuildConfig.TEST_TOOLS` 면 판 이름 끝에 `-test` 를 붙여 알린다, `ServiceLocator.reportedVersionName`) · ON(스토어 번호 34 이상).
-- **`public.record_session` 은 0146 이 마지막 정의다**(0131 껍데기 + `economy.urgent_quest_settle` — 출발 창 안 혼자 러닝이면 에너지 · 내구도 · SUP 되돌림 · `energy_pool 'QUEST'`). 다시 고칠 때 0146 을 복사한다.
+- **`public.record_session` 은 0147 이 마지막 정의다**(0131 껍데기 + `economy.urgent_quest_settle` — 0146 에서 넣고 0147 에서 고침 — 출발 창 안 혼자 러닝이면 에너지 · 내구도 · SUP 되돌림 · `energy_pool 'QUEST'`). 다시 고칠 때 0147 을 복사한다.
 - 서버에 cron 이 없다 — 여는 · 출발 푸시는 `economy.urgent_quest_tick`(앱이 물을 때 · 운영자 "지금 열기" · `.github/workflows/urgent-quest-tick.yml` + 비밀 `STATS_KEY`).
 - 앱: 카드 `ui/screens/community/UrgentQuestUi.kt` · 출발 · 달리는 중 · 결과 `ui/screens/walk/UrgentQuestRun.kt`(`UrgentQuestStartHost` 는 앱 맨 위) · 출발 알람 `service/UrgentQuestAlert.kt` ·
   값 `data/repo/UrgentQuestStore.kt`(참여한 퀘스트 창을 폰에 — 결과 화면이 서버 답 전에도 안다). 운영자 페이지 "긴급 퀘스트" 탭. 서버 검사 `supabase/tests/urgent_quest_test.sql`.
+- 폰 시험 뒤(서버 0147): 참여한 퀘스트가 끝나기 전엔 대기실 · 번개 참가를 서버가 막고(트리거 · 끄기 `urgent_quest_guard` false), 그 반대면 퀘스트 참여를 거절 — **`public.urgent_quest_join` 은 0147 이 마지막 정의다**.
+  로그아웃하면 출발 전 참여를 취소 · 참여하면 아래 "참여했어요" 줄 · 출발 뒤 참여자 카드는 "퀘스트 진행 중" + "지금 출발하기"(문서 맨 아래).
+- 같은 날 전수 점검(0147 에 함께): **`economy.urgent_quest_settle` · `public.record_session` · `economy.urgent_quest_tick` · `public.ops_urgent_quest_fire` 도 0147 이 마지막 정의다**
+  (정산은 한 번 · 완주는 실제 시간 · 푸시 대상은 앱이 알린 판 · 겹치는 "지금 열기" 거절). `public.record_session` 을 다시 고칠 때는 0147 을 복사한다. 앱은 켠 퀘스트 러닝을 기억하고(`markRan`) 출발을 놓치면 "출발 시간을 놓쳤어요".
 
 ## 최신 — 이야기 범위 메뉴 · 업적 2판 · 이번 주 챌린지 (2026-12-11, 서버 0144)
 

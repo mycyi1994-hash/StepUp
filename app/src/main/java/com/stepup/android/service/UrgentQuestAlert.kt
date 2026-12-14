@@ -73,6 +73,9 @@ object UrgentQuestAlert {
         val lateUntil = intent.getLongExtra(EXTRA_LATE, 0L)
         val now = System.currentTimeMillis()
         if (lateUntil in 1..now) return
+        // 그사이 참여를 취소했다(다른 기기 · 서버 답) — 앱이 아는 같은 퀘스트에 참여하지 않았으면 띄우지 않는다
+        val id = intent.getLongExtra(EXTRA_ID, 0L)
+        if (com.stepup.android.data.repo.UrgentQuestStore.quest?.let { it.id == id && !it.isJoined } == true) return
         if (CrewStartAlert.appInForeground || WalkSessionService.state.value.isActive) return
         post(context, (if (lateUntil > now) lateUntil - now else 10 * 60_000L).coerceAtLeast(30_000L))
     }

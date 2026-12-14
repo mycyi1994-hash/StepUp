@@ -224,6 +224,7 @@ internal fun CrewOpenFlow(crewId: String, onBack: () -> Unit, onCreated: (crewId
                 }
                 is ServerResult.Retry -> problem = CreateProblem.Network
                 is ServerResult.Rejected -> problem = when {
+                    com.stepup.android.domain.isUrgentQuestBusyReason(result.reason) -> CreateProblem.QuestBusy
                     result.reason.contains("crew_run_done_today") -> CreateProblem.DoneToday
                     result.reason.contains("room_options_invalid") -> CreateProblem.Options
                     else -> CreateProblem.Rejected(result.reason)
@@ -392,6 +393,7 @@ internal fun CrewOpenProblem(problem: CreateProblem?) {
         CreateProblem.Network -> stringResource(R.string.crew3_open_failed_network)
         CreateProblem.Options -> stringResource(R.string.d26_create_invalid)
         CreateProblem.Running -> stringResource(R.string.tlf_create_running)
+        CreateProblem.QuestBusy -> stringResource(R.string.uq_busy_together)
         is CreateProblem.Rejected -> stringResource(R.string.crew3_open_failed)
     } ?: return
     Text(

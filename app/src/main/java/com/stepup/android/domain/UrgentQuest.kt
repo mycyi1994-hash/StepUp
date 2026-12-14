@@ -77,6 +77,16 @@ data class UrgentQuest(
         isJoined && me?.recorded != true && nowMs >= startLocal && nowMs < lateUntilLocal
 
     /**
+     * 참여한 이 퀘스트가 아직 내 일인가 — 출발 전 · 늦은 출발 창 안 · 이 폰이 퀘스트 러닝을 켰음(올리기 전, [ranHere]).
+     * 출발을 놓친 사람은 아니다(서버 economy.urgent_quest_busy 와 같은 뜻 — 함께 뛰기를 막는 것도 이것으로).
+     */
+    fun stillMine(nowMs: Long, ranHere: Boolean): Boolean {
+        val m = me ?: return false
+        if (m.recorded || nowMs >= deadlineLocal) return false
+        return nowMs < lateUntilLocal || ranHere
+    }
+
+    /**
      * 이 시각에 시작한 러닝이 퀘스트 러닝인가 — 서버(economy.urgent_quest_run_of)와 같은 창: 출발 2분 전 ~ 늦은 출발 끝.
      * 러닝 시작 시각은 이 폰 시계로 서버에 간다 — 서버도 그 값을 서버 시각과 견준다(그래서 여기서도 고치지 않는다).
      */
@@ -202,3 +212,9 @@ private fun JsonObject.time(k: String): Long? = str(k)?.let { s ->
         // Postgres 의 "2026-12-14T19:22:00+09:00" 외에 "+09" 처럼 분이 빠진 꼴
         ?: runCatching { OffsetDateTime.parse("$s:00").toInstant().toEpochMilli() }.getOrNull()
 }
+
+/**
+ * 서버가 함께 뛰기(번개 참가 · 열기 · 크루 대기실)를 막은 까닭이 "긴급 퀘스트에 참여 중"인가(0147 트리거의 글 —
+ * `economy.urgent_quest_guard_together`. 서버 글을 바꾸면 함께)
+ */
+internal fun isUrgentQuestBusyReason(reason: String): Boolean = reason.contains("긴급 퀘스트에 참여 중")

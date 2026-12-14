@@ -455,6 +455,8 @@ internal suspend fun forgetAccountOnPhone(context: Context) {
     }
     // 이 폰의 푸시 주소를 이 계정에서 뗀다 — 로그인이 남아 있을 때(서버가 누구의 주소인지 안다). 잠깐만 기다리고 실패해도 넘어간다
     runCatching { ServiceLocator.pushRegistrar.unregister() }
+    // 출발 전인 긴급 퀘스트 참여도 취소한다 — 로그아웃한 계정이 참여 인원에 남지 않게(잠깐만 기다린다)
+    runCatching { kotlinx.coroutines.withTimeoutOrNull(4_000L) { com.stepup.android.data.repo.UrgentQuestStore.leaveBeforeSignOut() } }
     ServiceLocator.sessionHolder.signOut()
     // 앞 계정의 잔고 · 신발 사본도 이 폰에서 지운다
     ServiceLocator.economySync.clearLocal()

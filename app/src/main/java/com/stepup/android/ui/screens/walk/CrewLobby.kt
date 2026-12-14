@@ -489,7 +489,7 @@ internal enum class LobbyMenu { Roster, Course, Call, Rules, Leave }
  * 대기실 대신 보이는 한 화면 — 불러오기 실패(69) · 나옴(70) · 닫힘 · 찼음 · 출발함 · 출발을 놓침 · 로그인 ·
  * 나를 빼고 출발함 · 크루원이 아님 · 이 폰이 러닝을 켜지 못함(2026-11-18 점검)
  */
-internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED, READY_TIMEOUT }
+internal enum class LobbyTerminal { FAILED, REMOVED, CLOSED, FULL, STARTED, MISSED, SIGN_IN, LEFT_BEHIND, NOT_MEMBER, BLOCKED, READY_TIMEOUT, QUEST_BUSY }
 
 /** 이 상태면 방 화면 대신 한 화면 — 방에 들어가기 전의 연결 실패 · 다시 들어갈 수 없는 까닭 */
 internal fun lobbyTerminal(party: PartyState): LobbyTerminal? = when (party.problem) {
@@ -502,6 +502,7 @@ internal fun lobbyTerminal(party: PartyState): LobbyTerminal? = when (party.prob
     PartyProblem.STARTED -> LobbyTerminal.STARTED
     PartyProblem.LEFT_BEHIND -> LobbyTerminal.LEFT_BEHIND
     PartyProblem.NOT_MEMBER -> LobbyTerminal.NOT_MEMBER
+    PartyProblem.QUEST_BUSY -> LobbyTerminal.QUEST_BUSY
     PartyProblem.MISSED_START -> LobbyTerminal.MISSED.takeIf { party.partyId == null }
     PartyProblem.START_BLOCKED -> LobbyTerminal.BLOCKED.takeIf { party.partyId == null }
     PartyProblem.NETWORK -> LobbyTerminal.FAILED.takeIf { party.partyId == null }
@@ -537,6 +538,7 @@ private fun CrewLobbyTerminal(
         // 준비 전이었거나 대기실을 보고 있지 않아 출발에서 빠졌다 — "진행자가 내보냈어요"가 아니다. 출발 명단에 없어 오늘 크루 러닝은 그대로다
         LobbyTerminal.LEFT_BEHIND -> R.string.tlf_left_behind_title to R.string.tlf_left_behind_body
         LobbyTerminal.NOT_MEMBER -> R.string.tlf_not_member_title to R.string.tlf_not_member_body
+        LobbyTerminal.QUEST_BUSY -> R.string.uq_busy_title to R.string.uq_busy_body
         // 출발했지만 이 폰이 러닝을 켜지 못했다 — 방에서 나왔고, 달리지 않은 오늘 크루 러닝은 돌려받았을 때만 그렇게 말한다
         LobbyTerminal.BLOCKED -> R.string.tlf_start_blocked_title to when (missedFreed) {
             true -> R.string.tlf_start_blocked_freed
@@ -553,7 +555,9 @@ private fun CrewLobbyTerminal(
                 LobbyTerminal.FAILED -> FreeRunButton(stringResource(R.string.crew5_rooms_reload), onReconnect, Modifier.fillMaxWidth().testTag("party-reconnect"))
                 LobbyTerminal.SIGN_IN -> FreeRunButton(stringResource(R.string.crew_retry), onRetry, Modifier.fillMaxWidth().testTag("party-retry"))
                 // 크루원이 아니면 그 크루의 다른 대기실도 볼 수 없다 — 돌아가기만
-                LobbyTerminal.NOT_MEMBER -> FreeRunButton(stringResource(R.string.common_ok), onBack, Modifier.fillMaxWidth().testTag("party-terminal-back"))
+                // 크루원이 아니면 그 크루의 다른 대기실도 볼 수 없다 · 긴급 퀘스트 중이면 다른 대기실도 막힌다 — 돌아가기만
+                LobbyTerminal.NOT_MEMBER, LobbyTerminal.QUEST_BUSY ->
+                    FreeRunButton(stringResource(R.string.common_ok), onBack, Modifier.fillMaxWidth().testTag("party-terminal-back"))
                 else -> FreeRunButton(stringResource(R.string.crew5_other_rooms), onOtherRooms, Modifier.fillMaxWidth().testTag("party-other-rooms"))
             }
         },
