@@ -20,7 +20,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -219,15 +218,10 @@ internal fun Achievement.goal2(): String {
 
 // ── 화면 틀 ────────────────────────────────────────────────────────
 
-/** 머리 — 뒤로 화살표 한 줄(제목은 아래 큰 글자로) */
+/** 머리 — 뒤로 화살표 한 줄(제목은 아래 큰 글자로). 공용 뒤로 버튼(StepUpUi BackButton) */
 @Composable
 private fun AchBack(onBack: () -> Unit) {
-    val c = StepUpUi.colors
-    Box(
-        Modifier.padding(top = 4.dp).size(48.dp).clip(RoundedCornerShape(24.dp))
-            .feedbackClickable(cue = com.stepup.android.ui.experience.FeedbackCue.Back, onClick = onBack).testTag("blue-back"),
-        contentAlignment = Alignment.Center,
-    ) { Icon(Icons.AutoMirrored.Filled.ArrowBack, stringResource(R.string.cd_back), tint = c.label, modifier = Modifier.size(24.dp)) }
+    com.stepup.android.ui.components.BackButton(onBack, Modifier.padding(top = 4.dp).testTag("blue-back"))
 }
 
 @Composable

@@ -24,7 +24,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.CircularProgressIndicator
@@ -237,15 +236,14 @@ internal fun ChallengeBar(fraction: Float, modifier: Modifier = Modifier) {
 private fun TopRow(onBack: () -> Unit, close: Boolean = false, onRules: (() -> Unit)? = null) {
     val c = StepUpUi.colors
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier.size(48.dp).clip(CircleShape)
-                .feedbackClickable(cue = com.stepup.android.ui.experience.FeedbackCue.Back, onClick = onBack).testTag("blue-back"),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                if (close) Icons.Rounded.Close else Icons.AutoMirrored.Filled.ArrowBack,
-                stringResource(if (close) R.string.common_close else R.string.cd_back), tint = c.label, modifier = Modifier.size(24.dp),
+        // 공용 원 버튼(StepUpUi) — 뒤로 · 닫기
+        if (close) {
+            com.stepup.android.ui.components.CircleIconButton(
+                Icons.Rounded.Close, stringResource(R.string.common_close), onBack,
+                Modifier.testTag("blue-back"), cue = com.stepup.android.ui.experience.FeedbackCue.Back,
             )
+        } else {
+            com.stepup.android.ui.components.BackButton(onBack, Modifier.testTag("blue-back"))
         }
         Spacer(Modifier.weight(1f))
         if (onRules != null) {
