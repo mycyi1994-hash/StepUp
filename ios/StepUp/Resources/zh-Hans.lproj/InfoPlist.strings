@@ -1,0 +1,7 @@
+/* zh-Hans — 권한 창의 사용 목적 글(Info.plist 키). 손으로 쓴 파일 — import_strings.py 는 건드리지 않는다 */
+
+"CFBundleDisplayName" = "StepUp";
+"NSLocationWhenInUseUsageDescription" = "StepUp 使用你的位置来测量跑步距离和路线，并在地图上显示你的位置。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "即使屏幕关闭或你在使用其他应用，StepUp 也会使用位置继续测量跑步距离和路线。";
+"NSMotionUsageDescription" = "StepUp 使用运动传感器来统计跑步时和全天的步数。";
+"NSPhotoLibraryUsageDescription" = "只有在你选择头像时，StepUp 才会打开照片。所选照片只保存在这部手机上。";

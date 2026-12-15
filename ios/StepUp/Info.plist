@@ -1,0 +1,120 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>CFBundleDevelopmentRegion</key>
+	<string>$(DEVELOPMENT_LANGUAGE)</string>
+	<key>CFBundleDisplayName</key>
+	<string>StepUp</string>
+	<key>CFBundleExecutable</key>
+	<string>$(EXECUTABLE_NAME)</string>
+	<key>CFBundleIdentifier</key>
+	<string>$(PRODUCT_BUNDLE_IDENTIFIER)</string>
+	<key>CFBundleInfoDictionaryVersion</key>
+	<string>6.0</string>
+	<key>CFBundleName</key>
+	<string>$(PRODUCT_NAME)</string>
+	<key>CFBundlePackageType</key>
+	<string>$(PRODUCT_BUNDLE_PACKAGE_TYPE)</string>
+	<key>CFBundleShortVersionString</key>
+	<string>$(MARKETING_VERSION)</string>
+	<key>CFBundleVersion</key>
+	<string>$(CURRENT_PROJECT_VERSION)</string>
+	<key>CFBundleLocalizations</key>
+	<array>
+		<string>en</string>
+		<string>ko</string>
+		<string>ja</string>
+		<string>zh-Hans</string>
+	</array>
+	<key>LSRequiresIPhoneOS</key>
+	<true/>
+	<key>ITSAppUsesNonExemptEncryption</key>
+	<false/>
+
+	<!-- 서버 · 로그인 설정(Config/Shared.xcconfig — 모두 앱에 들어가는 공개 값) -->
+	<key>StepUpMapTilerKey</key>
+	<string>$(STEPUP_MAPTILER_KEY)</string>
+	<key>StepUpSupabaseURL</key>
+	<string>$(STEPUP_SUPABASE_URL)</string>
+	<key>StepUpSupabaseKey</key>
+	<string>$(STEPUP_SUPABASE_KEY)</string>
+	<key>StepUpAppStoreID</key>
+	<string>$(STEPUP_APP_STORE_ID)</string>
+	<key>GIDClientID</key>
+	<string>$(STEPUP_GOOGLE_IOS_CLIENT_ID)</string>
+	<key>GIDServerClientID</key>
+	<string>$(STEPUP_GOOGLE_WEB_CLIENT_ID)</string>
+	<key>CFBundleURLTypes</key>
+	<array>
+		<dict>
+			<key>CFBundleURLName</key>
+			<string>google-sign-in</string>
+			<key>CFBundleURLSchemes</key>
+			<array>
+				<string>$(STEPUP_GOOGLE_REVERSED_CLIENT_ID)</string>
+			</array>
+		</dict>
+	</array>
+
+	<!-- 권한 안내(기본 한국어 — 언어별 글은 Resources/*.lproj/InfoPlist.strings. 바꾸면 네 언어를 함께).
+	     알림은 사용 목적 키가 없다(시스템 창). 사진은 PhotosPicker 라 권한 창이 뜨지 않지만 심사 · 다른 길을 위해 글을 둔다 -->
+	<key>NSLocationWhenInUseUsageDescription</key>
+	<string>러닝 거리와 경로를 재고 지도에 내 위치를 보여 주려고 위치를 써요.</string>
+	<key>NSLocationAlwaysAndWhenInUseUsageDescription</key>
+	<string>화면을 끄거나 다른 앱을 보는 동안에도 러닝 거리와 경로를 이어서 재려고 위치를 써요.</string>
+	<key>NSMotionUsageDescription</key>
+	<string>러닝과 하루 걸음 수를 세려고 걸음 센서를 써요.</string>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>공유 카드를 사진에 저장할 때만 써요.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>프로필 사진을 고를 때만 사진을 열어요. 고른 사진은 이 휴대폰에만 저장해요.</string>
+
+	<!-- 푸시: APNs 토큰은 앱 대리자가 Firebase 에 직접 넘긴다(Core/Push) -->
+	<key>FirebaseAppDelegateProxyEnabled</key>
+	<false/>
+
+	<key>UIBackgroundModes</key>
+	<array>
+		<string>location</string>
+		<string>remote-notification</string>
+		<string>processing</string>
+	</array>
+	<!-- 업로드 보조(쌓인 러닝 · 하루 걸음) — RunBackgroundTasks.identifier 와 같다 -->
+	<key>BGTaskSchedulerPermittedIdentifiers</key>
+	<array>
+		<string>$(PRODUCT_BUNDLE_IDENTIFIER).upload</string>
+	</array>
+	<!-- 잠금화면 러닝 현황(Live Activity) -->
+	<key>NSSupportsLiveActivities</key>
+	<true/>
+
+	<key>UIAppFonts</key>
+	<array>
+		<string>paperlogy_4regular.ttf</string>
+		<string>paperlogy_5medium.ttf</string>
+		<string>paperlogy_6semibold.ttf</string>
+		<string>paperlogy_7bold.ttf</string>
+		<string>paperlogy_8extrabold.ttf</string>
+		<string>saira_condensed_semibold.ttf</string>
+	</array>
+
+	<key>UILaunchScreen</key>
+	<dict>
+		<key>UIColorName</key>
+		<string>LaunchBackground</string>
+		<!-- 브랜드 로고(Assets 의 Wordmark — 안드로이드 logo_wordmark · _on_dark, 밝게 · 어둡게) -->
+		<key>UIImageName</key>
+		<string>Wordmark</string>
+	</dict>
+	<key>UIApplicationSceneManifest</key>
+	<dict>
+		<key>UIApplicationSupportsMultipleScenes</key>
+		<false/>
+	</dict>
+	<key>UISupportedInterfaceOrientations</key>
+	<array>
+		<string>UIInterfaceOrientationPortrait</string>
+	</array>
+</dict>
+</plist>

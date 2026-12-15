@@ -1,0 +1,7 @@
+/* ko — 권한 창의 사용 목적 글(Info.plist 키). 손으로 쓴 파일 — import_strings.py 는 건드리지 않는다 */
+
+"CFBundleDisplayName" = "StepUp";
+"NSLocationWhenInUseUsageDescription" = "러닝 거리와 경로를 재고 지도에 내 위치를 보여 주려고 위치를 써요.";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "화면을 끄거나 다른 앱을 보는 동안에도 러닝 거리와 경로를 이어서 재려고 위치를 써요.";
+"NSMotionUsageDescription" = "러닝과 하루 걸음 수를 세려고 걸음 센서를 써요.";
+"NSPhotoLibraryUsageDescription" = "프로필 사진을 고를 때만 사진을 열어요. 고른 사진은 이 휴대폰에만 저장해요.";
