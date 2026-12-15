@@ -25,7 +25,10 @@
     "supline_transfer": "SUP transfer with an external service",
     "supline_reversal": "External transfer reversal",
     "wl_linked_plain_body": "This address is for account verification only. Linking here does not register a recipient on the web. StepUp never receives your private key.",
-    "wc_error_mfa": "An address is already linked. Check the link status again. Changing the address requires two-step verification."
+    "wc_error_mfa": "An address is already linked. Check the link status again. Changing the address requires two-step verification.",
+    "set_faq_a_draw": "New members get 10 free draws. The first time you open the iOS app, you also get 10 premium draws as a gift. It's once per account, and an account that already received the same gift doesn't get it again.\n\nAfter that, draws come from boxes. You get a normal box for opening the app, for the steps of your runs and for reaching 6,000 steps in a day. Premium boxes come from running through the week, a 7-day goal streak and shoe levels. You can also buy boxes with SUP.",
+    "access_gift_title": "A gift for you",
+    "access_gift_body": "You received %1$d premium draws. Use them from Draw on the Shoes tab."
   },
   "ko": {
     "access_body_closed_beta": "지금은 초대받은 분만 쓸 수 있어요. 받은 접속 코드를 입력해 주세요.",
@@ -53,7 +56,10 @@
     "supline_transfer": "외부 서비스와의 SUP 이동",
     "supline_reversal": "외부 서비스 이동 취소",
     "wl_linked_plain_body": "이 주소는 계정 확인용이에요. 웹에서 자산을 받을 주소로 등록되지 않아요. StepUp은 개인키를 받지 않아요.",
-    "wc_error_mfa": "이미 주소가 연결돼 있어요. 연결 상태를 다시 확인해 주세요. 주소 변경에는 2단계 인증이 필요해요."
+    "wc_error_mfa": "이미 주소가 연결돼 있어요. 연결 상태를 다시 확인해 주세요. 주소 변경에는 2단계 인증이 필요해요.",
+    "set_faq_a_draw": "처음 가입하면 무료 뽑기 10회를 받아요. iOS 앱에 처음 들어오면 상급 뽑기 10회도 선물로 받아요. 계정마다 한 번이고, 이미 같은 선물을 받은 계정은 다시 받지 않아요.\n\n그 뒤로는 상자를 열어 뽑기 기회를 받아요. 일반 상자는 앱 출석, 러닝 걸음, 하루 걸음 6,000보로 받고, 상급 상자는 한 주 러닝, 7일 연속 목표, 신발 레벨로 받아요. SUP로 상자를 살 수도 있어요.",
+    "access_gift_title": "선물이 도착했어요",
+    "access_gift_body": "상급 뽑기 %1$d회를 드렸어요. 신발 탭의 뽑기에서 쓸 수 있어요."
   },
   "ja": {
     "access_body_closed_beta": "現在は招待された方だけがご利用いただけます。受け取ったアクセスコードを入力してください。",
@@ -81,7 +87,10 @@
     "supline_transfer": "外部サービスとのSUP移動",
     "supline_reversal": "外部サービスとの移動の取消",
     "wl_linked_plain_body": "アカウント確認用のアドレスです。ウェブの受取先には登録されません。StepUpは秘密鍵を受け取りません。",
-    "wc_error_mfa": "すでにアドレスが連携されています。連携状態を再確認してください。変更には2段階認証が必要です。"
+    "wc_error_mfa": "すでにアドレスが連携されています。連携状態を再確認してください。変更には2段階認証が必要です。",
+    "set_faq_a_draw": "初めて登録すると無料ガチャ10回がもらえます。iOSアプリに初めて入ると、上級ガチャ10回もプレゼントされます。アカウントごとに1回で、同じプレゼントをすでに受け取ったアカウントはもう一度は受け取れません。\n\nその後は箱を開けてガチャの回数を受け取ります。通常の箱はアプリへの出席、ランの歩数、1日6,000歩で、上級の箱は1週間のラン、7日連続の目標達成、シューズのレベルでもらえます。SUPで箱を買うこともできます。",
+    "access_gift_title": "プレゼントが届きました",
+    "access_gift_body": "上級ガチャ%1$d回分をお贈りしました。シューズタブの抽選で使えます。"
   },
   "zh-Hans": {
     "access_body_closed_beta": "目前仅限受邀者使用。请输入你收到的访问码。",
@@ -109,6 +118,9 @@
     "supline_transfer": "与外部服务之间的SUP转移",
     "supline_reversal": "外部转移已撤销",
     "wl_linked_plain_body": "此地址仅供账号验证，不会注册为网页版的收款地址。StepUp 不会接收你的私钥。",
-    "wc_error_mfa": "已关联地址，请重新确认关联状态。更换地址需进行两步验证。"
+    "wc_error_mfa": "已关联地址，请重新确认关联状态。更换地址需进行两步验证。",
+    "set_faq_a_draw": "首次注册可获得10次免费抽取。首次进入iOS应用时，还会获赠10次高级抽取。每个账号限一次，已领取过同样礼物的账号不会再次获得。\n\n之后通过打开宝箱获得抽取机会。普通宝箱来自每日签到、跑步步数和每天走满6,000步，高级宝箱来自一周跑步、连续7天达成目标和鞋子等级。也可以用SUP购买宝箱。",
+    "access_gift_title": "礼物已送达",
+    "access_gift_body": "已赠送%1$d次高级抽取。可在跑鞋页的抽取中使用。"
   }
 }

@@ -76,6 +76,14 @@ final class EconomyAPI: ItemsServer {
         Self.map(await call("ios_draw_status")) { JSONObject(data: $0).map { DrawStatus($0) } }
     }
 
+    /// 접속 선물(0148 `ios_access_gift`) — 이 계정이 처음 받으면 받은 상급 뽑기 수, 이미 받았으면(다른 앱의 같은 선물 포함) 0.
+    /// 서버에 아직 없으면 nil(다음 접속 때 다시 묻는다)
+    func accessGift() async -> ServerAnswer<Int?> {
+        let answer = await call("ios_access_gift")
+        if case .rejected(let reason) = answer, isMissingServerFunction(reason) { return .ok(nil) }
+        return Self.map(answer) { data in Self.scalarInt(data).map { .some($0) } }
+    }
+
     func drawOdds() async -> ServerAnswer<DrawOdds> {
         Self.map(await call("draw_odds")) { JSONObject(data: $0).flatMap { DrawOdds($0) } }
     }

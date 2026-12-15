@@ -13,6 +13,8 @@
 "access_error_revoked" = "This code can no longer be used.";
 "access_error_too_many" = "Too many tries. Please try again in an hour.";
 "access_error_used_up" = "This code has already been used.";
+"access_gift_body" = "You received %1$lld premium draws. Use them from Draw on the Shoes tab.";
+"access_gift_title" = "A gift for you";
 "access_other_account" = "Use another account";
 "access_title_closed_beta" = "Access code needed";
 "access_title_open_beta" = "Access code needed";
@@ -1800,7 +1802,7 @@
 "set_deleting" = "Deleting…";
 "set_experience" = "Sound, vibration & motion";
 "set_faq" = "FAQ";
-"set_faq_a_draw" = "New members get 10 free draws.\n\nAfter that, draws come from boxes. You get a normal box for opening the app, for the steps of your runs and for reaching 6,000 steps in a day. Premium boxes come from running through the week, a 7-day goal streak and shoe levels. You can also buy boxes with SUP.";
+"set_faq_a_draw" = "New members get 10 free draws. The first time you open the iOS app, you also get 10 premium draws as a gift. It's once per account, and an account that already received the same gift doesn't get it again.\n\nAfter that, draws come from boxes. You get a normal box for opening the app, for the steps of your runs and for reaching 6,000 steps in a day. Premium boxes come from running through the week, a 7-day goal streak and shoe levels. You can also buy boxes with SUP.";
 "set_faq_a_earn" = "You earn SUP by walking and running. See the results in your SUP history.";
 "set_faq_a_grade" = "Every shoe has a set grade. Tap one of your shoes to see its grade and stats.";
 "set_faq_a_stopped" = "Earnings depend on your remaining energy and activity checks. Please check your runs and SUP history. If you ran enough to earn but see nothing, contact us.";
