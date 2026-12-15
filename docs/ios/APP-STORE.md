@@ -129,7 +129,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
   > Access code (the service is invite-only for now): enter `<코드>` when the app asks for it after sign-in. ← `access_mode` 가 OPEN 이면 이 줄을 지운다.
   >
   > Changes since build 33.1 (rejected under 2.5.19):
-  > - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app and from our server, including the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking.
+  > - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app, including the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants it for links made in the iOS app.
   > - Linking uses a dedicated verification page that only asks for a message signature. It no longer opens our shared web wallet page.
   > - We removed code that was bundled but not used by the iOS app: the wallet sign-in part of a bundled SDK, disabled marketplace screens and unused blockchain strings.
   > - The iOS app no longer sends blockchain check-ins, and its requests do not enqueue blockchain activity.

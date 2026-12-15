@@ -10,7 +10,7 @@ App Store Connect 에 붙여 넣는 글. 영어를 넣고, 한글은 뜻 확인�
 > Access code (the service is invite-only for now): enter <CODE> when the app asks for it after sign-in.
 >
 > Changes since build 33.1 (rejected under 2.5.19):
-> - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app and from our server, including the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking.
+> - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app, including the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants it for links made in the iOS app.
 > - Linking uses a dedicated verification page that only asks for a message signature. It no longer opens our shared web wallet page.
 > - We removed code that was bundled but not used by the iOS app: the wallet sign-in part of a bundled SDK, disabled marketplace screens and unused blockchain strings.
 > - The iOS app no longer sends blockchain check-ins, and its requests do not enqueue blockchain activity.
@@ -30,7 +30,7 @@ App Store Connect 에 붙여 넣는 글. 영어를 넣고, 한글은 뜻 확인�
 > 접속 코드(지금은 초대받은 분만 쓰는 서비스): 로그인 뒤 앱이 물으면 <코드> 를 입력합니다.
 >
 > 반려된 빌드 33.1(2.5.19) 이후 바뀐 것:
-> - 지갑 주소를 연결해도 이제 아무 보상이 없습니다. 첫 연결 상급 뽑기 10회 보상을 앱과 서버에서 뺐습니다(신발 › 뽑기의 버튼, 기회 받는 방법의 보상 줄, 연결 뒤 보상 카드 포함).
+> - 지갑 주소를 연결해도 이제 아무 보상이 없습니다. 첫 연결 상급 뽑기 10회 보상을 앱에서 뺐고(신발 › 뽑기의 버튼, 기회 받는 방법의 보상 줄, 연결 뒤 보상 카드 포함), 서버도 iOS 앱에서 한 연결에는 이 보상을 주지 않습니다.
 > - 연결은 메시지 서명만 요청하는 전용 확인 페이지를 씁니다. 더 이상 공용 웹 지갑 페이지를 열지 않습니다.
 > - iOS 앱이 쓰지 않으면서 묶여 있던 코드를 뺐습니다: 묶인 SDK 의 지갑 로그인 부분, 꺼 둔 거래소 화면, 쓰지 않는 블록체인 글.
 > - iOS 앱은 블록체인 출석 기록을 더 보내지 않고, iOS 요청은 블록체인 작업을 만들지 않습니다.
