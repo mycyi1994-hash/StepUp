@@ -76,7 +76,7 @@ import java.util.Locale
 import kotlinx.coroutines.launch
 
 /**
- * 이번 주 챌린지(2026-12-11 시안 「챌린지 · 업적 D안」 리스트형 — 서버 0144).
+ * 이번 주 챌린지(2026-12-11 시안 「챌린지 · 업적 D안」 리스트형 — 서버 0144, 2026-12-14 수정본으로 설명 글을 걷어냄).
  * 카드 없이 면 한 장 · 구분선, 회색 면은 화면에 하나(보상). 숫자 · 달성은 서버 값([ChallengeStore]).
  */
 
@@ -157,7 +157,7 @@ fun ChallengesScreen(onBack: () -> Unit, onStartSolo: () -> Unit) {
     val joinedOne = w?.challenges?.firstOrNull { it.code == joined }
     if (joinedOne != null && w != null) {
         ChallengeJoinedSheet(
-            week = w, challenge = joinedOne,
+            challenge = joinedOne,
             onRunNow = { joined = null; onStartSolo() },
             onLater = { joined = null },
         )
@@ -206,8 +206,22 @@ private fun dateText(day: LocalDate): String =
 @Composable
 internal fun ChallengeWeek.endText(): String = dateText(week.plusDays(6))
 
-private fun timeText(millis: Long): String =
-    Instant.ofEpochMilli(millis).atZone(ChallengeWeek.ZONE).toLocalTime().format(DateTimeFormatter.ofPattern("HH:mm"))
+/** "저녁 8:40" · "아침 7:12" — 12시간 시각에 때 한 낱말 */
+@Composable
+private fun timeOfDayText(millis: Long): String {
+    val t = Instant.ofEpochMilli(millis).atZone(ChallengeWeek.ZONE).toLocalTime()
+    val h12 = (t.hour % 12).let { if (it == 0) 12 else it }
+    val clock = String.format(Locale.US, "%d:%02d", h12, t.minute)
+    return stringResource(
+        when (t.hour) {
+            in 0..4 -> R.string.ch_tod_dawn
+            in 5..11 -> R.string.ch_tod_morning
+            in 12..17 -> R.string.ch_tod_day
+            else -> R.string.ch_tod_evening
+        },
+        clock,
+    )
+}
 
 private val shortDate: DateTimeFormatter = DateTimeFormatter.ofPattern("M.d")
 
@@ -334,9 +348,8 @@ internal fun ChallengeListPage(
         item(key = "back") { TopRow(onBack) }
         item(key = "head") {
             Column(Modifier.padding(top = 8.dp)) {
-                Text(stringResource(R.string.ch_title), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label,
+                Text(stringResource(R.string.ch_title), style = StepUpUi.type.section.copy(fontSize = 26.sp), color = c.label,
                     modifier = Modifier.semantics { heading() })
-                Text(stringResource(R.string.ch_sub), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel)
             }
         }
         if (week == null) {
@@ -353,7 +366,7 @@ internal fun ChallengeListPage(
         if (mine.isNotEmpty()) {
             item(key = "doing-head") {
                 Text(
-                    stringResource(R.string.ch_doing_count, mine.size), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp),
+                    stringResource(R.string.ch_doing), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp),
                     color = c.secondaryLabel, modifier = Modifier.padding(top = 28.dp),
                 )
             }
@@ -365,7 +378,7 @@ internal fun ChallengeListPage(
         }
         val open = week.open
         if (open.isNotEmpty()) {
-            item(key = "open-head") { SectionHead(stringResource(R.string.ch_open_list), stringResource(R.string.ch_weekly)) }
+            item(key = "open-head") { SectionHead(stringResource(R.string.ch_open_list)) }
             items(open, key = { "open-" + it.code }) { ch ->
                 ChallengeLine(ch, onOpen, showProgress = false)
                 Divider()
@@ -381,16 +394,11 @@ internal fun ChallengeListPage(
                 ) {
                     Column(Modifier.weight(1f)) {
                         Text(stringResource(R.string.ch_past), style = StepUpUi.type.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold), color = c.label)
-                        Row {
-                            Text(stringResource(R.string.ch_past_done, past.count { it.achieved }),
-                                style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.secondaryLabel)
-                            Spacer(Modifier.width(8.dp))
-                            Text(stringResource(R.string.ch_past_tried, past.size),
-                                style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.tertiaryLabel)
-                        }
+                        Text(stringResource(R.string.ch_past_done, past.count { it.achieved }),
+                            style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel)
                     }
                     past.filter { it.achieved }.take(4).forEachIndexed { i, p ->
-                        ChallengeBadge(p.kind, 32.dp, modifier = Modifier.padding(start = if (i == 0) 0.dp else 2.dp))
+                        ChallengeBadge(p.kind, 36.dp, modifier = Modifier.padding(start = if (i == 0) 0.dp else 2.dp))
                     }
                     Icon(Icons.Filled.ChevronRight, null, tint = c.tertiaryLabel, modifier = Modifier.size(20.dp))
                 }
@@ -452,7 +460,7 @@ private fun ChallengeLine(ch: Challenge, onOpen: (Challenge) -> Unit, showProgre
             }
         }
         Spacer(Modifier.width(12.dp))
-        ChallengeBadge(ch.kind, 40.dp)
+        ChallengeBadge(ch.kind, 44.dp)
     }
 }
 
@@ -480,18 +488,8 @@ internal fun ChallengeDetailPage(
             item(key = "top") { TopRow(onBack, onRules = onRules) }
             item(key = "head") {
                 Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Top) {
-                    Column(Modifier.weight(1f)) {
-                        Text(
-                            stringResource(
-                                when {
-                                    challenge.claimed -> R.string.ch_reached
-                                    challenge.joined -> R.string.ch_doing
-                                    else -> R.string.ch_this_week
-                                },
-                            ),
-                            style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel,
-                        )
-                        Text(challenge.name(), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label,
+                    Column(Modifier.weight(1f).padding(top = 12.dp)) {
+                        Text(challenge.name(), style = StepUpUi.type.section.copy(fontSize = 26.sp), color = c.label,
                             modifier = Modifier.semantics { heading() })
                         Spacer(Modifier.height(14.dp))
                         val (big, rest) = challenge.bigParts()
@@ -534,31 +532,27 @@ private fun DetailBar(week: ChallengeWeek, ch: Challenge) {
     val c = StepUpUi.colors
     Column(Modifier.fillMaxWidth().padding(top = 12.dp)) {
         if (ch.kind == ChallengeKind.STREAK_DAYS) {
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                (0..6).forEach { i ->
-                    val day = week.week.plusDays(i.toLong())
+            // 목표 일수만큼 칸(2026-12-14 수정본 — 지금 이어지는 날부터)
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                ch.streakWindow(week.week, week.today).forEach { day ->
                     Column(Modifier.weight(1f)) {
                         Box(Modifier.fillMaxWidth().height(4.dp).clip(RoundedCornerShape(2.dp))
                             .background(if (day in ch.days) c.primary else c.fill))
                         Spacer(Modifier.height(6.dp))
                         Text(
                             if (day == week.today) stringResource(R.string.ch_today) else stringResource(R.string.ch_day_n, day.dayOfMonth),
-                            style = StepUpUi.type.rowSubtitle.copy(fontSize = 11.sp, fontWeight = if (day == week.today) FontWeight.Bold else FontWeight.Normal),
+                            style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp, fontWeight = if (day == week.today) FontWeight.Bold else FontWeight.Normal),
                             color = if (day == week.today) c.accentText else c.tertiaryLabel, maxLines = 1,
                         )
                     }
                 }
             }
-            Row(Modifier.padding(top = 6.dp)) {
-                Text(stringResource(R.string.ch_streak_rule, kmText(ch.dayKm)), style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.secondaryLabel)
-                Spacer(Modifier.width(10.dp))
-                Text(stringResource(R.string.ch_streak_deadline), style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.tertiaryLabel)
-            }
+            Text(stringResource(R.string.ch_streak_rule, kmText(ch.dayKm)), style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp),
+                color = c.tertiaryLabel, modifier = Modifier.padding(top = 6.dp))
         } else {
             ChallengeBar(ch.fraction)
             Spacer(Modifier.height(6.dp))
             val note = when {
-                !ch.joined && ch.kind == ChallengeKind.SINGLE_KM -> stringResource(R.string.ch_best_note)
                 ch.kind == ChallengeKind.NIGHT_RUNS -> stringResource(R.string.ch_night_rule, kmText(ch.minKm), ch.nightHour.toString())
                 ch.joined && !ch.claimed -> stringResource(R.string.ch_days_left, week.daysLeft())
                 else -> null
@@ -568,24 +562,16 @@ private fun DetailBar(week: ChallengeWeek, ch: Challenge) {
     }
 }
 
-/** 이번 주 혼자 러닝 — 참여 전은 거리만, 참여 뒤는 오늘 줄 · +km · 누적(한 주 거리) */
+/** 이번 주 기록 — 참여 전은 거리만, 참여 뒤는 오늘 줄(0 km) · +km */
 @Composable
 private fun WeekRuns(week: ChallengeWeek, ch: Challenge) {
-    val c = StepUpUi.colors
     val runs = week.runs.sortedByDescending { it.startedAt }
-    SectionHead(
-        stringResource(if (ch.joined) R.string.ch_week_record else R.string.ch_week_runs),
-        if (ch.joined) stringResource(R.string.ch_solo_only) else null,
-    )
+    SectionHead(stringResource(R.string.ch_week_record))
     if (ch.joined && runs.none { it.day == week.today }) {
         RunLine(week.today, today = true, title = stringResource(R.string.ch_today), sub = null,
-            value = stringResource(R.string.ch_none_yet), total = null, muted = true)
+            value = kmText(0.0) + " km", muted = true)
         Divider()
     }
-    // 누적은 오래된 것부터 더한다
-    val totals = HashMap<Long, Double>()
-    var sum = 0.0
-    runs.sortedBy { it.startedAt }.forEach { sum += it.km; totals[it.id] = sum }
     runs.forEachIndexed { i, r ->
         val counted = when (ch.kind) {
             ChallengeKind.NIGHT_RUNS -> Instant.ofEpochMilli(r.startedAt).atZone(ChallengeWeek.ZONE).hour >= ch.nightHour && r.km >= ch.minKm
@@ -593,9 +579,8 @@ private fun WeekRuns(week: ChallengeWeek, ch: Challenge) {
         }
         RunLine(
             r.day, today = r.day == week.today, title = stringResource(R.string.ch_solo_run),
-            sub = stringResource(R.string.ch_started_at, timeText(r.startedAt)),
+            sub = timeOfDayText(r.startedAt),
             value = (if (ch.joined) "+" else "") + kmText(r.km) + " km",
-            total = if (ch.joined && ch.kind == ChallengeKind.WEEK_KM) stringResource(R.string.ch_total, kmText(totals[r.id] ?: 0.0)) else null,
             muted = !counted,
         )
         if (i < runs.lastIndex) Divider()
@@ -603,7 +588,7 @@ private fun WeekRuns(week: ChallengeWeek, ch: Challenge) {
 }
 
 @Composable
-private fun RunLine(day: LocalDate, today: Boolean, title: String, sub: String?, value: String, total: String?, muted: Boolean) {
+private fun RunLine(day: LocalDate, today: Boolean, title: String, sub: String?, value: String, muted: Boolean) {
     val c = StepUpUi.colors
     Row(Modifier.fillMaxWidth().heightIn(min = 62.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
         Column(Modifier.width(54.dp)) {
@@ -616,11 +601,8 @@ private fun RunLine(day: LocalDate, today: Boolean, title: String, sub: String?,
             Text(title, style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold), color = c.label)
             if (sub != null) Text(sub, style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.tertiaryLabel)
         }
-        Column(horizontalAlignment = Alignment.End) {
-            Text(value, style = StepUpUi.type.numberStat.copy(fontSize = 17.sp, lineHeight = 20.sp),
-                color = if (muted) c.tertiaryLabel else c.label)
-            if (total != null) Text(total, style = StepUpUi.type.rowSubtitle.copy(fontSize = 11.sp), color = c.tertiaryLabel)
-        }
+        Text(value, style = StepUpUi.type.numberStat.copy(fontSize = 18.sp, lineHeight = 22.sp),
+            color = if (muted) c.tertiaryLabel else c.label)
     }
 }
 
@@ -646,19 +628,17 @@ internal fun ChallengeDonePage(
                 }
             }
             item(key = "head") {
-                Text(stringResource(R.string.ch_done_title), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel)
-                Text(challenge.name(), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label,
+                Text(stringResource(R.string.ch_reach_title, challenge.name()), style = StepUpUi.type.section.copy(fontSize = 26.sp), color = c.label,
                     modifier = Modifier.semantics { heading() })
                 Spacer(Modifier.height(10.dp))
                 val (big, rest) = challenge.bigParts()
                 BigProgress(big, rest)
-                Text(dateText(week.today), style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.tertiaryLabel)
             }
             item(key = "week") {
                 SectionHead(stringResource(R.string.ch_week_record))
                 ValueRow(stringResource(R.string.ch_solo_run), stringResource(R.string.ch_runs_count, week.runs.size))
                 Divider()
-                ValueRow(stringResource(R.string.ch_farthest), kmText(week.bestKm) + " km")
+                ValueRow(stringResource(R.string.ch_farthest), String.format(Locale.US, "%.2f km", week.bestKm))
             }
         }
         Column(Modifier.fillMaxWidth().navigationBarsPadding().padding(bottom = 12.dp)) {
@@ -687,12 +667,9 @@ internal fun ChallengePastPage(history: List<ChallengePast>, onBack: () -> Unit)
         item(key = "head") {
             Text(stringResource(R.string.ch_past), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label,
                 modifier = Modifier.padding(top = 8.dp).semantics { heading() })
-            Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
-                BigProgress(history.count { it.achieved }.toString(), " " + stringResource(R.string.ch_done_unit), Modifier.weight(1f))
-                Text(stringResource(R.string.ch_past_tried, history.size), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel)
-            }
+            BigProgress(history.count { it.achieved }.toString(), " " + stringResource(R.string.ch_done_unit),
+                Modifier.padding(top = 8.dp, bottom = 12.dp))
         }
-        item(key = "all") { SectionHead(stringResource(R.string.ch_all)) }
         items(history, key = { it.week.toString() + it.code }) { p ->
             val gray = !p.achieved
             Row(Modifier.fillMaxWidth().heightIn(min = 64.dp).padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -701,20 +678,15 @@ internal fun ChallengePastPage(history: List<ChallengePast>, onBack: () -> Unit)
                         color = if (gray) c.tertiaryLabel else c.label)
                     Text("~" + p.week.plusDays(6).format(shortDate), style = StepUpUi.type.rowSubtitle.copy(fontSize = 11.sp), color = c.tertiaryLabel)
                 }
-                Column(Modifier.weight(1f)) {
-                    Text(challengeName(p.kind, p.goal), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp, fontWeight = FontWeight.Bold),
-                        color = if (gray) c.tertiaryLabel else c.label)
-                    val endedAt = when (p.kind) {
-                        ChallengeKind.WEEK_KM, ChallengeKind.SINGLE_KM -> kmText(p.progress) + " km"
-                        ChallengeKind.STREAK_DAYS -> stringResource(R.string.ch_streak_n, countText(p.progress))
-                        ChallengeKind.NIGHT_RUNS -> stringResource(R.string.ch_runs_count, Math.round(p.progress).toInt())
-                    }
-                    Text(
-                        if (gray) stringResource(R.string.ch_ended_at, endedAt) else stringResource(R.string.ch_reward_value),
-                        style = StepUpUi.type.rowSubtitle.copy(fontSize = 12.sp), color = c.tertiaryLabel,
-                    )
+                Text(challengeName(p.kind, p.goal), style = StepUpUi.type.rowTitle.copy(fontSize = 16.sp, fontWeight = FontWeight.Bold),
+                    color = if (gray) c.tertiaryLabel else c.label, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                // 못 채운 주만 어디까지 갔는지("8.4 / 10 km")
+                if (gray) {
+                    Text(Challenge(code = p.code, kind = p.kind, goal = p.goal).progressText(p.progress),
+                        style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.tertiaryLabel,
+                        modifier = Modifier.padding(horizontal = 10.dp))
                 }
-                ChallengeBadge(p.kind, 40.dp, gray = gray)
+                ChallengeBadge(p.kind, 44.dp, gray = gray)
             }
             Divider()
         }
@@ -724,15 +696,16 @@ internal fun ChallengePastPage(history: List<ChallengePast>, onBack: () -> Unit)
 // ── 04 · 12 시트 ────────────────────────────────────────────────────────
 
 @Composable
-internal fun ChallengeJoinedSheet(week: ChallengeWeek, challenge: Challenge, onRunNow: () -> Unit, onLater: () -> Unit) {
+internal fun ChallengeJoinedSheet(challenge: Challenge, onRunNow: () -> Unit, onLater: () -> Unit) {
     val c = StepUpUi.colors
     RunSheet(onDismiss = onLater, showClose = false, modifier = Modifier.testTag("challenge-joined-sheet")) {
-        Text(challenge.name(), style = StepUpUi.type.rowSubtitle.copy(fontSize = 13.sp), color = c.secondaryLabel,
-            modifier = Modifier.padding(top = 6.dp))
-        Text(stringResource(R.string.ch_joined_title), style = StepUpUi.type.section.copy(fontSize = 24.sp), color = c.label)
-        Spacer(Modifier.height(6.dp))
-        Text(stringResource(R.string.ch_joined_deadline, week.endText()), style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.secondaryLabel)
-        Text(stringResource(R.string.ch_joined_counts), style = StepUpUi.type.rowSubtitle.copy(fontSize = 14.sp), color = c.secondaryLabel)
+        Row(Modifier.fillMaxWidth().padding(top = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text(challenge.name(), style = StepUpUi.type.section.copy(fontSize = 26.sp), color = c.label)
+                Text(stringResource(R.string.ch_joined_title), style = StepUpUi.type.section.copy(fontSize = 26.sp), color = c.label)
+            }
+            ChallengeBadge(challenge.kind, 84.dp)
+        }
         Spacer(Modifier.height(22.dp))
         PrimaryButton(stringResource(R.string.ch_run_now), onRunNow, Modifier.fillMaxWidth().testTag("challenge-run-now"), arrow = false)
         Spacer(Modifier.height(4.dp))

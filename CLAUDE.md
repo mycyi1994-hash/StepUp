@@ -26,6 +26,9 @@
   앱은 달리는 중 · 끝 미리보기만(`domain/Challenges.kt` `ChallengePreview`). 앱: 러닝 시작의 혼자 러닝 카드 아래 줄(`ChallengeStartLine`) · `Routes.CHALLENGES`(`ui/screens/challenge/`) ·
   달리는 중 신발 칸 아래 한 줄 · 마칠 때 "저장하면 달성". 값은 `data/repo/ChallengeStore`(동기화 때 다시 읽음). 서버 검사 `supabase/tests/challenge_test.sql`.
   예전 러닝 챌린지 카드(10분 · 1km — `RunMenuLocks.CHALLENGE`)와는 다른 것이다.
+- 2026-12-15 챌린지 수정본(12장, 사용자 "챌린지 수정본 넣기" — 앱만): 설명 글을 걷어냈다. 러닝 시작 · 달리는 중 줄은 배지 · 이름 · 진행 · 막대만, 상세는 머리글 없이 이름부터 ·
+  "이번 주 기록"(오늘 0 km · 시각은 "저녁 8:40" `ch_tod_*`), 연속은 목표 일수만큼 칸(`Challenge.streakWindow`), 달성 · 저장 칸은 "한 주 10 km 달성"(`ch_reach_title`),
+  지난 챌린지는 이름만(못 채운 주는 "8.4 / 10 km"), 규칙은 짧은 다섯 줄. 아래 탭 줄은 그대로 안쪽 화면(시안과 다름).
 
 ## 최신 — 로그인 멈춤: DB 메모리 부족 · 체인 기록 워커 세션 7만 7천 개 (2026-12-11)
 
