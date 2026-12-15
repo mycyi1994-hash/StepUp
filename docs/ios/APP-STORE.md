@@ -127,25 +127,22 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - 접속 코드(`access_mode` 가 OPEN 이 아니면 — 2026-12-07 에는 CLOSED_BETA): 메모에 심사용 코드와 차례를 적는다. 메모에는 "beta" 대신 "invite-only" 라고 쓴다 —
   "Sign in → enter access code `<코드>`". 코드는 SQL 창 `select admin_access_code_named('<추측할 수 없는 12자>', 20, 60, 'App Store 심사');`
   기한 없는 공용(여러 명 · 영구 — 사용자 2026-12-15): `select admin_access_code_named('<추측할 수 없는 12자>', 100000, null, 'App Store 심사 · 영구 공용');`(정원 상한이 10만, 기한 null = 영구). 새면 `select admin_access_code_revoke('<코드>', '유출');`
-- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md), 2026-12-15 줄임 약 1,800자):
-  > StepUP is a social running app. Sign in with Apple or Google. If the app asks for an access code, enter <CODE>. Tap Start on the Run tab to record a run (location permission needed).
+- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md)). 메모 칸은 테스트에 필요한 것만, 바꾼 것은 답장(4-5-1)에:
+  > Sign in with Apple or Google. If the app asks for an access code, enter <CODE>.
   >
-  > Changes since build 33.1 (2.5.19):
-  > - Linking a wallet address gives no reward any more. We removed the 10 premium draw link reward from the app, and our server no longer grants it for links made in the iOS app.
-  > - Instead, every account gets 10 premium draws once, the first time it signs in to the iOS app (once per account, including other versions of StepUP). An alert shows it, and the FAQ in Me › Settings › Help & contact describes it.
-  > - We removed bundled code the app did not use (an SDK's wallet sign-in, disabled marketplace screens, blockchain strings).
+  > How to test build 33.5:
+  > - Run: Run tab › Start (location permission needed). Courses: during a solo run, "⋯" on the map › Run details › Pick a course.
+  > - Sign-in gift: each account gets 10 premium draws once, on its first sign-in to the iOS app. An alert shows it. Use them in Shoes › Draw. Odds: Shoes › Draw › How to get chances.
+  > - Wallet address (optional): Me › Settings › Connected accounts › MetaMask or OKX Wallet (that app must be installed). It asks for one message signature only. No transaction, no fee, no reward.
+  > - SUP points are earned by walking and running and only spent in the app (boxes, repairs). There are no in-app purchases, and the app cannot buy, sell, transfer or withdraw SUP.
   >
-  > Shoes are in-app items from draws. Draws come from gifts, running and boxes bought with SUP points. SUP points are earned by walking and running and are only spent in the app (boxes, repairs). Nothing is sold for real money, and the app cannot buy, sell, transfer or withdraw SUP. Odds: Shoes › Draw › How to get chances.
-  >
-  > Wallet address (optional): Me › Settings › Connected accounts. The user signs one message in MetaMask or OKX Wallet to prove an address. No transaction, no fee, no reward, nothing unlocked. We never receive keys or hold assets. Our separate web service shares the account, so its transfers can appear in SUP history; the iOS app has no transfer feature and no link to it.
-  >
-  > Set from our server: draw odds, box prices, the sign-in gift size, the minimum version, reward-boost events, and, per account, extra shoe-stat rows (Luck, an XP item, a damaged state) and a runner-level row. Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. The "Raise Sdaengi, coming soon" banner and the locked LITE option do nothing yet.
+  > Set from our server: draw odds, box prices, the gift size, the minimum version, reward-boost events, and per account extra shoe-stat rows (Luck, an XP item, a damaged state) and a runner-level row. The "Raise Sdaengi, coming soon" banner and the locked LITE option do nothing yet. SUP history can show transfers made in our separate web service, which shares the account; the iOS app has no transfer feature and no link to it.
 
 ### 4-5-1. 해결 센터 답장 초안
 
 빌드 번호는 실제 제출한 값으로 적는다. 접근 코드가 필요한 경우 App Store Connect의 비공개 심사 메모에서만 제공한다.
 
-> Thank you for the review. In build 33.5 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
+> Thank you for the review. In build 33.5 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. We also removed bundled code the app did not use: the wallet sign-in part of an SDK, disabled marketplace screens and unused blockchain strings. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
 
 ### 4-6. 다른 언어
 
