@@ -44,6 +44,35 @@ data class Challenge(
     val claimable: Boolean get() = joined && achieved && !claimed
 
     val inProgress: Boolean get() = joined && !achieved && !claimed
+
+    /**
+     * 연속 칸(2026-12-14 수정본 — 목표 일수만큼): 지금 이어지는 날의 첫날부터(없으면 오늘부터).
+     * 이미 채웠으면 처음 채운 이어진 날들. 칸이 주를 넘으면 일요일에 맞춰 앞으로 당긴다.
+     */
+    fun streakWindow(weekStart: LocalDate, today: LocalDate): List<LocalDate> {
+        val n = goal.toInt().coerceIn(1, 7)
+        val have = days.toSet()
+        val sunday = weekStart.plusDays(6)
+        var start: LocalDate = today
+        if (achieved) {
+            var run = 0
+            var d = weekStart
+            while (!d.isAfter(sunday)) {
+                run = if (d in have) run + 1 else 0
+                if (run >= n) { start = d.minusDays((n - 1).toLong()); break }
+                d = d.plusDays(1)
+            }
+        } else {
+            val end = if (today in have) today else today.minusDays(1)
+            if (end in have) {
+                start = end
+                while (start.minusDays(1) in have && !start.minusDays(1).isBefore(weekStart)) start = start.minusDays(1)
+            }
+        }
+        if (start.plusDays((n - 1).toLong()).isAfter(sunday)) start = sunday.minusDays((n - 1).toLong())
+        if (start.isBefore(weekStart)) start = weekStart
+        return (0 until n).map { start.plusDays(it.toLong()) }
+    }
 }
 
 data class ChallengeRun(val id: Long, val startedAt: Long, val km: Double, val day: LocalDate)

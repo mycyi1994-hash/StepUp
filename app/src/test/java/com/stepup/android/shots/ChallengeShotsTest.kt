@@ -11,8 +11,10 @@ import com.stepup.android.domain.ChallengeKind
 import com.stepup.android.domain.ChallengePast
 import com.stepup.android.domain.ChallengeWeek
 import com.stepup.android.ui.screens.challenge.ChallengeDetailPage
+import com.stepup.android.ui.screens.challenge.ChallengeJoinedSheet
 import com.stepup.android.ui.screens.challenge.ChallengeListPage
 import com.stepup.android.ui.screens.challenge.ChallengePastPage
+import com.stepup.android.ui.screens.challenge.ChallengeRulesSheet
 import com.stepup.android.ui.screens.challenge.ChallengeStartLine
 import java.time.LocalDate
 import org.junit.Before
@@ -23,7 +25,7 @@ import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.annotation.GraphicsMode
 
-/** 이번 주 챌린지(2026-12-11 시안 D안 01 ~ 11) — `-Pshots=1` 로만. 결과는 build/shots/CHALLENGE_*.png */
+/** 이번 주 챌린지(2026-12-11 시안 D안 01 ~ 12, 2026-12-14 수정본) — `-Pshots=1` 로만. 결과는 build/shots/CHALLENGE_*.png */
 @RunWith(RobolectricTestRunner::class)
 @GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(sdk = [35], qualifiers = "ko-rKR-w393dp-h852dp-xxhdpi")
@@ -87,5 +89,14 @@ class ChallengeShotsTest {
     @Test fun c07_dark() = compose.shot("CHALLENGE_07_streak", true, size) { Detail("STREAK_5") }
     @Test fun c10_light() = compose.shot("CHALLENGE_10_done", false, size) { Detail("WEEK_10KM", week(claimable = true)) }
     @Test fun c10_dark() = compose.shot("CHALLENGE_10_done", true, size) { Detail("WEEK_10KM", week(claimable = true)) }
+    @Test fun c04_light() = compose.shot("CHALLENGE_04_joined", false, size) {
+        Detail("ONE_5KM")
+        ChallengeJoinedSheet(week().challenges.first { it.code == "ONE_5KM" }, onRunNow = {}, onLater = {})
+    }
     @Test fun c11_light() = compose.shot("CHALLENGE_11_past", false, size) { ChallengePastPage(history) {} }
+    @Test fun c11_dark() = compose.shot("CHALLENGE_11_past", true, size) { ChallengePastPage(history) {} }
+    @Test fun c12_light() = compose.shot("CHALLENGE_12_rules", false, size) {
+        Detail("WEEK_10KM")
+        ChallengeRulesSheet {}
+    }
 }

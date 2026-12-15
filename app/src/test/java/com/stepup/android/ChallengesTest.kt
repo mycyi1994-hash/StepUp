@@ -97,4 +97,20 @@ class ChallengesTest {
     fun codeBodyKeepsOnlyCodeLetters() {
         assertEquals("{\"p_code\":\"WEEK_10KM\"}", ChallengeApi.codeBody("WEEK_10KM\"}"))
     }
+
+    @Test
+    fun streakWindowStartsAtCurrentRunAndFitsTheWeek() {
+        val mon = LocalDate.of(2026, 12, 7)
+        fun d(n: Int) = mon.plusDays(n.toLong())
+        val ch = com.stepup.android.domain.Challenge("STREAK_5", ChallengeKind.STREAK_DAYS, 5.0, days = listOf(d(0), d(1), d(2)))
+        // 시안 07: 월 · 화 · 수 채움, 오늘 목 — 칸은 7 ~ 11일
+        assertEquals((0..4).map(::d), ch.streakWindow(mon, d(3)))
+        // 이어진 날이 끊겼으면 오늘부터, 주를 넘으면 일요일에 맞춤
+        assertEquals((2..6).map(::d), ch.streakWindow(mon, d(5)))
+        val none = ch.copy(days = emptyList())
+        assertEquals((1..5).map(::d), none.streakWindow(mon, d(1)))
+        // 이미 채운 주는 처음 채운 다섯 날
+        val done = ch.copy(days = (1..5).map(::d), achieved = true)
+        assertEquals((1..5).map(::d), done.streakWindow(mon, d(6)))
+    }
 }
