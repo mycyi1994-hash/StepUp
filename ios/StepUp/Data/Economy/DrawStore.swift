@@ -21,21 +21,6 @@ final class DrawMemory: @unchecked Sendable {
     func forget() {
         defaults.removeObject(forKey: Self.key)
     }
-
-    // 계정마다 마지막으로 본 "러닝으로 받은 상급 기회" 수와 그 게임 날짜(한국) — 안드로이드 `seenRunChances` · `seeRunChances`
-    static let seenRunKey = "stepup_draw.seen_run_chances:"
-    static let seenRunDayKey = "stepup_draw.seen_run_chances_day:"
-
-    func seenRunChances(account: String?, today: String) -> Int? {
-        let key = Self.seenRunKey + (account ?? "")
-        let count = defaults.object(forKey: key) == nil ? nil : defaults.integer(forKey: key)
-        return DrawStatus.seenOn(count: count, day: defaults.string(forKey: Self.seenRunDayKey + (account ?? "")), today: today)
-    }
-
-    func seeRunChances(account: String?, count: Int, today: String) {
-        defaults.set(count, forKey: Self.seenRunKey + (account ?? ""))
-        defaults.set(today, forKey: Self.seenRunDayKey + (account ?? ""))
-    }
 }
 
 /// 뽑기 · 상자(안드로이드 `DrawViewModel` 의 서버 쪽 규칙 — 한 번 뽑기 · 10회는 한 번씩 차례로 · 결과를 잃으면 이어 확인).
@@ -76,8 +61,6 @@ final class DrawStore {
     var outcome: Outcome?
     /// 시작하지 못했다(기회를 쓰지 않았다)
     var notice: DrawStop?
-    /// 러닝으로 새로 받은 상급 기회 — 짧게 알린다(보면 비운다)
-    var runReward: Int?
     /// 확인하지 못한 요청이 남았다 — 새 뽑기를 막고 "결과 확인"
     private(set) var pending: PendingDraw?
 
@@ -103,21 +86,12 @@ final class DrawStore {
         case .ok(let value):
             status = value
             statusFailed = false
-            noticeRunChances(value)
         default:
             if status == nil { statusFailed = true }
         }
         if odds == nil, case .ok(let value) = await api.drawOdds() { odds = value }
         await refreshBoxes()
         restorePending()
-    }
-
-    private func noticeRunChances(_ status: DrawStatus) {
-        let account = api.currentOwner
-        let today = RunGameDay.of(EconomyTime.nowMillis())
-        let added = DrawStatus.runChancesAdded(seen: memory.seenRunChances(account: account, today: today), now: status)
-        if added > 0 { runReward = added }
-        memory.seeRunChances(account: account, count: status.runToday, today: today)
     }
 
     func refreshBoxes() async {
@@ -135,7 +109,6 @@ final class DrawStore {
         boxes = nil
         outcome = nil
         notice = nil
-        runReward = nil
         pending = nil
         memory.forget()
     }

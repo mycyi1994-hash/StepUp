@@ -152,7 +152,7 @@ final class TogetherCrewShotsTests: ShotTestCase {
         return FlashLobbyV3Content(
             hostName: "소라", people: people, leftMs: kicked ? nil : left, planMs: now + left,
             fraction: Double(9 * 60_000) / Double(9 * 60_000 + left), readyCount: people.filter(\.ready).count, partySize: max(1, people.count),
-            myGoal: kicked ? nil : 5, canAct: !kicked, earlySolo: nil, deadline: nil,
+            myGoal: kicked ? nil : 5, canAct: !kicked, earlySolo: nil,
             button: kicked ? .none : (meReady ? .readyDone : .ready), problem: nil, kicked: kicked, onShare: {})
     }
 
@@ -175,7 +175,7 @@ final class TogetherCrewShotsTests: ShotTestCase {
         ]
         return CrewRemoteLobbyV3Content(
             crewName: "퇴근런 크루", roomName: "준호님의 크루 달리기", people: people, here: nil, leftMs: 134_000,
-            fraction: Double(466_000) / Double(466_000 + 134_000), myGoal: 5, readyState: 0, deadline: nil, notice: nil)
+            fraction: Double(466_000) / Double(466_000 + 134_000), myGoal: 5, readyState: 0, notice: nil)
     }
 
     @MainActor func testRemoteLobby() {

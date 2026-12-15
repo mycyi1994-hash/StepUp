@@ -27,7 +27,7 @@ struct ShoeRecordContent: View {
             Spacer().frame(height: 0)
             header
             VStack(spacing: 8) {
-                row(L("sdv_info_number"), String(format: "No. %04lld", shoe.mintNumber), id: "shoe-info-number")
+                row(L("sdv_info_number"), String(format: "No. %04lld", shoe.serialNumber), id: "shoe-info-number")
                 row(L("sdv_info_rarity"), shoe.rarity.title, id: "shoe-info-rarity") { TierChip(rarity: shoe.rarity, small: true) }
                 row(L("sdv_info_level"), "\(shoe.level) / \(shoe.maxLevel)", id: "shoe-info-level")
                 row(L("care_record_received"), received, id: "shoe-info-received")
@@ -56,7 +56,7 @@ struct ShoeRecordContent: View {
                 Text(name).ui(21, .bold).foregroundStyle(StepUpColors.label).lineLimit(3)
                 HStack(spacing: 8) {
                     GradeChip(rarity: shoe.rarity)
-                    Text(String(format: "No. %04lld", shoe.mintNumber)).ui(14, .medium).monospacedDigit()
+                    Text(String(format: "No. %04lld", shoe.serialNumber)).ui(14, .medium).monospacedDigit()
                         .foregroundStyle(StepUpColors.secondaryLabel)
                 }
             }

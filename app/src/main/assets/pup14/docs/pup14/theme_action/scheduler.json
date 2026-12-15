@@ -1,0 +1,234 @@
+{
+ "version": "pup14 theme_action 2026-12-03 + motion1204(2026-12-04)",
+ "on_when": "메인 방(P-07)이 앞에 있고 시트, 팝업이 덮지 않을 때. 2단계부터. 앱이 뒤로 가면 멈춤",
+ "priority": [
+  {
+   "n": 1,
+   "state": "시트가 덮이거나 앱이 뒤로 감",
+   "do": "멈춤. 하던 클립은 끝 프레임까지 두고 새 차례 없음"
+  },
+  {
+   "n": 2,
+   "state": "단계 오름, 졸업, 선물 장면, 50% 장면",
+   "do": "그 장면. 자율 행동 멈춤"
+  },
+  {
+   "n": 3,
+   "state": "버튼 행동(밥 주기, 놀아 주기)",
+   "do": "B 방식으로 끊고 × 1.5 속도(최대 0.6초)로 러그 → 버튼 클립"
+  },
+  {
+   "n": 4,
+   "state": "같이 산책 연출(walked_since_visit)",
+   "do": "9장 연출 그대로"
+  },
+  {
+   "n": 5,
+   "state": "처음 놓은 날",
+   "do": "다음 차례를 기다리지 않고 그 소품 첫 장면"
+  },
+  {
+   "n": 6,
+   "state": "러닝 다녀온 날 발도장 매트",
+   "do": "발도장 매트가 있으면 첫 자율 행동은 매트(밥을 먹은 뒤)"
+  },
+  {
+   "n": 7,
+   "state": "친구가 다녀간 뒤 첫 진입",
+   "do": "진입 줄 「같이 달린 친구가 놀다 갔어요」"
+  },
+  {
+   "n": 8,
+   "state": "밤 22:00~05:59",
+   "do": "잠자리에서 sleep_loop. 이동 없음"
+  },
+  {
+   "n": 9,
+   "state": "낮잠(손길 없음 10분)",
+   "do": "잠자리로 가서 sleep → sleep_loop(네 바퀴마다 sleep_loop_b)"
+  },
+  {
+   "n": 10,
+   "state": "자율 행동",
+   "do": "아래 규칙"
+  }
+ ],
+ "weights": {
+  "group": {
+   "움직임": 1.2,
+   "장난": 1.2,
+   "쉼": 0.8,
+   "숨기": 0.8,
+   "돌봄": 0.7,
+   "기록": 0.5
+  },
+  "special": {
+   "RUG_SPOT": 0.6,
+   "THEME_ACT": 0.6,
+   "VIEW": 0.4,
+   "WEAR": 0.4
+  },
+  "favorite": 1.5,
+  "placed_24h": 3,
+  "unusable_stage": 0.3,
+  "no_persona": 1,
+  "likes": 2,
+  "recent_clip": 0.5,
+  "first_budget": 0.2,
+  "recent_first": 0.5,
+  "special_used_visit": 0.5
+ },
+ "pick": "가중 라운드로빈: 후보마다 credit += w, 가장 큰 후보를 고르고 credit −= Σw. 같은 값이면 (날짜 번호 mod 후보 수)만큼 돌린 순서에서 앞. 같은 날 다시 들르면 credit을 이어 씀(앱 메모리)",
+ "random": false,
+ "wait": "러그에서 성격별 idle 수(씩씩해요 3, 느긋해요 4, 수줍어요 4, 장난쳐요 3, 성격 없음 4)를 기다림. 손길 없음 60초가 넘으면 max(그 수, 6). 쉼 30초 동안의 idle도 기다림 수에 셈",
+ "idle_pose": "기다리는·머무는·쉬는 idle은 idle_pool에서 꺼냄(아래). 성격이 있으면 세 번째 칸이 idle_p와 idle_b·c·d를 번갈아(idle_p 먼저)",
+ "move": {
+  "clip": "hop_loop",
+  "speed": "키 × 0.9 앱 px/초",
+  "clamp_s": [
+   0.5,
+   1.6
+  ],
+  "flip": false,
+  "tap_speed": "× 1.5, 최대 0.6초"
+ },
+ "dwell": {
+  "쉼": "idle_loop 2",
+  "숨기": "idle_loop 2",
+  "기록": "idle_loop 1",
+  "움직임": 0,
+  "장난": 0,
+  "돌봄": 0,
+  "차림": 0
+ },
+ "no_repeat": "같은 소품 두 번 연속 금지. 앞 흐름과 클립이 2개 이상 겹치는 흐름 금지(잇는 클립 idle_loop, hop_*, sleep_loop*, wake는 셈에서 뺌). 앞 흐름 첫 클립·끝 클립과 같은 클립으로 시작 금지. UNDER 자리 두 번 연속 금지. 특별 후보(러그 제자리, 테마 행동, 창밖 구경, 차림 자랑)도 같은 규칙",
+ "rest": {
+  "after_self": 3,
+  "rug_only_s": 30,
+  "stop_no_touch_s": 300,
+  "calm_only_after_s": 120,
+  "calm_groups": [
+   "쉼",
+   "숨기",
+   "기록"
+  ],
+  "calm_specials": [
+   "VIEW",
+   "RUG_SPOT(조용한 판: 느긋해요·수줍어요 자기 rug_spot_sets, 그 밖 personality.rug_calm_sets idle_d → idle_b → sniff_air)"
+  ],
+  "calm_rug_spots": [
+   "CALM",
+   "SHY",
+   "rug_calm_sets"
+  ],
+  "nap_no_touch_s": 600,
+  "note": "스스로 세 번 하면 30초 러그(대기 변형은 돎). 손길 없음 120초부터는 쉼·숨기·기록 무리 소품과 창밖 구경만 후보, 300초부터는 러그 idle_pool만, 600초 낮잠"
+ },
+ "offscreen": "화면 밖 소품(|cam_dp| ≥ 100, 러그 자리에서 소품 상자가 412dp 화면 밖)으로 가는 자율 이동은 세 번에 한 번(고르기 차례 셈이 3의 배수일 때. 후보가 없어 idle로 넘어간 차례도 셈). 성격이 좋아하는 무리(likes) 소품은 제한 없음(무리 배수는 그대로). 누른 소품은 늘. |cam_dp| < 100 칸은 제한 없음",
+ "bubble": {
+  "auto": "두 번에 한 번",
+  "tap": "늘(같은 들르기에서 같은 소품은 한 번)",
+  "per_visit_max": 6,
+  "sec": 4,
+  "one_at_a_time": true,
+  "order": [
+   "first",
+   "run",
+   "night",
+   "rain(2차)",
+   "use"
+  ],
+  "lv2": "2단계는 lv2 소리말만",
+  "lv3": "3단계부터 성격 줄(16자 이하)",
+  "enter_first": "진입 말풍선(8.2)이 먼저. 그 4초 동안 소품 말풍선은 기다림",
+  "fallback": "같은 들르기에서 다 나왔으면 말풍선 없이 행동만"
+ },
+ "tap": {
+  "day": "B 방식으로 끊고 × 1.5 속도로 그 소품 → 흐름 → 말풍선 → 러그",
+  "busy": "행동 중 다른 누름은 무시",
+  "night": "그 자리 yawn + 밤 줄(잠자리 소품만) → sleep_loop",
+  "unusable": "다가가 sniff_lr(옆) 또는 sniff_air(선반) + 「조금 더 크면 저도 할래요」(2단계는 「뭐야?」)",
+  "lv1": "이동 없음. play_lv1 반응(소품 냄새는 sniff_lv1), 새 줄 없음",
+  "hit": "소품 상자 가운데 기준 가로, 세로 최소 48dp",
+  "reward": "없음. 좋아하는 소품 점수만"
+ },
+ "reduce_motion": "자율 이동 없음. 누른 소품만 200ms 흐림으로 그 자리에 나타나 행동, 방 층도 200ms 흐림 전환",
+ "bed_order": [
+  "DOGHOUSE",
+  "RUG",
+  "TENT",
+  "SWIM_RING",
+  "러그"
+ ],
+ "wake": "sleep, sleep_loop, curl 다음에 다른 클립(shake, touch, hop_*, call, 버튼 클립)이 오면 wake(1.6초)를 먼저 틂. 누름(B)으로 깨울 때도 wake → 그 클립. 120ms 교차 페이드는 wake 파일이 없을 때만",
+ "first_day": "소품마다 평생 한 번, 기기 UserPrefs. 1단계에 받은 소품은 2단계가 되는 날부터 들를 때마다 하나씩",
+ "idle_pool": {
+  "order": [
+   "idle_loop",
+   "idle_loop",
+   "변형"
+  ],
+  "variant": "변형 칸: 성격이 있으면 idle_p_<성격> → idle_b/c/d 하나 → idle_p … 번갈아. 성격이 없으면 idle_b → idle_c → idle_d 차례(날짜 번호로 시작 칸을 돌림). 같은 변형 두 번 연속 금지",
+  "stages": "1~7(1단계도 lv1 idle_b·c·d. 1단계 idle_b 고개 끄덕, idle_c 엉덩이 꼼지락, idle_d 깊은 숨)",
+  "dwell": "머무름 첫 idle은 변형(소품 곁에서 두리번·고쳐 앉기), 그다음은 차례를 이어서",
+  "bored_after_s": 60,
+  "bored": "손길 없음 60초부터는 [idle_loop, 변형] 두 칸 차례(심심해서 두리번). 빈 구간(idle_loop만 이어짐) 30초 넘지 않게",
+  "night": "밤·낮잠에는 쓰지 않음(sleep_loop. 네 바퀴마다 sleep_loop_b 한 번)",
+  "lv1_order": [
+   "idle_loop",
+   "변형"
+  ],
+  "lv1": "1단계는 자율 행동이 없어 [idle_loop, 변형] 두 칸 차례(idle_b 끄덕 → idle_c 엉덩이 꼼지락 → idle_d 깊은 숨). idle_loop 비중 50% 이하(sim_v2 lv1)",
+  "no_candidate": "자율 행동 후보가 모두 빠진 차례(10분 상한·연속 금지)는 idle_loop 대신 변형 칸을 틂"
+ },
+ "recent": {
+  "window": 3,
+  "clip": "최근 3흐름에 나온 클립(잇는 클립 빼고)을 가진 후보는 겹친 클립 수만큼 × 0.5",
+  "first": "최근 3흐름 첫 클립과 같은 클립으로 시작하면 × 0.5 더",
+  "special": "한 번 들르는 동안 이미 쓴 특별 후보 × 0.5(쓴 횟수만큼)",
+  "clip_floor": 0.25,
+  "clip_floor_note": "겹친 클립 배수는 0.25 아래로 내리지 않음(긴 흐름이 아예 안 나오는 것 막기)",
+  "cap": "10분(600초) 안 같은 클립 4번 상한(R3). 잇는 클립·idle_pool·손길 클립은 셈에서 뺌. 상한에 닿은 클립을 가진 후보(소품·특별 모두)는 뺌. 후보가 다 빠지면 idle_pool",
+  "item_sets": "소품을 다시 들르면 그 자리·단계 줄의 다음 벌(set 1 → 2 → 3, 벌마다 첫 클립 다름)",
+  "visible_first": "첫·끝 클립은 보이는 클립 기준(잇는 클립 idle_loop, hop_*, sleep_loop*, wake 건너뜀)",
+  "first_budget": "같은 날 고른 흐름이 5개를 넘으면, 그날 첫 클립 비율이 20%를 넘은 클립으로 시작하는 후보 × 0.2",
+  "likes": "성격이 좋아하는 무리(likes) 소품 × 2(무리 배수와 따로)",
+  "order": "가중치 = 무리 × 성격 배수 × 좋아함 × 24시간 × (최근 배수) → 가중 라운드로빈(credit)은 그대로"
+ },
+ "rotate": {
+  "touch": "하루 n번째 쓰다듬기: 1 touch, 2 touch_b, 3 touch, 4번째부터 touch_c 고정. 하트는 어느 파일에도 없음(r1 R5: 하트 층·ui:heart·fx_heart_rise 뺌, 반응은 귀·꼬리·몸). 동작 중 다시 누르면 touch_tap(base_care rules_patch)",
+  "eat": "한 번 누름에 eat 한 번. 연속 n ≥ 2(길게 누르기)면 eat → eat_b 번갈아. 씹음 f11 marker는 둘 다 같음",
+  "call": "하루 첫 진입 call. 날짜 번호 홀수 날 call_b(1단계 포함, 1단계는 lv1 call·call_b)",
+  "half": "게이지 50% 장면(ledger HALF:<시즌>:<단계>): 1단계 yawn, 2단계 teeth, 3~7단계 bark(시즌 홀수 단계)·proud(짝수 단계) 번갈아",
+  "sleep_loop": "밤·낮잠 sleep_loop 네 바퀴마다 sleep_loop_b 한 번",
+  "lv1": "1단계: 자율 행동 없음. 대기 idle_pool(idle_b·c·d), 소품 누름·놀아 주기·이름 저장 → play_lv1, 쓰다듬기 touch 돌림",
+  "hop": "이동 깡충 고르기는 items_actions.move.rule"
+ },
+ "balance": {
+  "small_room": "방에 소품이 3개 이하이면 10분 같은 클립 4번 상한이 먼저(소품 비율 하한 25%까지 내려감, sim_v2 rule_r1)",
+  "prop_over_special": 1.1,
+  "high": 0.55,
+  "low": 0.45,
+  "mult": 0.3,
+  "feedback": "그날 자율 행동 중 소품 비율이 55%를 넘으면 소품 후보 × 0.3, 45% 아래면 특별 후보 × 0.3(4번째 차례부터). 45% 아래인 동안은 화면 밖 세 번에 한 번 제한도 풂",
+  "rule": "한 차례 후보에서 소품 가중치 합을 특별 후보(러그 제자리·테마·창밖·차림) 합 × 1.1에 맞춤(소품끼리 비율은 그대로, 소품 쪽 전체만 늘리거나 줄임). 특별 후보가 없으면 그대로. 방에 소품이 많든 적든 자율 행동 차례의 40~60%가 소품(시뮬레이션 sim_v2)"
+ },
+ "special": {
+  "RUG_SPOT": "성격별 personality.rug_spot_sets 3벌을 고를 때마다 차례로(씩씩해요 stand_tall → stand_guard → idle_p_brave, 느긋해요 idle_p_calm → idle_d → curl·wake, 수줍어요 hide_face → shy_peek → idle_p_shy, 장난쳐요 wiggle → play_bow → idle_p_playful, 성격 없음 idle_c → shake_s → sniff_air). 같은 벌 두 번 연속 금지(R2). lie는 앉은 채 고개 숙임이라 뺌(R11)",
+  "THEME_ACT": "테마마다 2~3벌(themes.json act set), 고를 때마다 다음 벌",
+  "VIEW": "두 벌 번갈아(view_act.sets)",
+  "WEAR": "가장 최근 입은 몸 소품 흐름(show로 시작)"
+ },
+ "pseudocode_v2": [
+  "on_idle_end(): blocked/priority/night/nap 그대로",
+  "idle = now − last_touch; if idle ≥ 300s: play(idle_pool.next()); return",
+  "waited += 1  # 쉼 30초 안에서도 셈",
+  "need = persona.wait or 4; if idle ≥ 60s: need = max(need, 6)",
+  "if waited < need or now < rest_until: play(idle_pool.next()); return",
+  "c = pick(candidates(calm_only = idle ≥ 120s)); if none: play(idle_pool.next()); return",
+  "waited = 0; run(c); self_count += 1; recent.push(c.flow); if self_count % 3 == 0: rest_until = now + 30s",
+  "candidates(): 소품마다 w = GROUP_W(움직임·장난 1.2) × persona × fav × placed; 연속 금지(소품, 클립 2개 이상 겹침, 첫 클립 = 앞 흐름 첫·끝, UNDER 연속) 걸리면 뺌;",
+  "  화면 밖(|cam| ≥ 100)이고 likes 무리가 아니면 offscreen_turn(이동 셈 % 3 == 2)일 때만; w ×= 0.5^(최근 3흐름과 겹친 클립 수) × (첫 클립이 최근 첫 클립이면 0.5)",
+  "  특별 후보도 같은 연속 금지·최근 배수 + 들르기 안 쓴 횟수만큼 × 0.5"
+ ]
+}

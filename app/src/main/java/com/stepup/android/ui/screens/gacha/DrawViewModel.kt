@@ -276,7 +276,7 @@ class DrawViewModel(
     fun watchWalletLink() {
         val status = (_state.value as? DrawScreenState.Ready)?.status ?: return
         if (status.walletLinked) return
-        saved[KEY_WATCH_GIFT] = status.giftLeft
+        saved[KEY_WATCH_GIFT] = status.linkGiftCount
     }
 
     fun consumeNotice() {
@@ -575,7 +575,7 @@ class DrawViewModel(
         val added = runChancesAdded(source.memory.seenRunChances(account), status)
         // "상급 뽑기 +N" 은 상급 뽑기 칸이 있는 블록체인 판에만 — 스토어 판(WEB3 = false)은 그 칸을 숨긴다(DrawHome)
         if (added > 0 && notice.value == null && web3) notice.value = DrawNotice.RunReward(added)
-        source.memory.seeRunChances(account, status.runLeft)
+        source.memory.seeRunChances(account, status.runToday)
     }
 
     private suspend fun account(): String? {

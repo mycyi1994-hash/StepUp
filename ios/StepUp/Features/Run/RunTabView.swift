@@ -98,16 +98,16 @@ struct RunTabView: View {
                 .environment(model)
         }
         .alert(
-            L("lite_run_recovery_title"),
+            L("run_recovery_title"),
             isPresented: Binding(
                 get: { run.recovery != nil && !run.isRecording },
                 set: { _ in }
             )
         ) {
-            Button(L("lite_run_recovery_resume")) { run.resumeRecovered() }
-            Button(L("lite_run_recovery_finish"), role: .cancel) { run.finishRecovered() }
+            Button(L("run_recovery_resume")) { run.resumeRecovered() }
+            Button(L("run_recovery_finish"), role: .cancel) { run.finishRecovered() }
         } message: {
-            Text(L("lite_run_recovery_body"))
+            Text(L("run_recovery_body"))
         }
         .task {
             // 안드로이드 홈 — 연 직후가 아니게 4초 뒤

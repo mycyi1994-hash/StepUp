@@ -12,7 +12,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
             "id": NSNumber(value: id), "faction": "NONE", "rarity": rarity, "variant": NSNumber(value: 0), "level": NSNumber(value: level),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: eff), "comfort_bps": NSNumber(value: comfort),
             "durability": NSNumber(value: Double(now) * 100 / Double(max)), "equipped": NSNumber(value: equipped), "origin": "FREE_DRAW",
-            "chain_state": "APP", "status": "OWNED", "mint_number": NSNumber(value: 5_000 + id % 100), "model_id": NSNumber(value: model),
+            "place": "APP", "status": "OWNED", "serial_number": NSNumber(value: 5_000 + id % 100), "model_id": NSNumber(value: model),
             "durability_now": NSNumber(value: now), "durability_max": NSNumber(value: max), "points_total": NSNumber(value: 0),
             "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
@@ -46,7 +46,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
                     shoes: list, equipped: list.first { $0.equipped },
                     name: { ShoesStore.modelName($0) },
                     stats: { ShoeStats.v3($0, tops: ShoeGradeTops.fallback, v5: self.v5($0)) },
-                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}, onOpenDex: {}
+                    sort: .recent, filter: .constant(nil), onOpen: { _ in }, onRepair: { _ in }, onSort: {}, onOpenGuide: {}
                 )
             }
             .background(StepUpColors.background)
@@ -86,10 +86,10 @@ final class ShoesItemsShotsTests: ShotTestCase {
         }
     }
 
-    @MainActor func testDex() {
+    @MainActor func testGuide() {
         let list = shoes
-        shotBoth("SHOES_A_13_dex") {
-            SneakerDexView(shoes: list, name: { ShoesStore.modelName($0) }, onOpen: { _ in })
+        shotBoth("SHOES_A_13_guide") {
+            ShoeGuideView(shoes: list, name: { ShoesStore.modelName($0) }, onOpen: { _ in })
                 .ignoresSafeArea(edges: .top)
         }
     }
@@ -151,7 +151,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
     }
 
     private var drawStatus: DrawStatus {
-        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, runToday: 1, walletLinked: true)
+        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, walletLinked: true)
     }
 
     private var boxStatus: BoxStatus? {
@@ -174,6 +174,32 @@ final class ShoesItemsShotsTests: ShotTestCase {
                 StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
                 DrawHomeContent(
                     status: status, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.free),
+                    onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
+                )
+            }
+            .background(StepUpColors.background)
+        }
+        // 상급 기회 0인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "기회 받는 방법"(지갑 주소 연결은 보상이 없어 여기 없다)
+        let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7)
+        shotBoth("SHOEB_03b_draw_premium_empty") {
+            VStack(spacing: 0) {
+                ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
+                StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
+                DrawHomeContent(
+                    status: fresh, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
+                    onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
+                )
+            }
+            .background(StepUpColors.background)
+        }
+        // 연결한 적 있고 상급 기회 0 — 무대의 버튼은 "기회 받는 방법"
+        let linkedEmpty = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, walletLinked: true)
+        shotBoth("SHOEB_03c_draw_premium_linked_empty") {
+            VStack(spacing: 0) {
+                ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
+                StepUpTabs(items: [L("shoes_section_mine"), L("tab_draw")], selected: 1) { _ in }.padding(.horizontal, 20).padding(.top, 6)
+                DrawHomeContent(
+                    status: linkedEmpty, boxes: boxes, pendingKind: nil, statusFailed: false, signInRequired: false, tab: .constant(.premium),
                     onDraw: { _, _ in }, onCheck: {}, onBoxes: {}, onOdds: {}, onFreeInfo: {}, onReload: {}, onBuy: { _ in }, onHistory: {}
                 )
             }
@@ -284,8 +310,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
         ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_601), "faction": "NONE", "rarity": "EPIC", "variant": NSNumber(value: 0), "level": NSNumber(value: level),
             "max_level": NSNumber(value: 26), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
-            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
-            "status": "OWNED", "mint_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP",
+            "status": "OWNED", "serial_number": NSNumber(value: 7_536), "model_id": NSNumber(value: 1_203),
             "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "points_total": NSNumber(value: points),
             "repair_cost_per_unit": NSNumber(value: 0.12),
         ]))!
@@ -356,21 +382,6 @@ final class ShoesItemsShotsTests: ShotTestCase {
         }
     }
 
-    // MARK: - 거래소 · 상자 사기(안드로이드 ShoeCareV3ShotsTest.Market · ShoesDrawShotsTest.Shop 견본)
-
-    @MainActor func testMarket() {
-        func q(_ rarity: String, _ model: Int, _ last: Double?) -> MarketQuote {
-            MarketQuote(key: MarketModelKey(faction: "NONE", rarity: rarity, variant: 0, modelId: model), supply: 10, lastPrice: last)
-        }
-        let board = MarketBoardState(loading: false, problem: nil,
-                                     quotes: [q("RARE", 1101, 84.2), q("EPIC", 1203, 420), q("RARE", 1108, 96.5), q("RARE", 1110, 12.8), q("RARE", 1112, nil)],
-                                     tradable: 48.2)
-        shotBoth("SHOE_C_18_market") {
-            MarketBoardContent(board: board, message: nil, listingName: { _ in nil }, onBack: {}, onOpenModel: { _ in },
-                               onCancelListing: { _ in }, onCancelBid: { _ in }, onRetry: {}, onConsumeMessage: {})
-        }
-    }
-
     @MainActor func testShop() {
         let boxes = boxStatus
         shotBoth("SHOEB_16_shop") {
@@ -408,8 +419,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
             return model == nil ? ServerSneaker(JSONObject(["id": NSNumber(value: id), "faction": "NONE", "rarity": rarity,
                 "variant": NSNumber(value: 0), "level": NSNumber(value: 1), "max_level": NSNumber(value: 20),
                 "efficiency_bps": NSNumber(value: 1_500), "comfort_bps": NSNumber(value: 600), "durability": NSNumber(value: 100),
-                "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP", "status": "OWNED",
-                "mint_number": NSNumber(value: 5_021), "durability_now": NSNumber(value: 130), "durability_max": NSNumber(value: 130),
+                "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP", "status": "OWNED",
+                "serial_number": NSNumber(value: 5_021), "durability_now": NSNumber(value: 130), "durability_max": NSNumber(value: 130),
                 "points_total": NSNumber(value: 0), "repair_cost_per_unit": NSNumber(value: 0.12)]))! : s
         }
         func result(_ s: ServerSneaker) -> some View {
@@ -436,8 +447,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
         let target = try XCTUnwrap(ServerSneaker(JSONObject([
             "id": NSNumber(value: 9_501), "faction": "NONE", "rarity": "RARE", "variant": NSNumber(value: 0), "level": NSNumber(value: 4),
             "max_level": NSNumber(value: 20), "efficiency_bps": NSNumber(value: 3_800), "comfort_bps": NSNumber(value: 2_600),
-            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "chain_state": "APP",
-            "status": "OWNED", "mint_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1_112),
+            "durability": NSNumber(value: 100), "equipped": NSNumber(value: false), "origin": "FREE_DRAW", "place": "APP",
+            "status": "OWNED", "serial_number": NSNumber(value: 1_284), "model_id": NSNumber(value: 1_112),
             "durability_now": NSNumber(value: 300), "durability_max": NSNumber(value: 300), "durability_base": NSNumber(value: 280),
             "points_total": NSNumber(value: 6), "points_free": NSNumber(value: 6), "repair_cost_per_unit": NSNumber(value: 0.12),
         ])))

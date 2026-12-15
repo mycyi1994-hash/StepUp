@@ -1,0 +1,10372 @@
+{
+ "version": 2,
+ "made": "2026-12-03",
+ "tool": "assets/pup/p14/live/_tools2/live2.py (+ dump_geo.mjs · big_clean.py · big_night.py)",
+ "coord": {
+  "app": "앱 방 px(720 × 465, room/slots.json 과 같은 좌표). 자리 x = 물건 아래 가운데, y = 바닥 닿는 선",
+  "web": "웹 방 px(1200²): x_web = crop.ox + x × crop.s, y_web = crop.oy + y × crop.s",
+  "big": "큰 방 px(2508²) = 웹 × 2.09",
+  "screen": "화면 dp(큰 방 730dp, pupF_kit.liveGeo): X = left + x_web × fz, Y = top + y_web × fz, fz = 730 / 1200",
+  "dp_per_app": "1 앱 px = L1 dp(rooms.k.L1). 1 · 2 · 3 · 4 · 6단계 1.0135, 5단계 0.9332, 7단계 1.0123"
+ },
+ "frame": {
+  "room_dp": 730,
+  "menu_bottom": 191,
+  "card_top": 679,
+  "fade": [
+   [
+    639,
+    0.0
+   ],
+   [
+    667,
+    0.72
+   ],
+   [
+    684,
+    1.0
+   ]
+  ],
+  "floor_max": 615,
+  "safe_412": [
+   38,
+   374
+  ],
+  "screen_360": [
+   26,
+   386
+  ],
+  "note": "예시 · 시트는 412dp 화면(1080px 폭, 1dp = 2.62px). 360dp 화면은 같은 방을 가운데로 자른 26 ~ 386 범위"
+ },
+ "files": {
+  "placed": "placed/lv{k}/bowl_0~5.png · ball.png · gift.png = 앱 px × 4. 화면에 w × h(앱 px → dp 는 × L1)로 그림. 선 굵기 3 앱 px · 채도 · 테두리 정리 구움",
+  "src": "bowl_0~5.png · ball.png · gift_floor.png · heart.png = 원본(앱 아이콘, 고해상도). ball.png 는 재화 공 ix_ball 을 돌리지 않은 그림(954 × 960 칸, 몸통 x 6 ~ 946, 바닥 y 959)",
+  "bottle": "bottle_0~5.png = eat 클립 참고용. 방에는 1 · 2단계도 밥그릇(pupF_room 결정과 같음)",
+  "big": "big/room2 · room4(_d).jpg = 그림 소품 지운 큰 방(2508²). 3단계는 out/pupF/rooms/room3(_d).jpg(공 이미 지움). big/room{k}_night(_d).jpg = 밤 큰 방",
+  "hold": "hold/nameplate/* = 이름표(보류, 화면 · 값에서 뺌)",
+  "old": "_old720/* = 720 틀로 만든 1차 결과(쓰지 않음)"
+ },
+ "order": "방판 → (이름표 보류) → [z back 꾸미기 + 살아 있는 요소 중 아래 끝 y < 스댕이 발 y] 아래 끝 y 작은 것부터 → 스댕이(발밑 그림자 먼저) → [z front 꾸미기 + 나머지 살아 있는 요소] 아래 끝 y 작은 것부터 → 하트 등 효과 → UI(말풍선 · 메뉴 · 카드)",
+ "share": {
+  "rule": "살아 있는 요소는 room/slots.json 의 floor_l(그릇) · floor_r(쌓인 공) · back(출석 상자) 자리를 같이 씀. 위치 = pupF_kit.liveProps 값. 요소가 보이는 동안 그 자리에는 꾸미기 소품을 두지 않음",
+  "gift_5": "5단계는 back 자리가 없어 floor_r 자리를 y − 56, 배율 0.8 로 옮긴 새 자리(floor_r_back)에 상자",
+  "lift": "아래 끝이 화면 y 615 를 넘으면 같은 물건끼리 같은 만큼 위로(pupF_room.roomProps). 공 두 개는 같이 올림",
+  "fit": "폭 = 기준 폭 × 자리 배율. [38dp ~ 스댕이 상자 − 6] 안에 안 들어가면 0.8배까지 줄이고 가로로 밀어 넣음(liveProps fit)"
+ },
+ "shadow": {
+  "color": [
+   70,
+   45,
+   30
+  ],
+  "note": "타원, 가운데 진하기 → 끝 0((1 − r²)^1.6). 앱 px",
+  "bowl": {
+   "w": "0.94w",
+   "h": "0.20w",
+   "cy": "바닥 + 1",
+   "alpha": 0.22
+  },
+  "ball": [
+   {
+    "w": "0.9w",
+    "h": "0.30w",
+    "cy": "바닥 + 2",
+    "alpha": 0.22
+   },
+   {
+    "w": "0.45w",
+    "h": "0.12w",
+    "cy": "바닥",
+    "alpha": 0.3,
+    "note": "닿는 곳 핵"
+   }
+  ],
+  "gift": {
+   "w": "0.9w",
+   "h": "0.20w",
+   "cy": "바닥 + 1",
+   "alpha": 0.22
+  },
+  "dark": "어둡게: 그림자 색에도 그 요소의 dark 값을 곱함",
+  "night": "밤: 그림자 색 × 그 요소 night 곱"
+ },
+ "color": {
+  "rule": "채도 상한: OKLab C' = T × tanh(C / T), L 그대로, 남색 선(CIE L < 30)은 그대로. 그림에 구워 둠",
+  "T_bowl": {
+   "3": 0.09,
+   "4": 0.1,
+   "5": 0.13,
+   "6": 0.125,
+   "7": 0.125
+  },
+  "T_ball": {
+   "1": 0.076,
+   "2": 0.067,
+   "3": 0.081,
+   "4": 0.107,
+   "5": 0.093,
+   "6": 0.099,
+   "7": 0.119
+  },
+  "T_12": "1 · 2단계 그릇 T = 3단계 값 0.090(같은 그릇 색 유지), 1 · 2단계 상자 T = 그 방 C 99번째 백분위",
+  "T_gift": "3단계부터 상자 T = 그 단계 그릇 T"
+ },
+ "dark": {
+  "rule": "어둡게 판: room_place.place_dark. flat = rgb × mul + add, gradient = 위 → 아래 mul 보간(add 0). 스댕이는 그대로",
+  "pupF_kit": "키트는 brightness(dark_mid.mul) 한 값. gradient 자리(방 끝 띠)는 값이 다름(아래 rooms)"
+ },
+ "night": {
+  "rule": "밤(22:00 ~ 05:59): 방 판 = big/room{k}_night(_d).jpg. 요소 = OKLab 채도 35% 빼고 → night 곱(r, g, b). 순서: 그림 → (어둡게) dark → (밤) 채도 빼기 → × night",
+  "pup": "스댕이 = sleep_loop, pup_night 곱(바닥 곱의 55%만 어둡게, 얼굴 읽힘)",
+  "sleep_frame": {
+   "1": 35,
+   "2": 13,
+   "3": 21,
+   "4": 19,
+   "5": 38,
+   "6": 35,
+   "7": 24
+  },
+  "sleep_note": "정지 예시 · 시안은 콧방울이 가장 작은 장(위 번호, 콧방울이 아예 없는 장은 없음). 앱은 sleep_loop 그대로 돌림",
+  "night_bg": "밤 바탕 = 단계 바탕색에 남색 (14, 22, 58) 을 밝게 40% · 어둡게 25% 섞음(pupF_room NIGHT_A 와 같음). 위 덮개 · 카드 사라짐도 이 색",
+  "effects": "하트 · 말풍선 · UI 는 곱하지 않음"
+ },
+ "heart": {
+  "file": "heart.png(328 × 280)",
+  "use": "쓰지 않음(fx_heart_rise). 쓰다듬기 하트는 효과 로티 fx_heart_rise 2~3개, 기획서 14.11과 23장. 아래 값은 시안 기록",
+  "rule": "아래 끝 = 자세 상자 위 끝 − 4, 가운데 x = 상자 가운데, 폭 = 57.6 × sc(sc = tS × 1598 / art, room_place.PS), 높이 = 폭 × 280 / 328",
+  "note": "하트가 뜨는 동안 말풍선은 끔(같은 머리 위 자리)"
+ },
+ "hit": {
+  "rule": "쌓인 공 · 출석 상자 누르는 칸 = 물건 상자를 가운데 두고 가로 · 세로 최소 48dp. 그릇은 장식(누르지 않음, TalkBack 은 카드 그릇 칸)"
+ },
+ "state": {
+  "bowl": "그릇 칸 = ceil(배부름 ÷ 20), 0 ~ 5(0 = 빈 그릇). eat 클립 동안 방 그릇 숨김",
+  "balls": "바닥 공 = 쌓인 공 수(0 ~ 2). 지갑 공은 그리지 않음",
+  "gift": "출석 전 상자. 출석 받기 응답 뒤 재화 날아가기 애니 시작과 함께 사라짐(PupClaim, 기획서 14.11)",
+  "grown": "7단계 선물 대기 = p7_3(선물을 문 자세), 바닥 상자 없음",
+  "pose": "배고픔 자세가 있는 단계만 바꿈(3단계 p3_3, 5단계 p5_3). 나머지 단계 배고픔은 p{k}_1 + 빈 그릇"
+ },
+ "rooms": {
+  "1": {
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 400.4
+   },
+   "fz": 0.6083333333333333,
+   "left": -151.2,
+   "top": 0.0,
+   "L1": 1.0135,
+   "pup": {
+    "foot": [
+     352.8,
+     348.6
+    ],
+    "box_p1": [
+     248.0,
+     232.4,
+     457.6,
+     348.6
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 128,
+     "y": 378,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       22
+      ]
+     },
+     "nx": 0.1778,
+     "ny": 0.8129,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 212.6,
+      "y": 1030.1,
+      "nx": 0.1772,
+      "ny": 0.8585,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 128,
+       "y": 400,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 33.0,
+       "top": 250.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 128,
+       "y": 378,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 38.0,
+       "top": 284.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 128,
+       "y": 378,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 84.0,
+       "top": 285.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 128,
+       "y": 378,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 83.0,
+       "top": 286.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 128,
+       "y": 378,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 90.0,
+       "top": 305.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 128,
+       "y": 378,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 87.0,
+       "top": 304.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 128,
+       "y": 378,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 84.0,
+       "top": 297.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 128,
+       "y": 378,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 106.0,
+       "top": 333.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 128,
+       "y": 378,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 86.0,
+       "top": 319.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 594,
+     "y": 374,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nx": 0.825,
+     "ny": 0.8043,
+     "wide": {
+      "x": 989.0,
+      "y": 1023.5,
+      "nx": 0.8242,
+      "ny": 0.8529,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 594,
+       "y": 374,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 499.0,
+       "top": 224.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 594,
+       "y": 374,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 504.0,
+       "top": 280.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 594,
+       "y": 374,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 550.0,
+       "top": 281.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 594,
+       "y": 374,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 549.0,
+       "top": 282.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 594,
+       "y": 374,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 556.0,
+       "top": 301.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 594,
+       "y": 374,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 553.0,
+       "top": 300.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 594,
+       "y": 374,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 550.0,
+       "top": 293.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 594,
+       "y": 374,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 572.0,
+       "top": 329.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 594,
+       "y": 374,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 552.0,
+       "top": 315.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(전등과 선반 사이)",
+     "kind": "floor",
+     "x": 522,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      96,
+      104
+     ],
+     "z": "back",
+     "nx": 0.725,
+     "ny": 0.5118,
+     "wide": {
+      "x": 869.1,
+      "y": 796.9,
+      "nx": 0.7242,
+      "ny": 0.6641,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 522,
+       "y": 238,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 484.2,
+       "top": 158.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 522,
+       "y": 238,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 483.3,
+       "top": 159.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 522,
+       "y": 238,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 489.3,
+       "top": 175.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 522,
+       "y": 238,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 486.7,
+       "top": 174.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 522,
+       "y": 238,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 484.2,
+       "top": 169.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 522,
+       "y": 238,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 503.1,
+       "top": 199.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 522,
+       "y": 238,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 485.9,
+       "top": 187.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.689,
+        "add": 2.3
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 220.9,
+     "y": 366.5,
+     "w": 67.2,
+     "h": 47.5,
+     "left": 187.3,
+     "top": 318.9,
+     "web": [
+      367.4,
+      1011.0
+     ],
+     "big": [
+      767.9,
+      2112.9
+     ],
+     "screen": {
+      "x": 72.3,
+      "y": 615.0,
+      "left": 38.3,
+      "top": 566.8,
+      "w": 68.1,
+      "h": 48.2
+     },
+     "file": "placed/lv1/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 220.9,
+       "cy": 367.5,
+       "w": 63.2,
+       "h": 13.4,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     },
+     "night": {
+      "light": [
+       0.545,
+       0.563,
+       0.708
+      ],
+      "dark": [
+       0.711,
+       0.729,
+       0.855
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 208.4,
+      "y": 378.0
+     },
+     "moved": {
+      "dx": 12.5,
+      "dy": -11.5
+     },
+     "gap_dog_px": 8.7
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 496.6,
+     "y": 366.5,
+     "w": 44.0,
+     "h": 45.0,
+     "left": 474.6,
+     "top": 321.5,
+     "web": [
+      826.7,
+      1011.0
+     ],
+     "big": [
+      1727.8,
+      2112.9
+     ],
+     "screen": {
+      "x": 351.7,
+      "y": 615.0,
+      "left": 329.4,
+      "top": 569.4,
+      "w": 44.6,
+      "h": 45.6
+     },
+     "file": "placed/lv1/ball.png",
+     "shadow": [
+      {
+       "cx": 496.6,
+       "cy": 368.5,
+       "w": 39.6,
+       "h": 13.2,
+       "alpha": 0.22
+      },
+      {
+       "cx": 496.6,
+       "cy": 366.5,
+       "w": 19.8,
+       "h": 5.3,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     },
+     "night": {
+      "light": [
+       0.573,
+       0.582,
+       0.708
+      ],
+      "dark": [
+       0.728,
+       0.737,
+       0.847
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 496.6,
+      "y": 374.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -7.5
+     },
+     "gap_dog_px": 23.6,
+     "hit_dp": [
+      325.4,
+      565.4,
+      52.6,
+      53.6
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 482.5,
+     "y": 342.7,
+     "w": 35.2,
+     "h": 36.0,
+     "left": 464.9,
+     "top": 306.7,
+     "web": [
+      803.2,
+      971.4
+     ],
+     "big": [
+      1678.7,
+      2030.2
+     ],
+     "screen": {
+      "x": 337.4,
+      "y": 590.9,
+      "left": 319.6,
+      "top": 554.4,
+      "w": 35.7,
+      "h": 36.5
+     },
+     "file": "placed/lv1/ball.png",
+     "shadow": [
+      {
+       "cx": 482.5,
+       "cy": 344.7,
+       "w": 31.7,
+       "h": 10.6,
+       "alpha": 0.22
+      },
+      {
+       "cx": 482.5,
+       "cy": 342.7,
+       "w": 15.8,
+       "h": 4.2,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     },
+     "night": {
+      "light": [
+       0.594,
+       0.597,
+       0.708
+      ],
+      "dark": [
+       0.741,
+       0.743,
+       0.839
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.5,
+     "kit": {
+      "x": 457.0,
+      "y": 366.1
+     },
+     "moved": {
+      "dx": 25.5,
+      "dy": -23.4
+     },
+     "gap_dog_px": 8.4,
+     "size": 0.8
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 500.1,
+     "y": 366.5,
+     "w": 36.8,
+     "h": 37.6,
+     "left": 481.7,
+     "top": 328.9,
+     "web": [
+      832.5,
+      1011.0
+     ],
+     "big": [
+      1739.9,
+      2112.9
+     ],
+     "screen": {
+      "x": 355.3,
+      "y": 615.0,
+      "left": 336.6,
+      "top": 576.9,
+      "w": 37.3,
+      "h": 38.1
+     },
+     "file": "placed/lv1/ball.png",
+     "shadow": [
+      {
+       "cx": 500.1,
+       "cy": 368.5,
+       "w": 33.1,
+       "h": 11.0,
+       "alpha": 0.22
+      },
+      {
+       "cx": 500.1,
+       "cy": 366.5,
+       "w": 16.5,
+       "h": 4.4,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     },
+     "night": {
+      "light": [
+       0.568,
+       0.579,
+       0.708
+      ],
+      "dark": [
+       0.725,
+       0.735,
+       0.849
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.045,
+     "spacing_w": 0.5,
+     "kit": {
+      "x": 496.6,
+      "y": 382.8
+     },
+     "moved": {
+      "dx": 3.5,
+      "dy": -16.3
+     },
+     "gap_dog_px": 32.1,
+     "size": 0.8
+    },
+    "gift": {
+     "share": "back",
+     "x": 492.8,
+     "y": 238.0,
+     "w": 51.6,
+     "h": 49.7,
+     "left": 467.0,
+     "top": 188.3,
+     "web": [
+      820.3,
+      796.9
+     ],
+     "big": [
+      1714.5,
+      1665.5
+     ],
+     "screen": {
+      "x": 347.9,
+      "y": 484.8,
+      "left": 321.7,
+      "top": 434.5,
+      "w": 52.3,
+      "h": 50.3
+     },
+     "file": "placed/lv1/gift.png",
+     "shadow": [
+      {
+       "cx": 492.8,
+       "cy": 239.0,
+       "w": 46.4,
+       "h": 10.3,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.689,
+      "add": 2.3
+     },
+     "night": {
+      "light": [
+       0.776,
+       0.733,
+       0.705
+      ],
+      "dark": [
+       0.87,
+       0.823,
+       0.781
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 492.8,
+      "y": 238.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 62.6,
+     "hit_dp": [
+      317.7,
+      430.5,
+      60.3,
+      58.3
+     ]
+    },
+    "ball_2_hit_dp": [
+     315.6,
+     550.4,
+     62.3,
+     68.6
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 352.8,
+     "bottom": 228.4,
+     "w": 22.3,
+     "h": 19.0,
+     "pose": 1
+    },
+    "2": {
+     "cx": 345.1,
+     "bottom": 228.4,
+     "w": 22.3,
+     "h": 19.0,
+     "pose": 2
+    },
+    "3": {
+     "cx": 352.8,
+     "bottom": 219.1,
+     "w": 22.3,
+     "h": 19.0,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.759,
+     0.766,
+     0.839
+    ],
+    "dark": [
+     0.847,
+     0.853,
+     0.917
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.562,
+     0.574,
+     0.708
+    ],
+    "dark": [
+     0.721,
+     0.733,
+     0.85
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.689,
+    "add": 2.3,
+    "model_err": 2.27
+   },
+   "color": {
+    "room_C_p95": 0.069,
+    "room_C_p99": 0.08,
+    "measured_web": [
+     248,
+     313,
+     925,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.09,
+      "C_p99": 0.09,
+      "line_px": 2.99,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.076,
+      "C_p99": 0.075,
+      "line_px": 2.97,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.08,
+      "C_p99": 0.08,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room1_night.jpg",
+    "dark": "big/room1_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/st/room1.jpg",
+    "dark": "out/pupF/rooms/room1_d.jpg"
+   }
+  },
+  "2": {
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 400.4
+   },
+   "fz": 0.6083333333333333,
+   "left": -151.2,
+   "top": 0.0,
+   "L1": 1.0135,
+   "pup": {
+    "foot": [
+     352.8,
+     342.5
+    ],
+    "box_p1": [
+     275.6,
+     158.2,
+     433.5,
+     342.5
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 130,
+     "y": 372,
+     "scale": 1.0,
+     "max": [
+      220,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       16
+      ]
+     },
+     "nx": 0.1806,
+     "ny": 0.8,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 216.0,
+      "y": 1020.2,
+      "nx": 0.18,
+      "ny": 0.8501,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 130,
+       "y": 388,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 35.0,
+       "top": 238.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 130,
+       "y": 372,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 40.0,
+       "top": 278.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 130,
+       "y": 372,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 86.0,
+       "top": 279.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 130,
+       "y": 372,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 85.0,
+       "top": 280.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 130,
+       "y": 372,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 92.0,
+       "top": 299.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 130,
+       "y": 372,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 89.0,
+       "top": 298.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 130,
+       "y": 372,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 86.0,
+       "top": 291.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 130,
+       "y": 372,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 108.0,
+       "top": 327.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 130,
+       "y": 372,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 88.0,
+       "top": 313.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 592,
+     "y": 370,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nx": 0.8222,
+     "ny": 0.7957,
+     "wide": {
+      "x": 985.7,
+      "y": 1016.8,
+      "nx": 0.8214,
+      "ny": 0.8473,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 592,
+       "y": 370,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 497.0,
+       "top": 220.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 592,
+       "y": 370,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 502.0,
+       "top": 276.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 592,
+       "y": 370,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 548.0,
+       "top": 277.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 592,
+       "y": 370,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 547.0,
+       "top": 278.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 592,
+       "y": 370,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 554.0,
+       "top": 297.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 592,
+       "y": 370,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 551.0,
+       "top": 296.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 592,
+       "y": 370,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 548.0,
+       "top": 289.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 592,
+       "y": 370,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 570.0,
+       "top": 325.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 592,
+       "y": 370,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 550.0,
+       "top": 311.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(선반 앞)",
+     "kind": "floor",
+     "x": 668,
+     "y": 234,
+     "scale": 0.86,
+     "max": [
+      90,
+      104
+     ],
+     "z": "back",
+     "nx": 0.9278,
+     "ny": 0.5032,
+     "wide": {
+      "x": 1112.3,
+      "y": 790.2,
+      "nx": 0.9269,
+      "ny": 0.6585,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 668,
+       "y": 234,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 630.2,
+       "top": 154.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 668,
+       "y": 234,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 629.3,
+       "top": 155.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 668,
+       "y": 234,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 635.3,
+       "top": 171.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 668,
+       "y": 234,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 632.7,
+       "top": 170.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 668,
+       "y": 234,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 630.2,
+       "top": 165.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 668,
+       "y": 234,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 649.1,
+       "top": 195.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 668,
+       "y": 234,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 631.9,
+       "top": 183.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.691,
+        "add": 1.9
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 228.3,
+     "y": 366.5,
+     "w": 82.6,
+     "h": 58.1,
+     "left": 187.0,
+     "top": 308.4,
+     "web": [
+      379.8,
+      1011.0
+     ],
+     "big": [
+      793.7,
+      2112.9
+     ],
+     "screen": {
+      "x": 79.8,
+      "y": 615.0,
+      "left": 38.0,
+      "top": 556.1,
+      "w": 83.7,
+      "h": 58.9
+     },
+     "file": "placed/lv2/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 228.3,
+       "cy": 367.5,
+       "w": 77.6,
+       "h": 16.5,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.549,
+       0.711
+      ],
+      "dark": [
+       0.697,
+       0.719,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 228.3,
+      "y": 372.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -5.5
+     },
+     "gap_dog_px": 40.1
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 496.6,
+     "y": 366.5,
+     "w": 44.0,
+     "h": 45.0,
+     "left": 474.6,
+     "top": 321.5,
+     "web": [
+      826.7,
+      1011.0
+     ],
+     "big": [
+      1727.8,
+      2112.9
+     ],
+     "screen": {
+      "x": 351.7,
+      "y": 615.0,
+      "left": 329.4,
+      "top": 569.4,
+      "w": 44.6,
+      "h": 45.6
+     },
+     "file": "placed/lv2/ball.png",
+     "shadow": [
+      {
+       "cx": 496.6,
+       "cy": 368.5,
+       "w": 39.6,
+       "h": 13.2,
+       "alpha": 0.22
+      },
+      {
+       "cx": 496.6,
+       "cy": 366.5,
+       "w": 19.8,
+       "h": 5.3,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.549,
+       0.711
+      ],
+      "dark": [
+       0.695,
+       0.719,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 496.6,
+      "y": 370.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -3.5
+     },
+     "gap_dog_px": 57.1,
+     "hit_dp": [
+      325.4,
+      565.4,
+      52.6,
+      53.6
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 456.0,
+     "y": 349.8,
+     "w": 44.0,
+     "h": 45.0,
+     "left": 434.0,
+     "top": 304.8,
+     "web": [
+      759.0,
+      983.1
+     ],
+     "big": [
+      1586.4,
+      2054.7
+     ],
+     "screen": {
+      "x": 310.6,
+      "y": 598.1,
+      "left": 288.3,
+      "top": 552.5,
+      "w": 44.6,
+      "h": 45.6
+     },
+     "file": "placed/lv2/ball.png",
+     "shadow": [
+      {
+       "cx": 456.0,
+       "cy": 351.8,
+       "w": 39.6,
+       "h": 13.2,
+       "alpha": 0.22
+      },
+      {
+       "cx": 456.0,
+       "cy": 349.8,
+       "w": 19.8,
+       "h": 5.3,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.549,
+       0.711
+      ],
+      "dark": [
+       0.697,
+       0.719,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 457.0,
+      "y": 362.1
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": -12.3
+     },
+     "gap_dog_px": 13.8
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 495.6,
+     "y": 366.5,
+     "w": 45.4,
+     "h": 46.4,
+     "left": 472.9,
+     "top": 320.1,
+     "web": [
+      825.0,
+      1011.0
+     ],
+     "big": [
+      1724.3,
+      2112.9
+     ],
+     "screen": {
+      "x": 350.7,
+      "y": 615.0,
+      "left": 327.7,
+      "top": 568.0,
+      "w": 46.0,
+      "h": 47.0
+     },
+     "file": "placed/lv2/ball.png",
+     "shadow": [
+      {
+       "cx": 495.6,
+       "cy": 368.5,
+       "w": 40.8,
+       "h": 13.6,
+       "alpha": 0.22
+      },
+      {
+       "cx": 495.6,
+       "cy": 366.5,
+       "w": 20.4,
+       "h": 5.4,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.549,
+       0.711
+      ],
+      "dark": [
+       0.695,
+       0.719,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.031,
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 496.6,
+      "y": 378.8
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": -12.3
+     },
+     "gap_dog_px": 55.4
+    },
+    "gift": {
+     "share": "back",
+     "x": 492.8,
+     "y": 234.0,
+     "w": 51.6,
+     "h": 49.7,
+     "left": 467.0,
+     "top": 184.3,
+     "web": [
+      820.3,
+      790.2
+     ],
+     "big": [
+      1714.5,
+      1651.6
+     ],
+     "screen": {
+      "x": 347.9,
+      "y": 480.7,
+      "left": 321.7,
+      "top": 430.4,
+      "w": 52.3,
+      "h": 50.3
+     },
+     "file": "placed/lv2/gift.png",
+     "shadow": [
+      {
+       "cx": 492.8,
+       "cy": 235.0,
+       "w": 46.4,
+       "h": 10.3,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.691,
+      "add": 1.9
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.55,
+       0.708
+      ],
+      "dark": [
+       0.701,
+       0.719,
+       0.859
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 492.8,
+      "y": 234.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 39.3,
+     "hit_dp": [
+      317.7,
+      426.4,
+      60.3,
+      58.3
+     ]
+    },
+    "ball_2_hit_dp": [
+     284.3,
+     548.5,
+     93.4,
+     70.5
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 354.5,
+     "bottom": 154.2,
+     "w": 25.2,
+     "h": 21.5,
+     "pose": 1
+    },
+    "2": {
+     "cx": 386.0,
+     "bottom": 157.9,
+     "w": 25.2,
+     "h": 21.5,
+     "pose": 2
+    },
+    "3": {
+     "cx": 365.0,
+     "bottom": 157.9,
+     "w": 25.2,
+     "h": 21.5,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.742,
+     0.752,
+     0.841
+    ],
+    "dark": [
+     0.832,
+     0.845,
+     0.921
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.53,
+     0.55,
+     0.711
+    ],
+    "dark": [
+     0.694,
+     0.719,
+     0.857
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.691,
+    "add": 1.9,
+    "model_err": 1.88
+   },
+   "color": {
+    "room_C_p95": 0.046,
+    "room_C_p99": 0.06,
+    "measured_web": [
+     248,
+     313,
+     925,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.09,
+      "C_p99": 0.09,
+      "line_px": 2.99,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.067,
+      "C_p99": 0.067,
+      "line_px": 2.97,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.06,
+      "C_p99": 0.061,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room2_night.jpg",
+    "dark": "big/room2_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/p14/live/big/room2.jpg",
+    "dark": "assets/pup/p14/live/big/room2_d.jpg"
+   }
+  },
+  "3": {
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 412.4
+   },
+   "fz": 0.6083333333333333,
+   "left": -151.2,
+   "top": 0.0,
+   "L1": 1.0135,
+   "pup": {
+    "foot": [
+     352.8,
+     350.3
+    ],
+    "box_p1": [
+     284.0,
+     168.8,
+     477.0,
+     350.3
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(토끼 옆)",
+     "kind": "floor",
+     "x": 214,
+     "y": 398,
+     "scale": 0.9,
+     "max": [
+      88,
+      110
+     ],
+     "z": "front",
+     "nx": 0.2972,
+     "ny": 0.8559,
+     "wide": {
+      "x": 355.9,
+      "y": 1075.5,
+      "nx": 0.2966,
+      "ny": 0.8962,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 214,
+       "y": 398,
+       "w": 79.2,
+       "h": 83.7,
+       "left": 174.4,
+       "top": 314.3,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 214,
+       "y": 398,
+       "w": 81.0,
+       "h": 82.6,
+       "left": 173.5,
+       "top": 315.4,
+       "wr": 0.1125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 214,
+       "y": 398,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 179.8,
+       "top": 332.9,
+       "wr": 0.095,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 214,
+       "y": 398,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 177.1,
+       "top": 332.0,
+       "wr": 0.1025,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 214,
+       "y": 398,
+       "w": 79.2,
+       "h": 72.1,
+       "left": 174.4,
+       "top": 325.9,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 214,
+       "y": 398,
+       "w": 39.6,
+       "h": 40.3,
+       "left": 194.2,
+       "top": 357.7,
+       "wr": 0.055,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 214,
+       "y": 398,
+       "w": 75.6,
+       "h": 53.1,
+       "left": 176.2,
+       "top": 344.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(공 뒤)",
+     "kind": "floor",
+     "x": 602,
+     "y": 302,
+     "scale": 0.92,
+     "max": [
+      200,
+      170
+     ],
+     "z": "back",
+     "nudge": {
+      "ball": [
+       48,
+       -18
+      ],
+      "bowl": [
+       48,
+       -18
+      ],
+      "tflag": [
+       48,
+       -18
+      ],
+      "cflag": [
+       48,
+       -18
+      ],
+      "pawframe": [
+       48,
+       -18
+      ],
+      "drawframe": [
+       48,
+       -18
+      ],
+      "trophy": [
+       48,
+       -18
+      ]
+     },
+     "nx": 0.8361,
+     "ny": 0.6495,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 1002.3,
+      "y": 915.5,
+      "nx": 0.8353,
+      "ny": 0.7629,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 602,
+       "y": 302,
+       "w": 174.8,
+       "h": 137.6,
+       "left": 514.6,
+       "top": 164.4,
+       "wr": 0.2428,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 602,
+       "y": 302,
+       "w": 165.6,
+       "h": 85.7,
+       "left": 519.2,
+       "top": 216.3,
+       "wr": 0.23,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 650,
+       "y": 284,
+       "w": 81.0,
+       "h": 85.6,
+       "left": 609.5,
+       "top": 198.4,
+       "wr": 0.1124,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 650,
+       "y": 284,
+       "w": 82.8,
+       "h": 84.4,
+       "left": 608.6,
+       "top": 199.6,
+       "wr": 0.115,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 650,
+       "y": 284,
+       "w": 69.9,
+       "h": 66.5,
+       "left": 615.0,
+       "top": 217.5,
+       "wr": 0.0971,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 650,
+       "y": 284,
+       "w": 75.4,
+       "h": 67.5,
+       "left": 612.3,
+       "top": 216.5,
+       "wr": 0.1048,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 650,
+       "y": 284,
+       "w": 81.0,
+       "h": 73.7,
+       "left": 609.5,
+       "top": 210.3,
+       "wr": 0.1124,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 650,
+       "y": 284,
+       "w": 40.5,
+       "h": 41.2,
+       "left": 629.8,
+       "top": 242.8,
+       "wr": 0.0562,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 650,
+       "y": 284,
+       "w": 77.3,
+       "h": 54.3,
+       "left": 611.4,
+       "top": 229.7,
+       "wr": 0.1073,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(러그 왼쪽 위)",
+     "kind": "floor",
+     "x": 202,
+     "y": 274,
+     "scale": 0.9,
+     "max": [
+      110,
+      96
+     ],
+     "z": "back",
+     "nx": 0.2806,
+     "ny": 0.5892,
+     "wide": {
+      "x": 335.9,
+      "y": 868.9,
+      "nx": 0.2799,
+      "ny": 0.7241,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 202,
+       "y": 274,
+       "w": 79.2,
+       "h": 83.7,
+       "left": 162.4,
+       "top": 190.3,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 202,
+       "y": 274,
+       "w": 81.0,
+       "h": 82.6,
+       "left": 161.5,
+       "top": 191.4,
+       "wr": 0.1125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 202,
+       "y": 274,
+       "w": 68.4,
+       "h": 65.1,
+       "left": 167.8,
+       "top": 208.9,
+       "wr": 0.095,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 202,
+       "y": 274,
+       "w": 73.8,
+       "h": 66.0,
+       "left": 165.1,
+       "top": 208.0,
+       "wr": 0.1025,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 202,
+       "y": 274,
+       "w": 79.2,
+       "h": 72.1,
+       "left": 162.4,
+       "top": 201.9,
+       "wr": 0.11,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 202,
+       "y": 274,
+       "w": 39.6,
+       "h": 40.3,
+       "left": 182.2,
+       "top": 233.7,
+       "wr": 0.055,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 202,
+       "y": 274,
+       "w": 75.6,
+       "h": 53.1,
+       "left": 164.2,
+       "top": 220.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.696,
+        "add": 0.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 224.8,
+     "y": 359.3,
+     "w": 75.6,
+     "h": 53.2,
+     "left": 187.0,
+     "top": 306.1,
+     "web": [
+      374.0,
+      1011.0
+     ],
+     "big": [
+      781.6,
+      2112.9
+     ],
+     "screen": {
+      "x": 76.3,
+      "y": 615.0,
+      "left": 38.0,
+      "top": 561.1,
+      "w": 76.6,
+      "h": 53.9
+     },
+     "file": "placed/lv3/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 224.8,
+       "cy": 360.3,
+       "w": 71.1,
+       "h": 15.1,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     },
+     "night": {
+      "light": [
+       0.527,
+       0.551,
+       0.707
+      ],
+      "dark": [
+       0.701,
+       0.721,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 224.8,
+      "y": 398.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -38.7
+     },
+     "gap_dog_px": 36.5
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 498.3,
+     "y": 302.0,
+     "w": 40.5,
+     "h": 41.0,
+     "left": 478.1,
+     "top": 261.0,
+     "web": [
+      829.6,
+      915.5
+     ],
+     "big": [
+      1733.9,
+      1913.5
+     ],
+     "screen": {
+      "x": 353.5,
+      "y": 556.9,
+      "left": 333.0,
+      "top": 515.4,
+      "w": 41.0,
+      "h": 41.5
+     },
+     "file": "placed/lv3/ball.png",
+     "shadow": [
+      {
+       "cx": 498.3,
+       "cy": 304.0,
+       "w": 36.4,
+       "h": 12.1,
+       "alpha": 0.22
+      },
+      {
+       "cx": 498.3,
+       "cy": 302.0,
+       "w": 18.2,
+       "h": 4.9,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     },
+     "night": {
+      "light": [
+       0.528,
+       0.551,
+       0.708
+      ],
+      "dark": [
+       0.7,
+       0.72,
+       0.86
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 498.3,
+      "y": 302.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 52.4,
+     "hit_dp": [
+      329.0,
+      511.4,
+      49.0,
+      49.5
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 460.9,
+     "y": 294.7,
+     "w": 40.5,
+     "h": 41.0,
+     "left": 440.7,
+     "top": 253.7,
+     "web": [
+      767.2,
+      903.4
+     ],
+     "big": [
+      1603.5,
+      1888.1
+     ],
+     "screen": {
+      "x": 315.6,
+      "y": 549.6,
+      "left": 295.0,
+      "top": 508.0,
+      "w": 41.0,
+      "h": 41.5
+     },
+     "file": "placed/lv3/ball.png",
+     "shadow": [
+      {
+       "cx": 460.9,
+       "cy": 296.7,
+       "w": 36.4,
+       "h": 12.1,
+       "alpha": 0.22
+      },
+      {
+       "cx": 460.9,
+       "cy": 294.7,
+       "w": 18.2,
+       "h": 4.9,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     },
+     "night": {
+      "light": [
+       0.528,
+       0.551,
+       0.707
+      ],
+      "dark": [
+       0.7,
+       0.72,
+       0.86
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 461.9,
+      "y": 294.7
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 14.5
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 497.3,
+     "y": 310.1,
+     "w": 41.6,
+     "h": 42.2,
+     "left": 476.5,
+     "top": 267.9,
+     "web": [
+      827.9,
+      929.0
+     ],
+     "big": [
+      1730.4,
+      1941.7
+     ],
+     "screen": {
+      "x": 352.5,
+      "y": 565.2,
+      "left": 331.4,
+      "top": 522.4,
+      "w": 42.2,
+      "h": 42.7
+     },
+     "file": "placed/lv3/ball.png",
+     "shadow": [
+      {
+       "cx": 497.3,
+       "cy": 312.1,
+       "w": 37.5,
+       "h": 12.5,
+       "alpha": 0.22
+      },
+      {
+       "cx": 497.3,
+       "cy": 310.1,
+       "w": 18.7,
+       "h": 5.0,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     },
+     "night": {
+      "light": [
+       0.528,
+       0.551,
+       0.708
+      ],
+      "dark": [
+       0.7,
+       0.72,
+       0.859
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.029,
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 498.3,
+      "y": 310.1
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 52.7
+    },
+    "gift": {
+     "share": "back",
+     "x": 214.0,
+     "y": 274.0,
+     "w": 54.0,
+     "h": 52.0,
+     "left": 187.0,
+     "top": 222.0,
+     "web": [
+      356.0,
+      868.9
+     ],
+     "big": [
+      744.0,
+      1816.0
+     ],
+     "screen": {
+      "x": 65.4,
+      "y": 528.6,
+      "left": 38.0,
+      "top": 475.8,
+      "w": 54.7,
+      "h": 52.7
+     },
+     "file": "placed/lv3/gift.png",
+     "shadow": [
+      {
+       "cx": 214.0,
+       "cy": 275.0,
+       "w": 48.6,
+       "h": 10.8,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.696,
+      "add": 0.7
+     },
+     "night": {
+      "light": [
+       0.528,
+       0.552,
+       0.708
+      ],
+      "dark": [
+       0.7,
+       0.72,
+       0.858
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 214.0,
+      "y": 274.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 43.1,
+     "hit_dp": [
+      34.0,
+      471.8,
+      62.7,
+      60.7
+     ]
+    },
+    "ball_2_hit_dp": [
+     291.0,
+     504.0,
+     86.6,
+     65.1
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 380.5,
+     "bottom": 164.8,
+     "w": 22.1,
+     "h": 18.9,
+     "pose": 1
+    },
+    "2": {
+     "cx": 400.5,
+     "bottom": 168.5,
+     "w": 22.1,
+     "h": 18.9,
+     "pose": 2
+    },
+    "3": {
+     "cx": 359.0,
+     "bottom": 164.8,
+     "w": 22.1,
+     "h": 18.9,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.74,
+     0.753,
+     0.839
+    ],
+    "dark": [
+     0.836,
+     0.847,
+     0.921
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.527,
+     0.551,
+     0.707
+    ],
+    "dark": [
+     0.701,
+     0.721,
+     0.857
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.696,
+    "add": 0.7,
+    "model_err": 2.47
+   },
+   "color": {
+    "room_C_p95": 0.045,
+    "room_C_p99": 0.058,
+    "measured_web": [
+     248,
+     313,
+     925,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.09,
+      "C_p99": 0.09,
+      "line_px": 2.98,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.081,
+      "C_p99": 0.08,
+      "line_px": 3.21,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.09,
+      "C_p99": 0.09,
+      "line_px": 2.95,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room3_night.jpg",
+    "dark": "big/room3_night_d.jpg"
+   },
+   "day_board": {
+    "light": "out/pupF/rooms/room3.jpg",
+    "dark": "out/pupF/rooms/room3_d.jpg"
+   }
+  },
+  "4": {
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 403.4
+   },
+   "fz": 0.6083333333333333,
+   "left": -151.2,
+   "top": 0.0,
+   "L1": 1.0135,
+   "pup": {
+    "foot": [
+     352.8,
+     354.3
+    ],
+    "box_p1": [
+     267.2,
+     135.6,
+     445.3,
+     354.3
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽",
+     "kind": "floor",
+     "x": 124,
+     "y": 376,
+     "scale": 1.0,
+     "max": [
+      210,
+      180
+     ],
+     "z": "front",
+     "nudge": {
+      "house": [
+       0,
+       16
+      ]
+     },
+     "nx": 0.1722,
+     "ny": 0.8086,
+     "nudge_note": "이 소품들은 자리 점에서 [dx, dy] 옮겨 놓음(place 값에 이미 반영)",
+     "wide": {
+      "x": 206.0,
+      "y": 1029.8,
+      "nx": 0.1717,
+      "ny": 0.8582,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 124,
+       "y": 392,
+       "w": 190.0,
+       "h": 149.6,
+       "left": 29.0,
+       "top": 242.4,
+       "wr": 0.2639,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 124,
+       "y": 376,
+       "w": 180.0,
+       "h": 93.1,
+       "left": 34.0,
+       "top": 282.9,
+       "wr": 0.25,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 124,
+       "y": 376,
+       "w": 88.0,
+       "h": 93.0,
+       "left": 80.0,
+       "top": 283.0,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 124,
+       "y": 376,
+       "w": 90.0,
+       "h": 91.7,
+       "left": 79.0,
+       "top": 284.3,
+       "wr": 0.125,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 124,
+       "y": 376,
+       "w": 76.0,
+       "h": 72.3,
+       "left": 86.0,
+       "top": 303.7,
+       "wr": 0.1056,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 124,
+       "y": 376,
+       "w": 82.0,
+       "h": 73.3,
+       "left": 83.0,
+       "top": 302.7,
+       "wr": 0.1139,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 124,
+       "y": 376,
+       "w": 88.0,
+       "h": 80.1,
+       "left": 80.0,
+       "top": 295.9,
+       "wr": 0.1222,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 124,
+       "y": 376,
+       "w": 44.0,
+       "h": 44.7,
+       "left": 102.0,
+       "top": 331.3,
+       "wr": 0.0611,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 124,
+       "y": 376,
+       "w": 84.0,
+       "h": 59.0,
+       "left": 82.0,
+       "top": 317.0,
+       "wr": 0.1167,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽",
+     "kind": "floor",
+     "x": 624,
+     "y": 382,
+     "scale": 0.95,
+     "max": [
+      184,
+      170
+     ],
+     "z": "front",
+     "nx": 0.8667,
+     "ny": 0.8215,
+     "wide": {
+      "x": 1039.0,
+      "y": 1039.8,
+      "nx": 0.8658,
+      "ny": 0.8665,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "house": {
+       "file": "items/house.png",
+       "x": 624,
+       "y": 382,
+       "w": 180.5,
+       "h": 142.1,
+       "left": 533.8,
+       "top": 239.9,
+       "wr": 0.2507,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 624,
+       "y": 382,
+       "w": 171.0,
+       "h": 88.5,
+       "left": 538.5,
+       "top": 293.5,
+       "wr": 0.2375,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 624,
+       "y": 382,
+       "w": 83.6,
+       "h": 88.3,
+       "left": 582.2,
+       "top": 293.7,
+       "wr": 0.1161,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 624,
+       "y": 382,
+       "w": 85.5,
+       "h": 87.2,
+       "left": 581.2,
+       "top": 294.8,
+       "wr": 0.1187,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 624,
+       "y": 382,
+       "w": 72.2,
+       "h": 68.7,
+       "left": 587.9,
+       "top": 313.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 624,
+       "y": 382,
+       "w": 77.9,
+       "h": 69.7,
+       "left": 585.0,
+       "top": 312.3,
+       "wr": 0.1082,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 624,
+       "y": 382,
+       "w": 83.6,
+       "h": 76.1,
+       "left": 582.2,
+       "top": 305.9,
+       "wr": 0.1161,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 624,
+       "y": 382,
+       "w": 41.8,
+       "h": 42.5,
+       "left": 603.1,
+       "top": 339.5,
+       "wr": 0.0581,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 624,
+       "y": 382,
+       "w": 79.8,
+       "h": 56.1,
+       "left": 584.1,
+       "top": 325.9,
+       "wr": 0.1108,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "house",
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(마당 문 앞)",
+     "kind": "floor",
+     "x": 530,
+     "y": 238,
+     "scale": 0.86,
+     "max": [
+      84,
+      104
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.5118,
+     "wide": {
+      "x": 882.4,
+      "y": 799.9,
+      "nx": 0.7353,
+      "ny": 0.6666,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 238,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 492.2,
+       "top": 158.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 238,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 491.3,
+       "top": 159.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 238,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 497.3,
+       "top": 175.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 238,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 494.7,
+       "top": 174.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 238,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 492.2,
+       "top": 169.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 238,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 511.1,
+       "top": 199.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 238,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 493.9,
+       "top": 187.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.693,
+        "add": 1.7
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 224.1,
+     "y": 364.7,
+     "w": 74.2,
+     "h": 52.4,
+     "left": 187.0,
+     "top": 312.3,
+     "web": [
+      372.8,
+      1011.0
+     ],
+     "big": [
+      779.1,
+      2112.9
+     ],
+     "screen": {
+      "x": 75.6,
+      "y": 615.0,
+      "left": 38.0,
+      "top": 561.9,
+      "w": 75.2,
+      "h": 53.1
+     },
+     "file": "placed/lv4/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 224.1,
+       "cy": 365.7,
+       "w": 69.7,
+       "h": 14.8,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     },
+     "night": {
+      "light": [
+       0.531,
+       0.551,
+       0.705
+      ],
+      "dark": [
+       0.693,
+       0.719,
+       0.856
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 224.1,
+      "y": 376.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -11.3
+     },
+     "gap_dog_px": 40.7
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 497.7,
+     "y": 364.7,
+     "w": 41.8,
+     "h": 42.8,
+     "left": 476.8,
+     "top": 321.9,
+     "web": [
+      828.5,
+      1011.0
+     ],
+     "big": [
+      1731.6,
+      2112.9
+     ],
+     "screen": {
+      "x": 352.8,
+      "y": 615.0,
+      "left": 331.6,
+      "top": 571.6,
+      "w": 42.4,
+      "h": 43.4
+     },
+     "file": "placed/lv4/ball.png",
+     "shadow": [
+      {
+       "cx": 497.7,
+       "cy": 366.7,
+       "w": 37.6,
+       "h": 12.5,
+       "alpha": 0.22
+      },
+      {
+       "cx": 497.7,
+       "cy": 364.7,
+       "w": 18.8,
+       "h": 5.0,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     },
+     "night": {
+      "light": [
+       0.582,
+       0.609,
+       0.758
+      ],
+      "dark": [
+       0.722,
+       0.748,
+       0.882
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 497.7,
+      "y": 382.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -17.3
+     },
+     "gap_dog_px": 68.2,
+     "hit_dp": [
+      327.6,
+      567.6,
+      50.4,
+      51.4
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 459.0,
+     "y": 348.8,
+     "w": 41.8,
+     "h": 42.8,
+     "left": 438.1,
+     "top": 306.0,
+     "web": [
+      764.2,
+      984.5
+     ],
+     "big": [
+      1597.1,
+      2057.6
+     ],
+     "screen": {
+      "x": 313.7,
+      "y": 598.9,
+      "left": 292.5,
+      "top": 555.5,
+      "w": 42.4,
+      "h": 43.4
+     },
+     "file": "placed/lv4/ball.png",
+     "shadow": [
+      {
+       "cx": 459.0,
+       "cy": 350.8,
+       "w": 37.6,
+       "h": 12.5,
+       "alpha": 0.22
+      },
+      {
+       "cx": 459.0,
+       "cy": 348.8,
+       "w": 18.8,
+       "h": 5.0,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     },
+     "night": {
+      "light": [
+       0.6,
+       0.63,
+       0.777
+      ],
+      "dark": [
+       0.73,
+       0.759,
+       0.891
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 460.0,
+      "y": 374.5
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": -25.7
+     },
+     "gap_dog_px": 27.8
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 496.7,
+     "y": 364.7,
+     "w": 43.0,
+     "h": 44.1,
+     "left": 475.1,
+     "top": 320.6,
+     "web": [
+      826.8,
+      1011.0
+     ],
+     "big": [
+      1728.1,
+      2112.9
+     ],
+     "screen": {
+      "x": 351.8,
+      "y": 615.0,
+      "left": 330.0,
+      "top": 570.3,
+      "w": 43.6,
+      "h": 44.7
+     },
+     "file": "placed/lv4/ball.png",
+     "shadow": [
+      {
+       "cx": 496.7,
+       "cy": 366.7,
+       "w": 38.7,
+       "h": 12.9,
+       "alpha": 0.22
+      },
+      {
+       "cx": 496.7,
+       "cy": 364.7,
+       "w": 19.4,
+       "h": 5.2,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     },
+     "night": {
+      "light": [
+       0.583,
+       0.61,
+       0.759
+      ],
+      "dark": [
+       0.722,
+       0.749,
+       0.882
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.03,
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 497.7,
+      "y": 390.4
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": -25.7
+     },
+     "gap_dog_px": 66.5
+    },
+    "gift": {
+     "share": "back",
+     "x": 492.8,
+     "y": 238.0,
+     "w": 51.6,
+     "h": 49.7,
+     "left": 467.0,
+     "top": 188.3,
+     "web": [
+      820.3,
+      799.9
+     ],
+     "big": [
+      1714.5,
+      1671.8
+     ],
+     "screen": {
+      "x": 347.9,
+      "y": 486.6,
+      "left": 321.7,
+      "top": 436.3,
+      "w": 52.3,
+      "h": 50.3
+     },
+     "file": "placed/lv4/gift.png",
+     "shadow": [
+      {
+       "cx": 492.8,
+       "cy": 239.0,
+       "w": 46.4,
+       "h": 10.3,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.693,
+      "add": 1.7
+     },
+     "night": {
+      "light": [
+       0.626,
+       0.657,
+       0.815
+      ],
+      "dark": [
+       0.725,
+       0.759,
+       0.909
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 492.8,
+      "y": 238.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 25.6,
+     "hit_dp": [
+      317.7,
+      432.3,
+      60.3,
+      58.3
+     ]
+    },
+    "ball_2_hit_dp": [
+     288.5,
+     551.5,
+     89.1,
+     67.5
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 356.2,
+     "bottom": 131.6,
+     "w": 24.7,
+     "h": 21.1,
+     "pose": 1
+    },
+    "2": {
+     "cx": 371.7,
+     "bottom": 149.4,
+     "w": 24.7,
+     "h": 21.1,
+     "pose": 2
+    },
+    "3": {
+     "cx": 347.6,
+     "bottom": 158.3,
+     "w": 24.7,
+     "h": 21.1,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.75,
+     0.762,
+     0.847
+    ],
+    "dark": [
+     0.837,
+     0.85,
+     0.926
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.546,
+     0.567,
+     0.722
+    ],
+    "dark": [
+     0.703,
+     0.728,
+     0.865
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.693,
+    "add": 1.7,
+    "model_err": 2.47
+   },
+   "color": {
+    "room_C_p95": 0.095,
+    "room_C_p99": 0.099,
+    "measured_web": [
+     248,
+     313,
+     925,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.1,
+      "C_p99": 0.099,
+      "line_px": 3.01,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.107,
+      "C_p99": 0.099,
+      "line_px": 3.2,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.1,
+      "C_p99": 0.099,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room4_night.jpg",
+    "dark": "big/room4_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/p14/live/big/room4.jpg",
+    "dark": "assets/pup/p14/live/big/room4_d.jpg"
+   }
+  },
+  "5": {
+   "crop": {
+    "s": 1.534,
+    "ox": 45.6,
+    "oy": 340.6
+   },
+   "fz": 0.6083333333333333,
+   "left": -160.4,
+   "top": 0.0,
+   "L1": 0.9332,
+   "pup": {
+    "foot": [
+     362.9,
+     403.2
+    ],
+    "box_p1": [
+     260.7,
+     124.2,
+     465.0,
+     403.2
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(수납장 앞)",
+     "kind": "floor",
+     "x": 196,
+     "y": 414,
+     "scale": 0.86,
+     "max": [
+      124,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.2722,
+     "ny": 0.8903,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 346.3,
+      "y": 975.7,
+      "nx": 0.2886,
+      "ny": 0.8131,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 196,
+       "y": 414,
+       "w": 124.0,
+       "h": 64.2,
+       "left": 134.0,
+       "top": 349.8,
+       "wr": 0.1722,
+       "fit": 0.801,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 196,
+       "y": 414,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 158.2,
+       "top": 334.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 196,
+       "y": 414,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 157.3,
+       "top": 335.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 196,
+       "y": 414,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 163.3,
+       "top": 351.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 196,
+       "y": 414,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 160.7,
+       "top": 350.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 196,
+       "y": 414,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 158.2,
+       "top": 345.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 196,
+       "y": 414,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 177.1,
+       "top": 375.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 196,
+       "y": 414,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 159.9,
+       "top": 363.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 1.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 1.2
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(신발장 앞)",
+     "kind": "floor",
+     "x": 612,
+     "y": 426,
+     "scale": 0.86,
+     "max": [
+      180,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.85,
+     "ny": 0.9161,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 984.4,
+      "y": 994.1,
+      "nx": 0.8203,
+      "ny": 0.8284,
+      "px_per_app": 1.534
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 612,
+       "y": 426,
+       "w": 154.8,
+       "h": 80.1,
+       "left": 534.6,
+       "top": 345.9,
+       "wr": 0.215,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 345.9,
+        "y_bottom": 426.0
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 612,
+       "y": 426,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 574.2,
+       "top": 346.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 346.0,
+        "y_bottom": 426.0
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 612,
+       "y": 426,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 573.3,
+       "top": 347.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 347.1,
+        "y_bottom": 426.0
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 612,
+       "y": 426,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 579.3,
+       "top": 363.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 363.8,
+        "y_bottom": 426.0
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 612,
+       "y": 426,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 576.7,
+       "top": 362.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.696,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 362.9,
+        "y_bottom": 426.0
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 612,
+       "y": 426,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 574.2,
+       "top": 357.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.697,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 357.1,
+        "y_bottom": 426.0
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 612,
+       "y": 426,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 593.1,
+       "top": 387.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.699,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 387.5,
+        "y_bottom": 426.0
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 612,
+       "y": 426,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 575.9,
+       "top": 375.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "gradient",
+        "mul_top": 0.698,
+        "mul_bottom": 0.664,
+        "add": 0,
+        "y_top": 375.3,
+        "y_bottom": 426.0
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "gradient",
+      "note": "소품마다 위 · 아래 끝 곱 값이 다름 → place.<소품>.dark"
+     }
+    },
+    "back": null,
+    "floor_r_back": {
+     "id": "floor_r_back",
+     "label": "바닥 오른쪽 뒤(새 자리, 출석 상자)",
+     "kind": "floor",
+     "x": 612,
+     "y": 370,
+     "scale": 0.688,
+     "z": "back"
+    }
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 218.8,
+     "y": 414.0,
+     "w": 71.8,
+     "h": 50.9,
+     "left": 182.9,
+     "top": 363.1,
+     "web": [
+      381.2,
+      975.7
+     ],
+     "big": [
+      796.7,
+      2039.2
+     ],
+     "screen": {
+      "x": 71.5,
+      "y": 593.5,
+      "left": 38.0,
+      "top": 546.1,
+      "w": 67.0,
+      "h": 47.5
+     },
+     "file": "placed/lv5/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 218.8,
+       "cy": 415.0,
+       "w": 67.5,
+       "h": 14.4,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 1.2
+     },
+     "night": {
+      "light": [
+       0.563,
+       0.589,
+       0.74
+      ],
+      "dark": [
+       0.716,
+       0.74,
+       0.874
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 218.8,
+      "y": 414.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 25.9
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 524.0,
+     "y": 426.0,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 505.1,
+     "top": 387.7,
+     "web": [
+      849.4,
+      994.1
+     ],
+     "big": [
+      1775.3,
+      2077.6
+     ],
+     "screen": {
+      "x": 356.3,
+      "y": 604.7,
+      "left": 338.7,
+      "top": 569.0,
+      "w": 35.3,
+      "h": 35.8
+     },
+     "file": "placed/lv5/ball.png",
+     "shadow": [
+      {
+       "cx": 524.0,
+       "cy": 428.0,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 524.0,
+       "cy": 426.0,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "gradient",
+      "mul_top": 0.699,
+      "mul_bottom": 0.664,
+      "add": 0,
+      "y_top": 387.7,
+      "y_bottom": 426.0
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.551,
+       0.709
+      ],
+      "dark": [
+       0.702,
+       0.72,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 524.0,
+      "y": 426.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 68.1,
+     "hit_dp": [
+      332.3,
+      562.9,
+      48.0,
+      48.0
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 489.0,
+     "y": 419.2,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 470.0,
+     "top": 380.9,
+     "web": [
+      795.7,
+      983.6
+     ],
+     "big": [
+      1662.9,
+      2055.8
+     ],
+     "screen": {
+      "x": 323.6,
+      "y": 598.4,
+      "left": 306.0,
+      "top": 562.6,
+      "w": 35.3,
+      "h": 35.8
+     },
+     "file": "placed/lv5/ball.png",
+     "shadow": [
+      {
+       "cx": 489.0,
+       "cy": 421.2,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 489.0,
+       "cy": 419.2,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 1.2
+     },
+     "night": {
+      "light": [
+       0.538,
+       0.559,
+       0.715
+      ],
+      "dark": [
+       0.703,
+       0.724,
+       0.861
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 490.0,
+      "y": 419.2
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 33.7
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 523.0,
+     "y": 433.6,
+     "w": 38.9,
+     "h": 39.4,
+     "left": 503.6,
+     "top": 394.2,
+     "web": [
+      847.9,
+      1005.7
+     ],
+     "big": [
+      1772.1,
+      2101.9
+     ],
+     "screen": {
+      "x": 355.4,
+      "y": 611.8,
+      "left": 337.3,
+      "top": 575.1,
+      "w": 36.3,
+      "h": 36.7
+     },
+     "file": "placed/lv5/ball.png",
+     "shadow": [
+      {
+       "cx": 523.0,
+       "cy": 435.6,
+       "w": 35.0,
+       "h": 11.7,
+       "alpha": 0.22
+      },
+      {
+       "cx": 523.0,
+       "cy": 433.6,
+       "w": 17.5,
+       "h": 4.7,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "gradient",
+      "mul_top": 0.699,
+      "mul_bottom": 0.635,
+      "add": 0,
+      "y_top": 394.2,
+      "y_bottom": 433.6
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.551,
+       0.71
+      ],
+      "dark": [
+       0.702,
+       0.72,
+       0.857
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.027,
+     "spacing_w": 0.9,
+     "kit": {
+      "x": 524.0,
+      "y": 433.6
+     },
+     "moved": {
+      "dx": -1.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 69.9
+    },
+    "gift": {
+     "share": "floor_r_back",
+     "x": 518.9,
+     "y": 370.0,
+     "w": 48.0,
+     "h": 46.3,
+     "left": 494.9,
+     "top": 323.7,
+     "web": [
+      841.6,
+      908.2
+     ],
+     "big": [
+      1759.0,
+      1898.1
+     ],
+     "screen": {
+      "x": 351.6,
+      "y": 552.5,
+      "left": 329.2,
+      "top": 509.3,
+      "w": 44.8,
+      "h": 43.2
+     },
+     "file": "placed/lv5/gift.png",
+     "shadow": [
+      {
+       "cx": 518.9,
+       "cy": 371.0,
+       "w": 43.2,
+       "h": 9.6,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 1.2
+     },
+     "night": {
+      "light": [
+       0.53,
+       0.551,
+       0.709
+      ],
+      "dark": [
+       0.699,
+       0.72,
+       0.859
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 518.9,
+      "y": 370.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 43.0,
+     "hit_dp": [
+      325.2,
+      505.3,
+      52.8,
+      51.2
+     ]
+    },
+    "ball_2_hit_dp": [
+     302.0,
+     558.6,
+     75.6,
+     57.2
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 362.9,
+     "bottom": 120.2,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 1
+    },
+    "2": {
+     "cx": 368.9,
+     "bottom": 131.4,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 2
+    },
+    "3": {
+     "cx": 317.0,
+     "bottom": 125.8,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.778,
+     0.793,
+     0.873
+    ],
+    "dark": [
+     0.852,
+     0.867,
+     0.939
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.596,
+     0.624,
+     0.77
+    ],
+    "dark": [
+     0.731,
+     0.758,
+     0.889
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 1.2,
+    "model_err": 2.61
+   },
+   "color": {
+    "room_C_p95": 0.042,
+    "room_C_p99": 0.195,
+    "measured_web": [
+     263,
+     313,
+     940,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.13,
+      "C_p99": 0.123,
+      "line_px": 2.99,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.093,
+      "C_p99": 0.089,
+      "line_px": 3.15,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.13,
+      "C_p99": 0.124,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room5_night.jpg",
+    "dark": "big/room5_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/st/room5.jpg",
+    "dark": "out/pupF/rooms/room5_d.jpg"
+   }
+  },
+  "6": {
+   "crop": {
+    "s": 1.666,
+    "ox": -0.6,
+    "oy": 377.4
+   },
+   "fz": 0.6083333333333333,
+   "left": -159.2,
+   "top": 0.0,
+   "L1": 1.0135,
+   "pup": {
+    "foot": [
+     360.7,
+     399.1
+    ],
+    "box_p1": [
+     254.4,
+     144.3,
+     483.9,
+     399.1
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(침대 옆)",
+     "kind": "floor",
+     "x": 207,
+     "y": 338,
+     "scale": 0.84,
+     "max": [
+      90,
+      120
+     ],
+     "z": "back",
+     "no": [
+      "house"
+     ],
+     "nx": 0.2875,
+     "ny": 0.7269,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 344.3,
+      "y": 940.5,
+      "nx": 0.2869,
+      "ny": 0.7838,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 207,
+       "y": 338,
+       "w": 73.9,
+       "h": 78.1,
+       "left": 170.0,
+       "top": 259.9,
+       "wr": 0.1027,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 207,
+       "y": 338,
+       "w": 75.6,
+       "h": 77.1,
+       "left": 169.2,
+       "top": 260.9,
+       "wr": 0.105,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 207,
+       "y": 338,
+       "w": 63.8,
+       "h": 60.7,
+       "left": 175.1,
+       "top": 277.3,
+       "wr": 0.0887,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 207,
+       "y": 338,
+       "w": 68.9,
+       "h": 61.6,
+       "left": 172.6,
+       "top": 276.4,
+       "wr": 0.0957,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 207,
+       "y": 338,
+       "w": 73.9,
+       "h": 67.3,
+       "left": 170.0,
+       "top": 270.7,
+       "wr": 0.1027,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 207,
+       "y": 338,
+       "w": 37.0,
+       "h": 37.6,
+       "left": 188.5,
+       "top": 300.4,
+       "wr": 0.0513,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 207,
+       "y": 338,
+       "w": 70.6,
+       "h": 49.6,
+       "left": 171.7,
+       "top": 288.4,
+       "wr": 0.098,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(신발장 앞)",
+     "kind": "floor",
+     "x": 652,
+     "y": 404,
+     "scale": 0.86,
+     "max": [
+      132,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.9056,
+     "ny": 0.8688,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 1085.6,
+      "y": 1050.5,
+      "nx": 0.9047,
+      "ny": 0.8754,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 652,
+       "y": 404,
+       "w": 132.0,
+       "h": 68.3,
+       "left": 586.0,
+       "top": 335.7,
+       "wr": 0.1833,
+       "fit": 0.853,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 652,
+       "y": 404,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 614.2,
+       "top": 324.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 652,
+       "y": 404,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 613.3,
+       "top": 325.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 652,
+       "y": 404,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 619.3,
+       "top": 341.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 652,
+       "y": 404,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 616.7,
+       "top": 340.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 652,
+       "y": 404,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 614.2,
+       "top": 335.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 652,
+       "y": 404,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 633.1,
+       "top": 365.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 652,
+       "y": 404,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 615.9,
+       "top": 353.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(폼롤러 옆)",
+     "kind": "floor",
+     "x": 530,
+     "y": 340,
+     "scale": 0.8,
+     "max": [
+      70,
+      92
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.7312,
+     "wide": {
+      "x": 882.4,
+      "y": 943.8,
+      "nx": 0.7353,
+      "ny": 0.7865,
+      "px_per_app": 1.666
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 74.0,
+       "left": 495.0,
+       "top": 266.0,
+       "wr": 0.0972,
+       "fit": 0.994,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 71.4,
+       "left": 495.0,
+       "top": 268.6,
+       "wr": 0.0972,
+       "fit": 0.972,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 340,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 499.6,
+       "top": 282.2,
+       "wr": 0.0844,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 340,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 497.2,
+       "top": 281.3,
+       "wr": 0.0911,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 340,
+       "w": 70.0,
+       "h": 63.7,
+       "left": 495.0,
+       "top": 276.3,
+       "wr": 0.0972,
+       "fit": 0.994,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 340,
+       "w": 35.2,
+       "h": 35.8,
+       "left": 512.4,
+       "top": 304.2,
+       "wr": 0.0489,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 340,
+       "w": 67.2,
+       "h": 47.2,
+       "left": 496.4,
+       "top": 292.8,
+       "wr": 0.0933,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.688,
+        "add": 2.4
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 223.2,
+     "y": 338.0,
+     "w": 56.4,
+     "h": 40.0,
+     "left": 195.0,
+     "top": 298.0,
+     "web": [
+      371.2,
+      940.5
+     ],
+     "big": [
+      775.8,
+      1965.7
+     ],
+     "screen": {
+      "x": 66.6,
+      "y": 572.1,
+      "left": 38.0,
+      "top": 531.6,
+      "w": 57.2,
+      "h": 40.6
+     },
+     "file": "placed/lv6/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 223.2,
+       "cy": 339.0,
+       "w": 53.1,
+       "h": 11.3,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     },
+     "night": {
+      "light": [
+       0.592,
+       0.62,
+       0.767
+      ],
+      "dark": [
+       0.729,
+       0.756,
+       0.888
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 220.2,
+      "y": 338.0
+     },
+     "moved": {
+      "dx": 3.0,
+      "dy": 0.0
+     },
+     "gap_dog_px": 17.6
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 507.5,
+     "y": 380.3,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 488.6,
+     "top": 342.0,
+     "web": [
+      845.0,
+      1011.0
+     ],
+     "big": [
+      1766.0,
+      2112.9
+     ],
+     "screen": {
+      "x": 354.8,
+      "y": 615.0,
+      "left": 335.6,
+      "top": 576.2,
+      "w": 38.4,
+      "h": 38.8
+     },
+     "file": "placed/lv6/ball.png",
+     "shadow": [
+      {
+       "cx": 507.5,
+       "cy": 382.3,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 507.5,
+       "cy": 380.3,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     },
+     "night": {
+      "light": [
+       0.638,
+       0.674,
+       0.812
+      ],
+      "dark": [
+       0.75,
+       0.783,
+       0.909
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 507.5,
+      "y": 404.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -23.7
+     },
+     "gap_dog_px": 41.3,
+     "hit_dp": [
+      330.8,
+      571.6,
+      48.0,
+      48.0
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 475.4,
+     "y": 364.0,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 456.5,
+     "top": 325.7,
+     "web": [
+      791.4,
+      983.9
+     ],
+     "big": [
+      1654.0,
+      2056.2
+     ],
+     "screen": {
+      "x": 322.2,
+      "y": 598.5,
+      "left": 303.1,
+      "top": 559.7,
+      "w": 38.4,
+      "h": 38.8
+     },
+     "file": "placed/lv6/ball.png",
+     "shadow": [
+      {
+       "cx": 475.4,
+       "cy": 366.0,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 475.4,
+       "cy": 364.0,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     },
+     "night": {
+      "light": [
+       0.672,
+       0.711,
+       0.841
+      ],
+      "dark": [
+       0.766,
+       0.802,
+       0.923
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.8,
+     "kit": {
+      "x": 473.5,
+      "y": 397.2
+     },
+     "moved": {
+      "dx": 1.9,
+      "dy": -33.2
+     },
+     "gap_dog_px": 8.0
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 505.7,
+     "y": 380.3,
+     "w": 39.0,
+     "h": 39.5,
+     "left": 486.2,
+     "top": 340.8,
+     "web": [
+      841.8,
+      1011.0
+     ],
+     "big": [
+      1759.4,
+      2112.9
+     ],
+     "screen": {
+      "x": 352.9,
+      "y": 615.0,
+      "left": 333.1,
+      "top": 575.0,
+      "w": 39.5,
+      "h": 40.0
+     },
+     "file": "placed/lv6/ball.png",
+     "shadow": [
+      {
+       "cx": 505.7,
+       "cy": 382.3,
+       "w": 35.1,
+       "h": 11.7,
+       "alpha": 0.22
+      },
+      {
+       "cx": 505.7,
+       "cy": 380.3,
+       "w": 17.5,
+       "h": 4.7,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     },
+     "night": {
+      "light": [
+       0.64,
+       0.675,
+       0.813
+      ],
+      "dark": [
+       0.751,
+       0.784,
+       0.91
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.031,
+     "spacing_w": 0.8,
+     "kit": {
+      "x": 507.5,
+      "y": 411.6
+     },
+     "moved": {
+      "dx": -1.9,
+      "dy": -31.3
+     },
+     "gap_dog_px": 38.9
+    },
+    "gift": {
+     "share": "back",
+     "x": 269.1,
+     "y": 372.0,
+     "w": 38.4,
+     "h": 36.9,
+     "left": 249.9,
+     "top": 335.1,
+     "web": [
+      447.8,
+      997.2
+     ],
+     "big": [
+      935.9,
+      2084.0
+     ],
+     "screen": {
+      "x": 113.2,
+      "y": 606.6,
+      "left": 93.7,
+      "top": 569.2,
+      "w": 38.9,
+      "h": 37.4
+     },
+     "file": "placed/lv6/gift.png",
+     "shadow": [
+      {
+       "cx": 269.1,
+       "cy": 373.0,
+       "w": 34.6,
+       "h": 7.7,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.688,
+      "add": 2.4
+     },
+     "night": {
+      "light": [
+       0.672,
+       0.712,
+       0.842
+      ],
+      "dark": [
+       0.767,
+       0.802,
+       0.925
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 507.3,
+      "y": 340.0
+     },
+     "moved": {
+      "dx": -238.1,
+      "dy": 32.0
+     },
+     "gap_dog_px": 8.8,
+     "fit": "moved_other_side",
+     "hit_dp": [
+      89.2,
+      563.9,
+      48.0,
+      48.0
+     ]
+    },
+    "ball_2_hit_dp": [
+     299.1,
+     555.7,
+     77.5,
+     63.3
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 369.2,
+     "bottom": 140.3,
+     "w": 24.4,
+     "h": 20.8,
+     "pose": 1
+    },
+    "2": {
+     "cx": 352.3,
+     "bottom": 145.4,
+     "w": 24.4,
+     "h": 20.8,
+     "pose": 2
+    },
+    "3": {
+     "cx": 360.7,
+     "bottom": 140.3,
+     "w": 24.4,
+     "h": 20.8,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.803,
+     0.823,
+     0.899
+    ],
+    "dark": [
+     0.864,
+     0.883,
+     0.951
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.642,
+     0.678,
+     0.816
+    ],
+    "dark": [
+     0.753,
+     0.787,
+     0.911
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.688,
+    "add": 2.4,
+    "model_err": 2.96
+   },
+   "color": {
+    "room_C_p95": 0.103,
+    "room_C_p99": 0.125,
+    "measured_web": [
+     261,
+     313,
+     938,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.125,
+      "C_p99": 0.12,
+      "line_px": 3.23,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.099,
+      "C_p99": 0.093,
+      "line_px": 3.15,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.125,
+      "C_p99": 0.119,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room6_night.jpg",
+    "dark": "big/room6_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/st/room6.jpg",
+    "dark": "out/pupF/rooms/room6_d.jpg"
+   }
+  },
+  "7": {
+   "crop": {
+    "s": 1.664,
+    "ox": 0.4,
+    "oy": 380.6
+   },
+   "fz": 0.6083333333333333,
+   "left": -165.9,
+   "top": 0.0,
+   "L1": 1.0123,
+   "pup": {
+    "foot": [
+     367.2,
+     383.4
+    ],
+    "box_p1": [
+     258.6,
+     63.8,
+     475.8,
+     383.4
+    ]
+   },
+   "share": {
+    "floor_l": {
+     "id": "floor_l",
+     "label": "바닥 왼쪽(선반 앞)",
+     "kind": "floor",
+     "x": 84,
+     "y": 394,
+     "scale": 0.86,
+     "max": [
+      150,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.1167,
+     "ny": 0.8473,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 140.2,
+      "y": 1036.2,
+      "nx": 0.1168,
+      "ny": 0.8635,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 84,
+       "y": 394,
+       "w": 150.0,
+       "h": 77.6,
+       "left": 9.0,
+       "top": 316.4,
+       "wr": 0.2083,
+       "fit": 0.969,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 84,
+       "y": 394,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 46.2,
+       "top": 314.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 84,
+       "y": 394,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 45.3,
+       "top": 315.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 84,
+       "y": 394,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 51.3,
+       "top": 331.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 84,
+       "y": 394,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 48.7,
+       "top": 330.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 84,
+       "y": 394,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 46.2,
+       "top": 325.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 84,
+       "y": 394,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 65.1,
+       "top": 355.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 84,
+       "y": 394,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 47.9,
+       "top": 343.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    "floor_r": {
+     "id": "floor_r",
+     "label": "바닥 오른쪽(화분 앞)",
+     "kind": "floor",
+     "x": 644,
+     "y": 412,
+     "scale": 0.86,
+     "max": [
+      140,
+      150
+     ],
+     "z": "front",
+     "no": [
+      "house"
+     ],
+     "nx": 0.8944,
+     "ny": 0.886,
+     "no_note": "강아지 집 뺌: 이 방 스댕이가 커서 자리 상자 안에 들어가는 집은 키의 0.65배보다 작아 모형처럼 보임",
+     "wide": {
+      "x": 1072.0,
+      "y": 1066.2,
+      "nx": 0.8933,
+      "ny": 0.8885,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "cushion": {
+       "file": "items/cushion.png",
+       "x": 644,
+       "y": 412,
+       "w": 140.0,
+       "h": 72.4,
+       "left": 574.0,
+       "top": 339.6,
+       "wr": 0.1944,
+       "fit": 0.904,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 644,
+       "y": 412,
+       "w": 75.7,
+       "h": 80.0,
+       "left": 606.2,
+       "top": 332.0,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 644,
+       "y": 412,
+       "w": 77.4,
+       "h": 78.9,
+       "left": 605.3,
+       "top": 333.1,
+       "wr": 0.1075,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 644,
+       "y": 412,
+       "w": 65.4,
+       "h": 62.2,
+       "left": 611.3,
+       "top": 349.8,
+       "wr": 0.0908,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 644,
+       "y": 412,
+       "w": 70.5,
+       "h": 63.1,
+       "left": 608.7,
+       "top": 348.9,
+       "wr": 0.0979,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 644,
+       "y": 412,
+       "w": 75.7,
+       "h": 68.9,
+       "left": 606.2,
+       "top": 343.1,
+       "wr": 0.1051,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 644,
+       "y": 412,
+       "w": 37.8,
+       "h": 38.5,
+       "left": 625.1,
+       "top": 373.5,
+       "wr": 0.0526,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 644,
+       "y": 412,
+       "w": 72.2,
+       "h": 50.7,
+       "left": 607.9,
+       "top": 361.3,
+       "wr": 0.1003,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "cushion",
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    "back": {
+     "id": "back",
+     "label": "뒤 바닥(무대 뒤)",
+     "kind": "floor",
+     "x": 530,
+     "y": 326,
+     "scale": 0.8,
+     "max": [
+      80,
+      100
+     ],
+     "z": "back",
+     "nx": 0.7361,
+     "ny": 0.7011,
+     "wide": {
+      "x": 882.3,
+      "y": 923.1,
+      "nx": 0.7353,
+      "ny": 0.7692,
+      "px_per_app": 1.664
+     },
+     "place": {
+      "tflag": {
+       "file": "items/tflag.png",
+       "x": 530,
+       "y": 326,
+       "w": 70.4,
+       "h": 74.4,
+       "left": 494.8,
+       "top": 251.6,
+       "wr": 0.0978,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "cflag": {
+       "file": "items/cflag.png",
+       "x": 530,
+       "y": 326,
+       "w": 72.0,
+       "h": 73.4,
+       "left": 494.0,
+       "top": 252.6,
+       "wr": 0.1,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "pawframe": {
+       "file": "items/pawframe.png",
+       "x": 530,
+       "y": 326,
+       "w": 60.8,
+       "h": 57.8,
+       "left": 499.6,
+       "top": 268.2,
+       "wr": 0.0844,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "drawframe": {
+       "file": "items/drawframe.png",
+       "x": 530,
+       "y": 326,
+       "w": 65.6,
+       "h": 58.7,
+       "left": 497.2,
+       "top": 267.3,
+       "wr": 0.0911,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "trophy": {
+       "file": "items/trophy.png",
+       "x": 530,
+       "y": 326,
+       "w": 70.4,
+       "h": 64.1,
+       "left": 494.8,
+       "top": 261.9,
+       "wr": 0.0978,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "ball": {
+       "file": "items/ball.png",
+       "x": 530,
+       "y": 326,
+       "w": 35.2,
+       "h": 35.8,
+       "left": 512.4,
+       "top": 290.2,
+       "wr": 0.0489,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      },
+      "bowl": {
+       "file": "items/bowl.png",
+       "x": 530,
+       "y": 326,
+       "w": 67.2,
+       "h": 47.2,
+       "left": 496.4,
+       "top": 278.8,
+       "wr": 0.0933,
+       "fit": 1.0,
+       "dark": {
+        "mode": "flat",
+        "mul": 0.692,
+        "add": 2.2
+       }
+      }
+     },
+     "accepts": [
+      "tflag",
+      "cflag",
+      "pawframe",
+      "drawframe",
+      "trophy",
+      "ball",
+      "bowl"
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     }
+    },
+    "floor_r_back": null
+   },
+   "place": {
+    "bowl": {
+     "share": "floor_l",
+     "x": 230.2,
+     "y": 378.8,
+     "w": 57.8,
+     "h": 40.8,
+     "left": 201.3,
+     "top": 338.0,
+     "web": [
+      383.5,
+      1011.0
+     ],
+     "big": [
+      801.4,
+      2112.9
+     ],
+     "screen": {
+      "x": 67.3,
+      "y": 615.0,
+      "left": 38.1,
+      "top": 573.7,
+      "w": 58.5,
+      "h": 41.3
+     },
+     "file": "placed/lv7/bowl_{n}.png",
+     "shadow": [
+      {
+       "cx": 230.2,
+       "cy": 379.8,
+       "w": 54.3,
+       "h": 11.6,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     },
+     "night": {
+      "light": [
+       0.583,
+       0.61,
+       0.762
+      ],
+      "dark": [
+       0.723,
+       0.75,
+       0.885
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 223.7,
+      "y": 394.0
+     },
+     "moved": {
+      "dx": 6.5,
+      "dy": -15.2
+     },
+     "gap_dog_px": 27.4
+    },
+    "ball_1": {
+     "share": "floor_r",
+     "x": 514.2,
+     "y": 378.8,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 495.3,
+     "top": 340.5,
+     "web": [
+      856.1,
+      1011.0
+     ],
+     "big": [
+      1789.3,
+      2112.9
+     ],
+     "screen": {
+      "x": 354.8,
+      "y": 615.0,
+      "left": 335.7,
+      "top": 576.2,
+      "w": 38.3,
+      "h": 38.8
+     },
+     "file": "placed/lv7/ball.png",
+     "shadow": [
+      {
+       "cx": 514.2,
+       "cy": 380.8,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 514.2,
+       "cy": 378.8,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     },
+     "night": {
+      "light": [
+       0.624,
+       0.658,
+       0.803
+      ],
+      "dark": [
+       0.742,
+       0.775,
+       0.905
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 514.2,
+      "y": 412.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -33.2
+     },
+     "gap_dog_px": 40.2,
+     "hit_dp": [
+      330.8,
+      571.6,
+      48.0,
+      48.0
+     ]
+    },
+    "ball_2_back": {
+     "share": "floor_r",
+     "x": 486.0,
+     "y": 360.7,
+     "w": 37.8,
+     "h": 38.3,
+     "left": 467.1,
+     "top": 322.3,
+     "web": [
+      809.1,
+      980.7
+     ],
+     "big": [
+      1690.9,
+      2049.7
+     ],
+     "screen": {
+      "x": 326.2,
+      "y": 596.6,
+      "left": 307.1,
+      "top": 557.8,
+      "w": 38.3,
+      "h": 38.8
+     },
+     "file": "placed/lv7/ball.png",
+     "shadow": [
+      {
+       "cx": 486.0,
+       "cy": 362.7,
+       "w": 34.1,
+       "h": 11.4,
+       "alpha": 0.22
+      },
+      {
+       "cx": 486.0,
+       "cy": 360.7,
+       "w": 17.0,
+       "h": 4.5,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     },
+     "night": {
+      "light": [
+       0.623,
+       0.656,
+       0.801
+      ],
+      "dark": [
+       0.742,
+       0.775,
+       0.904
+      ],
+      "desat": 0.35
+     },
+     "spacing_w": 0.7,
+     "kit": {
+      "x": 480.2,
+      "y": 405.2
+     },
+     "moved": {
+      "dx": 5.8,
+      "dy": -44.5
+     },
+     "gap_dog_px": 8.1
+    },
+    "ball_2_front": {
+     "share": "floor_r",
+     "x": 512.5,
+     "y": 378.8,
+     "w": 39.1,
+     "h": 39.6,
+     "left": 492.9,
+     "top": 339.2,
+     "web": [
+      853.1,
+      1011.0
+     ],
+     "big": [
+      1783.0,
+      2112.9
+     ],
+     "screen": {
+      "x": 353.0,
+      "y": 615.0,
+      "left": 333.2,
+      "top": 574.9,
+      "w": 39.6,
+      "h": 40.1
+     },
+     "file": "placed/lv7/ball.png",
+     "shadow": [
+      {
+       "cx": 512.5,
+       "cy": 380.8,
+       "w": 35.2,
+       "h": 11.7,
+       "alpha": 0.22
+      },
+      {
+       "cx": 512.5,
+       "cy": 378.8,
+       "w": 17.6,
+       "h": 4.7,
+       "alpha": 0.3
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     },
+     "night": {
+      "light": [
+       0.624,
+       0.658,
+       0.803
+      ],
+      "dark": [
+       0.742,
+       0.775,
+       0.905
+      ],
+      "desat": 0.35
+     },
+     "depth_scale": 1.034,
+     "spacing_w": 0.7,
+     "kit": {
+      "x": 514.2,
+      "y": 419.6
+     },
+     "moved": {
+      "dx": -1.8,
+      "dy": -40.7
+     },
+     "gap_dog_px": 37.9
+    },
+    "gift": {
+     "share": "back",
+     "x": 509.2,
+     "y": 315.0,
+     "w": 48.0,
+     "h": 46.3,
+     "left": 485.2,
+     "top": 268.7,
+     "web": [
+      847.6,
+      904.8
+     ],
+     "big": [
+      1771.6,
+      1890.9
+     ],
+     "screen": {
+      "x": 349.7,
+      "y": 550.4,
+      "left": 325.4,
+      "top": 503.5,
+      "w": 48.6,
+      "h": 46.9
+     },
+     "file": "placed/lv7/gift.png",
+     "shadow": [
+      {
+       "cx": 509.2,
+       "cy": 316.0,
+       "w": 43.2,
+       "h": 9.6,
+       "alpha": 0.22
+      }
+     ],
+     "dark": {
+      "mode": "flat",
+      "mul": 0.692,
+      "add": 2.2
+     },
+     "night": {
+      "light": [
+       0.545,
+       0.565,
+       0.721
+      ],
+      "dark": [
+       0.704,
+       0.727,
+       0.864
+      ],
+      "desat": 0.35
+     },
+     "kit": {
+      "x": 509.2,
+      "y": 326.0
+     },
+     "moved": {
+      "dx": 0.0,
+      "dy": -11.0
+     },
+     "gap_dog_px": 26.7,
+     "fit": "moved_for_balls",
+     "hit_dp": [
+      321.4,
+      499.5,
+      56.6,
+      54.9
+     ]
+    },
+    "ball_2_hit_dp": [
+     303.1,
+     553.8,
+     73.7,
+     65.2
+    ]
+   },
+   "heart": {
+    "1": {
+     "cx": 367.2,
+     "bottom": 59.8,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 1
+    },
+    "2": {
+     "cx": 351.3,
+     "bottom": 66.2,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 2
+    },
+    "3": {
+     "cx": 359.2,
+     "bottom": 66.2,
+     "w": 28.7,
+     "h": 24.5,
+     "pose": 3
+    }
+   },
+   "pup_night": {
+    "light": [
+     0.814,
+     0.835,
+     0.91
+    ],
+    "dark": [
+     0.868,
+     0.888,
+     0.956
+    ]
+   },
+   "floor_night": {
+    "light": [
+     0.662,
+     0.7,
+     0.836
+    ],
+    "dark": [
+     0.76,
+     0.796,
+     0.92
+    ]
+   },
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 2.2,
+    "model_err": 2.86
+   },
+   "color": {
+    "room_C_p95": 0.109,
+    "room_C_p99": 0.135,
+    "measured_web": [
+     272,
+     313,
+     950,
+     1116
+    ],
+    "sprite": {
+     "bowl": {
+      "T": 0.125,
+      "C_p99": 0.119,
+      "line_px": 3.2,
+      "halo_px": 0
+     },
+     "ball": {
+      "T": 0.119,
+      "C_p99": 0.107,
+      "line_px": 3.15,
+      "halo_px": 0
+     },
+     "gift": {
+      "T": 0.125,
+      "C_p99": 0.12,
+      "line_px": 2.92,
+      "halo_px": 0
+     }
+    }
+   },
+   "night_board": {
+    "light": "big/room7_night.jpg",
+    "dark": "big/room7_night_d.jpg"
+   },
+   "day_board": {
+    "light": "assets/pup/st/room7.jpg",
+    "dark": "out/pupF/rooms/room7_d.jpg"
+   }
+  }
+ },
+ "check": {
+  "room1_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 8.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 8.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_ball2.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 7.3,
+    "gap_kitbox": 7.3,
+    "gap_px": 8.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     319.6,
+     355.3
+    ],
+    "bottom_dp": 590.9,
+    "in_card_fade": false,
+    "lifted": 23.4,
+    "moved_x": 25.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 24.1,
+    "gap_kitbox": 24.1,
+    "gap_px": 31.8,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     336.6,
+     373.9
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 16.3,
+    "moved_x": 3.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_ball2_d.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 7.3,
+    "gap_kitbox": 7.3,
+    "gap_px": 8.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     319.6,
+     355.3
+    ],
+    "bottom_dp": 590.9,
+    "in_card_fade": false,
+    "lifted": 23.4,
+    "moved_x": 25.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 24.1,
+    "gap_kitbox": 24.1,
+    "gap_px": 31.8,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     336.6,
+     373.9
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 16.3,
+    "moved_x": 3.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.4,
+    "gap_kitbox": 9.4,
+    "gap_px": 62.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 484.8,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.4,
+    "gap_kitbox": 9.4,
+    "gap_px": 62.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 484.8,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 9.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -9.4,
+    "gap_kitbox": -6.5,
+    "gap_px": 6.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 12.6,
+    "gap_kitbox": 17.0,
+    "gap_px": 18.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.4,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 7.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -9.4,
+    "gap_kitbox": -6.5,
+    "gap_px": 6.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 12.6,
+    "gap_kitbox": 17.0,
+    "gap_px": 18.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.4,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 7.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room1_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.4,
+    "gap_kitbox": 9.4,
+    "gap_px": 62.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 484.8,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 7.3,
+    "gap_kitbox": 7.3,
+    "gap_px": 8.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     319.6,
+     355.3
+    ],
+    "bottom_dp": 590.9,
+    "in_card_fade": false,
+    "lifted": 23.4,
+    "moved_x": 25.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -6.5,
+    "gap_kitbox": -6.5,
+    "gap_px": 8.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.3,
+     106.4
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.5,
+    "moved_x": 12.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 24.1,
+    "gap_kitbox": 24.1,
+    "gap_px": 31.8,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     336.6,
+     373.9
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 16.3,
+    "moved_x": 3.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 13.4,
+    "gap_kitbox": 6.0,
+    "gap_px": 31.8,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 13.4,
+    "gap_kitbox": 6.0,
+    "gap_px": 31.8,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_ball2.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 0.4,
+    "gap_kitbox": 0.5,
+    "gap_px": 13.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     288.3,
+     332.9
+    ],
+    "bottom_dp": 598.1,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 39.3,
+    "gap_kitbox": 39.4,
+    "gap_px": 55.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     327.7,
+     373.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_ball2_d.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 0.4,
+    "gap_kitbox": 0.5,
+    "gap_px": 13.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     288.3,
+     332.9
+    ],
+    "bottom_dp": 598.1,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 39.3,
+    "gap_kitbox": 39.4,
+    "gap_px": 55.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     327.7,
+     373.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 33.4,
+    "gap_kitbox": 33.5,
+    "gap_px": 39.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 480.7,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 33.4,
+    "gap_kitbox": 33.5,
+    "gap_px": 39.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 480.7,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 2.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 29.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 47.5,
+    "gap_kitbox": 41.1,
+    "gap_px": 54.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.4,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 3.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 2.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 29.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 47.5,
+    "gap_kitbox": 41.1,
+    "gap_px": 54.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.4,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 3.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room2_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 33.4,
+    "gap_kitbox": 33.5,
+    "gap_px": 39.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 480.7,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 0.4,
+    "gap_kitbox": 0.5,
+    "gap_px": 13.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     288.3,
+     332.9
+    ],
+    "bottom_dp": 598.1,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 40.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     121.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 5.5,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 39.3,
+    "gap_kitbox": 39.4,
+    "gap_px": 55.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     327.7,
+     373.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 12.3,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 20.6,
+    "gap_kitbox": 21.4,
+    "gap_px": 36.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 20.6,
+    "gap_kitbox": 21.4,
+    "gap_px": 36.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_ball2.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -36.3,
+    "gap_kitbox": -36.3,
+    "gap_px": 16.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     295.0,
+     336.1
+    ],
+    "bottom_dp": 549.6,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 54.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     331.4,
+     373.6
+    ],
+    "bottom_dp": 565.2,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_ball2_d.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -36.3,
+    "gap_kitbox": -36.3,
+    "gap_px": 16.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     295.0,
+     336.1
+    ],
+    "bottom_dp": 549.6,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 54.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     331.4,
+     373.6
+    ],
+    "bottom_dp": 565.2,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 43.0,
+    "gap_kitbox": 43.0,
+    "gap_px": 44.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     92.7
+    ],
+    "bottom_dp": 528.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 43.0,
+    "gap_kitbox": 43.0,
+    "gap_px": 44.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     92.7
+    ],
+    "bottom_dp": 528.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_night.png": [
+   {
+    "id": "ball_1",
+    "gap_pupbox": 51.5,
+    "gap_kitbox": 1.1,
+    "gap_px": 56.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.0,
+     374.0
+    ],
+    "bottom_dp": 556.9,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 21.4,
+    "gap_px": 40.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_night_d.png": [
+   {
+    "id": "ball_1",
+    "gap_pupbox": 51.5,
+    "gap_kitbox": 1.1,
+    "gap_px": 56.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.0,
+     374.0
+    ],
+    "bottom_dp": 556.9,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 21.4,
+    "gap_px": 40.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room3_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 43.0,
+    "gap_kitbox": 43.0,
+    "gap_px": 44.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     92.7
+    ],
+    "bottom_dp": 528.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -36.3,
+    "gap_kitbox": -36.3,
+    "gap_px": 16.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     295.0,
+     336.1
+    ],
+    "bottom_dp": 549.6,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 54.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     331.4,
+     373.6
+    ],
+    "bottom_dp": 565.2,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 21.4,
+    "gap_kitbox": 21.4,
+    "gap_px": 50.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     114.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 38.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_ball2.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -7.1,
+    "gap_kitbox": -7.2,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     292.5,
+     334.9
+    ],
+    "bottom_dp": 598.9,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.8,
+    "gap_px": 66.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     330.0,
+     373.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_ball2_d.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -7.1,
+    "gap_kitbox": -7.2,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     292.5,
+     334.9
+    ],
+    "bottom_dp": 598.9,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.8,
+    "gap_px": 66.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     330.0,
+     373.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 21.7,
+    "gap_kitbox": 21.7,
+    "gap_px": 25.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 486.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 21.7,
+    "gap_kitbox": 21.7,
+    "gap_px": 25.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 486.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.3,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -11.4,
+    "gap_kitbox": 6.0,
+    "gap_px": 36.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 26.9,
+    "gap_kitbox": 31.5,
+    "gap_px": 45.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     331.6,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 17.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -11.4,
+    "gap_kitbox": 6.0,
+    "gap_px": 36.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 26.9,
+    "gap_kitbox": 31.5,
+    "gap_px": 45.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     331.6,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 17.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room4_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 21.7,
+    "gap_kitbox": 21.7,
+    "gap_px": 25.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     321.7,
+     374.0
+    ],
+    "bottom_dp": 486.6,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -7.1,
+    "gap_kitbox": -7.2,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     292.5,
+     334.9
+    ],
+    "bottom_dp": 598.9,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 41.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     113.2
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 11.3,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.8,
+    "gap_px": 66.5,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     330.0,
+     373.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 25.7,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -40.1,
+    "gap_kitbox": 6.0,
+    "gap_px": 25.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -40.1,
+    "gap_kitbox": 6.0,
+    "gap_px": 25.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_ball2.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 5.0,
+    "gap_kitbox": 5.0,
+    "gap_px": 56.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     306.0,
+     341.3
+    ],
+    "bottom_dp": 598.4,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 38.5,
+    "gap_kitbox": 38.6,
+    "gap_px": 91.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     337.3,
+     373.5
+    ],
+    "bottom_dp": 611.8,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_ball2_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 5.0,
+    "gap_kitbox": 5.0,
+    "gap_px": 56.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     306.0,
+     341.3
+    ],
+    "bottom_dp": 598.4,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 38.5,
+    "gap_kitbox": 38.6,
+    "gap_px": 91.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     337.3,
+     373.5
+    ],
+    "bottom_dp": 611.8,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.9,
+    "gap_px": 58.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.2,
+     374.0
+    ],
+    "bottom_dp": 552.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.9,
+    "gap_px": 58.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.2,
+     374.0
+    ],
+    "bottom_dp": 552.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 8.5,
+    "gap_kitbox": 6.0,
+    "gap_px": 51.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 32.6,
+    "gap_kitbox": 40.1,
+    "gap_px": 49.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     338.7,
+     374.0
+    ],
+    "bottom_dp": 604.7,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 8.5,
+    "gap_kitbox": 6.0,
+    "gap_px": 51.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 32.6,
+    "gap_kitbox": 40.1,
+    "gap_px": 49.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     338.7,
+     374.0
+    ],
+    "bottom_dp": 604.7,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room5_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 29.9,
+    "gap_kitbox": 29.9,
+    "gap_px": 58.0,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     329.2,
+     374.0
+    ],
+    "bottom_dp": 552.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.0,
+    "gap_kitbox": 6.0,
+    "gap_px": 55.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     105.0
+    ],
+    "bottom_dp": 593.5,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": 5.0,
+    "gap_kitbox": 5.0,
+    "gap_px": 56.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     306.0,
+     341.3
+    ],
+    "bottom_dp": 598.4,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 38.5,
+    "gap_kitbox": 38.6,
+    "gap_px": 91.2,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     337.3,
+     373.5
+    ],
+    "bottom_dp": 611.8,
+    "in_card_fade": false,
+    "lifted": 0.0,
+    "moved_x": -1.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_ball2.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -27.5,
+    "gap_kitbox": -27.4,
+    "gap_px": 7.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     303.1,
+     341.4
+    ],
+    "bottom_dp": 598.5,
+    "in_card_fade": false,
+    "lifted": 33.2,
+    "moved_x": 1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 2.2,
+    "gap_kitbox": 2.3,
+    "gap_px": 38.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.1,
+     372.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 31.3,
+    "moved_x": -1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_ball2_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -27.5,
+    "gap_kitbox": -27.4,
+    "gap_px": 7.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     303.1,
+     341.4
+    ],
+    "bottom_dp": 598.5,
+    "in_card_fade": false,
+    "lifted": 33.2,
+    "moved_x": 1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 2.2,
+    "gap_kitbox": 2.3,
+    "gap_px": 38.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.1,
+     372.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 31.3,
+    "moved_x": -1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_gift.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "gift",
+    "gap_pupbox": -33.9,
+    "gap_kitbox": -33.9,
+    "gap_px": 9.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     93.7,
+     132.7
+    ],
+    "bottom_dp": 606.6,
+    "in_card_fade": false,
+    "lifted": -32.0,
+    "moved_x": -238.1,
+    "fit": "moved_other_side",
+    "deco_overlap": []
+   }
+  ],
+  "room6_gift_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "gift",
+    "gap_pupbox": -33.9,
+    "gap_kitbox": -33.9,
+    "gap_px": 9.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     93.7,
+     132.7
+    ],
+    "bottom_dp": 606.6,
+    "in_card_fade": false,
+    "lifted": -32.0,
+    "moved_x": -238.1,
+    "fit": "moved_other_side",
+    "deco_overlap": []
+   }
+  ],
+  "room6_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 3.0,
+    "gap_px": 27.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 6.9,
+    "gap_kitbox": 4.7,
+    "gap_px": 7.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     335.6,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 23.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 3.0,
+    "gap_px": 27.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": 6.9,
+    "gap_kitbox": 4.7,
+    "gap_px": 7.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     335.6,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 23.7,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room6_all": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 3.0,
+    "gap_kitbox": 3.0,
+    "gap_px": 17.6,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.0,
+     95.2
+    ],
+    "bottom_dp": 572.1,
+    "in_card_fade": false,
+    "lifted": 0,
+    "moved_x": 3.0,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -27.5,
+    "gap_kitbox": -27.4,
+    "gap_px": 7.9,
+    "gap_ok": true,
+    "gap_warn": true,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     303.1,
+     341.4
+    ],
+    "bottom_dp": 598.5,
+    "in_card_fade": false,
+    "lifted": 33.2,
+    "moved_x": 1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "gift",
+    "gap_pupbox": -33.9,
+    "gap_kitbox": -33.9,
+    "gap_px": 9.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     93.7,
+     132.7
+    ],
+    "bottom_dp": 606.6,
+    "in_card_fade": false,
+    "lifted": -32.0,
+    "moved_x": -238.1,
+    "fit": "moved_other_side",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 2.2,
+    "gap_kitbox": 2.3,
+    "gap_px": 38.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.1,
+     372.7
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 31.3,
+    "moved_x": -1.9,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_hungry.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_hungry_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_full.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_full_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_ball2.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -8.8,
+    "gap_kitbox": -8.7,
+    "gap_px": 8.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     307.1,
+     345.4
+    ],
+    "bottom_dp": 596.6,
+    "in_card_fade": false,
+    "lifted": 44.5,
+    "moved_x": 5.8,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 17.1,
+    "gap_px": 37.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.2,
+     372.8
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 40.7,
+    "moved_x": -1.8,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_ball2_d.png": [
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -8.8,
+    "gap_kitbox": -8.7,
+    "gap_px": 8.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     307.1,
+     345.4
+    ],
+    "bottom_dp": 596.6,
+    "in_card_fade": false,
+    "lifted": 44.5,
+    "moved_x": 5.8,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 17.1,
+    "gap_px": 37.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.2,
+     372.8
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 40.7,
+    "moved_x": -1.8,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_gift.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.3,
+    "gap_kitbox": 9.4,
+    "gap_px": 26.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     325.4,
+     374.0
+    ],
+    "bottom_dp": 550.4,
+    "in_card_fade": false,
+    "lifted": 11,
+    "moved_x": 0.0,
+    "fit": "moved_for_balls",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_gift_d.png": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.3,
+    "gap_kitbox": 9.4,
+    "gap_px": 26.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     325.4,
+     374.0
+    ],
+    "bottom_dp": 550.4,
+    "in_card_fade": false,
+    "lifted": 11,
+    "moved_x": 0.0,
+    "fit": "moved_for_balls",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_night.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 15.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": -1.3,
+    "gap_kitbox": 19.5,
+    "gap_px": 4.1,
+    "gap_ok": false,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     335.7,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 33.2,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_night_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": 6.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 15.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_1",
+    "gap_pupbox": -1.3,
+    "gap_kitbox": 19.5,
+    "gap_px": 4.1,
+    "gap_ok": false,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     335.7,
+     374.0
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 33.2,
+    "moved_x": 0.0,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_grown.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -23.3,
+    "gap_kitbox": -0.5,
+    "gap_px": 28.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_grown_d.png": [
+   {
+    "id": "bowl",
+    "gap_pupbox": -23.3,
+    "gap_kitbox": -0.5,
+    "gap_px": 28.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ],
+  "room7_all": [
+   {
+    "id": "gift",
+    "gap_pupbox": 9.3,
+    "gap_kitbox": 9.4,
+    "gap_px": 26.4,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     325.4,
+     374.0
+    ],
+    "bottom_dp": 550.4,
+    "in_card_fade": false,
+    "lifted": 11,
+    "moved_x": 0.0,
+    "fit": "moved_for_balls",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_back",
+    "gap_pupbox": -8.8,
+    "gap_kitbox": -8.7,
+    "gap_px": 8.1,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     307.1,
+     345.4
+    ],
+    "bottom_dp": 596.6,
+    "in_card_fade": false,
+    "lifted": 44.5,
+    "moved_x": 5.8,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "bowl",
+    "gap_pupbox": -0.5,
+    "gap_kitbox": -0.5,
+    "gap_px": 27.7,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     38.1,
+     96.6
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 15.2,
+    "moved_x": 6.5,
+    "fit": "ok",
+    "deco_overlap": []
+   },
+   {
+    "id": "ball_2_front",
+    "gap_pupbox": 17.1,
+    "gap_kitbox": 17.1,
+    "gap_px": 37.9,
+    "gap_ok": true,
+    "gap_warn": false,
+    "dog_overlap_px": 0,
+    "in_360": true,
+    "in_safe": true,
+    "screen_x": [
+     333.2,
+     372.8
+    ],
+    "bottom_dp": 615.0,
+    "in_card_fade": false,
+    "lifted": 40.7,
+    "moved_x": -1.8,
+    "fit": "ok",
+    "deco_overlap": []
+   }
+  ]
+ },
+ "handoff": [
+  "pupF_kit.propHtml 그림자 = 폭 × 0.17(5 ~ 20) 한 개. 이 값표는 그릇 0.20w · 상자 0.20w · 공 0.30w + 핵 그림자(위 shadow). 키트 담당이 바꿀 때 이 값으로",
+  "pupF_kit LIVE 그릇은 room/items/bowl.png 한 장(가득 · 빈 두 가지). 카드 그릇 칸 0 ~ 5 와 맞추려면 placed/lv{k}/bowl_{n}.png 로",
+  "pupF_room PROP 은 원본(live/bowl_{n} · ball · gift_floor)을 직접 씀. placed/lv{k}/* 로 바꾸면 선 굵기 3px · 채도 · 테두리 정리가 단계마다 맞음(body = 그림 전체 폭, foot = 그림 아래 끝)",
+  "live/ball.png 은 돌리지 않은 공으로 바뀜(칸 954 × 960 그대로). pupF_room PROP.ball.body 는 [6, 946], foot 959 로 고치면 정확함",
+  "공 두 개 중 앞 공 + 3%(깊이 32px 마다 + 6%). 키트 liveProps 는 같은 폭",
+  "키트 liveProps 공 두 개 식(묶음 가운데를 화면 끝에서 먼저 막음)은 1 · 6 · 7단계에서 뒤 공이 스댕이 그림에 붙거나 겹침(1단계 2,729px 겹침). 2 ~ 5단계 x − 1 은 앞 공 + 3% 때문에 374dp 안으로 민 값. 이 값표 kit_diff 자리로 바꾸거나 layout 식(간격 0.9w → 0.25w, 크기 1.0 → 0.8, 스댕이 그림과 8 앱px)을 옮길 것",
+  "상자 자리는 단계마다 하나(공이 생기거나 없어져도 상자가 뛰지 않게). 6단계는 오른쪽 뒤에 공 묶음과 상자가 같이 들어갈 자리가 없어 그릇 오른쪽 앞(269, 372)으로, 7단계는 위로 11",
+  "어둡게: 키트는 brightness(mul) 한 값. 방 끝 띠(gradient) 자리는 rooms.k.place.*.dark 값으로",
+  "꾸미기 화면: 살아 있는 요소가 보이는 동안 floor_l · floor_r · back(5단계 floor_r_back)에 꾸미기 소품을 두지 않음",
+  "밤: pupF_room 은 남색 덮개 + 문 밖 달 · 별. 이 값표 밤 판(big/room{k}_night)은 달 · 별 그림 없이 창 · 바닥 달빛만"
+ ],
+ "src_clean": {
+  "bowl_0.png": 0,
+  "bowl_1.png": 0,
+  "bowl_2.png": 0,
+  "bowl_3.png": 0,
+  "bowl_4.png": 0,
+  "bowl_5.png": 0,
+  "bottle_0.png": 0,
+  "bottle_1.png": 0,
+  "bottle_2.png": 0,
+  "bottle_3.png": 0,
+  "bottle_4.png": 0,
+  "bottle_5.png": 0,
+  "gift_floor.png": 0,
+  "heart.png": 0,
+  "ball.png": 1914
+ },
+ "kit_diff": {
+  "rule": "키트 liveProps 값에서 옮긴 것(615dp 올림 제외). 이유: 키트 식이 화면 끝 여백(38dp)을 넘거나 스댕이 그림과 8 앱px 안으로 붙음(1단계 공 2개는 스댕이 몸과 2,729px 겹쳤음), 7단계 상자 · 공, 6단계 상자 · 공이 서로 겹침",
+  "list": [
+   "1단계 bowl x +12.5",
+   "1단계 ball_2_back x +25.5 크기 × 0.8 간격 0.50w",
+   "1단계 ball_2_front x +3.5 크기 × 0.8",
+   "2단계 ball_2_back x -1.0",
+   "2단계 ball_2_front x -1.0",
+   "3단계 ball_2_back x -1.0",
+   "3단계 ball_2_front x -1.0",
+   "4단계 ball_2_back x -1.0",
+   "4단계 ball_2_front x -1.0",
+   "5단계 ball_2_back x -1.0",
+   "5단계 ball_2_front x -1.0",
+   "6단계 bowl x +3.0",
+   "6단계 ball_2_back x +1.9 간격 0.80w",
+   "6단계 ball_2_front x -1.9",
+   "6단계 gift x -238.1 y +32.0",
+   "7단계 bowl x +6.5",
+   "7단계 ball_2_back x +5.8 간격 0.70w",
+   "7단계 ball_2_front x -1.8",
+   "7단계 gift y -11.0"
+  ]
+ }
+}

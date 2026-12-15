@@ -1,0 +1,185 @@
+{
+ "about": "창밖 그림(1600x700)을 앱 방(720x465)에 놓는 값. 앱 x = xc + (u - 800) x scale, 앱 y = top + v x scale(u, v = 그림 px). 가로 가운데 = 창 가운데 x(theme_action.md 1.4). 배율과 세로 자리는 보이는 유리에 나무 밑동, 덤불, 흙길이 같이 들도록 방마다 정함(rows_seen = 보이는 그림 행). 1~3단계는 앱 방에 유리가 보이지 않아 창밖 층 없음(전체 보기 넓은 원본은 따로)",
+ "files": {
+  "day": "rt_forest_view_day.png",
+  "night": "rt_forest_view_night.png",
+  "motion": "rt_forest_view_motion.png",
+  "wall": "rt_forest_wall.png",
+  "floor": "rt_forest_floor.png",
+  "floor_grain": "rt_forest_floor_grain.png",
+  "floor_grain_v": "rt_forest_floor_grain_v.png",
+  "rug": "rt_forest_rug.png"
+ },
+ "rooms": {
+  "4": {
+   "xc": 536.5,
+   "scale": 0.373,
+   "top": -42.4,
+   "view_w": 596.8,
+   "view_h": 261.1,
+   "rows_seen": [
+    114,
+    600
+   ],
+   "cols_seen": [
+    500,
+    1100
+   ],
+   "note": "마당 문 유리(가운데 흙길, 위는 v 114부터, 양쪽 큰 기둥과 뿌리는 뺌)",
+   "motion": {
+    "y_start": 83.7,
+    "y_end": 634.3,
+    "x_start": 820,
+    "x_end": 760,
+    "visible_rows": [
+     113.7,
+     604.3
+    ],
+    "app_rows": [
+     0,
+     183
+    ],
+    "app_cols": [
+     496,
+     570
+    ],
+    "rows_per_sec": 137.7,
+    "seen_sec": 4.0,
+    "whole_leaf_sec": 3.13,
+    "leaf_app_px": 22.4
+   }
+  },
+  "5": {
+   "xc": 75.4,
+   "scale": 0.2308,
+   "top": -30.1,
+   "view_w": 369.3,
+   "view_h": 161.6,
+   "rows_seen": [
+    130,
+    508
+   ],
+   "cols_seen": [
+    430,
+    1170
+   ],
+   "note": "왼쪽 위 창(앱 방 왼쪽 밖까지 이어짐)",
+   "motion": {
+    "y_start": 100.2,
+    "y_end": 541.5,
+    "x_start": 820,
+    "x_end": 760,
+    "visible_rows": [
+     130.2,
+     511.5
+    ],
+    "app_rows": [
+     0,
+     88
+    ],
+    "app_cols": [
+     50,
+     97
+    ],
+    "rows_per_sec": 110.3,
+    "seen_sec": 4.0,
+    "whole_leaf_sec": 2.91,
+    "leaf_app_px": 13.8
+   }
+  },
+  "6": {
+   "xc": 364.0,
+   "scale": 0.2857,
+   "top": -38.7,
+   "view_w": 457.1,
+   "view_h": 200.0,
+   "rows_seen": [
+    135,
+    400
+   ],
+   "cols_seen": [
+    270,
+    1330
+   ],
+   "note": "침대 위 창",
+   "motion": {
+    "y_start": 105.4,
+    "y_end": 434.9,
+    "x_start": 820,
+    "x_end": 760,
+    "visible_rows": [
+     135.4,
+     404.9
+    ],
+    "app_rows": [
+     0,
+     77
+    ],
+    "app_cols": [
+     333,
+     390
+    ],
+    "rows_per_sec": 82.4,
+    "seen_sec": 4.0,
+    "whole_leaf_sec": 2.54,
+    "leaf_app_px": 17.1
+   }
+  },
+  "7": {
+   "xc": 392.0,
+   "scale": 0.2836,
+   "top": -31.9,
+   "view_w": 453.8,
+   "view_h": 198.6,
+   "rows_seen": [
+    112,
+    410
+   ],
+   "cols_seen": [
+    262,
+    1338
+   ],
+   "note": "커튼 사이 유리",
+   "motion": {
+    "y_start": 82.4,
+    "y_end": 438.6,
+    "x_start": 820,
+    "x_end": 760,
+    "visible_rows": [
+     112.4,
+     408.6
+    ],
+    "app_rows": [
+     0,
+     84
+    ],
+    "app_cols": [
+     361,
+     418
+    ],
+    "rows_per_sec": 89.0,
+    "seen_sec": 4.0,
+    "whole_leaf_sec": 2.65,
+    "leaf_app_px": 17.0
+   }
+  }
+ },
+ "motion": {
+  "sprite": "rt_forest_view_motion.png",
+  "size_view_px": 60,
+  "sec": 4.0,
+  "plays": "들어올 때 한 번, 창밖 구경(VIEW) 때 한 번",
+  "path": "창밖 그림 좌표, 잎 가운데 기준. x 820 → 760(일정한 속도), y 는 방마다 rooms.{k}.motion.y_start → y_end(일정한 속도). 가로로 ±36px 두 번 흔들림(sin, 2초 주기), 회전 -20° → 25°(ease-in-out), 처음 0.3초 투명도 0 → 1, 마지막 0.4초 1 → 0. 창 마스크 밖은 그리지 않음",
+  "path_rule": "y_start = 그 방 유리에 보이는 첫 행 - 잎 크기 절반, y_end = 보이는 마지막 행 + 잎 크기 절반. 0초에 잎 아래 끝이 유리 위 끝에 닿아 바로 들어오기 시작하고 4초에 잎 위 끝이 유리 아래 끝을 막 벗어남. 그래서 4초 내내 잎이 유리 안에 보이고 처음, 마지막 투명도 변화도 유리 안에서 일어남. 보이는 행 = 잎이 지나는 가로 띠(x 724~856 ± 잎 절반)에서 창 마스크가 0.5 넘는 행(검수 12-04: 그림 전체 높이 -60 → 760 으로 잡으면 6단계는 4초 중 1.3초만 보였음)",
+  "night": "밤 그림에서도 같은 나뭇잎(밝기 x 0.55)"
+ },
+ "floor_pick": {
+  "1": "rt_forest_floor.png",
+  "2": "rt_forest_floor.png",
+  "3": "rt_forest_floor_grain.png",
+  "4": "rt_forest_floor_grain.png",
+  "6": "rt_forest_floor_grain_v.png",
+  "7": "rt_forest_floor_grain_v.png"
+ },
+ "floor_note": "1, 2단계 바닥은 널 선이 없어 이음 선이 있는 타일, 3, 4단계는 방 그림에 가로 널 선이 이미 있어 결만 있는 타일. 6, 7단계는 이음선이 위쪽 한 점으로 모이는 원근이라 세로 결 타일을 그 점 둘레로 부채꼴로 깜(_parts/floor_vp.json, make_floorvp.py). 5단계 현관은 회색 정사각 타일(가로, 세로 이음)이라 결을 깔면 칸 안에 줄무늬가 겹쳐 결 없이 밝기만 한 값으로 옮김(floor_pick 에 없음 = 결 없음). 선이 두 벌로 겹치지 않게 한 것. 밝기 L 옮김 = floor_mean + floor_amp x (타일 - 0.5) x 2 = -5.0 + 1.0 x … (-6 ~ -4, theme_action.md 1.4 의 ±6 안 어두운 끝), 결 없는 방은 -5.0"
+}

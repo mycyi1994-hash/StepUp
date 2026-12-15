@@ -12,10 +12,10 @@ STEPUP_BUNDLE_ID = com.stepup.ios
 DEVELOPMENT_TEAM =
 
 // 보이는 판(안드로이드 versionName 과 같이 간다)
-MARKETING_VERSION = 1.23.0
+MARKETING_VERSION = 1.23.1
 // 빌드 번호 = 스토어 번호(1 ~ 999). 안드로이드 스토어 versionCode(releaseVersionCode)와 같은 수를 쓴다 —
 // 서버의 강제 업데이트(app_min_version_code, 0120)가 두 앱을 한 숫자로 본다. 앱은 이 값 % 1000 을 x-stepup-version 으로 보낸다.
-CURRENT_PROJECT_VERSION = 32
+CURRENT_PROJECT_VERSION = 33
 // App Store 의 앱 번호(숫자 — App Store Connect › 앱 정보 › Apple ID). 비어 있으면 자리 값(AppStoreLink.placeholderID) — 업데이트 버튼은 App Store 검색을 연다
 STEPUP_APP_STORE_ID =
 

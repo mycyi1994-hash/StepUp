@@ -5,5 +5,5 @@
     <color name="night">#FFFFFF</color>
     <color name="volt">#1F5EFF</color>
     <!-- 런처 아이콘 바닥. 홈 화면에서 아이콘이 배경에 묻지 않게 짙은 네이비로 둔다. -->
-    <color name="ic_launcher_background">#101D40</color>
+    <color name="ic_launcher_background">#000000</color>
 </resources>

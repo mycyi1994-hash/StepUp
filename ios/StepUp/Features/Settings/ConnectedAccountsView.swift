@@ -14,7 +14,7 @@ struct ConnectedAccountsView: View {
     @State private var logoutOpen = false
     @State private var loggingOut = false
     @State private var contactOpen = false
-    @State private var wallet: WalletWeb3State = .checking
+    @State private var wallet: WalletAddressState = .checking
     @State private var walletOpen = false
     @State private var walletReads = 0
     @Environment(\.scenePhase) private var scenePhase
@@ -35,7 +35,7 @@ struct ConnectedAccountsView: View {
         .task(id: walletReads) { await readWallet() }
         .onChange(of: scenePhase) { _, now in if now == .active, wallet != .checking { walletReads += 1 } }
         .sheet(isPresented: $walletOpen, onDismiss: { walletReads += 1 }) {
-            WalletConnectSheet().presentationDetents([.large])
+            WalletAddressSheet().presentationDetents([.large])
         }
         .sheet(isPresented: $logoutOpen) {
             LogoutSheet(busy: loggingOut, onLogout: { Task { await logout() } }, onCancel: { logoutOpen = false })
@@ -60,7 +60,7 @@ struct ConnectedAccountsView: View {
             wallet = .signedOut
             return
         }
-        switch await WalletLinkAPI(service: model.service).linked() {
+        switch await WalletAddressAPI(service: model.service).linked() {
         case .linked: wallet = .linked
         case .notLinked: wallet = .notLinked
         case .signIn: wallet = .signedOut
@@ -112,7 +112,7 @@ struct ConnectedAccountsContent: View {
     var onAskLogout: () -> Void = {}
     var onAskDelete: () -> Void = {}
     /// 지갑 주소 연결 줄 — nil 이면 두지 않는다
-    var wallet: WalletWeb3State?
+    var wallet: WalletAddressState?
     var onConnectWallet: () -> Void = {}
 
     var body: some View {
@@ -132,7 +132,7 @@ struct ConnectedAccountsContent: View {
                         }
                         .frame(maxWidth: .infinity, alignment: .leading)
                         switch signedIn {
-                        case true?: V3Chip(text: L("set_wallet_linked"), tint: .green)
+                        case true?: V3Chip(text: L("set_account_linked"), tint: .green)
                         case nil: V3Chip(text: L("set_checking"), tint: .gray)
                         case false?: V3Chip(text: L("set_not_connected"), tint: .amber)
                         }
@@ -166,21 +166,21 @@ struct ConnectedAccountsContent: View {
     }
 }
 
-/// WEB3 지갑 카드(안드로이드 `AccountCard` — 주황 칸 56 · 이름 20 Bold · 상태 한 줄 또는 연결됨 칩).
+/// 지갑 주소 카드(안드로이드 `AccountCard` — 주황 칸 56 · 이름 20 Bold · 상태 한 줄 또는 연결됨 칩).
 /// 연결 전이거나 서버에서 읽지 못했으면 누르면 지갑 고르기(탭만으로 연결됨을 보이지 않는다)
 private struct ConnectedWalletCard: View {
-    let state: WalletWeb3State
+    let state: WalletAddressState
     let onConnect: () -> Void
 
     private var canConnect: Bool { state == .notLinked || state == .unknown }
 
-    private var subtitleKey: String? {
+    private var subtitle: String? {
         switch state {
         case .linked: return nil
-        case .checking: return "set_checking"
-        case .notLinked: return "set_wallet_connect"
-        case .unknown: return "set_wallet_unknown"
-        case .signedOut: return "set_not_connected"
+        case .checking: return L("set_checking")
+        case .notLinked: return L("set_wallet_link")
+        case .unknown: return L("set_wallet_unknown")
+        case .signedOut: return L("set_not_connected")
         }
     }
 
@@ -190,13 +190,13 @@ private struct ConnectedWalletCard: View {
             HStack(spacing: 16) {
                 V3IconTile(systemImage: "wallet.bifold", tint: .amber, size: 56)
                 VStack(alignment: .leading, spacing: 0) {
-                    Text(L("set_web3_wallet")).runText(20, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
-                    if let subtitleKey {
-                        Text(L(subtitleKey)).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
+                    Text(L("set_wallet_address")).runText(20, .bold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                    if let subtitle {
+                        Text(subtitle).runText(15, .medium).foregroundStyle(StepUpColors.secondaryLabel).lineLimit(2)
                     }
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
-                if state == .linked { V3Chip(text: L("set_wallet_linked"), tint: .green) }
+                if state == .linked { V3Chip(text: L("set_account_linked"), tint: .green) }
             }
             .padding(.horizontal, 18)
             .padding(.vertical, 16)

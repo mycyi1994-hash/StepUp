@@ -1,27 +1,5 @@
 import SwiftUI
 
-/// 시트 머리 — 제목 · 닫기
-struct SheetHeader: View {
-    let title: String
-    let close: () -> Void
-
-    var body: some View {
-        HStack {
-            Text(title)
-                .stepUpText(StepUpType.section)
-                .foregroundStyle(StepUpColors.label)
-            Spacer()
-            Button(action: close) {
-                Image(systemName: "xmark")
-                    .font(.system(size: 16, weight: .semibold))
-                    .foregroundStyle(StepUpColors.secondaryLabel)
-                    .frame(width: 44, height: 44)
-            }
-            .accessibilityLabel(L("common_close"))
-        }
-    }
-}
-
 // MARK: - 수리
 
 /// 수리 시트(안드로이드 `ShoeRepairSheet` — 서버 0116 `sneaker_repair_v2`). 한 켤레 가득 · 무료가 남았으면 0 SUP.
@@ -146,7 +124,7 @@ struct ShoeRepairContent: View {
         }
     }
 
-    private var subtitle: String { name + " " + String(format: "No. %04lld", current.mintNumber) }
+    private var subtitle: String { name + " " + String(format: "No. %04lld", current.serialNumber) }
     private var dark: Bool { scheme == .dark }
 
     /// 안드로이드 `RepairHero` — 고리 196(선 13) · 가운데 옅은 원 150 · 신발 128 × 96, 아래 "15.6분 → 60분"(34 · 단위 0.5)
@@ -422,7 +400,7 @@ struct ShoePointsContent: View {
         }
     }
 
-    private var nameNo: String { name + " " + String(format: "No. %04lld", shoe.mintNumber) }
+    private var nameNo: String { name + " " + String(format: "No. %04lld", shoe.serialNumber) }
     private var lowers: Bool {
         draft.efficiency < saved.efficiency || draft.comfort < saved.comfort || draft.durability < saved.durability || draft.luck < saved.luck
     }

@@ -1,0 +1,1730 @@
+{
+ "lv2": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 527,
+   "master_h": 553,
+   "files": {
+    "call.json": {
+     "refId": "img_9",
+     "w": 424,
+     "h": 445,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "8bd0780e"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 466,
+     "h": 489,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "10d8fa26"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 418,
+     "h": 439,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "21fe6c35"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 444,
+     "h": 466,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "390bba16"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 446,
+     "h": 468,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "aaeeda10"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 418,
+     "h": 439,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "21fe6c35"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 427,
+     "h": 448,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "499c2670"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 527,
+     "h": 553,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "829b1753"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 437,
+     "h": 459,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "cd26f737"
+    },
+    "sleep.json": {
+     "refId": "img_11",
+     "w": 418,
+     "h": 439,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "21fe6c35"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 413,
+     "h": 433,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "c0a3e9bb"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 418,
+     "h": 439,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "21fe6c35"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 444,
+     "h": 466,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "390bba16"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 448,
+     "h": 470,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a2cfb7e5"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 454,
+   "master_h": 248,
+   "files": {
+    "call.json": {
+     "refId": "img_10",
+     "w": 365,
+     "h": 199,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a00bfbdd"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 395,
+     "h": 216,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "3c78f89f"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 360,
+     "h": 196,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "74969f0f"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 383,
+     "h": 209,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "c3502394"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 373,
+     "h": 203,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "11231ad0"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 360,
+     "h": 196,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "74969f0f"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 368,
+     "h": 201,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "7c64a44c"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 454,
+     "h": 248,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "fa951383"
+    },
+    "play.json": {
+     "refId": "img_12",
+     "w": 377,
+     "h": 206,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "346760ac"
+    },
+    "sleep.json": {
+     "refId": "img_12",
+     "w": 360,
+     "h": 196,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "74969f0f"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 356,
+     "h": 194,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "029e149e"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 360,
+     "h": 196,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "74969f0f"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 383,
+     "h": 209,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "c3502394"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 376,
+     "h": 205,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "f0158c07"
+    }
+   }
+  }
+ },
+ "lv3": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 497,
+   "master_h": 578,
+   "files": {
+    "call.json": {
+     "refId": "img_9",
+     "w": 399,
+     "h": 464,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "6dca7026"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 440,
+     "h": 512,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "c6dfeb94"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 402,
+     "h": 468,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "b210c0cf"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 435,
+     "h": 507,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "170e1cf2"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 447,
+     "h": 520,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "0119254d"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 394,
+     "h": 458,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "29723800"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 405,
+     "h": 471,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "775e8069"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 497,
+     "h": 578,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "3e8de1df"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 409,
+     "h": 476,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "f254c72d"
+    },
+    "sleep.json": {
+     "refId": "img_9",
+     "w": 400,
+     "h": 466,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "91829259"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 394,
+     "h": 458,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "29723800"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 394,
+     "h": 458,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "29723800"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 435,
+     "h": 507,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "170e1cf2"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 420,
+     "h": 489,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "27fcaa87"
+    },
+    "zoom.json": {
+     "refId": "img_9",
+     "w": 447,
+     "h": 520,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "0119254d"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 453,
+   "master_h": 306,
+   "files": {
+    "call.json": {
+     "refId": "img_10",
+     "w": 363,
+     "h": 245,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "dfcdbc59"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 394,
+     "h": 266,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "75f63487"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 366,
+     "h": 247,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "efab5732"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 397,
+     "h": 268,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "a5ef9605"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 380,
+     "h": 256,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "8b54fe63"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 359,
+     "h": 242,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "87dac3d0"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 369,
+     "h": 249,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "4b8ee032"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 453,
+     "h": 306,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "8c4bf2bb"
+    },
+    "play.json": {
+     "refId": "img_12",
+     "w": 372,
+     "h": 251,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "43ce9834"
+    },
+    "sleep.json": {
+     "refId": "img_10",
+     "w": 365,
+     "h": 246,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "5db36dc3"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 359,
+     "h": 242,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "87dac3d0"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 359,
+     "h": 242,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "87dac3d0"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 397,
+     "h": 268,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "a5ef9605"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 374,
+     "h": 252,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "fa53dc2b"
+    },
+    "zoom.json": {
+     "refId": "img_10",
+     "w": 380,
+     "h": 256,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "8b54fe63"
+    }
+   }
+  }
+ },
+ "lv4": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 508,
+   "master_h": 591,
+   "files": {
+    "call.json": {
+     "refId": "img_9",
+     "w": 408,
+     "h": 475,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "8927a048"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 452,
+     "h": 526,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "8aa6cbc4"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 412,
+     "h": 480,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "4be4cb74"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 435,
+     "h": 506,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "9e39bf2e"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 449,
+     "h": 523,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "36b77c4a"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 404,
+     "h": 471,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "665e49ad"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 406,
+     "h": 473,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "28a5e059"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 508,
+     "h": 591,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "8faf6117"
+    },
+    "play.json": {
+     "refId": "img_10",
+     "w": 438,
+     "h": 510,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "3a838469"
+    },
+    "sleep.json": {
+     "refId": "img_9",
+     "w": 411,
+     "h": 479,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "f65e7e58"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 408,
+     "h": 475,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "8927a048"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 404,
+     "h": 471,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "665e49ad"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 438,
+     "h": 510,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "3a838469"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 428,
+     "h": 499,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "71c07e00"
+    },
+    "zoom.json": {
+     "refId": "img_9",
+     "w": 449,
+     "h": 523,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "36b77c4a"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 460,
+   "master_h": 377,
+   "files": {
+    "call.json": {
+     "refId": "img_10",
+     "w": 370,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "b15dba08"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 402,
+     "h": 329,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "93a88912"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 374,
+     "h": 306,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "2f7ae1df"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 394,
+     "h": 323,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "b43c175a"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 384,
+     "h": 315,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a3f032f2"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 367,
+     "h": 300,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "dec24717"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 368,
+     "h": 301,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "6db690ac"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 460,
+     "h": 377,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "c0f4b89b"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 397,
+     "h": 325,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "22a0ed2f"
+    },
+    "sleep.json": {
+     "refId": "img_10",
+     "w": 372,
+     "h": 305,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "de68d2cf"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 370,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "b15dba08"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 367,
+     "h": 300,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "dec24717"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 397,
+     "h": 325,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "22a0ed2f"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 379,
+     "h": 310,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "626ee290"
+    },
+    "zoom.json": {
+     "refId": "img_10",
+     "w": 384,
+     "h": 315,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a3f032f2"
+    }
+   }
+  }
+ },
+ "lv5": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 640,
+   "master_h": 672,
+   "files": {
+    "call.json": {
+     "refId": "img_9",
+     "w": 514,
+     "h": 540,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "01026ec5"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 568,
+     "h": 597,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "e2c84d3c"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 519,
+     "h": 545,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "f2ed3964"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 540,
+     "h": 568,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "ca604308"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 550,
+     "h": 578,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "a2f9f787"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 509,
+     "h": 535,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "099e03b7"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 515,
+     "h": 541,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "cdca5f61"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 640,
+     "h": 672,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "3aa65750"
+    },
+    "play.json": {
+     "refId": "img_10",
+     "w": 532,
+     "h": 559,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "57dd4fe3"
+    },
+    "sleep.json": {
+     "refId": "img_9",
+     "w": 517,
+     "h": 543,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "e447bb07"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 512,
+     "h": 538,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "671ab1b2"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 511,
+     "h": 536,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "502940b1"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 539,
+     "h": 567,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "0065d14a"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 540,
+     "h": 568,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "ca604308"
+    },
+    "zoom.json": {
+     "refId": "img_9",
+     "w": 550,
+     "h": 578,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "a2f9f787"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 539,
+   "master_h": 379,
+   "files": {
+    "call.json": {
+     "refId": "img_10",
+     "w": 433,
+     "h": 305,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a72aeb48"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 470,
+     "h": 331,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "8619a041"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 437,
+     "h": 308,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "6c5c9fee"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 455,
+     "h": 320,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "9770cb53"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 444,
+     "h": 313,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "938d8f68"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 429,
+     "h": 302,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "c789c0e6"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 434,
+     "h": 305,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a49c4f2d"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 539,
+     "h": 379,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "86a428dd"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 448,
+     "h": 316,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "5de07995"
+    },
+    "sleep.json": {
+     "refId": "img_10",
+     "w": 436,
+     "h": 307,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "e2f876bf"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 431,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "a15b4ce4"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 430,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "42dd8e6d"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 454,
+     "h": 320,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "648f5b6c"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 444,
+     "h": 313,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "938d8f68"
+    },
+    "zoom.json": {
+     "refId": "img_10",
+     "w": 444,
+     "h": 313,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "938d8f68"
+    }
+   }
+  }
+ },
+ "lv6": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 657,
+   "master_h": 729,
+   "files": {
+    "call.json": {
+     "refId": "img_9",
+     "w": 544,
+     "h": 604,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "40d9f8bd"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 594,
+     "h": 659,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "23357e51"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 546,
+     "h": 606,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "5c504542"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 578,
+     "h": 641,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "e7eabd7f"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 610,
+     "h": 677,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "520af394"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 536,
+     "h": 594,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "acea7c1c"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 541,
+     "h": 600,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "b61d2688"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 657,
+     "h": 729,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "ffff6eb0"
+    },
+    "play.json": {
+     "refId": "img_10",
+     "w": 584,
+     "h": 648,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "39e233c4"
+    },
+    "sleep.json": {
+     "refId": "img_9",
+     "w": 544,
+     "h": 604,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "40d9f8bd"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 548,
+     "h": 608,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "d4b6e758"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 536,
+     "h": 594,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "acea7c1c"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 580,
+     "h": 643,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "657cb41e"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 577,
+     "h": 640,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "889f7cf2"
+    },
+    "zoom.json": {
+     "refId": "img_9",
+     "w": 598,
+     "h": 664,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "5c5c7c0f"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 697,
+   "master_h": 395,
+   "files": {
+    "call.json": {
+     "refId": "img_10",
+     "w": 577,
+     "h": 327,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "7409bbe8"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 619,
+     "h": 351,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "2c7edfe6"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 579,
+     "h": 328,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "8e35cf0e"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 612,
+     "h": 347,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "3a1caa66"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 602,
+     "h": 341,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "c21dd348"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 568,
+     "h": 322,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "d7f8bae2"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 573,
+     "h": 324,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "c12ff798"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 697,
+     "h": 395,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "0851a8ce"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 619,
+     "h": 350,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "799ddd3e"
+    },
+    "sleep.json": {
+     "refId": "img_10",
+     "w": 577,
+     "h": 327,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "7409bbe8"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 581,
+     "h": 329,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "a8513e62"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 568,
+     "h": 322,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "d7f8bae2"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 615,
+     "h": 348,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "14e405f5"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 597,
+     "h": 338,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "86b0fab3"
+    },
+    "zoom.json": {
+     "refId": "img_10",
+     "w": 597,
+     "h": 338,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "86b0fab3"
+    }
+   }
+  }
+ },
+ "lv7": {
+  "head_base": {
+   "master": "levelup.json",
+   "master_refId": "img_10",
+   "master_w": 695,
+   "master_h": 810,
+   "files": {
+    "bring.json": {
+     "refId": "img_12",
+     "w": 628,
+     "h": 733,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "282f1f97"
+    },
+    "call.json": {
+     "refId": "img_9",
+     "w": 558,
+     "h": 651,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "620ab1d7"
+    },
+    "dress.json": {
+     "refId": "img_8",
+     "w": 615,
+     "h": 717,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "ab536d65"
+    },
+    "eat.json": {
+     "refId": "img_10",
+     "w": 562,
+     "h": 656,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "0ba99e93"
+    },
+    "gift.json": {
+     "refId": "img_11",
+     "w": 585,
+     "h": 682,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "16a4b83f"
+    },
+    "hello.json": {
+     "refId": "img_10",
+     "w": 583,
+     "h": 680,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "eab0db88"
+    },
+    "idle.json": {
+     "refId": "img_7",
+     "w": 551,
+     "h": 643,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "35b20014"
+    },
+    "idle_loop.json": {
+     "refId": "img_7",
+     "w": 562,
+     "h": 656,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "0ba99e93"
+    },
+    "levelup.json": {
+     "refId": "img_10",
+     "w": 695,
+     "h": 810,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 23,
+     "hash": "a96f23f3"
+    },
+    "play.json": {
+     "refId": "img_10",
+     "w": 588,
+     "h": 686,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "a5e2dbff"
+    },
+    "sleep.json": {
+     "refId": "img_9",
+     "w": 560,
+     "h": 653,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "fbba071a"
+    },
+    "sleep_loop.json": {
+     "refId": "img_6",
+     "w": 554,
+     "h": 646,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "dacf9a8f"
+    },
+    "touch.json": {
+     "refId": "img_8",
+     "w": 554,
+     "h": 646,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "dacf9a8f"
+    },
+    "walked.json": {
+     "refId": "img_9",
+     "w": 579,
+     "h": 676,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "b849e317"
+    },
+    "yawn.json": {
+     "refId": "img_10",
+     "w": 590,
+     "h": 688,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "fc7b927b"
+    },
+    "zoom.json": {
+     "refId": "img_9",
+     "w": 586,
+     "h": 683,
+     "parent": "head_base_rig",
+     "where": "root",
+     "ind": 15,
+     "hash": "2fd67098"
+    }
+   }
+  },
+  "body": {
+   "master": "levelup.json",
+   "master_refId": "img_11",
+   "master_w": 645,
+   "master_h": 374,
+   "files": {
+    "bring.json": {
+     "refId": "img_13",
+     "w": 563,
+     "h": 326,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "823ce671"
+    },
+    "call.json": {
+     "refId": "img_10",
+     "w": 518,
+     "h": 300,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "7ab843a2"
+    },
+    "dress.json": {
+     "refId": "img_9",
+     "w": 561,
+     "h": 325,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "fdc39bf5"
+    },
+    "eat.json": {
+     "refId": "img_11",
+     "w": 522,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 18,
+     "hash": "eaf0fd95"
+    },
+    "gift.json": {
+     "refId": "img_12",
+     "w": 543,
+     "h": 315,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 21,
+     "hash": "249e5061"
+    },
+    "hello.json": {
+     "refId": "img_11",
+     "w": 526,
+     "h": 305,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "6a546cb4"
+    },
+    "idle.json": {
+     "refId": "img_8",
+     "w": 512,
+     "h": 297,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "a90c83fd"
+    },
+    "idle_loop.json": {
+     "refId": "img_8",
+     "w": 522,
+     "h": 303,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "eaf0fd95"
+    },
+    "levelup.json": {
+     "refId": "img_11",
+     "w": 645,
+     "h": 374,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 24,
+     "hash": "6761c9b2"
+    },
+    "play.json": {
+     "refId": "img_11",
+     "w": 546,
+     "h": 316,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 20,
+     "hash": "b49c2646"
+    },
+    "sleep.json": {
+     "refId": "img_10",
+     "w": 520,
+     "h": 301,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "fb564739"
+    },
+    "sleep_loop.json": {
+     "refId": "img_7",
+     "w": 514,
+     "h": 298,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "3afd9093"
+    },
+    "touch.json": {
+     "refId": "img_9",
+     "w": 514,
+     "h": 298,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "3afd9093"
+    },
+    "walked.json": {
+     "refId": "img_10",
+     "w": 538,
+     "h": 312,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 19,
+     "hash": "bf51c016"
+    },
+    "yawn.json": {
+     "refId": "img_11",
+     "w": 534,
+     "h": 310,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 17,
+     "hash": "65aa647c"
+    },
+    "zoom.json": {
+     "refId": "img_10",
+     "w": 526,
+     "h": 305,
+     "parent": "body_rig",
+     "where": "root",
+     "ind": 16,
+     "hash": "6a546cb4"
+    }
+   }
+  }
+ }
+}

@@ -112,6 +112,8 @@ internal fun FlashLobbyV3(
     onReconnect: () -> Unit,
     onLeave: () -> Unit,
     onOtherFlashes: () -> Unit,
+    /** 머리의 "나가기" — 물은 뒤 방에서 나오고 번개 참여도 취소한다. null 이면 두지 않는다 */
+    onExit: (() -> Unit)? = null,
     /** 화면 검사가 시각을 고정할 때 — null 이면 지금 */
     fixedNow: Long? = null,
 ) {
@@ -127,7 +129,7 @@ internal fun FlashLobbyV3(
     val canAct = lobby && party.inRoom && party.problem != PartyProblem.NETWORK
     Box(Modifier.fillMaxSize().background(c.background).testTag("party-lobby")) {
         Column(Modifier.fillMaxSize().statusBarsPadding()) {
-            FlashLobbyHeader(hostName, onBack, onShare)
+            FlashLobbyHeader(hostName, onBack, onShare, onExit = onExit.takeIf { lobby && party.inRoom })
             Column(
                 Modifier.fillMaxWidth().weight(1f).padding(horizontal = StepUpUi.Gutter),
                 verticalArrangement = Arrangement.spacedBy(14.dp),
@@ -145,15 +147,15 @@ internal fun FlashLobbyV3(
                     onGoal = onGoal,
                 )
             }
-            // 준비 마감(0132 — 3분) — 글 없이 버튼 위 줄어드는 막대로만(대기실에 경고 글은 두지 않는다)
-            if (canAct) {
-                Box(Modifier.fillMaxWidth().padding(top = 12.dp), contentAlignment = Alignment.Center) {
-                    com.stepup.android.ui.screens.walk.ReadyDeadlineBar(party, me, now, c.primary)
-                }
-            }
+            // 준비 마감 막대(0132 — 3분)는 뺐다(2026-12-09 사용자 "준비 전후로 선 하나가 위아래로 오간다 · 필요한가") — 빠지면 "방에서 나왔어요" 창
             Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 14.dp, bottom = 12.dp)) {
                 when {
                     !canAct -> Unit
+                    // 거리를 고르기 전에는 준비하지 못한다(2026-12-09 사용자 "km 안 정하고도 준비 완료가 된다")
+                    me?.ready != true && me?.goalKm == null -> PrimaryButton(
+                        stringResource(R.string.flash_pick_km_first), onReady, Modifier.fillMaxWidth().testTag("party-ready"),
+                        state = ButtonState.Disabled,
+                    )
                     me?.ready != true -> PrimaryButton(
                         stringResource(R.string.tv3_ready), onReady, Modifier.fillMaxWidth().testTag("party-ready"),
                     )
@@ -199,7 +201,7 @@ private fun FlashEarlyLine(party: PartyState, now: Long, lobby: Boolean) {
 
 /** 머리 — 뒤로 · "⚡ 번개러닝 / ○○님의 방" · 공유 */
 @Composable
-private fun FlashLobbyHeader(hostName: String, onBack: () -> Unit, onShare: (() -> Unit)?) {
+private fun FlashLobbyHeader(hostName: String, onBack: () -> Unit, onShare: (() -> Unit)?, onExit: (() -> Unit)? = null) {
     val c = StepUpUi.colors
     Row(
         Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 14.dp, vertical = 8.dp),
@@ -219,6 +221,16 @@ private fun FlashLobbyHeader(hostName: String, onBack: () -> Unit, onShare: (() 
                 style = StepUpUi.type.section.copy(fontSize = 22.sp), color = c.label, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.semantics { heading() }.testTag("crew-title"),
             )
+        }
+        if (onExit != null) {
+            // 나가기 — 글자 알약(뒤로 가기 화살표만으로는 나가는 줄 몰랐다, 2026-12-09)
+            Text(
+                stringResource(R.string.flash_exit), style = StepUpUi.type.rowTitle.copy(fontSize = 15.sp), color = c.label, maxLines = 1,
+                modifier = Modifier.heightIn(min = 44.dp).clip(RoundedCornerShape(50)).background(c.fill)
+                    .stepUpRim(RoundedCornerShape(50), RimKind.Control).pressable(onClick = onExit)
+                    .padding(horizontal = 16.dp, vertical = 12.dp).testTag("party-exit"),
+            )
+            if (onShare != null) Spacer(Modifier.width(8.dp))
         }
         if (onShare != null) {
             LobbyCircle(Icons.Outlined.IosShare, stringResource(R.string.flash_invite), onShare, Modifier.testTag("party-share"))

@@ -91,10 +91,20 @@ class ShoeDrawFlowTest {
     }
 
     @Test fun runRewardIsAnnouncedOnlyWhenTheServerCountGrew() {
-        assertEquals("first sight is not news", 0, runChancesAdded(null, linked.copy(runLeft = 3)))
-        assertEquals(1, runChancesAdded(2, linked.copy(runLeft = 3)))
-        assertEquals("used by a draw", 0, runChancesAdded(3, linked.copy(runLeft = 2)))
-        assertEquals("no wallet, no running chances", 0, runChancesAdded(0, fresh.copy(runLeft = 1)))
+        // 서버 0137 — 러닝으로 받은 기회는 선물(GIFT)로 들어가므로 오늘 러닝 지급 수(runToday)로 센다
+        assertEquals("first sight is not news", 0, runChancesAdded(null, linked.copy(runToday = 3)))
+        assertEquals(1, runChancesAdded(2, linked.copy(runToday = 3)))
+        assertEquals("a draw does not change today's count", 0, runChancesAdded(3, linked.copy(runToday = 3, rewardLeft = 0)))
+        assertEquals("new day starts again from zero", 0, runChancesAdded(3, linked.copy(runToday = 0)))
+        assertEquals("no wallet, no running chances", 0, runChancesAdded(0, fresh.copy(runToday = 1)))
+        // 어제 4 를 보고 오늘 2 를 받으면 2 를 알린다 — 기억한 수는 그 날짜와 함께 본다
+        val today = java.time.LocalDate.of(2026, 12, 2)
+        val yesterday4 = com.stepup.android.ui.screens.gacha.seenOn(4, "2026-12-01", today)
+        assertEquals(0, yesterday4)
+        assertEquals("yesterday's count does not hide today's", 2, runChancesAdded(yesterday4, linked.copy(runToday = 2)))
+        assertEquals(4, com.stepup.android.ui.screens.gacha.seenOn(4, "2026-12-02", today))
+        assertEquals("old memory without a day is kept", 4, com.stepup.android.ui.screens.gacha.seenOn(4, null, today))
+        assertEquals(null, com.stepup.android.ui.screens.gacha.seenOn(null, "2026-12-02", today))
     }
 
     @Test fun walletLinkIsShownOnlyAfterTheServerSaysSo() {
@@ -105,6 +115,10 @@ class ShoeDrawFlowTest {
         assertEquals(0, linkedGift(LinkWatch(linked = false, giftLeft = 4), linked.copy(giftLeft = 4)))
         assertNull("nothing was watched", linkedGift(null, linked))
         assertNull("was already linked", linkedGift(LinkWatch(linked = true, giftLeft = 10), linked))
+        // 서버 0137 — 첫 연결 선물이 선물(GIFT, rewardLeft)로 들어온다. 이미 있던 선물 1 위에 10
+        assertEquals("first link gift as GIFT", 10,
+            linkedGift(LinkWatch(linked = false, giftLeft = fresh.copy(rewardLeft = 1).linkGiftCount),
+                linked.copy(giftLeft = 0, genesisLeft = 0, rewardLeft = 11)))
     }
 
     @Test fun theLastChanceResultNeedsAConfirmedZero() {

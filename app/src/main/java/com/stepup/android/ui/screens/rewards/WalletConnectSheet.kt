@@ -1,14 +1,9 @@
 package com.stepup.android.ui.screens.rewards
 
 import android.content.ActivityNotFoundException
-import android.content.ClipData
-import android.content.ClipDescription
-import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.os.PersistableBundle
 import androidx.compose.foundation.background
 import com.stepup.android.ui.experience.feedbackClickable
 import androidx.compose.ui.semantics.semantics
@@ -58,10 +53,10 @@ import com.stepup.android.ui.components.runTone
 import kotlinx.coroutines.launch
 
 /** 지갑 고르기 창의 단계 */
-enum class WalletPickPhase { Pick, Busy, Opened, Copied, Checking, NotYet, Linked, SignIn, Offline, NeedsMfa, Failed }
+enum class WalletPickPhase { Pick, Busy, Opened, Checking, NotYet, Linked, SignIn, Offline, NeedsMfa, Failed }
 
 /**
- * WEB3 지갑 연결(2026-10-18) — GIWA Wallet(맨 위, 준비 중) · MetaMask · OKX Wallet · Rabby Wallet.
+ * WEB3 지갑 연결(2026-10-18) — GIWA Wallet(맨 위, 준비 중) · MetaMask · OKX Wallet(Rabby 는 2026-12-10 뺐다).
  *
  * 지갑을 고르면 서버에서 10분짜리 일회용 확인 번호를 받아 연결 페이지를 그 지갑 앱 안의 브라우저로 연다(서명 한 번).
  * 앱으로 돌아오면 서버에 연결 여부를 다시 물어 붙은 것을 본 뒤에만 "연결했어요"라고 한다.
@@ -121,7 +116,7 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
         val observer = androidx.lifecycle.LifecycleEventObserver { _, event ->
             when (event) {
                 androidx.lifecycle.Lifecycle.Event.ON_PAUSE ->
-                    if (phase == WalletPickPhase.Opened || phase == WalletPickPhase.Copied) leftApp = true
+                    if (phase == WalletPickPhase.Opened) leftApp = true
                 androidx.lifecycle.Lifecycle.Event.ON_RESUME -> if (leftApp) {
                     leftApp = false
                     check()
@@ -144,16 +139,12 @@ fun WalletConnectSheet(onDismiss: () -> Unit, onLinked: () -> Unit = {}) {
                     onPick = { start(it) },
                 )
             }
-            WalletPickPhase.Opened, WalletPickPhase.Copied, WalletPickPhase.Checking, WalletPickPhase.NotYet -> {
+            WalletPickPhase.Opened, WalletPickPhase.Checking, WalletPickPhase.NotYet -> {
                 val name = picked?.let { walletName(it) }.orEmpty()
                 RunSheetText(
                     stringResource(R.string.wc_waiting_title, name),
                     body = stringResource(
-                        when (phase) {
-                            WalletPickPhase.Copied -> R.string.wc_copied_body
-                            WalletPickPhase.NotYet -> R.string.wc_not_yet_body
-                            else -> R.string.wc_waiting_body
-                        },
+                        if (phase == WalletPickPhase.NotYet) R.string.wc_not_yet_body else R.string.wc_waiting_body,
                         name,
                     ),
                 )
@@ -285,7 +276,6 @@ private fun walletName(app: WalletApp): String = stringResource(
         WalletApp.GIWA -> R.string.wc_giwa
         WalletApp.METAMASK -> R.string.wc_metamask
         WalletApp.OKX -> R.string.wc_okx
-        WalletApp.RABBY -> R.string.wc_rabby
     },
 )
 
@@ -293,7 +283,6 @@ internal fun walletLogoRes(app: WalletApp): Int = when (app) {
     WalletApp.GIWA -> R.drawable.wallet_logo_giwa
     WalletApp.METAMASK -> R.drawable.wallet_logo_metamask
     WalletApp.OKX -> R.drawable.wallet_logo_okx
-    WalletApp.RABBY -> R.drawable.wallet_logo_rabby
 }
 
 /** 지갑 로고 타일 — GIWA 기호는 흰 그림이라 남색 칸, OKX 는 검은 칸, 나머지는 흰 칸 */
@@ -313,12 +302,10 @@ internal fun WalletLogo(app: WalletApp, size: androidx.compose.ui.unit.Dp, modif
 }
 
 /**
- * 지갑 앱을 연다 — 앱 안 브라우저로 바로 여는 링크가 있으면 그것, 없으면(Rabby) 연결 페이지 주소를 복사하고 앱을 연다.
- * 앱이 없으면 플레이 스토어로.
+ * 지갑 앱을 연다 — 앱 안 브라우저로 바로 여는 링크로. 앱이 없으면 플레이 스토어로.
  *
- * 연결 페이지 주소에는 일회용 확인 번호가 들어 있다(2026-11-22 보안 점검) — 바로 여는 링크는 그 지갑 앱에만 보내고(패키지를 정한다 —
- * okx:// · 같은 주소를 받겠다는 다른 앱이 가로채지 않게, 그 앱이 없으면 플레이 스토어로), 복사한 링크는 민감한 값으로 표시한다
- * (클립보드 미리보기 · 기록에 보이지 않게).
+ * 연결 페이지 주소에는 일회용 확인 번호가 들어 있다(2026-11-22 보안 점검) — 그 지갑 앱에만 보낸다(패키지를 정한다 —
+ * okx:// · 같은 주소를 받겠다는 다른 앱이 가로채지 않게, 그 앱이 없으면 플레이 스토어로).
  */
 internal fun openWallet(context: Context, app: WalletApp, page: String): WalletPickPhase {
     fun view(url: String, pkg: String? = null): Boolean = try {
@@ -334,25 +321,6 @@ internal fun openWallet(context: Context, app: WalletApp, page: String): WalletP
         return WalletPickPhase.Pick
     }
     val pkg = app.packageName ?: return WalletPickPhase.Failed
-    val direct = app.openUrl(page)
-    if (direct != null) return if (view(direct, pkg)) WalletPickPhase.Opened else store()
-    val launch = context.packageManager.getLaunchIntentForPackage(pkg) ?: return store()
-    (context.getSystemService(Context.CLIPBOARD_SERVICE) as? ClipboardManager)
-        ?.setPrimaryClip(sensitiveClip(page))
-    return try {
-        context.startActivity(launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-        WalletPickPhase.Copied
-    } catch (_: ActivityNotFoundException) {
-        store()
-    }
-}
-
-/** 클립보드에 넣을 민감한 글(연결 링크) — 안드로이드 13+ 는 미리보기에서 가린다, 그 아래는 같은 이름의 값을 읽는 키보드 · 기기가 가린다 */
-private fun sensitiveClip(text: String): ClipData = ClipData.newPlainText("STEPUP", text).apply {
-    description.extras = PersistableBundle().apply {
-        putBoolean(
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) ClipDescription.EXTRA_IS_SENSITIVE else "android.content.extra.IS_SENSITIVE",
-            true,
-        )
-    }
+    val direct = app.openUrl(page) ?: return store()
+    return if (view(direct, pkg)) WalletPickPhase.Opened else store()
 }

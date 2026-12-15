@@ -9,12 +9,14 @@ struct PrimaryButton: View {
     var state: Phase = .idle
     var arrow: Bool = true
     var systemImage: String?
+    /// 큰 주 버튼 — 높이 66 · 글자 20(러닝을 여는 버튼, 안드로이드 `PrimaryButton(large = true)` — 2026-12-09 테스터 "러닝 시작 버튼이 너무 작다")
+    var large: Bool = false
     let action: () -> Void
 
     var body: some View {
         Button(action: action) {
             content
-                .frame(maxWidth: .infinity, minHeight: StepUpMetrics.buttonHeight)
+                .frame(maxWidth: .infinity, minHeight: large ? StepUpMetrics.largeButtonHeight : StepUpMetrics.buttonHeight)
                 .padding(.leading, showsArrow ? 24 : 20)
                 .padding(.trailing, showsArrow ? 7 : 20)
                 .foregroundStyle(state == .disabled ? StepUpColors.onDisabled : StepUpColors.onPrimary)
@@ -35,6 +37,7 @@ struct PrimaryButton: View {
     }
 
     private var showsArrow: Bool { arrow && systemImage == nil && state == .idle }
+    private var textStyle: StepUpTextStyle { large ? .kr(20, .extraBold, -0.04) : StepUpType.button }
 
     @ViewBuilder private var content: some View {
         switch state {
@@ -42,18 +45,18 @@ struct PrimaryButton: View {
             ProgressView().tint(StepUpColors.onPrimary)
         case .idle where showsArrow:
             HStack(spacing: 8) {
-                Text(title).stepUpText(StepUpType.button).lineLimit(2)
+                Text(title).stepUpText(textStyle).lineLimit(2)
                     .frame(maxWidth: .infinity, alignment: .leading)
                 ZStack {
                     Circle().fill(Color.white)
-                    Image(systemName: "arrow.right").font(.system(size: 17, weight: .bold)).foregroundStyle(StepUpColors.primary)
+                    Image(systemName: "arrow.right").font(.system(size: large ? 20 : 17, weight: .bold)).foregroundStyle(StepUpColors.primary)
                 }
-                .frame(width: 40, height: 40)
+                .frame(width: large ? StepUpMetrics.largeButtonHeight - 16 : 40, height: large ? StepUpMetrics.largeButtonHeight - 16 : 40)
             }
         default:
             HStack(spacing: 8) {
-                if let systemImage { Image(systemName: systemImage).font(.system(size: 18, weight: .semibold)) }
-                Text(title).stepUpText(StepUpType.button).lineLimit(2).multilineTextAlignment(.center)
+                if let systemImage { Image(systemName: systemImage).font(.system(size: large ? 22 : 18, weight: .semibold)) }
+                Text(title).stepUpText(textStyle).lineLimit(2).multilineTextAlignment(.center)
             }
         }
     }

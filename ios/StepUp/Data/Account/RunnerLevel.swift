@@ -13,6 +13,8 @@ struct RunnerLevel: Equatable, Sendable {
     var nextAt: Int64?
     var toNext: Int64?
     var energyMinutes: Int?
+    /// 다음 레벨이 되면 하루 분(서버 `next_energy_minutes`) — 적립 시간 창의 "다음 레벨이 되면" 줄
+    var nextEnergyMinutes: Int? = nil
     var badge: Int
     var freeBoxes: Int
     var giftBoxes: Int
@@ -102,6 +104,7 @@ struct RunnerLevel: Equatable, Sendable {
             nextAt: nextAt,
             toNext: toNext,
             energyMinutes: int(o["energy_minutes"]).flatMap { $0 >= 0 ? $0 : nil },
+            nextEnergyMinutes: int(o["next_energy_minutes"]).flatMap { $0 >= 0 ? $0 : nil },
             badge: int(o["badge"]).flatMap { $0 >= 0 ? $0 : nil } ?? badgeOf(level, badgeLevels),
             freeBoxes: max(0, int(boxes?["free"]) ?? 0),
             giftBoxes: max(0, int(boxes?["gift"]) ?? 0),

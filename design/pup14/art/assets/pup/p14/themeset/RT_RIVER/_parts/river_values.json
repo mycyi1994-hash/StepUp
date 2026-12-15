@@ -1,0 +1,1524 @@
+{
+ "6": {
+  "room": 6,
+  "base": "assets/pup/app/pup_room_6.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -410,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0215,
+   "line_end_px": 1944,
+   "dark": {
+    "seams_removed": 0.0282,
+    "line_end_px": 2234,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "quad",
+   "corners": [
+    [
+     177.10000610351562,
+     347.29998779296875
+    ],
+    [
+     541.4000244140625,
+     348.29998779296875
+    ],
+    [
+     607.0999755859375,
+     449.3999938964844
+    ],
+    [
+     108.69999694824219,
+     451.6000061035156
+    ]
+   ],
+   "width": 498.3,
+   "depth": 279.4,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": {
+   "scale": 0.192,
+   "row0": 146.0,
+   "file": "_parts/rt_river_view_day.png",
+   "glass": [
+    213,
+    0,
+    517,
+    77
+   ],
+   "glass_cx": 365.0,
+   "covers": {
+    "x": [
+     211.4,
+     518.6
+    ],
+    "y_bottom": 106.4
+   },
+   "lamp_top_px": 10.9,
+   "waves": [
+    {
+     "view": [
+      228,
+      528,
+      311,
+      535
+     ],
+     "app": [
+      255.2,
+      73.3,
+      271.1,
+      74.7
+     ],
+     "visible_px": 15.9,
+     "clear_px": 1.3,
+     "erased": true
+    },
+    {
+     "view": [
+      1316,
+      544,
+      1405,
+      551
+     ],
+     "app": [
+      464.1,
+      76.4,
+      481.2,
+      77.8
+     ],
+     "visible_px": 17.1,
+     "clear_px": -0.8,
+     "erased": true
+    }
+   ],
+   "map": "앱 x = 유리 가운데 x + (풍경 x - 800) x scale, 앱 y = (풍경 y - row0) x scale",
+   "edges": {
+    "slope": {
+     "L": -0.002,
+     "R": 0.0023
+    },
+    "long_bottom": null,
+    "restore_line_px": 0
+   },
+   "ducks": {
+    "file": "_parts/rt_river_view_motion.png",
+    "w": 57.6,
+    "h": 22.8,
+    "y_bottom": 69.9,
+    "view_row": 510.0,
+    "x_from": 155.4,
+    "x_to": 517,
+    "dur_s": 6,
+    "ease": "linear",
+    "when": [
+     "enter",
+     "VIEW"
+    ],
+    "clip": "themeset/_masks/mask_room6_window.png",
+    "haze_alpha": 0.615,
+    "note": "왼쪽에서 오른쪽으로 한 번. 유리 마스크로 자름. 흐림: 오리 불투명도 x haze_alpha 후 그 위에 단계 여백 색이 덮인 것처럼(앱 방과 같은 섞임)"
+   },
+   "night": {
+    "file": "_parts/rt_river_view_night.png",
+    "waves": [
+     {
+      "view": [
+       228,
+       527,
+       312,
+       534
+      ],
+      "app": [
+       255.2,
+       73.2,
+       271.3,
+       74.5
+      ],
+      "visible_px": 16.1,
+      "clear_px": 1.5,
+      "erased": true
+     },
+     {
+      "view": [
+       1316,
+       543,
+       1404,
+       550
+      ],
+      "app": [
+       464.1,
+       76.2,
+       481.0,
+       77.6
+      ],
+      "visible_px": 16.9,
+      "clear_px": -0.6,
+      "erased": true
+     }
+    ],
+    "note": "어두운 판 창 = 밤 그림(다리 불빛이 물에 비침). 낮 판 = 낮 그림. 배율, row0 는 낮과 같음"
+   }
+  },
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 608.7,
+   "y": 418.0,
+   "w": 210.6,
+   "h": 132.9,
+   "left": 503.4,
+   "top": 285.1,
+   "fit": 1.44,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 608.7,
+    "cy": 417.5,
+    "w": 189.5,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "BEHIND",
+   "dark_mid": {
+    "mul": 0.688,
+    "add": 2.4
+   },
+   "foot": [
+    608.7,
+    384.8
+   ],
+   "depth": 0.966,
+   "pup_w_at_foot": 221.7,
+   "ratio_to_pup": 0.95,
+   "override": {
+    "why": "BEHIND 조건: 텐트 폭 >= 0.95 x 스댕이 폭(발 자리 깊이), 최소 180. 칸 max 보다 큼 -> slots_ext 칸 max 를 칸 담당이 맞춰 늘려야 함",
+    "ratio": 0.95,
+    "min_w": 180.0,
+    "slot_x": 652,
+    "slot_y": 404,
+    "slot_scale": 0.86,
+    "slot_max": [
+     132,
+     150
+    ],
+    "need_max": [
+     211,
+     133
+    ],
+    "x_moved": -43.3,
+    "dx_extra": 0.0,
+    "dy": 14.0
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.688,
+    "add": 2.4
+   }
+  }
+ },
+ "_theme": {
+  "id": "RT_RIVER",
+  "name": "강변 공원",
+  "prop": "TENT(그늘막 텐트)",
+  "action": [
+   {
+    "stages": [
+     2,
+     2
+    ],
+    "steps": [
+     "hop_loop×2"
+    ],
+    "beats": "0.0 hop_loop 2번 → 1.1 끝"
+   },
+   {
+    "stages": [
+     3,
+     7
+    ],
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝"
+   }
+  ],
+  "action_ko": "돗자리 위 몸풀기 달리기와 몸 털기",
+  "action_note": "단계별로 하나만 씀. 2단계 = hop_loop 2번, 3~7단계 = zoom 다음 shake(셋을 잇지 않음)",
+  "mode": {
+   "1": null,
+   "2": "BEHIND",
+   "3": "SIDE",
+   "4": "BEHIND",
+   "5": "BEHIND",
+   "6": "BEHIND",
+   "7": "SIDE"
+  },
+  "get": "3단계 첫 고르기(숲과 둘 중 하나). 남은 하나는 교환대 공 150",
+  "get_code": "PICK3",
+  "phase": "1-b",
+  "action_by_stage": {
+   "1": null,
+   "2": {
+    "steps": [
+     "hop_loop×2"
+    ],
+    "beats": "0.0 hop_loop 2번 → 1.1 끝",
+    "mode": "BEHIND"
+   },
+   "3": {
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝",
+    "mode": "SIDE"
+   },
+   "4": {
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝",
+    "mode": "BEHIND"
+   },
+   "5": {
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝",
+    "mode": "BEHIND"
+   },
+   "6": {
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝",
+    "mode": "BEHIND"
+   },
+   "7": {
+    "steps": [
+     "zoom",
+     "shake"
+    ],
+    "beats": "0.0 zoom → 2.5 shake → 4.1 끝",
+    "mode": "SIDE"
+   }
+  },
+  "preview": {
+   "room": "room3_items.webp",
+   "room_d": "room3_items_d.webp",
+   "view_day": "_parts/rt_river_view_day.png",
+   "view_night": "_parts/rt_river_view_night.png",
+   "repo": {
+    "pick3_room": "assets/pup/p14/themeset/RT_RIVER/room3_items.webp",
+    "pick3_room_d": "assets/pup/p14/themeset/RT_RIVER/room3_items_d.webp",
+    "view_day": "assets/pup/p14/themeset/RT_RIVER/_parts/rt_river_view_day.png",
+    "view_night": "assets/pup/p14/themeset/RT_RIVER/_parts/rt_river_view_night.png",
+    "themes_json": "docs/pup14/theme_action/themes.json themes[RT_RIVER].preview"
+   },
+   "note": "P-41 첫 고르기, P-40 테마 카드: 3단계 방에는 창이 없어 강, 다리가 안 보임 -> 방 그림 옆에 창밖 낮/밤 조각을 같이"
+  },
+  "parts": {
+   "view_day": "_parts/rt_river_view_day.png",
+   "view_night": "_parts/rt_river_view_night.png",
+   "view4_day": "_parts/rt_river_view4_day.png",
+   "view4_night": "_parts/rt_river_view4_night.png",
+   "view_motion": "_parts/rt_river_view_motion.png",
+   "wall": "_parts/rt_river_wall.png",
+   "floor": "_parts/rt_river_floor.png",
+   "rug": "_parts/rt_river_rug.png",
+   "prop": "_parts/prop_TENT_c1.png"
+  }
+ },
+ "1": {
+  "room": 1,
+  "base": "assets/pup/app/pup_room_1.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -400,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0,
+   "line_end_px": 0,
+   "dark": {
+    "seams_removed": 0.0,
+    "line_end_px": 0,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "persp",
+   "cx": 355.1,
+   "cy": 347.2,
+   "yh": -400,
+   "r": 0.5,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": null,
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 594.0,
+   "y": 392.0,
+   "w": 170.0,
+   "h": 107.3,
+   "left": 509.0,
+   "top": 284.7,
+   "fit": 1.0,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 594.0,
+    "cy": 391.5,
+    "w": 153.0,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": null,
+   "dark_mid": {
+    "mul": 0.689,
+    "add": 2.3
+   },
+   "use": "1단계는 놓기만(쓰는 자리 없음)",
+   "dark": {
+    "mode": "flat",
+    "mul": 0.689,
+    "add": 2.3
+   }
+  }
+ },
+ "2": {
+  "room": 2,
+  "base": "assets/pup/app/pup_room_2.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -400,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0,
+   "line_end_px": 0,
+   "dark": {
+    "seams_removed": 0.0,
+    "line_end_px": 0,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "persp",
+   "cx": 358.3,
+   "cy": 340.9,
+   "yh": -400,
+   "r": 0.5,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": null,
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 592.0,
+   "y": 378.0,
+   "w": 170.0,
+   "h": 107.3,
+   "left": 507.0,
+   "top": 270.7,
+   "fit": 1.0,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 592.0,
+    "cy": 377.5,
+    "w": 153.0,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "BEHIND",
+   "dark_mid": {
+    "mul": 0.691,
+    "add": 1.9
+   },
+   "foot": [
+    592.0,
+    351.2
+   ],
+   "depth": 1.0,
+   "pup_w_at_foot": 157.9,
+   "ratio_to_pup": 1.08,
+   "dark": {
+    "mode": "flat",
+    "mul": 0.691,
+    "add": 1.9
+   }
+  }
+ },
+ "3": {
+  "room": 3,
+  "base": "assets/pup/p14/theme/_src/pup_room_3_noball.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -400,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0126,
+   "line_end_px": 1431,
+   "dark": {
+    "seams_removed": 0.0189,
+    "line_end_px": 1521,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "persp",
+   "cx": 382.3,
+   "cy": 351.5,
+   "yh": -400,
+   "r": 0.5,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": null,
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "back",
+   "x": 590.0,
+   "y": 309.0,
+   "w": 156.4,
+   "h": 98.7,
+   "left": 511.8,
+   "top": 210.3,
+   "fit": 1.0,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 590.0,
+    "cy": 308.5,
+    "w": 140.8,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "SIDE",
+   "dark_mid": {
+    "mul": 0.696,
+    "add": 0.7
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.696,
+    "add": 0.7
+   }
+  }
+ },
+ "4": {
+  "room": 4,
+  "base": "assets/pup/app/pup_room_4.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -400,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0243,
+   "line_end_px": 1670,
+   "dark": {
+    "seams_removed": 0.0291,
+    "line_end_px": 1757,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "persp",
+   "cx": 358.8,
+   "cy": 352.7,
+   "yh": -400,
+   "r": 0.5,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": {
+   "scale": 0.233,
+   "row0": 0.0,
+   "file": "_parts/rt_river_view4_day.png",
+   "glass": [
+    424,
+    0,
+    650,
+    183
+   ],
+   "glass_cx": 537.0,
+   "covers": {
+    "x": [
+     350.6,
+     723.4
+    ],
+    "y_bottom": 182.9
+   },
+   "lamp_top_px": 47.3,
+   "waves": [
+    {
+     "view": [
+      227,
+      528,
+      311,
+      534
+     ],
+     "app": [
+      403.5,
+      123.0,
+      423.1,
+      124.4
+     ],
+     "visible_px": 1.1,
+     "clear_px": 58.6,
+     "erased": true
+    },
+    {
+     "view": [
+      284,
+      552,
+      369,
+      559
+     ],
+     "app": [
+      416.8,
+      128.6,
+      436.6,
+      130.2
+     ],
+     "visible_px": 14.6,
+     "clear_px": 52.8
+    },
+    {
+     "view": [
+      1266,
+      569,
+      1349,
+      575
+     ],
+     "app": [
+      645.6,
+      132.6,
+      664.9,
+      134.0
+     ],
+     "visible_px": 6.4,
+     "clear_px": 49.0
+    },
+    {
+     "view": [
+      721,
+      581,
+      828,
+      588
+     ],
+     "app": [
+      518.6,
+      135.4,
+      543.5,
+      137.0
+     ],
+     "visible_px": 24.9,
+     "clear_px": 46.0
+    }
+   ],
+   "map": "앱 x = 유리 가운데 x + (풍경 x - 800) x scale, 앱 y = (풍경 y - row0) x scale",
+   "edges": {
+    "slope": {
+     "L": -0.0003,
+     "R": 0.001
+    },
+    "long_bottom": null,
+    "restore_line_px": 0
+   },
+   "ducks": {
+    "file": "_parts/rt_river_view_motion.png",
+    "w": 69.9,
+    "h": 27.7,
+    "y_bottom": 130.5,
+    "view_row": 560.0,
+    "x_from": 354.1,
+    "x_to": 650,
+    "dur_s": 6,
+    "ease": "linear",
+    "when": [
+     "enter",
+     "VIEW"
+    ],
+    "clip": "themeset/_masks/mask_room4_window.png",
+    "haze_alpha": 0.969,
+    "note": "왼쪽에서 오른쪽으로 한 번. 유리 마스크로 자름. 흐림: 오리 불투명도 x haze_alpha 후 그 위에 단계 여백 색이 덮인 것처럼(앱 방과 같은 섞임)"
+   },
+   "night": {
+    "file": "_parts/rt_river_view4_night.png",
+    "waves": [
+     {
+      "view": [
+       228,
+       526,
+       312,
+       534
+      ],
+      "app": [
+       403.7,
+       122.6,
+       423.3,
+       124.4
+      ],
+      "visible_px": 1.3,
+      "clear_px": 58.6,
+      "erased": true
+     },
+     {
+      "view": [
+       283,
+       551,
+       369,
+       559
+      ],
+      "app": [
+       416.5,
+       128.4,
+       436.6,
+       130.2
+      ],
+      "visible_px": 14.6,
+      "clear_px": 52.8
+     },
+     {
+      "view": [
+       1266,
+       567,
+       1350,
+       575
+      ],
+      "app": [
+       645.6,
+       132.1,
+       665.1,
+       134.0
+      ],
+      "visible_px": 6.4,
+      "clear_px": 49.0
+     },
+     {
+      "view": [
+       722,
+       580,
+       826,
+       587
+      ],
+      "app": [
+       518.8,
+       135.1,
+       543.1,
+       136.8
+      ],
+      "visible_px": 24.2,
+      "clear_px": 46.2
+     }
+    ],
+    "note": "어두운 판 창 = 밤 그림(다리 불빛이 물에 비침). 낮 판 = 낮 그림. 배율, row0 는 낮과 같음"
+   }
+  },
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 624.0,
+   "y": 388.0,
+   "w": 180.0,
+   "h": 113.6,
+   "left": 534.0,
+   "top": 274.4,
+   "fit": 1.115,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 624.0,
+    "cy": 387.5,
+    "w": 162.0,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "BEHIND",
+   "dark_mid": {
+    "mul": 0.693,
+    "add": 1.7
+   },
+   "foot": [
+    624.0,
+    359.6
+   ],
+   "depth": 1.0,
+   "pup_w_at_foot": 178.1,
+   "ratio_to_pup": 1.01,
+   "override": {
+    "why": "BEHIND 조건: 텐트 폭 >= 0.95 x 스댕이 폭(발 자리 깊이), 최소 180. 칸 max 보다 큼 -> slots_ext 칸 max 를 칸 담당이 맞춰 늘려야 함",
+    "ratio": 0.95,
+    "min_w": 180.0,
+    "slot_x": 624,
+    "slot_y": 382,
+    "slot_scale": 0.95,
+    "slot_max": [
+     184,
+     170
+    ],
+    "need_max": [
+     180,
+     114
+    ],
+    "x_moved": 0.0,
+    "dx_extra": 0.0,
+    "dy": 6.0
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.693,
+    "add": 1.7
+   }
+  }
+ },
+ "5": {
+  "room": 5,
+  "base": "assets/pup/app/pup_room_5.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C",
+   "frame_cut": {
+    "px": 3947,
+    "wall_px_removed": 3629.2,
+    "note": "창틀 띠(유리 아래선과 바깥 틀선 사이 크림 면)는 벽 줄무늬를 그리지 않음. theme/ 마스크는 그대로, 굽기에서만 뺌"
+   }
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -400,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.12,
+    0.06
+   ],
+   "tex_gain": 2.6,
+   "seams_removed": 0.0212,
+   "line_end_px": 2212,
+   "dark": {
+    "seams_removed": 0.0252,
+    "line_end_px": 2357,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "quad",
+   "corners": [
+    [
+     248.10000610351562,
+     379.20001220703125
+    ],
+    [
+     476.79998779296875,
+     379.6000061035156
+    ],
+    [
+     504.29998779296875,
+     442.1000061035156
+    ],
+    [
+     217.8000030517578,
+     441.20001220703125
+    ]
+   ],
+   "width": 286.5,
+   "depth": 155.1,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": {
+   "scale": 0.17,
+   "row0": 105.0,
+   "file": "_parts/rt_river_view_day.png",
+   "glass": [
+    0,
+    0,
+    162,
+    90
+   ],
+   "glass_cx": 81.0,
+   "covers": {
+    "x": [
+     -55.0,
+     217.0
+    ],
+    "y_bottom": 101.2
+   },
+   "lamp_top_px": 16.7,
+   "waves": [
+    {
+     "view": [
+      284,
+      552,
+      369,
+      559
+     ],
+     "app": [
+      -6.7,
+      76.0,
+      7.7,
+      77.2
+     ],
+     "visible_px": 7.7,
+     "clear_px": 10.8
+    },
+    {
+     "view": [
+      1266,
+      569,
+      1349,
+      576
+     ],
+     "app": [
+      160.2,
+      78.9,
+      174.3,
+      80.1
+     ],
+     "visible_px": 4.8,
+     "clear_px": 9.9,
+     "erased": true
+    },
+    {
+     "view": [
+      721,
+      581,
+      828,
+      588
+     ],
+     "app": [
+      67.6,
+      80.9,
+      85.8,
+      82.1
+     ],
+     "visible_px": 18.2,
+     "clear_px": 5.9,
+     "erased": true
+    }
+   ],
+   "map": "앱 x = 유리 가운데 x + (풍경 x - 800) x scale, 앱 y = (풍경 y - row0) x scale",
+   "edges": {
+    "slope": {
+     "R": 0.002
+    },
+    "long_bottom": {
+     "y": [
+      86,
+      92
+     ],
+     "x": [
+      8,
+      151
+     ],
+     "size": 61
+    },
+    "restore_line_px": 0
+   },
+   "ducks": {
+    "file": "_parts/rt_river_view_motion.png",
+    "w": 51.0,
+    "h": 20.2,
+    "y_bottom": 77.4,
+    "view_row": 560.0,
+    "x_from": -51.0,
+    "x_to": 162,
+    "dur_s": 6,
+    "ease": "linear",
+    "when": [
+     "enter",
+     "VIEW"
+    ],
+    "clip": "themeset/_masks/mask_room5_window.png",
+    "haze_alpha": 0.68,
+    "note": "왼쪽에서 오른쪽으로 한 번. 유리 마스크로 자름. 흐림: 오리 불투명도 x haze_alpha 후 그 위에 단계 여백 색이 덮인 것처럼(앱 방과 같은 섞임)"
+   },
+   "night": {
+    "file": "_parts/rt_river_view_night.png",
+    "waves": [
+     {
+      "view": [
+       283,
+       551,
+       369,
+       559
+      ],
+      "app": [
+       -6.9,
+       75.8,
+       7.7,
+       77.2
+      ],
+      "visible_px": 7.7,
+      "clear_px": 10.8
+     },
+     {
+      "view": [
+       1266,
+       567,
+       1350,
+       575
+      ],
+      "app": [
+       160.2,
+       78.5,
+       174.5,
+       79.9
+      ],
+      "visible_px": 4.8,
+      "clear_px": 10.1,
+      "erased": true
+     },
+     {
+      "view": [
+       722,
+       580,
+       826,
+       588
+      ],
+      "app": [
+       67.7,
+       80.8,
+       85.4,
+       82.1
+      ],
+      "visible_px": 17.7,
+      "clear_px": 5.9,
+      "erased": true
+     }
+    ],
+    "note": "어두운 판 창 = 밤 그림(다리 불빛이 물에 비침). 낮 판 = 낮 그림. 배율, row0 는 낮과 같음"
+   }
+  },
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 602.0,
+   "y": 429.0,
+   "w": 171.1,
+   "h": 108.0,
+   "left": 516.5,
+   "top": 321.0,
+   "fit": 1.17,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 602.0,
+    "cy": 428.5,
+    "w": 154.0,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "BEHIND",
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 1.2
+   },
+   "foot": [
+    602.0,
+    402.0
+   ],
+   "depth": 0.997,
+   "pup_w_at_foot": 203.7,
+   "ratio_to_pup": 0.84,
+   "override": {
+    "why": "BEHIND 조건: 텐트 폭 >= 0.84 x 스댕이 폭(발 자리 깊이), 최소 0. 칸 max 보다 큼 -> slots_ext 칸 max 를 칸 담당이 맞춰 늘려야 함. 이 단계는 기본 0.95/180 대신 예외 값(신발장 선반 선과 UI 430 사이에 들어가게, 기획 확인 필요)",
+    "ratio": 0.84,
+    "min_w": 0.0,
+    "slot_x": 612,
+    "slot_y": 426,
+    "slot_scale": 0.86,
+    "slot_max": [
+     180,
+     150
+    ],
+    "need_max": [
+     172,
+     108
+    ],
+    "x_moved": -10.0,
+    "dx_extra": -10.0,
+    "dy": 3.0
+   },
+   "dark": {
+    "mode": "gradient",
+    "mul_top": 0.697,
+    "mul_bottom": 0.653,
+    "add": 0,
+    "y_top": 321.0,
+    "y_bottom": 429.0
+   }
+  }
+ },
+ "7": {
+  "room": 7,
+  "base": "assets/pup/app/pup_room_7.webp",
+  "wall": {
+   "period": 24.0,
+   "width": 2.4,
+   "x0": 12.0,
+   "multiply": 0.08,
+   "color": "#10192C"
+  },
+  "floor": {
+   "board": 64.0,
+   "dir": "horizontal",
+   "yh": -300,
+   "yref": 340.0,
+   "r": 0.55,
+   "cx": 360,
+   "lum_range": [
+    -0.08,
+    0.06
+   ],
+   "tex_gain": 1.5,
+   "seams_removed": 0.0198,
+   "line_end_px": 1424,
+   "dark": {
+    "seams_removed": 0.0247,
+    "line_end_px": 1419,
+    "note": "어두운 판도 흐림 걷은 밤 판에 이음선 지우기를 직접 검(낮 판 이음선 + 밤 판에서 잰 이음선)"
+   }
+  },
+  "rug": {
+   "kind": "persp",
+   "cx": 360.3,
+   "cy": 382.7,
+   "yh": -300,
+   "r": 0.3,
+   "cell": 40.0,
+   "cream": "#F7F1E3",
+   "sky": "#CFE6F5",
+   "lum": 0.4
+  },
+  "view": {
+   "scale": 0.195,
+   "row0": 150.0,
+   "file": "_parts/rt_river_view_day.png",
+   "glass": [
+    237,
+    0,
+    546,
+    84
+   ],
+   "glass_cx": 391.5,
+   "covers": {
+    "x": [
+     235.5,
+     547.5
+    ],
+    "y_bottom": 107.2
+   },
+   "lamp_top_px": 10.3,
+   "waves": [
+    {
+     "view": [
+      228,
+      528,
+      311,
+      535
+     ],
+     "app": [
+      280.0,
+      73.7,
+      296.1,
+      75.1
+     ],
+     "visible_px": 16.2,
+     "clear_px": 8.9
+    },
+    {
+     "view": [
+      1316,
+      544,
+      1405,
+      551
+     ],
+     "app": [
+      492.1,
+      76.8,
+      509.5,
+      78.2
+     ],
+     "visible_px": 17.4,
+     "clear_px": 5.8,
+     "erased": true
+    },
+    {
+     "view": [
+      284,
+      552,
+      369,
+      559
+     ],
+     "app": [
+      290.9,
+      78.4,
+      307.5,
+      79.8
+     ],
+     "visible_px": 16.6,
+     "clear_px": 4.2,
+     "erased": true
+    },
+    {
+     "view": [
+      1266,
+      569,
+      1349,
+      576
+     ],
+     "app": [
+      482.4,
+      81.7,
+      498.6,
+      83.1
+     ],
+     "visible_px": 16.2,
+     "clear_px": 0.9,
+     "erased": true
+    },
+    {
+     "view": [
+      721,
+      581,
+      828,
+      588
+     ],
+     "app": [
+      376.1,
+      84.0,
+      397.0,
+      85.4
+     ],
+     "visible_px": 20.9,
+     "clear_px": -1.4,
+     "erased": true
+    }
+   ],
+   "map": "앱 x = 유리 가운데 x + (풍경 x - 800) x scale, 앱 y = (풍경 y - row0) x scale",
+   "edges": {
+    "slope": {
+     "L": 0.1143,
+     "R": -0.1055
+    },
+    "long_bottom": null,
+    "restore_line_px": 495
+   },
+   "ducks": {
+    "file": "_parts/rt_river_view_motion.png",
+    "w": 58.5,
+    "h": 23.2,
+    "y_bottom": 75.1,
+    "view_row": 535.0,
+    "x_from": 178.5,
+    "x_to": 546,
+    "dur_s": 6,
+    "ease": "linear",
+    "when": [
+     "enter",
+     "VIEW"
+    ],
+    "clip": "themeset/_masks/mask_room7_window.png",
+    "haze_alpha": 0.651,
+    "note": "왼쪽에서 오른쪽으로 한 번. 유리 마스크로 자름. 흐림: 오리 불투명도 x haze_alpha 후 그 위에 단계 여백 색이 덮인 것처럼(앱 방과 같은 섞임)"
+   },
+   "night": {
+    "file": "_parts/rt_river_view_night.png",
+    "waves": [
+     {
+      "view": [
+       228,
+       527,
+       312,
+       534
+      ],
+      "app": [
+       280.0,
+       73.5,
+       296.3,
+       74.9
+      ],
+      "visible_px": 16.4,
+      "clear_px": 9.1
+     },
+     {
+      "view": [
+       1316,
+       543,
+       1404,
+       550
+      ],
+      "app": [
+       492.1,
+       76.6,
+       509.3,
+       78.0
+      ],
+      "visible_px": 17.2,
+      "clear_px": 6.0,
+      "erased": true
+     },
+     {
+      "view": [
+       283,
+       551,
+       369,
+       559
+      ],
+      "app": [
+       290.7,
+       78.2,
+       307.5,
+       79.8
+      ],
+      "visible_px": 16.8,
+      "clear_px": 4.2,
+      "erased": true
+     },
+     {
+      "view": [
+       1266,
+       567,
+       1350,
+       575
+      ],
+      "app": [
+       482.4,
+       81.3,
+       498.8,
+       82.9
+      ],
+      "visible_px": 16.4,
+      "clear_px": 1.1,
+      "erased": true
+     },
+     {
+      "view": [
+       722,
+       580,
+       826,
+       588
+      ],
+      "app": [
+       376.3,
+       83.9,
+       396.6,
+       85.4
+      ],
+      "visible_px": 20.3,
+      "clear_px": -1.4,
+      "erased": true
+     }
+    ],
+    "note": "어두운 판 창 = 밤 그림(다리 불빛이 물에 비침). 낮 판 = 낮 그림. 배율, row0 는 낮과 같음"
+   }
+  },
+  "dark": "pup_room_k_d 흐림 걷은 판에서 바꿈. 벽, 러그는 낮 판 차이를 행마다 채널마다 곱 값(dark_m)으로, 바닥 이음선은 직접",
+  "prop": {
+   "item": "TENT",
+   "name": "그늘막 텐트",
+   "slot": "floor_r",
+   "z": "front",
+   "x": 644.0,
+   "y": 400.0,
+   "w": 140.0,
+   "h": 88.3,
+   "left": 574.0,
+   "top": 311.7,
+   "fit": 0.958,
+   "base_w": 170.0,
+   "aspect": 0.6309,
+   "shadow": {
+    "cx": 644.0,
+    "cy": 399.5,
+    "w": 126.0,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "file": "_parts/prop_TENT_c1.png",
+   "file_x4": "_parts/prop_TENT_c1_x4.png",
+   "anchor": "아래 가운데 = (x, y)",
+   "mode": "SIDE",
+   "dark_mid": {
+    "mul": 0.692,
+    "add": 2.2
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.692,
+    "add": 2.2
+   }
+  }
+ }
+}

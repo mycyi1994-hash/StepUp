@@ -20,7 +20,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
         JSONObject.rows(Data(#"""
         [{"id": 9401, "faction": "NONE", "rarity": "RARE", "variant": 0, "level": 6, "max_level": 20,
           "efficiency_bps": 2500, "comfort_bps": 2000, "durability": 22, "equipped": true, "origin": "FREE_DRAW",
-          "chain_state": "APP", "status": "OWNED", "mint_number": 1284, "model_id": 1112, "km_run": 1.5, "lock_km": 5,
+          "place": "APP", "status": "OWNED", "serial_number": 1284, "model_id": 1112, "km_run": 1.5, "lock_km": 5,
           "durability_now": 220, "durability_max": 1000, "points_total": 6, "points_free": 2, "points_efficiency": 2,
           "points_comfort": 1, "points_durability": 1, "points_respec": false, "repair_cost_per_unit": 0.0123}]
         """#.utf8))?.compactMap { ServerSneaker($0) }.first
@@ -70,29 +70,34 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP04() {
         let day: Int64 = 86_400_000
         // 안드로이드 장면 값(잔액 48.2 · 모은 312.4 · 쓴 264.2) — iOS 는 합을 줄에서 세므로 오래된 두 줄을 더해 같은 합을 만든다(화면 아래)
-        let rows: [WalletEntry] = [
-            .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2, description: ""),
-            .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1, description: ""),
-            .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1, description: ""),
-            .init(id: 4, timestamp: now - 3 * day, type: "BONUS_GOAL", amount: 2.4, description: ""),
-            .init(id: 5, timestamp: now - 4 * day, type: "EARN_WALK", amount: 18.6, description: ""),
-            .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1, description: ""),
-            .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1, description: ""),
+        let rows: [SupEntry] = [
+            .init(id: 1, timestamp: now - day, type: "EARN_WALK", amount: 14.2),
+            .init(id: 2, timestamp: now - 86_000_000, type: "SPEND_UPGRADE", amount: -3.1),
+            .init(id: 3, timestamp: now - 2 * day, type: "EARN_WALK", amount: 8.1),
+            .init(id: 4, timestamp: now - 3 * day, type: "BONUS_GOAL", amount: 2.4),
+            .init(id: 5, timestamp: now - 4 * day, type: "EARN_WALK", amount: 18.6),
+            .init(id: 0, timestamp: now - 30 * day, type: "EARN_WALK", amount: 269.1),
+            .init(id: -1, timestamp: now - 31 * day, type: "SPEND_DRAW", amount: -261.1),
         ]
-        shotBoth("PROFILE_04_wallet") {
+        shotBoth("PROFILE_04_sup_history") {
             NavigationStack {
-                WalletContent(load: .ready(rows), web3: .linked, zone: TimeZone(identifier: "Asia/Seoul") ?? .current)
+                SupHistoryContent(load: .ready(rows), linkState: .linked, zone: TimeZone(identifier: "Asia/Seoul") ?? .current)
             }
         }
     }
 
     @MainActor func testP04b() {
-        shotBoth("PROFILE_04b_wallet_connect") { self.sheet(WalletConnectContent(phase: .pick)) }
+        // 지갑 고르기 — 연결은 선택, 보상 없음(33.4)
+        shotBoth("PROFILE_04b_wallet_address") { self.sheet(WalletAddressContent(phase: .pick)) }
+        // 연결 완료 — 지갑 · 주소 · 확인
+        shotBoth("PROFILE_04e_wallet_linked") {
+            self.sheet(WalletAddressContent(phase: .linked, picked: .okx, linkedAddress: "0x9f3c…07e2"))
+        }
     }
 
     @MainActor func testP05() {
         // 안드로이드 장면 값(steps 60,000 · 42.3km · 18번 · 연속 4 · 312 SUP · 뽑기 10 · 크루 1 · 글 1 · 신발 Lv2)
-        let list = AchievementBook.build(AchievementMetrics(steps: 60_000, km: 42.3, sessions: 18, streak: 4, supEarned: 312, mints: 10,
+        let list = AchievementBook.build(AchievementMetrics(steps: 60_000, km: 42.3, sessions: 18, streak: 4, supEarned: 312, draws: 10,
                                                            crews: 1, posts: 1, maxSneakerLevel: 2))
         shotBoth("PROFILE_05_achievements") { NavigationStack { AchievementsContent(list: list, group: .all) } }
     }
@@ -132,7 +137,7 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP10() {
         shotBoth("PROFILE_10_sound") {
             NavigationStack {
-                ExperienceContent(sounds: .constant(true), ambience: .constant(false), tapSounds: .constant(false),
+                ExperienceContent(sounds: .constant(true), tapSounds: .constant(false),
                                   haptics: .constant(true), reducedMotion: .constant(false), weather: .constant(true))
             }
         }
@@ -154,11 +159,10 @@ final class ProfileV3ShotsTests: ShotTestCase {
     @MainActor func testP16() {
         let hour: Int64 = 3_600_000, day: Int64 = 86_400_000
         let items = [
-            InboxItem(id: 1, timestamp: now - 600_000, type: InboxType.partyInvite, argText: "퇴근런 크루", argAmount: 0, argExtra: "", read: false, actioned: false),
-            InboxItem(id: 2, timestamp: now - hour, type: InboxType.crewInvite, argText: "번개러닝", argAmount: 0, argExtra: "", read: false, actioned: false),
-            InboxItem(id: 3, timestamp: now - day, type: InboxType.eventClaimed, argText: "하루 목표", argAmount: 2.4, argExtra: "", read: true, actioned: true),
-            InboxItem(id: 4, timestamp: now - 87_000_000, type: InboxType.commentReply, argText: "민지", argAmount: 0, argExtra: "", read: true, actioned: false),
-            InboxItem(id: 5, timestamp: now - 3 * day, type: InboxType.courseComplete, argText: "한강 코스", argAmount: 0, argExtra: "", read: true, actioned: false),
+            InboxItem(id: 1, timestamp: now - 600_000, type: InboxType.partyMemberLeft, argText: "민지", argAmount: 0, argExtra: "", read: false, actioned: false),
+            InboxItem(id: 2, timestamp: now - hour, type: InboxType.crewJoined, argText: "퇴근런 크루", argAmount: 0, argExtra: "c1", read: false, actioned: false),
+            InboxItem(id: 3, timestamp: now - day, type: InboxType.partyMemberLeft, argText: "준호", argAmount: 0, argExtra: "", read: true, actioned: false),
+            InboxItem(id: 4, timestamp: now - 3 * day, type: InboxType.crewJoined, argText: "한강 새벽런", argAmount: 0, argExtra: "c2", read: true, actioned: false),
         ]
         shotBoth("PROFILE_16_inbox") {
             NavigationStack { InboxContent(tab: .inbox, items: items, unread: 2, notices: nil, now: self.now) }

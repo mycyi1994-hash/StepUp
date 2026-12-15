@@ -320,6 +320,9 @@ private fun BoardTab(
             // 글은 서버에만 있다. 로그인·연결 문제로 비었으면 "아직 글이 없어요"와 섞지 않는다.
             if (boardSync != BoardSyncState.Ready) {
                 item { Box(Modifier.padding(vertical = 8.dp)) { BoardSyncCard(boardSync, onRetry = viewModel::refreshBoard) } }
+            } else if (visible.isEmpty() && onlyFlash) {
+                // 번개러닝이 하나도 없으면 빈 칸 대신 스댕이(2026-12-09 사용자)
+                item { Box(Modifier.padding(top = 8.dp)) { FlashEmptyCard() } }
             } else if (visible.isEmpty()) {
                 item {
                     com.stepup.android.ui.components.StatePanel(

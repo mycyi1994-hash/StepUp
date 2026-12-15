@@ -34,7 +34,6 @@ enum TogetherRoute: Hashable {
     case crewWeek(String)
     case crewMeeting(Int64)
     case crewAttendees(Int64)
-    case crewLevel(String)
 }
 
 /// 함께 뛰기 탭(안드로이드 `CommunityScreen` 의 2026-12-01 머리) — 큰 제목 · 찾기 원 · 위 탭 넷(번개러닝 · 크루 · 커뮤니티 · 채팅).
@@ -90,7 +89,6 @@ struct TogetherTabView: View {
                         case .crewWeek(let id): CrewWeekV3(crewId: id) { path.append(.crewPerson(id, $0)) }
                         case .crewMeeting(let mid): CrewMeetingV3(meetingId: mid) { path.append(.crewAttendees(mid)) }
                         case .crewAttendees(let mid): CrewAttendeesV3(meetingId: mid)
-                        case .crewLevel(let id): CrewLevelV3(crewId: id)
                         case .roomPreview(let id, let pid):
                             if let crew = feed.crew(id) { CrewRoomPreviewV3Screen(crew: crew, partyId: pid) }
                         case .board(let id): CrewBoardView(feed: feed, crewId: id)
@@ -232,9 +230,12 @@ struct FlashListView: View {
                 if feed.postsLoad == .failed {
                     RetryRow(titleKey: "board_load_failed") { Task { await feed.refreshPosts() } }
                 } else if flashes.isEmpty, feed.postsLoad != .loading {
-                    Text(L("tv3_flash_none"))
-                        .stepUpText(StepUpType.rowSubtitle)
-                        .foregroundStyle(StepUpColors.secondaryLabel)
+                    // 번개러닝이 하나도 없으면 빈 줄 대신 스댕이(안드로이드 2026-12-09 사용자)
+                    FlashEmptyCard()
+                        .padding(.top, 8)
+                        .listRowSeparator(.hidden)
+                        .listRowBackground(Color.clear)
+                        .listRowInsets(EdgeInsets(top: 0, leading: StepUpMetrics.gutter, bottom: 0, trailing: StepUpMetrics.gutter))
                 }
                 ForEach(flashes) { post in
                     // 번개를 누르면 상세(사진 포스터 — 안드로이드 FlashRunDetailScreen), 거기서 대기실로

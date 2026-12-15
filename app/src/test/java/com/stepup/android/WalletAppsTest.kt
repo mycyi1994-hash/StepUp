@@ -16,8 +16,8 @@ class WalletAppsTest {
     // 서버 economy.wallet_link_message 와 같은 꼴
     private val message = "StepUp 지갑 연결\n계정: $user\n확인 번호: $nonce\n\n이 서명은 거래가 아니며 수수료가 들지 않습니다."
 
-    @Test fun `GIWA 가 맨 위 · 준비 중, 그다음 MetaMask · OKX · Rabby`() {
-        assertEquals(listOf(WalletApp.GIWA, WalletApp.METAMASK, WalletApp.OKX, WalletApp.RABBY), WalletApp.entries)
+    @Test fun `GIWA 가 맨 위 · 준비 중, 그다음 MetaMask · OKX(Rabby 는 뺐다)`() {
+        assertEquals(listOf(WalletApp.GIWA, WalletApp.METAMASK, WalletApp.OKX), WalletApp.entries)
         assertFalse(WalletApp.GIWA.ready)
         assertTrue(WalletApp.entries.drop(1).all { it.ready })
         assertNull(WalletApp.GIWA.storeUrl())
@@ -25,7 +25,7 @@ class WalletAppsTest {
 
     @Test fun `스토어 판 지갑 고르기에는 준비 중인 GIWA 줄이 없다`() {
         assertEquals(WalletApp.entries, WalletApp.shown(web3 = true))
-        assertEquals(listOf(WalletApp.METAMASK, WalletApp.OKX, WalletApp.RABBY), WalletApp.shown(web3 = false))
+        assertEquals(listOf(WalletApp.METAMASK, WalletApp.OKX), WalletApp.shown(web3 = false))
     }
 
     @Test fun `서버 문장에서 계정 · 확인 번호를 읽고 연결 페이지 주소를 만든다`() {
@@ -37,16 +37,15 @@ class WalletAppsTest {
         assertNull(WalletLinkRequest.parse("StepUp 지갑 연결\n계정: $user\n확인 번호: 123"))
     }
 
-    @Test fun `지갑 앱 브라우저로 여는 주소 — MetaMask 는 공식 dapp 링크, OKX 는 인코딩, Rabby 는 복사`() {
+    @Test fun `지갑 앱 브라우저로 여는 주소 — MetaMask 는 공식 dapp 링크, OKX 는 인코딩`() {
         val page = "https://stepupcrew.com/wallet.html?l=$user.$nonce"
         assertEquals("https://link.metamask.io/dapp/stepupcrew.com/wallet.html?l=$user.$nonce", WalletApp.METAMASK.openUrl(page))
         assertEquals(
             "okx://wallet/dapp/url?dappUrl=https%3A%2F%2Fstepupcrew.com%2Fwallet.html%3Fl%3D$user.$nonce",
             WalletApp.OKX.openUrl(page),
         )
-        assertNull(WalletApp.RABBY.openUrl(page))
         assertNull(WalletApp.GIWA.openUrl(page))
-        assertEquals("https://play.google.com/store/apps/details?id=com.debank.rabbymobile", WalletApp.RABBY.storeUrl())
+        assertEquals("https://play.google.com/store/apps/details?id=io.metamask", WalletApp.METAMASK.storeUrl())
     }
 
     @Test fun `바로 여는 링크가 있는 지갑은 모두 받을 앱의 패키지가 있다 — 일회용 번호를 그 앱에만 보낸다`() {

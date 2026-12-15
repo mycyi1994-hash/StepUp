@@ -52,7 +52,7 @@ final class RunHomeAPI {
 
     /// 내 신발 — 신은 신발이 맨 앞(서버 차례)
     func shoes() async -> [RunShoe]? {
-        guard case .ok(let data) = await call("my_sneakers") else { return nil }
+        guard case .ok(let data) = await call("ios_my_sneakers") else { return nil }
         return try? JSONDecoder().decode([RunShoe].self, from: data)
     }
 

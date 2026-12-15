@@ -209,26 +209,29 @@ struct PatchNote: Sendable {
     }
 }
 
-/// 업데이트 내역(안드로이드 `domain/PatchNotes.kt` — 앱 안 목록, 테스트 판 전용 줄은 뺐다). 판을 올릴 때 맨 위에 더한다
+/// 업데이트 내역(안드로이드 `domain/PatchNotes.kt` — 앱 안 목록, 테스트 판 전용 줄은 뺐다). 판을 올릴 때 맨 위에 더한다.
+/// iOS 앱에 없는 것을 말하는 줄은 두지 않는다(잠금화면 내구도 막대 · 배터리 「제한 없음」 안내 · 능력치 ⓘ · 능력치 지수와 별)
 struct PatchRelease: Sendable {
     let version: String
     let date: String
     let notes: [PatchNote]
 
     static let all: [PatchRelease] = [
+        // 1.23.1 — 안드로이드 키 그대로(글은 iOS 판 — ios/tools/strings_ios.json, 안드로이드 12-09 테스터 피드백 · 함께 달리는 사람)
+        PatchRelease(version: "1.23.1", date: "2026.12.10", notes: [PatchNote("pn_1231_icon", true)]),
         PatchRelease(version: "1.23.0", date: "2026.12.01", notes: [
             PatchNote("pn_123_together", true), PatchNote("pn_123_crew", false), PatchNote("pn_123_shoe", false), PatchNote("pn_123_me", false), PatchNote("pn_123_codes", false),
         ]),
         PatchRelease(version: "1.22.0", date: "2026.11.26", notes: [
-            PatchNote("pn_122_run", false), PatchNote("pn_122_shoe", false), PatchNote("pn_122_repair", false), PatchNote("pn_122_lock", false), PatchNote("pn_122_steps", false),
-            PatchNote("pn_122_stepbox", true), PatchNote("pn_122_gps", false), PatchNote("pn_122_design", false), PatchNote("pn_122_battery", false),
+            PatchNote("pn_122_run", false), PatchNote("pn_122_shoe", false), PatchNote("pn_122_repair", false), PatchNote("pn_122_steps", false),
+            PatchNote("pn_122_stepbox", true), PatchNote("pn_122_gps", false), PatchNote("pn_122_design", false),
             PatchNote("pn_122_draw10", true), PatchNote("pn_122_share", true), PatchNote("pn_122_items", false),
         ]),
         PatchRelease(version: "1.21.0", date: "2026.11.19", notes: [
-            PatchNote("pn_121_forge", false), PatchNote("pn_121_daily", false), PatchNote("pn_121_runner", true), PatchNote("pn_121_info", false),
+            PatchNote("pn_121_forge", false), PatchNote("pn_121_daily", false), PatchNote("pn_121_runner", true),
         ]),
         PatchRelease(version: "1.20.1", date: "2026.11.18", notes: [PatchNote("pn_1201_crew", false), PatchNote("pn_1201_alone", false)]),
-        PatchRelease(version: "1.20.0", date: "2026.11.18", notes: [PatchNote("pn_120_stats", false), PatchNote("pn_120_luck", false), PatchNote("pn_120_box", true)]),
+        PatchRelease(version: "1.20.0", date: "2026.11.18", notes: [PatchNote("pn_120_luck", false), PatchNote("pn_120_box", true)]),
         PatchRelease(version: "1.19.0", date: "2026.11.18", notes: [PatchNote("pn_119_items", true), PatchNote("pn_119_codes", false)]),
         PatchRelease(version: "1.18.0", date: "2026.11.04", notes: [PatchNote("pn_118_reason", false), PatchNote("pn_118_crew", false), PatchNote("pn_118_flash", false)]),
     ]

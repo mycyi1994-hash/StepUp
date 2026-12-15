@@ -87,7 +87,7 @@ struct DrawFreeEmptySheet: View {
     var body: some View {
         let draws = model.draws
         DrawFreeEmptyContent(dailyTotal: draws.status?.dailyTotal ?? 0,
-                             premiumShown: (draws.status?.rewardLeft ?? 0) > 0 || draws.pending?.kind == .premium,
+                             premiumShown: DrawPanels.premiumShown,
                              onSeePremium: onSeePremium, onClose: { dismiss() })
             .presentationDetents([.medium])
             .presentationDragIndicator(.visible)

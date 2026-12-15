@@ -8,7 +8,7 @@
 
 | 경로 | 무엇 |
 |---|---|
-| `POST /v2/wallet/link` | 지갑 서명(`wallet_link_challenge` 문장)을 확인하고 서버에 지갑을 붙인다. 새 지갑엔 테스트 가스 조금 |
+| `POST /v2/wallet/link` | 지갑 서명(`wallet_link_challenge` 문장)을 확인하고 서버에 지갑을 붙인다. 새 지갑에 테스트 가스를 보내는 것은 2026-12-10 부터 끔(`DRIP_WEI` 0) |
 | `POST /v2/ops/:id/execute` | 서버가 예약한 SUP 꺼내기 · 신발 꺼내기 · 보너스 발행을 서명 → 대납 제출. 응답은 `SUBMITTED` (완료 아님) |
 | `GET /v2/meta/:tokenId` · `GET /v3/meta/:tokenId` | 신발 NFT 메타데이터 — 체인 스탯을 읽어 이름 · 그림 · 속성을 만든다 (`tokenURI` 가 가리키는 곳) |
 | `GET /health` | 설정된 주소들 |

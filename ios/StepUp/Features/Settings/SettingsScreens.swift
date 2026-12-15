@@ -148,25 +148,23 @@ struct LanguageContent: View {
 /// 소리, 진동, 동작(시안 10) — 이 폰에만. 버튼 누름 소리는 기본 끔(안드로이드 `UserPrefs.tapSounds`)
 struct ExperienceSettingsView: View {
     @AppStorage(AccountPrefs.Key.sounds) private var sounds = true
-    @AppStorage(AccountPrefs.Key.ambience) private var ambience = true
     @AppStorage(AccountPrefs.Key.tapSounds) private var tapSounds = false
     @AppStorage(AccountPrefs.Key.haptics) private var haptics = true
     @AppStorage(AccountPrefs.Key.reducedMotion) private var reducedMotion = false
     @AppStorage(AccountPrefs.Key.weatherBackground) private var weather = false
 
     var body: some View {
-        ExperienceContent(sounds: $sounds, ambience: $ambience, tapSounds: $tapSounds, haptics: $haptics, reducedMotion: $reducedMotion,
+        ExperienceContent(sounds: $sounds, tapSounds: $tapSounds, haptics: $haptics, reducedMotion: $reducedMotion,
                           weather: $weather, onPreview: { SoundPlayer.shared.play(.achievement) })
             // 끄면 받아 둔 날씨를 버린다(안드로이드 `WeatherBackground.clear`)
             .onChange(of: weather) { _, on in if !on { WeatherBackground.shared.clear() } }
     }
 }
 
-/// 소리, 진동, 동작(안드로이드 `ExperienceContent`) — 다섯 스위치 + 날씨 풍경 스위치, 아래 "효과 미리 듣기"(업적 소리 한 번 —
+/// 소리, 진동, 동작(안드로이드 `ExperienceContent`) — 네 스위치 + 날씨 풍경 스위치(배경음 스위치는 없다 — iOS 에는 배경음이 나오는 화면이 없다), 아래 "효과 미리 듣기"(업적 소리 한 번 —
 /// 효과음이나 진동이 켜져 있을 때만), 스댕이 그림
 struct ExperienceContent: View {
     @Binding var sounds: Bool
-    @Binding var ambience: Bool
     @Binding var tapSounds: Bool
     @Binding var haptics: Bool
     @Binding var reducedMotion: Bool
@@ -177,8 +175,6 @@ struct ExperienceContent: View {
         BluePage(title: L("set_experience")) {
             V3Group {
                 V3SwitchRow(title: L("experience_sound"), description: L("experience_sound_desc"), isOn: $sounds)
-                V3Divider()
-                V3SwitchRow(title: L("experience_ambience"), description: L("experience_ambience_desc"), isOn: $ambience)
                 V3Divider()
                 V3SwitchRow(title: L("experience_tap_sound"), description: L("experience_tap_sound_desc"), isOn: $tapSounds)
                 V3Divider()
@@ -443,7 +439,6 @@ private struct ClearHistorySheet: View {
                 Text(L("set_clear_heading")).runText(19, .bold).foregroundStyle(RunTone.label)
                 Text(L("set_clear_cannot_undo")).runText(16, .semibold, height: 1.5).foregroundStyle(RunTone.text)
                 Text(L("set_clear_keeps_data")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
-                Text(L("set_clear_keeps_pending")).runText(16, .medium, height: 1.5).foregroundStyle(RunTone.label)
             }
         } actions: {
             HStack(spacing: 12) {

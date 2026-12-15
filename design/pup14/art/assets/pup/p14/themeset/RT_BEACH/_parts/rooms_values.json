@@ -1,0 +1,919 @@
+{
+ "1": {
+  "room": 1,
+  "base": "assets/pup/app/pup_room_1.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": [
+    160,
+    0.25
+   ]
+  },
+  "floor": {
+   "tile_amp": 0.03,
+   "vp": [
+    360,
+    100
+   ],
+   "board_dir": "depth"
+  },
+  "rug": {
+   "y_front": 432.0,
+   "pair_px_front": 120,
+   "blue": "#A6D4F0",
+   "center_x": 354.0,
+   "end_sliver_fill": [
+    {
+     "stripe": -9,
+     "color": "흰색",
+     "max_w_px": 6,
+     "px": 81,
+     "filled_with": "파랑"
+    },
+    {
+     "stripe": 9,
+     "color": "흰색",
+     "max_w_px": 3,
+     "px": 30,
+     "filled_with": "파랑"
+    }
+   ],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    360,
+    100
+   ]
+  },
+  "view": null,
+  "prop": {
+   "slot": "floor_l",
+   "x": 128,
+   "y": 378,
+   "w": 170.0,
+   "h": 64.0,
+   "left": 43.0,
+   "top": 314.0,
+   "shadow": {
+    "cx": 128,
+    "cy": 377.5,
+    "w": 163.2,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.689,
+    "add": 2.3
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "2": {
+  "room": 2,
+  "base": "assets/pup/app/pup_room_2.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": [
+    165,
+    0.25
+   ]
+  },
+  "floor": {
+   "tile_amp": 0.03,
+   "vp": [
+    360,
+    100
+   ],
+   "board_dir": "depth"
+  },
+  "rug": {
+   "y_front": 434.0,
+   "pair_px_front": 120,
+   "blue": "#A6D4F0",
+   "center_x": 358.0,
+   "end_sliver_fill": [],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    360,
+    100
+   ]
+  },
+  "view": null,
+  "prop": {
+   "slot": "floor_l",
+   "x": 130,
+   "y": 372,
+   "w": 170.0,
+   "h": 64.0,
+   "left": 45.0,
+   "top": 308.0,
+   "shadow": {
+    "cx": 130,
+    "cy": 371.5,
+    "w": 163.2,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.691,
+    "add": 1.9
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "3": {
+  "room": 3,
+  "base": "assets/pup/p14/theme/_src/pup_room_3_noball.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": null
+  },
+  "floor": {
+   "cells": 255,
+   "board_amp": 0.025,
+   "grain_amp": 0.015,
+   "vp": [
+    360,
+    100
+   ],
+   "board_dir": "across"
+  },
+  "rug": {
+   "y_front": 435.0,
+   "pair_px_front": 116,
+   "blue": "#A6D4F0",
+   "center_x": 379.0,
+   "end_sliver_fill": [],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    360,
+    100
+   ]
+  },
+  "view": null,
+  "prop": {
+   "slot": "floor_r",
+   "x": 602,
+   "y": 302,
+   "w": 156.4,
+   "h": 58.9,
+   "left": 523.8,
+   "top": 243.1,
+   "shadow": {
+    "cx": 602,
+    "cy": 301.5,
+    "w": 150.1,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.696,
+    "add": 0.7
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "4": {
+  "room": 4,
+  "base": "assets/pup/app/pup_room_4.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": null
+  },
+  "floor": {
+   "cells": 153,
+   "board_amp": 0.025,
+   "grain_amp": 0.015,
+   "vp": [
+    360,
+    100
+   ],
+   "board_dir": "across"
+  },
+  "rug": {
+   "y_front": 436.0,
+   "pair_px_front": 116,
+   "blue": "#A6D4F0",
+   "center_x": 358.0,
+   "end_sliver_fill": [],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    360,
+    100
+   ]
+  },
+  "view": {
+   "glass_visible_box": [
+    424,
+    0,
+    650,
+    183
+   ],
+   "glass_center_x": 537.0,
+   "scale": 0.3344,
+   "scale_cover_width": 0.1437,
+   "offset": [
+    269.49,
+    -28.12
+   ],
+   "horizon_app_y": 73.2,
+   "horizon_ratio": 0.4,
+   "shore_app_y": 144.1,
+   "shore_top_min_app_y": 141.8,
+   "parasol_app_box": [
+    532.3,
+    85.2,
+    624.6,
+    165.8
+   ],
+   "glass_edge": {
+    "rule": "공용 창 마스크 > 0.5 를 7px 원 닫기로 다듬고, 틀 선에서 유리 쪽으로 솟은 1~4px 돌기(창턱, 세로 틀)는 유리로, 유리가 선 안으로 파고든 1~2px 홈은 틀로 고친 유리. 가장자리 화소 = 바깥 창틀 선 잉크 x (1 - 덮인 비율) + 새 풍경 x 덮인 비율",
+    "edge_px": 1188
+   },
+   "rule": "view 1600x700 을 scale 배로 줄여 (offset) 에 둠. 창 = 다듬은 유리",
+   "night": {
+    "file": "_parts/rt_beach_view_night.png",
+    "pre_div_md_mid": [
+     0.685,
+     0.696,
+     0.719
+    ],
+    "rule": "어둡게 판 창 = md(줄) x (m x 밤 그림 / md_mid + (1 - m) x 여백 색) + c(줄)"
+   },
+   "motion": {
+    "light": "room4_wave.png",
+    "dark": "room4_wave_d.png",
+    "clip": "room4_wave_clip.png",
+    "front": "room4_wave_front.png",
+    "front_dark": "room4_wave_front_d.png",
+    "sprite_bbox": [
+     422,
+     118,
+     652,
+     203
+    ],
+    "front_bbox": [
+     423,
+     138,
+     651,
+     183
+    ],
+    "drop_px": 18.1,
+    "clip_app_y": [
+     137.2,
+     183
+    ],
+    "period_s": 6,
+    "in_s": 3,
+    "out_s": 3,
+    "rest_check": {
+     "front_px": 693,
+     "pole_model": {
+      "px": 269
+     },
+     "front_err_p99": 12.74,
+     "front_err_max": 15.88,
+     "glass_err_p99": 3.3,
+     "glass_err_max": 12.21
+    },
+    "ease": "cubic-bezier(.4, 0, .2, 1)",
+    "opacity": 1,
+    "baked_at_drop": 9.1,
+    "view_strip": {
+     "day": "_parts/rt_beach_view_motion.png",
+     "night": "_parts/rt_beach_view_motion_night.png",
+     "strip_top_y": 388,
+     "scale": 0.3344,
+     "offset": [
+      269.49,
+      -28.12
+     ]
+    },
+    "rule": "그리는 순서(모두 (0, 0), 720x465): 1) 방(room{k}_items 또는 _items_d) 2) 낱장(room{k}_wave.png, 어둡게 판은 _wave_d.png)을 0~3초 동안 아래로 drop_px 만큼 내렸다가 3~6초 동안 제자리로 올림(위치만, 투명도 1 그대로, 6초 되풀이). 낱장은 움직이지 않는 자르기 판(room{k}_wave_clip.png = 유리 x 창 아래 1/4, 위 끝 2px 부드럽게)으로 잘라 그림(DST_IN) 3) 앞판(room{k}_wave_front.png, 어둡게 판은 _wave_front_d.png, 움직이지 않음)을 그 위에: 창틀 선 가장자리와 파라솔 기둥이 파도 앞에 그대로 남음. 쉬는 자리(0초)에서 1+2+3 = 방 그림(거품 제자리). 낱장 아래쪽은 모래까지 알파 1(반투명 겹침 없음). 흐림, 어둡게는 drop_px 절반 자리 값으로 미리 구움"
+   }
+  },
+  "prop": {
+   "slot": "floor_l",
+   "x": 124,
+   "y": 376,
+   "w": 170.0,
+   "h": 64.0,
+   "left": 39.0,
+   "top": 312.0,
+   "shadow": {
+    "cx": 124,
+    "cy": 375.5,
+    "w": 163.2,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.693,
+    "add": 1.7
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "5": {
+  "room": 5,
+  "base": "assets/pup/app/pup_room_5.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": null
+  },
+  "floor": {
+   "cells": 195,
+   "board_amp": 0.025,
+   "grain_amp": 0.015,
+   "vp": [
+    377,
+    192
+   ],
+   "board_dir": "depth"
+  },
+  "rug": {
+   "y_front": 439.0,
+   "pair_px_front": 66,
+   "blue": "#A6D4F0",
+   "center_x": 361.0,
+   "end_sliver_fill": [
+    {
+     "stripe": -5,
+     "color": "흰색",
+     "max_w_px": 1,
+     "px": 1,
+     "filled_with": "파랑"
+    }
+   ],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    377,
+    192
+   ]
+  },
+  "view": {
+   "glass_visible_box": [
+    0,
+    0,
+    162,
+    89
+   ],
+   "glass_center_x": 79.5,
+   "scale": 0.239,
+   "scale_cover_width": 0.1056,
+   "offset": [
+    -111.72,
+    -50.17
+   ],
+   "horizon_app_y": 22.2,
+   "horizon_ratio": 0.25,
+   "shore_app_y": 72.9,
+   "shore_top_min_app_y": 71.2,
+   "parasol_app_box": [
+    76.2,
+    30.9,
+    142.1,
+    88.5
+   ],
+   "glass_edge": {
+    "rule": "공용 창 마스크 > 0.5 를 7px 원 닫기로 다듬고, 틀 선에서 유리 쪽으로 솟은 1~4px 돌기(창턱, 세로 틀)는 유리로, 유리가 선 안으로 파고든 1~2px 홈은 틀로 고친 유리. 가장자리 화소 = 바깥 창틀 선 잉크 x (1 - 덮인 비율) + 새 풍경 x 덮인 비율",
+    "edge_px": 514
+   },
+   "rule": "view 1600x700 을 scale 배로 줄여 (offset) 에 둠. 창 = 다듬은 유리",
+   "night": {
+    "file": "_parts/rt_beach_view_night.png",
+    "pre_div_md_mid": [
+     0.684,
+     0.699,
+     0.697
+    ],
+    "rule": "어둡게 판 창 = md(줄) x (m x 밤 그림 / md_mid + (1 - m) x 여백 색) + c(줄)"
+   },
+   "frame_line_from_orig": {
+    "box": [
+     0,
+     80,
+     160,
+     96
+    ],
+    "straight_x": [
+     0,
+     150
+    ],
+    "line_ref_L": 88.3,
+    "glare_cols": 33,
+    "merge_cols": 22,
+    "edge_fit_quad": [
+     -1.58e-05,
+     0.0060776,
+     87.9390209
+    ],
+    "edge_fit_mad": 0.043,
+    "bad_cols_filled": 67,
+    "edge_y": {
+     "min": 86.5,
+     "max": 88.55
+    },
+    "rule": "열마다 원본 선 위 끝 e = 위 줄 + Σ 유리 몫(원본 밝기로 잼). 화소 = 선 잉크 x (1 - clip(e - y, 0, 1)) + 새 풍경 x clip(e - y, 0, 1), 선 가운데 줄부터 아래는 원본. 반사 줄, 옛 풍경 선이 붙은 열은 양옆에서 이음"
+   },
+   "window_haze": {
+    "r_min": 0.33,
+    "y0": 0,
+    "y1": 6,
+    "rule": "밝게 판 창 안 흐림 m_창 = 1 - (1 - m) x r, r = y0 줄에서 1, y1 줄까지 부드럽게 r_min(밝게 창, 밝게 파도 낱장, 앞판). 어둡게 판은 방 m 그대로",
+    "why": "여백 색 #F2E7D5(크림)와 섞인 하늘이 회색으로 보임 → 4, 6, 7단계와 같은 하늘색"
+   },
+   "motion": {
+    "light": "room5_wave.png",
+    "dark": "room5_wave_d.png",
+    "clip": "room5_wave_clip.png",
+    "front": "room5_wave_front.png",
+    "front_dark": "room5_wave_front_d.png",
+    "sprite_bbox": [
+     0,
+     61,
+     164,
+     95
+    ],
+    "front_bbox": [
+     0,
+     67,
+     163,
+     89
+    ],
+    "drop_px": 4.7,
+    "clip_app_y": [
+     66.8,
+     89
+    ],
+    "period_s": 6,
+    "in_s": 3,
+    "out_s": 3,
+    "rest_check": {
+     "front_px": 375,
+     "pole_model": {
+      "px": 152
+     },
+     "front_err_p99": 10.12,
+     "front_err_max": 11.31,
+     "glass_err_p99": 2.61,
+     "glass_err_max": 3.34
+    },
+    "ease": "cubic-bezier(.4, 0, .2, 1)",
+    "opacity": 1,
+    "baked_at_drop": 2.4,
+    "view_strip": {
+     "day": "_parts/rt_beach_view_motion.png",
+     "night": "_parts/rt_beach_view_motion_night.png",
+     "strip_top_y": 388,
+     "scale": 0.239,
+     "offset": [
+      -111.72,
+      -50.17
+     ]
+    },
+    "rule": "그리는 순서(모두 (0, 0), 720x465): 1) 방(room{k}_items 또는 _items_d) 2) 낱장(room{k}_wave.png, 어둡게 판은 _wave_d.png)을 0~3초 동안 아래로 drop_px 만큼 내렸다가 3~6초 동안 제자리로 올림(위치만, 투명도 1 그대로, 6초 되풀이). 낱장은 움직이지 않는 자르기 판(room{k}_wave_clip.png = 유리 x 창 아래 1/4, 위 끝 2px 부드럽게)으로 잘라 그림(DST_IN) 3) 앞판(room{k}_wave_front.png, 어둡게 판은 _wave_front_d.png, 움직이지 않음)을 그 위에: 창틀 선 가장자리와 파라솔 기둥이 파도 앞에 그대로 남음. 쉬는 자리(0초)에서 1+2+3 = 방 그림(거품 제자리). 낱장 아래쪽은 모래까지 알파 1(반투명 겹침 없음). 흐림, 어둡게는 drop_px 절반 자리 값으로 미리 구움"
+   }
+  },
+  "prop": {
+   "slot": "floor_r",
+   "x": 612,
+   "y": 437,
+   "w": 106.0,
+   "h": 39.9,
+   "left": 559.0,
+   "top": 397.1,
+   "shadow": {
+    "cx": 612,
+    "cy": 436.5,
+    "w": 101.8,
+    "h": 17.3,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "gradient",
+    "mul_top": 0.699,
+    "mul_bottom": 0.612,
+    "add": 0,
+    "y_top": 397.1,
+    "y_bottom": 437.0
+   },
+   "changed_1204": {
+    "from": {
+     "x": 612,
+     "y": 426,
+     "w": 146.2,
+     "h": 55.0,
+     "foot": [
+      457.2,
+      430
+     ]
+    },
+    "to": {
+     "x": 612,
+     "y": 437,
+     "w": 106.0,
+     "h": 39.9,
+     "foot": [
+      477.3,
+      441
+     ]
+    },
+    "why": "y 426, 폭 146.2 면 튜브 뒤 끝(y 373)이 신발장 앞다리 바닥 줄(y 397)보다 뒤라 다리, 아래 칸을 뚫음. y 454(1차)는 라이브 floor_max 615dp(5단계 앱 y 437)를 넘어 라이브에서 437 로 들리고 뒤 끝이 384 로 다시 뒤로 감. → y 437(들리지 않는 가장 앞 줄), 보이는 뒤 끝 398.7 이 다리 줄 397 앞에 오는 폭 106 x 39.9",
+    "live": {
+     "bottom_dp": 614.99,
+     "lifted": 0,
+     "back_edge_y": 398.7,
+     "leg_floor_y": 397
+    },
+    "values": "items_actions.json SWIM_RING cells(stage 5, floor_r): y 437, w 106.0, h 39.9, foot [477.3, 441](발 x = x - w/2 - 0.4 x 스댕이 폭 204.3, 발 y = y + 4). themes.json RT_BEACH prop.slots_by_stage 5: w 106.0, h 39.9"
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "6": {
+  "room": 6,
+  "base": "assets/pup/app/pup_room_6.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": null
+  },
+  "floor": {
+   "cells": 208,
+   "board_amp": 0.025,
+   "grain_amp": 0.015,
+   "vp": [
+    362,
+    44
+   ],
+   "board_dir": "depth"
+  },
+  "rug": {
+   "y_front": 447.0,
+   "pair_px_front": 96,
+   "blue": "#A6D4F0",
+   "center_x": 357.0,
+   "end_sliver_fill": [],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    362,
+    44
+   ]
+  },
+  "view": {
+   "glass_visible_box": [
+    213,
+    0,
+    517,
+    77
+   ],
+   "glass_center_x": 365.0,
+   "scale": 0.2098,
+   "scale_cover_width": 0.1925,
+   "offset": [
+    197.2,
+    -44.31
+   ],
+   "horizon_app_y": 19.3,
+   "horizon_ratio": 0.25,
+   "shore_app_y": 63.7,
+   "shore_top_min_app_y": 62.2,
+   "parasol_app_box": [
+    362.1,
+    26.8,
+    420.0,
+    77.4
+   ],
+   "glass_edge": {
+    "rule": "공용 창 마스크 > 0.5 를 7px 원 닫기로 다듬고, 틀 선에서 유리 쪽으로 솟은 1~4px 돌기(창턱, 세로 틀)는 유리로, 유리가 선 안으로 파고든 1~2px 홈은 틀로 고친 유리. 가장자리 화소 = 바깥 창틀 선 잉크 x (1 - 덮인 비율) + 새 풍경 x 덮인 비율",
+    "edge_px": 916
+   },
+   "rule": "view 1600x700 을 scale 배로 줄여 (offset) 에 둠. 창 = 다듬은 유리",
+   "night": {
+    "file": "_parts/rt_beach_view_night.png",
+    "pre_div_md_mid": [
+     0.68,
+     0.699,
+     0.701
+    ],
+    "rule": "어둡게 판 창 = md(줄) x (m x 밤 그림 / md_mid + (1 - m) x 여백 색) + c(줄)"
+   },
+   "frame_line_from_orig": {
+    "box": [
+     213,
+     68,
+     517,
+     84
+    ],
+    "straight_x": [
+     216,
+     515
+    ],
+    "line_ref_L": 94.3,
+    "glare_cols": 0,
+    "merge_cols": 3,
+    "edge_fit_quad": [
+     -3.2e-06,
+     0.0054687,
+     75.0634967
+    ],
+    "edge_fit_mad": 0.047,
+    "bad_cols_filled": 7,
+    "edge_y": {
+     "min": 74.72,
+     "max": 77.03
+    },
+    "rule": "열마다 원본 선 위 끝 e = 위 줄 + Σ 유리 몫(원본 밝기로 잼). 화소 = 선 잉크 x (1 - clip(e - y, 0, 1)) + 새 풍경 x clip(e - y, 0, 1), 선 가운데 줄부터 아래는 원본. 반사 줄, 옛 풍경 선이 붙은 열은 양옆에서 이음"
+   },
+   "motion": {
+    "light": "room6_wave.png",
+    "dark": "room6_wave_d.png",
+    "clip": "room6_wave_clip.png",
+    "front": "room6_wave_front.png",
+    "front_dark": "room6_wave_front_d.png",
+    "sprite_bbox": [
+     212,
+     53,
+     519,
+     82
+    ],
+    "front_bbox": [
+     213,
+     58,
+     518,
+     77
+    ],
+    "drop_px": 3.6,
+    "clip_app_y": [
+     57.8,
+     77
+    ],
+    "period_s": 6,
+    "in_s": 3,
+    "out_s": 3,
+    "rest_check": {
+     "front_px": 463,
+     "pole_model": {
+      "px": 128
+     },
+     "front_err_p99": 5.39,
+     "front_err_max": 6.76,
+     "glass_err_p99": 2.34,
+     "glass_err_max": 3.71
+    },
+    "ease": "cubic-bezier(.4, 0, .2, 1)",
+    "opacity": 1,
+    "baked_at_drop": 1.8,
+    "view_strip": {
+     "day": "_parts/rt_beach_view_motion.png",
+     "night": "_parts/rt_beach_view_motion_night.png",
+     "strip_top_y": 388,
+     "scale": 0.2098,
+     "offset": [
+      197.2,
+      -44.31
+     ]
+    },
+    "rule": "그리는 순서(모두 (0, 0), 720x465): 1) 방(room{k}_items 또는 _items_d) 2) 낱장(room{k}_wave.png, 어둡게 판은 _wave_d.png)을 0~3초 동안 아래로 drop_px 만큼 내렸다가 3~6초 동안 제자리로 올림(위치만, 투명도 1 그대로, 6초 되풀이). 낱장은 움직이지 않는 자르기 판(room{k}_wave_clip.png = 유리 x 창 아래 1/4, 위 끝 2px 부드럽게)으로 잘라 그림(DST_IN) 3) 앞판(room{k}_wave_front.png, 어둡게 판은 _wave_front_d.png, 움직이지 않음)을 그 위에: 창틀 선 가장자리와 파라솔 기둥이 파도 앞에 그대로 남음. 쉬는 자리(0초)에서 1+2+3 = 방 그림(거품 제자리). 낱장 아래쪽은 모래까지 알파 1(반투명 겹침 없음). 흐림, 어둡게는 drop_px 절반 자리 값으로 미리 구움"
+   }
+  },
+  "prop": {
+   "slot": "floor_r",
+   "x": 652,
+   "y": 404,
+   "w": 124.7,
+   "h": 46.9,
+   "left": 589.6,
+   "top": 357.1,
+   "shadow": {
+    "cx": 652,
+    "cy": 403.5,
+    "w": 119.7,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.688,
+    "add": 2.4
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ },
+ "7": {
+  "room": 7,
+  "base": "assets/pup/app/pup_room_7.webp",
+  "wall": {
+   "k": 0.09,
+   "color": "#6FB7E0",
+   "side": null
+  },
+  "floor": {
+   "cells": 83,
+   "board_amp": 0.025,
+   "grain_amp": 0.015,
+   "vp": [
+    341,
+    23
+   ],
+   "board_dir": "depth"
+  },
+  "rug": {
+   "y_front": 416.0,
+   "pair_px_front": 96,
+   "blue": "#A6D4F0",
+   "center_x": 360.0,
+   "end_sliver_fill": [
+    {
+     "stripe": -5,
+     "color": "흰색",
+     "max_w_px": 5,
+     "px": 59,
+     "filled_with": "파랑"
+    },
+    {
+     "stripe": 5,
+     "color": "흰색",
+     "max_w_px": 6,
+     "px": 61,
+     "filled_with": "파랑"
+    }
+   ],
+   "end_sliver_rule": "가장 바깥 줄 최대 폭 < 8px 이면 옆 줄 색으로 메움",
+   "vp": [
+    341,
+    23
+   ]
+  },
+  "view": {
+   "glass_visible_box": [
+    237,
+    0,
+    546,
+    84
+   ],
+   "glass_center_x": 391.5,
+   "scale": 0.2268,
+   "scale_cover_width": 0.1956,
+   "offset": [
+    210.04,
+    -47.73
+   ],
+   "horizon_app_y": 21.0,
+   "horizon_ratio": 0.25,
+   "shore_app_y": 69.1,
+   "shore_top_min_app_y": 67.5,
+   "parasol_app_box": [
+    388.3,
+    29.2,
+    450.9,
+    83.8
+   ],
+   "glass_edge": {
+    "rule": "공용 창 마스크 > 0.5 를 7px 원 닫기로 다듬고, 틀 선에서 유리 쪽으로 솟은 1~4px 돌기(창턱, 세로 틀)는 유리로, 유리가 선 안으로 파고든 1~2px 홈은 틀로 고친 유리. 가장자리 화소 = 바깥 창틀 선 잉크 x (1 - 덮인 비율) + 새 풍경 x 덮인 비율",
+    "edge_px": 954
+   },
+   "rule": "view 1600x700 을 scale 배로 줄여 (offset) 에 둠. 창 = 다듬은 유리",
+   "night": {
+    "file": "_parts/rt_beach_view_night.png",
+    "pre_div_md_mid": [
+     0.685,
+     0.701,
+     0.702
+    ],
+    "rule": "어둡게 판 창 = md(줄) x (m x 밤 그림 / md_mid + (1 - m) x 여백 색) + c(줄)"
+   },
+   "motion": {
+    "light": "room7_wave.png",
+    "dark": "room7_wave_d.png",
+    "clip": "room7_wave_clip.png",
+    "front": "room7_wave_front.png",
+    "front_dark": "room7_wave_front_d.png",
+    "sprite_bbox": [
+     243,
+     58,
+     540,
+     90
+    ],
+    "front_bbox": [
+     244,
+     64,
+     539,
+     84
+    ],
+    "drop_px": 4.2,
+    "clip_app_y": [
+     63.0,
+     84
+    ],
+    "period_s": 6,
+    "in_s": 3,
+    "out_s": 3,
+    "rest_check": {
+     "front_px": 527,
+     "pole_model": {
+      "px": 144
+     },
+     "front_err_p99": 7.36,
+     "front_err_max": 9.46,
+     "glass_err_p99": 2.49,
+     "glass_err_max": 3.77
+    },
+    "ease": "cubic-bezier(.4, 0, .2, 1)",
+    "opacity": 1,
+    "baked_at_drop": 2.1,
+    "view_strip": {
+     "day": "_parts/rt_beach_view_motion.png",
+     "night": "_parts/rt_beach_view_motion_night.png",
+     "strip_top_y": 388,
+     "scale": 0.2268,
+     "offset": [
+      210.04,
+      -47.73
+     ]
+    },
+    "rule": "그리는 순서(모두 (0, 0), 720x465): 1) 방(room{k}_items 또는 _items_d) 2) 낱장(room{k}_wave.png, 어둡게 판은 _wave_d.png)을 0~3초 동안 아래로 drop_px 만큼 내렸다가 3~6초 동안 제자리로 올림(위치만, 투명도 1 그대로, 6초 되풀이). 낱장은 움직이지 않는 자르기 판(room{k}_wave_clip.png = 유리 x 창 아래 1/4, 위 끝 2px 부드럽게)으로 잘라 그림(DST_IN) 3) 앞판(room{k}_wave_front.png, 어둡게 판은 _wave_front_d.png, 움직이지 않음)을 그 위에: 창틀 선 가장자리와 파라솔 기둥이 파도 앞에 그대로 남음. 쉬는 자리(0초)에서 1+2+3 = 방 그림(거품 제자리). 낱장 아래쪽은 모래까지 알파 1(반투명 겹침 없음). 흐림, 어둡게는 drop_px 절반 자리 값으로 미리 구움"
+   }
+  },
+  "prop": {
+   "slot": "floor_l",
+   "x": 80,
+   "y": 394,
+   "w": 122.8,
+   "h": 46.2,
+   "left": 18.6,
+   "top": 347.8,
+   "shadow": {
+    "cx": 80,
+    "cy": 393.5,
+    "w": 117.9,
+    "h": 20.0,
+    "alpha": 0.22,
+    "color": [
+     70,
+     45,
+     30
+    ]
+   },
+   "dark": {
+    "mode": "flat",
+    "mul": 0.692,
+    "add": 2.2
+   },
+   "item": "SWIM_RING",
+   "file": "_parts/prop_SWIM_RING_c1.png",
+   "anchor": "아래 가운데 = (x, y)"
+  }
+ }
+}

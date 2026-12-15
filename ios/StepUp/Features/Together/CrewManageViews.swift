@@ -1,16 +1,5 @@
 import SwiftUI
 
-/// 크루 얼굴 — 색 바탕 위 이름 첫 글자(안드로이드 `CrewImageFace` 의 기본 이미지)
-struct CrewFace: View {
-    let name: String
-    let bg: Int
-    var size: CGFloat = 44
-
-    var body: some View {
-        CrewEmblem(monogram: name.trimmingCharacters(in: .whitespaces), color: CrewV3.emblem(bg), size: size)
-    }
-}
-
 // MARK: - 크루 만들기
 
 /// 크루 만들기 — 색 · 이름 · 소개 · 가입 방식(안드로이드 `CrewMakeV3Screen` · `CrewMakeV3Content` 를 한 줄씩). 만들면 그 크루 홈으로

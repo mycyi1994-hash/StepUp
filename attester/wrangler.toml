@@ -35,8 +35,9 @@ SUPABASE_ANON_KEY = "sb_publishable_jt74AKM32zdqnJlsFHEo2g_MNHa-WRO"
 ALLOWED_ORIGINS = "https://stepupcrew.com,https://www.stepupcrew.com"
 # 신발 그림 — 웹사이트(web/assets/sneakers)
 IMAGE_BASE = "https://stepupcrew.com/assets/sneakers/"
-# 새로 붙인 지갑에 보내는 테스트 가스 (0.0002 ETH). 메인넷에서는 0 으로.
-DRIP_WEI = "200000000000000"
+# 새로 붙인 지갑에 보내는 테스트 가스 — 2026-12-10 부터 끔(0). 다시 켜려면 "200000000000000"(0.0002 ETH), 메인넷에서는 늘 0.
+# 끄면 웹 지갑의 "앱으로 넣기"(사용자 지갑이 보내는 거래)만 가스가 있어야 한다 — 연결 · 꺼내기 · 체인 기록 · 연결 선물은 그대로.
+DRIP_WEI = "0"
 # 체인 기록 — 한 번(2분)에 보내는 수, 릴레이어 잔액이 이 아래면 보내지 않는다(0.003 ETH — 꺼내기 가스비 몫)
 CHAIN_JOBS_PER_RUN = "20"
 JOBS_MIN_RELAYER_WEI = "3000000000000000"

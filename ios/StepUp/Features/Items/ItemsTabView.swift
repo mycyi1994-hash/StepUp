@@ -117,7 +117,8 @@ struct ItemsTabView: View {
     private var boxCards: [Card] {
         let status = model.draws.status
         var kinds: [DrawKind] = [.free]
-        if let status, status.rewardLeft > 0 || model.draws.pending?.kind == .premium { kinds.append(.premium) }
+        // 상급 상자 칸도 늘(기회가 0 이어도 — `DrawPanels`, 안드로이드 `PREMIUM_PANEL_SHOWN`)
+        if status != nil, DrawPanels.premiumShown { kinds.append(.premium) }
         return kinds.map { kind in
             .box(kind, qty: status?.shownLeft(kind) ?? -1,
                  canOpen: model.draws.pending == nil && (status?.canDraw(kind) ?? false),

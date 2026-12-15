@@ -1,5 +1,7 @@
 [versions]
 lottie = "6.6.7"
+# 스댕이 방 배경음 — 두 플레이어 교차 재생(PupBgm, 2026-12-06)
+media3 = "1.4.1"
 agp = "8.10.1"
 kotlin = "2.0.21"
 ksp = "2.0.21-1.0.27"
@@ -30,6 +32,7 @@ androidxTestRules = "1.6.1"
 
 [libraries]
 lottie-compose = { group = "com.airbnb.android", name = "lottie-compose", version.ref = "lottie" }
+androidx-media3-exoplayer = { group = "androidx.media3", name = "media3-exoplayer", version.ref = "media3" }
 firebase-bom = { group = "com.google.firebase", name = "firebase-bom", version.ref = "firebaseBom" }
 firebase-analytics = { group = "com.google.firebase", name = "firebase-analytics" }
 firebase-messaging = { group = "com.google.firebase", name = "firebase-messaging" }

@@ -1,0 +1,123 @@
+diff --git a/Sources/Auth/AuthClient.swift b/Sources/Auth/AuthClient.swift
+index e8914fb..2b49364 100644
+--- a/Sources/Auth/AuthClient.swift
++++ b/Sources/Auth/AuthClient.swift
+@@ -523,32 +523,6 @@ public actor AuthClient {
+     )
+   }
+ 
+-  /// Signs in a user via a signed Sign in with Ethereum (EIP-4361) or Sign in with Solana message.
+-  ///
+-  /// The app is responsible for building the message and obtaining the signature from the user's
+-  /// wallet (e.g. via a WalletConnect session or native wallet SDK) before calling this method.
+-  ///
+-  /// ```swift
+-  /// let session = try await client.auth.signInWithWeb3(
+-  ///   credentials: Web3Credentials(
+-  ///     chain: .ethereum,
+-  ///     message: siweMessage,
+-  ///     signature: signatureHex
+-  ///   )
+-  /// )
+-  /// ```
+-  @discardableResult
+-  public func signInWithWeb3(credentials: Web3Credentials) async throws -> Session {
+-    try await _signIn(
+-      request: .init(
+-        url: configuration.url.appendingPathComponent("token"),
+-        method: .post,
+-        query: [URLQueryItem(name: "grant_type", value: "web3")],
+-        body: configuration.resolvedEncoder.encode(credentials)
+-      )
+-    )
+-  }
+-
+   /// Creates a new anonymous user.
+   /// - Parameters:
+   ///   - data: A custom data object to store the user's metadata. This maps to the
+diff --git a/Sources/Auth/AuthError.swift b/Sources/Auth/AuthError.swift
+index 2c1cc80..41d5092 100644
+--- a/Sources/Auth/AuthError.swift
++++ b/Sources/Auth/AuthError.swift
+@@ -204,10 +204,6 @@ extension ErrorCode {
+   public static let invalidCredentials = ErrorCode("invalid_credentials")
+   /// The email address is not on the allow-list for this project.
+   public static let emailAddressNotAuthorized = ErrorCode("email_address_not_authorized")
+-  /// The Web3 provider for the requested chain is disabled for this project.
+-  public static let web3ProviderDisabled = ErrorCode("web3_provider_disabled")
+-  /// The requested Web3 chain is not supported.
+-  public static let web3UnsupportedChain = ErrorCode("web3_unsupported_chain")
+   /// The provided JWT is invalid (malformed, bad signature, or expired).
+   public static let invalidJWT = ErrorCode("invalid_jwt")
+   /// No pending OAuth authorization request exists with the given ID, it has expired, or it belongs to a different user.
+diff --git a/Sources/Auth/Types.swift b/Sources/Auth/Types.swift
+index 48fe691..b5ce490 100644
+--- a/Sources/Auth/Types.swift
++++ b/Sources/Auth/Types.swift
+@@ -511,66 +511,6 @@ public struct AuthMetaSecurity: Codable, Hashable, Sendable {
+   }
+ }
+ 
+-/// A Web3 chain supported by Sign in with Web3.
+-public struct Web3Chain: RawRepresentable, Codable, Hashable, Sendable, ExpressibleByStringLiteral {
+-  public let rawValue: String
+-
+-  /// Creates a ``Web3Chain`` from a raw string value.
+-  public init(rawValue: String) {
+-    self.rawValue = rawValue
+-  }
+-
+-  /// Creates a ``Web3Chain`` from a string literal.
+-  public init(stringLiteral value: String) {
+-    self.init(rawValue: value)
+-  }
+-
+-  /// The Ethereum chain, authenticated via Sign in with Ethereum (EIP-4361).
+-  public static let ethereum: Web3Chain = "ethereum"
+-
+-  /// The Solana chain, authenticated via Sign in with Solana.
+-  public static let solana: Web3Chain = "solana"
+-}
+-
+-/// Credentials for signing in with a Web3 wallet (Sign in with Ethereum / Sign in with Solana).
+-///
+-/// The caller is responsible for constructing a spec-compliant SIWE (EIP-4361) or SIWS message and
+-/// obtaining a signature over it from the user's wallet (e.g. via WalletConnect or a native wallet
+-/// SDK) — this type only carries the already-signed result to the server for verification.
+-public struct Web3Credentials: Codable, Hashable, Sendable {
+-  public var chain: Web3Chain
+-
+-  /// The SIWE- or SIWS-formatted message that was signed.
+-  public var message: String
+-
+-  /// The signature over `message`.
+-  /// - Ethereum: `0x`-prefixed 65-byte secp256k1 signature, hex-encoded (130 hex chars after `0x`).
+-  /// - Solana: base64 (standard or URL-safe, padded or not) encoding of the 64-byte Ed25519 signature.
+-  public var signature: String
+-
+-  /// Verification token received when the user completes the captcha on the site.
+-  public var gotrueMetaSecurity: AuthMetaSecurity?
+-
+-  /// Creates Web3 credentials for sign-in.
+-  ///
+-  /// - Parameters:
+-  ///   - chain: The Web3 chain the message was signed for.
+-  ///   - message: The SIWE/SIWS-formatted message that was signed.
+-  ///   - signature: The signature over `message`.
+-  ///   - captchaToken: Optional captcha verification token.
+-  public init(
+-    chain: Web3Chain,
+-    message: String,
+-    signature: String,
+-    captchaToken: String? = nil
+-  ) {
+-    self.chain = chain
+-    self.message = message
+-    self.signature = signature
+-    self.gotrueMetaSecurity = captchaToken.map(AuthMetaSecurity.init(captchaToken:))
+-  }
+-}
+-
+ struct OTPParams: Codable, Hashable, Sendable {
+   var email: String?
+   var phone: String?

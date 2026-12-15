@@ -1,0 +1,1037 @@
+{
+ "version": 1,
+ "made": "2026-12-03",
+ "tool": "assets/pup/p14/natural/_tools/nat_rooms.py",
+ "coord": "앱 방 px(720×465). 바닥 · 선반 = 그림 아래 가운데, 벽 = 그림 위 가운데. 예시 그림은 × 2(1440×930)",
+ "frame": "큰 방(2508²) → crop(s, ox, oy) → 1440×930. 밝게 st/room{k}.jpg(2 · 4단계 live/big, 3단계 out/pupF/rooms), 어둡게 out/pupF/rooms/room{k}_d.jpg(2 · 4단계 live/big/_d) = 밝게 × 0.697",
+ "order": "방판 → 이름표(가구 위) → 밥그릇 매트 → z back 소품 + 아래 끝 y < 스댕이 발 y 인 살아 있는 요소(아래 끝 y 작은 것부터) → 스댕이 그림자 → 스댕이 → z front 소품 + 나머지 살아 있는 요소",
+ "color": "newitems · record 그림은 구운 _A/_B, 집 · 쿠션은 14.4절 ① OKLab 굽기 → ② 벽 색 6%(테마를 골랐으면 테마 벽 색) → ③ 어둡게 dark_mid(큰 방 어둡게가 한 값 × 0.697이라 자리별 gradient 대신 한 값)",
+ "dark_mid": {
+  "1": {
+   "mode": "flat",
+   "mul": 0.689,
+   "add": 2.3
+  },
+  "2": {
+   "mode": "flat",
+   "mul": 0.691,
+   "add": 1.9
+  },
+  "3": {
+   "mode": "flat",
+   "mul": 0.696,
+   "add": 0.7
+  },
+  "4": {
+   "mode": "flat",
+   "mul": 0.693,
+   "add": 1.7
+  },
+  "5": {
+   "mode": "flat",
+   "mul": 0.692,
+   "add": 1.2
+  },
+  "6": {
+   "mode": "flat",
+   "mul": 0.688,
+   "add": 2.4
+  },
+  "7": {
+   "mode": "flat",
+   "mul": 0.692,
+   "add": 2.2
+  }
+ },
+ "dog_shadow": {
+  "w": "스댕이 상자 폭 × 0.78(1단계 0.70)",
+  "h": 21,
+  "alpha": 0.22,
+  "color": [
+   70,
+   45,
+   30
+  ],
+  "src": "pupF_kit.mjs room() shW · shH"
+ },
+ "count": {
+  "rule": "방 소품은 그 방 자리 수까지(14.6절). 4단계는 바닥 3칸 + record m_wall 1칸. 살아 있는 요소 3개까지. 한 화면 물건 6개 넘지 않게 고름(예시 기준)",
+  "room4": {
+   "a": "소품 3 + 밥그릇 1",
+   "b": "소품 3 + 밥그릇 1 + 공 1 + 이름표",
+   "c": "소품 3 + 밥그릇 1 + 공 2 + 이름표"
+  }
+ },
+ "gap_live": 6.0,
+ "add": {
+  "1": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 282,
+    "y": 168.0,
+    "w": 78,
+    "h": 36.0,
+    "left": 243.0,
+    "top": 168.0,
+    "z": "room",
+    "type": "tag",
+    "on": "바구니 침대 담요 앞면에 꿰맴",
+    "file": "live/hold/nameplate/lv1_plate.png",
+    "text_box": [
+     249.4,
+     175.6,
+     314.4,
+     196.3
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.689,
+     "add": 2.3
+    }
+   }
+  ],
+  "2": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 196,
+    "y": 155.8,
+    "w": 84,
+    "h": 38.5,
+    "left": 154.0,
+    "top": 155.8,
+    "z": "room",
+    "type": "tag",
+    "on": "콩주머니 앞면에 꿰맴",
+    "file": "live/hold/nameplate/lv2_plate.png",
+    "text_box": [
+     160.9,
+     163.8,
+     230.9,
+     186.0
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.691,
+     "add": 1.9
+    }
+   }
+  ],
+  "3": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 340,
+    "y": 100.0,
+    "w": 78,
+    "h": 36.0,
+    "left": 301.0,
+    "top": 100.0,
+    "z": "room",
+    "type": "tag",
+    "on": "소파 등받이 가운데에 꿰맴(두 쿠션 사이)",
+    "file": "live/hold/nameplate/lv3_plate.png",
+    "text_box": [
+     307.4,
+     107.6,
+     372.4,
+     128.3
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.696,
+     "add": 0.7
+    }
+   },
+   {
+    "id": "bowl_mat",
+    "kind": "floor",
+    "x": 224.8,
+    "y": 369.6,
+    "w": 121.0,
+    "h": 34.2,
+    "left": 164.3,
+    "top": 335.4,
+    "z": "밥그릇 바로 뒤(밥그릇보다 먼저), 스댕이 뒤",
+    "accept": [
+     "PAW_MAT"
+    ],
+    "file": "newitems/room/PAW_MAT[_c2|_c3]_{A|B}_s.png",
+    "shadow": {
+     "alpha": 0.22,
+     "w": "폭 × 0.9",
+     "h": "폭 × 0.06"
+    },
+    "src": "dev_values.json room.slots.paw_mat 식을 p14/live/live_slots.json 밥그릇에",
+    "note": "room_place_new.json bowl_mat 는 15.1절(ext LIVE) 밥그릇 자리 기준이라 ui_rules 밥그릇(바닥 왼쪽)과 다름"
+   }
+  ],
+  "4": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 87,
+    "y": 195.8,
+    "w": 64,
+    "h": 28.5,
+    "left": 55.0,
+    "top": 195.8,
+    "z": "room",
+    "type": "screw",
+    "on": "파란 서랍 손잡이 아래에 나사로 박음",
+    "file": "live/hold/nameplate/lv4_plate.png",
+    "text_box": [
+     63.6,
+     201.2,
+     110.3,
+     218.6
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.693,
+     "add": 1.7
+    }
+   },
+   {
+    "id": "bowl_mat",
+    "kind": "floor",
+    "x": 224.1,
+    "y": 374.8,
+    "w": 118.7,
+    "h": 33.6,
+    "left": 164.7,
+    "top": 341.2,
+    "z": "밥그릇 바로 뒤(밥그릇보다 먼저), 스댕이 뒤",
+    "accept": [
+     "PAW_MAT"
+    ],
+    "file": "newitems/room/PAW_MAT[_c2|_c3]_{A|B}_s.png",
+    "shadow": {
+     "alpha": 0.22,
+     "w": "폭 × 0.9",
+     "h": "폭 × 0.06"
+    },
+    "src": "dev_values.json room.slots.paw_mat 식을 p14/live/live_slots.json 밥그릇에",
+    "note": "room_place_new.json bowl_mat 는 15.1절(ext LIVE) 밥그릇 자리 기준이라 ui_rules 밥그릇(바닥 왼쪽)과 다름"
+   },
+   {
+    "id": "m_wall",
+    "kind": "wall",
+    "x": 254,
+    "y": 5,
+    "scale": 0.95,
+    "max": [
+     48,
+     80
+    ],
+    "z": "back",
+    "accept": [
+     "medalwall_5k",
+     "medalwall_10k",
+     "medalwall_100k",
+     "calendar_wall"
+    ],
+    "src": "record/live_slots.json rooms.4.m_wall(메인 보이는 자리 제안)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.693,
+     "add": 1.7
+    },
+    "note": "확장안 14.3절 표는 4단계 벽 「없음」. 이 예시는 record 제안 칸을 씀"
+   }
+  ],
+  "5": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 290,
+    "y": 93.4,
+    "w": 84,
+    "h": 37.2,
+    "left": 248.0,
+    "top": 93.4,
+    "z": "room",
+    "type": "screw",
+    "on": "현관문 위쪽 왼편에 나사로 박음",
+    "file": "live/hold/nameplate/lv5_plate.png",
+    "text_box": [
+     259.3,
+     100.5,
+     320.5,
+     123.3
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.692,
+     "add": 1.2
+    }
+   },
+   {
+    "id": "bowl_mat",
+    "kind": "floor",
+    "x": 218.8,
+    "y": 423.7,
+    "w": 114.9,
+    "h": 32.5,
+    "left": 161.4,
+    "top": 391.3,
+    "z": "밥그릇 바로 뒤(밥그릇보다 먼저), 스댕이 뒤",
+    "accept": [
+     "PAW_MAT"
+    ],
+    "file": "newitems/room/PAW_MAT[_c2|_c3]_{A|B}_s.png",
+    "shadow": {
+     "alpha": 0.22,
+     "w": "폭 × 0.9",
+     "h": "폭 × 0.06"
+    },
+    "src": "dev_values.json room.slots.paw_mat 식을 p14/live/live_slots.json 밥그릇에",
+    "note": "room_place_new.json bowl_mat 는 15.1절(ext LIVE) 밥그릇 자리 기준이라 ui_rules 밥그릇(바닥 왼쪽)과 다름"
+   }
+  ],
+  "6": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 440,
+    "y": 102.9,
+    "w": 86,
+    "h": 38.2,
+    "left": 397.0,
+    "top": 102.9,
+    "z": "room",
+    "type": "screw",
+    "on": "창 아래 벽에 나사로 박음",
+    "file": "live/hold/nameplate/lv6_plate.png",
+    "text_box": [
+     408.5,
+     110.2,
+     471.3,
+     133.6
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.688,
+     "add": 2.4
+    }
+   },
+   {
+    "id": "bowl_mat",
+    "kind": "floor",
+    "x": 223.2,
+    "y": 345.7,
+    "w": 90.2,
+    "h": 25.5,
+    "left": 178.1,
+    "top": 320.1,
+    "z": "밥그릇 바로 뒤(밥그릇보다 먼저), 스댕이 뒤",
+    "accept": [
+     "PAW_MAT"
+    ],
+    "file": "newitems/room/PAW_MAT[_c2|_c3]_{A|B}_s.png",
+    "shadow": {
+     "alpha": 0.22,
+     "w": "폭 × 0.9",
+     "h": "폭 × 0.06"
+    },
+    "src": "dev_values.json room.slots.paw_mat 식을 p14/live/live_slots.json 밥그릇에",
+    "note": "room_place_new.json bowl_mat 는 15.1절(ext LIVE) 밥그릇 자리 기준이라 ui_rules 밥그릇(바닥 왼쪽)과 다름"
+   }
+  ],
+  "7": [
+   {
+    "id": "nameplate",
+    "kind": "wall",
+    "x": 522,
+    "y": 230.4,
+    "w": 88,
+    "h": 39.2,
+    "left": 478.0,
+    "top": 230.4,
+    "z": "room",
+    "type": "screw",
+    "on": "오른쪽 벽(화분 왼쪽)에 나사로 박음",
+    "file": "live/hold/nameplate/lv7_plate.png",
+    "text_box": [
+     489.8,
+     237.9,
+     554.0,
+     261.9
+    ],
+    "font": {
+     "file": "assets/font/paperlogy_7bold.ttf",
+     "weight": 700,
+     "color": "#0F1829",
+     "lines": "4자까지 한 줄, 5~8자 4자씩 두 줄",
+     "size": "한 줄 min(글자 상자 높이 × 0.86, 상자 폭 / (자 수 × 1.02)), 두 줄 min(높이 / 2 / 1.08, 폭 / 4.08)"
+    },
+    "hide_when": "강아지 집을 놓으면 이름은 집 문패에만(같은 이름 두 번 금지)",
+    "src": "live/_tools/live_place.py NAMEPLATE(보류 값 그대로)",
+    "dark": {
+     "mode": "flat",
+     "mul": 0.692,
+     "add": 2.2
+    }
+   },
+   {
+    "id": "bowl_mat",
+    "kind": "floor",
+    "x": 230.2,
+    "y": 386.6,
+    "w": 92.5,
+    "h": 26.1,
+    "left": 184.0,
+    "top": 360.5,
+    "z": "밥그릇 바로 뒤(밥그릇보다 먼저), 스댕이 뒤",
+    "accept": [
+     "PAW_MAT"
+    ],
+    "file": "newitems/room/PAW_MAT[_c2|_c3]_{A|B}_s.png",
+    "shadow": {
+     "alpha": 0.22,
+     "w": "폭 × 0.9",
+     "h": "폭 × 0.06"
+    },
+    "src": "dev_values.json room.slots.paw_mat 식을 p14/live/live_slots.json 밥그릇에",
+    "note": "room_place_new.json bowl_mat 는 15.1절(ext LIVE) 밥그릇 자리 기준이라 ui_rules 밥그릇(바닥 왼쪽)과 다름"
+   }
+  ]
+ },
+ "accepts_with_live": {
+  "1": {
+   "floor_l": {
+    "RUG": {
+     "blocked_by": {
+      "bowl": -24.7
+     }
+    },
+    "DOGHOUSE": {
+     "blocked_by": {
+      "bowl": -29.7
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": {
+     "blocked_by": {
+      "bowl": 5.3
+     }
+    },
+    "SHOE_CARE": "ok"
+   },
+   "floor_r": {
+    "RUG": {
+     "blocked_by": {
+      "ball_1": -14.6,
+      "ball_2_back": 3.9,
+      "ball_2_front": -14.5
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "back": {
+    "pawframe": {
+     "blocked_by": {
+      "gift": -28.1
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "gift": -29.3
+     }
+    },
+    "TOY_BASKET": {
+     "blocked_by": {
+      "gift": -44.6
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "gift": -26.7
+     }
+    }
+   },
+   "wall_1": {
+    "medalwall_5k": "ok",
+    "LEASH_HOOK": "ok",
+    "CAL": "ok"
+   },
+   "wall_2": {
+    "medalwall_5k": "ok",
+    "LEASH_HOOK": "ok",
+    "CAL": "ok"
+   }
+  },
+  "2": {
+   "floor_l": {
+    "RUG": {
+     "blocked_by": {
+      "bowl": -33.0
+     }
+    },
+    "DOGHOUSE": {
+     "blocked_by": {
+      "bowl": -38.0
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": {
+     "blocked_by": {
+      "bowl": -3.0
+     }
+    },
+    "SHOE_CARE": "ok"
+   },
+   "floor_r": {
+    "RUG": {
+     "blocked_by": {
+      "ball_1": -16.6,
+      "ball_2_front": -16.3
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "back": {
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   }
+  },
+  "3": {
+   "floor_l": {
+    "pawframe": {
+     "blocked_by": {
+      "bowl": -26.4
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "bowl": -31.5
+     }
+    },
+    "TOY_BASKET": {
+     "blocked_by": {
+      "bowl": -11.7
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "bowl": -15.6
+     }
+    }
+   },
+   "floor_r": {
+    "RUG": {
+     "blocked_by": {
+      "ball_1": 0.6,
+      "ball_2_front": 1.1
+     }
+    },
+    "DOGHOUSE": {
+     "blocked_by": {
+      "ball_1": -4.0,
+      "ball_2_front": -3.5
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "back": {
+    "pawframe": {
+     "blocked_by": {
+      "gift": -49.2
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "gift": -52.0
+     }
+    },
+    "TOY_BASKET": {
+     "blocked_by": {
+      "gift": -52.0
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "gift": -46.3
+     }
+    }
+   },
+   "shelf_1": {
+    "medallean_10k": "ok"
+   }
+  },
+  "4": {
+   "floor_l": {
+    "RUG": {
+     "blocked_by": {
+      "bowl": -27.0
+     }
+    },
+    "DOGHOUSE": {
+     "blocked_by": {
+      "bowl": -32.0
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "floor_r": {
+    "RUG": "ok",
+    "DOGHOUSE": "ok",
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "back": {
+    "pawframe": {
+     "blocked_by": {
+      "gift": -49.7
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "gift": -49.7
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "gift": -18.7
+     }
+    }
+   }
+  },
+  "5": {
+   "floor_r": {
+    "RUG": {
+     "blocked_by": {
+      "ball_1": -8.3,
+      "ball_2_front": -7.9,
+      "gift": -8.3
+     }
+    },
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "wall_1": {
+    "medalwall_5k": "ok",
+    "CAL": "ok"
+   },
+   "shelf_1": {
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "medalshelf_5k": "ok",
+    "PEDOMETER": "ok",
+    "BATON": "ok",
+    "SHOE_CARE": "ok",
+    "BOTTLE": "ok",
+    "CHEER_FLAG": "ok",
+    "BANDAGE": "ok",
+    "CAL": "ok"
+   },
+   "shelf_2": {
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "medalshelf_5k": "ok",
+    "PEDOMETER": "ok",
+    "BATON": "ok",
+    "SHOE_CARE": "ok",
+    "BOTTLE": "ok",
+    "CHEER_FLAG": "ok",
+    "BANDAGE": "ok",
+    "CAL": "ok"
+   }
+  },
+  "6": {
+   "floor_l": {
+    "pawframe": {
+     "blocked_by": {
+      "bowl": -40.0
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "bowl": -40.0
+     }
+    },
+    "TOY_BASKET": {
+     "blocked_by": {
+      "bowl": -40.0,
+      "gift": -2.1
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "bowl": -40.0
+     }
+    }
+   },
+   "floor_r": {
+    "RUG": "ok",
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "back": {
+    "pawframe": {
+     "blocked_by": {
+      "ball_1": 2.0,
+      "ball_2_back": 5.3,
+      "ball_2_front": 0.8
+     }
+    },
+    "trophy_room": {
+     "blocked_by": {
+      "ball_1": 1.2,
+      "ball_2_back": 1.3,
+      "ball_2_front": -0.0
+     }
+    },
+    "SHOE_CARE": {
+     "blocked_by": {
+      "ball_1": -6.0,
+      "ball_2_front": -7.2
+     }
+    }
+   },
+   "wall_1": {
+    "medalwall_5k": "ok",
+    "LEASH_HOOK": "ok"
+   },
+   "wall_2": {
+    "medalwall_5k": "ok",
+    "LEASH_HOOK": "ok"
+   }
+  },
+  "7": {
+   "floor_l": {
+    "RUG": "ok",
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "floor_r": {
+    "RUG": "ok",
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "TOY_BASKET": "ok",
+    "SHOE_CARE": "ok"
+   },
+   "wall_1": {
+    "medalwall_5k": "ok",
+    "LEASH_HOOK": "ok",
+    "CAL": "ok"
+   },
+   "shelf_1": {
+    "pawframe": "ok",
+    "trophy_room": "ok",
+    "medalshelf_5k": "ok"
+   }
+  }
+ },
+ "house_nobush": "natural/_work/house_nobush.png(덤불 지운 집, nat_house.py) + live/hold/nameplate/nameplate_house.png 겹침 + 이름(plates.json house.text_box)",
+ "examples": {
+  "room4": {
+   "a": {
+    "name": "보리",
+    "theme": "sky",
+    "color": "blue",
+    "persona": "러닝 위주",
+    "items": [
+     [
+      "m_wall",
+      "medalwall_10k"
+     ],
+     [
+      "back",
+      "trophy_room"
+     ],
+     [
+      "floor_r",
+      "DOGHOUSE"
+     ]
+    ],
+    "live": {
+     "bowl": 4,
+     "balls": 0
+    },
+    "plate": "house"
+   },
+   "b": {
+    "name": "콩이",
+    "theme": "peach",
+    "color": "pink",
+    "persona": "함께 달리기 위주",
+    "items": [
+     [
+      "m_wall",
+      "calendar_wall_d18"
+     ],
+     [
+      "floor_l",
+      "pawframe"
+     ],
+     [
+      "floor_r",
+      "RUG"
+     ]
+    ],
+    "live": {
+     "bowl": 2,
+     "balls": 1
+    },
+    "plate": "wall"
+   },
+   "c": {
+    "name": "두부",
+    "theme": "mint",
+    "color": "yellow",
+    "persona": "걷기와 출석 위주",
+    "items": [
+     [
+      "m_wall",
+      "medalwall_100k"
+     ],
+     [
+      "back",
+      [
+       "SHOE_CARE",
+       2
+      ]
+     ],
+     [
+      "bowl_mat",
+      [
+       "PAW_MAT",
+       3
+      ]
+     ]
+    ],
+    "live": {
+     "bowl": 0,
+     "balls": 2
+    },
+    "plate": "wall"
+   }
+  },
+  "base": {
+   "1": [
+    [
+     "wall_1",
+     "calendar_wall_d5"
+    ],
+    [
+     "floor_r",
+     "pawframe"
+    ],
+    [
+     "back",
+     [
+      "SHOE_CARE",
+      1
+     ]
+    ]
+   ],
+   "2": [
+    [
+     "floor_l",
+     "pawframe"
+    ],
+    [
+     "floor_r",
+     "trophy_room"
+    ],
+    [
+     "back",
+     [
+      "SHOE_CARE",
+      3
+     ]
+    ]
+   ],
+   "3": [
+    [
+     "shelf_1",
+     "medallean_10k"
+    ],
+    [
+     "floor_r",
+     "pawframe"
+    ],
+    [
+     "back",
+     [
+      "SHOE_CARE",
+      1
+     ]
+    ]
+   ],
+   "4": [
+    [
+     "floor_r",
+     "DOGHOUSE"
+    ],
+    [
+     "back",
+     "pawframe"
+    ],
+    [
+     "floor_l",
+     [
+      "SHOE_CARE",
+      1
+     ]
+    ]
+   ],
+   "5": [
+    [
+     "wall_1",
+     "medalwall_5k"
+    ],
+    [
+     "shelf_1",
+     "medalshelf_5k"
+    ],
+    [
+     "floor_r",
+     "pawframe"
+    ]
+   ],
+   "6": [
+    [
+     "wall_1",
+     "medalwall_10k"
+    ],
+    [
+     "wall_2",
+     "calendar_wall_d18"
+    ],
+    [
+     "floor_r",
+     "pawframe"
+    ]
+   ],
+   "7": [
+    [
+     "wall_1",
+     "medalwall_100k"
+    ],
+    [
+     "floor_l",
+     "trophy_room"
+    ],
+    [
+     "floor_r",
+     "RUG"
+    ]
+   ]
+  },
+  "base_live": {
+   "bowl": 3,
+   "balls": 1
+  },
+  "overfull": [
+   [
+    "floor_l",
+    "DOGHOUSE"
+   ],
+   [
+    "floor_r",
+    "RUG"
+   ],
+   [
+    "back",
+    "trophy_room"
+   ],
+   [
+    "m_wall",
+    "calendar_wall_d35"
+   ],
+   [
+    "new_floor_r",
+    [
+     "SHOE_CARE",
+     1
+    ]
+   ],
+   [
+    "ext_live_bowl_mat",
+    [
+     "PAW_MAT",
+     1
+    ]
+   ]
+  ]
+ }
+}

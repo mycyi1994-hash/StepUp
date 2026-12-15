@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.DirectionsWalk
+import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -90,6 +91,8 @@ internal fun HomeLevelCard(
     onRequestPermission: () -> Unit,
     onOpenDetails: () -> Unit,
     modifier: Modifier = Modifier,
+    /** 적립 시간 칸 — 적립 시간 창(없으면 오늘의 활동) */
+    onOpenEarn: () -> Unit = onOpenDetails,
 ) {
     val c = StepUpUi.colors
     val dark = c.dark
@@ -107,7 +110,7 @@ internal fun HomeLevelCard(
         }
         // 두 칸은 같은 높이(한쪽에만 권한 줄 · 두 줄 글이 있어도)
         Row(Modifier.fillMaxWidth().height(androidx.compose.foundation.layout.IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            EarnTile(earn, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
+            EarnTile(earn, onOpenEarn, Modifier.weight(1f).fillMaxHeight())
             StepsTile(today, needsPermission, onRequestPermission, onOpenDetails, Modifier.weight(1f).fillMaxHeight())
         }
     }
@@ -162,6 +165,8 @@ private fun LevelRow(level: RunnerLevel, onClick: () -> Unit) {
                 modifier = Modifier.testTag("home-runner-level-next"),
             )
         }
+        Spacer(Modifier.width(6.dp))
+        Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(20.dp))
     }
 }
 
@@ -172,7 +177,7 @@ private fun EarnTile(earn: HomeEarnTime, onClick: () -> Unit, modifier: Modifier
     Tile(Icons.Outlined.Timer, stringResource(R.string.hc1_earn_left), onClick, modifier.testTag("home-earn-time")) {
         BigNumber(minutes?.toString() ?: "—", unit = if (minutes != null) stringResource(R.string.hc1_min_unit) else null, tag = "home-earn-time-value")
         Spacer(Modifier.height(8.dp))
-        Bar(if (minutes != null) earn.fraction else 0f, solid(if (c.dark) LevelCardInk.EnergyDark else LevelCardInk.EnergyLight), 6.dp)
+        Bar(if (minutes != null) earn.fraction else 0f, solid(if (c.dark) LevelCardInk.EnergyDark else LevelCardInk.EnergyLight), 9.dp)
         Spacer(Modifier.height(6.dp))
         val foot = when {
             minutes == 0 -> stringResource(R.string.hc1_refill)
@@ -197,7 +202,7 @@ private fun StepsTile(today: HomeTodaySteps, needsPermission: Boolean, onRequest
         Spacer(Modifier.height(8.dp))
         val goal = today.goal?.takeIf { it > 0 }
         val fraction = if (today.steps != null && goal != null) (today.steps.toFloat() / goal).coerceIn(0f, 1f) else 0f
-        Bar(fraction, solid(if (c.dark) LevelCardInk.StepsDark else LevelCardInk.StepsLight), 6.dp)
+        Bar(fraction, solid(if (c.dark) LevelCardInk.StepsDark else LevelCardInk.StepsLight), 9.dp)
         Spacer(Modifier.height(6.dp))
         if (needsPermission) {
             Text(
@@ -228,7 +233,9 @@ private fun Tile(icon: ImageVector, title: String, onClick: () -> Unit, modifier
         Row(verticalAlignment = Alignment.CenterVertically) {
             Icon(icon, null, tint = c.secondaryLabel, modifier = Modifier.size(15.dp))
             Spacer(Modifier.width(5.dp))
-            Text(title, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+            Text(title, color = c.secondaryLabel, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+            // 누를 수 있다는 표시(2026-12-09 테스터 "칸을 누를 수 있는지 몰랐다") — 두 칸 모두 파란 ›
+            Icon(Icons.Filled.ChevronRight, null, tint = c.accentText, modifier = Modifier.size(20.dp))
         }
         Spacer(Modifier.height(4.dp))
         body()
@@ -254,7 +261,8 @@ private fun solid(color: Color): Brush = Brush.horizontalGradient(listOf(color, 
 
 @Composable
 private fun Bar(fraction: Float, brush: Brush, height: Dp) {
-    val track = if (StepUpUi.colors.dark) Color(0xFF20283D) else Color(0xFFDFE4EE)
+    // 빈 막대도 보이게(2026-12-09 테스터 "막대가 잘 안 보인다") — 예전 #20283D · #DFE4EE 는 칸 바탕과 거의 같았다
+    val track = if (StepUpUi.colors.dark) Color.White.copy(alpha = .16f) else Color(0xFFC9D2E3)
     Box(Modifier.fillMaxWidth().height(height).clip(CircleShape).background(track)) {
         val f = fraction.coerceIn(0f, 1f)
         if (f > 0f) Box(Modifier.fillMaxWidth(f).height(height).clip(CircleShape).background(brush))

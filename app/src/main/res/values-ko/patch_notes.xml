@@ -48,6 +48,7 @@
     <string name="pn_123_shoe">새로워진 신발 탭</string>
     <string name="pn_123_shoe_body">내 신발을 한눈에 보고, 상세에서 능력치와 수리를 바로 해요</string>
     <string name="pn_123_me">더 간단해진 내 정보</string>
+    <string name="pn_1231_icon">새 앱 아이콘: 신발 신고 달리는 스댕이</string>
     <string name="pn_123_codes">베타 초대 코드는 일주일에 하나</string>
     <string name="pn_123_more">그 밖에 메인과 러닝 시작, 아이템 화면이 새로워졌어요</string>
 </resources>

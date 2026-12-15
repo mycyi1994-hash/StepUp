@@ -41,14 +41,14 @@ struct RunDetailView: View {
                     Text(String(format: "%.2f", run.distanceMeters / 1000))
                         .stepUpText(StepUpType.numberLarge)
                         .foregroundStyle(StepUpColors.label)
-                    Text(L("lite_run_km"))
+                    Text(L("run_cell_km"))
                         .stepUpText(StepUpType.unit)
                         .foregroundStyle(StepUpColors.secondaryLabel)
                 }
                 HStack(spacing: 0) {
-                    stat(L("lite_run_time"), RunClockText.text(seconds: run.elapsedSec))
-                    stat(L("lite_run_pace"), RunPace.text(secPerKm: RunPace.secPerKm(seconds: run.elapsedSec, meters: run.distanceMeters)))
-                    stat(L("lite_run_steps"), RunGrouped.text(run.countedSteps))
+                    stat(L("run_cell_time"), RunClockText.text(seconds: run.elapsedSec))
+                    stat(L("run_cell_pace"), RunPace.text(secPerKm: RunPace.secPerKm(seconds: run.elapsedSec, meters: run.distanceMeters)))
+                    stat(L("run_cell_steps"), RunGrouped.text(run.countedSteps))
                 }
                 .padding(.vertical, 14)
                 .runCard(radius: 18)

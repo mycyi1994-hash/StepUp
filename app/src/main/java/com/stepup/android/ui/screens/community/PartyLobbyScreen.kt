@@ -172,6 +172,8 @@ fun PartyLobbyScreen(
     var notify by rememberSaveable { mutableStateOf(false) }
     // 번개러닝 대기실의 내보내기 — 한 번 묻는다(크루 대기실은 대기실 안 시트가 묻는다). 내보낸 사람은 이 번개의 대기실에 다시 못 들어온다
     var kickTarget by rememberSaveable { mutableStateOf<String?>(null) }
+    // 번개러닝 대기실의 "나가기"(2026-12-09 사용자 "번개러닝 나가기 되어야 함") — 묻고, 방에서 나오며 번개 참여도 취소한다
+    var exitAsk by rememberSaveable { mutableStateOf(false) }
 
     LaunchedEffect(crewId, flashPostId, partyId) {
         // 이미 달리는 중이면 새 대기실을 열지 않고 지금 러닝으로 간다 — 다른 방을 열면 달리던 방에서 말없이
@@ -294,6 +296,7 @@ fun PartyLobbyScreen(
         onShareRoom = flashPost?.let { { sharing = true } },
         // 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" — 대기실에서 나와 함께 뛰기 번개러닝 목록으로
         onOtherFlashes = leave,
+        onFlashExit = if (flashPostId != null) ({ exitAsk = true }) else null,
         onSoloRun = onSoloRun,
         onCrewHome = onCrewHome?.let { home -> party.crewId?.takeIf { it.isNotBlank() }?.let { id -> { home(id) } } },
     )
@@ -323,6 +326,19 @@ fun PartyLobbyScreen(
             },
             onWait = { confirmStart = false },
             v2 = crewRoom,
+        )
+    }
+    if (exitAsk && flashPostId != null && party.phase != PartyPhase.COUNTDOWN && party.phase != PartyPhase.RUNNING) {
+        val mine = flashPost?.mine == true
+        FlashExitSheet(
+            mine = mine,
+            onExit = {
+                exitAsk = false
+                // 참여를 뺀다 — 화면이 닫혀도 끝까지(저장소 범위). 내가 연 번개는 글이 남는다(번개 취소는 글의 ⋯)
+                if (!mine && flashPost?.joined != false) com.stepup.android.core.ServiceLocator.communityRepository.leaveFlashLater(flashPostId)
+                leave()
+            },
+            onCancel = { exitAsk = false },
         )
     }
     // 번개러닝 대기실의 내보내기 확인 — 그사이 그 사람이 나갔거나 진행자가 바뀌었으면 닫는다
@@ -399,6 +415,7 @@ fun PartyLobbyContent(
     onShareRoom: (() -> Unit)? = null,
     /** 준비 마감으로 빠진 뒤 "다른 번개러닝 보기" */
     onOtherFlashes: () -> Unit = onLeave,
+    onFlashExit: (() -> Unit)? = null,
     /** 크루 방의 놓친 출발(meet-16) — "혼자 달리기". null 이면 그 버튼을 두지 않는다 */
     onSoloRun: (() -> Unit)? = null,
     /** 놓친 출발 · 취소된 방의 "크루 홈으로" — null 이면 같은 크루의 대기실 목록 */
@@ -466,6 +483,7 @@ fun PartyLobbyContent(
             onReconnect = onReconnect,
             onLeave = onLeave,
             onOtherFlashes = onOtherFlashes,
+            onExit = onFlashExit,
         )
         return
     }
@@ -734,6 +752,20 @@ internal fun ProblemNotice(
 }
 
 /** 번개러닝 대기실의 내보내기 확인 — 내보낸 사람은 이 번개의 대기실에 다시 들어오지 못한다(잘못 누른 한 번으로 내보내지 않게) */
+@Composable
+private fun FlashExitSheet(mine: Boolean, onExit: () -> Unit, onCancel: () -> Unit) {
+    RunSheet(onDismiss = onCancel, modifier = Modifier.testTag("party-exit-sheet"), showClose = false) {
+        RunSheetText(
+            stringResource(R.string.flash_exit_title),
+            body = stringResource(if (mine) R.string.flash_exit_body_mine else R.string.flash_exit_body),
+        )
+        Spacer(Modifier.height(16.dp))
+        RunButton(stringResource(R.string.flash_exit), onExit, Modifier.testTag("party-exit-confirm"), kind = RunButtonKind.Danger)
+        Spacer(Modifier.height(10.dp))
+        RunButton(stringResource(R.string.common_cancel), onCancel, Modifier.testTag("party-exit-cancel"), kind = RunButtonKind.Secondary)
+    }
+}
+
 @Composable
 private fun FlashKickSheet(name: String, onKick: () -> Unit, onCancel: () -> Unit) {
     RunSheet(onDismiss = onCancel, modifier = Modifier.testTag("party-kick-sheet"), showClose = false) {

@@ -613,35 +613,3 @@ struct CrewRecordShareV3: View {
         }
     }
 }
-
-// MARK: - 크루 · 번개 달리는 중의 띠(러닝 화면 위 겹 — 안드로이드 R1 · R2 의 지도 위 크루 알약)
-
-/// 지도 위 왼쪽 위 알약 — 크루면 "퇴 퇴근런 크루, 만나서 / 랜선", 번개면 "⚡ 번개러닝". 혼자 러닝 알약 자리를 덮는다
-struct TogetherRunningBandV3: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.colorScheme) private var scheme
-    /// 크루에 저장된 색(`crew_feed` image_bg) — 처음 한 번 읽는다
-    @State private var crewBg: Int?
-
-    var body: some View {
-        if let group = model.run.group, model.run.isRecording {
-            let ink = CrewV3Ink.of(scheme)
-            let remote = model.together.state?.isRemote
-            HStack(spacing: 10) {
-                if group.kind == .crew {
-                    CrewEmblem(monogram: group.title, color: CrewV3.emblem(crewBg ?? CrewMakeRules.bg(nil, id: group.crewId)), size: 32)
-                        .task(id: group.crewId) { crewBg = try? await model.together.server.crewCard(group.crewId)?.bg }
-                    Text(remote == nil ? group.title : joinShownV3([group.title, L(remote == true ? "crew3_mode_remote_short" : "crew3_mode_meet_short")]))
-                        .v3Text(16, ink.label, .extraBold).lineLimit(1)
-                } else {
-                    Image(systemName: "bolt.fill").font(.system(size: 16, weight: .bold)).foregroundStyle(tvHex(0xFFFFB020))
-                    Text(L("tv3_flash_label")).v3Text(16, ink.label, .extraBold)
-                }
-            }
-            .padding(.leading, 8).padding(.trailing, 18).padding(.vertical, 7)
-            .background(Capsule().fill(ink.dark ? tvHex(0xEE0F1829) : Color.white))
-            .padding(.top, 28).padding(.leading, 30)
-            .allowsHitTesting(false)
-        }
-    }
-}

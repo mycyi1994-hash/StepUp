@@ -87,7 +87,6 @@ import com.stepup.android.domain.AchievementBook
 import com.stepup.android.domain.AchievementCategory
 import com.stepup.android.domain.AchievementGrade
 import com.stepup.android.domain.AchievementMetrics
-import com.stepup.android.domain.RewardEconomy
 import com.stepup.android.ui.components.BarMeter
 import com.stepup.android.ui.components.DetailPage
 import com.stepup.android.ui.components.GlowCard
@@ -150,17 +149,15 @@ class AchievementsViewModel(
         }
     }
 
+    // 누적 걸음 · 거리는 아래 [achievements] 에서 계정의 러닝으로 센다(2026-12-09 — 예전엔 이 폰의 하루 걸음 전체라 새 계정에도 열렸다)
     private val activity = combine(
-        stepRepository.observeLifetimeSteps(),
         // 연속 달성은 가장 길었던 값으로 연다 — 지금 이어진 값은 하루를 놓치면 0 이 된다. 러닝 목표 연속은 서버가 센다(0118),
         // 이 폰이 예전에 하루 전체 걸음으로 센 값은 연 티어가 다시 잠기지 않게만 남긴다
         stepRepository.bestStreak,
         serverStreakBest,
         rewardDao.observeEarnedTotal(),
-    ) { steps, localStreak, serverStreak, earned ->
+    ) { localStreak, serverStreak, earned ->
         AchievementMetrics(
-            steps = steps,
-            km = steps * RewardEconomy.STRIDE_METERS / 1000.0,
             streak = AchievementBook.streakCount(localStreak, serverStreak),
             supEarned = earned,
         )
@@ -225,7 +222,13 @@ class AchievementsViewModel(
     @OptIn(ExperimentalCoroutinesApi::class)
     val achievements: StateFlow<List<Achievement>> = owner.distinctUntilChanged().flatMapLatest { who ->
         // 러닝 수도 같은 계정으로 센다 — 계정이 바뀌는 사이 앞 계정의 수를 새 계정에 적지 않게
-        val current = combine(metrics, walkSessionDao.observeSessionCountFor(who)) { m, sessions -> m.copy(sessions = sessions) }
+        // 누적 걸음 · 거리도 그 계정의 러닝으로(무효 빼고) — 이 폰에 쌓인 하루 걸음은 계정과 상관없다
+        val current = combine(
+            metrics,
+            walkSessionDao.observeSessionCountFor(who),
+            walkSessionDao.observeRunStepsFor(who),
+            walkSessionDao.observeRunTotalsFor(who),
+        ) { m, sessions, runSteps, totals -> m.copy(sessions = sessions, steps = runSteps, km = totals.meters / 1000.0) }
         val trusted = combine(prefs.economyOwnerFlow.distinctUntilChanged(), crewsLoaded, postsLoaded) { economyOwner, crews, posts ->
             AchievementBook.trusted(economyMine = RecordingOwner.userId(who) == economyOwner, crewsLoaded = crews, postsLoaded = posts)
         }

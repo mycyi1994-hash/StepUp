@@ -84,6 +84,13 @@ interface WalkSessionDao {
     @Query("SELECT COUNT(*) AS runs, COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) AS meters FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
     fun observeRunTotalsFor(owner: String): Flow<RunTotals>
 
+    /**
+     * 지금 계정의 러닝 걸음 합 — 업적의 누적 걸음(2026-12-09 테스터 "새 계정인데 거리 업적이 바로 열린다" — 예전에는 이 폰의 하루 걸음 전체를 셌다).
+     * 무효 러닝은 세지 않는다(누적 거리와 같은 규칙)
+     */
+    @Query("SELECT COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN steps ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    fun observeRunStepsFor(owner: String): Flow<Long>
+
     /** 지금 계정의 가장 긴 러닝 거리(m) — 내 정보의 "최장 거리". 무효 러닝은 세지 않는다(누적 거리와 같은 규칙) */
     @Query("SELECT COALESCE(MAX(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
     fun observeLongestMetersFor(owner: String): Flow<Double>

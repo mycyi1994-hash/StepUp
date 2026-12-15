@@ -9,21 +9,21 @@ final class EconomyExtrasTests: XCTestCase {
         for cue in FeedbackCue.allCases {
             XCTAssertNotNil(Bundle.main.url(forResource: cue.file, withExtension: "caf"), "\(cue) → \(cue.file).caf")
         }
-        for scene in AmbientScene.allCases {
-            XCTAssertNotNil(Bundle.main.url(forResource: scene.rawValue, withExtension: "m4a"), scene.rawValue)
-        }
+        // 싣는 소리는 이름이 있는 것뿐 — iOS 에 없는 화면(스댕이 방)의 소리 · 배경음은 묶음에 없다
+        let names = Set(FeedbackCue.allCases.map(\.file))
+        let shipped = (Bundle.main.urls(forResourcesWithExtension: "caf", subdirectory: nil) ?? []).map { $0.deletingPathExtension().lastPathComponent }
+        XCTAssertEqual(Set(shipped), names)
+        XCTAssertEqual(Bundle.main.urls(forResourcesWithExtension: "m4a", subdirectory: nil) ?? [], [])
     }
 
     func testCueRulesMatchAndroid() {
-        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap, .back, .pupTap])
-        XCTAssertEqual(FeedbackCue.allCases.filter(\.loops), [.drawShuffle, .pupSleep])
+        XCTAssertEqual(FeedbackCue.allCases.filter(\.isTap), [.tap])
+        XCTAssertEqual(FeedbackCue.allCases.filter(\.loops), [.drawShuffle])
         XCTAssertEqual(FeedbackCue.lap.file, "sfx_run_km")
         XCTAssertEqual(FeedbackCue.runWarning.file, "sfx_run_warning")
         XCTAssertEqual(FeedbackCue.reveal(.common), .drawCommon)
         XCTAssertEqual(FeedbackCue.reveal(.rare), .drawRare)
         XCTAssertEqual(FeedbackCue.reveal(.finish), .drawEpic)
-        XCTAssertEqual(AmbientScene.pupRoom(stage: 4), .pupLv3to5)
-        XCTAssertEqual(AmbientScene.pupRoom(stage: nil), .pupRoom)
     }
 
     func testSoundGate() {
@@ -63,35 +63,8 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertNil(PartialRepair.of(missing: 400, perUnit: 0, balance: 10))
     }
 
-    // MARK: - 러닝으로 받은 상급 기회
-
-    func testRunChancesSeenByDay() {
-        XCTAssertNil(DrawStatus.seenOn(count: nil, day: "2026-12-01", today: "2026-12-02"))
-        XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-01", today: "2026-12-02"), 0)
-        XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-02", today: "2026-12-02"), 4)
-        XCTAssertEqual(DrawStatus.seenOn(count: 3, day: nil, today: "2026-12-02"), 3)
-        let linked = DrawStatus(runToday: 2, walletLinked: true)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: linked), 2)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: nil, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 5, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: DrawStatus(runToday: 2, walletLinked: false)), 0)
-    }
-
-    func testDrawMemoryRemembersRunChancesPerAccountAndDay() throws {
-        let suite = "draw-memory-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let memory = DrawMemory(defaults: defaults)
-        XCTAssertNil(memory.seenRunChances(account: "u1", today: "2026-12-02"))
-        memory.seeRunChances(account: "u1", count: 3, today: "2026-12-02")
-        XCTAssertEqual(memory.seenRunChances(account: "u1", today: "2026-12-02"), 3)
-        XCTAssertEqual(memory.seenRunChances(account: "u1", today: "2026-12-03"), 0)
-        XCTAssertNil(memory.seenRunChances(account: "u2", today: "2026-12-02"))
-    }
-
-    func testDrawStatusReadsRunToday() {
-        let status = DrawStatus(JSONObject(["run_today": NSNumber(value: 2), "wallet_linked": NSNumber(value: true), "reward_left": NSNumber(value: 3)]))
-        XCTAssertEqual(status.runToday, 2)
+    func testDrawStatusReadsLinkAndReward() {
+        let status = DrawStatus(JSONObject(["wallet_linked": NSNumber(value: true), "reward_left": NSNumber(value: 3)]))
         XCTAssertTrue(status.walletLinked)
         XCTAssertEqual(status.rewardLeft, 3)
     }
@@ -124,7 +97,7 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertEqual(pour.poured, 1_200)
         func shoe(_ id: Int64, level: Int, origin: String = "FREE_DRAW", status: String = "OWNED") -> ServerSneaker? {
             ServerSneaker(JSONObject(["id": NSNumber(value: id), "level": NSNumber(value: level), "max_level": NSNumber(value: 20),
-                                      "origin": origin, "status": status, "chain_state": "APP"]))
+                                      "origin": origin, "status": status, "place": "APP"]))
         }
         let shoes = [shoe(1, level: 3), shoe(2, level: 20), shoe(3, level: 5, origin: "IMPORT"), shoe(4, level: 2, status: "LISTED")].compactMap { $0 }
         XCTAssertEqual(BottlePour.targets(shoes).map(\.id), [1])

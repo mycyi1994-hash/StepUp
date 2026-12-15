@@ -14,3 +14,6 @@ xcuserdata/
 
 # Firebase 설정(푸시) — 저장소에 넣지 않는다. 없으면 푸시만 꺼진다
 StepUp/GoogleService-Info.plist
+
+# scripts/ci_supabase.sh 가 받아 만드는 Supabase SDK 사본(커밋하지 않는다 — 패치는 patches/)
+Vendor/

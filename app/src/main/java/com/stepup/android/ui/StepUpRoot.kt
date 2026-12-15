@@ -240,6 +240,10 @@ object Routes {
 
     /** 스댕이 키우기 미리보기(2026-11-26 v12 시제품 — 기획 전, 테스트 판에만) — 러닝 홈 · 내 정보의 한 줄에서 */
     const val PUP = "pup"
+    /** 스댕이 첫 만남 · 이름 · 선물 고르기 · 새 시즌(기획서 0140, P-03 ~ P-06 · P-23) */
+    const val PUP_INTRO = "pup/intro"
+    /** 스댕이 앨범(P-21) */
+    const val PUP_ALBUM = "pup/album"
     /** 예전 기록 · 분석(걸음 통계 · 기록 지도) — 러닝 통계의 "걸음 통계와 기록 지도"에서 */
     const val ANALYTICS = "analytics"
 
@@ -266,7 +270,6 @@ object Routes {
     const val SETTINGS_LANGUAGE = "settings/language"
     const val SETTINGS_EXPERIENCE = "settings/experience"
     const val SETTINGS_THEME = "settings/theme"
-    const val SETTINGS_MODE = "settings/mode"
     const val INVITE = "invite"
     const val BETA_CODES = "beta_codes"
     const val CHALLENGE_HISTORY = "challenge-history"
@@ -553,7 +556,7 @@ private fun MainScaffoldContent(
     LaunchedEffect(pendingRun) {
         currentOwner = runCatching { ServiceLocator.sessionHolder.recordingOwner() }.getOrNull()
     }
-    // WEB3 지갑 고르기(2026-10-18) — 앱의 "지갑 연결" 버튼은 모두 이 창을 연다(MetaMask · OKX · Rabby, GIWA 준비 중)
+    // WEB3 지갑 고르기(2026-10-18) — 앱의 "지갑 연결" 버튼은 모두 이 창을 연다(MetaMask · OKX, GIWA 준비 중 — Rabby 는 2026-12-10 뺐다)
     var walletPicker by rememberSaveable { mutableStateOf(false) }
     // 스토어 판(WEB3 = false)에는 지갑 연결이 없다 — 여는 버튼도 숨기지만, 혹시 남은 길이 있어도 창을 열지 않는다
     if (walletPicker && com.stepup.android.BuildConfig.WALLET_LINK) com.stepup.android.ui.screens.rewards.WalletConnectSheet(onDismiss = { walletPicker = false })
@@ -813,7 +816,7 @@ private fun MainScaffoldContent(
                     onOpenCourses = { navController.navigate(Routes.COURSES) { launchSingleTop = true } },
                     onOpenShoe = { id -> navController.navigate(Routes.sneaker(id)) },
                     onOpenItems = { navController.switchTab(Screen.Bag) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value, ServiceLocator.pup.economy.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                 )
             }
             composable(Routes.MYSTERY_BOX) {
@@ -1160,7 +1163,7 @@ private fun MainScaffoldContent(
                     onOpenRun = { id -> navController.navigate(Routes.runRecord(id)) },
                     onOpenProfileEdit = { navController.navigate(Routes.PROFILE_EDIT) },
                     onOpenAchievements = { navController.navigate(Routes.ACHIEVEMENTS) },
-                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
+                    onOpenPup = if (com.stepup.android.ui.screens.pup.PupFeature.shown(ServiceLocator.pup.state.collectAsStateWithLifecycle().value, ServiceLocator.pup.economy.collectAsStateWithLifecycle().value)) ({ navController.navigate(Routes.PUP) }) else null,
                     nicknameSaved = nicknameSaved,
                     onNicknameNoticeShown = { entry.savedStateHandle[Routes.NICKNAME_SAVED] = false },
                 )
@@ -1189,7 +1192,6 @@ private fun MainScaffoldContent(
                     onOpenUpdates = { navController.navigate(Routes.UPDATE_HISTORY) },
                     onOpenInvite = { navController.navigate(Routes.INVITE) },
                     onOpenBetaCodes = { navController.navigate(Routes.BETA_CODES) },
-                    onOpenMode = { navController.navigate(Routes.SETTINGS_MODE) },
                 )
             }
 
@@ -1540,7 +1542,19 @@ private fun MainScaffoldContent(
                 com.stepup.android.ui.screens.settings.UpdateHistoryScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.PUP) {
-                com.stepup.android.ui.screens.pup.PupScreen(onBack = { navController.popBackStack() })
+                com.stepup.android.ui.screens.pup.PupHost(navController.pupNav())
+            }
+            composable(Routes.PUP_INTRO) {
+                com.stepup.android.ui.screens.pup.PupIntroFlow(navController.pupNav())
+            }
+            composable(Routes.PUP_ALBUM) {
+                com.stepup.android.ui.screens.pup.PupAlbumMoreScreen(
+                    onBack = { navController.popBackStack() },
+                    onFriends = { navController.navigate(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) { launchSingleTop = true } },
+                )
+            }
+            composable(com.stepup.android.ui.screens.pup.PUP_FRIENDS_ROUTE) {
+                com.stepup.android.ui.screens.pup.PupFriendsScreen(onBack = { navController.popBackStack() })
             }
             // 내 러닝 기록 — 목록(기간 · 스크롤은 상세 · 통계에 다녀와도 그대로) → 통계 · 지난 러닝 상세 → 경로 확대
             composable(Routes.RECORDS) {
@@ -1641,9 +1655,6 @@ private fun MainScaffoldContent(
             }
             composable(Routes.BETA_CODES) {
                 com.stepup.android.ui.screens.access.BetaCodesScreen(onBack = { navController.popBackStack() })
-            }
-            composable(Routes.SETTINGS_MODE) {
-                com.stepup.android.ui.screens.setup.ModeSettingsScreen(onBack = { navController.popBackStack() })
             }
             composable(Routes.SETTINGS_THEME) {
                 ThemeScreen(onBack = { navController.popBackStack() })
@@ -1974,6 +1985,21 @@ private fun NavHostController.backToRun() {
 }
 
 /** 탭 전환 — 백스택을 쌓지 않고 각 탭의 상태를 보존한다. */
+/** 스댕이 화면에서 나가는 길(하러 가기 · 리드줄 · 앨범) — 기획서 6장 「하러 가기」 */
+private fun NavHostController.pupNav() = com.stepup.android.ui.screens.pup.PupNav(
+    back = { popBackStack() },
+    intro = { navigate(Routes.PUP_INTRO) { launchSingleTop = true } },
+    introDone = { navigate(Routes.PUP) { popUpTo(Routes.PUP) { inclusive = true }; launchSingleTop = true } },
+    album = { navigate(Routes.PUP_ALBUM) { launchSingleTop = true } },
+    run = { navigate(Routes.RUN_MENU) { launchSingleTop = true } },
+    together = {
+        com.stepup.android.ui.screens.community.TogetherFocus.requested = true
+        switchTab(Screen.Community)
+    },
+    homeSteps = { switchTab(Screen.Run) },
+    shoes = { switchTab(Screen.Customize) },
+)
+
 private fun NavHostController.switchTab(screen: Screen) {
     navigate(screen.route) {
         popUpTo(graph.findStartDestination().id) { saveState = true }

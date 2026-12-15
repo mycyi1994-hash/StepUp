@@ -25,7 +25,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.progressSemantics
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -305,8 +304,7 @@ internal fun CrewRemoteLobby(
             )
         },
         bottom = {
-            // 준비 마감(0132 — 3분) — 글 없이 버튼 위 줄어드는 막대로만(대기실에 경고 글은 두지 않는다)
-            ReadyDeadlineBar(party, me, nowMs, CrewV3.Violet)
+            // 준비 마감 막대(0132 — 3분)는 뺐다(2026-12-09 — 준비 전후로 버튼이 위아래로 오갔다)
             ReadyButton(party, doneToday, onReady = {
                 if (myGoal == null) actions.onGoal(5)
                 actions.onReady()
@@ -432,23 +430,6 @@ private fun ReadyButton(party: PartyState, doneToday: Boolean, onReady: () -> Un
 
 /** 준비 마감을 재는 길이 — 서버 room_ready_sec 기본값(0132). 막대의 꽉 찬 길이일 뿐, 마감은 서버 값([PartyMember.readyByLocal]) */
 internal const val READY_WINDOW_MS = 180_000L
-
-/**
- * 준비 마감(0132) — 준비 전인 내게만, 마감까지 남은 몫만큼 줄어드는 얇은 막대. 글은 두지 않는다(사용자 결정 — 대기실에 경고 글 없음).
- * 마감을 모르는 방(진행자가 출발하는 방 · 예전 앱으로 들어옴)이면 그리지 않는다
- */
-@Composable
-internal fun ReadyDeadlineBar(party: PartyState, me: PartyMember?, nowMs: Long, color: Color) {
-    val by = me?.readyByLocal ?: 0L
-    if (me == null || me.ready || by <= 0L || party.phase != PartyPhase.LOBBY || !party.autoStart) return
-    val fraction = ((by - nowMs).toFloat() / READY_WINDOW_MS).coerceIn(0f, 1f)
-    Box(
-        Modifier.fillMaxWidth(0.6f).height(5.dp).clip(RoundedCornerShape(50)).background(color.copy(alpha = 0.18f))
-            .progressSemantics(fraction).testTag("party-ready-deadline"),
-    ) {
-        Box(Modifier.fillMaxWidth(fraction).height(5.dp).clip(RoundedCornerShape(50)).background(color))
-    }
-}
 
 // ── 만나서 방(meet-08 · 09 · 10) ────────────────────────────────────
 

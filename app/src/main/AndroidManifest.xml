@@ -16,6 +16,8 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <!-- 러닝을 기록하는 동안 화면이 꺼져도 1초 타이머 · 위치 감시가 멈추지 않게(WalkSessionService) -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
+    <!-- 스댕이 방 진동(ui/screens/pup/sound/PupHaptics.kt — 진동 조합) -->
+    <uses-permission android:name="android.permission.VIBRATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_HEALTH" />
     <!-- 실제 지도 타일(OpenStreetMap)을 받아 러닝 경로를 도로 위에 그린다 -->
     <uses-permission android:name="android.permission.INTERNET" />
@@ -34,10 +36,6 @@
 
     <!-- 번개러닝 집결지를 지도 앱으로 열기 위한 패키지 가시성 (Android 11+) -->
     <queries>
-        <!-- 지갑 주소 연결(스토어 판도 WALLET_LINK) — Rabby 는 앱 브라우저로 바로 여는 링크가 없어 앱을 직접 찾아 연다
-             (getLaunchIntentForPackage, Android 11+ 는 이 줄이 없으면 못 찾는다). MetaMask 는 https · OKX 는 okx 링크로 연다.
-             MetaMask · OKX 패키지 찾기는 테스트 판(src/debug 매니페스트 — debug · qa)에만 -->
-        <package android:name="com.debank.rabbymobile" />
         <!-- 13차 공유 시트 — 깔린 앱만 보낼 곳으로 보이고, 아이콘은 그 앱의 공식 아이콘을 읽는다 -->
         <package android:name="com.instagram.android" />
         <package android:name="com.kakao.talk" />

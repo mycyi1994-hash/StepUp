@@ -8,7 +8,6 @@ let flashGoalKmsV3 = [3, 5, 7, 10]
 /// 번개 방을 연 뒤 이만큼 지나면 모두 준비했을 때 바로 출발(서버 0136 flash_early_start_sec)
 let flashEarlyStartMsV3: Int64 = 180_000
 /// 준비 마감 창(안드로이드 `READY_WINDOW_MS`)
-let readyWindowMsV3: Int64 = 180_000
 
 private let flashKoreaFocus: [GeoPoint] = [GeoPoint(lat: 34.6, lng: 126.3), GeoPoint(lat: 38.0, lng: 129.4)]
 private let flashReadyGreen = tvHex(0xFF22B45A)
@@ -25,7 +24,8 @@ struct FlashLobbyPersonV3: Equatable, Identifiable {
 
 /// 주 버튼 모양(안드로이드 when 갈래)
 enum FlashLobbyButtonV3: Equatable {
-    case none, ready, start(alone: Bool, readyCount: Int), readyDone, waiting
+    /// pickKmFirst — 거리를 고르기 전에는 준비하지 못한다(안드로이드 2026-12-09 "km 안 정하고도 준비 완료가 된다")
+    case none, ready, pickKmFirst, start(alone: Bool, readyCount: Int), readyDone, waiting
 }
 
 /// 대기실 한 화면 — 상태 없이 그린다(캡처도 이것을 그린다)
@@ -42,8 +42,6 @@ struct FlashLobbyV3Content: View {
     let canAct: Bool
     /// 3분 줄 — nil 이면 숨김, true 면 혼자
     let earlySolo: Bool?
-    /// 준비 마감 막대(0 ~ 1) — nil 이면 숨김
-    let deadline: Double?
     let button: FlashLobbyButtonV3
     let problem: String?
     let kicked: Bool
@@ -54,12 +52,14 @@ struct FlashLobbyV3Content: View {
     var onStart: () -> Void = {}
     var onGoal: (Int) -> Void = { _ in }
     var onOtherFlashes: () -> Void = {}
+    /// 머리의 "나가기" — 물은 뒤 방에서 나오고 번개 참여도 취소한다. nil 이면 두지 않는다
+    var onExit: (() -> Void)? = nil
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
         ZStack {
             VStack(spacing: 0) {
-                FlashLobbyHeaderV3(hostName: hostName, onBack: onBack, onShare: onShare)
+                FlashLobbyHeaderV3(hostName: hostName, onBack: onBack, onShare: onShare, onExit: canAct ? onExit : nil)
                 VStack(spacing: 14) {
                     if let problem {
                         Text(L(problem)).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.live)
@@ -77,9 +77,7 @@ struct FlashLobbyV3Content: View {
                     FlashTrackSceneV3(goal: myGoal, enabled: canAct, onGoal: onGoal)
                 }
                 .padding(.horizontal, StepUpMetrics.gutter)
-                if let deadline {
-                    ReadyDeadlineBarV3(fraction: deadline, color: StepUpColors.primary).padding(.top, 12)
-                }
+                // 준비 마감 막대(0132 — 3분)는 뺐다(안드로이드 2026-12-09 — 준비 전후로 버튼이 위아래로 오갔다)
                 buttonView
                     .padding(.horizontal, StepUpMetrics.gutter)
                     .padding(.top, 14)
@@ -95,6 +93,8 @@ struct FlashLobbyV3Content: View {
         switch button {
         case .none: EmptyView()
         case .ready: PrimaryButton(title: L("tv3_ready"), action: onReady).accessibilityIdentifier("party-ready")
+        case .pickKmFirst:
+            PrimaryButton(title: L("flash_pick_km_first"), state: .disabled, action: {}).accessibilityIdentifier("party-ready")
         case .start(let alone, let count):
             PrimaryButton(title: alone ? L("run_cr_start_alone") : L("run_cr_start_n", count), action: onStart)
         case .readyDone:
@@ -107,30 +107,12 @@ struct FlashLobbyV3Content: View {
     }
 }
 
-/// 준비 마감 — 글 없이 줄어드는 막대(안드로이드 `ReadyDeadlineBar`)
-struct ReadyDeadlineBarV3: View {
-    let fraction: Double
-    let color: Color
-
-    var body: some View {
-        GeometryReader { geo in
-            let w = geo.size.width * 0.6
-            ZStack(alignment: .leading) {
-                Capsule().fill(color.opacity(0.18)).frame(width: w)
-                Capsule().fill(color).frame(width: w * min(1, max(0, fraction)))
-            }
-            .frame(width: geo.size.width, height: 5)
-        }
-        .frame(height: 5)
-        .accessibilityIdentifier("party-ready-deadline")
-    }
-}
-
-/// 머리 — 뒤로 · "⚡ 번개러닝 / ○○님의 방" · 공유
+/// 머리 — 뒤로 · "⚡ 번개러닝 / ○○님의 방" · 나가기 · 공유
 private struct FlashLobbyHeaderV3: View {
     let hostName: String
     let onBack: () -> Void
     let onShare: (() -> Void)?
+    var onExit: (() -> Void)? = nil
 
     var body: some View {
         HStack(spacing: 12) {
@@ -146,6 +128,20 @@ private struct FlashLobbyHeaderV3: View {
                     .accessibilityAddTraits(.isHeader)
             }
             .frame(maxWidth: .infinity, alignment: .leading)
+            if let onExit {
+                // 나가기 — 글자 알약(뒤로 가기 화살표만으로는 나가는 줄 몰랐다, 안드로이드 2026-12-09)
+                Button(action: onExit) {
+                    Text(L("flash_exit")).stepUpText(StepUpType.rowTitle.copy(size: 15)).foregroundStyle(StepUpColors.secondaryLabel)
+                        .lineLimit(1)
+                        .padding(.horizontal, 16)
+                        .frame(minHeight: 44)
+                        .background(Capsule().fill(StepUpColors.fill))
+                        .tvRim(Capsule(), .control)
+                        .contentShape(Capsule())
+                }
+                .buttonStyle(.plain)
+                .accessibilityIdentifier("party-exit")
+            }
             if let onShare { circle("square.and.arrow.up", L("flash_invite"), onShare) }
         }
         .padding(.horizontal, 14)
@@ -452,6 +448,7 @@ struct FlashLobbyV3Screen: View {
     @Environment(AppModel.self) private var model
     @State private var locator = StoryLocator()
     @State private var confirmLeave = false
+    @State private var confirmExit = false
 
     private var party: PartyStore { model.together }
 
@@ -468,24 +465,30 @@ struct FlashLobbyV3Screen: View {
         let size = max(1, state?.people.count ?? 1)
         let auto = state?.isAuto ?? false
         let showEarly = lobby && auto && (state?.crewId == nil) && opened > 0 && serverNow - opened < flashEarlyStartMsV3
-        let readyBy = me?.readyBy.flatMap(ServerTime.ms) ?? 0
-        let deadline: Double? = (canAct && me != nil && me?.isReady == false && readyBy > 0 && auto)
-            ? Double(readyBy - serverNow) / Double(readyWindowMsV3) : nil
         FlashLobbyV3Content(
             hostName: state?.people.first(where: \.host)?.name ?? "",
             people: people(state),
             leftMs: plan > 0 ? plan - serverNow : nil, planMs: plan, fraction: fraction,
             readyCount: state?.readyCount ?? 0, partySize: size, myGoal: me?.goalKm, canAct: canAct,
-            earlySolo: showEarly ? size <= 1 : nil, deadline: deadline,
+            earlySolo: showEarly ? size <= 1 : nil,
             button: buttonKind(canAct: canAct, me: me, state: state, auto: auto, size: size),
             problem: party.offline ? "crew5_lobby_offline" : nil, kicked: false,
             onBack: { confirmLeave = true }, onShare: nil,
             onReady: { Task { await party.setReady(true) } }, onCancelReady: { Task { await party.setReady(false) } },
-            onStart: { Task { await party.hostStart() } }, onGoal: { km in Task { await party.setGoal(km) } })
+            onStart: { Task { await party.hostStart() } }, onGoal: { km in Task { await party.setGoal(km) } },
+            onExit: { confirmExit = true })
         .onAppear { locator.start() }
         .confirmationDialog(L("crew3_leave_title"), isPresented: $confirmLeave, titleVisibility: .visible) {
             Button(L("crew3_leave"), role: .destructive) { Task { await party.leave() } }
             Button(L("crew3_stay"), role: .cancel) {}
+        }
+        // 나가기(안드로이드 2026-12-09 사용자 "번개러닝 나가기 되어야 함") — 묻고, 방에서 나오며 번개 참여도 취소한다.
+        // 내가 연 번개는 글이 남는다(번개 취소는 글의 ⋯)
+        .confirmationDialog(L("flash_exit_title"), isPresented: $confirmExit, titleVisibility: .visible) {
+            Button(L("flash_exit"), role: .destructive) { Task { await party.exitFlash() } }
+            Button(L("common_cancel"), role: .cancel) {}
+        } message: {
+            Text(L(party.flashMine ? "flash_exit_body_mine" : "flash_exit_body"))
         }
     }
 
@@ -501,7 +504,7 @@ struct FlashLobbyV3Screen: View {
 
     private func buttonKind(canAct: Bool, me: PartyMemberRow?, state: PartyStateRow?, auto: Bool, size: Int) -> FlashLobbyButtonV3 {
         guard canAct else { return .none }
-        if me?.isReady != true { return .ready }
+        if me?.isReady != true { return me?.goalKm == nil ? .pickKmFirst : .ready }
         if !auto && state?.iAmHost == true { return .start(alone: size <= 1, readyCount: state?.readyCount ?? 0) }
         return auto ? .readyDone : .waiting
     }

@@ -96,8 +96,22 @@ object PupFeature {
      */
     const val OPEN = false
 
-    /** 입구(러닝 홈 · 내 정보)에서 스댕이 화면으로 가는가 — 열었고, 서버가 켠 것을 읽었거나 테스트 판 */
-    fun shown(state: com.stepup.android.domain.PupState?): Boolean = OPEN && (TEST || state?.on == true)
+    /** 새 경제 화면(0140) — 최종 판단은 서버 on · economy · holdout(기획서 25.2) */
+    const val ECONOMY_UI = true
+
+    /** 같이 달린 사람 방(1-b+ · 2차) — 아직 닫음 */
+    const val FRIENDS = false
+
+    /**
+     * 입구(러닝 홈 배너 · 내 정보)에서 스댕이 화면으로 가는가. 열었고 서버가 켠 것을 읽었거나 테스트 판이면 간다(0129).
+     * [OPEN] 이 false 인 동안에도 테스트 판은 서버가 새 경제를 켜 주면(pup_economy_rule TEST · ON) 새 화면으로 간다.
+     * 대조군(holdout)은 늘 "준비 중" 팝업(18.1 숨김).
+     */
+    fun shown(state: com.stepup.android.domain.PupState?, economy: com.stepup.android.domain.PupEconomy? = null): Boolean {
+        if (economy?.holdout == true) return false
+        if (OPEN && (TEST || state?.on == true)) return true
+        return TEST && ECONOMY_UI && state?.on == true && economy?.economy == true
+    }
 }
 
 /** 일곱 단계 — 시제품의 이름 · 방 · 바탕색 · 강아지 크기(방 그림 높이에 대한 비율) · 발 위치 */
@@ -194,7 +208,7 @@ fun PupScreen(onBack: () -> Unit) {
     val failedText = stringResource(R.string.pup_feed_failed)
     val completedText = stringResource(R.string.pup_completed)
     val stageUpFormat = stringResource(R.string.pup_stage_up)
-    val gotFormat = stringResource(R.string.pup_got_reward)
+    val gotFormat = stringResource(R.string.pup_got_reward_0129)
     val stageNames = Stages.map { stringResource(it.name) }
     val rewardNames = rewardNames()
     val feed: () -> Unit = {
@@ -269,8 +283,6 @@ fun PupScreen(onBack: () -> Unit) {
                     state != null && !state.on -> PupCard(card) {
                         Text(stringResource(R.string.pup_soon), color = c.label, fontSize = 17.sp, fontWeight = FontWeight.Bold,
                             modifier = Modifier.testTag("pup-closed"))
-                        Spacer(Modifier.height(6.dp))
-                        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 14.sp)
                     }
                     state != null -> {
                         PupGrowthCard(state, card)
@@ -282,7 +294,7 @@ fun PupScreen(onBack: () -> Unit) {
             }
         }
         val action = state?.action ?: PupAction.Closed
-        Box(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding()) {
+        Column(Modifier.fillMaxWidth().padding(horizontal = StepUpUi.Gutter).padding(top = 8.dp, bottom = 12.dp).navigationBarsPadding()) {
             PrimaryButton(
                 stringResource(
                     when (action) {
@@ -302,6 +314,14 @@ fun PupScreen(onBack: () -> Unit) {
                 },
                 modifier = Modifier.fillMaxWidth().testTag("pup-feed"),
             )
+            // 밥을 준 뒤 꺼진 버튼 아래 회색 한 줄(P-36, 기획서 22장 pup_snack_when)
+            if (action == PupAction.WaitGoal) {
+                Text(
+                    stringResource(R.string.pup_snack_when), color = c.secondaryLabel, fontSize = 13.sp,
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp).testTag("pup-snack-when"),
+                    textAlign = androidx.compose.ui.text.style.TextAlign.Center,
+                )
+            }
         }
     }
 }
@@ -372,8 +392,6 @@ private fun PupTodayCard(state: PupState, card: Color) {
                 Modifier.weight(1f).testTag("pup-today-snack"),
             )
         }
-        Spacer(Modifier.height(12.dp))
-        Text(stringResource(R.string.pup_rule), color = c.secondaryLabel, fontSize = 13.sp)
         if (state.accountNew) {
             Spacer(Modifier.height(8.dp))
             Text(stringResource(R.string.pup_account_new), color = c.secondaryLabel, fontSize = 13.sp, modifier = Modifier.testTag("pup-account-new"))
@@ -422,7 +440,7 @@ private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupReward
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.pup_reward_got), color = c.accentText, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 } else {
-                    Text(stringResource(R.string.pup_reward_at, r.at), color = c.secondaryLabel, fontSize = 13.sp)
+                    Text(stringResource(R.string.pup_reward_at, Stages.getOrNull(r.stage - 1)?.name?.let { stringResource(it) }.orEmpty()), color = c.secondaryLabel, fontSize = 13.sp)
                 }
             }
         }
@@ -431,7 +449,7 @@ private fun PupRewardsCard(state: PupState, card: Color, rewardNames: (PupReward
 
 /** 보상 이름 — 아이템은 가방과 같은 이름, 상자는 일반 · 상급(밥 주기 뒤 알림에서도 쓰게 글을 미리 읽어 둔다) */
 @Composable
-private fun rewardNames(): (PupRewardKind) -> String {
+internal fun rewardNames(): (PupRewardKind) -> String {
     val box = stringResource(R.string.pup_reward_box)
     val gift = stringResource(R.string.pup_reward_gift)
     val items = com.stepup.android.domain.ItemKind.entries.associateWith { com.stepup.android.ui.screens.items.itemName(it) }

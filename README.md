@@ -280,7 +280,7 @@ What triggers which transaction: [on-chain activity map](docs/온체인-거래-�
 
 ### Wallets
 
-- **Linking** — pick OKX, MetaMask or Rabby; the wallet's in-app browser opens a
+- **Linking** — pick OKX or MetaMask; the wallet's in-app browser opens a
   one-time link page and you sign once. The login token never reaches the wallet
   app. A GIWA Wallet slot is reserved at the top of the chooser, shown as coming
   soon until the official wallet ships.

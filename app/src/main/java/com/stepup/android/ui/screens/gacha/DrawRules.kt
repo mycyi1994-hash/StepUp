@@ -137,11 +137,15 @@ data class DrawnShoe(val kind: DrawKind, val shoe: Sneaker, val left: Int? = nul
     val lastChance: Boolean get() = left == 0
 }
 
-/** 러닝으로 늘어난 상급 기회(18) — 같은 계정에서 마지막으로 본 수보다 늘었을 때만. 처음 보는 수는 알리지 않는다 */
+/**
+ * 러닝으로 늘어난 상급 기회(18) — 같은 계정에서 마지막으로 본 오늘 러닝 지급 수([DrawStatus.runToday])보다 늘었을 때만.
+ * 처음 보는 수는 알리지 않는다. 서버 0137 부터 러닝으로 받은 기회는 선물(GIFT)에 들어가 runLeft 가 늘지 않으므로 오늘 지급 수로 센다
+ * (날이 바뀌어 0 이 되면 알리지 않고, 다시 늘 때 알린다).
+ */
 fun runChancesAdded(seen: Int?, now: DrawStatus): Int =
-    if (seen == null || !now.walletLinked) 0 else (now.runLeft - seen).coerceAtLeast(0)
+    if (seen == null || !now.walletLinked) 0 else (now.runToday - seen).coerceAtLeast(0)
 
-/** 지갑 페이지를 열기 직전의 서버 값 — 연결됐는가, 첫 연결 선물이 몇 회 남아 있었나 */
+/** 지갑 페이지를 열기 직전의 서버 값 — 연결됐는가, 첫 연결 선물이 들어가는 칸([DrawStatus.linkGiftCount])이 몇 회였나 */
 data class LinkWatch(val linked: Boolean, val giftLeft: Int)
 
 /**
@@ -150,7 +154,7 @@ data class LinkWatch(val linked: Boolean, val giftLeft: Int)
  */
 fun linkedGift(before: LinkWatch?, now: DrawStatus): Int? =
     if (before == null || before.linked || !now.walletLinked) null
-    else (now.giftLeft - before.giftLeft).coerceAtLeast(0)
+    else (now.linkGiftCount - before.giftLeft).coerceAtLeast(0)
 
 // ── 메인 한 패널의 모습(파란 톤 v4 DRAW01 · 02 · 15 · 22 · 24 · 26 · 28 · 29 · 32) ──────────────────────
 //

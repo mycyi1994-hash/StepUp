@@ -6,36 +6,22 @@ import SwiftUI
 struct InboxItem: Codable, Equatable, Identifiable, Sendable {
     var id: Int64
     var timestamp: Int64
-    /// `NotificationType` 글자(REWARD_EARNED · CREW_JOINED · PARTY_MEMBER_LEFT · CREW_INVITE · PARTY_INVITE · COMMENT_REPLY · EVENT_REWARD …)
+    /// 종류 글자(`InboxType` — CREW_JOINED · PARTY_MEMBER_LEFT)
     var type: String
     var argText: String
     var argAmount: Double
-    /// 액션 대상 — 크루 ID · 글 ID 등
+    /// 대상 — 크루 ID
     var argExtra: String
     var read: Bool
-    /// 액션형 알림을 처리(수락 · 수령)했는가
+    /// 안드로이드와 같은 칸(저장 파일의 모양) — iOS 는 쓰지 않는다(늘 false)
     var actioned: Bool
 }
 
-/// 알림 종류(안드로이드 `NotificationType` — 같은 글자)
+/// 알림 종류(안드로이드 `NotificationType` 과 같은 글자) — iOS 앱이 알림함에 넣는 둘만 둔다(크루 가입 · 함께 뛰던 사람이 나감).
+/// 안드로이드의 다른 종류(초대 · 이벤트 보상 · 부스트 …)는 iOS 에 넣는 곳이 없어 이름도 글도 두지 않는다
 enum InboxType {
-    static let rewardEarned = "REWARD_EARNED"
-    static let goalReached = "GOAL_REACHED"
-    static let sneakerMinted = "SNEAKER_MINTED"
-    static let sneakerUpgraded = "SNEAKER_UPGRADED"
-    static let boostActivated = "BOOST_ACTIVATED"
     static let crewJoined = "CREW_JOINED"
-    static let partyFinished = "PARTY_FINISHED"
-    static let eventClaimed = "EVENT_CLAIMED"
     static let partyMemberLeft = "PARTY_MEMBER_LEFT"
-    static let courseComplete = "COURSE_COMPLETE"
-    static let crewInvite = "CREW_INVITE"
-    static let commentReply = "COMMENT_REPLY"
-    static let partyInvite = "PARTY_INVITE"
-    static let eventReward = "EVENT_REWARD"
-
-    /// 처리 전이면 "알림 기록 지우기"가 남기는 액션형
-    static let pendingKinds: Set<String> = [crewInvite, partyInvite, eventReward]
 }
 
 /// 이 폰의 알림함(안드로이드 `NotificationRepository` · notifications 표) — 이 폰에만, 계정을 바꾸면 비운다.
@@ -89,22 +75,14 @@ final class InboxStore {
         save()
     }
 
-    func markActioned(_ id: Int64) {
-        guard let index = items.firstIndex(where: { $0.id == id }) else { return }
-        items[index].actioned = true
-        items[index].read = true
-        save()
-    }
-
     func remove(_ id: Int64) {
         items.removeAll { $0.id == id }
         save()
     }
 
-    /// 알림 기록 지우기(설정) — 아직 처리하지 않은 액션형(초대 · 미수령 보상)은 남기고 읽음으로
+    /// 알림 기록 지우기(설정) — 이 폰의 알림함을 비운다
     func clearHistory() {
-        items.removeAll { $0.actioned || !InboxType.pendingKinds.contains($0.type) }
-        for index in items.indices { items[index].read = true }
+        items = []
         save()
     }
 

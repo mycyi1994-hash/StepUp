@@ -1,0 +1,314 @@
+{
+ "version": "pup14 theme_action 2026-12-03",
+ "personas": [
+  {
+   "code": "BRAVE",
+   "ko": "씩씩해요",
+   "name_key": "pup_persona_BRAVE",
+   "desc": "뛰고 잡는 놀이를 자주 해요",
+   "desc_key": "pup_persona_BRAVE_desc",
+   "group_mult": {
+    "움직임": 2,
+    "기록": 1.2,
+    "쉼": 0.7
+   },
+   "wait_idle": 3,
+   "rug_spot": [
+    {
+     "clip": "stand_tall",
+     "n": 1
+    }
+   ],
+   "likes": [
+    "움직임",
+    "기록"
+   ],
+   "idle_pose": "가슴 펴기(body y 1.03), 귀 세움(ear −6°), 꼬리 1.2배",
+   "idle_file": "idle_p_brave.json",
+   "line_key": "brave",
+   "rug_spot_sets": [
+    [
+     {
+      "clip": "stand_tall",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "stand_guard",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "idle_p_brave",
+      "n": 1
+     }
+    ]
+   ],
+   "rug_spot_rotate": "러그 제자리를 고를 때마다 rug_spot_sets 다음 벌(앱 메모리, 같은 날 이어 씀). 같은 벌 두 번 연속 금지(R2). rug_spot은 1벌째(옛 앱 호환)",
+   "motion": {
+    "speed": 1.1,
+    "amp": 1.1,
+    "tail_mult": 1.2,
+    "lag_f": 1,
+    "pose": "자리 잡기 짧게",
+    "amp_file": "_big",
+    "setSpeed": "앱 LottieAnimationView.speed = speed × 단계 값 없음(시간 배율은 파일에 구움). marker도 같이 따라감",
+    "baked_only": "amp·tail_mult·lag_f·pose·넘침은 앱 setSpeed로 넣을 수 없음. 파일에 구운 _big/_soft 클립에서만 보임(R6). 그 밖 클립은 speed만 다름"
+   },
+   "idle_variant_note": "idle_p는 대기 세 번째 칸에서 idle_b·c·d와 번갈아(idle_p 먼저)"
+  },
+  {
+   "code": "CALM",
+   "ko": "느긋해요",
+   "name_key": "pup_persona_CALM",
+   "desc": "쿠션과 인형 곁에서 오래 쉬어요",
+   "desc_key": "pup_persona_CALM_desc",
+   "group_mult": {
+    "쉼": 2,
+    "돌봄": 1.2,
+    "움직임": 0.6
+   },
+   "wait_idle": 4,
+   "rug_spot": [
+    {
+     "clip": "idle_p_calm",
+     "n": 1
+    }
+   ],
+   "likes": [
+    "쉼",
+    "돌봄"
+   ],
+   "idle_pose": "eyes_sleepy, 몸 낮춤(body .97), 꼬리 0.6배",
+   "idle_file": "idle_p_calm.json",
+   "line_key": "calm",
+   "rug_spot_sets": [
+    [
+     {
+      "clip": "idle_p_calm",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "idle_d",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "curl",
+      "n": 1
+     },
+     {
+      "clip": "wake",
+      "n": 1
+     }
+    ]
+   ],
+   "rug_spot_rotate": "러그 제자리를 고를 때마다 rug_spot_sets 다음 벌(앱 메모리, 같은 날 이어 씀). 같은 벌 두 번 연속 금지(R2). rug_spot은 1벌째(옛 앱 호환)",
+   "motion": {
+    "speed": 0.87,
+    "amp": 0.85,
+    "tail_mult": 0.8,
+    "lag_f": 4,
+    "pose": "",
+    "amp_file": "_soft",
+    "setSpeed": "앱 LottieAnimationView.speed = speed × 단계 값 없음(시간 배율은 파일에 구움). marker도 같이 따라감",
+    "baked_only": "amp·tail_mult·lag_f·pose·넘침은 앱 setSpeed로 넣을 수 없음. 파일에 구운 _big/_soft 클립에서만 보임(R6). 그 밖 클립은 speed만 다름"
+   },
+   "idle_variant_note": "idle_p는 대기 세 번째 칸에서 idle_b·c·d와 번갈아(idle_p 먼저)"
+  },
+  {
+   "code": "SHY",
+   "ko": "수줍어요",
+   "name_key": "pup_persona_SHY",
+   "desc": "집과 텐트에 자주 숨어요",
+   "desc_key": "pup_persona_SHY_desc",
+   "group_mult": {
+    "숨기": 2,
+    "쉼": 1.2,
+    "장난": 0.6
+   },
+   "wait_idle": 4,
+   "rug_spot": [
+    {
+     "clip": "hide_face",
+     "n": 1
+    }
+   ],
+   "likes": [
+    "숨기",
+    "쉼"
+   ],
+   "idle_pose": "귀 내림(ear ±14°), 고개 5° 숙임, 꼬리 0.5배",
+   "idle_file": "idle_p_shy.json",
+   "line_key": "shy",
+   "rug_spot_sets": [
+    [
+     {
+      "clip": "hide_face",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "shy_peek",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "idle_p_shy",
+      "n": 1
+     }
+    ]
+   ],
+   "rug_spot_rotate": "러그 제자리를 고를 때마다 rug_spot_sets 다음 벌(앱 메모리, 같은 날 이어 씀). 같은 벌 두 번 연속 금지(R2). rug_spot은 1벌째(옛 앱 호환)",
+   "motion": {
+    "speed": 0.95,
+    "amp": 0.8,
+    "tail_mult": 0.7,
+    "lag_f": 3,
+    "pose": "고개 −4°, 귀 −8°",
+    "amp_file": "_soft",
+    "setSpeed": "앱 LottieAnimationView.speed = speed × 단계 값 없음(시간 배율은 파일에 구움). marker도 같이 따라감",
+    "baked_only": "amp·tail_mult·lag_f·pose·넘침은 앱 setSpeed로 넣을 수 없음. 파일에 구운 _big/_soft 클립에서만 보임(R6). 그 밖 클립은 speed만 다름"
+   },
+   "idle_variant_note": "idle_p는 대기 세 번째 칸에서 idle_b·c·d와 번갈아(idle_p 먼저)"
+  },
+  {
+   "code": "PLAYFUL",
+   "ko": "장난쳐요",
+   "name_key": "pup_persona_PLAYFUL",
+   "desc": "로프와 장난감을 자주 갖고 놀아요",
+   "desc_key": "pup_persona_PLAYFUL_desc",
+   "group_mult": {
+    "장난": 2,
+    "움직임": 1.3,
+    "기록": 0.6
+   },
+   "wait_idle": 3,
+   "rug_spot": [
+    {
+     "clip": "wiggle",
+     "n": 1
+    }
+   ],
+   "likes": [
+    "장난",
+    "움직임"
+   ],
+   "idle_pose": "몸 앞으로 4°, 고개 +6°, 꼬리 1.5배, 1.6초마다 mouth_open 0.3초",
+   "idle_file": "idle_p_playful.json",
+   "line_key": "playful",
+   "rug_spot_sets": [
+    [
+     {
+      "clip": "wiggle",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "play_bow",
+      "n": 1
+     }
+    ],
+    [
+     {
+      "clip": "idle_p_playful",
+      "n": 1
+     }
+    ]
+   ],
+   "rug_spot_rotate": "러그 제자리를 고를 때마다 rug_spot_sets 다음 벌(앱 메모리, 같은 날 이어 씀). 같은 벌 두 번 연속 금지(R2). rug_spot은 1벌째(옛 앱 호환)",
+   "motion": {
+    "speed": 1.15,
+    "amp": 1.2,
+    "tail_mult": 1.4,
+    "lag_f": 1,
+    "pose": "넘침 +10%",
+    "amp_file": "_big",
+    "setSpeed": "앱 LottieAnimationView.speed = speed × 단계 값 없음(시간 배율은 파일에 구움). marker도 같이 따라감",
+    "baked_only": "amp·tail_mult·lag_f·pose·넘침은 앱 setSpeed로 넣을 수 없음. 파일에 구운 _big/_soft 클립에서만 보임(R6). 그 밖 클립은 speed만 다름"
+   },
+   "idle_variant_note": "idle_p는 대기 세 번째 칸에서 idle_b·c·d와 번갈아(idle_p 먼저)"
+  }
+ ],
+ "choose": {
+  "when": "2단계에 오른 뒤 첫 진입(P-38). 1단계는 고르지 않음",
+  "first_season": "미리 골라 두지 않음",
+  "next_season": "지난 시즌 성격을 미리 골라 둠",
+  "skip": "건너뛸 수 있음. 성격이 없으면 무리 배수 1.0, 대사는 네 줄을 차례로 돌려 씀, 대기 자세 없음(대기 변형 idle_b·c·d는 돎)",
+  "change": "단계 시트 성격 줄에서 언제든, 무료(P-39)",
+  "fur": "털 색은 바꾸지 않음"
+ },
+ "favorite": {
+  "where": "서버 economy.pup_prop_uses",
+  "tap": 3,
+  "self": 1,
+  "day_cap_per_prop": 6,
+  "season_reset": true,
+  "tie": [
+   "성격이 좋아하는 무리 쪽",
+   "먼저 얻은 소품(pup_deco_owned.got_at)"
+  ],
+  "min_points": 10,
+  "show": "P-24 소품 칸 「좋아해요」, 친구 목록, 친구 방 첫 장면, 앨범",
+  "weight_mult": 1.5
+ },
+ "rug_none_sets": [
+  [
+   {
+    "clip": "idle_c",
+    "n": 1
+   }
+  ],
+  [
+   {
+    "clip": "shake_s",
+    "n": 1
+   }
+  ],
+  [
+   {
+    "clip": "sniff_air",
+    "n": 1
+   }
+  ]
+ ],
+ "rug_calm_sets": {
+  "sets": [
+   [
+    {
+     "clip": "idle_d",
+     "n": 1
+    }
+   ],
+   [
+    {
+     "clip": "idle_b",
+     "n": 1
+    }
+   ],
+   [
+    {
+     "clip": "sniff_air",
+     "n": 1
+    }
+   ]
+  ],
+  "rule": "손길 없음 120초 뒤 조용한 판: 느긋해요·수줍어요는 자기 rug_spot_sets, 그 밖 성격·성격 없음은 이 벌을 차례로"
+ },
+ "motion_rule": {
+  "pick_file": "성격이 있으면 AMP 클립은 lv{n}/<클립><amp_file>.json(씩씩해요·장난쳐요 _big, 느긋해요·수줍어요 _soft)을 틀고 속도는 speed. 파일이 없으면 기본 파일 + speed만. 어떤 클립·단계에 파일이 있는지는 납품 manifest.json motion1204.persona_files",
+  "baked_only": "tail_mult·lag_f·pose(수줍어요 고개 −4°·귀 −8°)·넘침 +10%·amp는 앱에서 setSpeed로 넣을 수 없음 → 파일에 구운 _big/_soft 클립에서만 적용(R6). 파일이 없는 클립은 성격 차이가 speed뿐",
+  "amp_files_r1": "납품 단계(rules_deliver deliver_fix)에서 _big/_soft를 기본 파일에서 다시 구움: idle 자세(시작·끝 자세를 잇는 선) 기준 변화량 _big × 1.35 · 꼬리 × 1.5 · 귀·꼬리 1f 늦게 · 끝 넘침 +10%, _soft × 0.7 · 꼬리 × 0.6 · 귀·꼬리 3f 늦게 · 수줍어요 자세(고개 −4°, 귀 −8°)는 _soft에 넣지 않고 idle_p_shy에. 시작·끝 프레임은 기본 파일과 같음. 자주 나오는 idle_loop·eat·touch에도 _big/_soft",
+  "no_persona": "성격 없음: 기본 파일, speed 1.0, 러그 제자리 idle_c",
+  "direction": "방향 변형(_l/_r)과 _b·_s·tip·low·air는 폭 변형 없이 speed만",
+  "lv1": "1단계는 성격이 없으므로 쓰지 않음"
+ }
+}

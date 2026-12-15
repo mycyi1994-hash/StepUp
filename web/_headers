@@ -80,3 +80,9 @@
   Cache-Control: no-cache
 /site.js
   Cache-Control: no-cache
+
+# iOS 공개 주소 확인. 별도 페이지와 스크립트만 로드하고 검증 API만 호출한다.
+/link-address*
+  Referrer-Policy: no-referrer
+  Cache-Control: no-store
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self'; connect-src https://stepup-attester.gana003.workers.dev/v2/profile/link; object-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'

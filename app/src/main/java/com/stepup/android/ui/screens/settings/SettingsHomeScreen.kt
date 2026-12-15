@@ -14,7 +14,6 @@ import androidx.compose.material.icons.outlined.PersonAdd
 import androidx.compose.material.icons.outlined.Shield
 import androidx.compose.material.icons.outlined.StarOutline
 import androidx.compose.material.icons.outlined.SystemUpdate
-import androidx.compose.material.icons.outlined.Tune
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -99,7 +98,6 @@ fun SettingsHomeScreen(
     onOpenUpdates: () -> Unit = {},
     onOpenInvite: () -> Unit = {},
     onOpenBetaCodes: () -> Unit = {},
-    onOpenMode: () -> Unit = {},
 ) {
     val goal by ServiceLocator.userPrefs.dailyGoal.collectAsStateWithLifecycle(initialValue = null)
     val demo by ServiceLocator.userPrefs.demoMode.collectAsStateWithLifecycle(initialValue = false)
@@ -119,7 +117,7 @@ fun SettingsHomeScreen(
         onBack = onBack, onOpenGoal = { goalOpen = true }, onOpenNotificationSettings = onOpenNotificationSettings,
         onOpenPrivacy = onOpenPrivacy, onOpenLanguage = onOpenLanguage, onOpenTheme = onOpenTheme, onOpenExperience = onOpenExperience,
         onOpenConnected = onOpenConnected, onOpenSupport = onOpenSupport, onOpenUpdates = onOpenUpdates, onOpenInvite = onOpenInvite,
-        onOpenBetaCodes = onOpenBetaCodes, onOpenMode = onOpenMode,
+        onOpenBetaCodes = onOpenBetaCodes,
     )
     if (goalOpen) {
         DailyGoalSheet(onDismiss = { goalOpen = false })
@@ -146,7 +144,6 @@ fun SettingsHomeContent(
     onOpenUpdates: () -> Unit = {},
     onOpenInvite: () -> Unit = {},
     onOpenBetaCodes: () -> Unit = {},
-    onOpenMode: () -> Unit = {},
     showTestLine: Boolean = com.stepup.android.core.TestUpdates.enabled,
 ) {
     BluePage(title = stringResource(R.string.profile_tab_settings), onBack = onBack) {
@@ -175,9 +172,6 @@ fun SettingsHomeContent(
                     value = themeValue(AppTheme.mode), modifier = Modifier.testTag("settings-theme"))
                 V3NavRow(stringResource(R.string.set_experience), onClick = onOpenExperience,
                     icon = Icons.AutoMirrored.Outlined.VolumeUp, tint = V3Tint.Amber, modifier = Modifier.testTag("settings-experience"))
-                // 모드(라이트 · 러너) — 사용자가 곧 다시 정한다(2026-12-01). 줄은 그대로 둔다
-                V3NavRow(stringResource(R.string.settings_mode), onClick = onOpenMode, icon = Icons.Outlined.Tune, tint = V3Tint.Gray,
-                    modifier = Modifier.testTag("settings-mode"))
             }
         }
         item {

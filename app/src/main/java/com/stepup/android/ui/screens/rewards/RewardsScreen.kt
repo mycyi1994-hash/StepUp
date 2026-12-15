@@ -368,10 +368,10 @@ private fun Web3Row(web3: Web3State, onClick: () -> Unit, onRetry: () -> Unit, l
                     )
                 }
             }
-            // 13차 — 연결할 수 있는 지갑 로고 셋(겹쳐서)
+            // 13차 — 연결할 수 있는 지갑 로고 둘(겹쳐서)
             if (web3 != Web3State.Unavailable) {
-                Box(Modifier.padding(end = 6.dp).size(width = 52.dp, height = 22.dp)) {
-                    listOf(WalletApp.METAMASK, WalletApp.OKX, WalletApp.RABBY).forEachIndexed { i, app ->
+                Box(Modifier.padding(end = 6.dp).size(width = 37.dp, height = 22.dp)) {
+                    listOf(WalletApp.METAMASK, WalletApp.OKX).forEachIndexed { i, app ->
                         WalletLogo(app, 22.dp, Modifier.padding(start = (i * 15).dp))
                     }
                 }

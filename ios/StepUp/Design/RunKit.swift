@@ -145,21 +145,6 @@ extension View {
     }
 }
 
-/// 가운데 창의 면(안드로이드 `RunDialogPanel`) — 양옆 28 · 최대 460 · 모서리 24 · 안쪽 20/24
-struct RunDialogPanel<Content: View>: View {
-    @ViewBuilder let content: () -> Content
-
-    var body: some View {
-        VStack(spacing: 0, content: content)
-            .padding(.horizontal, 20)
-            .padding(.vertical, 24)
-            .frame(maxWidth: 460)
-            .frame(maxWidth: .infinity)
-            .background(RoundedRectangle(cornerRadius: 24).fill(RunTone.sheet))
-            .padding(.horizontal, 28)
-    }
-}
-
 /// 가운데 창 겹(안드로이드 `Dialog`) — 어둡게 덮고 가운데 창. 바깥을 누르면 [onDismiss]
 struct CenterDialog<Content: View>: View {
     let onDismiss: (() -> Void)?

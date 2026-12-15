@@ -122,20 +122,6 @@ enum RunBackground {
         return best?.0
     }
 
-    /// "자주 달리는 곳" — 시작 자리마다 반경 안 장소를 세어 가장 많은 곳(같으면 최근 — [starts] 는 최근부터)
-    static func frequent(_ spots: [Spot], starts: [GeoPoint]) -> Spot? {
-        var order: [Spot] = []
-        var counts: [Spot: Int] = [:]
-        for start in starts {
-            guard let spot = nearest(spots, lat: start.lat, lng: start.lng) else { continue }
-            if counts[spot] == nil { order.append(spot) }
-            counts[spot, default: 0] += 1
-        }
-        var best: Spot?
-        for spot in order where (counts[spot] ?? 0) > (best.flatMap { counts[$0] } ?? 0) { best = spot }
-        return best
-    }
-
     struct Pick: Equatable {
         let key: String
         /// 장소 기본 1장을 시간대로 색보정

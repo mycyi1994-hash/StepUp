@@ -14,7 +14,6 @@ enum AccountPrefs {
         static let themeMode = "theme_mode"
         static let sounds = "experience_sounds"
         static let tapSounds = "experience_tap_sounds"
-        static let ambience = "experience_ambience"
         static let haptics = "experience_haptics"
         static let reducedMotion = "experience_reduced_motion"
         /// 날씨에 맞춰 풍경 바꾸기(안드로이드 `weather_background`, 기본 끔) — 켠 사람만 대략적인 위치를 Open-Meteo 에 보낸다

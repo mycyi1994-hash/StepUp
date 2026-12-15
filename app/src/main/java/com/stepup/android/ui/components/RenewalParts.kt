@@ -2,7 +2,6 @@ package com.stepup.android.ui.components
 
 import com.stepup.android.ui.theme.StepUpDesign
 import androidx.compose.ui.platform.testTag
-import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 
 import androidx.compose.foundation.background
@@ -96,7 +95,8 @@ fun SupPill(balance: Double?, onClick: (() -> Unit)?, modifier: Modifier = Modif
     Box(
         modifier = modifier
             .heightIn(min = StepUpDesign.TouchTarget)
-            .widthIn(max = 190.dp)
+            // 폭은 늘 같다 — 숫자 길이에 따라 알약이 늘고 줄며 자리가 움직이던 것(2026-12-09)
+            .width(SupPillWidth)
             .then(if (onClick != null) Modifier.feedbackClickable(onClick = onClick) else Modifier)
             .semantics { contentDescription = label }
             .testTag("sup-balance"),
@@ -104,6 +104,7 @@ fun SupPill(balance: Double?, onClick: (() -> Unit)?, modifier: Modifier = Modif
     ) {
         Row(
             Modifier
+                .fillMaxWidth()
                 .heightIn(min = 36.dp)
                 .clip(RoundedCornerShape(50))
                 .background(ui.fill)
@@ -116,13 +117,20 @@ fun SupPill(balance: Double?, onClick: (() -> Unit)?, modifier: Modifier = Modif
                 text = "$amount SUP",
                 modifier = Modifier.weight(1f, fill = false),
                 overflow = TextOverflow.Ellipsis,
-                style = StepUpUi.type.smallButton.copy(fontWeight = FontWeight.SemiBold),
+                style = StepUpUi.type.smallButton.copy(
+                    fontWeight = FontWeight.SemiBold,
+                    // 긴 잔액은 글자만 줄인다(알약 폭은 그대로)
+                    fontSize = if (amount.length > 9) 12.sp else StepUpUi.type.smallButton.fontSize,
+                ),
                 color = ui.label,
                 maxLines = 1,
             )
         }
     }
 }
+
+/** SUP 알약 폭 — "12,345.67 SUP" 가 들어가는 고정 폭 */
+private val SupPillWidth = 148.dp
 
 /** SUP 동전 — 흰 테두리 파란 원 안의 S */
 @Composable
@@ -228,6 +236,8 @@ fun MainHeader(
         if (showBalance) SupPill(balance = balance, onClick = onOpenWallet, modifier = balanceModifier)
         // 내 정보(2026-12-01 3판)는 종 · 톱니 둘 — 새 알림 점은 빨강
         if (onOpenNotifications != null) NotificationBell(unread, onOpenNotifications, red = trailing != null)
+        // 종이 없는 탭(신발)도 종 자리를 비워 둔다 — SUP 알약이 탭마다 같은 자리(2026-12-09 사용자 "하나로 딱 고정")
+        else if (showBalance && trailing == null) Spacer(Modifier.size(StepUpDesign.TouchTarget))
         if (trailing != null) trailing()
     }
 }

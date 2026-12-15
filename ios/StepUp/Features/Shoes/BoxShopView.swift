@@ -84,7 +84,7 @@ struct BoxShopContent: View {
     var body: some View {
         GeometryReader { proxy in
             VStack(spacing: 0) {
-                MarketPageHeader(title: L("sb_box_shop"), onBack: onClose) { SupPill(balance: boxes?.balance) }
+                ShopPageHeader(title: L("sb_box_shop"), onBack: onClose) { SupPill(balance: boxes?.balance) }
                     .frame(minHeight: 60)
                 if let boxes {
                     list(boxes, height: proxy.size.height)
@@ -266,4 +266,25 @@ struct BoxConfirmContent: View {
 struct DrawShopRequest: Identifiable {
     let id = UUID()
     let ask: BoxStatus.Kind?
+}
+
+/// 판의 머리(안드로이드 `SecondaryHeader` — 높이 64, 곧은 화살표 48 · 제목 20 ExtraBold · 오른쪽)
+struct ShopPageHeader<Trailing: View>: View {
+    let title: String
+    let onBack: () -> Void
+    @ViewBuilder var trailing: () -> Trailing
+
+    var body: some View {
+        HStack(spacing: 0) {
+            Button(action: onBack) {
+                Image(systemName: "arrow.left").font(.system(size: 22, weight: .semibold)).foregroundStyle(StepUpColors.label)
+                    .frame(width: 48, height: 48)
+            }
+            .accessibilityLabel(L("cd_back"))
+            Text(title).ui(20, .extraBold).foregroundStyle(StepUpColors.label).lineLimit(1)
+                .frame(maxWidth: .infinity, alignment: .leading).accessibilityAddTraits(.isHeader)
+            trailing()
+        }
+        .frame(minHeight: 64)
+    }
 }

@@ -225,7 +225,6 @@ struct CrewRemoteLobbyV3Content: View {
     let myGoal: Int?
     /// 준비 버튼: 0 준비 · 1 준비함(다시 누르면 풂) · 2 막힘
     let readyState: Int
-    let deadline: Double?
     let notice: String?
     var onBack: () -> Void = {}
     var onMenu: () -> Void = {}
@@ -252,7 +251,7 @@ struct CrewRemoteLobbyV3Content: View {
                 .padding(.horizontal, 16)
             }
             VStack(spacing: 6) {
-                if let deadline { ReadyDeadlineBarV3(fraction: deadline, color: CrewV3.violet) }
+                // 준비 마감 막대(0132 — 3분)는 뺐다(안드로이드 2026-12-09 — 준비 전후로 버튼이 위아래로 오갔다)
                 readyButton
             }
             .padding(.horizontal, 16)
@@ -346,16 +345,12 @@ struct CrewRemoteLobbyV3Screen: View {
         let opened = state?.createdAt.flatMap(ServerTime.ms) ?? 0
         let span: Int64 = plan - opened
         let fraction: Double? = (opened > 0 && span > 0) ? Double(serverNow - opened) / Double(span) : nil
-        let readyBy = me?.readyBy.flatMap(ServerTime.ms) ?? 0
-        let auto = state?.isAuto ?? false
-        let deadline: Double? = (lobby && me != nil && me?.isReady == false && readyBy > 0 && auto)
-            ? Double(readyBy - serverNow) / Double(readyWindowMsV3) : nil
         let readyState: Int = (!lobby || party.offline) ? 2 : (me?.isReady == true ? 1 : 0)
         CrewRemoteLobbyV3Content(
             crewName: party.title, roomName: state?.name ?? party.title,
             people: (state?.people ?? []).map(Self.person),
             here: locator.here, leftMs: plan > 0 ? plan - serverNow : 0, fraction: fraction, myGoal: me?.goalKm,
-            readyState: readyState, deadline: deadline,
+            readyState: readyState,
             notice: party.offline ? "crew5_lobby_offline" : (state?.needTwo == true ? "fxc_need_two" : nil),
             onBack: { confirmLeave = true }, onMenu: { confirmLeave = true },
             onReady: {

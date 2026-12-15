@@ -1,0 +1,272 @@
+{
+ "theme": "RT_RACE",
+ "made": "2026-12-04",
+ "version": "v2",
+ "tool": "themeset/RT_RACE/_tools/race_motion.py",
+ "what": "출발 아치 천이 4초에 한 번 부풂(띠 두께 최대 16%, 받침은 그대로)",
+ "rule": "투명도 교차를 쓰지 않음. 프레임 낱장을 차례로 바꿔 끼우고, 낱장마다 투명도는 1 그대로. 낱장 알파 = 바뀐 곳 x 창 마스크(창틀 쪽 화소는 원래 값 그대로)",
+ "frames": {
+  "count": 12,
+  "k": [
+   0.0027,
+   0.0107,
+   0.0234,
+   0.04,
+   0.0593,
+   0.08,
+   0.1007,
+   0.12,
+   0.1366,
+   0.1493,
+   0.1573,
+   0.16
+  ],
+  "ease": "(1 - cos(pi i / N)) / 2"
+ },
+ "view_sprite": {
+  "peak": {
+   "day": "_parts/rt_RACE_view_motion.png",
+   "night": "_parts/rt_RACE_view_motion_night.png",
+   "size": [
+    1600,
+    700
+   ]
+  },
+  "seq": {
+   "day": "_parts/rt_RACE_view_motion_seq.png",
+   "night": "_parts/rt_RACE_view_motion_night_seq.png",
+   "box": [
+    552,
+    286,
+    1047,
+    540
+   ],
+   "frame_wh": [
+    495,
+    254
+   ],
+   "layout": "프레임 1..N 을 위에서 아래로"
+  },
+  "note": "풍경 좌표. 부푼 띠가 원래 띠를 다 덮음"
+ },
+ "room_sprite": {
+  "rooms": {
+   "4": {
+    "seq": "room4_win_motion_seq.png",
+    "seq_dark": "room4_win_motion_seq_d.png",
+    "box": [
+     469,
+     72,
+     605,
+     144
+    ],
+    "frame_wh": [
+     136,
+     72
+    ],
+    "frames": 12,
+    "peak_full": {
+     "light": "room4_win_motion.png",
+     "dark": "room4_win_motion_d.png"
+    },
+    "frame_line_max_change": 0.0
+   },
+   "5": {
+    "seq": "room5_win_motion_seq.png",
+    "seq_dark": "room5_win_motion_seq_d.png",
+    "box": [
+     26,
+     1,
+     134,
+     58
+    ],
+    "frame_wh": [
+     108,
+     57
+    ],
+    "frames": 12,
+    "peak_full": {
+     "light": "room5_win_motion.png",
+     "dark": "room5_win_motion_d.png"
+    },
+    "frame_line_max_change": 0.0
+   },
+   "6": {
+    "seq": "room6_win_motion_seq.png",
+    "seq_dark": "room6_win_motion_seq_d.png",
+    "box": [
+     314,
+     0,
+     416,
+     52
+    ],
+    "frame_wh": [
+     102,
+     52
+    ],
+    "frames": 12,
+    "peak_full": {
+     "light": "room6_win_motion.png",
+     "dark": "room6_win_motion_d.png"
+    },
+    "frame_line_max_change": 0.0
+   },
+   "7": {
+    "seq": "room7_win_motion_seq.png",
+    "seq_dark": "room7_win_motion_seq_d.png",
+    "box": [
+     340,
+     0,
+     445,
+     55
+    ],
+    "frame_wh": [
+     105,
+     55
+    ],
+    "frames": 12,
+    "peak_full": {
+     "light": "room7_win_motion.png",
+     "dark": "room7_win_motion_d.png"
+    },
+    "frame_line_max_change": 0.0
+   }
+  },
+  "how": "room{k}_items(어둡게는 _items_d) 위에 seq 의 프레임 n 을 box 왼쪽 위(x0, y0)에 그대로 겹침. 시퀀스 한 장 안에서 프레임 n 은 위에서 (n - 1) x frame_wh[1] 행부터. 0 이면 낱장 없음",
+  "no_window": [
+   1,
+   2,
+   3
+  ]
+ },
+ "timeline": {
+  "fps": 30,
+  "loop_sec": 4.0,
+  "up": "틱 0~11 프레임 1~12(0.40초)",
+  "hold": "프레임 12 을 1.8초까지",
+  "down": "프레임 11~1 (0.37초)",
+  "rest": "그 뒤 4.0초까지 낱장 없음",
+  "sequence_30fps": [
+   1,
+   2,
+   3,
+   4,
+   5,
+   6,
+   7,
+   8,
+   9,
+   10,
+   11,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   12,
+   11,
+   10,
+   9,
+   8,
+   7,
+   6,
+   5,
+   4,
+   3,
+   2,
+   1,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0,
+   0
+  ]
+ }
+}

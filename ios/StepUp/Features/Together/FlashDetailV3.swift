@@ -71,6 +71,7 @@ struct FlashDetailV3Content: View {
     var onShare: () -> Void = {}
     var onChat: () -> Void = {}
     var onPrimary: () -> Void = {}
+    var onMore: () -> Void = {}
 
     var body: some View {
         let lobby = TogetherRules.lobbyOpen(post, now: now) && (post.isJoined || post.isMine)
@@ -79,7 +80,7 @@ struct FlashDetailV3Content: View {
         VStack(spacing: 0) {
             ScrollView {
                 VStack(alignment: .leading, spacing: 0) {
-                    FlashPosterV3(post: post, now: now, onBack: onBack, onShare: onShare)
+                    FlashPosterV3(post: post, now: now, onBack: onBack, onShare: onShare, onMore: onMore)
                     stats.padding(.horizontal, 20).padding(.top, 20)
                     Text(L("flash_hosted_by", post.authorName)).stepUpText(StepUpType.rowSubtitle).foregroundStyle(StepUpColors.secondaryLabel)
                         .padding(.horizontal, 20).padding(.top, 16)
@@ -151,13 +152,18 @@ struct FlashDetailV3Screen: View {
     let postId: Int64
     let onChat: (Int64) -> Void
     @State private var locator = StoryLocator()
+    @State private var more = false
+    @State private var confirmDelete = false
+    @State private var working = false
 
     var body: some View {
+        let post = feed.post(postId)
         Group {
-            if let post = feed.post(postId) {
+            if let post {
                 FlashDetailV3Content(post: post, now: model.together.now, here: locator.here, onBack: { dismiss() },
                                      onShare: { shareText(post.title) }, onChat: { onChat(post.id) },
-                                     onPrimary: { Task { await model.together.openFlash(post) } })
+                                     onPrimary: { Task { await model.together.openFlash(post) } },
+                                     onMore: { more = true })
             } else {
                 ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
             }
@@ -165,6 +171,81 @@ struct FlashDetailV3Screen: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear { locator.start() }
         .task { if feed.post(postId) == nil { await feed.refreshPosts() } }
+        // ⋯ — 좋아요 · 참여 취소(참가한 사람) · 번개 취소(쓴 사람, 출발 전) — 안드로이드 `FlashRunDetailScreen` 의 더 보기 시트
+        .confirmationDialog(post?.title ?? "", isPresented: $more, titleVisibility: .hidden) {
+            if let post {
+                Button(L(post.isLiked ? "post_unlike_action" : "post_like_action")) { setLike(post) }
+                if post.isMine && cancelable(post) {
+                    Button(L("fx_flash_cancel_host"), role: .destructive) { confirmDelete = true }
+                } else if !post.isMine && post.isJoined && !closed(post) {
+                    Button(L("flash_cancel_join"), role: .destructive) { cancelJoin(post) }
+                }
+                Button(L("common_cancel"), role: .cancel) {}
+            }
+        }
+        .confirmationDialog(L("fx_flash_delete_title"), isPresented: $confirmDelete, titleVisibility: .visible) {
+            if let post {
+                Button(L("fx_flash_cancel_host"), role: .destructive) { deleteFlash(post) }
+                Button(L("common_cancel"), role: .cancel) {}
+            }
+        } message: {
+            if let post {
+                Text((post.joinedCount ?? 0) > 1 ? L("fx_flash_delete_body", post.joinedCount ?? 0) : L("fx_post_delete_body"))
+            }
+        }
+    }
+
+    private func closed(_ post: PostRow) -> Bool {
+        let now = model.together.now
+        return post.meetAtMs > 0 && post.meetAtMs < now && !TogetherRules.lobbyOpen(post, now: now)
+    }
+
+    /// 그 번개로 이미 출발했거나 달리는 중이면 취소하지 않는다(안드로이드 `flashCancelable`)
+    private func cancelable(_ post: PostRow) -> Bool {
+        let party = model.together
+        guard party.flashPostId == post.id else { return true }
+        return !(party.phase == .running || party.phase == .finished || party.state?.status == "COUNTDOWN")
+    }
+
+    private func setLike(_ post: PostRow) {
+        guard !working else { return }
+        working = true
+        Task {
+            if (try? await model.together.server.postSetLike(post.id, liked: !post.isLiked)) == nil { feed.noticeKey = "crew_notice_failed" }
+            await feed.refreshPosts()
+            working = false
+        }
+    }
+
+    /// 참여 취소(leave_flash) — 그 번개의 대기실에 들어가 있으면 방에서도 나온다
+    private func cancelJoin(_ post: PostRow) {
+        guard !working else { return }
+        working = true
+        Task {
+            let party = model.together
+            if party.inRoom, party.kind == .flash, party.flashPostId == post.id { await party.leave() }
+            if (try? await party.server.leaveFlash(post.id)) == nil { feed.noticeKey = "crew_notice_failed" }
+            await feed.refreshPosts()
+            working = false
+        }
+    }
+
+    /// 번개 취소(글 지우기) — 지운 것을 본 뒤 닫는다
+    private func deleteFlash(_ post: PostRow) {
+        guard !working else { return }
+        working = true
+        Task {
+            let party = model.together
+            if (try? await party.server.postDelete(post.id)) != nil {
+                if party.inRoom, party.kind == .flash, party.flashPostId == post.id { await party.leave() }
+                await feed.refreshPosts()
+                working = false
+                dismiss()
+            } else {
+                feed.noticeKey = "crew_notice_failed"
+                working = false
+            }
+        }
     }
 
     /// 친구 부르기 — 시스템 공유(글)

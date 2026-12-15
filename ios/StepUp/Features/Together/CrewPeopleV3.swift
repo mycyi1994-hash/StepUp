@@ -34,25 +34,6 @@ struct CrewPersonV3Row: Decodable, Equatable, Sendable {
     }
 }
 
-struct CrewLevelV3Row: Decodable, Equatable, Sendable {
-    var level: Int? = nil
-    var weekKm: Double? = nil
-    var weekRunners: Int? = nil
-    var runKm: Double? = nil
-    var nextLevelKm: Double? = nil
-    var staminaBonus: Double? = nil
-    var rewardBonus: Double? = nil
-    enum CodingKeys: String, CodingKey {
-        case level
-        case weekKm = "week_km"
-        case weekRunners = "week_runners"
-        case runKm = "run_km"
-        case nextLevelKm = "next_level_km"
-        case staminaBonus = "stamina_bonus"
-        case rewardBonus = "reward_bonus"
-    }
-}
-
 struct CrewMeetingV3Row: Decodable, Equatable, Sendable {
     let id: Int64
     var title: String? = nil
@@ -129,10 +110,6 @@ extension TogetherServer {
         try await call { client in
             try await client.rpc("crew_person", params: ["p_crew": AnyJSON.string(crewId), "p_user": .string(userId)]).execute().value
         }
-    }
-
-    func crewLevel(_ crewId: String) async throws -> CrewLevelV3Row {
-        try await call { client in try await client.rpc("crew_level", params: ["p_crew": AnyJSON.string(crewId)]).execute().value }
     }
 
     func crewMeeting(_ id: Int64) async throws -> CrewMeetingV3Row {
@@ -426,6 +403,8 @@ struct CrewMembersV3: View {
     let onPerson: (String) -> Void
     @State private var rows: [CrewMemberRow]?
     @State private var failed = false
+    /// 러너 레벨 배지(서버 0121) — 받기 전에도 줄은 그대로
+    @State private var badges: [String: Int] = [:]
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {
@@ -443,6 +422,9 @@ struct CrewMembersV3: View {
                                 if m.role == "OWNER" {
                                     Text(L("crew3_leader")).v3Text(12, .white, .bold).padding(.horizontal, 8).padding(.vertical, 2)
                                         .background(Capsule().fill(CrewV3.violet))
+                                }
+                                if let mark = runnerNameMark(badges[m.userId.lowercased()]) {
+                                    Text(mark).v3Text(12, ink.sub, .semibold).lineLimit(1).fixedSize()
                                 }
                                 Spacer(minLength: 0)
                                 Text(L("crew3_km", crewKmText(m.weekKm ?? 0))).v3Number(18, ink.sub)
@@ -464,6 +446,10 @@ struct CrewMembersV3: View {
 
     private func load() async {
         do { rows = try await model.together.server.crewRoster(crewId); failed = false } catch { if rows == nil { failed = true } }
+        if let ids = rows?.map(\.userId) {
+            badges = RunnerBadges.cached(ids)
+            badges = await RunnerBadges.load(ids, service: model.service)
+        }
     }
 }
 
@@ -684,58 +670,5 @@ struct CrewAttendeesV3: View {
             }
         } bottom: { EmptyView() }
         .task { rows = (try? await model.together.server.crewMeetingAttendees(meetingId)) ?? [] }
-    }
-}
-
-/// 크루 레벨(U3_크루_레벨) — 레벨 · 다음 레벨까지 · 이번 주 · 보너스
-struct CrewLevelV3: View {
-    @Environment(AppModel.self) private var model
-    @Environment(\.dismiss) private var dismiss
-    let crewId: String
-    @State private var row: CrewLevelV3Row?
-    @State private var failed = false
-    @Environment(\.colorScheme) private var scheme
-
-    var body: some View {
-        let ink = CrewV3Ink.of(scheme)
-        CrewV3PageV3(title: L("crew_level_title"), onBack: { dismiss() }) {
-            if let row {
-                VStack(spacing: 10) {
-                    Text(L("crew_level_value", row.level ?? 1)).v3Number(56, CrewV3.violet)
-                    if let run = row.runKm, let next = row.nextLevelKm, next > 0 {
-                        GeometryReader { geo in
-                            ZStack(alignment: .leading) {
-                                Capsule().fill(ink.line)
-                                Capsule().fill(CrewV3.violet).frame(width: geo.size.width * min(1, max(0, run / next)))
-                            }
-                        }
-                        .frame(height: 10)
-                        Text("\(crewKmText(run)) / \(crewKmText(next))km").v3Text(15, ink.sub)
-                    }
-                }
-                .padding(24)
-                .frame(maxWidth: .infinity)
-                .background(RoundedRectangle(cornerRadius: 22).fill(ink.card))
-                .padding(.top, 12)
-                Text((row.weekRunners ?? 0) > 0 ? L("crew_level_week", row.weekRunners ?? 0, crewKmText(row.weekKm ?? 0)) : L("crew_level_week_none"))
-                    .v3Text(15, ink.sub).padding(.top, 14)
-                Text(L("crew_level_about")).v3Text(15, ink.label, .medium, 1.55).padding(.top, 14)
-            } else if failed {
-                VStack(spacing: 8) {
-                    Text(L("crew_level_error_title")).v3Text(20, ink.label, .extraBold)
-                    Text(L("crew_level_error_body")).v3Text(15, ink.sub)
-                }
-                .padding(.top, 60)
-            } else {
-                ProgressView().frame(maxWidth: .infinity).padding(.top, 80)
-            }
-        } bottom: {
-            if failed { PrimaryButton(title: L("crew_level_retry"), arrow: false) { Task { await load() } } }
-        }
-        .task { await load() }
-    }
-
-    private func load() async {
-        do { row = try await model.together.server.crewLevel(crewId); failed = false } catch { failed = true }
     }
 }

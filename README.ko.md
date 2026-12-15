@@ -266,7 +266,7 @@ curl -s https://sepolia-explorer.giwa.io/api/v2/addresses/0x307FD2D78cDD62eaAA61
 
 ### 지갑
 
-- **연결** — OKX · MetaMask · Rabby 중에 고르면 그 지갑 앱 안 브라우저로 한 번만
+- **연결** — OKX · MetaMask 중에 고르면 그 지갑 앱 안 브라우저로 한 번만
   쓰는 연결 페이지가 열리고, 서명 한 번이면 끝납니다. 로그인 토큰은 지갑 앱으로
   넘어가지 않습니다. 고르기 창 맨 위에 GIWA 지갑 자리를 두었고, 공식 지갑이 나올
   때까지 "준비 중"으로 보입니다.

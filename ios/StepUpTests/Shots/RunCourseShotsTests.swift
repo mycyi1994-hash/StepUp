@@ -6,10 +6,10 @@ import XCTest
 /// 숫자는 화면 확인용 견본이다(앱은 이 폰 · 서버 값만 쓴다).
 final class RunCourseShotsTests: ShotTestCase {
     @MainActor private var demo: [RunCourse] {
-        DemoCourses.parks.enumerated().map { pair in
+        ParkCourses.parks.enumerated().map { pair in
             let points = pair.element.track()
             return RunCourse(id: Int64(pair.offset + 1), name: pair.element.name, area: pair.element.area,
-                             distanceKm: RunCourseGeo.trackDistanceKm(points), elevationM: 0, points: points, author: DemoCourses.author,
+                             distanceKm: RunCourseGeo.trackDistanceKm(points), elevationM: 0, points: points, author: ParkCourses.author,
                              mine: false, shared: true, likes: 0, liked: false, runCount: 0, createdAt: 0)
         }
     }

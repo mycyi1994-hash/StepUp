@@ -418,8 +418,8 @@ struct PupTrackImage: View {
     }
 }
 
-/// 열린 번개러닝이 없을 때 — 스댕이 그림 위 한 줄
-private struct FlashEmptyCard: View {
+/// 열린 번개러닝이 없을 때 — 스댕이 그림 위 한 줄(번개러닝 칸 · 모든 번개러닝 목록, 안드로이드 `FlashEmptyCard`)
+struct FlashEmptyCard: View {
     @Environment(\.colorScheme) private var scheme
 
     var body: some View {

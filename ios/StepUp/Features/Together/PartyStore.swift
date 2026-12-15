@@ -25,6 +25,8 @@ final class PartyStore {
     private(set) var partyId: Int64?
     private(set) var crewId = ""
     private(set) var flashPostId: Int64 = 0
+    /// 내가 연 번개 — 대기실의 "나가기"가 참여를 취소하지 않는다(글은 남고 번개 취소는 글의 ⋯)
+    private(set) var flashMine = false
     private(set) var title = ""
     private(set) var state: PartyStateRow?
     /// 서버 시각 − 폰 시각
@@ -51,6 +53,11 @@ final class PartyStore {
     var terminal: CrewTerminalV3?
     /// 진행자가 바뀐 때(앞 진행자 이름, 새 진행자 이름) — 대기실 위 몇 초
     var handover: HostHandoverV3?
+    /// 달리는 동안 내 위치 · 거리를 같이 뛰는 사람에게 보인다(0037) — 기본 끔, 고른 값은 다음 방에서도(안드로이드 `partyShareLocation`)
+    private(set) var myShare = UserDefaults.standard.bool(forKey: PartyStore.shareKey)
+    /// 서버에 아직 닿지 않은 위치 공유 선택 — 물을 때마다 다시 보낸다(한 번 실패한 끄기가 서버의 "켬"으로 남지 않게)
+    @ObservationIgnored private var pendingShare: Bool?
+    nonisolated static let shareKey = "party_share_location"
 
     @ObservationIgnored let server: TogetherServer
     @ObservationIgnored private let run: RunController
@@ -86,7 +93,7 @@ final class PartyStore {
                 _ = try await server.joinFlash(post.id)
             }
             let id = try await server.partyOpenFlash(postId: post.id)
-            enter(kind: .flash, partyId: id, crewId: "", flashPostId: post.id, title: post.title)
+            enter(kind: .flash, partyId: id, crewId: "", flashPostId: post.id, title: post.title, flashMine: post.isMine)
         } catch {
             noticeKey = refusal(error)
         }
@@ -102,7 +109,7 @@ final class PartyStore {
             let title = TogetherRules.flashTitles().randomElement()
             let opened = try await server.flashOpenQuick(request: flashRequest, title: title)
             flashRequest = UUID().uuidString
-            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: title ?? L("tv3_flash_label"))
+            enter(kind: .flash, partyId: opened.partyId, crewId: "", flashPostId: opened.postId, title: title ?? L("tv3_flash_label"), flashMine: true)
         } catch {
             noticeKey = refusal(error)
         }
@@ -141,7 +148,7 @@ final class PartyStore {
         }
     }
 
-    private func enter(kind: RunGroupTag.Kind, partyId: Int64, crewId: String, flashPostId: Int64, title: String) {
+    private func enter(kind: RunGroupTag.Kind, partyId: Int64, crewId: String, flashPostId: Int64, title: String, flashMine: Bool = false) {
         if let old = self.partyId, old != partyId, phase == .lobby {
             let server = server
             Task { try? await server.partyLeave(old) }
@@ -150,6 +157,7 @@ final class PartyStore {
         self.partyId = partyId
         self.crewId = crewId
         self.flashPostId = flashPostId
+        self.flashMine = flashMine
         self.title = title
         state = nil
         offline = false
@@ -159,8 +167,30 @@ final class PartyStore {
         pickedShoeName = nil
         aloneUntil = nil
         launchOverlayFrom = nil
+        // 서버의 방 자리는 끔으로 시작한다 — 이 폰이 고른 값을 처음 물을 때 보낸다
+        pendingShare = myShare ? true : nil
         phase = .lobby
         startLoop()
+    }
+
+    /// 달리는 동안 내 위치 · 거리를 보일지 — 화면은 바로 바꾸고, 서버가 받을 때까지 물을 때마다 다시 보낸다(안드로이드 `setMyShare`)
+    func setMyShare(_ share: Bool) {
+        myShare = share
+        UserDefaults.standard.set(share, forKey: Self.shareKey)
+        guard let id = partyId else { return }
+        pendingShare = share
+        Task { await sendShare(id) }
+    }
+
+    private func sendShare(_ id: Int64) async {
+        guard let share = pendingShare, partyId == id else { return }
+        do {
+            try await server.partyShare(id, share: share)
+            if pendingShare == share { pendingShare = nil }
+        } catch let failure as TogetherServer.Failure where failure.rejected {
+            // 방이 닫혔다 · 나왔다 — 더 보내지 않는다
+            if pendingShare == share { pendingShare = nil }
+        } catch {}
     }
 
     // MARK: - 대기실에서
@@ -251,6 +281,29 @@ final class PartyStore {
         try? await server.partyLeave(id)
     }
 
+    /// 번개러닝 대기실의 "나가기"(안드로이드 2026-12-09 `leaveFlashLater`) — 방에서 나오고 번개 참여도 취소한다.
+    /// 화면이 닫혀도 끝까지 보낸다(잃으면 두 번 더 — leave_flash 는 이미 빠졌으면 그대로라 다시 보내도 된다). 내가 연 번개는 글이 남는다
+    func exitFlash() async {
+        guard phase == .lobby, kind == .flash else { return }
+        let post = flashPostId
+        let mine = flashMine
+        await leave()
+        guard post > 0, !mine else { return }
+        let server = server
+        Task {
+            for attempt in 0..<3 {
+                do {
+                    _ = try await server.leaveFlash(post)
+                    return
+                } catch let failure as TogetherServer.Failure where !failure.rejected {
+                    try? await Task.sleep(nanoseconds: UInt64(2_000_000_000 * (attempt + 1)))
+                } catch {
+                    return
+                }
+            }
+        }
+    }
+
     /// 결과 카드를 닫는다
     func dismissResult() {
         guard phase == .finished else { return }
@@ -314,6 +367,7 @@ final class PartyStore {
     }
 
     private func pollLobby(_ id: Int64) async {
+        await sendShare(id)
         do {
             let row = try await server.partyState(id)
             guard partyId == id, phase == .lobby else { return }
@@ -430,6 +484,9 @@ final class PartyStore {
         // 위치 — 30초 넘게 묵은 점은 보내지 않는다(서버가 옛 점을 지금 위치로 보지 않게)
         let fresh = engine.here != nil && RunController.nowMs() - engine.hereAt < 30_000
         try? await server.partyPing(id, lat: fresh ? engine.here?.lat : nil, lng: fresh ? engine.here?.lng : nil)
+        // 위치 공유를 켠 사람만 화면용 거리를 보낸다 — 적립 계산에는 쓰이지 않는다
+        await sendShare(id)
+        if myShare, !engine.paused { try? await server.partyLive(id, km: engine.liveKm) }
         if kind == .crew {
             if let live = try? await server.crewRunBeat(id, state: TogetherRules.beatState(paused: engine.paused)) {
                 let localNow = RunController.nowMs()

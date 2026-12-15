@@ -9,9 +9,7 @@ enum DrawKind: String, Codable, Sendable, CaseIterable {
     var origin: String { self == .free ? "FREE_DRAW" : "BONUS_DRAW" }
 }
 
-/// 뽑기 현황(`draw_status_v2`, 0112 · 0137) — 모두 남은 수. 수를 주고 줄이는 것은 서버다.
-///
-/// 스토어 판(안드로이드 `WEB3 = false`)과 같게 상급은 선물(GIFT — `reward_left`)만 본다. 0137 부터 지갑 보상도 선물로 들어온다.
+/// 서버가 계산한 뽑기 현황(`ios_draw_status`)
 struct DrawStatus: Equatable, Sendable {
     var dailyLeft: Int
     var dailyTotal: Int
@@ -19,14 +17,12 @@ struct DrawStatus: Equatable, Sendable {
     var giftLeft: Int
     var runLeft: Int
     var rewardLeft: Int
-    /// 오늘 러닝으로 받은 상급 기회 수(날마다 0 부터 — 0137 부터 선물로 들어간다)
-    var runToday: Int
     var walletLinked: Bool
     /// 처음 준 가입 선물 수(0 이면 가입 선물이 없던 예전 계정 — 무료 기회 시트에 그 줄을 두지 않는다)
     var signupGranted: Int = 0
 
     init(dailyLeft: Int = 0, dailyTotal: Int = 0, signupLeft: Int = 0, giftLeft: Int = 0, runLeft: Int = 0, rewardLeft: Int = 0,
-         runToday: Int = 0, walletLinked: Bool = false, signupGranted: Int = 0) {
+         walletLinked: Bool = false, signupGranted: Int = 0) {
         self.signupGranted = signupGranted
         self.dailyLeft = dailyLeft
         self.dailyTotal = dailyTotal
@@ -34,7 +30,6 @@ struct DrawStatus: Equatable, Sendable {
         self.giftLeft = giftLeft
         self.runLeft = runLeft
         self.rewardLeft = rewardLeft
-        self.runToday = runToday
         self.walletLinked = walletLinked
     }
 
@@ -45,22 +40,8 @@ struct DrawStatus: Equatable, Sendable {
         giftLeft = o.int("gift_left") ?? 0
         runLeft = o.int("run_left") ?? 0
         rewardLeft = o.int("reward_left") ?? 0
-        runToday = o.int("run_today") ?? 0
         walletLinked = o.bool("wallet_linked") ?? false
         signupGranted = o.int("signup_granted") ?? 0
-    }
-
-    /// 러닝으로 늘어난 상급 기회 — 같은 계정에서 마지막으로 본 오늘 지급 수보다 늘었을 때만(처음 보는 수는 알리지 않는다). 안드로이드 `runChancesAdded`
-    static func runChancesAdded(seen: Int?, now: DrawStatus) -> Int {
-        guard let seen, now.walletLinked else { return 0 }
-        return max(0, now.runToday - seen)
-    }
-
-    /// 기억한 수를 오늘 기준으로 — 기억이 없으면 nil, 다른 날 본 수면 0, 날짜 없이 적힌 기억은 그대로. 안드로이드 `seenOn`
-    static func seenOn(count: Int?, day: String?, today: String) -> Int? {
-        guard let count else { return nil }
-        if day == nil || day == today { return count }
-        return 0
     }
 
     var freeLeft: Int { max(0, dailyLeft) + max(0, signupLeft) }
@@ -76,6 +57,12 @@ struct DrawStatus: Equatable, Sendable {
 
     /// 지금 한 번 뽑을 수 있는가 — 상급은 선물이 있을 때만(지갑 혜택은 스토어 판에 없다)
     func canDraw(_ kind: DrawKind) -> Bool { kind == .free ? freeLeft > 0 : rewardLeft > 0 }
+}
+
+/// 상급 뽑기 칸은 늘 보인다(안드로이드 블록체인 판 `premiumPanelShown` 처럼 — 기회가 0 이어도 무대 탭 · 기회 받는 방법 · 기회 내역에).
+/// 기회가 있을 때만 보이면 새 계정은 지갑 주소를 처음 연결한 순간 칸이 생겨 "지갑이 상급 뽑기를 연다"로 읽힌다(2026-12-10 사용자 "상급뽑기가 있어야함").
+enum DrawPanels {
+    static let premiumShown = true
 }
 
 /// 등급별 확률(`draw_odds`, 0077 — 뽑기가 실제로 쓰는 표, 천분율)
@@ -159,8 +146,8 @@ enum DrawStop: Equatable, Sendable {
 
     static func of(rejection reason: String) -> DrawStop {
         if reason.contains("무료 뽑기가 남아 있지") { return .noFree }
-        if reason.contains("상급 뽑기가 남아 있지") || reason.contains("먼저 지갑을 연결") ||
-            reason.contains("발행 한도") || reason.contains("체인 작업을 잠시 멈췄") { return .noPremium }
+        if reason.contains("상급 뽑기가 남아 있지") || reason.contains("을 연결해 주세요") ||
+            reason.contains("한도가 찼습니다") || reason.contains("작업을 잠시 멈췄") { return .noPremium }
         return .other
     }
 
