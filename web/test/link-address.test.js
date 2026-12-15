@@ -17,6 +17,9 @@ test('invalid or missing requests never open another page or login', () => {
   const html = readFileSync(new URL('../link-address.html', import.meta.url), 'utf8')
   assert.doesNotMatch(html, /<a\b|<form|wallet\.js|wallet\.html|wallet-config|ga\.js/i)
   assert.match(html, /id="confirm" hidden/)
+  // 주소 확인에는 보상이 없다(0148) — 페이지가 뽑기 · 선물을 말하지 않는다
+  const js = readFileSync(new URL('../link-address.js', import.meta.url), 'utf8')
+  assert.doesNotMatch(html + js, /뽑기|선물|\bdraws?\b|\bgift|reward/i)
 })
 
 test('profile confirmation matches worker message and uses only a personal signature', async () => {

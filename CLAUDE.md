@@ -1,5 +1,16 @@
 # StepUp — 작업 메모
 
+## 최신 — iOS 주소 확인은 보상 없음 · 대신 iOS 접속 선물 (2026-12-15, 서버 0148)
+
+App Store 심사(2.5.19 · 3.1.1) — 사용자 "10회 보상 빼고". iOS 지갑 주소 확인(0145 · `/link-address`)은 서명으로 공개 주소만 잇고 **아무것도 주지 않는다**
+(`attester_ios_profile_link` 의 새 줄 `gift_left` 0 · `ios_draw_status` 의 `gift_on_link` 늘 0). 0145 ~ 0148 사이에 받은 iOS 선물은 그대로 쓰인다. 웹 페이지 · 약관 · 개인정보의 선물 글도 뺐다.
+대신 사용자 "보상을 접속하면 다 주는 거로" · "iOS 접속만" · "같은 계정이 어느 쪽이든 한쪽에서 받았다면 주면 안 된다" · Android 연결 선물 그대로:
+- `ios_access_gift()` — iOS 머리글(`x-stepup-platform: ios`)일 때만, 받은 적 없는 계정에 GIFT 10(설정 `ios_access_gift_draws`, 0 이면 끔). iOS 앱 33.4 가 탭이 뜬 뒤 부른다.
+- 계정마다 선물 10회는 한 번 — `economy.welcome_gift_given`(접속 선물이든 웹 · Android 지갑 첫 연결 선물이든 먼저 받은 쪽). 올릴 때 한 번(표시 `welcome_gift_seed_0148`) 그 전에
+  주소를 연결한 계정(`wallet_history` · `ios_address_history`)은 받은 것으로. `attester_wallet_link` 의 첫 연결 선물은 이 표에 없는 계정만(돌려주는 첫 지갑 값 · 가스는 그대로),
+  `draw_status` 의 `gift_on_link` 는 받은 계정이면 0(Android 의 "연결하면 10회" 줄이 사라진다).
+- **`attester_ios_profile_link` · `ios_draw_status` · `attester_wallet_link` · `draw_status` 는 0148 이 마지막 정의다** — 다시 고칠 때 0148 을 복사한다.
+
 ## 최신 — 긴급 퀘스트: 하루 한 번 저녁 · 3km · 프리미엄 상자 (2026-12-14, 서버 0146)
 
 [docs/urgent-quest-2026-12-14.md](docs/urgent-quest-2026-12-14.md) — 시안(긴급 퀘스트 수정본) + 사용자 규칙: 하루 한 번 19 ~ 22시 무작위로 열림 · 번개러닝 탭 맨 위 · 모집 15 ~ 30분 ·
