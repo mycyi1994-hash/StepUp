@@ -36,7 +36,6 @@ function start() {
     document.title = 'StepUp · Verify wallet address'
     document.getElementById('title').textContent = 'Verify wallet address'
     document.getElementById('scope').textContent = 'Sign a message to confirm your public address. There is no fee. This does not move assets or set a web payout address.'
-    document.getElementById('gift').textContent = 'Your first link gives you 10 premium draws. The draws and resulting shoes stay on your account and cannot be transferred or cashed out. Previous links are not rewarded again.'
     document.getElementById('notice').textContent = 'Only sign if you started this request in StepUp. It expires in 10 minutes and can be used once.'
     button.textContent = 'Link wallet'
     status.textContent = 'Start verification from the StepUp app.'
