@@ -127,13 +127,20 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - 접속 코드(`access_mode` 가 OPEN 이 아니면 — 2026-12-07 에는 CLOSED_BETA): 메모에 심사용 코드와 차례를 적는다. 메모에는 "beta" 대신 "invite-only" 라고 쓴다 —
   "Sign in → enter access code `<코드>`". 코드는 SQL 창 `select admin_access_code_named('<추측할 수 없는 12자>', 20, 60, 'App Store 심사');`
   기한 없는 공용(여러 명 · 영구 — 사용자 2026-12-15): `select admin_access_code_named('<추측할 수 없는 12자>', 100000, null, 'App Store 심사 · 영구 공용');`(정원 상한이 10만, 기한 null = 영구). 새면 `select admin_access_code_revoke('<코드>', '유출');`
-- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md)). 메모 칸은 테스트에 필요한 것만, 바꾼 것은 답장(4-5-1)에:
+- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md)). 반려된 빌드에서 뺀 것 · 더한 것 · 테스트 방법 · 서버가 정하는 것:
   > Sign in with Apple or Google. If the app asks for an access code, enter <CODE>.
   >
-  > How to test build 33.5:
+  > Removed in build 33.5 (compared with the build rejected under 2.5.19):
+  > - The reward for linking a wallet address (10 premium draws): the link button on Shoes › Draw, the reward line in How to get chances and the reward card after linking. Our server no longer grants it for links made in the iOS app.
+  > - The wallet sign-in part of a bundled SDK, the disabled marketplace screens, unused blockchain strings and the app's blockchain check-ins.
+  > - Linking no longer opens our shared web wallet page. It opens a page that only asks for a message signature.
+  >
+  > Added: each account gets 10 premium draws once, on its first sign-in to the iOS app, whether or not it links an address. An alert shows it, and the FAQ in Me › Settings › Help & contact describes it.
+  >
+  > How to test:
   > - Run: Run tab › Start (location permission needed). Courses: during a solo run, "⋯" on the map › Run details › Pick a course.
-  > - Sign-in gift: each account gets 10 premium draws once, on its first sign-in to the iOS app. An alert shows it. Use them in Shoes › Draw. Odds: Shoes › Draw › How to get chances.
-  > - Wallet address (optional): Me › Settings › Connected accounts › MetaMask or OKX Wallet (that app must be installed). It asks for one message signature only. No transaction, no fee, no reward.
+  > - Draws: Shoes › Draw. Odds: Shoes › Draw › How to get chances.
+  > - Wallet address (optional): Me › Settings › Connected accounts › MetaMask or OKX Wallet (that app must be installed). One message signature only. No transaction, no fee, no reward, and the premium draw count does not change.
   > - SUP points are earned by walking and running and only spent in the app (boxes, repairs). There are no in-app purchases, and the app cannot buy, sell, transfer or withdraw SUP.
   >
   > Set from our server: draw odds, box prices, the gift size, the minimum version, reward-boost events, and per account extra shoe-stat rows (Luck, an XP item, a damaged state) and a runner-level row. The "Raise Sdaengi, coming soon" banner and the locked LITE option do nothing yet. SUP history can show transfers made in our separate web service, which shares the account; the iOS app has no transfer feature and no link to it.
