@@ -151,7 +151,7 @@ final class ShoesItemsShotsTests: ShotTestCase {
     }
 
     private var drawStatus: DrawStatus {
-        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, runToday: 1, walletLinked: true)
+        DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 3, giftLeft: 9, runLeft: 1, rewardLeft: 10, walletLinked: true)
     }
 
     private var boxStatus: BoxStatus? {

@@ -1,4 +1,4 @@
--- 프로필 연결은 별도 주소, 최초 혜택은 플랫폼 공통 1회, 결과는 계정 귀속(0145).
+-- 프로필 연결은 별도 주소 · 보상 없음(0148). 0145 와 0148 사이에 받은 iOS 선물은 남아 쓰이고 결과는 계정 귀속(0145).
 -- 테스트용 DB 안에서만 실행. 설정을 켜도 귀속이 유지되어야 한다.
 begin;
 set local client_min_messages = notice;
@@ -12,7 +12,7 @@ select public.economy_bootstrap();
 do $$
 declare m text; n text;
 begin
-  assert (select not wallet_linked and gift_on_link = 10 from public.ios_draw_status());
+  assert (select not wallet_linked and gift_on_link = 0 from public.ios_draw_status());
   m := public.ios_wallet_challenge();
   n := substring(m from '확인 번호: ([0-9a-f]{32})');
   assert m = E'STEPUP iOS · 계정 주소 확인\n계정: ' || auth.uid() || E'\n확인 번호: ' || n || E'\n';
@@ -45,6 +45,10 @@ do $$ begin
   assert not exists (select 1 from public.wallet_links where user_id = auth.uid());
   assert not exists (select 1 from public.wallet_history where user_id = auth.uid());
   assert not exists (select 1 from public.draw_grants where user_id = auth.uid() and kind = 'GIFT');
+  assert (select gift_left = 0 from economy.ios_profile_links where user_id = auth.uid());
+  raise notice '  OK   0148 iOS 첫 연결에 상급 뽑기 · 선물 없음';
+  -- 0145 와 0148 사이에 연결해 선물이 남은 계정 — 그 수는 그대로 쓰이고 신발은 계정 귀속
+  update economy.ios_profile_links set gift_left = 10 where user_id = auth.uid();
   perform economy.ledger_apply(auth.uid(),'CHAIN_DEPOSIT',3,'private detail','ios-test');
   perform economy.ledger_apply('20000000-1111-4000-8000-000000000145','CHAIN_DEPOSIT',4,'other','ios-test-other');
 end $$;

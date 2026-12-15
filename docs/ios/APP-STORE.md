@@ -3,9 +3,11 @@
 iOS 앱을 App Store 에 내는 차례. 빌드 · 서명 · 업로드는 GitHub 의 Mac(워크플로 `iOS release`)이 하고, 사람은 애플 쪽 계정 · 설정과 App Store Connect 의 글 · 그림만 한다.
 비밀(키)은 저장소 · 채팅에 올리지 않는다 — GitHub › Settings › Environments › `app-store` 의 비밀에만.
 
-## 주소 확인 전용 버전 (0145 이후)
+## 주소 확인 전용 · 연결 보상 없음 (33.4 — 서버 0145 · 0148)
 
-이 문서는 제출 준비용이다. 33.2에 이미 반영됐다는 뜻은 아니다. [배포 순서와 실기기 검증](WALLET-PROFILE.md)을 마친 뒤 4-5의 문구를 실제 제출본과 대조한다. 앱에서 지갑 기능의 위치와 첫 연결 10회 조건을 공개하고 심사자와 일반 이용자에게 같은 기능을 제공한다.
+지갑 주소 연결은 서명으로 공개 주소만 확인하고 **아무것도 주지 않는다**(2026-12-15 사용자 "10회 보상 빼고" — 앱 33.4 · 서버 0148).
+**서버 0148(main)이 운영에 올라간 뒤에** 33.4 를 낸다 — 그 전에는 서버가 iOS 첫 연결에 상급 뽑기 10회를 그대로 주어, 화면에 없는 보상(숨은 기능)이 된다.
+[배포 순서와 실기기 확인](WALLET-PROFILE.md)을 마친 뒤 4-4 · 4-5 의 글을 실제 제출본과 대조한다.
 
 ## 1. 한 번만 (사람)
 
@@ -50,6 +52,10 @@ GitHub › Actions › **iOS release** › Run workflow
 다 올린 뒤 실행은 애플 쪽 처리 상태까지 읽고 끝난다 — 초록이면 애플이 받은 것이고, 애플이 버렸으면 까닭(ITMS 번호)이 실행 화면에 나온다.
 실행이 15분쯤 기다리다 "The job was not acquired by Runner" 로 끝나면 GitHub 의 맥 러너가 모자란 것이다(우리 쪽 문제가 아니다) — Re-run jobs 로 다시 돌린다.
 워크플로 · `ios/scripts` 를 고쳤으면 **iOS release check**(올릴 때마다 저절로 — 애플 키 없이 Release 아카이브 · 키체인 · 스크립트를 미리 돌려 본다)가 통과한 뒤에 누른다.
+
+**2026-12-15 — 1.23.1 (33.4)**: 지갑 주소 연결의 첫 연결 보상(상급 뽑기 10회)을 앱 · 서버에서 뺀 판(위 "연결 보상 없음").
+차례: ① 서버 0148 이 main 에 합쳐져 "Deploy server schema" 가 초록 ② build_number **`33.4`** 로 올리기 ③ TestFlight 로 아이폰에서 연결 한 바퀴(보상 글 · 카드가 없고 상급 수가 늘지 않는지)
+④ 4-4 설명 끝 단락 · 4-5 메모를 새 글로 바꾸고 빌드 33.4 를 골라 제출 · 답장은 4-5-1.
 
 **2026-12-12 — 1.23.1 (33.2)**: 33.1 이 12-11 에 2.5.19 로 다시 반려됐다(두 번째 — "심층 심사" 경고가 붙었다. 또 반려되면 심사가 길어지거나 계정이 위험하다).
 **지갑 주소 연결은 그대로 둔다**(사용자 결정 2026-12-12 — 화면에 보이고 설명 · 메모에 적는 기능이다). 묶음에 들어 있었지만 앱의 기능이 아니던 셋 —
@@ -105,12 +111,11 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - **프로모션 텍스트(170)**: `번개러닝을 한 번에 열고, 크루와 만나서 또는 랜선으로 함께 달려요. 달린 만큼 러닝화가 자라요.`
 - **키워드(100, 쉼표)**: `러닝,달리기,러닝크루,크루,번개러닝,조깅,걸음,만보기,러닝앱,마라톤,운동,GPS,페이스`
 - **설명**: Play 의 자세한 설명과 같게(`design/store-2026-12/listing.md`, main 쪽) — 단 "Google 계정 로그인이 필요합니다"는 **"Google 또는 Apple 계정으로 로그인합니다"** 로 바꾼다.
-  그리고 **맨 끝에 지갑 주소 연결 한 단락을 둔다**(2.5.19 — 앱에 있는 기능은 설명에 적는다. 첫 연결 혜택과 사용 범위 포함):
-  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소). MetaMask · OKX 지갑에서 서명 한 번으로 주소만 연결하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다. 처음 연결하면 상급 뽑기 10회를 드려요. 이 선물과 그 신발은 계정에 귀속되며 양도하거나 출금할 수 없어요.`
-  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address). You sign once in MetaMask or OKX to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency. Your first link adds 10 free premium shoe draws. These draws and the shoes they produce are bound to your account and cannot be transferred or withdrawn.`
-  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス）。MetaMask・OKX で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。初めて連携すると、上級ガチャ10回をプレゼントします（アプリ内アイテム）。 この特典と獲得したシューズはアカウント専用で、譲渡や出金はできません。`
-  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址）。只需在 MetaMask 或 OKX 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。首次关联可获得 10 次高级抽取（应用内道具）。 此奖励和由此抽到的鞋仅限本账号使用，不能转让或提现。`
-  초기 연결 전 화면과 서명 후 받은 횟수가 보이는 실제 화면을 함께 제출한다. 계정 식별자와 일회용 요청 번호가 자료에 남지 않게 한다.
+  그리고 **맨 끝에 지갑 주소 연결 한 단락을 둔다**(2.5.19 — 앱에 있는 기능은 설명에 적는다. 33.4 부터 연결 보상 없음 — 보상 말을 넣지 않는다):
+  - 한국어: `원하면 내 지갑 주소를 계정에 연결할 수 있어요(내 정보 › SUP 내역 › 지갑 주소, 또는 내 정보 › 설정 › 연결된 계정). MetaMask · OKX 지갑에서 서명 한 번으로 주소만 확인하며, StepUP 은 키나 자산을 맡지 않고 앱에서 코인을 보내거나 사고팔지 않습니다.`
+  - English: `Optionally, you can link your own wallet address to your account (Me › SUP history › Wallet address, or Me › Settings › Connected accounts). You sign one message in MetaMask or OKX to prove the address is yours. StepUP never holds your keys or assets, and the app does not send, buy or sell any cryptocurrency.`
+  - 日本語: `ご希望の方は、ご自身のウォレットアドレスをアカウントに連携できます（マイ › SUP履歴 › ウォレットアドレス、またはマイ › 設定 › 連携アカウント）。MetaMask・OKX で一度署名してアドレスを確認するだけで、StepUP が鍵や資産を預かることはなく、アプリで暗号資産を送ったり売買したりすることはありません。`
+  - 简体中文: `如有需要，你可以将自己的钱包地址关联到账户（我的 › SUP 记录 › 钱包地址，或我的 › 设置 › 已连接的账号）。只需在 MetaMask 或 OKX 中签名一次以确认地址。StepUP 不保管你的密钥或资产，应用内也不会发送、买卖任何加密货币。`
 - **스크린샷**: 6.9형 아이폰 `design/appstore-2026-12/screens/ko_1.png` ~ `ko_7.png`(1290×2796).
   지금 것은 안드로이드 화면 캡처로 만든 임시본이다 — iOS 화면이 안드로이드와 똑같이 맞으면 iOS 캡처로 바꾼다(애플은 실제 앱 화면을 요구한다).
 
@@ -119,26 +124,30 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - 로그인 필요: 예. 심사용 계정은 따로 두지 않는다 — "Sign in with Apple 또는 Google 계정으로 로그인하면 모든 기능을 쓸 수 있습니다."
 - 접속 코드(`access_mode` 가 OPEN 이 아니면 — 2026-12-07 에는 CLOSED_BETA): 메모에 심사용 코드와 차례를 적는다. 메모에는 "beta" 대신 "invite-only" 라고 쓴다 —
   "Sign in → enter access code `<코드>`". 코드는 SQL 창 `select admin_access_code_named('<추측할 수 없는 12자>', 20, 60, 'App Store 심사');`
-- 메모(영어):
+- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md)):
   > StepUP is a social running app. Sign in with Apple or Google. Tap Start on the Run tab to record a run (needs location permission).
   > Access code (the service is invite-only for now): enter `<코드>` when the app asks for it after sign-in. ← `access_mode` 가 OPEN 이면 이 줄을 지운다.
+  >
+  > Changes since build 33.1 (rejected under 2.5.19):
+  > - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app and from our server, including the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking.
+  > - Linking uses a dedicated verification page that only asks for a message signature. It no longer opens our shared web wallet page.
+  > - We removed code that was bundled but not used by the iOS app: the wallet sign-in part of a bundled SDK, disabled marketplace screens and unused blockchain strings.
+  > - The iOS app no longer sends blockchain check-ins, and its requests do not enqueue blockchain activity.
+  >
   > Running shoes are in-app items from draws. Draws are earned by running or opened from boxes bought with SUP points earned in the app; nothing is bought with real money. Odds are shown in Shoes › Draw › How to get chances › Odds by grade.
   > SUP points are in-app points earned by walking and running. In the iOS app they are only spent inside the app (boxes, shoe repairs); the app has no way to buy, sell, transfer or withdraw them.
-  > Optional wallet address verification is visible under Me › SUP history › Wallet address and Me › Settings › Connected accounts. An eligible account also sees it in Shoes › Draw › Premium draw. Running and ordinary draws work without a wallet.
   >
-  > Choose MetaMask or OKX Wallet on a device with that app installed. Its browser opens https://stepupcrew.com/link-address with a one-time request. The page only requests a personal message signature to prove control of a public address. An absent or expired request cannot open another service. Return to StepUP to check the result. StepUP does not receive a private key or seed phrase.
+  > Optional wallet address verification is under Me › SUP history › Wallet address and Me › Settings › Connected accounts. Nothing in the app requires it. It gives no draws, points, shoes or other items and unlocks no feature. Choose MetaMask or OKX Wallet on a device with that app installed. Its browser opens https://stepupcrew.com/link-address with a one-time request. The page only asks for a personal message signature to prove control of a public address; there is no transaction and no fee. An absent or expired request cannot open another service. Return to StepUP to see the linked address. StepUP never receives a private key or seed phrase and does not hold or move any assets.
   >
-  > On the first eligible link across platforms, the server grants 10 free premium shoe draws. No purchase, asset ownership, balance or transaction is required. These draws and resulting shoes are tied to the account. They cannot be sold, transferred, withdrawn, minted as NFTs or exchanged for cryptocurrency. There is no extra distance-based wallet reward for iOS runs.
+  > This flow does not register or change a withdrawal destination. We also operate a separate web service with test-network transfers. The account and SUP history are shared, so movements made there can appear in the iOS history as transfers with an external service. The iOS app has no transfer controls and does not link to that service. Our terms and privacy policy describe both services. Other versions may record pseudonymous activity on a test network.
   >
-  > This flow does not register or change a withdrawal destination. We also operate a separate web service with test-network transfers. The account and SUP history are shared, so movements made elsewhere can appear in iOS history. Existing web destinations stay in place. The iOS app has no transfer controls. Our terms and privacy policy describe both services. Other versions may record pseudonymous activity on a test network. This iOS client no longer sends a blockchain check-in, and its requests do not enqueue blockchain activity.
-  >
-  > Also in this build: (1) Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. Users can pick a built-in park loop, record a course from a run and share it on a public course board (name, area, route) with likes and a leaderboard; finishing someone else's course gives a few SUP points once a day. (2) Numbers loaded from our server: draw odds, box prices and limits, the link reward count, the minimum supported version ("Update required" screen) and announced time-limited reward multipliers. (3) Switched on from our server: a newer shoe-stat rule set, per account (a fourth stat "Luck", an XP item, a "damaged" state cleared by repair), adds rows to the existing shoe screens; a runner-level row on the Run and Me tabs appears when the server returns a level. No new tabs, purchases or external services. (4) The app reports its version to our server, normally once per day. (5) Visible placeholders that do nothing yet: the "Raise Sdaengi, coming soon" banner on the Run tab and the locked LITE option in first-time setup.
+  > Also in this build: (1) Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. Users can pick a built-in park loop, record a course from a run and share it on a public course board (name, area, route) with likes and a leaderboard; finishing someone else's course gives a few SUP points once a day. (2) Numbers loaded from our server: draw odds, box prices and limits, the minimum supported version ("Update required" screen) and announced time-limited reward multipliers. (3) Switched on from our server: a newer shoe-stat rule set, per account (a fourth stat "Luck", an XP item, a "damaged" state cleared by repair), adds rows to the existing shoe screens; a runner-level row on the Run and Me tabs appears when the server returns a level. No new tabs, purchases or external services. (4) The app reports its version to our server, normally once per day. (5) Visible placeholders that do nothing yet: the "Raise Sdaengi, coming soon" banner on the Run tab and the locked LITE option in first-time setup.
 
 ### 4-5-1. 해결 센터 답장 초안
 
-빌드 번호는 실제 제출한 값으로 적는다. 접근 코드가 필요한 경우 App Store Connect의 비공개 심사 메모에서만 제공한다. 실제 화면의 위치와 첫 연결 조건을 그대로 남긴다.
+빌드 번호는 실제 제출한 값으로 적는다. 접근 코드가 필요한 경우 App Store Connect의 비공개 심사 메모에서만 제공한다.
 
-> We replaced the shared wallet page with a dedicated address verification page and separated the signature, one-time request and stored address from web transfers. The optional feature and its 10-draw first-link reward remain visible. The new reward cannot be used through the web minting flow, and the resulting shoes cannot be transferred or withdrawn. Please see the paths and reproduction steps in Review Notes. If the link or its incentive still raises a concern, please identify the screen or behavior so that we can address it directly.
+> Thank you for the review. In build 33.4 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
 
 ### 4-6. 다른 언어
 
@@ -161,5 +170,5 @@ App Store Connect › 버전 › 오른쪽 위 언어 › 영어(미국) · 일�
 | 2.5.4 백그라운드 위치 | 달리는 동안만 · 정확한 위치 꺼져 있으면 시작하지 않음 · 사용 목적 글 4개 언어 |
 | 5.1.2 개인정보 매니페스트 | `PrivacyInfo.xcprivacy` 있음 |
 | 수출 규정(암호화) | `ITSAppUsesNonExemptEncryption = false`(일반 HTTPS 만) — 제출 때 묻지 않는다 |
-| 2.5.19 기능 공개 | 지갑 주소 확인, 최초 10회, 별도 웹 서비스와의 관계를 4-4와 4-5에 명시한다. 심사자가 기능을 재현할 수 있게 계정 상태와 필요한 외부 앱도 설명한다. |
+| 2.5.19 기능 공개 | 지갑 주소 확인(보상 없음 — 33.4 · 서버 0148), 별도 웹 서비스와의 관계를 4-4와 4-5에 명시한다. 심사자가 기능을 재현할 수 있게 필요한 외부 앱도 설명한다. |
 | 2.2 베타 · 시험판 | 앱이 스스로 "베타"라고 적으면 받지 않는다 — iOS 화면이 쓰는 글에서는 그 말을 뺐다(`ios/tools/strings_ios.json` 이 iOS 에서만 바꾸고, 다시 들어오면 `import_strings.py` 가 멈춘다). 스토어 글 · 심사 메모에도 "베타"라고 쓰지 않는다(초대 코드가 필요한 앱이라고 쓴다) |

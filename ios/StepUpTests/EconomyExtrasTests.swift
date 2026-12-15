@@ -63,35 +63,8 @@ final class EconomyExtrasTests: XCTestCase {
         XCTAssertNil(PartialRepair.of(missing: 400, perUnit: 0, balance: 10))
     }
 
-    // MARK: - 러닝으로 받은 상급 기회
-
-    func testRunChancesSeenByDay() {
-        XCTAssertNil(DrawStatus.seenOn(count: nil, day: "2026-12-01", today: "2026-12-02"))
-        XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-01", today: "2026-12-02"), 0)
-        XCTAssertEqual(DrawStatus.seenOn(count: 4, day: "2026-12-02", today: "2026-12-02"), 4)
-        XCTAssertEqual(DrawStatus.seenOn(count: 3, day: nil, today: "2026-12-02"), 3)
-        let linked = DrawStatus(runToday: 2, walletLinked: true)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: linked), 2)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: nil, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 5, now: linked), 0)
-        XCTAssertEqual(DrawStatus.runChancesAdded(seen: 0, now: DrawStatus(runToday: 2, walletLinked: false)), 0)
-    }
-
-    func testDrawMemoryRemembersRunChancesPerAccountAndDay() throws {
-        let suite = "draw-memory-\(UUID().uuidString)"
-        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
-        let memory = DrawMemory(defaults: defaults)
-        XCTAssertNil(memory.seenRunChances(account: "u1", today: "2026-12-02"))
-        memory.seeRunChances(account: "u1", count: 3, today: "2026-12-02")
-        XCTAssertEqual(memory.seenRunChances(account: "u1", today: "2026-12-02"), 3)
-        XCTAssertEqual(memory.seenRunChances(account: "u1", today: "2026-12-03"), 0)
-        XCTAssertNil(memory.seenRunChances(account: "u2", today: "2026-12-02"))
-    }
-
-    func testDrawStatusReadsRunToday() {
-        let status = DrawStatus(JSONObject(["run_today": NSNumber(value: 2), "wallet_linked": NSNumber(value: true), "reward_left": NSNumber(value: 3)]))
-        XCTAssertEqual(status.runToday, 2)
+    func testDrawStatusReadsLinkAndReward() {
+        let status = DrawStatus(JSONObject(["wallet_linked": NSNumber(value: true), "reward_left": NSNumber(value: 3)]))
         XCTAssertTrue(status.walletLinked)
         XCTAssertEqual(status.rewardLeft, 3)
     }
