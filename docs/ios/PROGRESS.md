@@ -467,3 +467,9 @@ main(안드로이드 1.23.1 · versionCode 33)을 합치고 iOS 에 없던 것�
   0145 ~ 0148 사이에 받은 iOS 선물은 그대로 쓰인다. 웹 · Android 첫 연결 GIFT 10 은 그대로 — iOS 에서 먼저 연결한 계정은 그쪽에서도 첫 연결이 아니다(0145 그대로).
   `/link-address` 페이지 · 약관 · 개인정보처리방침의 선물 글도 뺐다.
 - 제출 글: [SUBMIT-33.4.md](SUBMIT-33.4.md)(심사 메모 · 답장 — 영어 · 한글) · [APP-STORE.md](APP-STORE.md) 4-4 설명 끝 단락(4개 언어). **0148 이 운영에 올라간 뒤에 낸다.**
+- 같은 날 둘째(사용자 "보상을 접속하면 다 주는 거로" → "iOS 접속만" · "같은 계정이 Android · iOS 둘 다 하면 한쪽에서 받았다면 주면 안 된다" · Android 연결 선물은 그대로):
+  iOS 앱에 접속한 계정에 상급 뽑기 10회를 한 번(서버 0148 `ios_access_gift` — iOS 머리글일 때만). 탭이 뜬 뒤 계정마다 한 번 묻고(`AccessGift`, 받았거나 이미 받은 계정은 다시 묻지 않음),
+  받으면 "선물이 도착했어요" 알림 한 번 · 뽑기 현황 다시 읽기. 자주 묻는 질문의 뽑기 답(`set_faq_a_draw`)에 한 줄. 글 `access_gift_title` · `access_gift_body`(4개 언어).
+  계정마다 선물 10회는 한 번(`economy.welcome_gift_given`) — 웹 · Android 지갑 첫 연결 선물을 받은 계정(0148 을 올릴 때 주소를 연결해 둔 계정 포함)은 iOS 접속 선물이 없고,
+  iOS 에서 먼저 받은 계정은 웹 · Android 첫 연결 선물이 없다(Android 화면의 "연결하면 10회" 줄도 `draw_status` 의 `gift_on_link` 0 으로 사라진다).
+  제출 글(심사 메모 · 답장)에 함께 적었다.

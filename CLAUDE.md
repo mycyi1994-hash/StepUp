@@ -1,11 +1,15 @@
 # StepUp — 작업 메모
 
-## 최신 — iOS 지갑 주소 연결은 보상 없음: 33.4 · 서버 0148 (2026-12-15)
+## 최신 — iOS 지갑 주소 연결은 보상 없음 · 대신 iOS 접속 선물: 33.4 · 서버 0148 (2026-12-15)
 
 사용자 "10회 보상 빼고 33.4로 준비해줘" — 33.1 이 두 번째로 2.5.19 반려(심층 심사 경고). 연결 → 상급 뽑기 10회는 3.1.1 꼴이라 앱 · 서버에서 뺐다. 연결 자체는 그대로.
 - 앱(이 브랜치): 뽑기 탭 연결 버튼 · 기회 받는 방법 줄 · 연결 창 선물 줄 · 완료 화면 선물 칸 · `AppLink.drawPremium` · 보이지 않던 러닝 상급 기회 알림 몫을 뺐다 — [docs/ios/PROGRESS.md](docs/ios/PROGRESS.md) "33.4".
 - 서버 0148(`attester_ios_profile_link` · `ios_draw_status` 의 마지막 정의) · `/link-address` · 약관 · 개인정보는 main 에 가야 운영에 올라간다 — **0148 이 운영에 올라간 뒤에 33.4 를 낸다.**
   이 브랜치에도 같은 파일을 두었다(main 에 합칠 때 그대로). 제출 글은 [docs/ios/SUBMIT-33.4.md](docs/ios/SUBMIT-33.4.md)(영어 · 한글).
+- 같은 날 사용자 "보상을 접속하면 다 주는 거로" · "iOS 접속만" · "같은 계정이 어느 쪽이든 한쪽에서 받았다면 주면 안 된다" · Android 연결 선물 그대로:
+  0148 에 `ios_access_gift()`(iOS 머리글일 때만 GIFT 10, 설정 `ios_access_gift_draws` 0 이면 끔) · `economy.welcome_gift_given`(계정마다 한 줄 — 접속 선물이든 웹 · Android 첫 연결 선물이든 먼저 받은 쪽,
+  올릴 때 한 번 표시 `welcome_gift_seed_0148` 로 그 전 연결 계정을 받은 것으로) · `attester_wallet_link` · `draw_status` 도 0148 이 마지막 정의.
+  앱은 탭이 뜬 뒤 계정마다 한 번 묻고 받으면 알림 한 번(`AccessGift` · `AccountBoot`), 자주 묻는 질문의 뽑기 답에 한 줄(`strings_ios.json`).
 
 ## 최신 — 테스터 피드백: 홈 보상 줄 · 큰 버튼 · 러닝 기록 카드 · 업적은 계정 러닝으로 (2026-12-09)
 
