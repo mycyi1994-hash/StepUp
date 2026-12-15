@@ -56,8 +56,8 @@ GitHub › Actions › **iOS release** › Run workflow
 워크플로 · `ios/scripts` 를 고쳤으면 **iOS release check**(올릴 때마다 저절로 — 애플 키 없이 Release 아카이브 · 키체인 · 스크립트를 미리 돌려 본다)가 통과한 뒤에 누른다.
 
 **2026-12-15 — 1.23.1 (33.4)**: 지갑 주소 연결의 첫 연결 보상(상급 뽑기 10회)을 앱 · 서버에서 뺀 판(위 "연결 보상 없음").
-차례: ① 서버 0148 이 main 에 합쳐져 "Deploy server schema" 가 초록 ② build_number **`33.4`** 로 올리기 ③ TestFlight 로 아이폰에서 연결 한 바퀴(보상 글 · 카드가 없고 상급 수가 늘지 않는지) · 선물을 받은 적 없는 계정으로 들어가 "선물이 도착했어요" 알림과 상급 10회
-④ 4-4 설명 끝 단락 · 4-5 메모를 새 글로 바꾸고 빌드 33.4 를 골라 제출 · 답장은 4-5-1.
+차례: ① 서버 0148 이 main 에 합쳐져 "Deploy server schema" 가 초록 ② build_number **`33.5`** 로 올렸다(2026-12-15 05:13 UTC · 커밋 14c26f87 — 0148 배포 전에 올렸지만 앱 파일은 서버와 상관없다) ③ TestFlight 로 아이폰에서 연결 한 바퀴(보상 글 · 카드가 없고 상급 수가 늘지 않는지) · 선물을 받은 적 없는 계정으로 들어가 "선물이 도착했어요" 알림과 상급 10회
+④ 4-4 설명 끝 단락 · 4-5 메모를 새 글로 바꾸고 빌드 33.5 를 골라 제출 · 답장은 4-5-1.
 
 **2026-12-12 — 1.23.1 (33.2)**: 33.1 이 12-11 에 2.5.19 로 다시 반려됐다(두 번째 — "심층 심사" 경고가 붙었다. 또 반려되면 심사가 길어지거나 계정이 위험하다).
 **지갑 주소 연결은 그대로 둔다**(사용자 결정 2026-12-12 — 화면에 보이고 설명 · 메모에 적는 기능이다). 묶음에 들어 있었지만 앱의 기능이 아니던 셋 —
@@ -150,7 +150,7 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 
 빌드 번호는 실제 제출한 값으로 적는다. 접근 코드가 필요한 경우 App Store Connect의 비공개 심사 메모에서만 제공한다.
 
-> Thank you for the review. In build 33.4 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
+> Thank you for the review. In build 33.5 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
 
 ### 4-6. 다른 언어
 

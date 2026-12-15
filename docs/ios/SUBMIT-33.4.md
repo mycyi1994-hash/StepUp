@@ -1,5 +1,7 @@
 # iOS 1.23.1 (33.4) 제출 글 — 연결 보상 없음 · 대신 iOS 접속 선물 (2026-12-15)
 
+**올린 빌드는 `33.5`**(2026-12-15 05:13 UTC, 커밋 14c26f87 — 사용자). 제출할 때 33.5 를 고르고, 답장의 빌드 번호도 33.5 다.
+
 App Store Connect 에 붙여 넣는 글. 영어를 넣고, 한글은 뜻 확인용이다. 순서와 근거는 [APP-STORE.md](APP-STORE.md) 맨 위 · 3장.
 **서버 0148 이 운영에 올라간 뒤에 낸다**(그 전에는 서버가 iOS 첫 연결에 상급 뽑기 10회를 그대로 주고, 접속 선물 함수가 없어 앱이 선물을 받지 못한다).
 영어 메모는 애플 한도 4,000자 안이다(코드를 넣고 약 3,930자) — 더 늘리면 다른 줄을 줄인다.
@@ -49,11 +51,11 @@ App Store Connect 에 붙여 넣는 글. 영어를 넣고, 한글은 뜻 확인�
 
 ## 해결 센터 답장 — 영어, 넣는 것
 
-> Thank you for the review. In build 33.4 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
+> Thank you for the review. In build 33.5 we removed the reward for linking a wallet address. Linking is now an optional address verification only: it gives no draws, points, shoes or other items and unlocks nothing. We removed the button on Shoes › Draw, the reward line in How to get chances and the reward card after linking, and our server no longer grants anything for this link. Instead, every account receives 10 premium draws once when it first signs in to the iOS app, whether or not it links an address. The feature, where to find it and how to reproduce it are in the app description and the Review Notes. If anything in this build still looks hidden or undocumented, please tell us the screen or behavior and we will address it directly.
 
 ## 해결 센터 답장 — 한글 (뜻 확인용)
 
-> 검토해 주셔서 감사합니다. 빌드 33.4 에서 지갑 주소 연결 보상을 뺐습니다. 이제 연결은 선택 사항인 주소 확인일 뿐이며, 뽑기, 포인트, 신발, 그 밖의 아이템을 주지 않고 아무것도 열지 않습니다. 신발 › 뽑기의 버튼, 기회 받는 방법의 보상 줄, 연결 뒤 보상 카드를 뺐고, 서버도 이 연결에 아무것도 주지 않습니다. 대신 주소 연결과 상관없이 모든 계정이 iOS 앱에 처음 로그인할 때 상급 뽑기 10회를 한 번 받습니다. 기능과 위치, 재현 방법은 앱 설명과 심사 메모에 적었습니다. 이 빌드에서 여전히 숨겨지거나 설명되지 않은 것으로 보이는 것이 있으면 화면이나 동작을 알려 주세요. 바로 고치겠습니다.
+> 검토해 주셔서 감사합니다. 빌드 33.5 에서 지갑 주소 연결 보상을 뺐습니다. 이제 연결은 선택 사항인 주소 확인일 뿐이며, 뽑기, 포인트, 신발, 그 밖의 아이템을 주지 않고 아무것도 열지 않습니다. 신발 › 뽑기의 버튼, 기회 받는 방법의 보상 줄, 연결 뒤 보상 카드를 뺐고, 서버도 이 연결에 아무것도 주지 않습니다. 대신 주소 연결과 상관없이 모든 계정이 iOS 앱에 처음 로그인할 때 상급 뽑기 10회를 한 번 받습니다. 기능과 위치, 재현 방법은 앱 설명과 심사 메모에 적었습니다. 이 빌드에서 여전히 숨겨지거나 설명되지 않은 것으로 보이는 것이 있으면 화면이나 동작을 알려 주세요. 바로 고치겠습니다.
 
 ## 설명 끝 단락
 
