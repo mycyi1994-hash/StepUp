@@ -724,7 +724,6 @@
 "draw_blue_request_sub" = "結果が確認されると箱が開きます。";
 "draw_box_description" = "ふたが閉じたStepUpのシューズボックス";
 "dv2_action_check" = "結果を確認";
-"dv2_action_connect" = "ウォレットアドレスを連携して%1$lld回もらう";
 "dv2_action_free" = "無料で1回引く";
 "dv2_action_free_info" = "無料回数の案内";
 "dv2_action_loading" = "読み込み中";
@@ -758,7 +757,6 @@
 "dv2_result_free_left" = "残りの無料ガチャ";
 "dv2_result_premium_left" = "残りの上級ガチャ";
 "dv2_rules_daily" = "毎日";
-"dv2_rules_first_link" = "ウォレットアドレスを初めて連携";
 "dv2_rules_odds" = "等級別の確率";
 "dv2_rules_title" = "回数のもらい方";
 "dv2_see_premium" = "上級ガチャを見る";
@@ -2469,9 +2467,7 @@
 "wc_done" = "OK";
 "wc_done_address" = "アドレス";
 "wc_done_check" = "ご自身のウォレットアドレスか確認してください";
-"wc_done_gift" = "プレゼントの上級ガチャ";
 "wc_done_title" = "ウォレットアドレスを連携しました";
-"wc_done_to_draw" = "上級ガチャへ";
 "wc_done_wallet" = "ウォレット";
 "wc_error_failed" = "問題が発生しました。もう一度お試しください。";
 "wc_error_mfa" = "すでにアドレスが連携されています。連携状態を再確認してください。変更には2段階認証が必要です。";
@@ -2482,7 +2478,7 @@
 "wc_not_yet_body" = "まだ接続されていません。%1$@で署名を終えてから、もう一度確認してください。";
 "wc_okx" = "OKX Wallet";
 "wc_other_wallet" = "別のウォレットを選ぶ";
-"wc_profile_scope" = "連携は任意です。外部ウォレットで署名して公開アドレスを確認します。初回特典と獲得したシューズはアカウント専用で、譲渡や換金はできません。";
+"wc_profile_scope" = "連携は任意です。外部ウォレットで署名して公開アドレスを確認します。署名でウォレットから何かが送られることはありません。";
 "wc_title" = "ウォレットを接続";
 "wc_waiting_body" = "%1$@で開いたページの「ウォレットを接続」を押して署名してください。終わったらこのアプリに戻ってください。";
 "wc_waiting_title" = "%1$@で署名してください";
@@ -2492,7 +2488,6 @@
 "wl_address_retry" = "もう一度確認";
 "wl_address_signed_out" = "ログインすると接続できます";
 "wl_address_unknown" = "接続状態を確認できませんでした";
-"wl_address_unlinked" = "初めて連携すると上級ガチャ%1$lld回をプレゼント";
 "wl_address_unlinked_plain" = "ウォレットアドレスをこのアカウントに連携します";
 "wl_date_pattern" = "MM.dd HH:mm";
 "wl_date_year_pattern" = "yyyy.MM.dd HH:mm";

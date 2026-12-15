@@ -179,8 +179,8 @@ final class ShoesItemsShotsTests: ShotTestCase {
             }
             .background(StepUpColors.background)
         }
-        // 상급 기회 0 · 지갑 주소 연결 전인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "지갑 주소 연결하고 10회 받기"
-        let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7, giftOnLink: 10)
+        // 상급 기회 0인 새 계정 — 상급 탭은 늘 있고(DrawPanels), 무대의 버튼은 "기회 받는 방법"(지갑 주소 연결은 보상이 없어 여기 없다)
+        let fresh = DrawStatus(dailyLeft: 3, dailyTotal: 3, signupLeft: 7)
         shotBoth("SHOEB_03b_draw_premium_empty") {
             VStack(spacing: 0) {
                 ShellHeader(balance: 48.2, bell: true, bellUnread: 0)
@@ -378,14 +378,6 @@ final class ShoesItemsShotsTests: ShotTestCase {
             self.overDetail(list[1]) {
                 Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
                 DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium).padding(.top, 16).padding(.horizontal, -6)
-            }
-        }
-        // 지갑 주소를 연결한 적 없는 계정 — 상급의 받는 길에 "지갑 주소 처음 연결 +10회"
-        shotBoth("SHOEB_05b_odds_link_gift") {
-            self.overDetail(list[1]) {
-                Text(L("dv2_rules_title")).ui(24, .extraBold).foregroundStyle(StepUpColors.label)
-                DrawRulesContent(dailyTotal: 3, odds: odds, premiumShown: true, initialKind: .premium, linkGift: 10)
-                    .padding(.top, 16).padding(.horizontal, -6)
             }
         }
     }

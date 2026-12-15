@@ -13,8 +13,6 @@ final class SupHistoryModel {
 
     var load: Load = .loading
     var linkState: WalletAddressState = .checking
-    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 `gift_on_link`, 연결 전에만)
-    var linkGift = 0
     /// 읽은 줄은 그대로 두고 새로 읽기만 실패했다(안드로이드 `stale`)
     var stale = false
 
@@ -37,9 +35,7 @@ final class SupHistoryModel {
             return
         }
         if linkState != .linked, linkState != .notLinked { linkState = .checking }
-        let read = await WalletAddressAPI(service: service).status()
-        linkGift = read.gift
-        switch read.linked {
+        switch await WalletAddressAPI(service: service).linked() {
         case .linked: linkState = .linked
         case .notLinked: linkState = .notLinked
         case .signIn: linkState = .signedOut
@@ -79,7 +75,7 @@ struct SupHistoryView: View {
 
     var body: some View {
         SupHistoryContent(
-            load: history.load, stale: history.stale, linkState: history.linkState, linkGift: history.linkGift, filter: filter, shown: shown,
+            load: history.load, stale: history.stale, linkState: history.linkState, filter: filter, shown: shown,
             onFilter: { next in
                 guard next != filter else { return }
                 filter = next
@@ -92,7 +88,7 @@ struct SupHistoryView: View {
         )
         .task { await history.reload(service: model.service) }
         .sheet(isPresented: $connectOpen, onDismiss: { Task { await history.refreshAddress(service: model.service) } }) {
-            WalletAddressSheet(gift: history.linkGift).presentationDetents([.large])
+            WalletAddressSheet().presentationDetents([.large])
         }
     }
 }
@@ -102,8 +98,6 @@ struct SupHistoryContent: View {
     let load: SupHistoryModel.Load
     var stale = false
     let linkState: WalletAddressState
-    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값 — 연결 전 줄에만)
-    var linkGift = 0
     var filter: SupFilter = .all
     var shown = SupHistoryRules.page
     var onFilter: (SupFilter) -> Void = { _ in }
@@ -150,7 +144,7 @@ struct SupHistoryContent: View {
 
     @ViewBuilder private var list: some View {
         SupBalanceCard(totals: entries.map(SupHistoryRules.totals), onInfo: { infoOpen = true }).padding(.top, 8)
-        WalletAddressRow(state: linkState, gift: linkGift, onTap: {
+        WalletAddressRow(state: linkState, onTap: {
             switch linkState {
             case .notLinked: onConnect()
             case .linked: linkedOpen = true
@@ -305,8 +299,6 @@ struct SupBalanceCard: View {
 /// 지갑 주소 연결 줄 — 연결 전이면 지갑 고르기, 연결됐으면 연결 안내. 읽지 못했으면 아래 "다시 확인"
 struct WalletAddressRow: View {
     let state: WalletAddressState
-    /// 처음 연결하면 받을 선물 상급 뽑기 수(서버 값) — 있으면 연결 전 줄이 그것을 말한다
-    var gift = 0
     var onTap: () -> Void = {}
     var onRetry: () -> Void = {}
 
@@ -316,7 +308,7 @@ struct WalletAddressRow: View {
         switch state {
         case .checking: return L("wl_address_checking")
         case .signedOut: return L("wl_address_signed_out")
-        case .notLinked: return gift > 0 ? L("wl_address_unlinked", gift) : L("wl_address_unlinked_plain")
+        case .notLinked: return L("wl_address_unlinked_plain")
         case .linked: return L("wl_address_linked")
         case .unknown: return L("wl_address_unknown")
         }

@@ -87,13 +87,9 @@ final class ProfileV3ShotsTests: ShotTestCase {
     }
 
     @MainActor func testP04b() {
+        // 지갑 고르기 — 연결은 선택, 보상 없음(33.4)
         shotBoth("PROFILE_04b_wallet_address") { self.sheet(WalletAddressContent(phase: .pick)) }
-        // 아직 지갑을 연결한 적 없는 계정 — 서버 gift_on_link 10 이면 첫 연결 선물 한 줄(0137)
-        shotBoth("PROFILE_04c_wallet_address_gift") { self.sheet(WalletAddressContent(phase: .pick, gift: 10)) }
-        // 연결 완료 — 선물을 받았을 때(상급 뽑기 하러 가기 · 확인) · 연결한 적 있는 계정(확인만)
-        shotBoth("PROFILE_04d_wallet_linked_gift") {
-            self.sheet(WalletAddressContent(phase: .linked, picked: .metamask, linkedAddress: "0x1234…abcd", received: 10))
-        }
+        // 연결 완료 — 지갑 · 주소 · 확인
         shotBoth("PROFILE_04e_wallet_linked") {
             self.sheet(WalletAddressContent(phase: .linked, picked: .okx, linkedAddress: "0x9f3c…07e2"))
         }

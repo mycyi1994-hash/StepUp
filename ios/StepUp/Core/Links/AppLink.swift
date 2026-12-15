@@ -24,8 +24,6 @@ enum AppLink: Equatable, Sendable {
     case shoes
     /// 신발 뽑기(`draw`)
     case draw
-    /// 신발 뽑기의 상급 칸(앱 안에서만 — 지갑 주소 연결 완료의 "상급 뽑기 하러 가기")
-    case drawPremium
     /// 내 러닝 기록(앱 안에서만 — 내 정보의 "전체 보기")
     case records
     /// 내 러닝 기록 하나(앱 안에서만 — 내 정보의 최근 러닝 줄, 러닝 시작 시각 ms)
@@ -41,7 +39,7 @@ enum AppLink: Equatable, Sendable {
         case .post, .flash, .room, .crew, .crewRequests, .crewChat: return .together
         case .bag: return .items
         case .run, .records, .record: return .run
-        case .shoes, .draw, .drawPremium: return .shoes
+        case .shoes, .draw: return .shoes
         case .inbox: return .me
         }
     }

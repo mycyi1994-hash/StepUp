@@ -19,12 +19,12 @@ final class WalletAddressTests: XCTestCase {
         XCTAssertNil(WalletAddressRequest.parse("계정: nope"))
     }
 
-    func testLinkGiftIsIncludedExactlyOnce() {
-        let status = DrawStatus(JSONObject(["wallet_linked": true, "link_gift_left": 10, "reward_left": 13]))
+    /// 연결은 보상이 없다 — 서버가 옛 칸(gift_on_link · link_gift_left)을 보내도 앱은 읽지 않고, 상급 수는 서버 합계(reward_left) 그대로
+    func testLinkCarriesNoGift() {
+        let status = DrawStatus(JSONObject(["wallet_linked": true, "gift_on_link": 10, "link_gift_left": 10, "reward_left": 3]))
         XCTAssertTrue(status.walletLinked)
-        XCTAssertEqual(status.linkGiftLeft, 10)
-        XCTAssertEqual(status.shownLeft(.premium), 13)
-        XCTAssertEqual(status.premiumLeft, 13)
+        XCTAssertEqual(status.shownLeft(.premium), 3)
+        XCTAssertEqual(status.premiumLeft, 3)
     }
 
     func testWalletAppLinks() {

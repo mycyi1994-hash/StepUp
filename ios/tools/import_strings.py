@@ -21,8 +21,8 @@
 - iOS 에 없는 판 · 화면의 이름으로 시작하는 키(`ABSENT_NAMES` — lite_ · market_ …)를 iOS 화면이 부르면 멈춘다 — 키 이름도 실행 파일에 글자로 남는다. `IOS_RENAME` 으로 옮긴다.
 - iOS 앱에는 블록체인 · 신발 거래 기능이 없다. iOS 화면이 부르는 글에 그런 말(`CRYPTO_WORDS` · `MARKET_WORDS`, 네 언어 모두)이 있거나
   키 이름에 그런 낱말(`CRYPTO_NAMES`)이 있으면 이 도구가 멈춘다 — 글은 strings_ios.json 으로 바꾸고 이름은 `IOS_RENAME` 으로 옮긴다.
-- **지갑 주소 연결은 iOS 에 있는 기능이다**(내 정보 › SUP 내역 › 지갑 주소 · 설정 › 연결된 계정 · 신발 › 뽑기 › 상급 — 화면에 보이고 App Store 설명 ·
-  심사 메모에 적는다). 지갑이라는 말(`WALLET_WORDS`)은 그 화면의 키(`WALLET_KEYS`)에서만 쓴다 — 다른 화면의 글에 들어오면 이 도구가 멈춘다.
+- **지갑 주소 연결은 iOS 에 있는 기능이다**(내 정보 › SUP 내역 › 지갑 주소 · 설정 › 연결된 계정 — 화면에 보이고 App Store 설명 ·
+  심사 메모에 적는다, 연결 보상은 없다). 지갑이라는 말(`WALLET_WORDS`)은 그 화면의 키(`WALLET_KEYS`)에서만 쓴다 — 다른 화면의 글에 들어오면 이 도구가 멈춘다.
 - `IOS_RENAME`: 옛 신발 이름 키 `nft_<속성>_<번호>` → `oldshoe_<속성>_<번호>`, SUP 내역 화면의 `…wallet…` 키 → `…sup…`,
   지갑 주소 줄의 `…web3…` 키 → `…address…` · `set_wallet_connect` → `set_wallet_link`(iOS 에 없는 기능 · 다른 SDK 의 이름을 키 이름에 남기지 않는다).
 
@@ -53,7 +53,7 @@ CRYPTO_WORDS = re.compile(
     r"|区块链|链上|铸造|提现|代币|加密货币|虚拟货币", re.IGNORECASE)
 # 지갑 주소 연결(iOS 에 있는 기능)의 낱말 — 그 화면의 키에서만 쓴다
 WALLET_WORDS = re.compile(r"wallet|metamask|okx|지갑|ウォレット|钱包", re.IGNORECASE)
-WALLET_KEYS = re.compile(r"^(wc_[a-z_]+|wl_address(_[a-z_]+)?|wl_linked_[a-z_]+|set_wallet_[a-z_]+|dv2_action_connect|dv2_rules_first_link)$")
+WALLET_KEYS = re.compile(r"^(wc_[a-z_]+|wl_address(_[a-z_]+)?|wl_linked_[a-z_]+|set_wallet_[a-z_]+)$")
 # 신발을 사고파는 거래소 — iOS 에 없는 기능(안드로이드도 거래는 쉬는 중)
 MARKET_WORDS = re.compile(
     r"marketplace|\bmarket\b|\btrad(?:e|es|ed|ing)\b|\bbids?\b|\blistings?\b"
