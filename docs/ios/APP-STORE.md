@@ -126,25 +126,20 @@ TestFlight › 내부 테스트에 나를 넣으면 아이폰의 TestFlight 앱�
 - 로그인 필요: 예. 심사용 계정은 따로 두지 않는다 — "Sign in with Apple 또는 Google 계정으로 로그인하면 모든 기능을 쓸 수 있습니다."
 - 접속 코드(`access_mode` 가 OPEN 이 아니면 — 2026-12-07 에는 CLOSED_BETA): 메모에 심사용 코드와 차례를 적는다. 메모에는 "beta" 대신 "invite-only" 라고 쓴다 —
   "Sign in → enter access code `<코드>`". 코드는 SQL 창 `select admin_access_code_named('<추측할 수 없는 12자>', 20, 60, 'App Store 심사');`
-- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md)):
-  > StepUP is a social running app. Sign in with Apple or Google. Tap Start on the Run tab to record a run (needs location permission).
-  > Access code (the service is invite-only for now): enter `<코드>` when the app asks for it after sign-in. ← `access_mode` 가 OPEN 이면 이 줄을 지운다.
+  기한 없는 공용(여러 명 · 영구 — 사용자 2026-12-15): `select admin_access_code_named('<추측할 수 없는 12자>', 100000, null, 'App Store 심사 · 영구 공용');`(정원 상한이 10만, 기한 null = 영구). 새면 `select admin_access_code_revoke('<코드>', '유출');`
+- 메모(영어 — 한글 뜻은 [제출 글 33.4](SUBMIT-33.4.md), 2026-12-15 줄임 약 1,800자):
+  > StepUP is a social running app. Sign in with Apple or Google. If the app asks for an access code, enter <CODE>. Tap Start on the Run tab to record a run (location permission needed).
   >
-  > Changes since build 33.1 (rejected under 2.5.19):
-  > - Linking a wallet address no longer gives any reward. We removed the 10 premium draw first-link reward from the app (the button on Shoes › Draw, the line in How to get chances and the card after linking), and our server no longer grants it for links made in the iOS app.
-  > - Instead, every account receives 10 premium draws once, the first time it signs in to the iOS app, whether or not it links an address. An alert tells the user, and the draws answer in Me › Settings › Help & contact › FAQ describes it. Accounts that already got the same gift in another version of StepUP don't get it again.
-  > - Linking now uses a dedicated page that only asks for a message signature, not our shared web wallet page.
-  > - We removed bundled code the iOS app did not use: the wallet sign-in part of an SDK, disabled marketplace screens and unused blockchain strings.
-  > - The iOS app no longer sends blockchain check-ins, and its requests do not enqueue blockchain activity.
+  > Changes since build 33.1 (2.5.19):
+  > - Linking a wallet address gives no reward any more. We removed the 10 premium draw link reward from the app, and our server no longer grants it for links made in the iOS app.
+  > - Instead, every account gets 10 premium draws once, the first time it signs in to the iOS app (once per account, including other versions of StepUP). An alert shows it, and the FAQ in Me › Settings › Help & contact describes it.
+  > - We removed bundled code the app did not use (an SDK's wallet sign-in, disabled marketplace screens, blockchain strings).
   >
-  > Running shoes are in-app items from draws. Draws come from sign-up and sign-in gifts, running, and boxes bought with SUP points earned in the app; nothing is bought with real money. Odds are shown in Shoes › Draw › How to get chances › Odds by grade.
-  > SUP points are in-app points earned by walking and running. In the iOS app they are only spent inside the app (boxes, shoe repairs); the app has no way to buy, sell, transfer or withdraw them.
+  > Shoes are in-app items from draws. Draws come from gifts, running and boxes bought with SUP points. SUP points are earned by walking and running and are only spent in the app (boxes, repairs). Nothing is sold for real money, and the app cannot buy, sell, transfer or withdraw SUP. Odds: Shoes › Draw › How to get chances.
   >
-  > Optional wallet address verification is under Me › SUP history › Wallet address and Me › Settings › Connected accounts. Nothing in the app requires it. It gives no draws, points, shoes or other items and unlocks no feature. Choose MetaMask or OKX Wallet on a device with that app installed. Its browser opens https://stepupcrew.com/link-address with a one-time request. The page only asks for a personal message signature to prove control of a public address; there is no transaction and no fee. An absent or expired request cannot open another service. Return to StepUP to see the linked address. StepUP never receives a private key or seed phrase and does not hold or move any assets.
+  > Wallet address (optional): Me › Settings › Connected accounts. The user signs one message in MetaMask or OKX Wallet to prove an address. No transaction, no fee, no reward, nothing unlocked. We never receive keys or hold assets. Our separate web service shares the account, so its transfers can appear in SUP history; the iOS app has no transfer feature and no link to it.
   >
-  > This flow does not register or change a withdrawal destination. We also operate a separate web service with test-network transfers. The account and SUP history are shared, so movements made there can appear in the iOS history as transfers with an external service. The iOS app has no transfer controls and does not link to that service. Our terms and privacy policy describe both services. Other versions may record pseudonymous activity on a test network.
-  >
-  > Also in this build: (1) Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. Users can pick a built-in park loop, record a course from a run and share it on a public course board (name, area, route) with likes and a leaderboard; finishing someone else's course gives a few SUP points once a day. (2) Numbers loaded from our server: draw odds, box prices and limits, the size of the one-time sign-in gift, the minimum supported version ("Update required" screen) and announced time-limited reward multipliers. (3) Switched on from our server: a newer shoe-stat rule set, per account (a fourth stat "Luck", an XP item, a "damaged" state cleared by repair), adds rows to the existing shoe screens; a runner-level row on the Run and Me tabs appears when the server returns a level. No new tabs, purchases or external services. (4) The app reports its version to our server, normally once per day. (5) Visible placeholders that do nothing yet: the "Raise Sdaengi, coming soon" banner on the Run tab and the locked LITE option in first-time setup.
+  > Set from our server: draw odds, box prices, the sign-in gift size, the minimum version, reward-boost events, and, per account, extra shoe-stat rows (Luck, an XP item, a damaged state) and a runner-level row. Running courses: during a solo run, "⋯" on the map › Run details › Pick a course. The "Raise Sdaengi, coming soon" banner and the locked LITE option do nothing yet.
 
 ### 4-5-1. 해결 센터 답장 초안
 
