@@ -14110,7 +14110,10 @@ begin
      and not (lower(coalesce(u.email, '')) = any (string_to_array(lower(replace(coalesce(economy.setting('stats_exclude_emails') #>> '{}', ''), ' ', '')), ',')));
   perform pg_temp.ok(v ? 'android' and v ? 'ios' and v ? 'system' and v ->> 'day' = to_char(economy.game_day(now()) - 1, 'YYYY-MM-DD')
                      and (v -> 'android' ->> 'users_total')::int + (v -> 'ios' ->> 'users_total')::int = v_users
-                     and jsonb_typeof(v -> 'ios' -> 'versions') = 'array',
+                     and jsonb_typeof(v -> 'ios' -> 'versions') = 'array'
+                     and jsonb_array_length(v -> 'android' -> 'series') = 30
+                     and v -> 'android' -> 'series' -> 29 ->> 'd' = v ->> 'day'
+                     and (v -> 'android' -> 'series' -> 29 ->> 'dau')::int = (v -> 'android' ->> 'dau')::int,
     '매일 숫자: 맞는 키는 어제 숫자를 플랫폼마다 (0149)');
 end $$;
 select set_config('request.headers', '', false);

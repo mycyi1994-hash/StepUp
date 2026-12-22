@@ -119,6 +119,17 @@ begin
                         where pf.platform = v_p and po.created_at >= v_d0 and po.created_at < v_d1),
       'flash_posts',  (select count(*) from public.posts po join pg_temp.ds_pf pf on pf.user_id = po.author_id
                         where pf.platform = v_p and po.created_at >= v_d0 and po.created_at < v_d1 and po.category = 'FLASH'),
+      -- 차트용 — 최근 30일 날마다(오래된 날부터): 들어온 사람 · 러닝 · 새로 가입
+      'series',       (select jsonb_agg(jsonb_build_object(
+                          'd', to_char(g.day, 'YYYY-MM-DD'),
+                          'dau', (select count(distinct a.user_id) from pg_temp.ds_a a where a.platform = v_p and a.day = g.day),
+                          'runs', (select count(*) from public.walk_sessions s join pg_temp.ds_pf pf on pf.user_id = s.user_id
+                                    where pf.platform = v_p and s.verdict <> 'VOID'
+                                      and s.started_at >= economy.game_day_start(g.day) and s.started_at < economy.game_day_start(g.day + 1)),
+                          'signups', (select count(*) from pg_temp.ds_pf pf where pf.platform = v_p
+                                       and pf.created_at >= economy.game_day_start(g.day) and pf.created_at < economy.game_day_start(g.day + 1)))
+                        order by g.day)
+                         from (select (v_d - i)::date as day from generate_series(0, 29) i) g),
       -- 앱 판(지난 30일 활성 가운데) — 스토어 번호 = versionCode % 1000, 알리지 않은 사람은 예전 판
       'versions',     (select coalesce(jsonb_agg(jsonb_build_object('v', ver, 'n', n) order by ver desc), '[]'::jsonb)
                          from (select coalesce((c.version_code % 1000)::text, 'old') as ver, count(*) as n

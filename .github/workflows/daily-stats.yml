@@ -31,6 +31,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - name: Chart library
+        # 차트(tools/daily_stats_chart.py) — 한글 글꼴은 저장소의 앱 글꼴을 쓴다
+        run: python3 -m pip install --quiet matplotlib==3.11.2 || python3 -m pip install --quiet --break-system-packages matplotlib==3.11.2
       - name: Read and send
         env:
           # 운영 DB 주소(최고 권한) 대신 매일 숫자만 읽는 열쇠(서버 0124 — select economy.stats_key_new('actions'))
@@ -59,9 +62,22 @@ jobs:
               chat="$TELEGRAM_CHAT_ID"
               if [ "$platform" = ios ] && [ -n "$TELEGRAM_CHAT_ID_IOS" ]; then chat="$TELEGRAM_CHAT_ID_IOS"; fi
               python3 tools/daily_stats_message.py stats.json "$platform" html > msg.txt
-              code=$(curl -s -o tg.json -w '%{http_code}' --max-time 20 \
-                "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
-                --data-urlencode "chat_id=${chat}" --data-urlencode "text@msg.txt" -d parse_mode=HTML -d disable_web_page_preview=true)
+              api="https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}"
+              # 최근 30일 차트를 그림으로 — 글이 설명 칸(1,024자)에 들어가면 그림 한 장에 글까지, 넘치면 그림 뒤에 글
+              fits=$(python3 tools/daily_stats_message.py stats.json "$platform" plain | python3 -c "import sys; print(int(len(sys.stdin.read().encode('utf-16-le')) // 2 <= 1000))")
+              chart=0
+              if python3 tools/daily_stats_chart.py stats.json "$platform" chart.png; then chart=1; else echo "::warning::차트를 그리지 못했습니다 ($platform) — 글만 보냅니다"; fi
+              code=000
+              if [ "$chart" = 1 ] && [ "$fits" = 1 ]; then
+                code=$(curl -s -o tg.json -w '%{http_code}' --max-time 30 "$api/sendPhoto" \
+                  --form-string "chat_id=${chat}" -F "photo=@chart.png" -F "caption=<msg.txt" --form-string parse_mode=HTML)
+              else
+                if [ "$chart" = 1 ]; then
+                  curl -s -o /dev/null --max-time 30 "$api/sendPhoto" --form-string "chat_id=${chat}" -F "photo=@chart.png" || true
+                fi
+                code=$(curl -s -o tg.json -w '%{http_code}' --max-time 20 "$api/sendMessage" \
+                  --data-urlencode "chat_id=${chat}" --data-urlencode "text@msg.txt" -d parse_mode=HTML -d disable_web_page_preview=true)
+              fi
               if [ "$code" = 200 ]; then sent=$((sent + 1)); echo "텔레그램으로 보냈습니다 ($platform)"; else echo "::warning::텔레그램 보내기 실패 ($platform, HTTP $code)"; fi
             fi
             if [ -n "$DISCORD_WEBHOOK_URL" ]; then
@@ -70,5 +86,5 @@ jobs:
               if [ "$code" = 204 ] || [ "$code" = 200 ]; then sent=$((sent + 1)); echo "디스코드로 보냈습니다 ($platform)"; else echo "::warning::디스코드 보내기 실패 ($platform, HTTP $code)"; fi
             fi
           done
-          rm -f stats.json msg.txt tg.json
+          rm -f stats.json msg.txt tg.json chart.png
           [ "$sent" -gt 0 ] || { echo "::error::어디로도 보내지 못했습니다."; exit 1; }
