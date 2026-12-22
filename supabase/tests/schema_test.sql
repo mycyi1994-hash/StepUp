@@ -14078,6 +14078,46 @@ begin
 end $$;
 select set_config('request.headers', '', false);
 
+-- 매일 숫자를 iOS · 안드로이드로(0149) — 앱 판 보고가 머리글로 플랫폼을 적고, 새 문은 플랫폼마다 나눈 JSON
+set role authenticated;
+call pg_temp.login('11111111-1111-1111-1111-111111111111');
+select set_config('request.headers', '{"x-stepup-platform":"ios"}', false);
+select public.app_client_report(33, '1.23.1');
+call pg_temp.login('22222222-2222-2222-2222-222222222222');
+select set_config('request.headers', '{}', false);
+select public.app_client_report(33, '1.23.1');
+reset role;
+select set_config('request.headers', '', false);
+do $$
+declare v jsonb; v_err text; v_users int;
+begin
+  perform pg_temp.ok((select platform from public.app_clients where user_id = '11111111-1111-1111-1111-111111111111') = 'ios'
+                     and (select platform from public.app_clients where user_id = '22222222-2222-2222-2222-222222222222') = 'android',
+    '매일 숫자: 앱 판 보고가 머리글로 플랫폼을 적는다 (0149)');
+  perform pg_temp.ok(economy.user_platform('11111111-1111-1111-1111-111111111111') = 'ios'
+                     and economy.user_platform('33333333-3333-3333-3333-333333333333') in ('android', 'ios'),
+    '매일 숫자: 사람의 플랫폼은 마지막으로 판을 알린 앱 (0149)');
+  perform pg_temp.ok(not has_function_privilege('authenticated', 'economy.daily_stats_data(text)', 'execute')
+                     and not has_function_privilege('authenticated', 'economy.user_platform(uuid)', 'execute'),
+    '매일 숫자: 플랫폼 셈은 앱 역할이 부르지 못한다 (0149)');
+  perform set_config('request.headers', '{"x-stats-key": "wrong"}', true);
+  begin v := public.daily_stats_v2(); exception when others then v_err := sqlstate; end;
+  perform pg_temp.ok(v_err = '42501', '매일 숫자: 플랫폼 문도 틀린 키는 거절 (0149)');
+  perform set_config('request.headers', json_build_object('x-stats-key', current_setting('stats.key'))::text, true);
+  v := public.daily_stats_v2();
+  select count(*) into v_users from auth.users u
+   where coalesce(u.email, '') not ilike '%@sim.test' and coalesce(u.email, '') not ilike '%@example.com'
+     and not (lower(coalesce(u.email, '')) = any (string_to_array(lower(replace(coalesce(economy.setting('stats_exclude_emails') #>> '{}', ''), ' ', '')), ',')));
+  perform pg_temp.ok(v ? 'android' and v ? 'ios' and v ? 'system' and v ->> 'day' = to_char(economy.game_day(now()) - 1, 'YYYY-MM-DD')
+                     and (v -> 'android' ->> 'users_total')::int + (v -> 'ios' ->> 'users_total')::int = v_users
+                     and jsonb_typeof(v -> 'ios' -> 'versions') = 'array'
+                     and jsonb_array_length(v -> 'android' -> 'series') = 30
+                     and v -> 'android' -> 'series' -> 29 ->> 'd' = v ->> 'day'
+                     and (v -> 'android' -> 'series' -> 29 ->> 'dau')::int = (v -> 'android' ->> 'dau')::int,
+    '매일 숫자: 맞는 키는 어제 숫자를 플랫폼마다 (0149)');
+end $$;
+select set_config('request.headers', '', false);
+
 -- 시험 계정 채우기(0125) — 등급마다 한 켤레 · 아이템 · SUP · 들어가는 문, 다시 불러도 늘지 않는다 · 앱 역할은 못 부른다
 reset role;
 insert into auth.users (id, email) values ('d1250000-0000-0000-0000-000000000001', 'qa-seed@stepup.test') on conflict do nothing;
