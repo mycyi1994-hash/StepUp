@@ -368,6 +368,10 @@ App Store 심사(2.5.19 · 3.1.1) — 사용자 "10회 보상 빼고". iOS 지�
 
 ## 최신 — 매일 이용자 · 활동 숫자 (2026-11-24, 서버 0124)
 
+2026-12-22(서버 0149, 사용자 "iOS 랑 안드로이드 따로 · 문구가 보기 힘듦"): 텔레그램은 플랫폼마다 글 하나씩 — `public.daily_stats_v2()`(같은 키, JSON) →
+`tools/daily_stats_message.py`(한 줄에 하나 · 이름 다음 숫자, 글 모양은 여기서만 고친다). 플랫폼은 `app_clients.platform`(앱 판 보고가 머리글로 적는다 — 앱은 그대로),
+없으면 푸시 주소 · iOS 기록 → android(`economy.user_platform`). 예전 `daily_stats()`(마크다운 한 덩어리)는 Claude 대화용으로 그대로.
+
 사용자 "매일 09:00 기준 실 이용자 수 · 도움될 만한 것 전부" → "그냥 여기다가 해"(Claude 대화로). 셈은 `economy.daily_stats_report(제외 이메일)` 하나 — 어제(한국 날짜)
 활성(앱 출석 CHECK_IN ∪ 러닝, 무효 빼고) · 7 · 30일 · 가입 · 다시 온 사람 · 러닝 · SUP · 한 일 · 앱 판 · 체인. 숫자만.
 - 받는 길 둘: Claude 대화(`public.daily_stats()` — 머리글 `x-stats-key` 가 `economy.stats_keys` 해시와 맞을 때만, 키는 SQL 창 `select economy.stats_key_new('claude');`)
