@@ -15931,6 +15931,44 @@ select set_config('request.path', '', false);
 select set_config('request.jwt.claims', '', false);
 select set_config('request.jwt.claim.sub', '', false);
 
+-- ── 강화 재료 목록은 신발이 많아도 빨리 · 아까운 재료 표시는 예전 그대로 (0150) ──────────────
+\echo '── 강화 재료 목록 (0150) ──'
+insert into auth.users (id, email) values ('f1500000-0000-0000-0000-000000000001', 'forge150@test') on conflict do nothing;
+do $$
+declare
+  v_u uuid := 'f1500000-0000-0000-0000-000000000001';
+  v_t bigint; v_top bigint; v_r jsonb; v_t0 timestamptz;
+begin
+  insert into public.market_sneakers (owner_id, faction, rarity, variant, level, durability, origin, efficiency_bps, comfort_bps)
+  select v_u, 'NONE', (array['COMMON','RARE','EPIC'])[1 + g % 3], 0, 1 + g % 4, 100, 'PAID_DRAW', 300 + g % 400, 700
+    from generate_series(1, 300) g;
+  select min(id) into v_t from public.market_sneakers where owner_id = v_u;
+  -- 효율이 가장 높은 신발 하나 — 그것만 태우면 적립 상한이 내려간다(TOP_EFFICIENCY)
+  select max(id) into v_top from public.market_sneakers where owner_id = v_u;
+  update public.market_sneakers set efficiency_bps = 9000 where id = v_top;
+  perform set_config('request.jwt.claim.sub', v_u::text, false);
+  v_t0 := clock_timestamp();
+  v_r := public.forge_xp_materials(v_t);
+  perform pg_temp.ok(jsonb_array_length(v_r -> 'items') = 299 and clock_timestamp() - v_t0 < interval '5 seconds',
+    '강화 재료 목록: 신발 300켤레도 5초 안에 (0150)');
+  perform pg_temp.ok(
+    (select count(*) from jsonb_array_elements(v_r -> 'items') e where e -> 'precious' @> '["TOP_EFFICIENCY"]') = 1
+    and (select (e ->> 'id')::bigint from jsonb_array_elements(v_r -> 'items') e where e -> 'precious' @> '["TOP_EFFICIENCY"]') = v_top,
+    '강화 재료 목록: 효율이 가장 높은 한 켤레만 TOP_EFFICIENCY (0150)');
+  -- 같은 효율이 둘이면 하나를 태워도 상한이 그대로 — 표시 없음(forge_account_after 와 같다)
+  update public.market_sneakers set efficiency_bps = 9000 where id = v_top - 1;
+  v_r := public.forge_xp_materials(v_t);
+  perform pg_temp.ok(
+    (select count(*) from jsonb_array_elements(v_r -> 'items') e where e -> 'precious' @> '["TOP_EFFICIENCY"]') = 0
+    and (select count(*) from jsonb_array_elements(v_r -> 'items') e
+          where e -> 'precious' @> '["TOP_EFFICIENCY"]'
+             <> ((economy.forge_account_after(v_u, v_t, (select level from public.market_sneakers where id = v_t), array[(e ->> 'id')::bigint])).cap
+                 < economy.earn_cap_factor(v_u))) = 0,
+    '강화 재료 목록: 표시는 재료마다 forge_account_after 로 센 것과 같다 (0150)');
+  perform set_config('request.jwt.claim.sub', '', false);
+end $$;
+delete from public.market_sneakers where owner_id = 'f1500000-0000-0000-0000-000000000001';
+
 \echo ''
 \echo '════════════════════════════════════════════════════════════════'
 \echo ' 전부 통과했습니다.'
