@@ -18,6 +18,8 @@ on:
     paths:
       - "supabase/**"
       - "scripts/build-setup-sql.py"
+      - "scripts/deploy-migrations.sh"
+      - "scripts/test-deploy-migrations.sh"
       - "scripts/feed-collect.py"
       - "scripts/check-coaching-twin.py"
       - "scripts/check-economy-twin.py"
@@ -64,6 +66,10 @@ jobs:
 
       - name: 스키마 검사
         run: supabase/tests/run.sh
+
+      # 운영 배포(deploy-sql.yml)는 새 마이그레이션만 올린다 — 그 스크립트를 가짜 마이그레이션으로 두드려 본다
+      - name: 배포 스크립트 검사
+        run: scripts/test-deploy-migrations.sh
 
       # 경제 불변식(2026-11-18) — 실제 서버 규칙으로 등급 · 레벨마다 하루를 돌려, 운이 가장 나쁜 날에도 걸어서 남는지 ·
       # 강화하면 덜 남지 않는지 · 새 사용자가 첫 러닝 뒤 고칠 수 있는지 · 갈아 신어도 에너지가 남는지 본다.
