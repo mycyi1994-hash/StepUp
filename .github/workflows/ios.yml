@@ -1,0 +1,111 @@
+# iOS 앱(ios/) — XcodeGen 으로 프로젝트를 만들고 시뮬레이터로 빌드 · 단위 검사.
+#
+# 비밀이 필요 없다: 서버 주소 · 공개 키는 Config/Shared.xcconfig 에 있고(안드로이드 기본값과 같은 공개 값),
+# 서명은 하지 않는다(CODE_SIGNING_ALLOWED=NO). 구글 iOS 클라이언트 ID 는 자리 값 그대로 빌드된다.
+name: iOS
+
+on:
+  push:
+    branches:
+      - "claude/**"
+      - "main"
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  pull_request:
+    paths:
+      - "ios/**"
+      - ".github/workflows/ios.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ios-${{ github.ref }}
+  # 일꾼 넷이 같은 브랜치에 잇달아 올려 돌던 빌드가 끝나기 전에 늘 취소됐다 — 도는 것은 끝까지, 기다리는 것은 가장 새 것 하나만
+  cancel-in-progress: false
+
+jobs:
+  build-test:
+    runs-on: macos-15
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: ios
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      # 빌드는 지금 안드로이드 문자열로 — 안드로이드 글을 바꿀 때마다 iOS 검사가 깨지지 않게 여기서 새로 만든다
+      # (저장소의 사본이 낡았으면 python3 ios/tools/import_strings.py 를 돌려 커밋한다)
+      - name: Strings from Android
+        run: python3 tools/import_strings.py
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate project
+        run: xcodegen generate
+
+      - name: Pick simulator
+        id: sim
+        run: |
+          # 이 러너의 Xcode 에 있는 첫 아이폰 시뮬레이터(이름은 Xcode 판마다 달라 박아 두지 않는다)
+          udid=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          devices = json.load(sys.stdin)["devices"]
+          for runtime, items in sorted(devices.items(), reverse=True):
+              if "iOS" not in runtime:
+                  continue
+              for d in items:
+                  if d["name"].startswith("iPhone"):
+                      print(d["udid"]); sys.exit(0)
+          sys.exit("아이폰 시뮬레이터가 없습니다")
+          ')
+          echo "udid=$udid" >> "$GITHUB_OUTPUT"
+
+      - name: Build and test
+        run: |
+          set -o pipefail
+          xcodebuild \
+            -project StepUp.xcodeproj \
+            -scheme StepUp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            build test
+
+      # 화면 캡처(docs/ios/SHOTS.md) — 검사가 통과한 빌드로 캡처 검사만 다시 돌린다(STEPUP_SHOTS=1 · 한국어).
+      # PNG 는 STEPUP_SHOTS_DIR(시뮬레이터는 맥 파일 시스템을 그대로 쓴다)에 쓰고, 못 썼으면 xcresult 첨부에서 꺼낸다. 통과 · 실패는 보지 않는다
+      - name: Screen shots
+        continue-on-error: true
+        run: |
+          mkdir -p "$PWD/build/shots"
+          TEST_RUNNER_STEPUP_SHOTS=1 TEST_RUNNER_STEPUP_SHOTS_DIR="$PWD/build/shots" xcodebuild \
+            -project StepUp.xcodeproj \
+            -scheme StepUp \
+            -destination "platform=iOS Simulator,id=${{ steps.sim.outputs.udid }}" \
+            -derivedDataPath build/DerivedData \
+            -resultBundlePath build/shots.xcresult \
+            -testLanguage ko -testRegion KR \
+            -skipPackagePluginValidation \
+            -skipMacroValidation \
+            CODE_SIGNING_ALLOWED=NO \
+            test-without-building -only-testing:StepUpTests | grep -E "Shots|error|failed" | tail -40 || true
+          if [ -z "$(ls -A build/shots 2>/dev/null)" ]; then
+            xcrun xcresulttool export attachments --path build/shots.xcresult --output-path build/shots || true
+          fi
+          ls build/shots | head -80
+          echo "$(ls build/shots | grep -c '\.png$') 장"
+
+      - name: Upload shots
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: ios-shots
+          path: ios/build/shots
+          if-no-files-found: warn
+          retention-days: 14

@@ -1,0 +1,7 @@
+/* ja — 권한 창의 사용 목적 글(Info.plist 키). 손으로 쓴 파일 — import_strings.py 는 건드리지 않는다 */
+
+"CFBundleDisplayName" = "StepUp";
+"NSLocationWhenInUseUsageDescription" = "ランニングの距離とルートを測り、地図に現在地を表示するために位置情報を使います。";
+"NSLocationAlwaysAndWhenInUseUsageDescription" = "画面を消したり他のアプリを使っている間も、ランニングの距離とルートを測り続けるために位置情報を使います。";
+"NSMotionUsageDescription" = "ランニング中と1日の歩数を数えるためにモーションセンサーを使います。";
+"NSPhotoLibraryUsageDescription" = "プロフィール写真を選ぶときだけ写真を開きます。選んだ写真はこの端末にだけ保存します。";
