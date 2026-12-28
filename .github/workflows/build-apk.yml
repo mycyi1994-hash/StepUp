@@ -35,7 +35,7 @@ jobs:
           java-version: "17"
 
       - name: Set up Gradle
-        uses: gradle/actions/setup-gradle@8da46b539cd8fe6ab27ca75128919a18d757604c # v6
+        uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6
       # 컴파일 오류는 Gradle 스택트레이스 수백 줄에 파묻힌다. 출력을 남겨 두고
       # 실패했을 때 정작 읽어야 할 'e:' 줄만 뽑아 요약에 올린다.
       # 안드로이드 리소스 문법은 빌드 7분을 쓴 뒤에야 터진다. 1초에 끝나는
