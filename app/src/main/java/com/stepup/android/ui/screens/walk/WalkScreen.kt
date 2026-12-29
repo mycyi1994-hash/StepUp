@@ -1891,10 +1891,8 @@ fun RunScreen(
 
     // CR10 — 함께 달리는 사람(거리를 보이기로 한 사람만 수, 나머지는 비공개)
     // 달리는 중에 바꾼 위치 공유도 대기실처럼 기억한다 — 다음 방에서도 이 값으로 시작한다
-    val shareScope = androidx.compose.runtime.rememberCoroutineScope()
     val setShare: (Boolean) -> Unit = { on ->
         com.stepup.android.core.ServiceLocator.crewRepository.setMyShare(on)
-        shareScope.launch { com.stepup.android.core.ServiceLocator.userPrefs.setPartyShareLocation(on) }
     }
     if (togetherSheet && crewRun && session.isActive && crewLinkNow == CrewLink.Linked) {
         com.stepup.android.ui.components.RunSheet(onDismiss = { togetherSheet = false }) {

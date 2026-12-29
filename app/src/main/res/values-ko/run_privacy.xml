@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_minimal_notification">러닝 알림 간소화</string>
+    <string name="run_minimal_desc">알림에서 거리와 페이스, 조작 버튼을 숨겨요. 잠금을 풀고 앱을 열어 기록을 보거나 러닝을 멈출 수 있어요.</string>
+    <string name="run_archive">예전 러닝 기록</string>
+    <string name="run_archive_auth">휴대폰 화면 잠금을 설정하고 본인 확인을 해 주세요.</string>
+    <string name="run_archive_note">이 휴대폰에서 계정을 구분하기 전에 달린 기록이에요. 내 계정의 기록과 합치지 않고 요약만 보여 드려요.</string>
+    <string name="run_archive_more">더 보기</string>
+    <string name="run_location_notice">공유를 켜면 함께 달리는 사람에게 내 위치와 거리가 보여요. 공유를 꺼도 함께 달렸는지 확인하려고 StepUp에 위치를 보내요.</string>
+    <string name="run_backup_notice">이 휴대폰의 기록은 자동으로 백업되지 않아요. 휴대폰을 바꾸기 전에 전송 대기 중인 기록을 확인하고, 필요한 기록은 따로 보관해 주세요.</string>
+</resources>

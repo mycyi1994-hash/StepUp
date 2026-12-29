@@ -111,6 +111,9 @@ class EconomyApi(private val server: StepUpServer) : com.stepup.android.data.rep
     suspend fun walletLinkChallenge(): ServerResult<String> =
         rpc("wallet_link_challenge", "{}") { runCatching { serverJson.decodeFromString<String>(it) }.getOrNull() }
 
+    suspend fun walletPageBegin(): ServerResult<String> =
+        rpc("wallet_page_begin", "{}") { runCatching { serverJson.decodeFromString<String>(it) }.getOrNull() }
+
     /**
      * 뽑기 화면의 현황 — 오늘 무료 · 가입 선물 · 지갑 선물 · 러닝으로 받은 상급 · 모은 거리, 2판(0112)은 선물로 받은 상급(reward_left)까지.
      * 서버에 2판이 아직 없으면(PGRST202) 예전 draw_status(0042)를 읽는다 — 선물 수는 0.

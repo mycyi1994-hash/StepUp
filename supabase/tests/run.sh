@@ -29,6 +29,8 @@ if [ "$(id -u)" = "0" ]; then
   cp "$ROOT/supabase/tests/challenge_test.sql" "$RUNDIR/challenge_test.sql"
   cp "$ROOT/supabase/tests/urgent_quest_test.sql" "$RUNDIR/urgent_quest_test.sql"
   cp "$ROOT/supabase/tests/ios_profile_test.sql" "$RUNDIR/ios_profile_test.sql"
+  cp "$ROOT/supabase/tests/wallet_page_test.sql" "$RUNDIR/wallet_page_test.sql"
+  cp "$ROOT/supabase/tests/access_policy_test.sql" "$RUNDIR/access_policy_test.sql"
   cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
   chown postgres "$RUNDIR"/*.sql "$RUNDIR"/*.txt
   exec su postgres -c "RUNDIR='$RUNDIR' PGPORT='$PORT' PGBIN='$PGBIN' STANDALONE=1 bash '$ROOT/supabase/tests/run.sh'"
@@ -44,6 +46,8 @@ if [ "${STANDALONE:-0}" != "1" ]; then
   cp "$ROOT/supabase/tests/challenge_test.sql" "$RUNDIR/challenge_test.sql"
   cp "$ROOT/supabase/tests/urgent_quest_test.sql" "$RUNDIR/urgent_quest_test.sql"
   cp "$ROOT/supabase/tests/ios_profile_test.sql" "$RUNDIR/ios_profile_test.sql"
+  cp "$ROOT/supabase/tests/wallet_page_test.sql" "$RUNDIR/wallet_page_test.sql"
+  cp "$ROOT/supabase/tests/access_policy_test.sql" "$RUNDIR/access_policy_test.sql"
   cp "$ROOT/supabase/tests/store_app_functions.txt" "$RUNDIR/store_app_functions.txt"
 fi
 
@@ -82,6 +86,8 @@ echo "── setup.sql 재적용 (다시 붙여넣어도 안전한가) ───
 run -f "$RUNDIR/setup.sql" >/dev/null
 echo "OK"
 run -f "$RUNDIR/ios_profile_test.sql"
+run -f "$RUNDIR/wallet_page_test.sql"
+run -f "$RUNDIR/access_policy_test.sql"
 run -v rundir="$RUNDIR" -f "$RUNDIR/schema_test.sql"
 # AI 코칭(0060) — 동의 · 소유권 · 큐 · 한도 · 출력 검사(모의 공급자만)
 run -f "$RUNDIR/coaching_test.sql"

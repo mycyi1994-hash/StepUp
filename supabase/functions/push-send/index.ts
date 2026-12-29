@@ -300,7 +300,7 @@ Deno.serve(async (req: Request) => {
     return new Response("forbidden", { status: 403 });
   }
   const raw = Deno.env.get("FCM_SERVICE_ACCOUNT");
-  if (!raw) return new Response("FCM_SERVICE_ACCOUNT is not set", { status: 500 });
+  if (!raw) return new Response("delivery_unavailable", { status: 500 });
   const sa = JSON.parse(raw) as ServiceAccount;
 
   const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!, {
@@ -308,7 +308,7 @@ Deno.serve(async (req: Request) => {
   });
 
   const { data, error } = await db.rpc("push_claim_batch", { p_limit: 100 });
-  if (error) return new Response(`claim failed: ${error.message}`, { status: 500 });
+  if (error) return new Response("claim_failed", { status: 500 });
 
   let sent = 0;
   for (const row of (data ?? []) as Row[]) {
@@ -317,16 +317,16 @@ Deno.serve(async (req: Request) => {
     for (const t of row.tokens) {
       const text = compose(row.kind, t.locale ?? "ko", row.args ?? {});
       if (!text) {
-        lastError = `unknown kind ${row.kind}`;
+        lastError = "unknown_kind";
         continue;
       }
       try {
-        const [result, detail] = await send(sa, t.token, text[0], text[1], row.link ?? "", row.kind);
+        const [result] = await send(sa, t.token, text[0], text[1], row.link ?? "", row.kind);
         if (result === "ok") delivered = true;
         else if (result === "gone") await db.rpc("push_forget_token", { p_token: t.token });
-        else lastError = detail;
-      } catch (e) {
-        lastError = String(e);
+        else lastError = "delivery_rejected";
+      } catch {
+        lastError = "delivery_failed";
       }
     }
     // 폰이 하나도 없거나 모두 지워졌으면 더 보낼 곳이 없다 — 보낸 것으로 닫는다

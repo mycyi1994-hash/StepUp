@@ -124,6 +124,21 @@ class DatabaseMigrationTest {
             assertEquals(listOf(4L), db.walkSessionDao().pendingUploads(1, "account:B").map { it.id })
             assertEquals(listOf(1L), db.walkSessionDao().pendingUploads(10, "legacy").map { it.id })
             assertEquals(listOf(2L), db.walkSessionDao().pendingUploads(10, "guest").map { it.id })
+            val dao = db.walkSessionDao()
+            assertTrue(dao.hasArchivedRuns().first())
+            assertEquals(listOf(1L), dao.archivedRuns(10).first().map { it.id })
+            for ((owner, ownId) in listOf("guest" to 2L, "account:A" to 3L, "account:B" to 4L)) {
+                assertEquals(listOf(ownId), dao.observeRecordRows(owner, 0, Long.MAX_VALUE, 10).first().map { it.id })
+                assertEquals(1, dao.observeRunTotalsFor(owner).first().runs)
+                assertEquals("retained-track", dao.trackOf(owner, ownId))
+                assertNull(dao.trackOf(owner, 1))
+                assertNull(dao.observeRecord(owner, 1).first())
+                assertNull(dao.idForStart(owner, 1000))
+                assertEquals(0, dao.deleteRecord(owner, 1))
+            }
+            assertNull(dao.trackOf("account:B", 3L))
+            assertNull(dao.trackOf("legacy", 1L))
+            assertTrue(dao.hasArchivedRuns().first())
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
@@ -161,9 +176,8 @@ class DatabaseMigrationTest {
         } finally { db.close(); context.deleteDatabase(name) }
     }
 
-    @Test fun onlyRunsTheCurrentOwnerUploadsAreKeptFromDeletion() = runBlocking {
-        // 확인을 기다리는 러닝(PENDING · 걸음 있음)은 지금 주인이 올릴 것만 지킨다. 주인 없는(legacy) 러닝은 계정 · 손님으로는
-        // 올라가지 않아 지울 수 있고, 지금 주인이 legacy(사용자 번호 없이 저장된 옛 로그인)면 올라가므로 지킨다
+    @Test fun archivedAndPendingRunsAreKeptFromDeletion() = runBlocking {
+        // 미귀속 자료와 본인 업로드 대기 자료를 모두 보호한다.
         val name = "record-delete-owner-test.db"
         context.deleteDatabase(name)
         val db = Room.databaseBuilder(context, AppDatabase::class.java, name)
@@ -178,7 +192,7 @@ class DatabaseMigrationTest {
             dao.insert(pending(1, "legacy"))
             dao.insert(pending(2, "guest"))
             dao.insert(pending(3, "legacy"))
-            assertEquals("legacy run the guest never uploads can be deleted", 1, dao.deleteRecord("guest", 1))
+            assertEquals("the guest cannot delete an archived run", 0, dao.deleteRecord("guest", 1))
             assertEquals("the guest's own pending run is kept", 0, dao.deleteRecord("guest", 2))
             assertEquals("legacy run is kept while the current owner uploads it", 0, dao.deleteRecord("legacy", 3))
         } finally { db.close(); context.deleteDatabase(name) }

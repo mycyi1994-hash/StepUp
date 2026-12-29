@@ -77,13 +77,14 @@
     <string name="set_logout_title">Sign out?</string>
     <string name="set_logout_body">You\'ll be signed out on this phone only. Your runs, shoes and points stay with your account and come back when you sign in with the same Google account.</string>
     <string name="set_delete_title">Delete your account?</string>
-    <string name="set_delete_heading">This deletes the following from the server:</string>
+    <string name="set_delete_heading">This deletes both PRO and Lite accounts, including the following data on the server.</string>
     <string name="set_delete_item_runs">Runs and GPS routes</string>
     <string name="set_delete_item_sup">SUP history, posts and comments</string>
     <string name="set_delete_item_places">Courses and place marks</string>
     <string name="set_delete_cannot_undo">Deleted information can\'t be restored.</string>
     <string name="set_delete_crew_leader">If you lead a crew, its longest-standing member becomes the leader.</string>
-    <string name="set_delete_crew_chat">Messages and notices you left in crew chats stay, shown as from a deleted user.</string>
+    <string name="set_delete_crew_chat">Crew messages, photos, notices, past wallet addresses and the other party’s transaction records stay without your account link. Blockchain records are permanent.</string>
+    <string name="set_delete_auth_notice">Confirm your screen lock before deletion. If no lock is set, sign out, sign back in and continue within 5 minutes.</string>
     <string name="set_delete_phone_note">Records left on this phone are removed when you delete the app.</string>
     <string name="set_delete_action">Delete account</string>
     <string name="set_deleting">Deleting…</string>

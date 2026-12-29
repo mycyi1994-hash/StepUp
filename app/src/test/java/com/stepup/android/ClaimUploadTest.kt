@@ -90,6 +90,9 @@ class ClaimUploadTest {
         override fun observePendingUploadCountFor(owner: String): Flow<Int> = flowOf(pendingCount())
 
         // 내 러닝 기록 — 이 테스트는 쓰지 않는다
+        override fun hasArchivedRuns() = flowOf(rows.values.any { it.recordingOwner == "legacy" })
+        override fun archivedRuns(limit: Int) =
+            flowOf(emptyList<com.stepup.android.data.local.ArchivedRun>())
         override fun observeRecordRows(owner: String, from: Long, until: Long, limit: Int) =
             flowOf(emptyList<com.stepup.android.data.local.RunRecordRow>())
         override fun observeRecordTotals(owner: String, from: Long, until: Long) =
@@ -105,7 +108,7 @@ class ClaimUploadTest {
         override suspend fun signedWithFollowUp(owner: String, marker: String, limit: Int): List<WalkSessionEntity> =
             rows.values.filter { it.recordingOwner == owner && it.uploadState == UploadState.SIGNED.name && it.uploadError == marker }
                 .sortedBy { it.startedAt }.take(limit)
-        override suspend fun countFor(owner: String): Int = rows.values.count { it.recordingOwner == owner || it.recordingOwner == "legacy" }
+        override suspend fun countFor(owner: String): Int = rows.values.count { it.recordingOwner == owner && it.recordingOwner != "legacy" }
         override suspend fun pendingSince(owner: String, since: Long): Int = rows.values.count {
             it.recordingOwner == owner && it.uploadState in setOf("PENDING", "FAILED") && it.steps > 0 && it.endedAt >= since
         }

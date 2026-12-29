@@ -21,25 +21,32 @@ import org.junit.Test
 class AccountDeletionTest {
     @Test fun `서버가 지웠다고 답하면 지웠다`() = runBlocking {
         val http = FakeHttp(HttpResponse(204, ""))
-        assertEquals(AccountDeletion.Deleted, server(http).deleteAccount())
+        assertEquals(AccountDeletion.Deleted, server(http).deleteAccount("me"))
         assertTrue(http.urls.single().endsWith("/rpc/account_delete"))
     }
 
     @Test fun `응답을 못 받거나 서버 오류면 모른다`() = runBlocking {
-        assertEquals(AccountDeletion.Unknown, server(FakeHttp(HttpResponse(0, "통신 실패: timeout"))).deleteAccount())
-        assertEquals(AccountDeletion.Unknown, server(FakeHttp(HttpResponse(503, "busy"))).deleteAccount())
+        assertEquals(AccountDeletion.Unknown, server(FakeHttp(HttpResponse(0, "통신 실패: timeout"))).deleteAccount("me"))
+        assertEquals(AccountDeletion.Unknown, server(FakeHttp(HttpResponse(503, "busy"))).deleteAccount("me"))
     }
 
     @Test fun `거절 · 인증 만료는 지우지 않았다`() = runBlocking {
-        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(400, """{"message":"no"}"""))).deleteAccount())
-        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(401, ""))).deleteAccount())
-        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(429, ""))).deleteAccount())
+        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(400, """{"message":"no"}"""))).deleteAccount("me"))
+        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(401, ""))).deleteAccount("me"))
+        assertEquals(AccountDeletion.NotDeleted, server(FakeHttp(HttpResponse(429, ""))).deleteAccount("me"))
     }
 
     @Test fun `서버 주소가 없으면 보내지 않는다`() = runBlocking {
         val http = FakeHttp(HttpResponse(204, ""))
         val offline = StepUpServer(baseUrl = "", apiKey = "", sessions = sessions(http), http = http)
-        assertEquals(AccountDeletion.NotDeleted, offline.deleteAccount())
+        assertEquals(AccountDeletion.NotDeleted, offline.deleteAccount("me"))
+        assertTrue(http.urls.isEmpty())
+    }
+
+    @Test fun differentAccountAfterConfirmationDoesNotDeleteAnything() = runBlocking {
+        val http = FakeHttp(HttpResponse(204, ""))
+        assertEquals(AccountDeletion.NotDeleted, server(http).deleteAccount("a-different-user"))
+        assertEquals(AccountDeletion.NotDeleted, server(http).deleteAccount(""))
         assertTrue(http.urls.isEmpty())
     }
 

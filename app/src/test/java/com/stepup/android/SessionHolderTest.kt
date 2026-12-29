@@ -9,6 +9,7 @@ import com.stepup.android.data.remote.SessionHolder
 import com.stepup.android.data.remote.SupabaseAuth
 import com.stepup.android.data.remote.TokenResult
 import kotlinx.coroutines.async
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -35,9 +36,11 @@ class SessionHolderTest {
     /** 요청 URL 별로 답을 정해 두는 가짜 서버 */
     private class FakeHttp(private val answers: Map<String, HttpResponse>) : HttpPoster {
         val calls = mutableListOf<String>()
+        val requestHeaders = mutableListOf<Map<String, String>>()
 
         override suspend fun post(url: String, body: String, headers: Map<String, String>): HttpResponse {
             calls += url
+            requestHeaders += headers
             return answers.entries.firstOrNull { url.contains(it.key) }?.value
                 ?: HttpResponse(404, """{"msg":"준비되지 않은 요청: $url"}""")
         }
@@ -300,5 +303,90 @@ class SessionHolderTest {
         holder(store, FakeHttp(emptyMap())).signOut()
 
         assertEquals(null, store.session)
+    }
+
+    @Test fun logoutIsScopedToThisDeviceEvenWhenServerIsUnavailable() = runBlocking {
+        val store = MemoryStore(stored("device-one", 9_999_999L))
+        val http = FakeHttp(mapOf("/logout" to HttpResponse(0, "")))
+        val sessions = holder(store, http)
+        sessions.signOut()
+        sessions.signOut()
+        assertTrue(http.calls.single().endsWith("/auth/v1/logout?scope=local"))
+        assertEquals("Bearer device-one", http.requestHeaders.single()["Authorization"])
+        assertEquals(null, store.session)
+        assertTrue(sessions.accessToken() is TokenResult.SignInRequired)
+    }
+
+    @Test fun logoutRefreshIsNeverSaved() = runBlocking {
+        val store = MemoryStore(stored("expired", 0L))
+        val http = FakeHttp(mapOf(
+            "/token" to HttpResponse(200, sessionJson("renewed")),
+            "/logout" to HttpResponse(204, ""),
+        ))
+        holder(store, http).signOut()
+        assertEquals(2, http.calls.size)
+        assertEquals("Bearer renewed", http.requestHeaders.last()["Authorization"])
+        assertEquals(null, store.session)
+    }
+
+    @Test fun logoutAfterConcurrentRefreshClearsNewestSessionBeforeNetwork() = runBlocking {
+        val store = MemoryStore(stored("expired", 0L))
+        val refreshing = CompletableDeferred<Unit>()
+        val resume = CompletableDeferred<Unit>()
+        var observedToken: String? = null
+        var clearedFirst = false
+        val http = object : HttpPoster {
+            override suspend fun get(url: String, headers: Map<String, String>) = error("unexpected GET")
+            override suspend fun post(url: String, body: String, headers: Map<String, String>): HttpResponse {
+                if (url.contains("/token")) {
+                    refreshing.complete(Unit)
+                    resume.await()
+                    return HttpResponse(200, sessionJson("renewed"))
+                }
+                observedToken = headers["Authorization"]
+                clearedFirst = store.session == null
+                throw java.io.IOException("offline")
+            }
+        }
+        val sessions = SessionHolder(SupabaseAuth("https://test.invalid", "test", http), store)
+        val refresh = async { sessions.accessToken() }
+        refreshing.await()
+        val logout = async { sessions.signOut() }
+        resume.complete(Unit)
+        refresh.await()
+        logout.await()
+        assertEquals("Bearer renewed", observedToken)
+        assertTrue(clearedFirst)
+        assertEquals(null, store.session)
+    }
+
+    @Test fun onlyRecentInteractiveLoginOfCurrentAccountCounts() = runBlocking {
+        var ms = 0L
+        val store = MemoryStore(stored("expired", 0L))
+        val http = FakeHttp(mapOf("/token" to HttpResponse(200, sessionJson("new", anonymous = false))))
+        val sessions = holder(store, http, monotonicMs = { ms })
+        sessions.accessToken()
+        assertEquals(false, sessions.recentlySignedIn("user-1"))
+        sessions.signInWithGoogle("sample")
+        assertEquals(true, sessions.recentlySignedIn("user-1"))
+        assertEquals(false, sessions.recentlySignedIn("other"))
+        assertEquals(false, holder(store, http).recentlySignedIn("user-1"))
+        ms = 300_000L
+        assertEquals(false, sessions.recentlySignedIn("user-1"))
+        sessions.signInWithGoogle("sample")
+        sessions.signOut()
+        assertEquals(false, sessions.recentlySignedIn("user-1"))
+    }
+
+    @Test fun failedSecureWritesNeverReportSuccess() = runBlocking {
+        val store = object : AuthSessionStore {
+            override suspend fun load(): AuthSession? = null
+            override suspend fun save(session: AuthSession) = error("no device key")
+            override suspend fun clear() = Unit
+        }
+        val http = FakeHttp(mapOf("/token" to HttpResponse(200, sessionJson("fresh"))))
+        val sessions = SessionHolder(SupabaseAuth("https://test.invalid", "test", http), store)
+        assertTrue(sessions.signInWithGoogle("sample") is TokenResult.Unavailable)
+        assertEquals(false, sessions.recentlySignedIn("user-1"))
     }
 }

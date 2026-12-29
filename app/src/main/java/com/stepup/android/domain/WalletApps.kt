@@ -55,8 +55,7 @@ private val EVM_ADDRESS = Regex("^0x[0-9a-fA-F]{40}$")
 data class WalletLinkRequest(val user: String, val nonce: String) {
     /** 연결 페이지 주소 — [base] 는 웹 지갑 페이지(https). 꼴이 맞지 않으면 null */
     fun pageUrl(base: String): String? {
-        val page = base.trim().substringBefore('#').substringBefore('?')
-        if (!page.startsWith("https://")) return null
+        val page = com.stepup.android.core.WalletPage.approvedBase(base) ?: return null
         return "$page?l=$user.$nonce"
     }
 

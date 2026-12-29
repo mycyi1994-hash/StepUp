@@ -679,7 +679,7 @@ private fun ShareRow(share: Boolean, onShare: (Boolean) -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(stringResource(if (share) R.string.run_cr_share_on else R.string.run_cr_share_off),
                     style = runTextStyle(15.sp, t.text, FontWeight.Bold))
-                Text(stringResource(if (share) R.string.run_my_share_on else R.string.run_my_share_off), style = runTextStyle(12.sp, t.label))
+                Text(stringResource(R.string.run_location_notice), style = runTextStyle(12.sp, t.label))
             }
             RunSwitch(share, onShare, Modifier.testTag("party-share-toggle"))
         }

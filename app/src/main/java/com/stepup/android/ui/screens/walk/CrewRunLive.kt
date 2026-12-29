@@ -538,7 +538,7 @@ internal fun ColumnScope.CrewTogetherSheetContent(
         stringResource(R.string.run_crew_share_location), stringResource(if (myShare) R.string.run_my_share_on else R.string.run_my_share_off),
         myShare, onShare, "run-together-share-toggle", Modifier.testTag("run-together-share"),
     )
-    Text(stringResource(R.string.run_together_note), style = runTextStyle(12.sp, c.muted, FontWeight.Normal, 1.45f),
+    Text(stringResource(R.string.run_location_notice), style = runTextStyle(12.sp, c.muted, FontWeight.Normal, 1.45f),
         modifier = Modifier.fillMaxWidth())
     Spacer(Modifier.height(14.dp))
     FreeRunButton(stringResource(R.string.common_confirm), onClose, Modifier.fillMaxWidth().testTag("run-together-close"))

@@ -99,8 +99,8 @@ jobs:
           DEPLOY_MODE: ${{ inputs.full && 'full' || 'new' }}
         run: |
           if [ -z "$SUPABASE_DB_URL" ]; then
-            echo "::warning::SUPABASE_DB_URL 비밀이 없어 건너뜁니다. 새 마이그레이션을 SQL Editor 에 직접 붙여넣으세요."
-            exit 0
+            echo "::error::운영 DB 배포 설정을 확인하세요"
+            exit 1
           fi
           command -v psql >/dev/null || { sudo apt-get update -q && sudo apt-get install -yq postgresql-client; }
           scripts/deploy-migrations.sh

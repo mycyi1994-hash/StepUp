@@ -1,0 +1,11 @@
+# Optional Play app identity observations
+
+This path is disabled by default. It samples an application process after a server-confirmed PRO upload. It does not attest an individual route, prove physical activity, credit a reward or change a user's eligibility. No run, wallet, location, or device identifier is sent by the client. The Supabase authentication header identifies the caller only for server-side verification. The verifier does not request or log device labels.
+
+1. Check the applicable disclosure, consent and quota requirements before enabling. Link the Play Console app to a Google Cloud project with the Play Integrity API enabled. Use a dedicated service account limited to this integration.
+2. Deploy the function with Supabase authentication. Store PLAY_ATTEST_SERVICE_ACCOUNT (service-account JSON), PLAY_ATTEST_CHALLENGE_KEY (independent high-entropy secret of at least 32 random bytes encoded as base64url) and PLAY_ATTEST_CERT_SHA256 (comma-separated base64url SHA-256 digests of approved Play app signing certificates, including the required rotation history) only in the server secret store. Keep request body and authorization header logging disabled. Set rate limits at the gateway and quota notifications in Google Cloud.
+3. Set PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER in the release build environment or use the Gradle property stepupPlayIntegrityCloudProjectNumber. A Play-installed release is required. Debug, QA, preview and unconfigured release variants exclude the SDK path. Verify an internal Play deployment with test verdicts before any rollout.
+4. Confirm disabled, offline and unavailable cases leave existing upload and credit results unchanged. Only grouped counts of ten observations per running function isolate are logged. Short-lived isolates may drop partial counts. This signal is unsuitable for accounting or enforcement. Remove server configuration to stop issuing challenges and omit the project number from subsequent builds to remove the observer.
+5. Run the offline checks with `node --test attester/test/play-attest.test.js` from the repository root.
+
+The signed, user-bound challenge expires in two minutes. Standard Integrity's server decoding supplies replay protection for the actual token. Challenges are stateless and not a one-time authorization grant. No database records are created by this function.

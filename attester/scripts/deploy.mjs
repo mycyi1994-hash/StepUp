@@ -8,6 +8,10 @@
 //   없으면(wrangler login): CLOUDFLARE_ACCOUNT_ID 를 직접 줘야 한다(대시보드 주소의 계정 ID).
 // 뒤에 붙인 인자는 wrangler deploy 로 넘긴다(예: -- --var COMMIT_SHA:abc).
 import { spawnSync } from 'node:child_process'
+import { readFileSync } from 'node:fs'
+import { checkLimiterBinding } from './limiter-binding.mjs'
+
+checkLimiterBinding(readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8'))
 
 const want = process.env.WORKER_SUBDOMAIN || 'gana003'
 const token = process.env.CLOUDFLARE_API_TOKEN

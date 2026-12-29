@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_minimal_notification">Minimal run notifications</string>
+    <string name="run_minimal_desc">Hide distance, pace and controls in notifications. Unlock your phone and open the app to view or pause your run.</string>
+    <string name="run_archive">Earlier runs</string>
+    <string name="run_archive_auth">Set up a screen lock and verify your identity to view earlier runs.</string>
+    <string name="run_archive_note">These summaries on this phone predate account separation. They stay separate from your account.</string>
+    <string name="run_archive_more">Show more</string>
+    <string name="run_location_notice">Only turn sharing on if you want others in this run to see your location and distance. StepUp still receives your location to check group runs.</string>
+    <string name="run_backup_notice">Runs on this phone are excluded from automatic backups. Check pending uploads before switching phones. Keep this phone until you have saved any local records you need.</string>
+</resources>

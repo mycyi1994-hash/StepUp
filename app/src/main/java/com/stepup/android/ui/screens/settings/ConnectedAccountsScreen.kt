@@ -1,6 +1,10 @@
 package com.stepup.android.ui.screens.settings
 
+import android.app.Activity
+import android.app.KeyguardManager
 import android.content.Context
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import android.net.ConnectivityManager
 import android.net.NetworkCapabilities
 import androidx.compose.foundation.background
@@ -102,6 +106,10 @@ fun ConnectedAccountsScreen(
     val context = LocalContext.current
     var reads by remember { mutableIntStateOf(0) }
     var signedIn by remember { mutableStateOf<Boolean?>(null) }
+    var displayedOwner by remember { mutableStateOf<String?>(null) }
+    // Deliberately do not restore a pending deletion across recreation.
+    var deletionOwner by remember { mutableStateOf<String?>(null) }
+    var pendingUnlock by remember { mutableStateOf<String?>(null) }
     // 이은 소셜 계정 — 이 폰의 로그인에 적힌 사용자(구글 로그인의 이메일). 본인 화면이라 가리지 않는다
     var account by remember { mutableStateOf<String?>(null) }
     var wallet by remember { mutableStateOf(WalletLink.Checking) }
@@ -115,7 +123,9 @@ fun ConnectedAccountsScreen(
     LaunchedEffect(reads) {
         val now = ServiceLocator.sessionHolder.isSignedIn()
         signedIn = now
-        account = if (now) socialAccountOf(runCatching { ServiceLocator.sessionHolder.currentUser() }.getOrNull())?.let { linked ->
+        val user = if (now) runCatching { ServiceLocator.sessionHolder.currentUser() }.getOrNull() else null
+        displayedOwner = user?.id
+        account = if (now) socialAccountOf(user)?.let { linked ->
             // 카드 이름이 "Google" — 아래 줄은 이은 이메일(모르면 "로그인됨")
             linked.email ?: context.getString(R.string.pv3_google_signed_in)
         } else null
@@ -142,6 +152,42 @@ fun ConnectedAccountsScreen(
         loggingOut = true
         // 서버 기록은 그대로 — 이 폰의 로그인 · 사본만 지우고 로그인 첫 화면으로
         scope.launch { withContext(NonCancellable) { forgetAccountOnPhone(context) } }
+    }
+
+    fun deleteConfirmed(owner: String) {
+        scope.launch {
+            val outcome = try {
+                ServiceLocator.server.deleteAccount(owner)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                AccountDeletion.Unknown
+            }
+            when (outcome) {
+                AccountDeletion.Deleted -> {
+                    // 로그인 표시를 지우는 순간 첫 화면이 로그인으로 바뀌며 이 화면이 닫히고, 이 코루틴도
+                    // 함께 취소된다. 그 뒤에 지우면 앞 계정의 잔고 · 신발 · 키 · 몸무게가 남을 수 있다 —
+                    // 폰에 남은 것을 취소되지 않게 먼저 다 지우고, 로그인 표시는 맨 마지막에 지운다.
+                    // 서버 계정이 사라졌다 — 이 폰의 로그인 · 사본도 지운다
+                    withContext(NonCancellable) { forgetAccountOnPhone(context) }
+                    step = DeleteStep.Closed
+                }
+                AccountDeletion.NotDeleted -> step = DeleteStep.Failed
+                AccountDeletion.Unknown -> step = DeleteStep.Unknown
+            }
+        }
+    }
+
+    val unlock = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
+        val owner = pendingUnlock
+        pendingUnlock = null
+        if (owner != null && step == DeleteStep.Deleting) {
+            if (result.resultCode == Activity.RESULT_OK && owner == deletionOwner) {
+                deleteConfirmed(owner)
+            } else {
+                step = DeleteStep.Confirm
+            }
+        }
     }
 
     fun delete() {
@@ -171,25 +217,35 @@ fun ConnectedAccountsScreen(
             }
             return
         }
-        scope.launch {
-            val outcome = try {
-                ServiceLocator.server.deleteAccount()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                AccountDeletion.Unknown
-            }
-            when (outcome) {
-                AccountDeletion.Deleted -> {
-                    // 로그인 표시를 지우는 순간 첫 화면이 로그인으로 바뀌며 이 화면이 닫히고, 이 코루틴도
-                    // 함께 취소된다. 그 뒤에 지우면 앞 계정의 잔고 · 신발 · 키 · 몸무게가 남을 수 있다 —
-                    // 폰에 남은 것을 취소되지 않게 먼저 다 지우고, 로그인 표시는 맨 마지막에 지운다.
-                    // 서버 계정이 사라졌다 — 이 폰의 로그인 · 사본도 지운다
-                    withContext(NonCancellable) { forgetAccountOnPhone(context) }
-                    step = DeleteStep.Closed
+        val owner = deletionOwner
+        if (owner.isNullOrBlank() || owner != displayedOwner) {
+            step = DeleteStep.Failed
+            return
+        }
+        val guard = context.getSystemService(KeyguardManager::class.java)
+        if (guard?.isDeviceSecure == true) {
+            try {
+                // Also supports Android 8–10 without requiring a biometric enrollment.
+                @Suppress("DEPRECATION")
+                val intent = guard.createConfirmDeviceCredentialIntent(context.getString(R.string.set_delete_title), null)
+                if (intent == null) {
+                    step = DeleteStep.Failed
+                    return
                 }
-                AccountDeletion.NotDeleted -> step = DeleteStep.Failed
-                AccountDeletion.Unknown -> step = DeleteStep.Unknown
+                pendingUnlock = owner
+                unlock.launch(intent)
+            } catch (_: Exception) {
+                pendingUnlock = null
+                step = DeleteStep.Failed
+            }
+        } else {
+            // No device lock. Only an interactive login on this phone counts as verification.
+            scope.launch {
+                if (ServiceLocator.sessionHolder.recentlySignedIn(owner)) {
+                    deleteConfirmed(owner)
+                } else {
+                    step = DeleteStep.Failed
+                }
             }
         }
     }
@@ -197,13 +253,14 @@ fun ConnectedAccountsScreen(
     ConnectedAccountsContent(
         signedIn = signedIn, account = account, wallet = wallet, walletGift = walletGift, step = step, contactOpen = contactOpen,
         onBack = onBack, onConnectWallet = onConnectWallet,
-        onAskDelete = { step = DeleteStep.Confirm }, onDelete = ::delete,
+        onAskDelete = { deletionOwner = displayedOwner; step = DeleteStep.Confirm }, onDelete = ::delete,
         logoutOpen = logoutOpen, loggingOut = loggingOut,
         onAskLogout = { logoutOpen = true }, onLogout = ::logout,
         onCloseLogout = { if (!loggingOut) logoutOpen = false },
         onCloseDelete = {
             if (step != DeleteStep.Deleting) {
                 val wasUnknown = step == DeleteStep.Unknown
+                deletionOwner = null
                 step = DeleteStep.Closed
                 // 결과를 모른 채 닫으면 계정 상태를 다시 읽는다(다시 지우지는 않는다)
                 if (wasUnknown) reads++
@@ -376,10 +433,11 @@ private fun DeleteAccountSheet(step: DeleteStep, onDelete: () -> Unit, onDismiss
             }
         }
         Text(stringResource(R.string.set_delete_crew_leader), style = runTextStyle(15.sp, t.label, FontWeight.Medium, 1.45f))
-        // 크루 채팅은 지우지 않고 작성자만 비운다(0058) — 지워지는 목록에 없는 것을 따로 알린다
+        // 계정과 연결이 끊긴 뒤 남는 정보도 삭제 전에 알린다
         Text(stringResource(R.string.set_delete_crew_chat), style = runTextStyle(15.sp, t.label, FontWeight.Medium, 1.45f))
         BlueSheetDivider()
         Text(stringResource(R.string.set_delete_cannot_undo), style = runTextStyle(17.sp, t.dangerText, FontWeight.Bold))
+        Text(stringResource(R.string.set_delete_auth_notice), style = runTextStyle(15.sp, t.label, FontWeight.Medium, 1.45f))
         Text(stringResource(R.string.set_delete_phone_note), style = runTextStyle(15.sp, t.text.copy(alpha = 0.9f), FontWeight.Medium, 1.45f))
         if (step == DeleteStep.Failed) {
             Text(
@@ -457,6 +515,7 @@ internal suspend fun forgetAccountOnPhone(context: Context) {
     runCatching { ServiceLocator.pushRegistrar.unregister() }
     // 출발 전인 긴급 퀘스트 참여도 취소한다 — 로그아웃한 계정이 참여 인원에 남지 않게(잠깐만 기다린다)
     runCatching { kotlinx.coroutines.withTimeoutOrNull(4_000L) { com.stepup.android.data.repo.UrgentQuestStore.leaveBeforeSignOut() } }
+    runCatching { ServiceLocator.userPrefs.clearPartyShareConsent() }
     ServiceLocator.sessionHolder.signOut()
     // 앞 계정의 잔고 · 신발 사본도 이 폰에서 지운다
     ServiceLocator.economySync.clearLocal()

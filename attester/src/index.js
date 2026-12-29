@@ -34,7 +34,8 @@ import { registerWaitlist } from './waitlist.js'
  * 피해 간다. 작업 실행 · 지갑 연결은 로그인 확인 뒤 계정 번호로도 센다.
  */
 async function limitUser(env, userId) {
-  if (!env.RATE_LIMITER || !userId) return false
+  if (!userId) throw new HttpError(401, '로그인이 필요합니다')
+  requireLimiter(env)
   const { success } = await env.RATE_LIMITER.limit({ key: `user:${userId}` })
   return !success
 }
@@ -65,9 +66,13 @@ function json(request, env, body, status = 200) {
   })
 }
 
-/** 사용자(또는 IP)별 요청 수 제한. wrangler.toml 의 RATE_LIMITER 가 있으면 쓴다. */
+/** 배포 환경에 요청 제한이 없으면 새 요청 처리를 보류한다. 정기 장부 대조는 계속한다. */
+function requireLimiter(env) {
+  if (typeof env.RATE_LIMITER?.limit !== 'function') throw new HttpError(503, '잠시 뒤에 다시 해 주세요')
+}
+
 async function rateLimited(request, env) {
-  if (!env.RATE_LIMITER) return false
+  requireLimiter(env)
   const key = request.headers.get('cf-connecting-ip') ?? 'unknown'
   const { success } = await env.RATE_LIMITER.limit({ key })
   return !success
@@ -114,6 +119,7 @@ export default {
 
     try {
       if (url.pathname === '/health' && request.method === 'GET') {
+        requireLimiter(env)
         const c = clients(env)
         return json(request, env, {
           ok: true,
@@ -137,7 +143,7 @@ export default {
       // 번호를 바꿔 가며 두드려 인덱서와 같이 쓰는 RPC 를 막지 못하게.
       const meta = url.pathname.match(/^\/v([23])\/meta\/([^/]+)$/)
       if (meta && request.method === 'GET') {
-        return metadataResponse(request, env, ctx, url, meta[2], meta[1])
+        return await metadataResponse(request, env, ctx, url, meta[2], meta[1])
       }
 
       const profileLink = request.method === 'POST' && url.pathname === '/v2/profile/link'
@@ -169,7 +175,7 @@ export default {
       return json(request, env, { ok: false, error: '없는 경로입니다' }, 404)
     } catch (e) {
       if (e instanceof HttpError) return json(request, env, { ok: false, error: e.message }, e.status)
-      console.error('attester error', e?.message) // 키나 토큰은 찍지 않는다
+      console.error('attester error') // 키나 토큰은 찍지 않는다
       return json(request, env, { ok: false, error: '잠시 뒤에 다시 해 주세요' }, 500)
     }
   },

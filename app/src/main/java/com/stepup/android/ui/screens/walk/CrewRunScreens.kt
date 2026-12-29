@@ -560,7 +560,7 @@ internal fun ColumnScope.CrewReadyCheckBody(
     onLater: () -> Unit,
 ) {
     val c = crewColors()
-    CrewSheetTitle(stringResource(R.string.run_crew_check_title), body = stringResource(R.string.run_crew_check_body))
+    CrewSheetTitle(stringResource(R.string.run_crew_check_title), body = stringResource(R.string.run_location_notice))
     Spacer(Modifier.height(16.dp))
     CrewCard(padding = 16.dp) {
         Row(Modifier.padding(vertical = 10.dp), verticalAlignment = Alignment.CenterVertically) {
@@ -630,7 +630,7 @@ private fun ColumnScope.FlashReadyCheckBody(
             RunSwitch(share, onShare, Modifier.testTag("crew-ready-check-share"))
         }
     }
-    Text(stringResource(R.string.run_cr_check_note), style = runTextStyle(12.sp, t.muted), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
+    Text(stringResource(R.string.run_location_notice), style = runTextStyle(12.sp, t.muted), modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     Spacer(Modifier.height(16.dp))
     RunButton(stringResource(R.string.run_cr_check_allow), onAllow, Modifier.testTag("crew-ready-check-allow"))
     Spacer(Modifier.height(10.dp))

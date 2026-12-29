@@ -115,7 +115,13 @@ class StepRepository(
     @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
     fun observeLatestSession(): Flow<WalkSessionEntity?> = owner.flatMapLatest { walkSessionDao.observeLatestFor(it) }
 
-    fun observeVerifiedSessions(): Flow<List<WalkSessionEntity>> = walkSessionDao.observeVerifiedSessions()
+    @OptIn(kotlinx.coroutines.ExperimentalCoroutinesApi::class)
+    fun observeVerifiedSessions(): Flow<List<WalkSessionEntity>> =
+        owner.flatMapLatest { who ->
+            walkSessionDao.observeVerifiedSessions().map { rows ->
+                rows.filter { it.recordingOwner == who && who != com.stepup.android.domain.RecordingOwner.LEGACY }
+            }
+        }
 
     /** 세션 누적 운동 시간(초) — 프로필 '총 운동 시간' 표기용 */
     fun observeTotalDurationSec(): Flow<Long> = observeDurationSince(0L)

@@ -95,8 +95,8 @@ class TestUpdatesTest {
         assertEquals(TestUpdates.Failure.SIGNATURE, TestUpdates.compatibility(19025, 19025, listOf("someone-else"), setOf(old)))
         // 데이터베이스가 더 옛 빌드
         assertEquals(TestUpdates.Failure.DOWNGRADE, TestUpdates.compatibility(18025, 19025, listOf(old), setOf(old)))
-        // 서명을 읽지 못한 판은 안드로이드의 답을 따른다
-        assertNull(TestUpdates.compatibility(19025, 19025, emptyList(), setOf(old)))
+        // 서명 정보 누락
+        assertEquals(TestUpdates.Failure.SIGNATURE, TestUpdates.compatibility(19025, 19025, emptyList(), setOf(old)))
     }
 
     @Test fun comingBackFromTheInstallerWithoutTheUpdateOffersItAgain() {
@@ -111,5 +111,27 @@ class TestUpdatesTest {
         )
         // 설치 중이 아니면 그대로
         assertEquals(TestUpdates.State.Available(build), TestUpdates.afterInstallerReturn(TestUpdates.State.Available(build), 60_000))
+    }
+
+    @Test fun releaseInfoIsBoundToTheFileAndVersion() {
+        val pair = java.security.KeyPairGenerator.getInstance("EC").apply { initialize(256) }.generateKeyPair()
+        val encoder = java.util.Base64.getEncoder()
+        val pub = encoder.encodeToString(pair.public.encoded)
+        val file = File.createTempFile("stepup-", ".apk")
+        try {
+            file.writeText("abc")
+            val digest = "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"
+            val signing = java.security.Signature.getInstance("SHA256withECDSA")
+            signing.initSign(pair.private)
+            signing.update("stepup-qa-v1|123|abc1234|18033|$digest".toByteArray())
+            val info = TestBuild(123, "abc1234", "1.0", 18033, digest, encoder.encodeToString(signing.sign()))
+            assertTrue(TestUpdates.verifiedInfo(info, pub))
+            assertFalse(TestUpdates.verifiedInfo(info))
+            assertFalse(TestUpdates.verifiedInfo(info.copy(versionCode = 18034), pub))
+            assertFalse(TestUpdates.verifiedInfo(info.copy(signature = ""), pub))
+            assertTrue(TestUpdates.matchesFile(file, digest))
+            file.writeText("abcd")
+            assertFalse(TestUpdates.matchesFile(file, digest))
+        } finally { file.delete() }
     }
 }

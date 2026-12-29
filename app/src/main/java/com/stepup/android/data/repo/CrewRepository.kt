@@ -439,6 +439,7 @@ class CrewRepository(
      * 기본은 러닝 상태 알림이 적어 둔 방([CrewRunLedger])
      */
     private val ranParty: (Long) -> Boolean = { CrewRunLedger.ran(it) },
+    private val rememberShare: suspend (String, Boolean) -> Unit = { _, _ -> },
 ) {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -458,6 +459,7 @@ class CrewRepository(
     val sync: StateFlow<CrewSyncState> = _sync
 
     private val refreshLock = Mutex()
+    private val shareLock = Mutex()
 
     /** 계정이 바뀔 때마다 늘어난다 — 바뀌기 전에 보낸 목록 요청의 답(앞 계정 것)을 버린다 */
     @Volatile private var accountEpoch = 0
@@ -912,7 +914,7 @@ class CrewRepository(
                                 // 새 대기실 안내(놓친 출발)는 그사이 연결이 잠깐 끊겨 "다시 시도"가 대신 보였어도 되살린다
                                 problem = notice.takeIf { now.problem == notice || now.problem == PartyProblem.NETWORK },
                                 // 위치 공유 기본값은 물을 때마다 서버가 받을 때까지 보낸다(poll) — 한 번 보내고 잃으면 고른 값이 방에 없었다
-                                pendingShare = true.takeIf { share },
+                                pendingShare = share, // 이전 방에 남은 켜짐도 새 동의가 없으면 끈다
                             )
                         }
                         if (!entered) {
@@ -1135,7 +1137,13 @@ class CrewRepository(
                 // 이번 차례의 보내기가 하나라도 서버에 닿지 못하면 바로 끊겼다고 적고, 남은 보내기는 건너뛰어 방 상태부터 묻는다.
                 // 묻는 사이 "다시 연결"(null)을 누르면 걸려 있던 것을 두고 처음부터 다시 한다
                 var reached = true
-                if (before.phase == PartyPhase.RUNNING && running) {
+                // 공유 해제가 확인되기 전에는 새 좌표를 보내지 않는다. 서버가 거부해도 다음 조회에서 다시 맞춘다.
+                val share = before.pendingShare
+                if (share != null) {
+                    val sent = ask { partyApi.share(partyId, share) } ?: continue
+                    reached = sent !is ServerResult.Retry
+                }
+                if (reached && share != false && before.phase == PartyPhase.RUNNING && running) {
                     // GPS 를 잃었으면(마지막 점이 오래됐다) 위치 없이 보낸다 — 서버가 옛 점을 지워 다른 사람에게 지금
                     // 위치처럼 보이지 않게
                     val here = currentLocation()
@@ -1147,13 +1155,6 @@ class CrewRepository(
                         val live = ask { partyApi.live(partyId, km.coerceIn(0.0, 300.0)) } ?: continue
                         reached = live !is ServerResult.Retry
                     }
-                }
-                // 대기실에서는 자리를 보내지 않는다(사용자 결정 2026-12-01 — 대기실에서 남의 자리는 보이지 않는다. 서버도 적지 않는다, 0132)
-                // 위치 공유 선택이 아직 서버에 닿지 않았으면 다시 보낸다(서버 값이 같아질 때까지)
-                val share = before.pendingShare
-                if (reached && share != null) {
-                    val sent = ask { partyApi.share(partyId, share) } ?: continue
-                    reached = sent !is ServerResult.Retry
                 }
                 if (partyOffline(missed = !reached, heardAtMs = heardAt, nowMs = monotonicMs())) markOffline(partyId)
                 // 이 물음을 보낸 때 — 그 뒤에 닿은 내 준비 값보다 옛 답이면 내 준비 칸은 쓰지 않는다(applyRoom)
@@ -1560,15 +1561,22 @@ class CrewRepository(
      * 끄면 서버가 바로 다른 사람에게서 가린다(0037).
      */
     fun setMyShare(share: Boolean) {
-        val id = _party.value.partyId ?: return
+        val current = _party.value
+        val id = current.partyId ?: return
+        val epoch = accountEpoch
+        val userId = current.members.firstOrNull { it.isMe }?.id
         // 서버가 받을 때까지 물을 때마다 다시 보낸다(poll) — 한 번 실패한 끄기가 서버의 "켬"으로 되돌아가지 않게
         _party.update { now ->
             if (now.partyId != id) now
             else now.copy(pendingShare = share, members = now.members.map { if (it.isMe) it.copy(sharing = share) else it })
         }
         scope.launch {
-            partyApi.share(id, share)
-            wake.trySend(Unit)
+            shareLock.withLock {
+                if (epoch != accountEpoch || _party.value.partyId != id) return@launch
+                if (_party.value.pendingShare != null && _party.value.pendingShare != share) return@launch
+                if (userId != null) runCatching { rememberShare(userId, share) }
+                if (epoch == accountEpoch && _party.value.partyId == id) wake.trySend(Unit)
+            }
         }
     }
 

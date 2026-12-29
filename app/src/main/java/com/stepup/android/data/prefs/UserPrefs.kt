@@ -20,10 +20,7 @@ import kotlinx.coroutines.flow.map
 // 로그인 세션이 사라진다. ServiceLocator 의 DB 파일명과 같은 이유다.
 private val Context.dataStore by preferencesDataStore(name = "strideup_prefs")
 
-// 로그인 세션만 따로 둔 파일. 백업에서 이 파일만 뺀다(res/xml/backup_rules ·
-// data_extraction_rules) — 백업 파일을 손에 넣은 사람이 로그인까지 가져가지 못하게.
-// 설정 파일(strideup_prefs)은 그대로 백업된다: 통째로 빼면 거래소 커서가 사라져
-// 거래 줄이 다시 들어온다.
+// 로그인 세션은 별도 파일에 둔다. 이 파일과 strideup_prefs 모두 백업과 기기 이전에서 제외한다.
 private val Context.authDataStore by preferencesDataStore(name = "stepup_auth")
 
 data class ExperiencePreferences(
@@ -117,7 +114,9 @@ class UserPrefs(
         val SIGN_IN_AGAIN = booleanPreferencesKey("sign_in_again")
         val S2_SETUP_SEEN = booleanPreferencesKey("s2_setup_seen")
         val WEATHER_BACKGROUND = booleanPreferencesKey("weather_background")
-        val PARTY_SHARE_LOCATION = booleanPreferencesKey("party_share_location")
+        val PARTY_SHARE_LOCATION = booleanPreferencesKey("party_share_location") // 이전 설치의 공통값. 읽지 않는다.
+        val PARTY_SHARE_OWNER = stringPreferencesKey("party_share_owner")
+        val MINIMAL_RUN_NOTIFICATION = booleanPreferencesKey("minimal_run_notification")
         val EXITED_PARTIES = stringPreferencesKey("exited_parties")
         val RUN_MODE = stringPreferencesKey("run_mode")
         val BODY_HEIGHT_CM = intPreferencesKey("body_height_cm")
@@ -709,31 +708,30 @@ class UserPrefs(
 
     // ── 로그인 세션 ──────────────────────────────────────────
     //
-    // 서버가 준 출입증을 그대로 담아 둔다. 앱을 껐다 켜도 로그인이 유지되어야
-    // 하고, 유지되지 않으면 그 사람의 서버 기록에 다시 닿지 못한다.
-
-    //
-    // 세션은 백업에서 빠지는 별도 파일(stepup_auth)에 둔다. 예전 버전은 설정 파일에
-    // 두었으므로, 처음 읽을 때 옮기고 설정 파일에서는 지운다.
-
-    suspend fun authSessionJson(): String {
-        val current = authStore.data.map { it[Keys.AUTH_SESSION] ?: "" }.first()
-        if (current.isNotBlank()) return current
-        val legacy = store.data.map { it[Keys.AUTH_SESSION] ?: "" }.first()
-        if (legacy.isBlank()) return ""
-        val adopt = legacySessionAdoptable()
-        if (adopt) authStore.edit { it[Keys.AUTH_SESSION] = legacy }
+    // 세션을 보호하는 PrefsAuthSessionStore만 여기에서 읽고 쓴다.
+    // 예전 설정 파일의 평문은 새 파일에 복사하지 않는다. 암호화한 값의 저장이 끝난 뒤 지운다.
+    internal suspend fun storedAuthSession(): String {
+        val current = authStore.data.first()[Keys.AUTH_SESSION]
+        val legacy = store.data.first()[Keys.AUTH_SESSION]
+        if (current != null) {
+            // 앱이 두 파일을 갱신하는 도중 종료됐다면 남은 사본을 정리한다.
+            if (legacy != null) store.edit { it.remove(Keys.AUTH_SESSION) }
+            return current
+        }
+        if (legacy.isNullOrBlank()) return ""
+        if (legacySessionAdoptable()) return legacy
         store.edit { it.remove(Keys.AUTH_SESSION) }
-        return if (adopt) legacy else ""
+        return ""
     }
 
-    suspend fun setAuthSessionJson(json: String) {
-        authStore.edit { it[Keys.AUTH_SESSION] = json }
+    internal suspend fun setEncryptedAuthSession(envelope: String) {
+        authStore.edit { it[Keys.AUTH_SESSION] = envelope }
         store.edit { it.remove(Keys.AUTH_SESSION) }
     }
 
-    suspend fun clearAuthSession() {
-        authStore.edit { it.remove(Keys.AUTH_SESSION) }
+    internal suspend fun clearAuthSession() {
+        // 빈 값으로 로그아웃을 먼저 확정한다. 남아 있던 옛 사본이 다시 살아나지 않게 한다.
+        authStore.edit { it[Keys.AUTH_SESSION] = "" }
         store.edit { it.remove(Keys.AUTH_SESSION) }
     }
 
@@ -1071,11 +1069,27 @@ class UserPrefs(
         store.edit { it[Keys.WEATHER_BACKGROUND] = on }
     }
 
-    /** 파티런에서 "달리는 동안 내 위치 보이기"를 마지막에 켰는지 — 다음 방에 들어갈 때 그대로 */
-    val partyShareLocation: Flow<Boolean> = store.data.map { it[Keys.PARTY_SHARE_LOCATION] ?: false }
+    /** 이전 계정이나 소유자 미상의 기록에 위치 공유 선택을 적용하지 않는다. */
+    suspend fun partyShareLocation(owner: String): Boolean =
+        com.stepup.android.domain.PartyLocationConsent.appliesTo(owner, store.data.first()[Keys.PARTY_SHARE_OWNER])
 
-    suspend fun setPartyShareLocation(on: Boolean) {
-        store.edit { it[Keys.PARTY_SHARE_LOCATION] = on }
+    suspend fun setPartyShareLocation(owner: String, on: Boolean) {
+        store.edit { prefs ->
+            prefs.remove(Keys.PARTY_SHARE_LOCATION)
+            if (on && com.stepup.android.domain.RecordingOwner.userId(owner) != null) {
+                prefs[Keys.PARTY_SHARE_OWNER] = owner
+            } else {
+                prefs.remove(Keys.PARTY_SHARE_OWNER)
+            }
+        }
+    }
+
+    suspend fun clearPartyShareConsent() = setPartyShareLocation("", false)
+
+    val minimalRunNotification: Flow<Boolean> = store.data.map { it[Keys.MINIMAL_RUN_NOTIFICATION] ?: false }
+
+    suspend fun setMinimalRunNotification(on: Boolean) {
+        store.edit { it[Keys.MINIMAL_RUN_NOTIFICATION] = on }
     }
 
     /** 러닝을 마치고 나온 함께 달리기 방(최근 20개) — 나가기가 서버에 닿지 않았어도 그 방에 다시 붙지 않게 */

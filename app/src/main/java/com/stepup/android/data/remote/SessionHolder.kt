@@ -1,5 +1,9 @@
 package com.stepup.android.data.remote
 
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 
@@ -38,6 +42,25 @@ class SessionHolder(
     // 여러 화면이 동시에 요청하면 갱신이 겹친다. 겹치면 한쪽의 refresh token 이
     // 무효가 되어 그 요청부터 로그아웃된다. 한 번에 하나만 들어가게 한다.
     private val mutex = Mutex()
+    private data class SignIn(val userId: String, val at: Long, val seconds: Long)
+    private var interactiveSignIn: SignIn? = null
+
+    /** Background refresh and app restarts never count as a new interactive login. */
+    suspend fun recentlySignedIn(userId: String): Boolean = mutex.withLock {
+        val signIn = interactiveSignIn ?: return@withLock false
+        signIn.userId == userId && store.load()?.user?.id == userId &&
+            monotonicMs() - signIn.at in 0L until 300_000L && now() - signIn.seconds in 0L until 300L
+    }
+
+    private suspend fun persist(session: AuthSession): Boolean = try {
+        store.save(session)
+        true
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        // A failed secure write must not be reported as a successful login.
+        false
+    }
 
     /**
      * 네트워크 문제로 갱신하지 못한 때(단조 ms)와 그 까닭 — [REFRESH_PAUSE_MS] 동안은 다시 두드리지 않고 바로 "나중에"를
@@ -71,7 +94,7 @@ class SessionHolder(
                 val merged = refreshed.session.copy(
                     user = refreshed.session.user ?: current.user,
                 )
-                store.save(merged)
+                if (!persist(merged)) return@withLock TokenResult.Unavailable("로그인을 저장할 수 없습니다")
                 TokenResult.Ok(merged.accessToken, merged.user?.id)
             }
 
@@ -100,7 +123,8 @@ class SessionHolder(
             is AuthResult.Ok -> {
                 val session = result.session
                 refreshFailure = null
-                store.save(session)
+                if (!persist(session)) return@withLock TokenResult.Unavailable("로그인을 저장할 수 없습니다")
+                interactiveSignIn = session.user?.id?.takeIf { it.isNotBlank() }?.let { SignIn(it, monotonicMs(), now()) }
                 TokenResult.Ok(session.accessToken, session.user?.id)
             }
             is AuthResult.Rejected -> TokenResult.SignInRequired(result.reason)
@@ -119,10 +143,14 @@ class SessionHolder(
         mutex.withLock {
             val current = store.load()
             if (current != null && current.accessToken == accessToken) {
-                store.save(current.copy(expiresAt = 0))
+                persist(current.copy(expiresAt = 0))
             }
         }
     }
+
+    /** Optional observations must never refresh credentials or delay an authenticated request. */
+    internal suspend fun observationToken(): String? =
+        store.load()?.takeUnless { it.needsRefresh(now(), 60) }?.accessToken
 
     suspend fun currentUserId(): String? = store.load()?.user?.id
 
@@ -144,10 +172,24 @@ class SessionHolder(
     /** 로그인한 적이 있는가. 첫 화면을 로그인으로 띄울지 정하는 근거다. */
     suspend fun isSignedIn(): Boolean = store.load() != null
 
-    /** 로그아웃. 저장된 세션을 지운다. */
-    suspend fun signOut() = mutex.withLock {
-        refreshFailure = null
-        store.clear()
+    /** Clear durable state before any logout network I/O, serialized with refresh and adoption. */
+    suspend fun signOut() = withContext(NonCancellable) {
+        val session = mutex.withLock {
+            refreshFailure = null
+            interactiveSignIn = null
+            try {
+                store.load()
+            } catch (_: Exception) {
+                null
+            } finally {
+                store.clear()
+            }
+        }
+        if (session != null) {
+            // Offline logout still completes. Do not retain credentials in a retry queue.
+            runCatching { withTimeoutOrNull(3_000L) { auth.logoutLocal(session) } }
+        }
+        Unit
     }
 
     companion object {
