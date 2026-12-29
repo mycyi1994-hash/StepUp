@@ -195,27 +195,25 @@ jobs:
           path: built
 
       # 저장소 밖의 새 키로 다시 서명한다(옛 공개 키 → 새 키 서명 이력을 붙여 깔린 앱 위에 그대로 덮어 설치된다).
-      # 키를 아직 넣지 않았으면 전처럼 공개 debug 키 서명 그대로 올리고 경고만 남긴다.
+      # 전용 키가 없으면 기존 배포를 그대로 두고 게시를 중단한다.
       - name: Sign test APK with the private test key
         env:
           TEST_APK_SIGNING_KEY: ${{ secrets.TEST_APK_SIGNING_KEY }}
         run: |
           set -euo pipefail
           if [ -z "$TEST_APK_SIGNING_KEY" ]; then
-            cp built/app-qa.apk StepUp-test.apk
-            cp built/app-storePreview.apk StepUp-store-preview.apk
-            echo "SIGNED_WITH=debug" >> "$GITHUB_ENV"
-            echo "::warning::TEST_APK_SIGNING_KEY 가 없어 공개 debug 키 서명 그대로 올립니다 — docs/TEST-APK-SIGNING.md"
-            exit 0
+            echo "::error::테스트 배포용 서명 설정을 확인하세요"
+            exit 1
           fi
           umask 077
           key="$RUNNER_TEMP/test-apk.pk8"
+          trap 'rm -f "$key"' EXIT
           printf '%s' "$TEST_APK_SIGNING_KEY" | tr -d ' \r\n' | base64 -d > "$key"
           bash tools/sign_test_apk.sh built/app-qa.apk StepUp-test.apk "$key" app/test-apk-signing.x509.pem
           # 스토어 판 미리 보기도 같은 키로 — 깔린 테스트 앱 위에 덮어 깔린다
           bash tools/sign_test_apk.sh built/app-storePreview.apk StepUp-store-preview.apk "$key" app/test-apk-signing.x509.pem
           rm -f "$key"
-          echo "SIGNED_WITH=test-key" >> "$GITHUB_ENV"
+
 
       # 폰에서 주소 하나로 바로 받을 수 있게 릴리스에 붙인다.
       #
@@ -244,7 +242,8 @@ jobs:
           # 출력을 먼저 받아 두고 고른다 — 파이프 중간에서 끊으면 aapt2 가 SIGPIPE 로 죽어 단계가 실패한다
           BADGING=$("$(dirname "$APKSIGNER")/aapt2" dump badging StepUp-test.apk)
           VERSION_CODE=$(grep -oP "^package: .*? versionCode='\K[0-9]+" <<<"$BADGING")
-          printf '{"commitTime":%s,"commit":"%s","version":"%s","versionCode":%s}\n' "$COMMIT_TIME" "$SHORT" "$VERSION" "$VERSION_CODE" > StepUp-test.json
+          DIGEST=$(sha256sum StepUp-test.apk | cut -d ' ' -f1)
+          printf '{"commitTime":%s,"commit":"%s","version":"%s","versionCode":%s,"sha256":"%s"}\n' "$COMMIT_TIME" "$SHORT" "$VERSION" "$VERSION_CODE" "$DIGEST" > StepUp-test.json
           cat StepUp-test.json
 
           # 서명 지문은 공개 값이다. 구글 클라우드에 등록한 값과 맞는지
@@ -253,12 +252,7 @@ jobs:
           # 안드로이드 9 이상이 쓰는 서명(새 키면 새 키)의 지문을 적는다.
           CERTS=$("$APKSIGNER" verify --print-certs StepUp-test.apk)
           SHA1=$(grep -m1 'certificate SHA-1 digest' <<<"$CERTS" | sed 's/.*: //' | tr 'a-f' 'A-F' | sed 's/../&:/g; s/:$//')
-          if [ "$SIGNED_WITH" = "test-key" ]; then
-            SIGNED_NOTE="테스트 전용 키(저장소 밖) — 예전 테스트 APK(공개 debug 키) 위에도 그대로 덮어 설치됩니다(안드로이드 9 이상, 서명 이력 포함)"
-          else
-            SIGNED_NOTE="공개 debug 키 — 테스트 전용 키를 아직 넣지 않았습니다"
-          fi
-
+          SIGNED_NOTE="테스트 전용 키 · Android 9 이상 서명 전환"
           cat > notes.md <<EOF
           **StepUp ${VERSION}** · 테스트 빌드(최적화)
 
@@ -269,6 +263,7 @@ jobs:
           | 빌드(UTC) | $(date -u '+%Y-%m-%d %H:%M') |
           | 패키지 | \`com.stepup.android\` (versionCode ${VERSION_CODE}) |
           | 서명 | ${SIGNED_NOTE} |
+          | APK SHA-256 | ${DIGEST} |
           | 서명 SHA-1 | \`${SHA1}\` |
 
           ## 설치
@@ -277,7 +272,7 @@ jobs:
           처음이면 "출처를 알 수 없는 앱 설치"를 한 번 허용해야 합니다.
 
           > 스토어에 올릴 빌드가 아니라 동작을 보기 위한 것입니다. 스토어 빌드처럼 최적화(R8)해 화면이 끊기지 않게 했고,
-          > 예전 테스트 APK 위에 그대로 덮어 설치됩니다.
+          > Android 9 이상에서 전용 서명으로 전환됩니다. Android 8 기기에서는 Play 테스트 트랙을 이용하세요.
           > 이 파일은 푸시할 때마다 같은 주소에서 최신으로 바뀝니다.
           > 한 번 설치한 뒤로는 앱이 새 버전을 알려 줍니다(내 정보 › 설정 › 테스트 빌드 업데이트).
 

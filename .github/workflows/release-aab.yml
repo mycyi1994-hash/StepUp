@@ -1,9 +1,6 @@
 # Play Console 업로드용 서명된 AAB를 만든다.
 #
-# 서명 자격(RELEASE_KEYSTORE_BASE64 외 3개)이 저장소 시크릿에 없으면
-# 서명 단계를 건너뛰고 서명되지 않은 AAB만 만든다 — 시크릿을 넣기 전에도
-# 파이프라인이 도는지 확인할 수 있어야 하기 때문이다.
-#
+# 배포용 자격과 승인 인증서가 모두 필요하다. 컴파일 검사는 Build APK에서 한다.
 # 시크릿 등록 방법: docs/RELEASE-SIGNING.md
 name: Release AAB
 
@@ -37,28 +34,19 @@ jobs:
       - name: Unit tests
         run: ./gradlew :app:testReleaseUnitTest --stacktrace
 
-      # secrets 컨텍스트는 job 수준 if 에서 못 쓰므로, 여기서 한 번 확인해
-      # 뒤 단계들이 참조할 출력으로 남긴다.
-      - name: Check signing credentials
-        id: signing
+      - name: Require release credentials
         env:
-          KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          READY: ${{ secrets.RELEASE_KEYSTORE_BASE64 != '' && secrets.RELEASE_KEYSTORE_PASSWORD != '' && secrets.RELEASE_KEY_ALIAS != '' && secrets.RELEASE_KEY_PASSWORD != '' && vars.UPLOAD_CERT_SHA256 != '' }}
         run: |
-          if [ -n "$KEYSTORE_B64" ]; then
-            echo "ready=true" >> "$GITHUB_OUTPUT"
-            echo "✓ 릴리즈 서명 자격 확인 — 서명된 AAB를 만듭니다"
-          else
-            echo "ready=false" >> "$GITHUB_OUTPUT"
-            echo "::warning::서명 시크릿이 없어 서명되지 않은 AAB만 만듭니다. docs/RELEASE-SIGNING.md 참고"
-          fi
+          [ "$READY" = true ] || { echo "::error::릴리스 서명 설정이 필요합니다"; exit 1; }
 
       - name: Decode keystore
-        if: steps.signing.outputs.ready == 'true'
         env:
           KEYSTORE_B64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
         run: |
           set -euo pipefail
+          umask 077
           mkdir -p "${RUNNER_TEMP}/signing"
           printf '%s' "$KEYSTORE_B64" | base64 -d > "${RUNNER_TEMP}/signing/upload.jks"
           # 복호화가 실제로 키스토어를 만들었는지 확인한다. base64가 깨져 있으면
@@ -70,25 +58,24 @@ jobs:
 
       - name: Build AAB
         env:
-          RELEASE_KEYSTORE_PATH: ${{ steps.signing.outputs.ready == 'true' && format('{0}/signing/upload.jks', runner.temp) || '' }}
+          RELEASE_KEYSTORE_PATH: ${{ format('{0}/signing/upload.jks', runner.temp) }}
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:bundleRelease --stacktrace
 
-      - name: Verify the AAB is signed
-        if: steps.signing.outputs.ready == 'true'
+      - name: Verify every AAB entry and approved upload certificate
+        env:
+          UPLOAD_CERT_SHA256: ${{ vars.UPLOAD_CERT_SHA256 }}
         run: |
           set -euo pipefail
           AAB=app/build/outputs/bundle/release/app-release.aab
-          # AAB 안에 서명 블록이 들어갔는지 확인한다. 서명되지 않은 번들을
-          # Play Console에 올리면 업로드 자체가 거부된다.
-          if unzip -l "$AAB" | grep -q "META-INF/.*\.RSA\|META-INF/.*\.EC"; then
-            echo "✓ AAB 서명 확인"
-          else
-            echo "::error::AAB가 서명되지 않았습니다."
-            exit 1
-          fi
+          java tools/VerifyBundle.java "$AAB"
+          sha256sum "$AAB" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Remove signing material
+        if: always()
+        run: rm -f "$RUNNER_TEMP/signing/upload.jks"
 
       - name: Upload AAB artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

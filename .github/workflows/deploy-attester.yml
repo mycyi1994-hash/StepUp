@@ -8,7 +8,7 @@
 #   CLOUDFLARE_API_TOKEN   Cloudflare › My Profile › API Tokens › "Edit Cloudflare Workers" 템플릿
 #   토큰은 워커가 도는 계정(stepup-attester.gana003.workers.dev 의 계정)에서 만든다. 다른 계정 토큰이면
 #   배포하지 않고 멈춘다 — 그 계정에는 워커의 키가 없다.
-# 비밀이 없으면 건너뛰기만 하고 실패하지 않는다.
+# 운영 배포 자격이 없으면 실패로 처리한다.
 name: Deploy attester
 
 on:
@@ -66,8 +66,8 @@ jobs:
           if [ "$HAS_TOKEN" = "true" ]; then
             echo "ready=yes" >> "$GITHUB_OUTPUT"
           else
-            echo "ready=no" >> "$GITHUB_OUTPUT"
-            echo "::warning::CLOUDFLARE_API_TOKEN 이 없어 배포를 건너뜁니다. attester 에서 npm run deploy 를 직접 돌리세요."
+            echo "::error::워커 배포 설정을 확인하세요"
+            exit 1
           fi
 
       # 토큰이 살아 있는지, 어떤 권한 · 계정을 보는지 — 배포가 거절될 때 원인을 바로 알 수 있게.
@@ -99,6 +99,5 @@ jobs:
             body=$(curl -fsS https://stepup-attester.${WORKER_SUBDOMAIN}.workers.dev/health || true)
             echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA}\"" && break
           done
-          echo "$body"
           echo "$body" | grep -q "\"commit\":\"${GITHUB_SHA}\"" || { echo "::error::새 버전(${GITHUB_SHA})이 아직 뜨지 않았습니다"; exit 1; }
           echo "$body" | grep -q '"canPause":true' || { echo "::error::긴급 정지 키(GUARDIAN_PRIVATE_KEY)가 없습니다"; exit 1; }
