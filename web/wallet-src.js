@@ -3,10 +3,11 @@ import {
   parseAbi, parseAbiItem, parseSignature, stringToHex,
 } from 'viem'
 import { createEVMClient } from '@metamask/connect-evm'
+import { readLaunch, startLogin, clearLogin, finishLogin } from './wallet-login.js'
 import { SHOE_NAMES_KO } from './shoe-catalog.js'
 import {
   accountRef, blockRanges, createApi, formatSup, jwtClaims, linkRequestFromSearch, opStatusLabel, parseSup, recentTotp, sameWallet,
-  sneakerContractFor, sneakerContracts, tokenFromHash, walletLinkMessage,
+  sneakerContractFor, sneakerContracts, walletLinkMessage,
 } from './wallet-core.js'
 
 // STEPUP 지갑 페이지 — 지갑 연결 · 보너스 뽑기 · 꺼내기 · 넣기.
@@ -41,24 +42,17 @@ const sneakersAbi = parseAbi([
 const RARITY_KO = { COMMON: '일반', RARE: '레어', EPIC: '희귀', LEGENDARY: '레전더리' }
 const transferEvent = parseAbiItem('event Transfer(address indexed from, address indexed to, uint256 indexed tokenId)')
 
-// ── 로그인 토큰 ──
-const STORE = 'stepup.wallet.token'
-let token = tokenFromHash(location.hash)
-if (token) {
-  try { sessionStorage.setItem(STORE, token) } catch {}
-  history.replaceState(null, '', location.pathname + location.search) // 주소창 · 기록에서 지운다
-} else {
-  try { token = sessionStorage.getItem(STORE) } catch {}
-}
-function setToken(t) {
-  token = t
-  try { t ? sessionStorage.setItem(STORE, t) : sessionStorage.removeItem(STORE) } catch {}
-}
+// 로그인 세션은 메모리에만 둔다. 인증 주소는 비동기 요청을 시작하기 전에 지운다.
+let token = null
+const setToken = t => { token = t }
 const api = createApi(config, () => token)
-
-// ── 앱이 지갑 앱 브라우저로 넘긴 연결 요청(?l=계정.확인 번호, 2026-10-18) — 읽고 주소창에서 지운다 ──
 const linkRequest = linkRequestFromSearch(location.search)
-if (linkRequest) history.replaceState(null, '', location.pathname)
+let initialHash = location.hash
+const callback = new URLSearchParams(location.search)
+if (location.search || location.hash) history.replaceState(null, '', location.pathname)
+try { sessionStorage.removeItem('stepup.wallet.token') } catch {}
+window.addEventListener('pagehide', () => { token = null })
+window.addEventListener('pageshow', e => { if (e.persisted) location.reload() })
 
 // ── 화면 ──
 const app = document.querySelector('#app')
@@ -139,11 +133,44 @@ async function ensureChain(provider) {
 }
 
 // ── 단계 1: 로그인 ──
-function renderLogin() {
+function renderLogin(launch = null) {
   app.replaceChildren(card('로그인',
-    el('p', {}, 'STEPUP 앱의 내 정보 › 지갑에서 열면 바로 로그인됩니다.'),
-    el('button', { class: 'primary', onclick: () => { location.href = api.googleLoginUrl(location.origin + location.pathname) } }, '구글로 로그인'),
+    el('p', {}, 'STEPUP 앱과 같은 구글 계정으로 로그인해 주세요.'),
+    el('button', { class: 'primary', onclick: e => guard(e.target, async () => {
+      location.assign(await startLogin(config, location.origin + location.pathname, launch, sessionStorage))
+    }) }, '구글로 로그인'),
   ))
+}
+
+async function begin() {
+  if (linkRequest || !configured) {
+    initialHash = ''
+    return main()
+  }
+  try {
+    if (callback.has('error')) throw new Error()
+    if (callback.has('code')) {
+      if (initialHash || callback.getAll('code').length !== 1) throw new Error()
+      const code = callback.get('code')
+      callback.delete('code')
+      token = await finishLogin(config, code, sessionStorage)
+    } else {
+      clearLogin(sessionStorage)
+      const launch = readLaunch(initialHash)
+      initialHash = ''
+      if (launch) {
+        renderLogin(launch)
+        return
+      }
+    }
+  } catch {
+    initialHash = ''
+    try { clearLogin(sessionStorage) } catch {}
+    setToken(null)
+    app.replaceChildren(card('로그인을 확인하지 못했습니다', el('p', {}, '로그인이 취소됐거나 앱과 계정이 다를 수 있습니다. 앱에서 지갑을 다시 열고 5분 안에 같은 구글 계정으로 로그인해 주세요.')))
+    return
+  }
+  await main()
 }
 
 // ── 단계 2: 2단계 인증 ──
@@ -172,6 +199,9 @@ async function renderMfa() {
     onclick: (e) => guard(e.target, async () => {
       const ch = await api.challenge(factorId)
       const session = await api.verify(factorId, ch.id, code.value.trim())
+      if (!session.access_token || jwtClaims(session.access_token)?.sub !== user.id) {
+        throw Object.assign(new Error(), { status: 401 })
+      }
       setToken(session.access_token)
       say('2단계 인증을 마쳤습니다.')
       await main()
@@ -469,4 +499,4 @@ async function main() {
   }
 }
 
-main()
+begin()

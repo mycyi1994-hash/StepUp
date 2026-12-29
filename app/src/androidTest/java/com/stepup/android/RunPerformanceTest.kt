@@ -224,6 +224,7 @@ class RunPerformanceTest {
     /** 이번 달 기록 24개(경로 있음) — 끝나면 지운다 */
     private fun seedRecords() = runBlocking(Dispatchers.IO) {
         val dao = ServiceLocator.database.walkSessionDao()
+        val owner = ServiceLocator.sessionHolder.recordingOwner()
         val now = System.currentTimeMillis()
         for (i in 1..24) {
             val start = now - i * 3_600_000L
@@ -232,7 +233,7 @@ class RunPerformanceTest {
                     startedAt = start, endedAt = start + 1_500_000, steps = 3_000, durationSec = 1_500,
                     distanceMeters = 3_000.0 + i * 50, calories = 0.0, pointsEarned = 0.0,
                     track = RunTrack.encode(track(start, start + 1_500_000)), faction = MARK,
-                    uploadState = "REJECTED", verdict = "VOID",
+                    recordingOwner = owner, uploadState = "REJECTED", verdict = "VOID",
                 ),
             )
         }

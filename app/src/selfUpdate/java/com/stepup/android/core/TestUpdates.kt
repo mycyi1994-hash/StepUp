@@ -39,6 +39,8 @@ data class TestBuild(
      * 안드로이드가 설치를 막으므로(데이터베이스가 더 새 작업 브랜치 빌드 위) 새 버전으로 알리지 않는다. 0 = 모름(예전 빌드 정보)
      */
     val versionCode: Int = 0,
+    val sha256: String = "",
+    val signature: String = "",
 )
 
 /**
@@ -196,10 +198,38 @@ object TestUpdates {
         else -> State.Available(remote)
     }
 
+    // app/test-apk-signing.x509.pem 의 공개 키. 서명 교체 시 기존 기기의 전환을 먼저 검증한다.
+    private const val APPROVED_KEY = "MFkwEwYHKoZIzj0CAQYIKoZIzj0DAQcDQgAETOvSTqrKZMcB+SwoGIH3Qn/wK+hW0yrk1kbfzMDKeN82F49tsV/qSDHa0w64t7YwfTiuMm4ScDtP04EWLKJ0Hg=="
+
+    internal fun verifiedInfo(build: TestBuild, publicKey: String = APPROVED_KEY): Boolean = runCatching {
+        if (build.commitTime <= 0 || build.versionCode <= 0 || !build.commit.matches(Regex("[0-9a-f]{7}")) ||
+            !build.sha256.matches(Regex("[0-9a-f]{64}")) || build.signature.length !in 64..160) return false
+        val decoder = java.util.Base64.getDecoder()
+        val key = java.security.KeyFactory.getInstance("EC")
+            .generatePublic(java.security.spec.X509EncodedKeySpec(decoder.decode(publicKey)))
+        val verifier = java.security.Signature.getInstance("SHA256withECDSA")
+        verifier.initVerify(key)
+        verifier.update("stepup-qa-v1|${build.commitTime}|${build.commit}|${build.versionCode}|${build.sha256}".toByteArray())
+        verifier.verify(decoder.decode(build.signature))
+    }.getOrDefault(false)
+
+    internal fun matchesFile(file: File, expected: String): Boolean = runCatching {
+        val digest = MessageDigest.getInstance("SHA-256")
+        file.inputStream().buffered().use { stream ->
+            val buffer = ByteArray(65536)
+            while (true) {
+                val n = stream.read(buffer)
+                if (n == -1) break
+                digest.update(buffer, 0, n)
+            }
+        }
+        digest.digest().joinToString("") { "%02x".format(it) } == expected
+    }.getOrDefault(false)
+
     /** 올라가 있는 빌드 정보. 못 받으면 null */
     private suspend fun fetchInfo(): TestBuild? {
         val response = http.get(INFO_URL, mapOf("Cache-Control" to "no-cache"))
-        return if (response.status in 200..299) parse(response.body) else null
+        return if (response.status in 200..299) parse(response.body)?.takeIf { verifiedInfo(it) } else null
     }
 
     private fun newerThanThisApp(remote: TestBuild): Boolean =
@@ -367,8 +397,9 @@ object TestUpdates {
 
     /** 받은(또는 이미 받아 둔) 이 빌드의 APK 를 이 폰의 앱과 맞대어 본다 */
     private suspend fun prepare(context: Context, build: TestBuild, onProgress: (Float?) -> Unit): Prepared {
+        if (!verifiedInfo(build)) return Prepared.Refused(Failure.SIGNATURE)
         val file = cached(context, build) ?: download(context, build, onProgress) ?: return Prepared.Refused(Failure.DOWNLOAD)
-        val reason = withContext(Dispatchers.IO) { verify(context, file) }
+        val reason = withContext(Dispatchers.IO) { verify(context, file, build) }
         if (reason != null) {
             file.delete()
             return Prepared.Refused(reason)
@@ -432,13 +463,14 @@ object TestUpdates {
 
     /**
      * 받은 APK 가 이 폰의 앱 위에 깔릴 수 있나 — 안드로이드에 넘기기 전에 이유를 알 수 있는 것은 여기서 가른다.
-     * 모르는 값(안드로이드가 서명을 읽어 주지 않는 판)은 막지 않는다 — 그때는 안드로이드의 답을 따른다.
+     * 서명을 확인할 수 없으면 설치를 진행하지 않는다.
      */
-    private fun verify(context: Context, apk: File): Failure? {
+    private fun verify(context: Context, apk: File, build: TestBuild): Failure? {
+        if (!matchesFile(apk, build.sha256)) return Failure.SIGNATURE
         val pm = context.packageManager
         val archive = runCatching { archiveInfo(pm, apk.path) }.getOrNull() ?: return Failure.DOWNLOAD
-        if (archive.packageName != context.packageName) return Failure.DOWNLOAD
-        val installed = runCatching { installedInfo(pm, context.packageName) }.getOrNull() ?: return null
+        if (archive.packageName != context.packageName || archive.longVersionCodeCompat() != build.versionCode.toLong()) return Failure.DOWNLOAD
+        val installed = runCatching { installedInfo(pm, context.packageName) }.getOrNull() ?: return Failure.SIGNATURE
         val failure = compatibility(
             archiveVersion = archive.longVersionCodeCompat(),
             installedVersion = installed.longVersionCodeCompat(),
@@ -450,7 +482,7 @@ object TestUpdates {
 
     /**
      * 덮어 깔 수 있나 — 판이 낮으면 [Failure.DOWNGRADE], 이 폰의 앱을 서명한 키가 새 APK 의 서명(이력 포함)에 없으면 [Failure.SIGNATURE].
-     * 서명 값을 모르면(빈 목록) 서명은 보지 않는다.
+     * 서명 정보가 없는 경우도 거절한다.
      */
     fun compatibility(
         archiveVersion: Long,
@@ -459,7 +491,7 @@ object TestUpdates {
         installedSigner: Set<String>,
     ): Failure? = when {
         archiveVersion < installedVersion -> Failure.DOWNGRADE
-        archiveSigners.isNotEmpty() && installedSigner.isNotEmpty() && archiveSigners.none { it in installedSigner } -> Failure.SIGNATURE
+        archiveSigners.none { it in installedSigner } -> Failure.SIGNATURE
         else -> null
     }
 

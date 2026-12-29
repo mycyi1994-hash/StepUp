@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_minimal_notification">ランニング通知の簡略化</string>
+    <string name="run_minimal_desc">通知に距離、ペース、操作ボタンを表示しません。記録の確認や一時停止にはロックを解除してアプリを開きます。</string>
+    <string name="run_archive">以前のランニング</string>
+    <string name="run_archive_auth">以前の記録を見るには画面ロックを設定して本人確認を行ってください。</string>
+    <string name="run_archive_note">この端末でアカウントを区別する前の記録の概要です。アカウントの記録には追加されません。</string>
+    <string name="run_archive_more">もっと見る</string>
+    <string name="run_location_notice">共有をオンにすると一緒に走る人に位置と距離が表示されます。オフでも一緒に走ったことの確認のために位置情報がStepUpに送信されます。</string>
+    <string name="run_backup_notice">この端末の記録は自動バックアップされません。機種変更の前に送信待ちの記録を確認し、必要な記録を別途保存してください。</string>
+</resources>

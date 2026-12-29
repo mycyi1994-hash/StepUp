@@ -31,7 +31,9 @@ class WalletAppsTest {
     @Test fun `서버 문장에서 계정 · 확인 번호를 읽고 연결 페이지 주소를 만든다`() {
         val request = requireNotNull(WalletLinkRequest.parse(message))
         assertEquals(WalletLinkRequest(user, nonce), request)
-        assertEquals("https://stepupcrew.com/wallet.html?l=$user.$nonce", request.pageUrl("https://stepupcrew.com/wallet.html#old"))
+        assertEquals("https://stepupcrew.com/wallet.html?l=$user.$nonce", request.pageUrl("https://stepupcrew.com/wallet.html"))
+        assertNull(request.pageUrl("https://stepupcrew.com/wallet.html#old"))
+        assertNull(request.pageUrl("https://example.invalid/wallet.html"))
         assertNull(request.pageUrl("http://stepupcrew.com/wallet.html"))
         assertNull(WalletLinkRequest.parse("StepUp 지갑 연결\n계정: x\n확인 번호: $nonce"))
         assertNull(WalletLinkRequest.parse("StepUp 지갑 연결\n계정: $user\n확인 번호: 123"))

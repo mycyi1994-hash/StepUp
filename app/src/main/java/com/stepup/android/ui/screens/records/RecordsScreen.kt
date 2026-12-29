@@ -116,6 +116,13 @@ fun RecordsScreen(
     onStartRun: () -> Unit = {},
     viewModel: RecordsViewModel = viewModel(factory = RecordsViewModel.Factory),
 ) {
+    val owner by remember { com.stepup.android.core.ServiceLocator.recordingOwnerFlow() }
+        .collectAsStateWithLifecycle(initialValue = null)
+    var archiveOpen by remember(owner) { mutableStateOf(false) }
+    if (archiveOpen) {
+        ArchivedRuns(onClose = { archiveOpen = false })
+        return
+    }
     val load by viewModel.load.collectAsStateWithLifecycle()
     val period by viewModel.period.collectAsStateWithLifecycle()
     val first by viewModel.firstRecordAt.collectAsStateWithLifecycle()
@@ -132,6 +139,7 @@ fun RecordsScreen(
         onShowAll = { viewModel.setPeriod(RecordPeriod.All) }, onReload = viewModel::reload, onLoadMore = viewModel::loadMore,
         route = viewModel::route, cachedRoute = viewModel::cachedRoute, zone = zone, today = today,
         onPeriod = viewModel::setPeriod,
+        archive = { androidx.compose.runtime.key(owner) { ArchiveEntry { archiveOpen = true } } },
         crewOf = { id -> crews.firstOrNull { it.id == id }?.let { RecordCrew(it.name, it.bg) } },
     )
     if (sheetOpen) {
@@ -184,6 +192,7 @@ fun RecordsContent(
     /** 주 · 월 · 전체 칸을 눌렀다 — 월은 이번 달 */
     onPeriod: (RecordPeriod) -> Unit = {},
     crewOf: (String) -> RecordCrew? = { null },
+    archive: (@Composable () -> Unit)? = null,
 ) {
     val thisMonth = YearMonth.from(today)
     // 첫 기록 전(H07) · 못 읽음(H10)은 제목만 — 기간 · 통계로 갈 것이 없다
@@ -256,6 +265,7 @@ fun RecordsContent(
                 }
             }
         }
+        archive?.invoke()
     }
 }
 

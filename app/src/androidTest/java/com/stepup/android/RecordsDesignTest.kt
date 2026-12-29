@@ -100,6 +100,7 @@ class RecordsDesignTest {
         val zone = ZoneId.systemDefault()
         val today = LocalDate.now(zone)
         val month = YearMonth.from(today)
+        val owner = runBlocking { ServiceLocator.sessionHolder.recordingOwner() }
         val repo = ServiceLocator.runRecordsRepository
         val dao = ServiceLocator.database.walkSessionDao()
         val db = ServiceLocator.database.openHelper.writableDatabase
@@ -125,7 +126,7 @@ class RecordsDesignTest {
                     startedAt = f.startedAt, endedAt = f.startedAt + f.seconds * 1000, steps = (f.meters / 0.762).toInt().coerceAtLeast(1),
                     durationSec = f.seconds, distanceMeters = f.meters, calories = 0.0, pointsEarned = 0.0,
                     track = f.shape?.let { RunTrack.encode(route(it).mapIndexed { i, p -> TrackPoint(p.lat, p.lng, f.startedAt + i * 10_000L) }) }.orEmpty(),
-                    faction = MARK, uploadState = "REJECTED",
+                    faction = MARK, uploadState = "REJECTED", recordingOwner = owner,
                 ))
             }
             ServiceLocator.database.query("SELECT id, startedAt, distanceMeters FROM walk_sessions WHERE faction = '$MARK'", null).use { c ->
@@ -240,7 +241,7 @@ class RecordsDesignTest {
                 compose.waitUntil(10_000) {
                     compose.onAllNodesWithText(korean(R.string.run_rec_delete_failed_title), useUnmergedTree = true).fetchSemanticsNodes().isNotEmpty()
                 }
-                assertTrue(runBlocking { dao.observeRecord("legacy", timeOnlyId).first() } != null)
+                assertTrue(runBlocking { dao.observeRecord(owner, timeOnlyId).first() } != null)
                 shot("16-delete-error")
             } finally {
                 db.execSQL("DROP TRIGGER IF EXISTS fail_record_delete")
@@ -250,7 +251,7 @@ class RecordsDesignTest {
             tap("run-delete-confirm")
             awaitTag("records-list")
             awaitGone("record-row-$timeOnlyId")
-            assertEquals(null, runBlocking { dao.observeRecord("legacy", timeOnlyId).first() })
+            assertEquals(null, runBlocking { dao.observeRecord(owner, timeOnlyId).first() })
             val afterDelete = runBlocking { repo.totals(RecordPeriod.All.range(zone)).first() }
             assertEquals(all.runs - 1, afterDelete.runs)
             shot("17-after-delete")

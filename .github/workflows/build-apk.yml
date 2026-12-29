@@ -212,6 +212,15 @@ jobs:
           bash tools/sign_test_apk.sh built/app-qa.apk StepUp-test.apk "$key" app/test-apk-signing.x509.pem
           # 스토어 판 미리 보기도 같은 키로 — 깔린 테스트 앱 위에 덮어 깔린다
           bash tools/sign_test_apk.sh built/app-storePreview.apk StepUp-store-preview.apk "$key" app/test-apk-signing.x509.pem
+          # 인증된 파일 해시와 버전은 로컬 캐시 파일에도 적용한다.
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -mindepth 2 -maxdepth 2 -name apksigner | sort -V | tail -1)
+          BADGING=$("$(dirname "$APKSIGNER")/aapt2" dump badging StepUp-test.apk)
+          CODE=$(grep -oP "^package: .*? versionCode='\K[0-9]+" <<<"$BADGING")
+          DIGEST=$(sha256sum StepUp-test.apk | cut -d ' ' -f1)
+          printf 'stepup-qa-v1|%s|%s|%s|%s' "$(git log -1 --format=%ct)" "${GITHUB_SHA:0:7}" "$CODE" "$DIGEST" > "$RUNNER_TEMP/release-info"
+          openssl dgst -sha256 -keyform DER -sign "$key" -out "$RUNNER_TEMP/release.sig" "$RUNNER_TEMP/release-info"
+          openssl x509 -in app/test-apk-signing.x509.pem -pubkey -noout > "$RUNNER_TEMP/test.pub"
+          openssl dgst -sha256 -verify "$RUNNER_TEMP/test.pub" -signature "$RUNNER_TEMP/release.sig" "$RUNNER_TEMP/release-info"
           rm -f "$key"
 
 
@@ -243,7 +252,8 @@ jobs:
           BADGING=$("$(dirname "$APKSIGNER")/aapt2" dump badging StepUp-test.apk)
           VERSION_CODE=$(grep -oP "^package: .*? versionCode='\K[0-9]+" <<<"$BADGING")
           DIGEST=$(sha256sum StepUp-test.apk | cut -d ' ' -f1)
-          printf '{"commitTime":%s,"commit":"%s","version":"%s","versionCode":%s,"sha256":"%s"}\n' "$COMMIT_TIME" "$SHORT" "$VERSION" "$VERSION_CODE" "$DIGEST" > StepUp-test.json
+          SIGNATURE=$(base64 -w 0 "$RUNNER_TEMP/release.sig")
+          printf '{"commitTime":%s,"commit":"%s","version":"%s","versionCode":%s,"sha256":"%s","signature":"%s"}\n' "$COMMIT_TIME" "$SHORT" "$VERSION" "$VERSION_CODE" "$DIGEST" "$SIGNATURE" > StepUp-test.json
           cat StepUp-test.json
 
           # 서명 지문은 공개 값이다. 구글 클라우드에 등록한 값과 맞는지

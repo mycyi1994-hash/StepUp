@@ -39,3 +39,20 @@ test('컨트랙트 주소가 비어 있으면 POST 는 준비 중, 1분 작업�
   await worker.scheduled({}, env, { waitUntil: (p) => waits.push(p) })
   assert.equal(waits.length, 0)
 })
+
+test('요청 제한 설정이 빠지면 게시 전에 멈추고 실행 중에도 처리를 보류한다', async () => {
+  const { checkLimiterBinding } = await import('../scripts/limiter-binding.mjs')
+  const { readFileSync } = await import('node:fs')
+  const cfg = readFileSync(new URL('../wrangler.toml', import.meta.url), 'utf8')
+  assert.doesNotThrow(() => checkLimiterBinding(cfg))
+  assert.throws(() => checkLimiterBinding(cfg.replaceAll('RATE_LIMITER', 'NONE')))
+  assert.throws(() => checkLimiterBinding(cfg.replaceAll('ratelimit', 'other')))
+  for (const [method, path] of [['GET', '/health'], ['GET', '/v2/meta/5'], ['POST', '/v2/profile/link']]) {
+    const res = await worker.fetch(new Request('https://attester.test' + path, { method }), {}, {})
+    assert.equal(res.status, 503)
+  }
+  const busy = await worker.fetch(new Request('https://attester.test/v2/profile/link', { method: 'POST' }), {
+    RATE_LIMITER: { limit: async () => ({ success: false }) },
+  }, {})
+  assert.equal(busy.status, 429)
+})

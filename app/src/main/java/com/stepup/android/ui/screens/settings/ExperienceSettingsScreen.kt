@@ -72,6 +72,7 @@ fun ExperienceSettingsScreen(onBack: () -> Unit = {}) {
             .catch { emit(SettingsLoad.Failed) }
     }.collectAsState(initial = SettingsLoad.Loading)
     val weatherOn by prefs.weatherBackground.collectAsStateWithLifecycle(initialValue = false)
+    val minimal by prefs.minimalRunNotification.collectAsStateWithLifecycle(initialValue = true)
     var failed by remember { mutableStateOf(false) }
     fun save(block: suspend () -> Unit) {
         scope.launch {
@@ -93,6 +94,8 @@ fun ExperienceSettingsScreen(onBack: () -> Unit = {}) {
         onHaptics = { save { prefs.setHaptics(it) } },
         onReducedMotion = { save { prefs.setReducedMotion(it) } },
         onWeather = { save { prefs.setWeatherBackground(it) } },
+        minimalRunNotification = minimal,
+        onMinimalRunNotification = { save { prefs.setMinimalRunNotification(it) } },
         onPreview = { feedback?.play(FeedbackCue.Achievement) },
     )
 }
@@ -110,6 +113,8 @@ fun ExperienceContent(
     onHaptics: (Boolean) -> Unit = {},
     onReducedMotion: (Boolean) -> Unit = {},
     onWeather: (Boolean) -> Unit = {},
+    minimalRunNotification: Boolean = false,
+    onMinimalRunNotification: (Boolean) -> Unit = {},
     onPreview: () -> Unit = {},
 ) {
     BluePage(title = stringResource(R.string.set_experience), onBack = onBack) {
@@ -140,6 +145,8 @@ fun ExperienceContent(
                         // S2 날씨 풍경 — 대략적인 위치를 날씨 서비스에 보내므로 켤 때만 동작한다(기존 기능 · 기존 설명 그대로)
                         V3SwitchRow(stringResource(R.string.experience_weather), stringResource(R.string.experience_weather_desc),
                             weatherOn, onWeather, Modifier.testTag("experience-weather"))
+                        V3SwitchRow(stringResource(R.string.run_minimal_notification), stringResource(R.string.run_minimal_desc),
+                            minimalRunNotification, onMinimalRunNotification, Modifier.testTag("experience-minimal-run"))
                     }
                 }
                 item {
@@ -154,6 +161,7 @@ fun ExperienceContent(
                     // SET39 — 이전 설정 그대로
                     item { BlueInlineError(stringResource(R.string.set_save_failed), stringResource(R.string.set_save_failed_body)) }
                 }
+                item { BlueNote(stringResource(R.string.run_backup_notice)) }
                 item { PupSceneCard() }
             }
         }

@@ -34,14 +34,6 @@ export function recentTotp(claims, nowSec = Date.now() / 1000, maxAgeSec = 600) 
   return claims.amr.some((a) => a?.method === 'totp' && Number(a.timestamp) >= nowSec - maxAgeSec)
 }
 
-/** 로그인 토큰 — 주소 뒤 # 에서 받아(서버로 가지 않는다) 바로 주소창에서 지운다. */
-export function tokenFromHash(hash) {
-  const params = new URLSearchParams(String(hash || '').replace(/^#/, ''))
-  const token = params.get('access_token') || params.get('t')
-  if (!token || !jwtClaims(token)?.sub) return null
-  return token
-}
-
 /** 사람이 적은 SUP 금액 → 서버 값(소수 4자리) · 체인 값(18자리) */
 export function parseSup(text) {
   const s = String(text ?? '').trim().replace(/,/g, '')
@@ -156,8 +148,6 @@ export function createApi(config, getToken, fetchImpl = (...a) => fetch(...a)) {
         method: 'POST', headers: { 'content-type': 'application/json' },
         body: JSON.stringify(body ?? {}),
       }).then(read),
-    googleLoginUrl: (redirectTo) =>
-      `${base}/auth/v1/authorize?provider=google&redirect_to=${encodeURIComponent(redirectTo)}`,
   }
 }
 

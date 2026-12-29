@@ -883,6 +883,16 @@ class WalkSessionService : Service() {
 
     override fun onCreate() {
         super.onCreate()
+        scope.launch {
+            ServiceLocator.userPrefs.minimalRunNotification
+                .catch { emit(true) }
+                .collect { minimal ->
+                    if (_minimal.value != minimal) {
+                        _minimal.value = minimal
+                        if (_state.value.isActive) updateNotification(force = true)
+                    }
+                }
+        }
         val sounds = RunSounds(this).also { runSounds = it }
         // 설정 파일을 못 읽어도(지워짐 · 깨짐) 러닝 서비스는 죽지 않는다 — 소리만 켜 둔 값 그대로
         scope.launch {
@@ -1032,7 +1042,7 @@ class WalkSessionService : Service() {
         enterForegroundOrThrow()
         true
     } catch (e: Exception) {
-        android.util.Log.w("WalkSessionService", "startForeground refused", e)
+        android.util.Log.w("WalkSessionService", "FOREGROUND_START_REFUSED")
         runCatching {
             android.widget.Toast.makeText(this, R.string.run_start_failed, android.widget.Toast.LENGTH_LONG).show()
         }
@@ -1640,6 +1650,7 @@ class WalkSessionService : Service() {
         scope.cancel()
         runSounds?.close()
         runSounds = null
+        _minimal.value = true
         super.onDestroy()
     }
 
@@ -1647,7 +1658,7 @@ class WalkSessionService : Service() {
 
     /** 러닝 중 알림(잠금화면에 우리 모양 · 안드로이드 16 실시간 알림 — [RunNotification]) */
     private fun buildNotification(): android.app.Notification =
-        RunNotification.build(this, _state.value.takeIf { it.isActive } ?: WalkSessionState())
+        RunNotification.build(this, _state.value.takeIf { it.isActive } ?: WalkSessionState(), minimal.value)
 
     /** 마지막으로 알림을 다시 쓴 때 — 걸음 · 거리가 바뀔 때마다 쓰지 않게(시간은 알림의 시계가 스스로 흐른다) */
     @Volatile private var lastNotifiedAt = 0L
@@ -1663,6 +1674,9 @@ class WalkSessionService : Service() {
     companion object {
         private val _state = MutableStateFlow(WalkSessionState())
         val state: StateFlow<WalkSessionState> = _state
+        // 저장값을 읽기 전에는 잠금 화면 위로 올리지 않는다.
+        private val _minimal = MutableStateFlow(true)
+        val minimal: StateFlow<Boolean> = _minimal
 
         /**
          * 화면 검사 전용 — 러닝 중 · 러닝 완료 화면을 실제 세션 없이 그려 본다.
@@ -1798,7 +1812,7 @@ class WalkSessionService : Service() {
             try {
                 ContextCompat.startForegroundService(context, intent)
             } catch (e: IllegalStateException) {
-                android.util.Log.w("WalkSessionService", "start refused", e)
+                android.util.Log.w("WalkSessionService", "SESSION_START_REFUSED")
                 startRefusals.value += 1
             }
         }

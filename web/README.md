@@ -8,7 +8,7 @@ Cloudflare Pages 가 이 폴더를 그대로 올린다(빌드 없음). main 에 
 | `/c/<크루 id>` | 크루 초대 링크. 앱이 있으면 앱이 바로 열리고, 없으면 `invite.html`에서 앱 열기와 출시 준비 상태를 안내한다(`_redirects`). 다운로드 버튼은 비활성화되어 있다. |
 | `/.well-known/assetlinks.json` | 안드로이드 App Links 확인 파일. 앱 서명의 SHA-256 이 들어 있다 |
 | `/privacy.html`, `/terms.html` | 개인정보처리방침 · 이용약관 |
-| `/wallet.html` | 지갑 — 2단계 인증 · 지갑 연결 · 보너스 뽑기 · SUP/신발 꺼내기(가스비 대납) · 앱으로 넣기. 앱에서 여는 길(`…/wallet.html#t=<로그인 토큰>` — # 뒤는 서버로 가지 않고, 페이지가 읽자마자 주소창에서 지운다)은 앱의 내 정보 › 지갑 카드의 "지갑 페이지 열기" 버튼이다. 앱 없이 열면 구글 로그인으로 들어온다. 설정은 `wallet-config.js`, 빌드는 `npm run build:wallet`. |
+| `/wallet.html` | 지갑 — 2단계 인증 · 지갑 연결 · 보너스 뽑기 · SUP/신발 꺼내기(가스비 대납) · 앱으로 넣기. 테스트 앱은 5분 동안 한 번만 쓸 수 있는 계정 확인 번호를 보내고, 웹에서는 Google PKCE로 같은 계정에 로그인해 확인한다. 웹의 로그인 세션은 메모리에만 둔다. 앱 없이 열면 구글 로그인으로 들어온다. 설정은 `wallet-config.js`, 빌드는 `npm run build:wallet`. |
 
 ## 홈페이지 화면과 출시 준비 상태
 
@@ -25,3 +25,7 @@ Cloudflare Pages 가 이 폴더를 그대로 올린다(빌드 없음). main 에 
 `assetlinks.json` 의 `sha256_cert_fingerprints` 는 지금 테스트 APK 의 서명(`app/debug.keystore`)이다.
 Play 스토어에 올리면 **Play 앱 서명 키**의 SHA-256 을 더해야 한다
 (Play Console › 앱 무결성 › 앱 서명 키 인증서). 빼면 스토어 앱에서는 링크가 브라우저로 열린다.
+
+### 지갑 로그인 배포 확인
+
+서버의 `0152_wallet_page.sql`과 웹을 먼저 적용한 뒤 테스트 앱을 배포한다. Supabase Auth의 허용 리디렉션에 `https://stepupcrew.com/wallet`과 `https://stepupcrew.com/wallet.html`을 등록한 뒤 Google 로그인 및 2단계 인증 복귀를 확인한다. Android 스토어판의 지갑 주소 연결은 기존대로 별도의 일회용 서명 요청을 사용한다. 이전 테스트 앱으로 연 경우에도 같은 Google 계정으로 웹에서 다시 로그인한다.

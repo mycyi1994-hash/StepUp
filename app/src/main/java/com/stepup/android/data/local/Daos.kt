@@ -71,39 +71,39 @@ interface WalkSessionDao {
     @Query("SELECT COALESCE(SUM(durationSec), 0) FROM walk_sessions WHERE $PRO_RUNS AND startedAt >= :fromMillis")
     fun observeDurationSince(fromMillis: Long): Flow<Long>
 
-    // ── 화면용: 지금 계정의 러닝만(+ 계정을 나누기 전의 옛 기록) ──
+    // ── 화면용: 지금 계정의 러닝만 ──
     // 다른 계정으로 다시 로그인하면 앞 계정의 러닝 · GPS 경로 · 누적 기록이 보이지 않게.
 
-    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') ORDER BY startedAt DESC LIMIT :limit")
+    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' ORDER BY startedAt DESC LIMIT :limit")
     fun observeRecentFor(owner: String, limit: Int): Flow<List<WalkSessionEntity>>
 
-    @Query("SELECT COUNT(*) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT COUNT(*) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeSessionCountFor(owner: String): Flow<Int>
 
     /** 지금 계정의 러닝 수 · 거리 — 서버가 무효로 본 러닝의 거리는 세지 않는다(리더보드 · 서버 합계와 같게, 2026-10-17 점검) */
-    @Query("SELECT COUNT(*) AS runs, COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) AS meters FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT COUNT(*) AS runs, COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) AS meters FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeRunTotalsFor(owner: String): Flow<RunTotals>
 
     /**
      * 지금 계정의 러닝 걸음 합 — 업적의 누적 걸음(2026-12-09 테스터 "새 계정인데 거리 업적이 바로 열린다" — 예전에는 이 폰의 하루 걸음 전체를 셌다).
      * 무효 러닝은 세지 않는다(누적 거리와 같은 규칙)
      */
-    @Query("SELECT COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN steps ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT COALESCE(SUM(CASE WHEN verdict != 'VOID' THEN steps ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeRunStepsFor(owner: String): Flow<Long>
 
     /** 지금 계정의 가장 긴 러닝 거리(m) — 내 정보의 "최장 거리". 무효 러닝은 세지 않는다(누적 거리와 같은 규칙) */
-    @Query("SELECT COALESCE(MAX(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT COALESCE(MAX(CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END), 0) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeLongestMetersFor(owner: String): Flow<Double>
 
     /** 지금 계정의 가장 최근 러닝 — 내 정보의 "최근 러닝"(2026-10-26 시안). 없으면 null */
-    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') ORDER BY startedAt DESC LIMIT 1")
+    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' ORDER BY startedAt DESC LIMIT 1")
     fun observeLatestFor(owner: String): Flow<WalkSessionEntity?>
 
-    @Query("SELECT COALESCE(SUM(durationSec), 0) FROM walk_sessions WHERE $PRO_RUNS AND startedAt >= :fromMillis AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT COALESCE(SUM(durationSec), 0) FROM walk_sessions WHERE $PRO_RUNS AND startedAt >= :fromMillis AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeDurationSinceFor(owner: String, fromMillis: Long): Flow<Long>
 
     /** 지금 계정이 [fromMillis] 이후 시작한 러닝 수 · 거리 — 홈의 "이번 주" 요약. 무효 러닝은 빼고 센다. */
-    @Query("SELECT COUNT(*) AS runs, COALESCE(SUM(distanceMeters), 0) AS meters FROM walk_sessions WHERE $PRO_RUNS AND startedAt >= :fromMillis AND recordingOwner IN (:owner, 'legacy') AND verdict != 'VOID'")
+    @Query("SELECT COUNT(*) AS runs, COALESCE(SUM(distanceMeters), 0) AS meters FROM walk_sessions WHERE $PRO_RUNS AND startedAt >= :fromMillis AND recordingOwner = :owner AND recordingOwner != 'legacy' AND verdict != 'VOID'")
     fun observeRunTotalsSinceFor(owner: String, fromMillis: Long): Flow<RunTotals>
 
     /**
@@ -173,14 +173,24 @@ interface WalkSessionDao {
     @Update
     suspend fun update(session: WalkSessionEntity)
 
-    // ── 내 러닝 기록(2026-09-28) — 기간 목록 · 기간 전체 합계 · 막대 · 하나 · 삭제. 모두 지금 계정(+ 옛 기록) ──
+    // 계정을 구분하기 전의 기록은 기기 인증을 거친 별도의 읽기 전용 보관함에서만 조회한다.
+    @Query("SELECT EXISTS(SELECT 1 FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = 'legacy')")
+    fun hasArchivedRuns(): Flow<Boolean>
+
+    @Query(
+        "SELECT id, startedAt, durationSec, distanceMeters FROM walk_sessions " +
+            "WHERE $PRO_RUNS AND recordingOwner = 'legacy' ORDER BY startedAt DESC, id DESC LIMIT :limit",
+    )
+    fun archivedRuns(limit: Int): Flow<List<ArchivedRun>>
+
+    // ── 내 러닝 기록(2026-09-28) — 기간 목록 · 기간 전체 합계 · 막대 · 하나 · 삭제. 모두 지금 계정 ──
 
     /** 기간 안의 러닝 한 쪽 — 경로 글자는 빼고 가져온다(썸네일은 줄마다 따로). 최근 먼저 */
     @Query(
         """
         SELECT id, startedAt, endedAt, durationSec, distanceMeters, steps, uploadState, length(track) > 0 AS hasTrack, crewId, partySize
           FROM walk_sessions
-         WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') AND startedAt >= :from AND startedAt < :until
+         WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' AND startedAt >= :from AND startedAt < :until
          ORDER BY startedAt DESC, id DESC
          LIMIT :limit
         """,
@@ -201,7 +211,7 @@ interface WalkSessionDao {
                COALESCE(SUM(CASE WHEN distanceMeters > 0 AND durationSec > 0 AND verdict != 'VOID' THEN durationSec ELSE 0 END), 0) AS pacedSeconds,
                COALESCE(SUM(CASE WHEN distanceMeters > 0 AND verdict != 'VOID' THEN 1 ELSE 0 END), 0) AS measured
           FROM walk_sessions
-         WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') AND startedAt >= :from AND startedAt < :until
+         WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' AND startedAt >= :from AND startedAt < :until
         """,
     )
     fun observeRecordTotals(owner: String, from: Long, until: Long): Flow<RecordTotals>
@@ -209,15 +219,15 @@ interface WalkSessionDao {
     /** 기간 안 러닝의 시작 시각 · 거리 — 주간 · 월간 막대 */
     @Query(
         "SELECT id, startedAt, CASE WHEN verdict != 'VOID' THEN distanceMeters ELSE 0 END AS meters FROM walk_sessions " +
-            "WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') AND startedAt >= :from AND startedAt < :until",
+            "WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' AND startedAt >= :from AND startedAt < :until",
     )
     fun observeRunMarks(owner: String, from: Long, until: Long): Flow<List<com.stepup.android.domain.RunMark>>
 
-    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT * FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeRecord(owner: String, id: Long): Flow<WalkSessionEntity?>
 
     /** 가장 오래된 러닝의 시작 시각 — 기간 시트가 몇 년까지 거슬러 갈지. 없으면 null */
-    @Query("SELECT MIN(startedAt) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT MIN(startedAt) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     fun observeFirstRecordAt(owner: String): Flow<Long?>
 
     /**
@@ -230,8 +240,8 @@ interface WalkSessionDao {
     )
     suspend fun signedWithFollowUp(owner: String, marker: String, limit: Int): List<WalkSessionEntity>
 
-    /** 러닝 이야기 — 지금 계정(+ 옛 기록)의 러닝 수. 서버가 0이어도 폰에 있으면 "처음"이라 하지 않는다 */
-    @Query("SELECT COUNT(*) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy')")
+    /** 러닝 이야기 — 지금 계정의 러닝 수. 서버가 0이어도 폰에 있으면 "처음"이라 하지 않는다 */
+    @Query("SELECT COUNT(*) FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     suspend fun countFor(owner: String): Int
 
     /** 러닝 이야기 — 서버 확인을 기다리는(아직 올리지 못한) 지금 계정의 러닝 중 [since] 뒤에 끝난 것 */
@@ -242,27 +252,25 @@ interface WalkSessionDao {
     suspend fun pendingSince(owner: String, since: Long): Int
 
     /** 시작 시각으로 기록 하나 찾기 — 방금 끝난 러닝 결과 · 지난 도전에서 그 기록을 연다 */
-    @Query("SELECT id FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner IN (:owner, 'legacy') AND startedAt = :startedAt ORDER BY id DESC LIMIT 1")
+    @Query("SELECT id FROM walk_sessions WHERE $PRO_RUNS AND recordingOwner = :owner AND recordingOwner != 'legacy' AND startedAt = :startedAt ORDER BY id DESC LIMIT 1")
     suspend fun idForStart(owner: String, startedAt: Long): Long?
 
     /** 목록 썸네일용 경로 — 한 줄씩 필요할 때만 읽는다 */
-    @Query("SELECT track FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner IN (:owner, 'legacy')")
+    @Query("SELECT track FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner = :owner AND recordingOwner != 'legacy'")
     suspend fun trackOf(owner: String, id: Long): String?
 
     /**
      * 이 휴대폰의 러닝 기록에서 하나를 지운다. 서버에 올려 보상을 확인받는 중인 러닝(PENDING · FAILED, 걸음이나 달린 시간 있음)은
      * 지우지 않는다 — 지우면 그 러닝의 확인이 영영 끝나지 않는다(걸음 0 러닝도 신발이 닳으므로 올라가야 한다). 지운 수를 돌려준다(0이면 지우지 않았다).
-     * 지키는 것은 지금 주인이 올릴 러닝뿐이다 — 주인이 정해지기 전(legacy)의 러닝은 계정 · 손님으로는 올라가지 않아 확인을
-     * 기다리는 중이어도 지울 수 있다. 지금 주인이 legacy(사용자 번호 없이 저장된 옛 로그인)면 그 러닝이 올라가므로 지킨다.
+     * 주인이 정해지기 전의 러닝은 계정별 기록에서 지울 수 없다.
      */
     @Query(
-        "DELETE FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner IN (:owner, 'legacy') " +
+        "DELETE FROM walk_sessions WHERE $PRO_RUNS AND id = :id AND recordingOwner = :owner AND recordingOwner != 'legacy' " +
             "AND NOT (recordingOwner = :owner AND uploadState IN ('PENDING', 'FAILED') AND (steps > 0 OR (durationSec > 0 AND startedAt >= $ZERO_STEP_UPLOAD_FROM_MS)))",
     )
     suspend fun deleteRecord(owner: String, id: Long): Int
 
     // ── AI 코칭(2026-10-16) — 지금 계정(account:…)의 기록만. 옛 기록(legacy) · 손님 기록은 코칭에 쓰지 않는다 ──
-    // (내 러닝 기록 화면은 옛 기록을 함께 보이지만, 로컬에 보이는 것과 외부 AI 로 보낼 권한은 다르다)
 
     /** 기간 안의 코칭 러닝 — 거리와 활성 시간이 모두 있는 것(무효 · 걸음 없는 기록은 빼고) */
     @Query(
@@ -294,6 +302,9 @@ interface WalkSessionDao {
     )
     suspend fun recentSignedWithLaps(owner: String, since: Long, limit: Int): List<WalkSessionEntity>
 }
+
+/** 기기 보관함 전용. 계정 정보와 위치를 포함하지 않는다. */
+data class ArchivedRun(val id: Long, val startedAt: Long, val durationSec: Long, val distanceMeters: Double)
 
 /** 기록 목록 한 줄 — [WalkSessionDao.observeRecordRows] */
 data class RunRecordRow(

@@ -75,13 +75,14 @@
     <string name="set_logout_title">로그아웃할까요?</string>
     <string name="set_logout_body">이 휴대폰에서만 로그아웃돼요. 러닝 기록, 신발, 포인트는 계정에 그대로 남아 같은 구글 계정으로 다시 로그인하면 돌아와요.</string>
     <string name="set_delete_title">계정을 삭제할까요?</string>
-    <string name="set_delete_heading">서버에 보관된 다음 정보가 삭제돼요.</string>
+    <string name="set_delete_heading">프로와 라이트 계정이 함께 삭제돼요. 서버에서 지워지는 정보는 다음과 같아요.</string>
     <string name="set_delete_item_runs">러닝 기록과 GPS 경로</string>
     <string name="set_delete_item_sup">SUP 내역, 작성한 글과 댓글</string>
     <string name="set_delete_item_places">코스와 장소 표시</string>
     <string name="set_delete_cannot_undo">삭제한 정보는 되돌릴 수 없어요.</string>
     <string name="set_delete_crew_leader">크루장이라면 가장 오래된 크루원이 크루장이 돼요.</string>
-    <string name="set_delete_crew_chat">크루 채팅에 남긴 메시지와 공지는 남고, 작성자는 ‘탈퇴한 사용자’로 보여요.</string>
+    <string name="set_delete_crew_chat">크루 채팅의 글·사진·공지, 거래 상대방의 거래 기록과 이전 지갑 주소는 계정과 연결을 끊고 남겨요. 블록체인 기록은 지울 수 없어요.</string>
+    <string name="set_delete_auth_notice">삭제 전에 휴대폰 잠금을 확인해요. 화면 잠금이 없다면 로그아웃하고 다시 로그인한 뒤 5분 안에 진행해 주세요.</string>
     <string name="set_delete_phone_note">이 휴대폰에 남은 기록은 앱을 지우면 삭제돼요.</string>
     <string name="set_delete_action">계정 삭제</string>
     <string name="set_deleting">삭제 처리 중…</string>

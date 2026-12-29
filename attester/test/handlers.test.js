@@ -717,3 +717,39 @@ test('iOS 주소 확인은 전용 문장과 RPC만 쓴다. 첫 연결에도 가�
   await assert.rejects(linkIosProfile(req({ ...input, signature }), env, fakeDeps()), e => e.status === 502)
   await assert.rejects(linkIosProfile(req({ ...input, signature }), env, { limitUser: async () => true }), e => e.status === 429)
 })
+
+test('모의 장부 대조는 대기 중인 지급을 포함하고 불일치 때 정지한 뒤 자동 재개하지 않는다', async () => {
+  const { reconcile } = await import('../src/indexer.js')
+  const ether = 10n ** 18n
+  let paid = 3n * ether, stopped = false, paused = false
+  const commands = []
+  const deps = {
+    clients: () => ({
+      addresses: { distributor: '0x' + '1'.repeat(40) },
+      publicClient: {
+        readContract: async ({ functionName }) => functionName === 'paused' ? paused : paid,
+        waitForTransactionReceipt: async () => ({ status: 'success' }),
+      },
+      guardian: { writeContract: async ({ functionName }) => {
+        commands.push(functionName)
+        paused = true
+        return '0x' + 'ab'.repeat(32)
+      } },
+    }),
+    rpc: async (_env, fn) => {
+      if (fn === 'attester_ledger_totals') return { sup_withdrawn_confirmed: 2, sup_withdraw_pending: 1, sup_deposited: 0 }
+      if (fn === 'attester_pause') { stopped = true; return }
+      if (fn === 'attester_chain_paused') return stopped
+      throw new Error('unexpected operation')
+    },
+  }
+  assert.equal((await reconcile({}, deps)).ok, true)
+  assert.equal(stopped, false)
+  paid += ether
+  assert.equal((await reconcile({}, deps)).ok, false)
+  assert.equal(stopped, true)
+  paid -= ether
+  assert.equal((await reconcile({}, deps)).ok, true)
+  assert.equal((await keepPaused({}, deps)).paused, true)
+  assert.deepEqual(commands, ['pause'])
+})

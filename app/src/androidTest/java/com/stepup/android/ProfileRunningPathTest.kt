@@ -77,11 +77,12 @@ class ProfileRunningPathTest {
             ServiceLocator.userPrefs.setGuideSeen()
             val totals = ServiceLocator.stepRepository.observeRunTotals().first()
             val dao = ServiceLocator.database.walkSessionDao()
+            val owner = ServiceLocator.sessionHolder.recordingOwner()
             // 8회 · 34.2km — 시안과 같은 크기의 기록으로 실제 집계 경로를 탄다
             RUNS.forEachIndexed { i, meters ->
                 dao.insert(WalkSessionEntity(startedAt = MARKER + i * 60_000L, endedAt = MARKER + i * 60_000L + 1_800_000L,
                     steps = 4000, durationSec = 1800, distanceMeters = meters, calories = 0.0, pointsEarned = 0.0,
-                    uploadState = "REJECTED"))
+                    recordingOwner = owner, uploadState = "REJECTED"))
             }
             totals
         }

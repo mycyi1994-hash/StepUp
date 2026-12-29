@@ -268,10 +268,10 @@ class StepUpServer(
      * 계정 삭제(account_delete). 결과를 셋으로 나눈다 — 지웠다 · 지우지 않았다(보내지 못했거나 서버가 거절) ·
      * 모른다(보냈는데 응답을 받지 못했다 — 처리됐을 수 있다). 모를 때 자동으로 다시 보내지 않는다.
      */
-    suspend fun deleteAccount(): AccountDeletion {
-        if (!isConfigured) return AccountDeletion.NotDeleted
+    suspend fun deleteAccount(expectedUserId: String): AccountDeletion {
+        if (!isConfigured || expectedUserId.isBlank()) return AccountDeletion.NotDeleted
         val token = when (val t = sessions.accessToken()) {
-            is TokenResult.Ok -> t.accessToken
+            is TokenResult.Ok -> if (t.userId == expectedUserId) t.accessToken else return AccountDeletion.NotDeleted
             else -> return AccountDeletion.NotDeleted
         }
         val response = http.post("$restUrl/rpc/account_delete", "{}", headers(token))

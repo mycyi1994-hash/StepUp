@@ -59,10 +59,11 @@ sealed interface AuthResult {
  *
  * 라이브러리(supabase-kt)를 쓰지 않는다. 그쪽은 Kotlin 2.3 이상으로 빌드돼
  * 있어 이 프로젝트(2.0.21)의 컴파일러가 읽지 못한다. 툴체인 전체를 올리는
- * 것은 이 단계에서 감당할 위험이 아니고, 필요한 호출은 둘뿐이다.
+ * 것은 이 단계에서 감당할 위험이 아니고, 인증 요청은 아래 세 종류다.
  *
  *  - 구글 로그인   안드로이드가 준 ID 토큰을 세션으로 바꾼다
  *  - 토큰 갱신     한 시간마다
+ *  - 현재 기기 세션 종료
  *
  * **로그인 수단은 구글 하나다.** 익명 계정을 두지 않는 이유는 신원을 하나로
  * 묶어 두기 위해서다. 지갑(WalletConnect)은 v2 에서 "출금할 곳"으로 들어오지
@@ -78,6 +79,25 @@ class SupabaseAuth(
     val isConfigured: Boolean get() = baseUrl.isNotBlank() && apiKey.isNotBlank()
 
     private val authUrl get() = "${baseUrl.trimEnd('/')}/auth/v1"
+
+    /** End just this login. Keep network timeouts short even if a blocking connection ignores cancellation. */
+    internal suspend fun logoutLocal(session: AuthSession): Boolean {
+        if (!isConfigured) return false
+        val client = if (http is UrlConnectionPoster) UrlConnectionPoster(timeoutMillis = 1_500) else http
+        val token = if (session.needsRefresh(now(), 0)) {
+            // Never persist a refreshed session after local sign-out.
+            val response = post(
+                "$authUrl/token?grant_type=refresh_token",
+                """{"refresh_token":${session.refreshToken.asJsonString()}}""",
+                client,
+            )
+            (response as? AuthResult.Ok)?.session?.accessToken ?: session.accessToken
+        } else session.accessToken
+        return client.post(
+            "$authUrl/logout?scope=local", "{}",
+            mapOf("apikey" to apiKey, "Authorization" to "Bearer $token", "Content-Type" to "application/json"),
+        ).status in 200..299
+    }
 
     /** 만료된 출입증을 새로 받는다. */
     suspend fun refresh(refreshToken: String): AuthResult =
@@ -115,10 +135,10 @@ class SupabaseAuth(
             """{"email":${email.trim().asJsonString()},"password":${password.asJsonString()}}""",
         )
 
-    private suspend fun post(url: String, body: String): AuthResult {
+    private suspend fun post(url: String, body: String, client: HttpPoster = http): AuthResult {
         if (!isConfigured) return AuthResult.Retry("서버 주소가 설정되지 않았습니다")
 
-        val response = http.post(
+        val response = client.post(
             url = url,
             body = body,
             headers = mapOf(

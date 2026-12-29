@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="run_minimal_notification">精简跑步通知</string>
+    <string name="run_minimal_desc">在通知中隐藏距离、配速和控制按钮。解锁手机并打开应用即可查看或暂停跑步。</string>
+    <string name="run_archive">早期跑步记录</string>
+    <string name="run_archive_auth">请设置屏幕锁并验证身份，然后查看早期记录。</string>
+    <string name="run_archive_note">这是本机按账号区分记录前的跑步摘要，不会合并到当前账号。</string>
+    <string name="run_archive_more">查看更多</string>
+    <string name="run_location_notice">开启共享后，同行者可以看到你的位置和距离。关闭共享后，StepUp 仍会接收位置以确认是否一起跑步。</string>
+    <string name="run_backup_notice">本机记录不参与自动备份。换手机前，请确认待上传的记录，并另行保存所需的本地记录。</string>
+</resources>

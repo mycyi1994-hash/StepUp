@@ -79,7 +79,8 @@ fun LockRunHost(content: @Composable () -> Unit) {
     val context = LocalContext.current
     val activity = remember(context) { context.hostActivity() }
     val session by WalkSessionService.state.collectAsStateWithLifecycle()
-    val running = session.isActive
+    val minimal by WalkSessionService.minimal.collectAsStateWithLifecycle()
+    val running = session.isActive && !minimal
     DisposableEffect(activity, running) {
         activity?.showOverLockScreen(running)
         onDispose { activity?.showOverLockScreen(false) }

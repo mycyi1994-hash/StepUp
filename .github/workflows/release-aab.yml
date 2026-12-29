@@ -17,6 +17,8 @@ jobs:
     runs-on: ubuntu-24.04
     # 운영 비밀은 이 환경에만(main 전용 — Settings › Environments, 2026-11-24 보안 점검)
     environment: release
+    env:
+      PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER: ${{ vars.PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER }}
     # 서명 키를 쓰는 빌드는 main 이나 v 태그에서만
     if: github.ref == 'refs/heads/main' || startsWith(github.ref, 'refs/tags/v')
     steps:

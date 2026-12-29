@@ -628,7 +628,13 @@ object ServiceLocator {
                 // 화면 · 결과 · 기록과 같은 거리(RunDistance — 경로 100m 부터 GPS, 그 전엔 걸음)
                 WalkSessionService.state.value.let { s -> com.stepup.android.domain.RunDistance.liveKm(s.gpsKm, s.steps) }
             },
-            shareByDefault = { userPrefs.partyShareLocation.first() },
+            shareByDefault = {
+                runCatching { userPrefs.partyShareLocation(sessionHolder.recordingOwner()) }.getOrDefault(false)
+            },
+            rememberShare = { userId, on ->
+                val owner = com.stepup.android.domain.RecordingOwner.account(userId)
+                if (sessionHolder.recordingOwner() == owner) userPrefs.setPartyShareLocation(owner, on)
+            },
             exitedParties = { userPrefs.exitedParties.first() },
             rememberExit = { userPrefs.addExitedParty(it) },
         )

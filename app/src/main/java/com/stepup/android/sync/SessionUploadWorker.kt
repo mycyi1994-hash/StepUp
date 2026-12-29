@@ -34,13 +34,10 @@ class SessionUploadWorker(
         var liteRetry = false
         while (!isStopped) {
             val lite = runCatching { com.stepup.android.data.repo.LiteRuns.uploads.uploadPending() }
-                .getOrElse { error ->
-                    Log.w(TAG, "라이트 러닝 올리기 중 예기치 못한 오류", error)
+                .getOrElse {
+                    Log.w(TAG, "LITE_UPLOAD_FAILED")
                     com.stepup.android.data.repo.UploadRun(failed = 1, shouldRetry = true)
                 }
-            if (lite.signed + lite.rejected + lite.failed > 0) {
-                Log.i(TAG, "라이트 업로드 결과 — 확인 ${lite.signed} · 거절 ${lite.rejected} · 실패 ${lite.failed}")
-            }
             // 로그인이 필요하다 · 서버 주소가 없다 — 다시 깨워도 같다(로그인하면 다시 예약된다)
             if (lite.blockedBy != null) break
             if (lite.shouldRetry) {
@@ -54,8 +51,8 @@ class SessionUploadWorker(
         // 과속으로 멈춘 러닝의 패널티 신고를 러닝보다 먼저 보낸다 — 서버가 금지 시간을 알아야 그 사이 러닝을 무효로 둔다(0065).
         // 못 보냈으면 러닝도 올리지 않고 다시 시도한다(순서가 뒤바뀌지 않게)
         val reported = runCatching { ServiceLocator.overspeedReporter.flush() }
-            .getOrElse { error ->
-                Log.w(TAG, "과속 정지 신고 중 예기치 못한 오류", error)
+            .getOrElse {
+                Log.w(TAG, "RUN_REPORT_FAILED")
                 false
             }
         if (!reported) return Result.retry()
@@ -64,8 +61,8 @@ class SessionUploadWorker(
         // 못 보냈으면 러닝도 올리지 않고 다시 시도한다(아이템 효과를 잃지 않게)
         val bound = runCatching {
             ServiceLocator.itemsRepository.flush(ServiceLocator.sessionHolder.recordingOwner())
-        }.getOrElse { error ->
-            Log.w(TAG, "러닝 아이템 묶기 중 예기치 못한 오류", error)
+        }.getOrElse {
+            Log.w(TAG, "ITEM_BIND_FAILED")
             false
         }
         if (!bound) return Result.retry()
@@ -74,21 +71,21 @@ class SessionUploadWorker(
         // 이어서 올린다 — 여기서 그만두면 남은 것은 다음 러닝을 끝낼 때까지 잠든다.
         while (!isStopped) {
             val run = runCatching { ServiceLocator.claimRepository.uploadPending() }
-                .getOrElse { error ->
+                .getOrElse {
                     // 여기서 예외가 새면 일꾼이 실패로 끝나고 세션은 대기열에 남는다.
                     // 데이터가 사라지지는 않지만, 왜 안 올라가는지 모르게 된다.
-                    Log.w(TAG, "세션 업로드 중 예기치 못한 오류", error)
+                    Log.w(TAG, "SESSION_UPLOAD_FAILED")
                     return Result.retry()
                 }
 
+            // Separate, optional telemetry after server settlement. Never changes the upload result.
+            if (run.signed > 0) PlayObservation.record(applicationContext)
             run.blockedBy?.let {
                 // 서버 주소가 없거나 로그인이 필요해서 아예 시도하지 못한 경우.
                 // 재시도해도 같으므로 물러난다. 앱을 다시 켜거나 로그인하면 다시 예약된다.
-                Log.i(TAG, "업로드를 건너뜁니다: $it")
                 return if (liteRetry) Result.retry() else Result.success()
             }
 
-            Log.i(TAG, "업로드 결과 — 서명 ${run.signed} · 거절 ${run.rejected} · 실패 ${run.failed}")
 
             // 실패가 있으면 WorkManager 의 백오프에 맡긴다. 직접 루프를 돌며
             // 재시도하면 배터리를 태우고, 지하철에서 나올 때까지 아무 소용이 없다.

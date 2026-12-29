@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { accountRef, jwtClaims, tokenFromHash, parseSup, opStatusLabel, createApi, formatSup, sameWallet, blockRanges, linkRequestFromSearch, walletLinkMessage } from '../wallet-core.js'
+import { accountRef, jwtClaims, parseSup, opStatusLabel, createApi, formatSup, sameWallet, blockRanges, linkRequestFromSearch, walletLinkMessage } from '../wallet-core.js'
 import { walletLinkMessage as workerMessage } from '../../attester/src/typed.js'
 
 const jwt = (claims) => `h.${Buffer.from(JSON.stringify(claims)).toString('base64url')}.s`
@@ -13,12 +13,9 @@ test('계정 번호 → bytes32 가 서버 · 워커와 같다', () => {
   assert.match(readFileSync(new URL('../../attester/src/typed.js', import.meta.url), 'utf8'), /padStart\(64, '0'\)/)
 })
 
-test('주소 # 의 토큰만 받는다 (앱: #t= · 구글 로그인: #access_token=)', () => {
-  const t = jwt({ sub: 'u', aal: 'aal1', exp: 9999999999 })
-  assert.equal(tokenFromHash(`#t=${t}`), t)
-  assert.equal(tokenFromHash(`#access_token=${t}&refresh_token=x&type=bearer`), t)
-  assert.equal(tokenFromHash('#t=not-a-jwt'), null)
-  assert.equal(jwtClaims(t).aal, 'aal1')
+test('화면 표시용 인증 정보 읽기', () => {
+  assert.equal(jwtClaims(jwt({ sub: 'u', aal: 'aal1' })).aal, 'aal1')
+  assert.equal(jwtClaims('invalid'), null)
 })
 
 test('SUP 금액: 소수 4자리까지, 0 · 음수 · 글자는 거절', () => {

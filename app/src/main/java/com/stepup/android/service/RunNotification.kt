@@ -83,7 +83,25 @@ internal object RunNotification {
         }
     }
 
-    fun build(context: Context, state: WalkSessionState): Notification {
+    fun build(context: Context, state: WalkSessionState, minimal: Boolean = false): Notification {
+        // 제조사별 잠금 화면 설정에 기대지 않는다. 축약 알림에는 수치·사용자 동작·실시간 칩 자체를 넣지 않는다.
+        if (minimal) {
+            val open = PendingIntent.getActivity(
+                context, 3,
+                Intent(context, com.stepup.android.MainActivity::class.java)
+                    .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+            return NotificationCompat.Builder(context, CHANNEL_ID)
+                .setSmallIcon(R.drawable.ic_stat_walk)
+                .setContentIntent(open)
+                .setOngoing(true)
+                .setSilent(true)
+                .setOnlyAlertOnce(true)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setContentTitle(context.getString(R.string.app_name))
+                .build()
+        }
         // 잠금 화면에서 누르면 잠금을 풀지 않고 가운데 러닝 현황, 풀려 있으면 바로 앱(LockRunActivity 가 가른다)
         val open = PendingIntent.getActivity(
             context, 0,

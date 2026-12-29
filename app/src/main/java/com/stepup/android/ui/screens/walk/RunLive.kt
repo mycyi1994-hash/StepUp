@@ -496,7 +496,7 @@ internal fun ColumnScope.TogetherSheetContent(
             )
         }
     }
-    Text(stringResource(R.string.run_together_note), style = runTextStyle(12.sp, t.muted), textAlign = TextAlign.Center,
+    Text(stringResource(R.string.run_location_notice), style = runTextStyle(12.sp, t.muted), textAlign = TextAlign.Center,
         modifier = Modifier.fillMaxWidth().padding(top = 8.dp))
     Spacer(Modifier.height(12.dp))
     RunButton(stringResource(R.string.run_back_to_run), onClose, modifier = Modifier.testTag("run-together-close"))

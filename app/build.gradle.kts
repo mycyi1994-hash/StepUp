@@ -18,6 +18,10 @@ fun secret(env: String, prop: String): String? =
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
 
+// A public project number opts only the Play release into observation.
+val playProject = secret("PLAY_INTEGRITY_CLOUD_PROJECT_NUMBER", "stepupPlayIntegrityCloudProjectNumber")
+    ?.toLongOrNull()?.takeIf { it > 0L }
+
 val releaseStorePath = secret("RELEASE_KEYSTORE_PATH", "stepupReleaseKeystorePath")
 val releaseStorePassword = secret("RELEASE_KEYSTORE_PASSWORD", "stepupReleaseKeystorePassword")
 val releaseKeyAlias = secret("RELEASE_KEY_ALIAS", "stepupReleaseKeyAlias")
@@ -81,6 +85,7 @@ android {
         targetSdk = 36
         versionCode = releaseVersionCode
         versionName = "1.23.1"
+        buildConfigField("long", "PLAY_CLOUD_PROJECT_NUMBER", "0L")
 
         // 러닝 증명을 받을 서버 주소. 배포 전에는 비어 있고, 비어 있으면 앱은
         // 업로드를 시도하지 않고 세션을 대기열에 쌓아 둔다.
@@ -181,6 +186,7 @@ android {
             buildConfigField("boolean", "TEST_TOOLS", "true")
         }
         release {
+            buildConfigField("long", "PLAY_CLOUD_PROJECT_NUMBER", "${playProject ?: 0L}L")
             // R8을 지금부터 켜 둔다. 출시 직전에 켜면 그때 처음 보는 난독화
             // 문제를 출시 압박 속에서 고치게 된다.
             isMinifyEnabled = true
@@ -205,6 +211,7 @@ android {
         // (applicationId · 서명 · strideup.db 그대로). 자가 업데이트 · 테스트 도구(걸음 흉내)는 debug 처럼 켠다.
         create("qa") {
             initWith(getByName("release"))
+            buildConfigField("long", "PLAY_CLOUD_PROJECT_NUMBER", "0L")
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             // 리소스 줄이기는 크기만 줄이고 속도와 상관없다 — 이름으로 찾는 리소스가 빠지는 위험만 있어 끈다.
@@ -223,12 +230,17 @@ android {
         // 구글 제출용은 이것이 아니라 Release AAB 다(docs/PLAY-STORE.md).
         create("storePreview") {
             initWith(getByName("release"))
+            buildConfigField("long", "PLAY_CLOUD_PROJECT_NUMBER", "0L")
             signingConfig = signingConfigs.getByName("debug")
             isDebuggable = false
             matchingFallbacks += listOf("release")
         }
     }
     sourceSets {
+        listOf("debug", "qa", "storePreview", "release").forEach { variant ->
+            val enabled = variant == "release" && playProject != null
+            getByName(variant) { java.srcDir(if (enabled) "src/playObservation/java" else "src/noPlayObservation/java") }
+        }
         // 새 버전을 받아 설치 화면을 여는 권한(REQUEST_INSTALL_PACKAGES)은 debug 와 같은 파일을 쓴다.
         getByName("qa") { manifest.srcFile("src/debug/AndroidManifest.xml") }
         // 테스트 APK 의 스스로 업데이트 코드는 debug · qa 에만 넣는다. 스토어 판에는 빈 자리만 —
@@ -301,6 +313,7 @@ ksp {
 }
 
 dependencies {
+    if (playProject != null) add("releaseImplementation", "com.google.android.play:integrity:1.7.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.browser)
     implementation(libs.androidx.activity.compose)
